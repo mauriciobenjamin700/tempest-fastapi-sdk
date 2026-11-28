@@ -1064,12 +1064,38 @@ class AnthropicGenerator:
                 (``overloaded_error`` raises :class:`HostedServerError` with
                 ``status_code`` 529). Text already yielded stays yielded.
         """
-        body = self._body(
-            [{"role": "user", "content": prompt}],
-            config,
-            kwargs,
-            stream=True,
-        )
+        async for text in self.stream_chat(
+            [{"role": "user", "content": prompt}], config=config, **kwargs
+        ):
+            yield text
+
+    async def stream_chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        """Stream the reply to a chat ``messages`` list piece by piece.
+
+        The streaming counterpart of :meth:`chat`: the conversation goes out
+        as the Messages API body :meth:`chat` builds (``system`` lifted to
+        the top-level field), so the system prompt keeps its role.
+
+        Args:
+            messages (list[dict[str, Any]]): The chat turns, oldest first.
+            config (GenerationConfig | None): Typed generation parameters.
+            **kwargs (Any): Per-call parameters, winning over ``config``.
+
+        Yields:
+            str: Text deltas, in order.
+
+        Raises:
+            HostedAPIError: A typed subclass when the stream cannot be
+                opened, or when an ``error`` event arrives mid-stream.
+                Text already yielded stays yielded.
+        """
+        body = self._body(messages, config, kwargs, stream=True)
         try:
             async for line in self._http().stream(
                 "POST",

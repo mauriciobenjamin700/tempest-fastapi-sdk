@@ -34,6 +34,8 @@ class FakeTextBackend(_Steerable):
 
     Attributes:
         prompts (list[str]): Every prompt this backend was given, in order.
+        conversations (list[list[dict[str, Any]]]): Every message list
+            :meth:`stream_chat` received, copied, in order.
         calls (list[str]): Methods that ran, in order.
     """
 
@@ -50,6 +52,7 @@ class FakeTextBackend(_Steerable):
         self._queued: deque[str] = deque()
         self._default: str | None = default
         self.prompts: list[str] = []
+        self.conversations: list[list[dict[str, Any]]] = []
 
     def queue(self, *replies: str) -> None:
         """Queue replies, consumed one per call, in order.
@@ -133,6 +136,44 @@ class FakeTextBackend(_Steerable):
         self._record("stream")
         self.prompts.append(prompt)
         reply = self._reply(prompt)
+
+        async def _chunks() -> AsyncIterator[str]:
+            """Yield the reply in pieces.
+
+            Returns:
+                AsyncIterator[str]: One chunk per word.
+            """
+            for index, word in enumerate(reply.split()):
+                yield word if index == 0 else f" {word}"
+
+        return _chunks()
+
+    def stream_chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        """Stream the reply to a message list word by word.
+
+        Records the conversation in :attr:`conversations`, so a test can
+        assert the ``system`` turn reached the backend as its own turn.
+
+        Args:
+            messages (list[dict[str, Any]]): The conversation so far.
+            config (GenerationConfig | None): Recorded, never applied.
+            **kwargs (Any): Recorded and ignored.
+
+        Returns:
+            AsyncIterator[str]: The reply, one whitespace-separated chunk at
+            a time. The default reply derives from the last message.
+        """
+        self._record("stream_chat")
+        self.conversations.append([dict(message) for message in messages])
+        last = str(messages[-1].get("content", "")) if messages else ""
+        self.prompts.append(last)
+        reply = self._reply(last)
 
         async def _chunks() -> AsyncIterator[str]:
             """Yield the reply in pieces.

@@ -440,6 +440,45 @@ class TextBackend(Protocol):
         ...
 
 
+@runtime_checkable
+class ChatStreamingBackend(Protocol):
+    """A backend that streams the reply to a whole conversation.
+
+    :meth:`TextBackend.stream` takes a single prompt, so a caller holding a
+    message list had to flatten it, and the model lost the ``system`` role
+    and the turn structure. A backend implementing ``stream_chat`` streams
+    the conversation as it is; :class:`~tempest_fastapi_sdk.genai.AIChatPipeline`
+    uses it when the generator has it and falls back to the flattened
+    prompt otherwise. Implemented by
+    :class:`~tempest_fastapi_sdk.genai.ollama.OllamaGenerator` (``/api/chat``),
+    :class:`~tempest_fastapi_sdk.genai.OpenAICompatGenerator`,
+    :class:`~tempest_fastapi_sdk.genai.AnthropicGenerator`,
+    :class:`TextGenerator` and the testing ``FakeTextBackend``.
+    """
+
+    def stream_chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = ...,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        """Stream the reply to ``messages`` piece by piece.
+
+        Args:
+            messages (list[dict[str, Any]]): The chat turns, oldest first,
+                in the shape the backend's ``chat`` accepts (images
+                included).
+            config (GenerationConfig | None): Generation parameters; ``None``
+                uses the defaults.
+            **kwargs (Any): Extra generation parameters, overriding ``config``.
+
+        Returns:
+            AsyncIterator[str]: The reply, in pieces.
+        """
+        ...
+
+
 def resolve_device(device: str, hardware: HardwareInfo | None = None) -> str:
     """Resolve ``"auto"`` to a concrete device, or pass a fixed one through.
 
@@ -1515,7 +1554,7 @@ class TextGenerator:
 
     def _stream_sync(
         self,
-        prompt: str,
+        prompt: str | list[dict[str, Any]],
         config: GenerationConfig | None,
         overrides: dict[str, Any],
         stop_event: threading.Event,
@@ -1529,7 +1568,9 @@ class TextGenerator:
         consumer goes away.
 
         Args:
-            prompt (str): The input text.
+            prompt (str | list[dict[str, Any]]): The input text, or chat
+                turns rendered here through the tokenizer's chat template
+                (the tokenizer only exists once the model is loaded).
             config (GenerationConfig | None): Typed generation parameters.
             overrides (dict[str, Any]): Per-call generation overrides.
             stop_event (threading.Event): Set by the consumer to stop.
@@ -1537,6 +1578,8 @@ class TextGenerator:
                 safe to call from this thread.
         """
         with self._lifecycle.use():
+            if not isinstance(prompt, str):
+                prompt = self._chat_prompt(prompt)
             torch, transformers = _require_transformers()
             config = _layer_config(self.config, config)
             seed, stop = _resolve_control(overrides, config)
@@ -1601,6 +1644,51 @@ class TextGenerator:
         Yields:
             str: Text pieces as they are produced.
         """
+        async for piece in self._stream_pieces(prompt, config, kwargs):
+            yield piece
+
+    async def stream_chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        """Stream the reply to a chat ``messages`` list token by token.
+
+        The streaming counterpart of :meth:`chat`: the turns go through the
+        tokenizer's chat template, so the ``system`` turn keeps its role.
+        Threading, early close and ``max_concurrent`` behave as in
+        :meth:`stream`.
+
+        Args:
+            messages (list[dict[str, Any]]): Chat turns, each
+                ``{"role": ..., "content": ...}``.
+            config (GenerationConfig | None): Typed generation parameters.
+            **kwargs (Any): Generation overrides (win over ``config``).
+
+        Yields:
+            str: Text pieces as they are produced.
+        """
+        async for piece in self._stream_pieces(messages, config, kwargs):
+            yield piece
+
+    async def _stream_pieces(
+        self,
+        prompt: str | list[dict[str, Any]],
+        config: GenerationConfig | None,
+        kwargs: dict[str, Any],
+    ) -> AsyncIterator[str]:
+        """Run :meth:`_stream_sync` on a worker and yield its pieces.
+
+        Args:
+            prompt (str | list[dict[str, Any]]): The prompt, or chat turns.
+            config (GenerationConfig | None): Typed generation parameters.
+            kwargs (dict[str, Any]): Generation overrides.
+
+        Yields:
+            str: Text pieces as they are produced.
+        """
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue[str | _StreamEnd] = asyncio.Queue()
         stop_event = threading.Event()
@@ -1645,6 +1733,7 @@ class TextGenerator:
 
 
 __all__: list[str] = [
+    "ChatStreamingBackend",
     "TextBackend",
     "TextGenerator",
     "auto_dtype_name",

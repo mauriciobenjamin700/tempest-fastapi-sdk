@@ -579,12 +579,38 @@ class OpenAICompatGenerator:
             HostedAPIError: A typed subclass when the stream cannot be
                 opened (bad key, rate limit, outage).
         """
-        body = self._body(
-            [{"role": "user", "content": prompt}],
-            config,
-            kwargs,
-            stream=True,
-        )
+        async for chunk in self.stream_chat(
+            [{"role": "user", "content": prompt}], config=config, **kwargs
+        ):
+            yield chunk
+
+    async def stream_chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        """Stream the reply to a chat ``messages`` list piece by piece.
+
+        The streaming counterpart of :meth:`chat`: the whole conversation
+        goes out as ``messages`` with ``stream: true``, so the ``system``
+        turn keeps its role. Turns are normalized like :meth:`chat`'s
+        (tool-call history, document parts).
+
+        Args:
+            messages (list[dict[str, Any]]): The chat turns, oldest first.
+            config (GenerationConfig | None): Typed generation parameters.
+            **kwargs (Any): Per-call parameters, winning over ``config``.
+
+        Yields:
+            str: Content deltas, in order.
+
+        Raises:
+            HostedAPIError: A typed subclass when the stream cannot be
+                opened (bad key, rate limit, outage).
+        """
+        body = self._body(messages, config, kwargs, stream=True)
         try:
             async for line in self._http().stream(
                 "POST",
@@ -905,11 +931,21 @@ class OpenAICompatEmbedder:
     (https://github.com/openai/openai-openapi): ``input`` is a list of at most
     2048 strings, and each returned item carries its ``index``.
 
+    Models trained with task prefixes (``nomic-embed-text``, the e5
+    family) embed better when queries and corpus passages are marked apart;
+    pass the model's prefixes (``**NOMIC_EMBED_TEXT_PREFIXES``) and the RAG
+    stores route queries through :meth:`embed_query` and indexed text
+    through :meth:`embed_passages`, exactly as with
+    :class:`~tempest_fastapi_sdk.genai.OllamaEmbedder`. With the default
+    empty prefixes both are :meth:`embed`, so nothing changes.
+
     Attributes:
         model (str): The embedding model id.
         base_url (str): API root, without a trailing slash.
         dimensions (int | None): Requested vector size, for models that
             accept one.
+        query_prefix (str): Prepended by :meth:`embed_query`.
+        passage_prefix (str): Prepended by :meth:`embed_passages`.
     """
 
     def __init__(
@@ -925,6 +961,8 @@ class OpenAICompatEmbedder:
         transport: httpx.AsyncBaseTransport | None = None,
         retry_policy: RetryPolicy | None = None,
         provider: str = "openai-compatible",
+        query_prefix: str = "",
+        passage_prefix: str = "",
     ) -> None:
         """Configure the client. No network call happens here.
 
@@ -945,6 +983,12 @@ class OpenAICompatEmbedder:
                 lazily-created client; ``None`` uses the ``HTTPClient``
                 defaults.
             provider (str): Label carried by the errors this raises.
+            query_prefix (str): Text prepended to every input of
+                :meth:`embed_query`; ``nomic-embed-text`` wants
+                ``"search_query: "``. :meth:`embed` never applies it.
+            passage_prefix (str): Text prepended to every input of
+                :meth:`embed_passages`; ``nomic-embed-text`` wants
+                ``"search_document: "``.
 
         Raises:
             ValueError: When ``api_key`` is empty.
@@ -953,6 +997,8 @@ class OpenAICompatEmbedder:
             raise ValueError(
                 "OpenAICompatEmbedder requires an api_key; it was empty.",
             )
+        self.query_prefix: str = query_prefix
+        self.passage_prefix: str = passage_prefix
         self.model = model
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
@@ -990,6 +1036,54 @@ class OpenAICompatEmbedder:
         if self._client is not None and self._owns_client:
             await self._client.aclose()
             self._client = None
+
+    async def embed_query(
+        self,
+        texts: str | list[str],
+        *,
+        batch_size: int = 256,
+    ) -> list[list[float]]:
+        """Embed search queries, prepending ``query_prefix`` to each one.
+
+        The RAG stores call this for the query side when the embedder has
+        it.
+
+        Args:
+            texts (str | list[str]): A single query or a list of queries.
+            batch_size (int): Texts per request (see :meth:`embed`).
+
+        Returns:
+            list[list[float]]: One vector per query, in input order.
+        """
+        items = [texts] if isinstance(texts, str) else list(texts)
+        return await self.embed(
+            [f"{self.query_prefix}{text}" for text in items],
+            batch_size=batch_size,
+        )
+
+    async def embed_passages(
+        self,
+        texts: str | list[str],
+        *,
+        batch_size: int = 256,
+    ) -> list[list[float]]:
+        """Embed corpus passages, prepending ``passage_prefix`` to each one.
+
+        The RAG stores call this for the text they index when the embedder
+        has it.
+
+        Args:
+            texts (str | list[str]): A single passage or a list of passages.
+            batch_size (int): Texts per request (see :meth:`embed`).
+
+        Returns:
+            list[list[float]]: One vector per passage, in input order.
+        """
+        items = [texts] if isinstance(texts, str) else list(texts)
+        return await self.embed(
+            [f"{self.passage_prefix}{text}" for text in items],
+            batch_size=batch_size,
+        )
 
     async def embed(
         self,

@@ -50,6 +50,7 @@ from tempest_fastapi_sdk.agents.protocols import ToolCallingBackend
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.genai.rag.memory import MemoryHit
 from tempest_fastapi_sdk.genai.rag.schemas import SearchResult
+from tempest_fastapi_sdk.genai.text import ChatStreamingBackend
 from tempest_fastapi_sdk.genai.tokens import truncate_messages
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 from tempest_fastapi_sdk.sse import ServerSentEvent, sse_response
@@ -387,11 +388,17 @@ class AIChatPipeline:
 
         Runs the same recall + augment + (non-streamed) tool loop as
         :meth:`respond` to resolve any tool calls, then streams the final
-        answer. Because :meth:`TextBackend.stream` takes a single prompt,
-        the built message list is flattened into one prompt string
-        (system + turns) — streaming is **prompt-mode**, and it does not
-        itself stream the intermediate tool-call steps. The final answer is
-        indexed into memory after the stream completes (best-effort).
+        answer. When the generator implements
+        :class:`~tempest_fastapi_sdk.genai.text.ChatStreamingBackend`, the
+        built message list is streamed as it is (``stream_chat``), so the
+        ``system`` turn, the history, the tool results and the user's images
+        keep their roles exactly as in :meth:`respond`. A generator with
+        only :meth:`TextBackend.stream` gets the list flattened into one
+        prompt string (system + turns), which loses the roles — the
+        fallback for engines that cannot stream a conversation. The
+        intermediate tool-call steps are not streamed either way. The final
+        answer is indexed into memory after the stream completes
+        (best-effort).
 
         With a ``moderator``, the input and history are screened first
         (a flagged input yields only ``blocked_message``), and the reply is
@@ -419,8 +426,8 @@ class AIChatPipeline:
             content (str): The user's message.
             history (list[dict[str, Any]] | None): Prior turns.
             images (list[str] | None): Base64 images (placed on the user
-                message; note prompt-mode streaming may not honor them for
-                every backend).
+                message; only a ``ChatStreamingBackend`` receives them — the
+                flattened fallback carries text only).
             use_web_search (bool): Augment the prompt with web context.
 
         Yields:
@@ -443,8 +450,11 @@ class AIChatPipeline:
         if self.tools and isinstance(self.generator, ToolCallingBackend):
             await self._run_tool_loop(self.generator, messages)
 
-        prompt = _flatten_messages(messages)
-        pieces = self.generator.stream(prompt)
+        pieces: AsyncIterator[str]
+        if isinstance(self.generator, ChatStreamingBackend):
+            pieces = self.generator.stream_chat(messages)
+        else:
+            pieces = self.generator.stream(_flatten_messages(messages))
         reply = ""
         try:
             if self.moderator is not None and self.stream_moderation == "buffered":
@@ -682,7 +692,8 @@ class AIChatPipeline:
 def _flatten_messages(messages: list[dict[str, Any]]) -> str:
     """Flatten a chat message list into a single prompt string.
 
-    Used by :meth:`AIChatPipeline.stream` because
+    Used by :meth:`AIChatPipeline.stream` only for a generator that is not a
+    :class:`~tempest_fastapi_sdk.genai.text.ChatStreamingBackend`, since
     :meth:`~tempest_fastapi_sdk.genai.text.TextBackend.stream` takes a
     prompt rather than a message list.
 

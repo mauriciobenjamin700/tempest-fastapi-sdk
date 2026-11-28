@@ -125,6 +125,46 @@ de `08:00+00:00`, embora seja três horas antes.
     )
     ```
 
+## Trocar o embedder sem perder a memória
+
+Ligar os prefixos de tarefa (`**NOMIC_EMBED_TEXT_PREFIXES`) ou trocar o
+modelo por outro de mesma dimensão muda **todo** vetor. Uma coleção com
+vetores velhos e novos misturados ranqueia por acaso. `reembed_all`
+recalcula os vetores com o embedder atual e mantém id, texto, dono, chat e
+datas de cada mensagem:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.genai import NOMIC_EMBED_TEXT_PREFIXES, OpenAICompatEmbedder
+from tempest_fastapi_sdk.genai.rag import ChatMemory
+
+memory = ChatMemory(
+    OpenAICompatEmbedder(
+        "nomic-embed-text",
+        api_key="tai_...",
+        base_url="http://127.0.0.1:8000/api/openai/v1",
+        **NOMIC_EMBED_TEXT_PREFIXES,
+    ),
+    persist_directory="./chroma",
+    collection_name="chat_memory",
+)
+
+
+async def main() -> None:
+    """Reindexa a memória salva depois de ligar os prefixos."""
+    total: int = await memory.reembed_all(batch_size=64)
+    print(f"{total} mensagens reindexadas")
+
+
+asyncio.run(main())
+```
+
+Rode uma vez, com a aplicação parada ou antes de ela voltar a indexar. O
+`ChromaVectorStore` tem o mesmo método, recebendo o embedder
+(`await store.reembed_all(embedder)`), porque o store não guarda um. O
+`PgChatMemory` ainda não tem.
+
 ## Memória no Postgres com pgvector
 
 Seu serviço já roda Postgres? Então o ChromaDB é um **segundo banco**: fora

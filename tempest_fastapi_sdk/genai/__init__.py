@@ -322,6 +322,9 @@ from tempest_fastapi_sdk.genai.structured import (
     parse_structured_list as parse_structured_list,
 )
 from tempest_fastapi_sdk.genai.text import (
+    ChatStreamingBackend as ChatStreamingBackend,
+)
+from tempest_fastapi_sdk.genai.text import (
     GenerationStoppedError as GenerationStoppedError,
 )
 from tempest_fastapi_sdk.genai.text import (
@@ -408,6 +411,7 @@ __all__: list[str] = [
     "CachedModel",
     "CachedRevision",
     "CapacityReport",
+    "ChatStreamingBackend",
     "ClassifierModerator",
     "DailyUsage",
     "Effort",

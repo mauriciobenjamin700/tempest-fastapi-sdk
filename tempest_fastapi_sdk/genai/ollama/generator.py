@@ -723,3 +723,81 @@ class OllamaGenerator(_OllamaRequestMixin):
         except httpx_module.HTTPStatusError as exc:
             _raise_for_refusal(self.model, exc.response)
             raise
+
+    async def stream_chat(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = None,
+        think: ThinkLevel | None = None,
+        truncate: bool | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[str]:
+        """Stream the reply to a chat ``messages`` list piece by piece.
+
+        The streaming counterpart of :meth:`chat`: ``POST /api/chat`` with
+        ``stream: true``, so the ``system`` turn and the conversation keep
+        their roles, where :meth:`stream` sends one flattened prompt to
+        ``/api/generate``. Only ``message.content`` is yielded; a thinking
+        model's ``message.thinking`` stays out of the reply, as in
+        :meth:`chat`. Like :meth:`stream`, it bypasses ``generation_cache``.
+
+        Args:
+            messages (list[dict[str, Any]]): Chat turns, each
+                ``{"role": ..., "content": ...}``; a turn may carry
+                ``"images": [<base64>, ...]`` for multimodal models.
+            config (GenerationConfig | None): Typed generation parameters.
+            think (ThinkLevel | None): Top-level ``think`` for this call;
+                ``None`` uses the generator's default.
+            truncate (bool | None): Top-level ``truncate`` for this call;
+                ``None`` uses the generator's default.
+            **kwargs (Any): Per-call generation overrides (win over
+                ``config``).
+
+        Yields:
+            str: Reply pieces as the daemon produces them.
+
+        Raises:
+            OllamaThinkingUnsupportedError: When ``think`` is set and the
+                model has no thinking capability.
+            OllamaContextExceededError: When ``truncate`` is ``False``
+                and the prompt does not fit the context window.
+            OllamaError: When a stream line is an ``{"error": ...}`` object.
+                Pieces already yielded stay yielded.
+        """
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+        }
+        _check_think(think)
+        _check_truncate(truncate)
+        self._apply_common(
+            payload,
+            config,
+            kwargs,
+            think=think if think is not None else self.think,
+            truncate=truncate if truncate is not None else self.truncate,
+        )
+        httpx_module = _require_httpx()
+        lines = self._http().stream(
+            "POST",
+            f"{self.base_url}/api/chat",
+            json=payload,
+        )
+        try:
+            async for line in lines:
+                if not line.strip():
+                    continue
+                chunk: dict[str, Any] = json.loads(line)
+                _raise_on_error(self.model, chunk)
+                message: dict[str, Any] = chunk.get("message") or {}
+                piece = message.get("content")
+                if piece:
+                    yield str(piece)
+                if chunk.get("done"):
+                    await self._warn_if_truncated(payload, chunk)
+                    break
+        except httpx_module.HTTPStatusError as exc:
+            _raise_for_refusal(self.model, exc.response)
+            raise

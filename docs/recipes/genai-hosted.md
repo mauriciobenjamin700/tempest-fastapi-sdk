@@ -124,7 +124,9 @@ Pedaço por pedaço:
 - `OpenAICompatGenerator` fala `/chat/completions`. O `deepseek_kwargs()`
   aponta para `https://api.deepseek.com`; o formato é o mesmo, segundo
   <https://api-docs.deepseek.com/>.
-- `stream()` lê os eventos SSE de cada provedor e devolve só o texto.
+- `stream()` lê os eventos SSE de cada provedor e devolve só o texto;
+  `stream_chat(messages)` faz o mesmo para uma conversa inteira, com o
+  `system` no papel dele, e é o que o `AIChatPipeline.stream` usa.
 
 Chave vazia levanta `ValueError` **na construção**, não um 401 lá dentro do
 primeiro job em background.
@@ -623,6 +625,16 @@ asyncio.run(main())
 ```
 
 Os vetores voltam na ordem da entrada, ordenados pelo `index` da resposta.
+
+Um modelo treinado com prefixos de tarefa — `nomic-embed-text` servido por
+um servidor de wire OpenAI como o tempest-ai, a família e5 — recebe os
+mesmos `query_prefix`/`passage_prefix` do `OllamaEmbedder`:
+`OpenAICompatEmbedder("nomic-embed-text", ..., **NOMIC_EMBED_TEXT_PREFIXES)`.
+`embed_query` marca as consultas (`search_query: `) e `embed_passages` os
+trechos indexados (`search_document: `); o `Retriever` e a `ChatMemory`
+escolhem um ou outro sozinhos, e `embed` continua sem prefixo. Ligar os
+prefixos numa memória que já existe pede
+[`reembed_all`](genai/memory.md#trocar-o-embedder-sem-perder-a-memoria).
 
 !!! note "Anthropic e DeepSeek não têm embedding"
 

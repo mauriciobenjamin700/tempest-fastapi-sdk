@@ -201,8 +201,15 @@ def create_app() -> FastAPI:
 
 ## Streaming
 
-`stream` devolve os tokens conforme saem (modo prompt; resolve qualquer
-tool-call **antes** de começar a emitir):
+`stream` devolve os tokens conforme saem e resolve qualquer tool-call
+**antes** de começar a emitir. Quando o gerador implementa
+`ChatStreamingBackend` (`OllamaGenerator`, `OpenAICompatGenerator`,
+`AnthropicGenerator`, `TextGenerator` e o `FakeTextBackend`), a conversa
+montada vai inteira pelo `stream_chat`: o `system`, o histórico, os
+resultados das ferramentas e as imagens do turno chegam com o mesmo papel
+que no `respond`. Um gerador que só tem `stream(prompt)` recebe a conversa
+achatada num prompt (`"role: conteúdo"` por turno), que perde os papéis — é
+o caminho de compatibilidade, não o recomendado:
 
 ```python
 import asyncio

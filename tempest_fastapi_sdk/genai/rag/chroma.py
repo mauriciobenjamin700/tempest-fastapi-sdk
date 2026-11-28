@@ -93,6 +93,82 @@ def _open_collection(
     )
 
 
+DEFAULT_REEMBED_BATCH: int = 64
+"""Rows read, embedded and upserted per step of ``reembed_all``."""
+
+
+def _check_reembed_batch(batch_size: int) -> None:
+    """Refuse a page size that would never move the cursor.
+
+    Checked before the collection opens, so a bad call fails without
+    touching Chroma.
+
+    Args:
+        batch_size (int): Rows per step of ``reembed_all``.
+
+    Raises:
+        ValueError: When ``batch_size`` is below 1.
+    """
+    if batch_size < 1:
+        raise ValueError("batch_size must be at least 1")
+
+
+async def _reembed_collection(
+    collection: Any, embedder: SupportsEmbed, batch_size: int
+) -> int:
+    """Re-embed every stored document, keeping ids, text and metadata.
+
+    Pages through the collection with ``get(limit, offset)`` and upserts
+    each page under the same ids with new vectors, so a row keeps its owner,
+    chat and timestamps — only the vector changes. Used after the embedder
+    changed in a way that moves every vector (a task prefix added, a model
+    swapped for one with the same dimension): mixing old and new vectors
+    in one collection makes recall rank by accident.
+
+    Args:
+        collection (Any): The Chroma collection.
+        embedder (SupportsEmbed): The embedder to compute the new vectors;
+            passages go through ``embed_passages`` when it has it.
+        batch_size (int): Rows per page.
+
+    Returns:
+        int: How many rows were re-embedded.
+
+    """
+    done = 0
+    offset = 0
+    while True:
+        page: dict[str, Any] = await asyncio.to_thread(
+            collection.get,
+            limit=batch_size,
+            offset=offset,
+            include=["documents", "metadatas"],
+        )
+        ids: list[str] = list(page.get("ids") or [])
+        if not ids:
+            return done
+        documents: list[str] = [str(doc or "") for doc in page.get("documents") or []]
+        metadatas: list[Any] = list(page.get("metadatas") or [None] * len(ids))
+        vectors = await _embed_passages(embedder, documents)
+
+        def _upsert(
+            ids: list[str] = ids,
+            documents: list[str] = documents,
+            vectors: list[list[float]] = vectors,
+            metadatas: list[Any] = metadatas,
+        ) -> None:
+            collection.upsert(
+                ids=ids,
+                documents=documents,
+                embeddings=vectors,
+                metadatas=metadatas,
+            )
+
+        await asyncio.to_thread(_upsert)
+        done += len(ids)
+        offset += len(ids)
+
+
 class ChromaVectorStore:
     """A :class:`VectorStore` backed by ChromaDB.
 
@@ -255,6 +331,29 @@ class ChromaVectorStore:
                 )
             )
         return results
+
+    async def reembed_all(
+        self, embedder: SupportsEmbed, *, batch_size: int = DEFAULT_REEMBED_BATCH
+    ) -> int:
+        """Recompute every stored chunk's vector with ``embedder``.
+
+        Ids, text and metadata stay as they are. Run it once after the
+        embedder changes how it maps text to vectors (task prefixes, a model
+        of the same dimension); a store holding both kinds ranks by
+        accident.
+
+        Args:
+            embedder (SupportsEmbed): The embedder now in use.
+            batch_size (int): Rows per step.
+
+        Returns:
+            int: How many chunks were re-embedded.
+
+        Raises:
+            ValueError: When ``batch_size`` is below 1.
+        """
+        _check_reembed_batch(batch_size)
+        return await _reembed_collection(self._get_collection(), embedder, batch_size)
 
 
 class ChatMemory:
@@ -642,6 +741,29 @@ class ChatMemory:
 
         await asyncio.to_thread(_delete)
 
+    async def reembed_all(self, *, batch_size: int = DEFAULT_REEMBED_BATCH) -> int:
+        """Recompute every stored message's vector with this memory's embedder.
+
+        Message ids, text, owner, chat and timestamps stay as they are, so
+        recall, the per-user quota and deletes keep working. Run it once
+        after the embedder changed how it maps text to vectors — for
+        instance after adding ``**NOMIC_EMBED_TEXT_PREFIXES`` to an embedder
+        that indexed without them.
+
+        Args:
+            batch_size (int): Messages per step.
+
+        Returns:
+            int: How many messages were re-embedded.
+
+        Raises:
+            ValueError: When ``batch_size`` is below 1.
+        """
+        _check_reembed_batch(batch_size)
+        return await _reembed_collection(
+            self._get_collection(), self._embedder, batch_size
+        )
+
     async def delete_for_user(self, *, user_id: str | UUID) -> None:
         """Remove every vector belonging to a user (account erasure).
 
@@ -718,6 +840,7 @@ def _parse_iso(value: Any) -> datetime | None:
 
 
 __all__: list[str] = [
+    "DEFAULT_REEMBED_BATCH",
     "ChatMemory",
     "ChromaVectorStore",
     "MemoryHit",
