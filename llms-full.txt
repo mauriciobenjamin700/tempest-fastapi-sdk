@@ -41221,6 +41221,38 @@ typed `HostedAPIError` (`tempest-ai`'s `404 CAPABILITY_DISABLED` comes out as
 a `HostedAPIError` with `status_code == 404`). And
 `make_genai_router(text_to_speech=speech)` serves `/tts` with it.
 
+### Streamed synthesis
+
+`synthesize_stream` sends the same body with `response_format: "pcm"` and
+`stream_format: "audio"` (the `STREAM_RESPONSE_FORMAT` and `STREAM_FORMAT`
+constants) and hands out 16-bit mono PCM at 24 kHz as the server sends it —
+the player starts on the first piece:
+
+```python
+from tempest_fastapi_sdk.genai import OpenAICompatSpeech
+from tempest_fastapi_sdk.genai.audio import pcm_to_wav
+
+speech = OpenAICompatSpeech(
+    "default",
+    api_key="tai_...",
+    base_url="https://ai.buscar.app.br/api/openai/v1",
+)
+
+
+async def speak_streamed(text: str) -> bytes:
+    """Pass each piece to the player and return the whole WAV at the end."""
+    pcm = b""
+    async for piece in speech.synthesize_stream(
+        text, language="pt", voice="Ana Florence"
+    ):
+        pcm += piece
+    return pcm_to_wav(pcm)
+```
+
+Every piece holds whole samples: a byte the network split off a sample is
+kept for the next piece. Errors (`400`/`422`, `413`, the rest) are the same
+as `synthesize`'s and are raised before the first piece.
+
 
 ---
 
@@ -70907,6 +70939,48 @@ The transcription misses showed up in both precisions and are XTTS's own
     the conditioning path forces float32 and autocast trips a device-side
     assert in the GPT.
 
+### Streaming speech: `synthesize_stream`
+
+To start playing before the whole sentence is ready, `synthesize_stream`
+hands out 16-bit mono PCM at 24 kHz (`PCM_SAMPLE_RATE`) as the model
+generates it:
+
+```python
+from tempest_fastapi_sdk.genai.audio import TextToSpeech, pcm_to_wav
+
+tts = TextToSpeech("tts_models/multilingual/multi-dataset/xtts_v2", device="cuda")
+
+
+async def speak(text: str) -> bytes:
+    """Join the pieces (hand each one to the player) and return the WAV."""
+    pcm = b""
+    async for piece in tts.synthesize_stream(
+        text, language="pt", speaker="Ana Florence"
+    ):
+        pcm += piece
+    return pcm_to_wav(pcm)
+```
+
+- With XTTS v2 the pieces come from Coqui's `inference_stream`, one every
+  `XTTS_STREAM_CHUNK_TOKENS` (20) GPT tokens. Measured on an RTX 16 GB, a
+  25-word sentence: first piece in 0.28–0.30 s against 3.1–3.8 s for the
+  whole synthesis, in float32 and with `dtype="float16"`, with a catalog
+  speaker and with cloning.
+- Text past XTTS's limit for the language (203 characters for `pt`, 250
+  for `en`) is split by `split_for_xtts` — sentences, then commas, then
+  words — and each part streamed in turn. Coqui's own splitting
+  (`enable_text_splitting`) needs spaCy and is not used.
+- `speaker_wav` (bytes or a path) clones the voice; the latents of the last
+  `CLONE_LATENT_CACHE_SIZE` (8) clips are cached by content hash.
+- Any other Coqui model is synthesized whole and handed out in 0.25 s
+  pieces, resampled to 24 kHz.
+- Closing the iterator (`break`, a client that disconnects) stops the
+  generation at the next piece. Concurrency follows the voice's
+  `max_concurrent`.
+- Both `TextToSpeech` and `OpenAICompatSpeech` satisfy the
+  `StreamingSpeechSynthesizer` protocol. `PCMAligner`, `split_pcm`,
+  `float_to_pcm16` and `wav_to_pcm` are the PCM helpers.
+
 ## Language (PT-BR / EN-US)
 
 No need to know the Whisper code or pick a TTS model: use the `LanguageEnum`
@@ -100169,6 +100243,42 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.379.0] — 2026-11-28
+
+### Added
+
+- **Voz em stream (`StreamingSpeechSynthesizer`)**: protocolo
+  `synthesize_stream(text, /, *, language=None, speaker=None,
+  speaker_wav=None)` que entrega PCM linear 16-bit little-endian, mono, a
+  24 kHz (`PCM_SAMPLE_RATE`), em pedaços de amostras inteiras, conforme a
+  síntese avança — o player começa no primeiro pedaço.
+  - `TextToSpeech.synthesize_stream`: com XTTS v2, usa o `inference_stream`
+    do Coqui (`XTTS_STREAM_CHUNK_TOKENS=20`), numa thread, sob o semáforo
+    `max_concurrent`, com `dtype="float16"`; os latents de clonagem dos
+    últimos `CLONE_LATENT_CACHE_SIZE` (8) clipes ficam em cache pelo hash.
+    Outro modelo é sintetizado inteiro e entregue em pedaços de 0,25 s,
+    reamostrado para 24 kHz. Fechar o iterador para a geração. Medido numa
+    RTX de 16 GB, frase de 25 palavras: primeiro pedaço em 0,28–0,30 s
+    contra 3,1–3,8 s da síntese inteira. Texto acima do limite do XTTS
+    para o idioma é dividido por `split_for_xtts` (frases, vírgulas,
+    palavras), sem spaCy: o `enable_text_splitting` do Coqui exige spaCy e
+    levantava `ImportError` com texto longo.
+  - `OpenAICompatSpeech.synthesize_stream`: `POST /audio/speech` com
+    `response_format: "pcm"` e `stream_format: "audio"`
+    (`STREAM_RESPONSE_FORMAT`, `STREAM_FORMAT`), lendo o corpo em stream e
+    realinhando os pedaços em amostras inteiras; erros antes do primeiro
+    pedaço, como no `synthesize`.
+  - Auxiliares de PCM em `tempest_fastapi_sdk.genai.audio`: `pcm_to_wav`,
+    `wav_to_pcm`, `float_to_pcm16`, `split_pcm`, `PCMAligner` e as
+    constantes `PCM_SAMPLE_RATE`, `PCM_SAMPLE_WIDTH`, `PCM_CHANNELS`,
+    `PCM_CHUNK_BYTES`.
+
+### Fixed
+
+- **XTTS em `dtype="float16"` no `inference_stream`**: os latents do GPT
+  chegavam em float16 ao decoder HiFi-GAN em float32; um pre-hook no decoder
+  os converte para float32.
 
 ## [0.378.0] — 2026-11-28
 

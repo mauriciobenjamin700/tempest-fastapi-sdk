@@ -306,6 +306,48 @@ The transcription misses showed up in both precisions and are XTTS's own
     the conditioning path forces float32 and autocast trips a device-side
     assert in the GPT.
 
+### Streaming speech: `synthesize_stream`
+
+To start playing before the whole sentence is ready, `synthesize_stream`
+hands out 16-bit mono PCM at 24 kHz (`PCM_SAMPLE_RATE`) as the model
+generates it:
+
+```python
+from tempest_fastapi_sdk.genai.audio import TextToSpeech, pcm_to_wav
+
+tts = TextToSpeech("tts_models/multilingual/multi-dataset/xtts_v2", device="cuda")
+
+
+async def speak(text: str) -> bytes:
+    """Join the pieces (hand each one to the player) and return the WAV."""
+    pcm = b""
+    async for piece in tts.synthesize_stream(
+        text, language="pt", speaker="Ana Florence"
+    ):
+        pcm += piece
+    return pcm_to_wav(pcm)
+```
+
+- With XTTS v2 the pieces come from Coqui's `inference_stream`, one every
+  `XTTS_STREAM_CHUNK_TOKENS` (20) GPT tokens. Measured on an RTX 16 GB, a
+  25-word sentence: first piece in 0.28–0.30 s against 3.1–3.8 s for the
+  whole synthesis, in float32 and with `dtype="float16"`, with a catalog
+  speaker and with cloning.
+- Text past XTTS's limit for the language (203 characters for `pt`, 250
+  for `en`) is split by `split_for_xtts` — sentences, then commas, then
+  words — and each part streamed in turn. Coqui's own splitting
+  (`enable_text_splitting`) needs spaCy and is not used.
+- `speaker_wav` (bytes or a path) clones the voice; the latents of the last
+  `CLONE_LATENT_CACHE_SIZE` (8) clips are cached by content hash.
+- Any other Coqui model is synthesized whole and handed out in 0.25 s
+  pieces, resampled to 24 kHz.
+- Closing the iterator (`break`, a client that disconnects) stops the
+  generation at the next piece. Concurrency follows the voice's
+  `max_concurrent`.
+- Both `TextToSpeech` and `OpenAICompatSpeech` satisfy the
+  `StreamingSpeechSynthesizer` protocol. `PCMAligner`, `split_pcm`,
+  `float_to_pcm16` and `wav_to_pcm` are the PCM helpers.
+
 ## Language (PT-BR / EN-US)
 
 No need to know the Whisper code or pick a TTS model: use the `LanguageEnum`

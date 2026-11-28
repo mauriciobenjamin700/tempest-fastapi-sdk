@@ -188,3 +188,35 @@ language the server does not serve, a sample it cannot decode) become
 typed `HostedAPIError` (`tempest-ai`'s `404 CAPABILITY_DISABLED` comes out as
 a `HostedAPIError` with `status_code == 404`). And
 `make_genai_router(text_to_speech=speech)` serves `/tts` with it.
+
+### Streamed synthesis
+
+`synthesize_stream` sends the same body with `response_format: "pcm"` and
+`stream_format: "audio"` (the `STREAM_RESPONSE_FORMAT` and `STREAM_FORMAT`
+constants) and hands out 16-bit mono PCM at 24 kHz as the server sends it —
+the player starts on the first piece:
+
+```python
+from tempest_fastapi_sdk.genai import OpenAICompatSpeech
+from tempest_fastapi_sdk.genai.audio import pcm_to_wav
+
+speech = OpenAICompatSpeech(
+    "default",
+    api_key="tai_...",
+    base_url="https://ai.buscar.app.br/api/openai/v1",
+)
+
+
+async def speak_streamed(text: str) -> bytes:
+    """Pass each piece to the player and return the whole WAV at the end."""
+    pcm = b""
+    async for piece in speech.synthesize_stream(
+        text, language="pt", voice="Ana Florence"
+    ):
+        pcm += piece
+    return pcm_to_wav(pcm)
+```
+
+Every piece holds whole samples: a byte the network split off a sample is
+kept for the next piece. Errors (`400`/`422`, `413`, the rest) are the same
+as `synthesize`'s and are raised before the first piece.

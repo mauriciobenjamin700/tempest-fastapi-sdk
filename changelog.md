@@ -5,6 +5,42 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.379.0] — 2026-11-28
+
+### Added
+
+- **Voz em stream (`StreamingSpeechSynthesizer`)**: protocolo
+  `synthesize_stream(text, /, *, language=None, speaker=None,
+  speaker_wav=None)` que entrega PCM linear 16-bit little-endian, mono, a
+  24 kHz (`PCM_SAMPLE_RATE`), em pedaços de amostras inteiras, conforme a
+  síntese avança — o player começa no primeiro pedaço.
+  - `TextToSpeech.synthesize_stream`: com XTTS v2, usa o `inference_stream`
+    do Coqui (`XTTS_STREAM_CHUNK_TOKENS=20`), numa thread, sob o semáforo
+    `max_concurrent`, com `dtype="float16"`; os latents de clonagem dos
+    últimos `CLONE_LATENT_CACHE_SIZE` (8) clipes ficam em cache pelo hash.
+    Outro modelo é sintetizado inteiro e entregue em pedaços de 0,25 s,
+    reamostrado para 24 kHz. Fechar o iterador para a geração. Medido numa
+    RTX de 16 GB, frase de 25 palavras: primeiro pedaço em 0,28–0,30 s
+    contra 3,1–3,8 s da síntese inteira. Texto acima do limite do XTTS
+    para o idioma é dividido por `split_for_xtts` (frases, vírgulas,
+    palavras), sem spaCy: o `enable_text_splitting` do Coqui exige spaCy e
+    levantava `ImportError` com texto longo.
+  - `OpenAICompatSpeech.synthesize_stream`: `POST /audio/speech` com
+    `response_format: "pcm"` e `stream_format: "audio"`
+    (`STREAM_RESPONSE_FORMAT`, `STREAM_FORMAT`), lendo o corpo em stream e
+    realinhando os pedaços em amostras inteiras; erros antes do primeiro
+    pedaço, como no `synthesize`.
+  - Auxiliares de PCM em `tempest_fastapi_sdk.genai.audio`: `pcm_to_wav`,
+    `wav_to_pcm`, `float_to_pcm16`, `split_pcm`, `PCMAligner` e as
+    constantes `PCM_SAMPLE_RATE`, `PCM_SAMPLE_WIDTH`, `PCM_CHANNELS`,
+    `PCM_CHUNK_BYTES`.
+
+### Fixed
+
+- **XTTS em `dtype="float16"` no `inference_stream`**: os latents do GPT
+  chegavam em float16 ao decoder HiFi-GAN em float32; um pre-hook no decoder
+  os converte para float32.
+
 ## [0.378.0] — 2026-11-28
 
 ### Added
