@@ -219,6 +219,12 @@ from tempest_fastapi_sdk.genai.openai_compat import (
     StructuredOutputMode as StructuredOutputMode,
 )
 from tempest_fastapi_sdk.genai.openai_compat_speech import (
+    DEFAULT_SPEECH_MODEL as DEFAULT_SPEECH_MODEL,
+)
+from tempest_fastapi_sdk.genai.openai_compat_speech import (
+    SPEECH_RESPONSE_FORMAT as SPEECH_RESPONSE_FORMAT,
+)
+from tempest_fastapi_sdk.genai.openai_compat_speech import (
     TRANSCRIPTION_RESPONSE_FORMAT as TRANSCRIPTION_RESPONSE_FORMAT,
 )
 from tempest_fastapi_sdk.genai.openai_compat_speech import (
@@ -374,6 +380,7 @@ __all__: list[str] = [
     "DEFAULT_GOOGLE_OPENAI_URL",
     "DEFAULT_OLLAMA_URL",
     "DEFAULT_OPENAI_URL",
+    "DEFAULT_SPEECH_MODEL",
     "DOCUMENT_MEDIA_TYPES",
     "DOCUMENT_PROVIDERS",
     "GOOGLE_EFFORT_VALUES",
@@ -384,6 +391,7 @@ __all__: list[str] = [
     "OPENAI_FINISH_REASONS",
     "OPENAI_MAX_TOKENS_FIELD",
     "PDF_MEDIA_TYPE",
+    "SPEECH_RESPONSE_FORMAT",
     "TRANSCRIPTION_RESPONSE_FORMAT",
     "AIChatPipeline",
     "AIChatResult",

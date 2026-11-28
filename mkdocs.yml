@@ -202,6 +202,7 @@ plugins:
               - "Google Drive (uploads)": recipes/google-drive.md
               - "Host control (files, commands, power)": recipes/hostbridge.md
               - "Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google)": recipes/genai-hosted.md
+              - "Hosted speech (remote STT and TTS)": recipes/genai-hosted/speech.md
               - HTTP client (outbound): recipes/http-client.md
               - HTTP layer:
                   - "Index": recipes/http.md
@@ -851,6 +852,7 @@ nav:
       - Uploads (backends): recipes/uploads.md
       - Utilitários: recipes/utilities.md
       - "Visão computacional (ONNX)": recipes/vision.md
+      - "Voz hospedada (STT e TTS remotos)": recipes/genai-hosted/speech.md
       - Web Push: recipes/webpush.md
       - WebAuthn / passkeys: recipes/webauthn.md
       - WebSocket router: recipes/websocket.md

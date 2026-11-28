@@ -1,9 +1,11 @@
-"""Speech-to-text over the OpenAI ``/audio/transcriptions`` wire format.
+"""Speech over the OpenAI ``/audio/transcriptions`` and ``/audio/speech`` wire.
 
 :class:`OpenAICompatSpeech` sends audio to a remote server that speaks the
-OpenAI transcription endpoint, so a service transcribes without running
-Whisper in its own process. It satisfies
-:class:`~tempest_fastapi_sdk.genai.audio.SpeechTranscriber` and takes the
+OpenAI transcription endpoint, and text to its speech endpoint, so a service
+transcribes and synthesizes without running Whisper or a TTS model in its own
+process. It satisfies
+:class:`~tempest_fastapi_sdk.genai.audio.SpeechTranscriber` and
+:class:`~tempest_fastapi_sdk.genai.audio.SpeechSynthesizer`, and takes the
 same ``language`` / ``with_segments`` / ``prompt`` / ``temperature``
 keywords as the local
 :class:`~tempest_fastapi_sdk.genai.audio.SpeechToText`, so swapping one for
@@ -25,9 +27,13 @@ that carries ``duration`` and ``segments``. The tests drive an
 ``httpx.MockTransport``, so what they pin is the request built here and the
 response read here, not any live server.
 
-Synthesis (``/audio/speech``) is not wrapped: it needs a second model id
-(the text-to-speech one) on the same instance, which this class does not
-model.
+Synthesis is the JSON body of the ``CreateSpeechRequest`` schema (``model``,
+``input``, ``voice``, ``response_format``) plus two fields the OpenAI wire
+does not define: ``language`` (for a multilingual model such as XTTS v2) and
+``reference_audio`` (base64 of a clip to clone the voice from). A server that
+does not know them may ignore or refuse them; ``tempest-ai`` reads both. The
+speech model id is the ``speech_model`` constructor argument, separate from
+the transcription ``model``.
 
 Example:
 
@@ -42,6 +48,7 @@ Example:
 from __future__ import annotations
 
 import asyncio
+import base64
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -67,6 +74,17 @@ TRANSCRIPTION_RESPONSE_FORMAT: str = "verbose_json"
 ``verbose_json`` is the one format of the OpenAI spec whose body carries
 ``duration``, ``language`` and ``segments``; ``json`` carries only ``text``.
 """
+
+DEFAULT_SPEECH_MODEL: str = "default"
+"""The speech ``model`` sent when the constructor names none.
+
+``tempest-ai`` reads ``default`` as "the TTS model this machine serves"; an
+OpenAI account needs a real id (``tts-1``, ``gpt-4o-mini-tts``), passed as
+``speech_model``.
+"""
+
+SPEECH_RESPONSE_FORMAT: str = "wav"
+"""The ``response_format`` a synthesis asks for when the caller names none."""
 
 _INPUT_ERROR_STATUSES: frozenset[int] = frozenset({400, 422})
 """Statuses where the server refused the input itself."""
@@ -124,16 +142,43 @@ def _server_code(response: httpx.Response) -> str | None:
     return str(code) if code else None
 
 
-class OpenAICompatSpeech:
-    """Transcription against any OpenAI-compatible ``/audio/transcriptions``.
+async def _read_clip(clip: str | Path | bytes) -> bytes:
+    """Read a voice-cloning clip given as bytes or as a local file path.
 
-    Satisfies :class:`~tempest_fastapi_sdk.genai.audio.SpeechTranscriber`,
-    so it backs ``/transcribe`` in
+    Args:
+        clip (str | Path | bytes): The clip bytes, or a path to them.
+
+    Returns:
+        bytes: The clip.
+
+    Raises:
+        FileNotFoundError: When the path is not an existing regular file; the
+            message names the file only, never the full path.
+    """
+    if isinstance(clip, bytes):
+        return clip
+    path = Path(clip)
+    if not await asyncio.to_thread(path.is_file):
+        raise FileNotFoundError(
+            f"speaker_wav must be a local file, got {path.name!r}",
+        )
+    return await asyncio.to_thread(path.read_bytes)
+
+
+class OpenAICompatSpeech:
+    """Speech against any OpenAI-compatible ``/audio`` endpoints.
+
+    Satisfies :class:`~tempest_fastapi_sdk.genai.audio.SpeechTranscriber`
+    and :class:`~tempest_fastapi_sdk.genai.audio.SpeechSynthesizer`, so it
+    backs ``/transcribe`` and ``/tts`` in
     :func:`~tempest_fastapi_sdk.genai.make_genai_router` and replaces a
-    local :class:`~tempest_fastapi_sdk.genai.audio.SpeechToText`.
+    local :class:`~tempest_fastapi_sdk.genai.audio.SpeechToText` or
+    :class:`~tempest_fastapi_sdk.genai.audio.TextToSpeech`.
 
     Attributes:
         model (str): The transcription model id the server serves.
+        speech_model (str): The speech (TTS) model id sent by
+            :meth:`synthesize`.
         base_url (str): API root, without a trailing slash.
         timeout (float): Per-request HTTP timeout in seconds.
         provider (str): Label carried by the errors this instance raises.
@@ -145,6 +190,7 @@ class OpenAICompatSpeech:
         *,
         api_key: str,
         base_url: str = DEFAULT_OPENAI_URL,
+        speech_model: str = DEFAULT_SPEECH_MODEL,
         timeout: float = 300.0,
         extra_headers: dict[str, str] | None = None,
         http_client: HTTPClient | None = None,
@@ -162,8 +208,11 @@ class OpenAICompatSpeech:
                 configuration is read, instead of as a ``401`` from the
                 first request.
             base_url (str): API root including the version segment;
-                ``/audio/transcriptions`` is appended. The default points at
-                OpenAI.
+                ``/audio/transcriptions`` and ``/audio/speech`` are
+                appended. The default points at OpenAI.
+            speech_model (str): The ``model`` :meth:`synthesize` sends.
+                ``"default"`` asks ``tempest-ai`` for whatever TTS model it
+                serves; OpenAI needs a real id such as ``tts-1``.
             timeout (float): Per-request HTTP timeout in seconds. Higher
                 than the generator's default because the server decodes the
                 whole clip before it answers.
@@ -197,6 +246,7 @@ class OpenAICompatSpeech:
                 "Read it from settings/environment at construction time.",
             )
         self.model = model
+        self.speech_model = speech_model
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.provider = provider
@@ -385,6 +435,99 @@ class OpenAICompatSpeech:
             segments=segments if with_segments else [],
         )
 
+    async def synthesize(
+        self,
+        text: str,
+        /,
+        *,
+        voice: str | None = None,
+        speaker: str | None = None,
+        language: LanguageEnum | str | None = None,
+        speaker_wav: str | Path | bytes | None = None,
+        response_format: str = SPEECH_RESPONSE_FORMAT,
+        out_path: str | Path | None = None,
+    ) -> bytes:
+        """Synthesize ``text`` on the remote server.
+
+        Args:
+            text (str): The text to speak. Length limits are the server's.
+            voice (str | None): The server's voice or speaker name. ``None``
+                lets the server pick its default (the field is not sent).
+            speaker (str | None): The same as ``voice``, under the name
+                :class:`~tempest_fastapi_sdk.genai.audio.TextToSpeech` uses,
+                so this class satisfies
+                :class:`~tempest_fastapi_sdk.genai.audio.SpeechSynthesizer`.
+            language (LanguageEnum | str | None): Sent as the ``language``
+                extension field: a
+                :class:`~tempest_fastapi_sdk.genai.audio.LanguageEnum`
+                member resolves to its ISO-639-1 code (``"pt"``, the code
+                XTTS v2 takes too), a raw string (``"zh-cn"``) is sent as
+                given, ``None`` leaves the field out. The preset's
+                ``tts_language`` is not used: it describes the local
+                single-language default model (``None``), not a remote
+                multilingual one.
+            speaker_wav (str | Path | bytes | None): A clip to clone the voice
+                from — the bytes, or a local file path (a string is always a
+                path; it is never fetched). Sent base64-encoded as the
+                ``reference_audio`` extension field; ``None`` leaves it out.
+            response_format (str): The audio format asked for. ``tempest-ai``
+                serves only ``"wav"``.
+            out_path (str | Path | None): When given, also write the returned
+                bytes there; the parent directory must exist.
+
+        Returns:
+            bytes: The audio the server answered, unchanged.
+
+        Raises:
+            ValueError: When ``voice`` and ``speaker`` are both given and
+                differ, or the success response carries no audio.
+            FileNotFoundError: When ``speaker_wav`` is a path that is not an
+                existing regular file. The message carries the file name
+                only, never the full path.
+            FileTooLargeException: When the server answers ``413``.
+            ValidationException: When the server answers ``400`` or ``422``
+                (blank text, a voice or language it does not serve, a clip it
+                cannot decode).
+            HostedAPIError: A typed subclass for any other error status.
+            httpx.HTTPError: When the server cannot be reached or does not
+                answer in time.
+        """
+        if voice is not None and speaker is not None and voice != speaker:
+            raise ValueError(
+                "voice and speaker name the same field; pass one of them, "
+                "or the same value in both.",
+            )
+        body: dict[str, Any] = {
+            "model": self.speech_model,
+            "input": text,
+            "response_format": response_format,
+        }
+        chosen = voice if voice is not None else speaker
+        if chosen is not None:
+            body["voice"] = chosen
+        code = whisper_language(language)
+        if code:
+            body["language"] = code
+        if speaker_wav is not None:
+            body["reference_audio"] = base64.b64encode(
+                await _read_clip(speaker_wav),
+            ).decode("ascii")
+        async with genai_span("synthesize", self.speech_model):
+            response = await self._http().post(
+                f"{self.base_url}/audio/speech",
+                json=body,
+                headers=self._headers(),
+            )
+            self._raise_for_status(response)
+        audio = response.content
+        if not audio:
+            raise ValueError(
+                f"{self.provider} answered a synthesis with an empty body",
+            )
+        if out_path is not None:
+            await asyncio.to_thread(Path(out_path).write_bytes, audio)
+        return audio
+
     async def aclose(self) -> None:
         """Close the HTTP client when this instance owns it.
 
@@ -395,4 +538,9 @@ class OpenAICompatSpeech:
             self._client = None
 
 
-__all__: list[str] = ["TRANSCRIPTION_RESPONSE_FORMAT", "OpenAICompatSpeech"]
+__all__: list[str] = [
+    "DEFAULT_SPEECH_MODEL",
+    "SPEECH_RESPONSE_FORMAT",
+    "TRANSCRIPTION_RESPONSE_FORMAT",
+    "OpenAICompatSpeech",
+]

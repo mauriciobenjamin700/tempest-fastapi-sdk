@@ -5,6 +5,25 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.376.0] — 2026-11-28
+
+### Added
+
+- **`OpenAICompatSpeech.synthesize`**: síntese remota pelo
+  `POST {base_url}/audio/speech`, com `voice` (ou `speaker`, o mesmo campo),
+  `language`, `speaker_wav` (amostra para clonagem, em `bytes` ou caminho
+  local), `response_format` (`"wav"` por padrão) e `out_path`. O corpo é o
+  `CreateSpeechRequest` da OpenAI mais duas extensões que o `tempest-ai` lê:
+  `language` (um `LanguageEnum` vira o código ISO-639-1, string vai como
+  está) e `reference_audio` (base64 da amostra). O modelo de voz é o novo
+  argumento `speech_model` do construtor (padrão `"default"`, constante
+  `DEFAULT_SPEECH_MODEL`), separado do `model` da transcrição. A classe passa
+  a cumprir também o protocolo `SpeechSynthesizer`, então
+  `make_genai_router(text_to_speech=...)` serve o `/tts` com ela. Erros
+  seguem a transcrição: `400`/`422` → `ValidationException`, `413` →
+  `FileTooLargeException`, o resto → `HostedAPIError` tipado; `voice` e
+  `speaker` diferentes levantam `ValueError` sem pedido.
+
 ## [0.375.0] — 2026-11-27
 
 ### Added

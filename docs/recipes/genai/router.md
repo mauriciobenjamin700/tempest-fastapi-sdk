@@ -32,7 +32,7 @@ app.include_router(
 | `embedder` | `POST /embed` |
 | `retriever` | `POST /rag` (query → bloco de contexto) |
 | `speech_to_text` | `POST /transcribe` (upload de áudio + campo opcional `prompt` no form, limitado por `max_prompt_chars`; `SpeechToText`, `OllamaSpeech`, `OpenAICompatSpeech` ou qualquer `SpeechTranscriber`) |
-| `text_to_speech` | `POST /tts` (devolve `audio/wav`; `TextToSpeech`, `OllamaSpeech` ou qualquer `SpeechSynthesizer`) |
+| `text_to_speech` | `POST /tts` (devolve `audio/wav`; `TextToSpeech`, `OllamaSpeech`, `OpenAICompatSpeech` ou qualquer `SpeechSynthesizer`) |
 
 !!! tip "Streaming"
     `/generate/stream` devolve `text/event-stream`: cada token vira um
