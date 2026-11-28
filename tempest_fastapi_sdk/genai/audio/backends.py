@@ -16,7 +16,7 @@ not use them.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable
+from collections.abc import AsyncIterator, Awaitable
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
@@ -88,4 +88,47 @@ class SpeechSynthesizer(Protocol):
         ...
 
 
-__all__: list[str] = ["SpeechSynthesizer", "SpeechTranscriber"]
+@runtime_checkable
+class StreamingSpeechSynthesizer(Protocol):
+    """Anything that streams speech as raw PCM while it is synthesized.
+
+    The pieces are PCM linear 16-bit little-endian, mono, at
+    :data:`~tempest_fastapi_sdk.genai.audio.PCM_SAMPLE_RATE` (24 kHz), in
+    order, each holding whole samples (an even number of bytes). A player
+    starts on the first piece instead of waiting for the whole clip; the
+    consumer that wants a file joins them and wraps them with
+    :func:`~tempest_fastapi_sdk.genai.audio.pcm_to_wav`. Closing the
+    iterator early stops the synthesis.
+    """
+
+    def synthesize_stream(
+        self,
+        text: str,
+        /,
+        *,
+        language: str | None = None,
+        speaker: str | None = None,
+        speaker_wav: str | Path | bytes | None = None,
+    ) -> AsyncIterator[bytes]:
+        """Stream ``text`` as PCM pieces.
+
+        Args:
+            text (str): The text to speak.
+            language (str | None): A language the caller asked for, or
+                ``None``.
+            speaker (str | None): A speaker or voice name, or ``None`` for
+                the backend default.
+            speaker_wav (str | Path | bytes | None): A clip to clone the
+                voice from (bytes or a local file path), or ``None``.
+
+        Returns:
+            AsyncIterator[bytes]: The PCM pieces, in order.
+        """
+        ...
+
+
+__all__: list[str] = [
+    "SpeechSynthesizer",
+    "SpeechTranscriber",
+    "StreamingSpeechSynthesizer",
+]

@@ -308,6 +308,47 @@ XTTS (ler o ponto final em voz alta, "14h30min"), não da meia precisão.
     XTTS: o caminho de condicionamento força float32 e o autocast dispara
     um *device-side assert* no GPT.
 
+### Voz em stream: `synthesize_stream`
+
+Para a voz começar a tocar antes de a frase inteira ficar pronta,
+`synthesize_stream` entrega o áudio em pedaços de PCM 16-bit mono a 24 kHz
+(`PCM_SAMPLE_RATE`) conforme o modelo gera:
+
+```python
+from tempest_fastapi_sdk.genai.audio import TextToSpeech, pcm_to_wav
+
+tts = TextToSpeech("tts_models/multilingual/multi-dataset/xtts_v2", device="cuda")
+
+
+async def falar(texto: str) -> bytes:
+    """Junta os pedaços (repasse cada um ao player) e devolve o WAV."""
+    pcm = b""
+    async for pedaco in tts.synthesize_stream(
+        texto, language="pt", speaker="Ana Florence"
+    ):
+        pcm += pedaco
+    return pcm_to_wav(pcm)
+```
+
+- Com XTTS v2, os pedaços vêm do `inference_stream` do Coqui, um a cada
+  `XTTS_STREAM_CHUNK_TOKENS` (20) tokens do GPT. Medido numa RTX de 16 GB,
+  frase de 25 palavras: primeiro pedaço em 0,28–0,30 s contra 3,1–3,8 s da
+  síntese inteira, em float32 e em `dtype="float16"`, com speaker do
+  catálogo e com clonagem.
+- Texto acima do limite do XTTS para o idioma (203 caracteres em `pt`,
+  250 em `en`) é dividido por `split_for_xtts` — frases, depois vírgulas,
+  depois palavras — e cada parte sai em sequência. A divisão do próprio
+  Coqui (`enable_text_splitting`) exige spaCy e não é usada.
+- `speaker_wav` (bytes ou caminho) clona a voz; os latents dos últimos
+  `CLONE_LATENT_CACHE_SIZE` (8) clipes ficam em cache pelo hash do conteúdo.
+- Outro modelo Coqui é sintetizado inteiro e entregue em pedaços de 0,25 s,
+  reamostrado para 24 kHz.
+- Fechar o iterador (`break`, cliente que desconecta) para a geração no
+  pedaço seguinte. A concorrência segue o `max_concurrent` da voz.
+- Os dois lados — `TextToSpeech` e `OpenAICompatSpeech` — cumprem o protocolo
+  `StreamingSpeechSynthesizer`. `PCMAligner`, `split_pcm`, `float_to_pcm16`
+  e `wav_to_pcm` são os auxiliares de PCM.
+
 ## Idioma (PT-BR / EN-US)
 
 Não precisa saber o código do Whisper nem escolher modelo TTS: use o enum

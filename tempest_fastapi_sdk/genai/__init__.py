@@ -225,6 +225,12 @@ from tempest_fastapi_sdk.genai.openai_compat_speech import (
     SPEECH_RESPONSE_FORMAT as SPEECH_RESPONSE_FORMAT,
 )
 from tempest_fastapi_sdk.genai.openai_compat_speech import (
+    STREAM_FORMAT as STREAM_FORMAT,
+)
+from tempest_fastapi_sdk.genai.openai_compat_speech import (
+    STREAM_RESPONSE_FORMAT as STREAM_RESPONSE_FORMAT,
+)
+from tempest_fastapi_sdk.genai.openai_compat_speech import (
     TRANSCRIPTION_RESPONSE_FORMAT as TRANSCRIPTION_RESPONSE_FORMAT,
 )
 from tempest_fastapi_sdk.genai.openai_compat_speech import (
@@ -407,6 +413,8 @@ __all__: list[str] = [
     "OPENAI_MAX_TOKENS_FIELD",
     "PDF_MEDIA_TYPE",
     "SPEECH_RESPONSE_FORMAT",
+    "STREAM_FORMAT",
+    "STREAM_RESPONSE_FORMAT",
     "TRANSCRIPTION_RESPONSE_FORMAT",
     "AIChatPipeline",
     "AIChatResult",

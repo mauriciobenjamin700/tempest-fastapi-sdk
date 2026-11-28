@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING, Any
 from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
 from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.genai.audio.language import LanguageEnum, whisper_language
+from tempest_fastapi_sdk.genai.audio.pcm import PCMAligner
 from tempest_fastapi_sdk.genai.audio.schemas import (
     Transcription,
     TranscriptionSegment,
@@ -64,6 +65,8 @@ from tempest_fastapi_sdk.genai.openai_compat import DEFAULT_OPENAI_URL
 from tempest_fastapi_sdk.genai.tracing import genai_span
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     import httpx
 
     from tempest_fastapi_sdk.utils.http_client import HTTPClient, RetryPolicy
@@ -85,6 +88,12 @@ OpenAI account needs a real id (``tts-1``, ``gpt-4o-mini-tts``), passed as
 
 SPEECH_RESPONSE_FORMAT: str = "wav"
 """The ``response_format`` a synthesis asks for when the caller names none."""
+
+STREAM_RESPONSE_FORMAT: str = "pcm"
+"""``response_format`` of a streamed synthesis: raw 24 kHz 16-bit mono PCM."""
+
+STREAM_FORMAT: str = "audio"
+"""``stream_format`` asking the server to stream the audio bytes as made."""
 
 _INPUT_ERROR_STATUSES: frozenset[int] = frozenset({400, 422})
 """Statuses where the server refused the input itself."""
@@ -492,6 +501,58 @@ class OpenAICompatSpeech:
             httpx.HTTPError: When the server cannot be reached or does not
                 answer in time.
         """
+        body = await self._speech_body(
+            text,
+            voice=voice,
+            speaker=speaker,
+            language=language,
+            speaker_wav=speaker_wav,
+            response_format=response_format,
+        )
+        async with genai_span("synthesize", self.speech_model):
+            response = await self._http().post(
+                f"{self.base_url}/audio/speech",
+                json=body,
+                headers=self._headers(),
+            )
+            self._raise_for_status(response)
+        audio = response.content
+        if not audio:
+            raise ValueError(
+                f"{self.provider} answered a synthesis with an empty body",
+            )
+        if out_path is not None:
+            await asyncio.to_thread(Path(out_path).write_bytes, audio)
+        return audio
+
+    async def _speech_body(
+        self,
+        text: str,
+        *,
+        voice: str | None,
+        speaker: str | None,
+        language: LanguageEnum | str | None,
+        speaker_wav: str | Path | bytes | None,
+        response_format: str,
+    ) -> dict[str, Any]:
+        """Build the ``/audio/speech`` request body.
+
+        Args:
+            text (str): The text to speak.
+            voice (str | None): The server's voice name.
+            speaker (str | None): The same field as ``voice``.
+            language (LanguageEnum | str | None): The ``language`` extension.
+            speaker_wav (str | Path | bytes | None): The cloning clip.
+            response_format (str): The audio format asked for.
+
+        Returns:
+            dict[str, Any]: The JSON body.
+
+        Raises:
+            ValueError: When ``voice`` and ``speaker`` are both given and
+                differ.
+            FileNotFoundError: When ``speaker_wav`` is a missing path.
+        """
         if voice is not None and speaker is not None and voice != speaker:
             raise ValueError(
                 "voice and speaker name the same field; pass one of them, "
@@ -512,21 +573,74 @@ class OpenAICompatSpeech:
             body["reference_audio"] = base64.b64encode(
                 await _read_clip(speaker_wav),
             ).decode("ascii")
-        async with genai_span("synthesize", self.speech_model):
-            response = await self._http().post(
-                f"{self.base_url}/audio/speech",
-                json=body,
-                headers=self._headers(),
-            )
-            self._raise_for_status(response)
-        audio = response.content
-        if not audio:
-            raise ValueError(
-                f"{self.provider} answered a synthesis with an empty body",
-            )
-        if out_path is not None:
-            await asyncio.to_thread(Path(out_path).write_bytes, audio)
-        return audio
+        return body
+
+    async def synthesize_stream(
+        self,
+        text: str,
+        /,
+        *,
+        voice: str | None = None,
+        speaker: str | None = None,
+        language: LanguageEnum | str | None = None,
+        speaker_wav: str | Path | bytes | None = None,
+    ) -> AsyncIterator[bytes]:
+        """Stream ``text`` from the remote server as 24 kHz 16-bit mono PCM.
+
+        Sends the same body as :meth:`synthesize` with ``response_format:
+        "pcm"`` and ``stream_format: "audio"``, and hands out the body as the
+        server flushes it -- a player starts on the first piece instead of
+        waiting for the whole clip. Every piece holds whole samples: a byte
+        a read split off a sample is held for the next piece. Satisfies
+        :class:`~tempest_fastapi_sdk.genai.audio.StreamingSpeechSynthesizer`.
+
+        Args:
+            text (str): The text to speak.
+            voice (str | None): The server's voice or speaker name.
+            speaker (str | None): The same as ``voice``.
+            language (LanguageEnum | str | None): As in :meth:`synthesize`.
+            speaker_wav (str | Path | bytes | None): As in :meth:`synthesize`.
+
+        Yields:
+            bytes: PCM pieces, in order.
+
+        Raises:
+            ValueError: When ``voice`` and ``speaker`` differ.
+            FileNotFoundError: When ``speaker_wav`` is a missing path.
+            FileTooLargeException: When the server answers ``413``.
+            ValidationException: When the server answers ``400`` or ``422``.
+            HostedAPIError: A typed subclass for any other error status.
+            httpx.HTTPError: When the server cannot be reached.
+
+        All the errors above are raised before the first piece: a status
+        error is read when the stream opens.
+        """
+        body = await self._speech_body(
+            text,
+            voice=voice,
+            speaker=speaker,
+            language=language,
+            speaker_wav=speaker_wav,
+            response_format=STREAM_RESPONSE_FORMAT,
+        )
+        import httpx as _httpx
+
+        body["stream_format"] = STREAM_FORMAT
+        aligner = PCMAligner()
+        async with genai_span("synthesize_stream", self.speech_model):
+            try:
+                async for chunk in self._http().stream_bytes(
+                    "POST",
+                    f"{self.base_url}/audio/speech",
+                    json=body,
+                    headers=self._headers(),
+                ):
+                    piece = aligner.feed(chunk)
+                    if piece:
+                        yield piece
+            except _httpx.HTTPStatusError as exc:
+                self._raise_for_status(exc.response)
+                raise
 
     async def aclose(self) -> None:
         """Close the HTTP client when this instance owns it.
@@ -541,6 +655,8 @@ class OpenAICompatSpeech:
 __all__: list[str] = [
     "DEFAULT_SPEECH_MODEL",
     "SPEECH_RESPONSE_FORMAT",
+    "STREAM_FORMAT",
+    "STREAM_RESPONSE_FORMAT",
     "TRANSCRIPTION_RESPONSE_FORMAT",
     "OpenAICompatSpeech",
 ]
