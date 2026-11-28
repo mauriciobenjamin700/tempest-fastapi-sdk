@@ -194,7 +194,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[genai-tts-coqui]` | `coqui-tts`, `torch`, `torchaudio`, `torchcodec`, `six` | TTS (Coqui XTTS v2) — the Coqui runtime ships with it; no `transformers<5` cap since 0.342.0 ([details](#genai-audio-transformers-bound)) |
 | `[genai-chroma]` | `chromadb` | Chroma vector store for RAG |
 | `[genai-diarization]` | `sherpa-onnx` | Speaker diarization (who spoke when) via `sherpa-onnx` on ONNX Runtime, no PyTorch: `SpeakerDiarizer`, `ConversationTranscriber`. Models (46 MB) fetched by `ensure_models()` |
-| `[genai-hosted]` | `httpx` (already in the base package) | hosted providers: `AnthropicGenerator`, `OpenAICompatGenerator` (OpenAI, DeepSeek), `OpenAICompatEmbedder`, `OpenAICompatSpeech` (remote transcription), `HostedGenAISettings`. No vendor SDK |
+| `[genai-hosted]` | `httpx` (already in the base package) | hosted providers: `AnthropicGenerator`, `OpenAICompatGenerator` (OpenAI, DeepSeek), `OpenAICompatEmbedder`, `OpenAICompatSpeech` (remote transcription and synthesis), `HostedGenAISettings`. No vendor SDK |
 | `[genai-hub]` | `huggingface-hub` | weight lifecycle: `resolve_revision` (pin a sha), `download_model` (fetch before serving, with a disk preflight), `list_cached_models`/`remove_cached_model`, `tempest model pull`/`cache-list`/`cache-rm` |
 | `[genai-image]` | `diffusers`, `pillow` | local image generation: `ImageGenerator` (`generate` text→image, `edit` image→image), `ImageGenerationConfig`, `POST /image` route |
 | `[genai-sound]` | `diffusers` | local sound effects and music (with `[genai]`): `AudioGenerator`, `AudioGenerationConfig`, `GeneratedAudio`, `POST /audio` route |
@@ -5633,7 +5633,7 @@ come back here to plug in each capability as you need it.
 | **[Geolocation (distance + travel time) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/geo.md)** | `haversine_km`, `estimate_travel`, `OSRMBackend`, `NominatimBackend`, `GeoPointMixin` / `GeoRepositoryMixin`, `CachedGeocodingBackend` (pluggable geocoding cache) |
 | **[Google Drive (uploads) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/google-drive.md)** | `GoogleDriveUploadStorage` as an `UploadUtils` backend through a service account (JWT bearer over `httpx` + `pyjwt`), resumable upload in 256 KiB pieces with retries, key in `appProperties`, a repeated key replaces the content, `GoogleDriveSettings` |
 | **[Host control (files, commands, power) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/hostbridge.md)** | `HostBridge` + `HostBridgeConfig` / `HostBridgeSettings` (power, files, PDFs, commands, native picker), `make_hostbridge_router` with required auth and an opt-in destructive side, sandboxed WSL/Windows paths |
-| **[Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai-hosted.md)** | `AnthropicGenerator` (Messages API) and `OpenAICompatGenerator` (OpenAI, DeepSeek, Gemini) behind the same protocols as Ollama — `generate`/`chat`/`stream`, `chat_with_tools`, `chat_structured`; `complete_structured` (output + usage + stop reason, images via `image_part`, PDFs via `document_part` + `supports_documents`); `hosted_generator` (provider from the model id, Gemini included); `OpenAICompatEmbedder`; remote transcription with `OpenAICompatSpeech` (`/audio/transcriptions`, drop-in for `SpeechToText`); `HostedGenAISettings` + `*_kwargs()` / `hosted_kwargs()`; typed errors (`HostedAuthenticationError`, `HostedRateLimitError`, `HostedServerError`) |
+| **[Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai-hosted.md)** | `AnthropicGenerator` (Messages API) and `OpenAICompatGenerator` (OpenAI, DeepSeek, Gemini) behind the same protocols as Ollama — `generate`/`chat`/`stream`, `chat_with_tools`, `chat_structured`; `complete_structured` (output + usage + stop reason, images via `image_part`, PDFs via `document_part` + `supports_documents`); `hosted_generator` (provider from the model id, Gemini included); `OpenAICompatEmbedder`; remote transcription and synthesis with `OpenAICompatSpeech` ([Hosted speech](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai-hosted/speech.md): `/audio/transcriptions` and `/audio/speech`, drop-in for `SpeechToText` and `TextToSpeech`); `HostedGenAISettings` + `*_kwargs()` / `hosted_kwargs()`; typed errors (`HostedAuthenticationError`, `HostedRateLimitError`, `HostedServerError`) |
 | **[HTTP client (outbound) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http-client.md)** | `HTTPClient` — typed httpx with retry/backoff, circuit-breaker, X-Request-ID; `RetryPolicy`, `CircuitOpenError` |
 | **[HTTP layer »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http.md)** | `apply_cors`, `RequestIDMiddleware`, `RateLimitMiddleware` (429 in the SDK error envelope), `make_health_router`, JWT / role / permission dependencies, webhook signature verifier, pagination Link headers, tool-spec router |
 | **[Idempotency »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/idempotency.md)** | `IdempotencyMiddleware`, `MemoryIdempotencyStore` / `IdempotencyStore` (Redis) — safe replay of POST/PUT/PATCH/DELETE |
@@ -40902,6 +40902,120 @@ Vectors come back in input order, sorted by the response's `index`.
     files — no embeddings. For RAG with those providers, produce the vectors
     with `OpenAICompatEmbedder`, `OllamaEmbedder` or `Embedder`.
 
+## Remote speech (transcription and synthesis)
+
+`OpenAICompatSpeech` transcribes (`/audio/transcriptions`) and speaks
+(`/audio/speech`, cloning from a sample) on a remote server, in place of
+`SpeechToText` and `TextToSpeech`. The walkthrough is in
+[Hosted speech](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai-hosted/speech.md).
+
+## When the provider fails
+
+Both backends raise the same exception family:
+
+| Exception | Status | What to do |
+| --- | --- | --- |
+| `HostedAuthenticationError` | 401, 403 | Fix the key — retrying will not help |
+| `HostedRateLimitError` | 429 | Wait `retry_after` seconds (when the header is sent) |
+| `HostedServerError` | 5xx, including Anthropic's 529 | Try later, or fall back to another backend |
+| `HostedAPIError` | anything else (400, 402, 422...) | Fix the request |
+
+All inherit from `HostedAPIError`, which inherits from
+`httpx.HTTPStatusError` — code that already caught that exception from
+`OpenAICompatGenerator` keeps catching it.
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.genai import (
+    AnthropicGenerator,
+    HostedRateLimitError,
+    HostedServerError,
+    OllamaGenerator,
+)
+
+
+async def answer(question: str) -> str:
+    """Use Claude and fall back to local Ollama when it is down."""
+    claude: AnthropicGenerator = AnthropicGenerator(api_key="sk-ant-...")
+    try:
+        return await claude.generate(question)
+    except HostedRateLimitError as error:
+        print(f"rate limited; retry in {error.retry_after}s")
+        raise
+    except HostedServerError:
+        return await OllamaGenerator("llama3.2").generate(question)
+
+
+print(asyncio.run(answer("Explain PIX.")))
+```
+
+Each exception carries `provider`, `status_code`, `error_type` and `detail`
+(from the provider's error body) and `request_id` (Anthropic's `request-id`
+header). On Anthropic, an error can also arrive **after** the `200`, in the
+middle of the stream (`event: error`,
+<https://platform.claude.com/docs/en/build-with-claude/streaming>):
+`stream()` raises the same typed exception — an `overloaded_error` becomes a
+`HostedServerError` with `status_code` 529 — and the text already yielded
+stays yielded.
+
+!!! tip "Retry is built in"
+
+    The SDK's HTTP client retries `429`, `500`, `502`, `503` and `504` with exponential backoff —
+    on `AnthropicGenerator`, `529` too. What it does **not** retry is a read
+    timeout: the provider aborts the generation when the client gives up, and
+    the retry would start it again from zero.
+
+## Why not the official SDKs
+
+`anthropic` and `openai` are HTTP wrappers. At their current versions
+(`anthropic` 1.15.0, `openai` 3.31.0), both require `httpx2` — a second HTTP
+stack that the SDK's `HTTPClient` and the tests' `httpx.MockTransport` do not
+reach — plus `jiter`, `anyio` and `sniffio` with upper bounds. What the SDK
+uses from them is one POST and an SSE reader. Building on the `httpx` that is
+already a dependency keeps retry, circuit-breaker and `X-Request-ID` the same
+as Ollama's, and puts no upper bound in any consumer's lock.
+
+## Recap
+
+- `AnthropicGenerator` and `OpenAICompatGenerator` implement the same
+  protocols as `OllamaGenerator`: change the construction, keep the rest.
+- `HostedGenAISettings` + `anthropic_kwargs()` / `openai_kwargs()` /
+  `deepseek_kwargs()` / `gemini_kwargs()` build the backend by splat.
+- `GENAI_PROVIDER` + `GENAI_API_KEY` (+ `GENAI_BASE_URL`) pin one provider
+  for every model from `.env`; another provider's model raises.
+- `hosted_generator(**settings.hosted_kwargs(model))` picks the provider
+  from the model id; `complete_structured` returns output, usage and stop
+  reason whatever the outcome (usage, when the provider reports it), with
+  images through `image_part`.
+- PDFs go through `document_part`: a `document` block on Anthropic, a `file`
+  part on OpenAI, `ValueError` before the call on Google and DeepSeek;
+  `supports_documents(provider)` answers at boot.
+- Tool calling, structured output and streaming work on all four (on Gemini,
+  tool calling and streaming go through the compatible endpoint without a
+  test of their own); embeddings only on OpenAI (`OpenAICompatEmbedder`).
+- `OpenAICompatSpeech(**settings.openai_speech_kwargs())` transcribes on a
+  remote server (`/audio/transcriptions`) and replaces `SpeechToText` without
+  changing the call; `413` becomes `FileTooLargeException` and `400`/`422`
+  become `ValidationException`.
+- `speech.synthesize(text, voice=..., language=..., speaker_wav=...)` speaks
+  on a remote server (`/audio/speech`), cloning from the sample sent in
+  `reference_audio`, and satisfies the `SpeechSynthesizer` protocol.
+- Failures become `HostedAuthenticationError`, `HostedRateLimitError` or
+  `HostedServerError` — mid-stream included.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai-hosted/speech.md
+
+# Hosted speech: remote transcription and synthesis
+
+Companion to [Hosted generative AI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai-hosted.md): the same
+`OpenAICompatSpeech` transcribes and speaks on an OpenAI-wire server
+(`tempest-ai`, OpenAI itself), with no Whisper or speech model in your
+process.
+
 ## Remote transcription (speech-to-text)
 
 `SpeechToText` runs Whisper **in your process**: it downloads weights, holds
@@ -41015,103 +41129,76 @@ answers:
 On `413`/`400`/`422`, `details` carries `backend`, `model`, `status` and the
 `server_code` the server sent (`AUDIO_TOO_LARGE`, `INVALID_AUDIO`).
 
-!!! warning "Speech synthesis is left out"
+## Remote synthesis (text-to-speech)
 
-    `/audio/speech` uses another model (the TTS one), and
-    `OpenAICompatSpeech` holds a single model. For speech, use
-    `TextToSpeech` or `OllamaSpeech`.
+The same `OpenAICompatSpeech` speaks text on a remote server through
+`POST {base_url}/audio/speech` and returns the audio bytes. It is the way for
+a service that does not want XTTS (or Bark) in its own process and already
+has a `tempest-ai` with TTS turned on.
 
-## When the provider fails
-
-Both backends raise the same exception family:
-
-| Exception | Status | What to do |
-| --- | --- | --- |
-| `HostedAuthenticationError` | 401, 403 | Fix the key — retrying will not help |
-| `HostedRateLimitError` | 429 | Wait `retry_after` seconds (when the header is sent) |
-| `HostedServerError` | 5xx, including Anthropic's 529 | Try later, or fall back to another backend |
-| `HostedAPIError` | anything else (400, 402, 422...) | Fix the request |
-
-All inherit from `HostedAPIError`, which inherits from
-`httpx.HTTPStatusError` — code that already caught that exception from
-`OpenAICompatGenerator` keeps catching it.
+The speech model is a different one, so it goes in its own argument,
+`speech_model`. With the `"default"` default, `tempest-ai` uses whatever TTS
+it serves; on OpenAI, pass a real id (`"tts-1"`).
 
 ```python
-import asyncio
+from pathlib import Path
 
-from tempest_fastapi_sdk.genai import (
-    AnthropicGenerator,
-    HostedRateLimitError,
-    HostedServerError,
-    OllamaGenerator,
+from tempest_fastapi_sdk.genai import OpenAICompatSpeech
+from tempest_fastapi_sdk.genai.audio import LanguageEnum
+
+speech: OpenAICompatSpeech = OpenAICompatSpeech(
+    "default",
+    api_key="tai_...",
+    base_url="https://ai.buscar.app.br/api/openai/v1",
+    speech_model="default",
 )
 
 
-async def answer(question: str) -> str:
-    """Use Claude and fall back to local Ollama when it is down."""
-    claude: AnthropicGenerator = AnthropicGenerator(api_key="sk-ant-...")
-    try:
-        return await claude.generate(question)
-    except HostedRateLimitError as error:
-        print(f"rate limited; retry in {error.retry_after}s")
-        raise
-    except HostedServerError:
-        return await OllamaGenerator("llama3.2").generate(question)
-
-
-print(asyncio.run(answer("Explain PIX.")))
+async def read_aloud(text: str, sample: Path | None) -> bytes:
+    """Speak the text with a catalog voice or one cloned from the sample."""
+    if sample is not None:
+        return await speech.synthesize(
+            text,
+            language=LanguageEnum.EN_US,
+            speaker_wav=sample,
+        )
+    return await speech.synthesize(
+        text,
+        language="en",
+        voice="Ana Florence",
+        out_path="reply.wav",
+    )
 ```
 
-Each exception carries `provider`, `status_code`, `error_type` and `detail`
-(from the provider's error body) and `request_id` (Anthropic's `request-id`
-header). On Anthropic, an error can also arrive **after** the `200`, in the
-middle of the stream (`event: error`,
-<https://platform.claude.com/docs/en/build-with-claude/streaming>):
-`stream()` raises the same typed exception — an `overloaded_error` becomes a
-`HostedServerError` with `status_code` 529 — and the text already yielded
-stays yielded.
+Piece by piece:
 
-!!! tip "Retry is built in"
+- The body is JSON: `model` (the `speech_model`), `input`, `response_format`
+  (`"wav"` by default) and, when you pass it, `voice`.
+- `speaker` is the same field as `voice`, under the name `TextToSpeech`
+  uses — that is what makes `OpenAICompatSpeech` satisfy the
+  `SpeechSynthesizer` protocol. Both together with different values raise
+  `ValueError` before any request.
+- `language` goes out as the `language` field: a `LanguageEnum` becomes its
+  ISO-639-1 code (`LanguageEnum.EN_US` → `"en"`, the code XTTS v2 takes too)
+  and a string is sent as given (`"zh-cn"`).
+- `speaker_wav` takes `bytes` or a local path and goes out base64-encoded in
+  the `reference_audio` field: the sample of the voice to clone. A string is
+  always a path, never a URL; a missing file raises `FileNotFoundError`
+  naming the file, not the path.
+- `out_path` also writes the returned bytes.
 
-    The SDK's HTTP client retries `429`, `500`, `502`, `503` and `504` with exponential backoff —
-    on `AnthropicGenerator`, `529` too. What it does **not** retry is a read
-    timeout: the provider aborts the generation when the client gives up, and
-    the retry would start it again from zero.
+!!! note "`language` and `reference_audio` are not OpenAI wire fields"
 
-## Why not the official SDKs
+    OpenAI's `CreateSpeechRequest` has neither: they are extensions
+    `tempest-ai` reads. A server that does not know them may ignore them or
+    refuse the request with `400`.
 
-`anthropic` and `openai` are HTTP wrappers. At their current versions
-(`anthropic` 1.15.0, `openai` 3.31.0), both require `httpx2` — a second HTTP
-stack that the SDK's `HTTPClient` and the tests' `httpx.MockTransport` do not
-reach — plus `jiter`, `anyio` and `sniffio` with upper bounds. What the SDK
-uses from them is one POST and an SSE reader. Building on the `httpx` that is
-already a dependency keeps retry, circuit-breaker and `X-Request-ID` the same
-as Ollama's, and puts no upper bound in any consumer's lock.
-
-## Recap
-
-- `AnthropicGenerator` and `OpenAICompatGenerator` implement the same
-  protocols as `OllamaGenerator`: change the construction, keep the rest.
-- `HostedGenAISettings` + `anthropic_kwargs()` / `openai_kwargs()` /
-  `deepseek_kwargs()` / `gemini_kwargs()` build the backend by splat.
-- `GENAI_PROVIDER` + `GENAI_API_KEY` (+ `GENAI_BASE_URL`) pin one provider
-  for every model from `.env`; another provider's model raises.
-- `hosted_generator(**settings.hosted_kwargs(model))` picks the provider
-  from the model id; `complete_structured` returns output, usage and stop
-  reason whatever the outcome (usage, when the provider reports it), with
-  images through `image_part`.
-- PDFs go through `document_part`: a `document` block on Anthropic, a `file`
-  part on OpenAI, `ValueError` before the call on Google and DeepSeek;
-  `supports_documents(provider)` answers at boot.
-- Tool calling, structured output and streaming work on all four (on Gemini,
-  tool calling and streaming go through the compatible endpoint without a
-  test of their own); embeddings only on OpenAI (`OpenAICompatEmbedder`).
-- `OpenAICompatSpeech(**settings.openai_speech_kwargs())` transcribes on a
-  remote server (`/audio/transcriptions`) and replaces `SpeechToText` without
-  changing the call; `413` becomes `FileTooLargeException` and `400`/`422`
-  become `ValidationException`.
-- Failures become `HostedAuthenticationError`, `HostedRateLimitError` or
-  `HostedServerError` — mid-stream included.
+Errors follow the transcription table: `400`/`422` (blank text, a voice or
+language the server does not serve, a sample it cannot decode) become
+`ValidationException`, `413` becomes `FileTooLargeException`, and the rest a
+typed `HostedAPIError` (`tempest-ai`'s `404 CAPABILITY_DISABLED` comes out as
+a `HostedAPIError` with `status_code == 404`). And
+`make_genai_router(text_to_speech=speech)` serves `/tts` with it.
 
 
 ---
@@ -73836,7 +73923,7 @@ app.include_router(
 | `embedder` | `POST /embed` |
 | `retriever` | `POST /rag` (query → context block) |
 | `speech_to_text` | `POST /transcribe` (audio upload + optional `prompt` form field, capped by `max_prompt_chars`; `SpeechToText`, `OllamaSpeech`, `OpenAICompatSpeech` or any `SpeechTranscriber`) |
-| `text_to_speech` | `POST /tts` (returns `audio/wav`; `TextToSpeech`, `OllamaSpeech` or any `SpeechSynthesizer`) |
+| `text_to_speech` | `POST /tts` (returns `audio/wav`; `TextToSpeech`, `OllamaSpeech`, `OpenAICompatSpeech` or any `SpeechSynthesizer`) |
 
 !!! tip "Streaming"
     `/generate/stream` returns `text/event-stream`: each token becomes an
@@ -99913,6 +100000,25 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.376.0] — 2026-11-28
+
+### Added
+
+- **`OpenAICompatSpeech.synthesize`**: síntese remota pelo
+  `POST {base_url}/audio/speech`, com `voice` (ou `speaker`, o mesmo campo),
+  `language`, `speaker_wav` (amostra para clonagem, em `bytes` ou caminho
+  local), `response_format` (`"wav"` por padrão) e `out_path`. O corpo é o
+  `CreateSpeechRequest` da OpenAI mais duas extensões que o `tempest-ai` lê:
+  `language` (um `LanguageEnum` vira o código ISO-639-1, string vai como
+  está) e `reference_audio` (base64 da amostra). O modelo de voz é o novo
+  argumento `speech_model` do construtor (padrão `"default"`, constante
+  `DEFAULT_SPEECH_MODEL`), separado do `model` da transcrição. A classe passa
+  a cumprir também o protocolo `SpeechSynthesizer`, então
+  `make_genai_router(text_to_speech=...)` serve o `/tts` com ela. Erros
+  seguem a transcrição: `400`/`422` → `ValidationException`, `413` →
+  `FileTooLargeException`, o resto → `HostedAPIError` tipado; `voice` e
+  `speaker` diferentes levantam `ValueError` sem pedido.
 
 ## [0.375.0] — 2026-11-27
 
