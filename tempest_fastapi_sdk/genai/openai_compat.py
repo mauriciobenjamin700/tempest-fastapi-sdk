@@ -75,6 +75,11 @@ from tempest_fastapi_sdk.genai.hosted import (
 )
 from tempest_fastapi_sdk.genai.structured import StructuredT, parse_structured
 from tempest_fastapi_sdk.genai.tokens import TokenUsage
+from tempest_fastapi_sdk.genai.tool_streaming import (
+    ChatStreamEvent,
+    StreamTextDelta,
+    StreamToolCalls,
+)
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.genai.metrics import GenAIMetrics
@@ -626,6 +631,71 @@ class OpenAICompatGenerator:
         except httpx.HTTPStatusError as exc:
             raise hosted_error(self.provider, exc.response) from exc
 
+    async def stream_chat_with_tools(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[Any],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[ChatStreamEvent]:
+        """Stream one generation with tools attached (``ToolStreamingBackend``).
+
+        ``chat/completions`` with ``stream: true`` and ``tools``. Each
+        ``delta.content`` is yielded as a
+        :class:`~tempest_fastapi_sdk.genai.StreamTextDelta`; the
+        ``delta.tool_calls`` fragments are merged by ``index`` — ``id``,
+        ``type`` and ``function.name`` taken from the first fragment that
+        carries them, ``function.arguments`` concatenated, as the OpenAI
+        spec streams them — and yielded once at the end as
+        :class:`~tempest_fastapi_sdk.genai.StreamToolCalls`, in the shape
+        :meth:`chat_with_tools` returns (``arguments`` a JSON string).
+
+        Args:
+            messages (list[dict[str, Any]]): The conversation so far,
+                normalized like :meth:`chat_with_tools`'s.
+            tools (list[Any]): Function specs.
+            config (GenerationConfig | None): Typed generation parameters.
+            **kwargs (Any): Per-call parameters, winning over ``config``.
+
+        Yields:
+            ChatStreamEvent: Text deltas, then the tool calls when the model
+            asked for any.
+
+        Raises:
+            HostedAPIError: A typed subclass when the stream cannot be
+                opened (bad key, rate limit, outage).
+        """
+        body = self._body(messages, config, kwargs, stream=True)
+        if tools:
+            body["tools"] = tools
+        fragments: dict[int, dict[str, Any]] = {}
+        try:
+            async for line in self._http().stream(
+                "POST",
+                f"{self.base_url}/chat/completions",
+                json=body,
+                headers=self._headers(),
+            ):
+                decoded = sse_data(line)
+                if decoded is None:
+                    continue
+                choices = decoded.get("choices") or []
+                if not choices:
+                    continue
+                delta: dict[str, Any] = choices[0].get("delta") or {}
+                piece = delta.get("content")
+                if piece:
+                    yield StreamTextDelta(str(piece))
+                for fragment in delta.get("tool_calls") or []:
+                    _merge_tool_call_fragment(fragments, fragment)
+        except HostedAPIError:
+            raise
+        except httpx.HTTPStatusError as exc:
+            raise hosted_error(self.provider, exc.response) from exc
+        if fragments:
+            yield StreamToolCalls([fragments[index] for index in sorted(fragments)])
+
     async def chat_with_tools(
         self,
         messages: list[dict[str, Any]],
@@ -843,6 +913,37 @@ class OpenAICompatGenerator:
         if self._client is not None and self._owns_client:
             await self._client.aclose()
             self._client = None
+
+
+def _merge_tool_call_fragment(
+    calls: dict[int, dict[str, Any]], fragment: dict[str, Any]
+) -> None:
+    """Fold one streamed ``delta.tool_calls`` fragment into the calls so far.
+
+    The OpenAI spec streams a call in pieces keyed by ``index``: the first
+    piece carries ``id``, ``type`` and ``function.name``, and
+    ``function.arguments`` arrives as string fragments to concatenate.
+
+    Args:
+        calls (dict[int, dict[str, Any]]): Calls by ``index``, mutated.
+        fragment (dict[str, Any]): One element of ``delta.tool_calls``.
+    """
+    index = int(fragment.get("index") or 0)
+    call = calls.setdefault(
+        index, {"type": "function", "function": {"name": "", "arguments": ""}}
+    )
+    if fragment.get("id"):
+        call["id"] = fragment["id"]
+    if fragment.get("type"):
+        call["type"] = fragment["type"]
+    function: dict[str, Any] = fragment.get("function") or {}
+    if function.get("name"):
+        call["function"]["name"] += str(function["name"])
+    arguments = function.get("arguments")
+    if isinstance(arguments, str):
+        call["function"]["arguments"] += arguments
+    elif isinstance(arguments, dict):
+        call["function"]["arguments"] = json.dumps(arguments)
 
 
 def _sse_delta(line: str) -> str:

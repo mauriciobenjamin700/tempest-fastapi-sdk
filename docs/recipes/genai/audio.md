@@ -272,6 +272,42 @@ asyncio.run(main())
 `synthesize` devolve os `bytes` do WAV; passe `out_path=` pra também
 gravar em disco.
 
+### Menos VRAM com `dtype="float16"`
+
+Numa GPU dividida (um LLM no Ollama ao lado, por exemplo), o XTTS pode
+rodar o transformer autorregressivo — 1,45 GB dos 1,78 GB de pesos — em
+meia precisão:
+
+```python
+from tempest_fastapi_sdk.genai.audio import TextToSpeech
+
+tts = TextToSpeech(
+    "tts_models/multilingual/multi-dataset/xtts_v2",
+    device="cuda",
+    dtype="float16",
+)
+```
+
+O resto (encoder de condicionamento, perceiver e o decoder HiFi-GAN) fica em
+float32. Medido numa RTX de 16 GB (coqui-tts 0.28, transformers 5.22):
+
+| | float32 | `dtype="float16"` |
+| --- | --- | --- |
+| Pesos | 1784 MiB | 1034 MiB |
+| Pico na síntese | 1991 MiB | 1234 MiB |
+| Latência (frase média) | 1,95 s | 1,89 s |
+| WER, 12 frases pt-BR com e sem clonagem | 0,103 | 0,073 |
+
+Os erros de transcrição apareceram nas duas precisões e são do próprio
+XTTS (ler o ponto final em voz alta, "14h30min"), não da meia precisão.
+
+!!! warning "Só CUDA, só XTTS"
+    `dtype="float16"` numa CPU levanta `ValueError` na construção. Um
+    modelo Coqui que não é XTTS fica em float32, seja qual for o `dtype`.
+    Meio-modelo inteiro (`.half()`) e `torch.autocast` não funcionam no
+    XTTS: o caminho de condicionamento força float32 e o autocast dispara
+    um *device-side assert* no GPT.
+
 ## Idioma (PT-BR / EN-US)
 
 Não precisa saber o código do Whisper nem escolher modelo TTS: use o enum

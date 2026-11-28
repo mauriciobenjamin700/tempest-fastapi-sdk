@@ -19,6 +19,11 @@ from pydantic import BaseModel
 from tempest_fastapi_sdk.genai.moderation import ModerationResult
 from tempest_fastapi_sdk.genai.ollama._constants import ThinkLevel
 from tempest_fastapi_sdk.genai.schemas import GenerationConfig
+from tempest_fastapi_sdk.genai.tool_streaming import (
+    ChatStreamEvent,
+    StreamTextDelta,
+    StreamToolCalls,
+)
 from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
 
@@ -200,6 +205,166 @@ class FakeTextBackend(_Steerable):
         if self._default is not None:
             return self._default
         return f"[fake] {prompt}"
+
+
+class FakeToolStreamingBackend(FakeTextBackend):
+    """A tool-calling, tool-streaming backend driven by a script of turns.
+
+    Each call to :meth:`stream_chat_with_tools` or :meth:`chat_with_tools`
+    consumes the next scripted turn: text queued with :meth:`queue`, or a
+    request for tools queued with :meth:`queue_tool_calls`. With nothing
+    left, it answers with the :class:`FakeTextBackend` default. It satisfies
+    both ``ToolCallingBackend`` and
+    :class:`~tempest_fastapi_sdk.genai.ToolStreamingBackend`, so a pipeline
+    with tools takes the single-pass streaming path.
+
+    Example:
+
+        >>> backend = FakeToolStreamingBackend()
+        >>> backend.queue_tool_calls({"function": {"name": "hora", "arguments": {}}})
+        >>> backend.queue("São 10h.")
+
+    Attributes:
+        tool_specs (list[list[Any]]): The ``tools`` each call received.
+    """
+
+    def __init__(self, *, default: str | None = None) -> None:
+        """Start with an empty script.
+
+        Args:
+            default (str | None): Reply once the script is empty; see
+                :class:`FakeTextBackend`.
+        """
+        super().__init__(default=default)
+        self._turns: deque[str | tuple[str, list[dict[str, Any]]]] = deque()
+        self.tool_specs: list[list[Any]] = []
+
+    def queue(self, *replies: str) -> None:
+        """Script text turns, consumed one per generation, in order.
+
+        Args:
+            *replies (str): The replies to hand out.
+        """
+        self._turns.extend(replies)
+
+    def _reply(self, prompt: str) -> str:
+        """Take the next scripted text turn, or the default reply.
+
+        So that ``chat``/``stream_chat`` (the answer after the tool cap)
+        read the same script as the tool-calling methods.
+
+        Args:
+            prompt (str): The prompt the reply answers.
+
+        Returns:
+            str: The reply.
+        """
+        if self._turns and isinstance(self._turns[0], str):
+            text: str = self._turns.popleft()  # type: ignore[assignment]
+            return text
+        return super()._reply(prompt)
+
+    def queue_tool_calls(self, *calls: dict[str, Any], preface: str = "") -> None:
+        """Script one turn in which the model asks for ``calls``.
+
+        Args:
+            *calls (dict[str, Any]): The calls, in the ``tool_calls`` shape
+                (``{"function": {"name": ..., "arguments": ...}}``).
+            preface (str): Text the model writes before asking (``"Vou
+                ver."``), streamed ahead of the calls.
+        """
+        self._turns.append((preface, list(calls)))
+
+    def _next_turn(
+        self, messages: list[dict[str, Any]]
+    ) -> str | tuple[str, list[dict[str, Any]]]:
+        """Take the next scripted turn, or the default reply.
+
+        Args:
+            messages (list[dict[str, Any]]): The conversation the turn answers.
+
+        Returns:
+            str | tuple[str, list[dict[str, Any]]]: A reply, or the preface
+            and the tool calls to request.
+        """
+        self.conversations.append([dict(message) for message in messages])
+        last = str(messages[-1].get("content", "")) if messages else ""
+        self.prompts.append(last)
+        if self._turns:
+            return self._turns.popleft()
+        return self._reply(last)
+
+    async def chat_with_tools(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        """Answer one tool-calling turn without streaming.
+
+        Args:
+            messages (list[dict[str, Any]]): The conversation so far.
+            tools (list[dict[str, Any]]): Recorded in :attr:`tool_specs`.
+            config (GenerationConfig | None): Recorded, never applied.
+            **kwargs (Any): Recorded and ignored.
+
+        Returns:
+            dict[str, Any]: ``{"role", "content", "tool_calls"}``.
+
+        Raises:
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("chat_with_tools")
+        self.tool_specs.append(list(tools))
+        turn = self._next_turn(messages)
+        if isinstance(turn, tuple):
+            preface, calls = turn
+            return {"role": "assistant", "content": preface, "tool_calls": calls}
+        return {"role": "assistant", "content": turn, "tool_calls": []}
+
+    def stream_chat_with_tools(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[Any],
+        *,
+        config: GenerationConfig | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[ChatStreamEvent]:
+        """Stream one tool-calling turn.
+
+        Args:
+            messages (list[dict[str, Any]]): The conversation so far.
+            tools (list[Any]): Recorded in :attr:`tool_specs`.
+            config (GenerationConfig | None): Recorded, never applied.
+            **kwargs (Any): Recorded and ignored.
+
+        Returns:
+            AsyncIterator[ChatStreamEvent]: The text word by word, then one
+            :class:`~tempest_fastapi_sdk.genai.StreamToolCalls` when the turn
+            asks for tools.
+
+        Raises:
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("stream_chat_with_tools")
+        self.tool_specs.append(list(tools))
+        turn = self._next_turn(messages)
+
+        async def _events() -> AsyncIterator[ChatStreamEvent]:
+            """Yield the scripted turn as stream events.
+
+            Returns:
+                AsyncIterator[ChatStreamEvent]: The events.
+            """
+            text, calls = turn if isinstance(turn, tuple) else (turn, [])
+            for index, word in enumerate(text.split()):
+                yield StreamTextDelta(word if index == 0 else f" {word}")
+            if calls:
+                yield StreamToolCalls(calls)
+
+        return _events()
 
 
 @dataclass(frozen=True)

@@ -22,6 +22,7 @@ from tempest_fastapi_sdk.genai.moderation import ModerationBackend
 from tempest_fastapi_sdk.genai.ollama import OllamaGenerator
 from tempest_fastapi_sdk.genai.rag.search import WebSearchBackend
 from tempest_fastapi_sdk.genai.text import TextBackend
+from tempest_fastapi_sdk.genai.tool_streaming import ToolStreamingBackend
 from tempest_fastapi_sdk.geo.geocoding import GeocodingBackend
 from tempest_fastapi_sdk.geo.routing import RoutingBackend
 from tempest_fastapi_sdk.integrations.payment import (
@@ -47,6 +48,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeRoutingBackend,
     FakeStructuredBackend,
     FakeTextBackend,
+    FakeToolStreamingBackend,
     FakeWebSearchBackend,
 )
 from tempest_fastapi_sdk.utils.email import EmailUtils
@@ -57,6 +59,7 @@ SEAMS: list[tuple[type[Any], type[Any]]] = [
     (FakeCardProvider, CardProvider),
     (FakePayoutProvider, PayoutProvider),
     (FakeTextBackend, TextBackend),
+    (FakeToolStreamingBackend, ToolStreamingBackend),
     (FakeModerationBackend, ModerationBackend),
     (FakePushDispatcher, PushDispatcher),
     (FakeGeocodingBackend, GeocodingBackend),

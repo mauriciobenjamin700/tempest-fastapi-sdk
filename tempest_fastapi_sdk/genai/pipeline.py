@@ -34,6 +34,7 @@ tables, the ``chat/`` domain, nothing at all).
 from __future__ import annotations
 
 import base64
+import contextlib
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -45,13 +46,20 @@ from fastapi import APIRouter, Depends
 from pydantic import Field
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk.agents._tool_calls import parse_text_tool_calls
+from tempest_fastapi_sdk.agents._tool_calls import (
+    parse_arguments,
+    parse_text_tool_calls,
+)
 from tempest_fastapi_sdk.agents.protocols import ToolCallingBackend
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.genai.rag.memory import MemoryHit
 from tempest_fastapi_sdk.genai.rag.schemas import SearchResult
 from tempest_fastapi_sdk.genai.text import ChatStreamingBackend
 from tempest_fastapi_sdk.genai.tokens import truncate_messages
+from tempest_fastapi_sdk.genai.tool_streaming import (
+    StreamToolCalls,
+    ToolStreamingBackend,
+)
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 from tempest_fastapi_sdk.sse import ServerSentEvent, sse_response
 
@@ -386,9 +394,19 @@ class AIChatPipeline:
     ) -> AsyncIterator[str]:
         """Stream a reply piece by piece for a single chat turn.
 
-        Runs the same recall + augment + (non-streamed) tool loop as
-        :meth:`respond` to resolve any tool calls, then streams the final
-        answer. When the generator implements
+        With tools and a generator implementing
+        :class:`~tempest_fastapi_sdk.genai.ToolStreamingBackend`, the turn
+        is **one** streamed generation per step: the tool specs go out with
+        it, text is passed on as it arrives, and when the model asks for
+        tools they run (same dispatch as :meth:`respond`'s loop) and the
+        next step streams on, up to ``max_tool_iterations``. Text the model
+        writes before asking for a tool ("let me look that up…") reaches
+        the client and is part of the reply. A reply that opens with ``{``
+        or a code fence is held back until its step ends, so that a tool
+        call written as JSON text (``parse_text_tool_calls``) is run instead
+        of being shown. Otherwise the same recall + augment + (non-streamed)
+        tool loop as :meth:`respond` resolves any tool calls, then the final
+        answer is streamed — a second generation. When the generator implements
         :class:`~tempest_fastapi_sdk.genai.text.ChatStreamingBackend`, the
         built message list is streamed as it is (``stream_chat``), so the
         ``system`` turn, the history, the tool results and the user's images
@@ -447,14 +465,16 @@ class AIChatPipeline:
             use_web_search=use_web_search,
         )
 
-        if self.tools and isinstance(self.generator, ToolCallingBackend):
-            await self._run_tool_loop(self.generator, messages)
-
         pieces: AsyncIterator[str]
-        if isinstance(self.generator, ChatStreamingBackend):
-            pieces = self.generator.stream_chat(messages)
+        if self.tools and isinstance(self.generator, ToolStreamingBackend):
+            pieces = self._stream_with_tools(self.generator, messages)
         else:
-            pieces = self.generator.stream(_flatten_messages(messages))
+            if self.tools and isinstance(self.generator, ToolCallingBackend):
+                await self._run_tool_loop(self.generator, messages)
+            if isinstance(self.generator, ChatStreamingBackend):
+                pieces = self.generator.stream_chat(messages)
+            else:
+                pieces = self.generator.stream(_flatten_messages(messages))
         reply = ""
         try:
             if self.moderator is not None and self.stream_moderation == "buffered":
@@ -625,25 +645,127 @@ class AIChatPipeline:
             if not tool_calls:
                 break
 
-            messages.append(
-                {
-                    "role": "assistant",
-                    "content": "" if from_text else message.get("content", ""),
-                    "tool_calls": tool_calls,
-                }
+            names.extend(
+                await self._dispatch_tool_calls(
+                    messages,
+                    "" if from_text else str(message.get("content", "")),
+                    tool_calls,
+                    tool_by_name,
+                )
             )
-            for call in tool_calls:
-                function: dict[str, Any] = call.get("function") or {}
-                name = str(function.get("name", ""))
-                arguments: dict[str, Any] = function.get("arguments") or {}
-                names.append(name)
-                tool = tool_by_name.get(name)
-                if tool is None:
-                    result = f"Error: unknown tool '{name}'."
-                else:
-                    result = await tool.handler(arguments)
-                messages.append({"role": "tool", "content": result})
         return reply, names
+
+    async def _dispatch_tool_calls(
+        self,
+        messages: list[dict[str, Any]],
+        content: str,
+        tool_calls: list[dict[str, Any]],
+        tool_by_name: dict[str, Tool],
+    ) -> list[str]:
+        """Echo the assistant's tool calls and append each tool's result.
+
+        Shared by the non-streamed loop and the single-pass stream, so both
+        run tools the same way. ``arguments`` may be a dict (Ollama) or a
+        JSON string (the OpenAI wire); malformed arguments and unknown tool
+        names become an error result for the model to read, never a crash.
+
+        Args:
+            messages (list[dict[str, Any]]): The running message list,
+                mutated.
+            content (str): The assistant text that came with the calls.
+            tool_calls (list[dict[str, Any]]): The calls the model made.
+            tool_by_name (dict[str, Tool]): The registered tools.
+
+        Returns:
+            list[str]: The invoked tool names, in order.
+        """
+        messages.append(
+            {"role": "assistant", "content": content, "tool_calls": tool_calls}
+        )
+        names: list[str] = []
+        for call in tool_calls:
+            function: dict[str, Any] = call.get("function") or {}
+            name = str(function.get("name", ""))
+            names.append(name)
+            arguments, problem = parse_arguments(function.get("arguments"))
+            tool = tool_by_name.get(name)
+            if tool is None:
+                result = f"Error: unknown tool '{name}'."
+            elif problem is not None:
+                result = f"Error: invalid arguments for tool '{name}': {problem}."
+            else:
+                result = await tool.handler(arguments)
+            messages.append({"role": "tool", "content": result})
+        return names
+
+    async def _stream_with_tools(
+        self,
+        generator: ToolStreamingBackend,
+        messages: list[dict[str, Any]],
+    ) -> AsyncIterator[str]:
+        """Stream the turn in single passes, running tools between them.
+
+        Each step is one :meth:`ToolStreamingBackend.stream_chat_with_tools`
+        call with the tool specs. Its text is yielded as it arrives — except
+        a step whose text opens with ``{`` or a code fence while
+        ``parse_text_tool_calls`` is on: that text is held until the step
+        ends, then run as a tool call when it parses as one, or yielded.
+        When a step asks for tools, they run and the next step starts; a
+        step without tool calls ends the turn. After
+        ``max_tool_iterations`` steps that all asked for tools, one last
+        generation without tools answers (``stream_chat``, when the backend
+        has it), as the resolve-then-stream path does.
+
+        Args:
+            generator (ToolStreamingBackend): The pipeline's backend.
+            messages (list[dict[str, Any]]): The running message list;
+                assistant tool-call echoes and tool results are appended.
+
+        Yields:
+            str: Reply text pieces.
+        """
+        tool_by_name: dict[str, Tool] = {tool.name: tool for tool in self.tools}
+        specs: list[dict[str, Any]] = [tool.to_spec() for tool in self.tools]
+        for _ in range(self.max_tool_iterations):
+            calls: list[dict[str, Any]] = []
+            step_text = ""
+            held = ""
+            holding = self.parse_text_tool_calls
+            events = generator.stream_chat_with_tools(messages, specs)
+            async with _closing(events):
+                async for event in events:
+                    if isinstance(event, StreamToolCalls):
+                        calls.extend(event.calls)
+                        continue
+                    step_text += event.text
+                    if not holding:
+                        yield event.text
+                        continue
+                    held += event.text
+                    opening = held.lstrip()
+                    if not opening or opening[0] in "{`":
+                        continue
+                    holding = False
+                    yield held
+                    held = ""
+            from_text = False
+            if not calls and held:
+                parsed = parse_text_tool_calls(held, tool_by_name)
+                if parsed:
+                    calls = parsed
+                    from_text = True
+                else:
+                    yield held
+            if not calls:
+                return
+            await self._dispatch_tool_calls(
+                messages, "" if from_text else step_text, calls, tool_by_name
+            )
+        if isinstance(generator, ChatStreamingBackend):
+            final = generator.stream_chat(messages)
+            async with _closing(final):
+                async for piece in final:
+                    yield piece
 
     async def _index_turn(
         self,
@@ -687,6 +809,26 @@ class AIChatPipeline:
                     chat_id,
                     exc_info=True,
                 )
+
+
+def _closing(
+    iterator: AsyncIterator[Any],
+) -> contextlib.AbstractAsyncContextManager[Any]:
+    """Close an async iterator when the block exits, when it can be closed.
+
+    A step abandoned midway (moderation stopped the turn, the client left)
+    must close the backend's stream, or its HTTP response stays open.
+
+    Args:
+        iterator (AsyncIterator[Any]): The stream.
+
+    Returns:
+        contextlib.AbstractAsyncContextManager[Any]: ``aclosing`` for an
+        async generator, a no-op context otherwise.
+    """
+    if hasattr(iterator, "aclose"):
+        return contextlib.aclosing(iterator)
+    return contextlib.nullcontext(iterator)
 
 
 def _flatten_messages(messages: list[dict[str, Any]]) -> str:

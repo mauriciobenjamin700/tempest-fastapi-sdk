@@ -357,6 +357,18 @@ from tempest_fastapi_sdk.genai.tokens import (
 from tempest_fastapi_sdk.genai.tokens import (
     truncate_messages as truncate_messages,
 )
+from tempest_fastapi_sdk.genai.tool_streaming import (
+    ChatStreamEvent as ChatStreamEvent,
+)
+from tempest_fastapi_sdk.genai.tool_streaming import (
+    StreamTextDelta as StreamTextDelta,
+)
+from tempest_fastapi_sdk.genai.tool_streaming import (
+    StreamToolCalls as StreamToolCalls,
+)
+from tempest_fastapi_sdk.genai.tool_streaming import (
+    ToolStreamingBackend as ToolStreamingBackend,
+)
 from tempest_fastapi_sdk.genai.tracing import (
     genai_span as genai_span,
 )
@@ -411,6 +423,7 @@ __all__: list[str] = [
     "CachedModel",
     "CachedRevision",
     "CapacityReport",
+    "ChatStreamEvent",
     "ChatStreamingBackend",
     "ClassifierModerator",
     "DailyUsage",
@@ -471,6 +484,8 @@ __all__: list[str] = [
     "SpeechToTextModelEnum",
     "StopReason",
     "StreamModeration",
+    "StreamTextDelta",
+    "StreamToolCalls",
     "StructuredCompletion",
     "StructuredCompletionBackend",
     "StructuredFormatError",
@@ -488,6 +503,7 @@ __all__: list[str] = [
     "TokenIdSequence",
     "TokenUsage",
     "Tool",
+    "ToolStreamingBackend",
     "UsageTotals",
     "VisionModelEnum",
     "VisionTextGenerator",

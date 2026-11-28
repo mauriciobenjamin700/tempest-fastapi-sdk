@@ -111,7 +111,12 @@ from tempest_fastapi_sdk.genai.audio.stt import SpeechToText as SpeechToText
 from tempest_fastapi_sdk.genai.audio.stt import (
     resolve_audio_device as resolve_audio_device,
 )
+from tempest_fastapi_sdk.genai.audio.tts import TTS_DTYPES as TTS_DTYPES
 from tempest_fastapi_sdk.genai.audio.tts import TextToSpeech as TextToSpeech
+from tempest_fastapi_sdk.genai.audio.tts import TTSDtype as TTSDtype
+from tempest_fastapi_sdk.genai.audio.tts import (
+    half_xtts_transformer as half_xtts_transformer,
+)
 from tempest_fastapi_sdk.genai.audio.voiceprint import (
     DEFAULT_MATCH_THRESHOLD as DEFAULT_MATCH_THRESHOLD,
 )
@@ -143,6 +148,7 @@ __all__: list[str] = [
     "MIN_ENROLLMENT_SECONDS",
     "MIN_SOURCE_RATE",
     "SEGMENTATION_MODEL",
+    "TTS_DTYPES",
     "BarkSpeech",
     "ConsentRequired",
     "ConversationTranscriber",
@@ -157,6 +163,7 @@ __all__: list[str] = [
     "SpeechSynthesizer",
     "SpeechToText",
     "SpeechTranscriber",
+    "TTSDtype",
     "TextToSpeech",
     "Transcription",
     "TranscriptionSegment",
@@ -170,6 +177,7 @@ __all__: list[str] = [
     "default_cache_dir",
     "ensure_models",
     "estimate_speaker_count",
+    "half_xtts_transformer",
     "make_voice_router",
     "pack_embedding",
     "preset_for",

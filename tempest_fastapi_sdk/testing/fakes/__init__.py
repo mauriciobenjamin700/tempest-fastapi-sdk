@@ -39,6 +39,9 @@ if TYPE_CHECKING:
         FakeTextBackend as FakeTextBackend,
     )
     from tempest_fastapi_sdk.testing.fakes.genai import (
+        FakeToolStreamingBackend as FakeToolStreamingBackend,
+    )
+    from tempest_fastapi_sdk.testing.fakes.genai import (
         StructuredRequest as StructuredRequest,
     )
     from tempest_fastapi_sdk.testing.fakes.geo import (
@@ -93,6 +96,7 @@ _EXPORTS: dict[str, str] = {
     "FakeRoutingBackend": "geo",
     "FakeStructuredBackend": "genai",
     "FakeTextBackend": "genai",
+    "FakeToolStreamingBackend": "genai",
     "FakeWebSearchBackend": "search",
     "MercadoPagoDelivery": "mercado_pago",
     "SentEmail": "email",
