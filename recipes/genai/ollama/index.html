@@ -12038,8 +12038,8 @@ transcreve; o <code>OllamaSpeech</code> embrulha os dois. O que foi medido, os l
 e as fontes estão em <a href="../audio/#voz-pelo-ollama">Voz pelo Ollama</a>.</p>
 </div>
 <h2 id="gerar-texto-via-ollama">Gerar texto via Ollama<a class="headerlink" href="#gerar-texto-via-ollama" title="Permanent link">&para;</a></h2>
-<p><code>OllamaGenerator</code> espelha o <code>TextGenerator</code> — <code>generate</code>, <code>chat</code> e
-<code>stream</code>, mesma assinatura:</p>
+<p><code>OllamaGenerator</code> espelha o <code>TextGenerator</code> — <code>generate</code>, <code>chat</code>,
+<code>stream</code> e <code>stream_chat</code>, mesma assinatura:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">OllamaGenerator</span>
@@ -12063,9 +12063,23 @@ e as fontes estão em <a href="../audio/#voz-pelo-ollama">Voz pelo Ollama</a>.</
 </span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>    <span class="k">async</span> <span class="k">for</span> <span class="n">pedaco</span> <span class="ow">in</span> <span class="n">gen</span><span class="o">.</span><span class="n">stream</span><span class="p">(</span><span class="s2">"Escreva um haiku sobre chuva."</span><span class="p">):</span>
 </span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">pedaco</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>
-</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>    <span class="c1"># streaming de uma conversa (POST /api/chat com stream: true):</span>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>    <span class="k">async</span> <span class="k">for</span> <span class="n">pedaco</span> <span class="ow">in</span> <span class="n">gen</span><span class="o">.</span><span class="n">stream_chat</span><span class="p">([</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"system"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Você responde em PT-BR."</span><span class="p">},</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>        <span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"user"</span><span class="p">,</span> <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"Escreva um haiku sobre chuva."</span><span class="p">},</span>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>    <span class="p">]):</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">pedaco</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="s2">""</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></code></pre></div>
+<p><code>stream</code> manda um prompt só ao <code>/api/generate</code>; <code>stream_chat</code> manda a
+conversa ao <code>/api/chat</code>, então o <code>system</code> continua sendo <code>system</code>. Ele
+aplica as mesmas regras do <code>chat</code> (<code>options</code>, <code>num_ctx</code>, <code>think</code>,
+<code>keep_alive</code>, <code>images</code>, <code>truncate</code>), emite só <code>message.content</code> — o
+<code>thinking</code> de um modelo que raciocina fica fora da resposta — e, como o
+<code>stream</code>, não passa pelo <code>generation_cache</code>. É ele que o
+<code>AIChatPipeline.stream</code> usa.</p>
 <p>Sem <code>load()</code> nem <code>unload()</code>: o modelo vive no daemon Ollama, que baixa na
 1ª chamada e libera a VRAM sozinho. <code>base_url</code> aponta pra outro host se o
 Ollama não for local (o padrão é <code>DEFAULT_OLLAMA_URL</code>); <code>keep_alive</code>,

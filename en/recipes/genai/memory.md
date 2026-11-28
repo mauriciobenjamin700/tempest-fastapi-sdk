@@ -120,6 +120,46 @@ the ISO string. Sorting the ISO strings put `10:00+05:00` after
     )
     ```
 
+## Switch the embedder without losing the memory
+
+Turning on task prefixes (`**NOMIC_EMBED_TEXT_PREFIXES`) or swapping the
+model for another of the same dimension moves **every** vector. A
+collection mixing old and new vectors ranks by accident. `reembed_all`
+recomputes the vectors with the current embedder and keeps each message's
+id, text, owner, chat and timestamps:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.genai import NOMIC_EMBED_TEXT_PREFIXES, OpenAICompatEmbedder
+from tempest_fastapi_sdk.genai.rag import ChatMemory
+
+memory = ChatMemory(
+    OpenAICompatEmbedder(
+        "nomic-embed-text",
+        api_key="tai_...",
+        base_url="http://127.0.0.1:8000/api/openai/v1",
+        **NOMIC_EMBED_TEXT_PREFIXES,
+    ),
+    persist_directory="./chroma",
+    collection_name="chat_memory",
+)
+
+
+async def main() -> None:
+    """Reindex the stored memory after turning the prefixes on."""
+    total: int = await memory.reembed_all(batch_size=64)
+    print(f"{total} messages reindexed")
+
+
+asyncio.run(main())
+```
+
+Run it once, with the application stopped or before it indexes again.
+`ChromaVectorStore` has the same method, taking the embedder
+(`await store.reembed_all(embedder)`), since the store holds none.
+`PgChatMemory` does not have it yet.
+
 ## Memory in Postgres with pgvector
 
 Does your service already run Postgres? Then ChromaDB is a **second

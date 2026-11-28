@@ -197,8 +197,15 @@ def create_app() -> FastAPI:
 
 ## Streaming
 
-`stream` yields tokens as they come (prompt mode; it resolves any
-tool-calls **before** it starts emitting):
+`stream` yields tokens as they come and resolves any tool-calls **before**
+it starts emitting. When the generator implements `ChatStreamingBackend`
+(`OllamaGenerator`, `OpenAICompatGenerator`, `AnthropicGenerator`,
+`TextGenerator` and `FakeTextBackend`), the built conversation goes out
+whole through `stream_chat`: the `system` turn, the history, the tool
+results and the turn's images keep the role they have in `respond`. A
+generator with only `stream(prompt)` gets the conversation flattened into
+one prompt (`"role: content"` per turn), which loses the roles — the
+compatibility path, not the recommended one:
 
 ```python
 import asyncio

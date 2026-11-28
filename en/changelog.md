@@ -5,6 +5,43 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.377.0] — 2026-11-28
+
+### Added
+
+- **Streaming de conversa (`ChatStreamingBackend.stream_chat`)**: protocolo
+  novo, exportado em `tempest_fastapi_sdk.genai`, para quem transmite a
+  resposta de uma lista de mensagens. Implementado por `OllamaGenerator`
+  (`POST /api/chat` com `stream: true`, mesmas regras do `chat` para
+  `options`/`num_ctx`/`think`/`keep_alive`/`images`/`truncate`, só o
+  `message.content` sai — o `thinking` fica fora), `OpenAICompatGenerator`
+  (`/chat/completions` com as mensagens normalizadas como no `chat`),
+  `AnthropicGenerator` (`system` no campo de topo), `TextGenerator` (template
+  de chat renderizado na thread de trabalho) e `FakeTextBackend`, que grava
+  cada conversa em `conversations`.
+- **Prefixos de tarefa no `OpenAICompatEmbedder`**: `query_prefix` e
+  `passage_prefix` com a mesma semântica do `OllamaEmbedder`, e os métodos
+  `embed_query`/`embed_passages` que o `Retriever` e a `ChatMemory` já
+  procuram. `OpenAICompatEmbedder(..., **NOMIC_EMBED_TEXT_PREFIXES)` marca as
+  consultas com `search_query: ` e os trechos com `search_document: `; sem
+  prefixo, nada muda.
+- **`ChatMemory.reembed_all(batch_size=64)` e
+  `ChromaVectorStore.reembed_all(embedder, batch_size=64)`**: recalculam
+  todos os vetores da coleção com o embedder atual, mantendo id, texto e
+  metadados, para reindexar depois de ligar prefixos ou trocar de modelo de
+  mesma dimensão. `batch_size` abaixo de 1 levanta `ValueError` antes de
+  abrir a coleção.
+
+### Changed
+
+- **`AIChatPipeline.stream` transmite a conversa, não um prompt achatado**:
+  com um gerador `ChatStreamingBackend`, a lista montada (system, memória,
+  contexto web, histórico, resultados de ferramenta e imagens do turno) vai
+  pelo `stream_chat` com os papéis intactos, como no `respond`. Antes o
+  streaming juntava tudo em `"role: conteúdo"` num prompt só e o modelo
+  perdia o papel do `system`; esse achatamento continua só para geradores
+  que têm apenas `stream(prompt)`.
+
 ## [0.376.0] — 2026-11-28
 
 ### Added

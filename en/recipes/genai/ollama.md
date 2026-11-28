@@ -28,8 +28,8 @@ ollama pull nomic-embed-text
 
 ## Generate text via Ollama
 
-`OllamaGenerator` mirrors `TextGenerator` — `generate`, `chat` and
-`stream`, same signature:
+`OllamaGenerator` mirrors `TextGenerator` — `generate`, `chat`,
+`stream` and `stream_chat`, same signature:
 
 ```python
 import asyncio
@@ -55,9 +55,23 @@ async def main() -> None:
     async for piece in gen.stream("Write a haiku about rain."):
         print(piece, end="", flush=True)
 
+    # streaming a conversation (POST /api/chat with stream: true):
+    async for piece in gen.stream_chat([
+        {"role": "system", "content": "You answer in English."},
+        {"role": "user", "content": "Write a haiku about rain."},
+    ]):
+        print(piece, end="", flush=True)
+
 
 asyncio.run(main())
 ```
+
+`stream` sends one prompt to `/api/generate`; `stream_chat` sends the
+conversation to `/api/chat`, so `system` stays `system`. It applies the
+same rules as `chat` (`options`, `num_ctx`, `think`, `keep_alive`,
+`images`, `truncate`), yields only `message.content` — a reasoning model's
+`thinking` stays out of the reply — and, like `stream`, bypasses
+`generation_cache`. It is what `AIChatPipeline.stream` uses.
 
 No `load()` or `unload()`: the model lives in the Ollama daemon, which
 pulls it on the first call and frees VRAM on its own. `base_url` points at

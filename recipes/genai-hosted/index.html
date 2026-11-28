@@ -12208,7 +12208,9 @@ backend é um splat:</p>
 <li><code>OpenAICompatGenerator</code> fala <code>/chat/completions</code>. O <code>deepseek_kwargs()</code>
   aponta para <code>https://api.deepseek.com</code>; o formato é o mesmo, segundo
   <a href="https://api-docs.deepseek.com/">https://api-docs.deepseek.com/</a>.</li>
-<li><code>stream()</code> lê os eventos SSE de cada provedor e devolve só o texto.</li>
+<li><code>stream()</code> lê os eventos SSE de cada provedor e devolve só o texto;
+  <code>stream_chat(messages)</code> faz o mesmo para uma conversa inteira, com o
+  <code>system</code> no papel dele, e é o que o <code>AIChatPipeline.stream</code> usa.</li>
 </ul>
 <p>Chave vazia levanta <code>ValueError</code> <strong>na construção</strong>, não um 401 lá dentro do
 primeiro job em background.</p>
@@ -12718,6 +12720,15 @@ no lugar do <code>OllamaEmbedder</code>:</p>
 </span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></code></pre></div>
 <p>Os vetores voltam na ordem da entrada, ordenados pelo <code>index</code> da resposta.</p>
+<p>Um modelo treinado com prefixos de tarefa — <code>nomic-embed-text</code> servido por
+um servidor de wire OpenAI como o tempest-ai, a família e5 — recebe os
+mesmos <code>query_prefix</code>/<code>passage_prefix</code> do <code>OllamaEmbedder</code>:
+<code>OpenAICompatEmbedder("nomic-embed-text", ..., **NOMIC_EMBED_TEXT_PREFIXES)</code>.
+<code>embed_query</code> marca as consultas (<code>search_query:</code>) e <code>embed_passages</code> os
+trechos indexados (<code>search_document:</code>); o <code>Retriever</code> e a <code>ChatMemory</code>
+escolhem um ou outro sozinhos, e <code>embed</code> continua sem prefixo. Ligar os
+prefixos numa memória que já existe pede
+<a href="../genai/memory/#trocar-o-embedder-sem-perder-a-memoria"><code>reembed_all</code></a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Anthropic e DeepSeek não têm embedding</p>
 <p>A Anthropic não oferece endpoint de embedding, e a navegação da

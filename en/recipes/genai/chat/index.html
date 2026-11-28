@@ -12134,8 +12134,15 @@ passed it to <code>memory.search</code>. Now:</p>
 </ul>
 </details>
 <h2 id="streaming">Streaming<a class="headerlink" href="#streaming" title="Permanent link">&para;</a></h2>
-<p><code>stream</code> yields tokens as they come (prompt mode; it resolves any
-tool-calls <strong>before</strong> it starts emitting):</p>
+<p><code>stream</code> yields tokens as they come and resolves any tool-calls <strong>before</strong>
+it starts emitting. When the generator implements <code>ChatStreamingBackend</code>
+(<code>OllamaGenerator</code>, <code>OpenAICompatGenerator</code>, <code>AnthropicGenerator</code>,
+<code>TextGenerator</code> and <code>FakeTextBackend</code>), the built conversation goes out
+whole through <code>stream_chat</code>: the <code>system</code> turn, the history, the tool
+results and the turn's images keep the role they have in <code>respond</code>. A
+generator with only <code>stream(prompt)</code> gets the conversation flattened into
+one prompt (<code>"role: content"</code> per turn), which loses the roles — the
+compatibility path, not the recommended one:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIChatPipeline</span><span class="p">,</span> <span class="n">TextGenerator</span><span class="p">,</span> <span class="n">TextModelEnum</span>

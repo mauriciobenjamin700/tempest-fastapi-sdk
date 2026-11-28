@@ -12210,7 +12210,9 @@ building the backend is a splat:</p>
 <li><code>OpenAICompatGenerator</code> speaks <code>/chat/completions</code>. <code>deepseek_kwargs()</code>
   points it at <code>https://api.deepseek.com</code>; the format is the same, according
   to <a href="https://api-docs.deepseek.com/">https://api-docs.deepseek.com/</a>.</li>
-<li><code>stream()</code> reads each provider's SSE events and yields only the text.</li>
+<li><code>stream()</code> reads each provider's SSE events and yields only the text;
+  <code>stream_chat(messages)</code> does the same for a whole conversation, with
+  <code>system</code> in its own role, and is what <code>AIChatPipeline.stream</code> uses.</li>
 </ul>
 <p>An empty key raises <code>ValueError</code> <strong>at construction</strong>, not a 401 from inside
 the first background job.</p>
@@ -12721,6 +12723,15 @@ know what that server accepts, and the server answers for it. Pass
 </span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></code></pre></div>
 <p>Vectors come back in input order, sorted by the response's <code>index</code>.</p>
+<p>A model trained with task prefixes — <code>nomic-embed-text</code> served by an
+OpenAI-wire server such as tempest-ai, the e5 family — takes the same
+<code>query_prefix</code>/<code>passage_prefix</code> as <code>OllamaEmbedder</code>:
+<code>OpenAICompatEmbedder("nomic-embed-text", ..., **NOMIC_EMBED_TEXT_PREFIXES)</code>.
+<code>embed_query</code> marks queries (<code>search_query:</code>) and <code>embed_passages</code> the
+indexed passages (<code>search_document:</code>); the <code>Retriever</code> and <code>ChatMemory</code>
+pick one or the other on their own, and <code>embed</code> stays unprefixed. Turning
+the prefixes on for a memory that already exists calls for
+<a href="../genai/memory/#switch-the-embedder-without-losing-the-memory"><code>reembed_all</code></a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Anthropic and DeepSeek have no embeddings</p>
 <p>Anthropic offers no embedding endpoint, and the navigation of DeepSeek's

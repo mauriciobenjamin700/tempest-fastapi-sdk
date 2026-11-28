@@ -120,7 +120,9 @@ Piece by piece:
 - `OpenAICompatGenerator` speaks `/chat/completions`. `deepseek_kwargs()`
   points it at `https://api.deepseek.com`; the format is the same, according
   to <https://api-docs.deepseek.com/>.
-- `stream()` reads each provider's SSE events and yields only the text.
+- `stream()` reads each provider's SSE events and yields only the text;
+  `stream_chat(messages)` does the same for a whole conversation, with
+  `system` in its own role, and is what `AIChatPipeline.stream` uses.
 
 An empty key raises `ValueError` **at construction**, not a 401 from inside
 the first background job.
@@ -620,6 +622,16 @@ asyncio.run(main())
 ```
 
 Vectors come back in input order, sorted by the response's `index`.
+
+A model trained with task prefixes — `nomic-embed-text` served by an
+OpenAI-wire server such as tempest-ai, the e5 family — takes the same
+`query_prefix`/`passage_prefix` as `OllamaEmbedder`:
+`OpenAICompatEmbedder("nomic-embed-text", ..., **NOMIC_EMBED_TEXT_PREFIXES)`.
+`embed_query` marks queries (`search_query: `) and `embed_passages` the
+indexed passages (`search_document: `); the `Retriever` and `ChatMemory`
+pick one or the other on their own, and `embed` stays unprefixed. Turning
+the prefixes on for a memory that already exists calls for
+[`reembed_all`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai/memory.md#switch-the-embedder-without-losing-the-memory).
 
 !!! note "Anthropic and DeepSeek have no embeddings"
 

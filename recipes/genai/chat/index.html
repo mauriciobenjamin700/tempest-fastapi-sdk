@@ -12133,8 +12133,15 @@ repassava para <code>memory.search</code>. Agora:</p>
 </ul>
 </details>
 <h2 id="streaming">Streaming<a class="headerlink" href="#streaming" title="Permanent link">&para;</a></h2>
-<p><code>stream</code> devolve os tokens conforme saem (modo prompt; resolve qualquer
-tool-call <strong>antes</strong> de começar a emitir):</p>
+<p><code>stream</code> devolve os tokens conforme saem e resolve qualquer tool-call
+<strong>antes</strong> de começar a emitir. Quando o gerador implementa
+<code>ChatStreamingBackend</code> (<code>OllamaGenerator</code>, <code>OpenAICompatGenerator</code>,
+<code>AnthropicGenerator</code>, <code>TextGenerator</code> e o <code>FakeTextBackend</code>), a conversa
+montada vai inteira pelo <code>stream_chat</code>: o <code>system</code>, o histórico, os
+resultados das ferramentas e as imagens do turno chegam com o mesmo papel
+que no <code>respond</code>. Um gerador que só tem <code>stream(prompt)</code> recebe a conversa
+achatada num prompt (<code>"role: conteúdo"</code> por turno), que perde os papéis — é
+o caminho de compatibilidade, não o recomendado:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">AIChatPipeline</span><span class="p">,</span> <span class="n">TextGenerator</span><span class="p">,</span> <span class="n">TextModelEnum</span>
