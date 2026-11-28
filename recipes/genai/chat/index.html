@@ -12133,8 +12133,22 @@ repassava para <code>memory.search</code>. Agora:</p>
 </ul>
 </details>
 <h2 id="streaming">Streaming<a class="headerlink" href="#streaming" title="Permanent link">&para;</a></h2>
-<p><code>stream</code> devolve os tokens conforme saem e resolve qualquer tool-call
-<strong>antes</strong> de começar a emitir. Quando o gerador implementa
+<p><code>stream</code> devolve os tokens conforme saem. Com ferramentas e um gerador que
+implementa <code>ToolStreamingBackend</code> (<code>OllamaGenerator</code>, <code>OpenAICompatGenerator</code>
+e o <code>FakeToolStreamingBackend</code> de testes), o turno é <strong>uma geração
+streamada por passo</strong>: as specs das ferramentas vão junto, o texto sai na
+hora, e quando o modelo pede uma ferramenta ela roda (mesmo despacho do
+<code>respond</code>) e o passo seguinte continua o stream, até <code>max_tool_iterations</code>.
+O texto que o modelo escreve antes de pedir a ferramenta ("vou verificar…")
+chega ao cliente e faz parte da resposta. Uma resposta que começa com <code>{</code>
+ou com um bloco de código fica retida até o passo acabar: se for uma
+chamada de ferramenta escrita como JSON (<code>parse_text_tool_calls</code>), ela roda
+em vez de aparecer; se não for, sai inteira. Sem <code>ToolStreamingBackend</code>, as
+ferramentas se resolvem <strong>antes</strong> num laço sem streaming e a resposta final
+é gerada de novo — duas gerações por turno, e a segunda sem as specs, que é
+onde um modelo que ainda queria uma ferramenta escrevia uma chamada que
+ninguém lia.</p>
+<p>Quando o gerador implementa
 <code>ChatStreamingBackend</code> (<code>OllamaGenerator</code>, <code>OpenAICompatGenerator</code>,
 <code>AnthropicGenerator</code>, <code>TextGenerator</code> e o <code>FakeTextBackend</code>), a conversa
 montada vai inteira pelo <code>stream_chat</code>: o <code>system</code>, o histórico, os

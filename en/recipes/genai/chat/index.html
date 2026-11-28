@@ -12134,8 +12134,21 @@ passed it to <code>memory.search</code>. Now:</p>
 </ul>
 </details>
 <h2 id="streaming">Streaming<a class="headerlink" href="#streaming" title="Permanent link">&para;</a></h2>
-<p><code>stream</code> yields tokens as they come and resolves any tool-calls <strong>before</strong>
-it starts emitting. When the generator implements <code>ChatStreamingBackend</code>
+<p><code>stream</code> yields tokens as they come. With tools and a generator that
+implements <code>ToolStreamingBackend</code> (<code>OllamaGenerator</code>, <code>OpenAICompatGenerator</code>
+and the testing <code>FakeToolStreamingBackend</code>), the turn is <strong>one streamed
+generation per step</strong>: the tool specs go along, text is passed on as it
+arrives, and when the model asks for a tool it runs (same dispatch as
+<code>respond</code>) and the next step keeps streaming, up to <code>max_tool_iterations</code>.
+Text the model writes before asking for a tool ("let me check…") reaches
+the client and is part of the reply. A reply that opens with <code>{</code> or a code
+fence is held until its step ends: when it is a tool call written as JSON
+(<code>parse_text_tool_calls</code>) it runs instead of showing; otherwise it is
+yielded whole. Without <code>ToolStreamingBackend</code>, tools are resolved
+<strong>first</strong> in a non-streamed loop and the final answer is generated again —
+two generations per turn, the second one without the specs, which is where
+a model that still wanted a tool wrote a call nobody read.</p>
+<p>When the generator implements <code>ChatStreamingBackend</code>
 (<code>OllamaGenerator</code>, <code>OpenAICompatGenerator</code>, <code>AnthropicGenerator</code>,
 <code>TextGenerator</code> and <code>FakeTextBackend</code>), the built conversation goes out
 whole through <code>stream_chat</code>: the <code>system</code> turn, the history, the tool

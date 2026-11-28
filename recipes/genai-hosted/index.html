@@ -12210,7 +12210,15 @@ backend é um splat:</p>
   <a href="https://api-docs.deepseek.com/">https://api-docs.deepseek.com/</a>.</li>
 <li><code>stream()</code> lê os eventos SSE de cada provedor e devolve só o texto;
   <code>stream_chat(messages)</code> faz o mesmo para uma conversa inteira, com o
-  <code>system</code> no papel dele, e é o que o <code>AIChatPipeline.stream</code> usa.</li>
+  <code>system</code> no papel dele, e é o que o <code>AIChatPipeline.stream</code> usa sem
+  ferramentas.</li>
+<li><code>OpenAICompatGenerator.stream_chat_with_tools(messages, tools)</code> streama
+  com <code>tools</code>: <code>delta.content</code> vira <code>StreamTextDelta</code>, e os pedaços de
+  <code>delta.tool_calls</code> são juntados por <code>index</code> (<code>id</code>, <code>type</code> e
+  <code>function.name</code> do primeiro pedaço que os traz, <code>function.arguments</code>
+  concatenado) e saem num <code>StreamToolCalls</code> no fim, no formato do
+  <code>chat_with_tools</code> (<code>arguments</code> como string JSON). É o que o
+  <code>AIChatPipeline.stream</code> usa com ferramentas: uma geração por passo.</li>
 </ul>
 <p>Chave vazia levanta <code>ValueError</code> <strong>na construção</strong>, não um 401 lá dentro do
 primeiro job em background.</p>

@@ -9498,6 +9498,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.genai.audio.TTSDtype" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;TTSDtype
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.genai.audio.TTS_DTYPES" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;TTS_DTYPES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.genai.audio.BarkSpeech" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10360,6 +10382,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;estimate_speaker_count
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.genai.audio.half_xtts_transformer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;half_xtts_transformer
       
     </span>
   </a>
@@ -13580,6 +13613,59 @@ release asset (6 958 444 bytes; the archive itself hashes to
 <code>24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488</code>),
 measured with <code>curl -L</code> + <code>sha256sum</code> on 2026-09-26. GitHub publishes
 no digest for these assets, so the pin records what was served that day.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="tempest_fastapi_sdk.genai.audio.TTSDtype" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">TTSDtype</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.genai.audio.TTSDtype" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">TTSDtype</span> <span class="o">=</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s1">'auto'</span><span class="p">,</span> <span class="s1">'float32'</span><span class="p">,</span> <span class="s1">'float16'</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Precision of a Coqui voice's weights; see :class:<code>TextToSpeech</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="tempest_fastapi_sdk.genai.audio.TTS_DTYPES" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">TTS_DTYPES</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.genai.audio.TTS_DTYPES" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">TTS_DTYPES</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="n"><span title="typing.get_args">get_args</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;TTSDtype&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.genai.audio.tts.TTSDtype&lt;/code&gt;)" href="#tempest_fastapi_sdk.genai.audio.TTSDtype">TTSDtype</a></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every accepted <code>dtype</code> value.</p>
 
     </div>
 
@@ -17827,7 +17913,13 @@ decode, or <code>None</code> for the backend default.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">device</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">max_concurrent</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">2</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">idle_unload_seconds</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">dtype</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;TTSDtype&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.genai.audio.tts.TTSDtype&lt;/code&gt;)" href="#tempest_fastapi_sdk.genai.audio.TTSDtype">TTSDtype</a></span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17884,6 +17976,17 @@ weights or that variable set to the <strong>string</strong> <code>"1"</code>; ot
 <code>asyncio.to_thread</code>, where there is no tty to answer it, so a fresh
 install has nothing to type into. <code>COQUI_TOS_AGREED=true</code> does not
 count — the comparison is against <code>"1"</code>.</p>
+<p><code>dtype="float16"</code> halves the XTTS autoregressive transformer — 1.45 GB
+of its 1.78 GB of weights — and keeps everything else in float32: the
+conditioning encoder, the perceiver and the HiFi-GAN decoder. Measured on
+an RTX 16 GB (coqui-tts 0.28, transformers 5.22): weights 1784 → 1034
+MiB, synthesis peak 1991 → 1234 MiB, same latency, and the same
+word-error rate on 12 pt-BR sentences with and without cloning (0.073
+against 0.103 for float32, every miss an XTTS habit both shared, such as
+reading the final period aloud). Halving the whole model, or wrapping it
+in <code>torch.autocast</code>, fails: the conditioning path casts to float32 on
+its own, and autocast trips a device-side assert in the GPT. Models
+other than XTTS keep float32 whatever <code>dtype</code> says.</p>
 
         <p>Configure the voice (does not load weights yet).</p>
 
@@ -17965,6 +18068,30 @@ seconds.</p>
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>dtype</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;TTSDtype&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.genai.audio.tts.TTSDtype&lt;/code&gt;)" href="#tempest_fastapi_sdk.genai.audio.TTSDtype">TTSDtype</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>"auto"</code> and <code>"float32"</code> keep the weights
+as Coqui loads them; <code>"float16"</code> halves the XTTS
+transformer (about 750 MiB less VRAM, see the class notes).
+CUDA only.</p>
+              </div>
+            </td>
+            <td>
+                  <code>&#39;auto&#39;</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -17984,7 +18111,10 @@ seconds.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>max_concurrent</code> is not positive.</p>
+                <p>When <code>max_concurrent</code> is not positive, <code>dtype</code> is
+unknown, or <code>dtype="float16"</code> resolves to a CPU — PyTorch's
+CPU kernels mix badly with half precision and save nothing
+worth the risk there.</p>
               </div>
             </td>
           </tr>
@@ -21675,6 +21805,103 @@ outside <code>0..1</code>.</p>
               <div class="doc-md-description">
                 <p>When NumPy is missing — install the
 <code>[genai-diarization]</code> extra.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.genai.audio.half_xtts_transformer" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">half_xtts_transformer</span>
+
+
+<a href="#tempest_fastapi_sdk.genai.audio.half_xtts_transformer" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">half_xtts_transformer</span><span class="p">(</span><span class="n">voice</span><span class="p">:</span> <span class="n"><span title="object">object</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Run an XTTS voice's autoregressive transformer in float16.</p>
+<p>Halves the GPT (and its embeddings and heads), then puts the
+conditioning encoder and perceiver back in float32: their
+<code>GroupNorm32</code> casts its input to float32 itself, so they cannot run in
+half. Two seams keep the dtypes apart:</p>
+<ul>
+<li>Coqui replaces GPT-2's position embedding with a function returning
+  float32 zeros, which would promote every hidden state back to float32
+  (<code>expected scalar type Float but found Half</code> in the first
+  <code>LayerNorm</code>); it is replaced by zeros in the transformer's dtype.</li>
+<li>The float32 conditioning latents are cast to float16 on the way into
+  the GPT (forward and <code>generate</code>) and its float16 output back to
+  float32 on the way out, so the HiFi-GAN decoder keeps float32.</li>
+</ul>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>voice</code>
+            </td>
+            <td>
+                  <code><span title="object">object</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A loaded <code>TTS.api.TTS</code> instance.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>bool</code></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> when the voice is XTTS and was converted, <code>False</code></p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>when it is another model, left as loaded.</p>
               </div>
             </td>
           </tr>

@@ -12212,7 +12212,16 @@ building the backend is a splat:</p>
   to <a href="https://api-docs.deepseek.com/">https://api-docs.deepseek.com/</a>.</li>
 <li><code>stream()</code> reads each provider's SSE events and yields only the text;
   <code>stream_chat(messages)</code> does the same for a whole conversation, with
-  <code>system</code> in its own role, and is what <code>AIChatPipeline.stream</code> uses.</li>
+  <code>system</code> in its own role, and is what <code>AIChatPipeline.stream</code> uses
+  without tools.</li>
+<li><code>OpenAICompatGenerator.stream_chat_with_tools(messages, tools)</code> streams
+  with <code>tools</code>: <code>delta.content</code> becomes <code>StreamTextDelta</code>, and the
+  <code>delta.tool_calls</code> fragments are merged by <code>index</code> (<code>id</code>, <code>type</code> and
+  <code>function.name</code> from the first fragment carrying them,
+  <code>function.arguments</code> concatenated) and come out as one <code>StreamToolCalls</code>
+  at the end, in the <code>chat_with_tools</code> shape (<code>arguments</code> a JSON string).
+  It is what <code>AIChatPipeline.stream</code> uses with tools: one generation per
+  step.</li>
 </ul>
 <p>An empty key raises <code>ValueError</code> <strong>at construction</strong>, not a 401 from inside
 the first background job.</p>

@@ -5,6 +5,61 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.378.0] — 2026-11-28
+
+### Added
+
+- **`TextToSpeech(dtype=...)`** (`"auto"`, `"float32"` ou `"float16"`):
+  com `"float16"`, o transformer autorregressivo do XTTS v2 roda em meia
+  precisão e o resto (encoder de condicionamento, perceiver, HiFi-GAN) fica
+  em float32. Medido numa RTX de 16 GB: pesos 1784 → 1034 MiB, pico na
+  síntese 1991 → 1234 MiB, mesma latência e o mesmo WER em 12 frases pt-BR
+  com e sem clonagem. Só CUDA (`ValueError` numa CPU); outro modelo Coqui
+  fica em float32. A conversão é `half_xtts_transformer(voice)`, exportada
+  com `TTSDtype` e `TTS_DTYPES`: troca a embedding de posição nula do GPT-2
+  (que o Coqui devolve em float32 e promovia tudo de volta) e cruza o
+  condicionamento float32 para float16 na entrada do GPT e de volta na
+  saída. `"auto"` mantém o comportamento anterior.
+- **Streaming com ferramentas numa passada só (`ToolStreamingBackend`)**:
+  protocolo `stream_chat_with_tools(messages, tools, *, config=None,
+  **kwargs)`, que emite `StreamTextDelta(text)` conforme o texto chega e,
+  se o modelo pediu ferramentas, um `StreamToolCalls(calls)` no fim
+  (`ChatStreamEvent` é a união dos dois; tudo exportado em
+  `tempest_fastapi_sdk.genai`). Implementado por `OllamaGenerator`
+  (`POST /api/chat` com `stream` e `tools`, mesmas regras do
+  `chat_with_tools`; `calls` com `arguments` em dict) e
+  `OpenAICompatGenerator` (`chat/completions` com `stream` e `tools`; os
+  pedaços de `delta.tool_calls` juntados por `index`, `arguments` como
+  string JSON). Novo fake `FakeToolStreamingBackend`, com
+  `queue_tool_calls(*calls, preface="")` para roteirizar um turno que pede
+  ferramentas.
+
+### Changed
+
+- **`AIChatPipeline.stream` com ferramentas faz uma geração por passo**
+  quando o gerador é `ToolStreamingBackend`: as specs vão no stream, o
+  texto sai na hora e, se o modelo pede ferramentas, elas rodam e o passo
+  seguinte continua streamando, até `max_tool_iterations` (depois disso,
+  uma última geração sem ferramentas responde, pelo `stream_chat`). Antes,
+  o laço de ferramentas sem streaming gerava a resposta inteira e o
+  `stream_chat` a gerava de novo — duas gerações por turno, a segunda sem
+  as specs, onde o `gpt-oss` às vezes escrevia uma chamada que o Ollama
+  falhava ao ler (`error parsing tool call`) e o stream morria vazio. Texto
+  escrito antes de uma chamada chega ao cliente; uma resposta que começa
+  com `{` ou com bloco de código fica retida até o fim do passo para que
+  uma chamada escrita como JSON (`parse_text_tool_calls`) rode em vez de
+  aparecer. Gerador sem `ToolStreamingBackend` mantém o caminho anterior.
+
+### Fixed
+
+- **`arguments` em string JSON no laço de ferramentas do pipeline**: o
+  `AIChatPipeline` passava o `arguments` como veio ao handler da `Tool`,
+  então pelo `OpenAICompatGenerator` (que devolve string, como manda o
+  spec) o handler recebia uma string em vez de um dict. Agora os dois
+  caminhos (`respond` e `stream`) decodificam com o mesmo
+  `parse_arguments` do `Agent`, e argumentos malformados viram um
+  resultado de erro para o modelo ler, não uma exceção.
+
 ## [0.377.0] — 2026-11-28
 
 ### Added

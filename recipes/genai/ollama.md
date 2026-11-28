@@ -72,7 +72,44 @@ aplica as mesmas regras do `chat` (`options`, `num_ctx`, `think`,
 `keep_alive`, `images`, `truncate`), emite só `message.content` — o
 `thinking` de um modelo que raciocina fica fora da resposta — e, como o
 `stream`, não passa pelo `generation_cache`. É ele que o
-`AIChatPipeline.stream` usa.
+`AIChatPipeline.stream` usa sem ferramentas.
+
+Com ferramentas, `stream_chat_with_tools(messages, tools)` faz o mesmo
+`POST /api/chat` com `stream: true` **e** `tools` (o payload do
+`chat_with_tools`): emite `StreamTextDelta` conforme o texto chega e, se o
+modelo pediu ferramentas, um `StreamToolCalls` no fim, com as chamadas no
+formato do `chat_with_tools` (`{"function": {"name", "arguments": {...}}}`).
+Mandar as specs no stream é o que evita o `error parsing tool call`: sem
+elas, um modelo que queria uma ferramenta escrevia a chamada como texto e
+o daemon falhava ao ler.
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.genai import OllamaGenerator, StreamTextDelta, StreamToolCalls
+
+gen = OllamaGenerator("gpt-oss:20b")
+spec_hora = {
+    "type": "function",
+    "function": {
+        "name": "hora",
+        "description": "Hora atual.",
+        "parameters": {"type": "object", "properties": {}},
+    },
+}
+
+
+async def main() -> None:
+    mensagens = [{"role": "user", "content": "Que horas são?"}]
+    async for evento in gen.stream_chat_with_tools(mensagens, [spec_hora]):
+        if isinstance(evento, StreamTextDelta):
+            print(evento.text, end="")
+        elif isinstance(evento, StreamToolCalls):
+            print(evento.calls)
+
+
+asyncio.run(main())
+```
 
 Sem `load()` nem `unload()`: o modelo vive no daemon Ollama, que baixa na
 1ª chamada e libera a VRAM sozinho. `base_url` aponta pra outro host se o

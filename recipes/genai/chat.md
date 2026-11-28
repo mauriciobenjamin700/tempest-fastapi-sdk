@@ -197,8 +197,23 @@ def create_app() -> FastAPI:
 
 ## Streaming
 
-`stream` devolve os tokens conforme saem e resolve qualquer tool-call
-**antes** de começar a emitir. Quando o gerador implementa
+`stream` devolve os tokens conforme saem. Com ferramentas e um gerador que
+implementa `ToolStreamingBackend` (`OllamaGenerator`, `OpenAICompatGenerator`
+e o `FakeToolStreamingBackend` de testes), o turno é **uma geração
+streamada por passo**: as specs das ferramentas vão junto, o texto sai na
+hora, e quando o modelo pede uma ferramenta ela roda (mesmo despacho do
+`respond`) e o passo seguinte continua o stream, até `max_tool_iterations`.
+O texto que o modelo escreve antes de pedir a ferramenta ("vou verificar…")
+chega ao cliente e faz parte da resposta. Uma resposta que começa com `{`
+ou com um bloco de código fica retida até o passo acabar: se for uma
+chamada de ferramenta escrita como JSON (`parse_text_tool_calls`), ela roda
+em vez de aparecer; se não for, sai inteira. Sem `ToolStreamingBackend`, as
+ferramentas se resolvem **antes** num laço sem streaming e a resposta final
+é gerada de novo — duas gerações por turno, e a segunda sem as specs, que é
+onde um modelo que ainda queria uma ferramenta escrevia uma chamada que
+ninguém lia.
+
+Quando o gerador implementa
 `ChatStreamingBackend` (`OllamaGenerator`, `OpenAICompatGenerator`,
 `AnthropicGenerator`, `TextGenerator` e o `FakeTextBackend`), a conversa
 montada vai inteira pelo `stream_chat`: o `system`, o histórico, os

@@ -122,7 +122,16 @@ Piece by piece:
   to <https://api-docs.deepseek.com/>.
 - `stream()` reads each provider's SSE events and yields only the text;
   `stream_chat(messages)` does the same for a whole conversation, with
-  `system` in its own role, and is what `AIChatPipeline.stream` uses.
+  `system` in its own role, and is what `AIChatPipeline.stream` uses
+  without tools.
+- `OpenAICompatGenerator.stream_chat_with_tools(messages, tools)` streams
+  with `tools`: `delta.content` becomes `StreamTextDelta`, and the
+  `delta.tool_calls` fragments are merged by `index` (`id`, `type` and
+  `function.name` from the first fragment carrying them,
+  `function.arguments` concatenated) and come out as one `StreamToolCalls`
+  at the end, in the `chat_with_tools` shape (`arguments` a JSON string).
+  It is what `AIChatPipeline.stream` uses with tools: one generation per
+  step.
 
 An empty key raises `ValueError` **at construction**, not a 401 from inside
 the first background job.
