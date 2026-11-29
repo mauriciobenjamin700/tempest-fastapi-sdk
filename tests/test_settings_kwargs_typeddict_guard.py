@@ -60,6 +60,7 @@ from tempest_fastapi_sdk.genai import (
     hosted_generator,
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
+from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
@@ -97,6 +98,7 @@ from tempest_fastapi_sdk.settings import (
     OpenPixSettings,
     RedisKwargs,
     RedisSettings,
+    RemoteHostBridgeKwargs,
     RevenueCatSettings,
     SessionCookieDeleteKwargs,
     SessionCookieKwargs,
@@ -227,6 +229,10 @@ KWARGS_TARGETS: dict[
     (HostBridgeSettings, "hostbridge_kwargs"): (
         HostBridgeKwargs,
         (HostBridgeConfig.__init__,),
+    ),
+    (HostBridgeSettings, "remote_hostbridge_kwargs"): (
+        RemoteHostBridgeKwargs,
+        (RemoteHostBridge.__init__,),
     ),
 }
 """Every ``(Mixin, method_name)`` mapped to ``(TypedDict, target_callables)``."""
@@ -540,6 +546,7 @@ from tempest_fastapi_sdk.genai import (
     hosted_generator,
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
+from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
@@ -624,6 +631,7 @@ def check_all(
     HTTPClient(**mp_s.mercado_pago_kwargs())
     HTTPClient(**rc_s.revenuecat_kwargs())
     HostBridgeConfig(**hb_s.hostbridge_kwargs())
+    RemoteHostBridge(**hb_s.remote_hostbridge_kwargs())
     GoogleDriveUploadStorage.from_service_account(**gd_s.google_drive_kwargs())
 """
     valid_output = _run_mypy(valid_probe)

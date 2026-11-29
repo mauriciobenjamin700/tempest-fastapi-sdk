@@ -5,6 +5,61 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Controle do host a partir de um container (`RemoteHostBridge`)**: um
+  serviço dentro do Docker não alcança `powershell.exe` nem `/mnt/c`, e o
+  `HostBridge` respondia `HOST_UNAVAILABLE` em toda chamada. Agora o host
+  roda um agente e o serviço fala com ele por HTTP.
+  - `RemoteHostBridge(base_url, *, token, prefix="/system",
+    header_name="X-Token", default_command_timeout=30, timeout_margin=10.0,
+    request_timeout=60.0, connect_timeout=5.0, transport=None)`: os mesmos
+    13 métodos, schemas de retorno e exceções do `HostBridge`, sobre um
+    `httpx.AsyncClient` (`aclose()` e `async with`). A falha do agente volta
+    pela classe do `code` do envelope (`HOST_INVALID_PATH`,
+    `HOST_FILE_NOT_FOUND`, `HOST_FILE_TOO_LARGE`, `HOST_FILE_DECODE_FAILED`,
+    `HOST_COMMAND_FAILED`, `HOST_COMMAND_TIMEOUT`, `HOST_UNAVAILABLE`,
+    `PDF_DECRYPT_FAILED`, `PDF_EXTRACT_FAILED`) com o `details` preservado;
+    agente inalcançável é `HostUnavailableError` (`message_key`
+    `HOST_BRIDGE_UNREACHABLE`); sem resposta dentro do timeout do comando
+    mais a margem, `HostCommandTimeoutError`.
+  - `HostBridgeUnauthorizedError` (`HOST_BRIDGE_UNAUTHORIZED`, 503, estende
+    `HostUnavailableError`) para token recusado — um `401` repassado diria ao
+    usuário final que a sessão dele expirou — e `HostBridgeRemoteError`
+    (`HOST_BRIDGE_REMOTE_ERROR`, 502) para código desconhecido, com o
+    `status` e o `code` do agente em `details`. Frases em PT-BR e en-US no
+    `default_message_catalog()`.
+  - `HostBridgeProtocol` (`runtime_checkable`): `make_hostbridge_router`
+    passa a aceitá-lo, então recebe `HostBridge` ou `RemoteHostBridge` sem
+    mudança no chamador. `HostBridge.aclose()` existe e não faz nada.
+  - `make_hostbridge_agent_app(bridge, *, token, destructive=False,
+    prefix="/system", header_name="X-Token", locale="pt-BR",
+    min_token_length=32)` e `validate_agent_token`: o app do host — router
+    atrás de `X-Token` comparado com `hmac.compare_digest`, envelope de erro
+    com catálogo, `/health/liveness` sem token, sem documento OpenAPI. Token
+    vazio ou com menos de `MIN_AGENT_TOKEN_LENGTH` (32) caracteres é
+    `ValueError`.
+  - `tempest hostbridge serve`: roda esse app com uvicorn. Configuração pelos
+    `HOST_*` do `HostBridgeSettings` (e `.env`), com `--host`
+    (`HOST_BRIDGE_BIND`, default `127.0.0.1`), `--port` (`HOST_BRIDGE_PORT`,
+    `8765`), `--token` (`HOST_BRIDGE_TOKEN`), `--allow` repetível,
+    `--destructive/--read-only` (`HOST_BRIDGE_DESTRUCTIVE`), `--powershell`,
+    `--cmd`, `--command-timeout` e `--locale`. Sai com `2` sem token, com
+    token curto, com `HOST_*` inválido ou sem uvicorn (que o SDK não
+    instala).
+  - `HostBridgeSettings.HOST_BRIDGE_URL` e `HOST_BRIDGE_TOKEN` (`SecretStr`;
+    URL sem token recusa o boot), `remote_hostbridge_kwargs()` →
+    `RemoteHostBridgeKwargs`, e `hostbridge_from_settings(settings)`, que
+    devolve `RemoteHostBridge` com a URL e `HostBridge` sem ela.
+  - Receita "Backend em container": onde ligar a porta (medido no Docker
+    Engine 29.10 dentro do WSL: `127.0.0.1` recusa a conexão vinda do
+    container; o IP da `docker0` responde à rede default e a uma rede de
+    compose; `host.docker.internal` só resolve com
+    `extra_hosts: host-gateway`), compose, timeouts e uma unit
+    `systemd --user`.
+
 ## [0.380.0] — 2026-11-29
 
 ### Fixed

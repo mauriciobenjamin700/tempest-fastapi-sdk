@@ -33,11 +33,29 @@ container — calls raise
 than a generic failure, so a caller can degrade instead of reporting that
 the action failed.
 
+**From inside a container**, the host is another machine: run
+``tempest hostbridge serve`` on the host (the app
+:func:`~tempest_fastapi_sdk.hostbridge.make_hostbridge_agent_app` builds) and
+hold a :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge` in the
+service — same methods, same schemas, same exceptions.
+:func:`~tempest_fastapi_sdk.hostbridge.hostbridge_from_settings` picks one or
+the other from ``HOST_BRIDGE_URL``, and code typed against
+:class:`~tempest_fastapi_sdk.hostbridge.HostBridgeProtocol` accepts both.
+
 Needs no extra of its own for the system, file and command surface — it is
-standard library and FastAPI. Reading PDFs needs ``[pdf-read]``, and reading
+standard library, FastAPI and httpx. Reading PDFs needs ``[pdf-read]``, and reading
 them with layout and tables needs ``[pdf-layout]``.
 """
 
+from tempest_fastapi_sdk.hostbridge.agent import (
+    MIN_AGENT_TOKEN_LENGTH as MIN_AGENT_TOKEN_LENGTH,
+)
+from tempest_fastapi_sdk.hostbridge.agent import (
+    make_hostbridge_agent_app as make_hostbridge_agent_app,
+)
+from tempest_fastapi_sdk.hostbridge.agent import (
+    validate_agent_token as validate_agent_token,
+)
 from tempest_fastapi_sdk.hostbridge.bridge import (
     MSG_FILE_DELETED as MSG_FILE_DELETED,
 )
@@ -68,6 +86,12 @@ from tempest_fastapi_sdk.hostbridge.config import (
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig as HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.exceptions import (
+    HostBridgeRemoteError as HostBridgeRemoteError,
+)
+from tempest_fastapi_sdk.hostbridge.exceptions import (
+    HostBridgeUnauthorizedError as HostBridgeUnauthorizedError,
+)
+from tempest_fastapi_sdk.hostbridge.exceptions import (
     HostCommandError as HostCommandError,
 )
 from tempest_fastapi_sdk.hostbridge.exceptions import (
@@ -88,11 +112,27 @@ from tempest_fastapi_sdk.hostbridge.exceptions import (
 from tempest_fastapi_sdk.hostbridge.exceptions import (
     InvalidHostPathError as InvalidHostPathError,
 )
+from tempest_fastapi_sdk.hostbridge.factory import (
+    hostbridge_from_settings as hostbridge_from_settings,
+)
 from tempest_fastapi_sdk.hostbridge.paths import (
     ensure_path_allowed as ensure_path_allowed,
 )
 from tempest_fastapi_sdk.hostbridge.paths import to_windows_path as to_windows_path
 from tempest_fastapi_sdk.hostbridge.paths import to_wsl_path as to_wsl_path
+from tempest_fastapi_sdk.hostbridge.protocol import (
+    HostBridgeProtocol as HostBridgeProtocol,
+)
+from tempest_fastapi_sdk.hostbridge.remote import (
+    DEFAULT_REMOTE_CONNECT_TIMEOUT as DEFAULT_REMOTE_CONNECT_TIMEOUT,
+)
+from tempest_fastapi_sdk.hostbridge.remote import (
+    DEFAULT_REMOTE_REQUEST_TIMEOUT as DEFAULT_REMOTE_REQUEST_TIMEOUT,
+)
+from tempest_fastapi_sdk.hostbridge.remote import (
+    DEFAULT_REMOTE_TIMEOUT_MARGIN as DEFAULT_REMOTE_TIMEOUT_MARGIN,
+)
+from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge as RemoteHostBridge
 from tempest_fastapi_sdk.hostbridge.router import (
     make_hostbridge_router as make_hostbridge_router,
 )
@@ -130,6 +170,10 @@ from tempest_fastapi_sdk.hostbridge.shell import run_subprocess as run_subproces
 __all__: list[str] = [
     "DEFAULT_COMMAND_TIMEOUT",
     "DEFAULT_MAX_FILE_READ_BYTES",
+    "DEFAULT_REMOTE_CONNECT_TIMEOUT",
+    "DEFAULT_REMOTE_REQUEST_TIMEOUT",
+    "DEFAULT_REMOTE_TIMEOUT_MARGIN",
+    "MIN_AGENT_TOKEN_LENGTH",
     "MSG_FILE_DELETED",
     "MSG_FILE_WRITTEN",
     "MSG_LOCK_TRIGGERED",
@@ -149,6 +193,9 @@ __all__: list[str] = [
     "FileWriteSchema",
     "HostBridge",
     "HostBridgeConfig",
+    "HostBridgeProtocol",
+    "HostBridgeRemoteError",
+    "HostBridgeUnauthorizedError",
     "HostCommandError",
     "HostCommandTimeoutError",
     "HostFileDecodeError",
@@ -160,7 +207,10 @@ __all__: list[str] = [
     "HostUnavailableError",
     "InvalidHostPathError",
     "PowerActionSchema",
+    "RemoteHostBridge",
     "ensure_path_allowed",
+    "hostbridge_from_settings",
+    "make_hostbridge_agent_app",
     "make_hostbridge_router",
     "ps_single_quote",
     "run_cmd",
@@ -168,4 +218,5 @@ __all__: list[str] = [
     "run_subprocess",
     "to_windows_path",
     "to_wsl_path",
+    "validate_agent_token",
 ]

@@ -115,6 +115,16 @@ class HostBridge:
         """
         self.config: HostBridgeConfig = config or HostBridgeConfig()
 
+    async def aclose(self) -> None:
+        """Release nothing: this bridge holds no connection.
+
+        Present so a service can close whichever bridge
+        :func:`~tempest_fastapi_sdk.hostbridge.hostbridge_from_settings`
+        handed it — this one or a
+        :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge` — without
+        asking which.
+        """
+
     async def _resolve(self, raw_path: str) -> Path:
         """Translate a caller's path and confine it to the allowed bases.
 

@@ -3136,6 +3136,19 @@ senha distingue documento cifrado de arquivo corrompido — o que só ficou
 verdade depois de descobrir que o `pdfplumber` embrulha `PDFPasswordIncorrect`
 num `PdfminerException`, fazendo o `except` específico nunca disparar.
 
+**Do container para o host (Unreleased).** Serviço dentro do Docker não tem
+`powershell.exe` nem `/mnt/c`, então o host roda `tempest hostbridge serve`
+(`make_hostbridge_agent_app`: router atrás de `X-Token` de 32+ caracteres,
+`/health/liveness`, sem OpenAPI) e o serviço segura um `RemoteHostBridge` —
+mesmos métodos, schemas e exceções, mapeadas de volta pelo `code`.
+`make_hostbridge_router` é tipado contra `HostBridgeProtocol`, e
+`hostbridge_from_settings` escolhe pelo `HOST_BRIDGE_URL`. O fio acrescenta
+dois códigos: `HOST_BRIDGE_UNAUTHORIZED` (503, não 401 — o usuário final não
+perdeu a sessão) e `HOST_BRIDGE_REMOTE_ERROR` (502). Medido no Docker Engine
+dentro do WSL: agente em `127.0.0.1` é inalcançável do container; no IP da
+`docker0` responde à rede default e à de compose, com `host.docker.internal`
+resolvendo só via `extra_hosts: host-gateway`.
+
 ## O 500 volta a passar pelo CORS, v0.296.0 (2026-09-22)
 
 `register_exception_handlers` instala o `ErrorEnvelopeMiddleware` como o

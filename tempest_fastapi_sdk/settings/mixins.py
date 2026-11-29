@@ -82,6 +82,7 @@ from tempest_fastapi_sdk.settings.kwargs import (
     OpenAIKwargs,
     OpenAISpeechKwargs,
     RedisKwargs,
+    RemoteHostBridgeKwargs,
     StorageKwargs,
     UploadKwargs,
     WebPushKwargs,
@@ -5774,6 +5775,12 @@ class HostBridgeSettings(BaseAppSettings):
             names no timeout. Default: ``30``.
         HOST_MAX_FILE_READ_BYTES (int): Ceiling for a single read.
             Default: ``10485760`` (10 MiB).
+        HOST_BRIDGE_URL (str): Origin of a host agent
+            (``tempest hostbridge serve``) to forward every call to.
+            Default: ``""`` — act on this machine instead.
+        HOST_BRIDGE_TOKEN (SecretStr): Shared secret the agent checks. The
+            agent reads the same variable, so one value configures both
+            sides. Required when ``HOST_BRIDGE_URL`` is set.
     """
 
     HOST_ALLOWED_BASE_PATHS: list[str] = Field(
@@ -5821,6 +5828,47 @@ class HostBridgeSettings(BaseAppSettings):
         ),
         examples=[10 * 1024 * 1024, 1024 * 1024],
     )
+    HOST_BRIDGE_URL: str = Field(
+        default="",
+        title="Host agent URL",
+        description=(
+            "Origin of the host agent (``tempest hostbridge serve``) a "
+            "service inside a container forwards every host call to. Empty "
+            "acts on the machine this process runs on."
+        ),
+        examples=["", "http://host.docker.internal:8765"],
+    )
+    HOST_BRIDGE_TOKEN: SecretStr = Field(
+        default=SecretStr(""),
+        title="Host agent token",
+        description=(
+            "Shared secret sent to the host agent in ``X-Token``. The agent "
+            "reads the same variable. Required when ``HOST_BRIDGE_URL`` is "
+            "set; held as ``SecretStr`` so it never prints."
+        ),
+        examples=["<output of tempest secrets generate>"],
+    )
+
+    @model_validator(mode="after")
+    def _require_host_bridge_token(self) -> Self:
+        """Refuse an agent URL configured without the token it needs.
+
+        Returns:
+            Self: The validated settings, unchanged.
+
+        Raises:
+            ValueError: When ``HOST_BRIDGE_URL`` is set and
+                ``HOST_BRIDGE_TOKEN`` is empty — every call would answer
+                ``HOST_BRIDGE_UNAUTHORIZED``, so the boot is the place to say so.
+        """
+        if self.HOST_BRIDGE_URL.strip() and not (
+            self.HOST_BRIDGE_TOKEN.get_secret_value().strip()
+        ):
+            raise ValueError(
+                "HOST_BRIDGE_URL is set but HOST_BRIDGE_TOKEN is empty: the "
+                "host agent refuses every request without its shared secret."
+            )
+        return self
 
     def hostbridge_kwargs(self) -> HostBridgeKwargs:
         """Map these settings onto :class:`HostBridgeConfig` kwargs.
@@ -5835,6 +5883,19 @@ class HostBridgeSettings(BaseAppSettings):
             "cmd_binary": self.HOST_CMD_BINARY,
             "default_command_timeout": self.HOST_COMMAND_TIMEOUT,
             "max_file_read_bytes": self.HOST_MAX_FILE_READ_BYTES,
+        }
+
+    def remote_hostbridge_kwargs(self) -> RemoteHostBridgeKwargs:
+        """Map these settings onto :class:`RemoteHostBridge` kwargs.
+
+        Returns:
+            RemoteHostBridgeKwargs: Keyword arguments ready to splat into
+            ``RemoteHostBridge(**settings.remote_hostbridge_kwargs())``.
+        """
+        return {
+            "base_url": self.HOST_BRIDGE_URL,
+            "token": self.HOST_BRIDGE_TOKEN.get_secret_value(),
+            "default_command_timeout": self.HOST_COMMAND_TIMEOUT,
         }
 
 

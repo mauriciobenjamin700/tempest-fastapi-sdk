@@ -39,6 +39,9 @@ from tempest_fastapi_sdk.settings.kwargs import LoggingKwargs as LoggingKwargs
 from tempest_fastapi_sdk.settings.kwargs import OpenAIKwargs as OpenAIKwargs
 from tempest_fastapi_sdk.settings.kwargs import OpenAISpeechKwargs as OpenAISpeechKwargs
 from tempest_fastapi_sdk.settings.kwargs import RedisKwargs as RedisKwargs
+from tempest_fastapi_sdk.settings.kwargs import (
+    RemoteHostBridgeKwargs as RemoteHostBridgeKwargs,
+)
 from tempest_fastapi_sdk.settings.kwargs import StorageKwargs as StorageKwargs
 from tempest_fastapi_sdk.settings.kwargs import UploadKwargs as UploadKwargs
 from tempest_fastapi_sdk.settings.kwargs import WebPushKwargs as WebPushKwargs
@@ -152,6 +155,7 @@ __all__: list[str] = [
     "RabbitMQSettings",
     "RedisKwargs",
     "RedisSettings",
+    "RemoteHostBridgeKwargs",
     "RevenueCatSettings",
     "ServerSettings",
     "SessionCookieDeleteKwargs",

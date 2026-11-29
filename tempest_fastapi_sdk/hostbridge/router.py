@@ -35,7 +35,7 @@ from fastapi import APIRouter, Query
 from tempest_fastapi_sdk.api.error_docs import error_responses
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.exceptions import ForbiddenException, UnauthorizedException
-from tempest_fastapi_sdk.hostbridge.bridge import HostBridge
+from tempest_fastapi_sdk.hostbridge.protocol import HostBridgeProtocol
 from tempest_fastapi_sdk.hostbridge.schemas import (
     CommandResultSchema,
     CommandSchema,
@@ -59,7 +59,7 @@ if TYPE_CHECKING:
 
 
 def make_hostbridge_router(
-    bridge: HostBridge,
+    bridge: HostBridgeProtocol,
     *,
     dependencies: Sequence[DependsMarker],
     prefix: str = "/system",
@@ -67,10 +67,14 @@ def make_hostbridge_router(
     destructive: bool = False,
     docs_locale: str | None = None,
 ) -> APIRouter:
-    """Build a router over a configured :class:`HostBridge`.
+    """Build a router over a configured host bridge.
 
     Args:
-        bridge (HostBridge): The configured bridge every route calls. It is
+        bridge (HostBridgeProtocol): The configured bridge every route
+            calls — a :class:`~tempest_fastapi_sdk.hostbridge.HostBridge`
+            acting on this machine, or a
+            :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge`
+            forwarding to the agent on another one. It is
             captured in the closure rather than resolved per request: the
             configuration is process-wide, and making it injectable would be
             one more place a permissive default could enter.
@@ -177,7 +181,7 @@ def make_hostbridge_router(
 
 def _mount_destructive(
     router: APIRouter,
-    bridge: HostBridge,
+    bridge: HostBridgeProtocol,
     route_docs: RouteDocs,
 ) -> None:
     """Add the write side of the surface to a router.
@@ -187,7 +191,7 @@ def _mount_destructive(
 
     Args:
         router (APIRouter): The router being built.
-        bridge (HostBridge): The configured bridge the routes call.
+        bridge (HostBridgeProtocol): The configured bridge the routes call.
         route_docs (RouteDocs): The catalog, bound to the router's
             language.
     """

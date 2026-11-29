@@ -83,7 +83,40 @@ class HostUnavailableError(AppException):
     status_code: int = 503
 
 
+class HostBridgeUnauthorizedError(HostUnavailableError):
+    """The host agent refused this service's token.
+
+    A :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge` raises it
+    when the agent answers ``401`` or ``403``. It is a configuration fault
+    between two processes the operator owns — the token on one side does
+    not match the other — so it answers ``503`` like
+    :class:`HostUnavailableError`, which it extends: forwarding the agent's
+    ``401`` would tell the *end user* their own session expired.
+    """
+
+    message: str = "The host agent refused this service's token."
+    code: str = "HOST_BRIDGE_UNAUTHORIZED"
+    status_code: int = 503
+
+
+class HostBridgeRemoteError(AppException):
+    """The host agent answered with a failure this SDK does not know.
+
+    Raised by :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge` for a
+    response whose ``code`` maps to no host bridge exception — an unhandled
+    error on the agent (a full disk on a write is the usual one), a request
+    the agent refused as invalid, a proxy in between answering on its own.
+    ``details`` carries the agent's ``status`` and ``code``.
+    """
+
+    message: str = "The host agent answered with an unexpected failure."
+    code: str = "HOST_BRIDGE_REMOTE_ERROR"
+    status_code: int = 502
+
+
 __all__: list[str] = [
+    "HostBridgeRemoteError",
+    "HostBridgeUnauthorizedError",
     "HostCommandError",
     "HostCommandTimeoutError",
     "HostFileDecodeError",

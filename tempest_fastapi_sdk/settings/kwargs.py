@@ -512,6 +512,24 @@ class HostBridgeKwargs(TypedDict):
     max_file_read_bytes: int
 
 
+class RemoteHostBridgeKwargs(TypedDict):
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.hostbridge.RemoteHostBridge`.
+
+    Returned by
+    :meth:`~tempest_fastapi_sdk.settings.HostBridgeSettings.remote_hostbridge_kwargs`.
+
+    Attributes:
+        base_url (str): The host agent's origin (``HOST_BRIDGE_URL``).
+        token (str): Shared secret the agent checks (``HOST_BRIDGE_TOKEN``).
+        default_command_timeout (int): Default command timeout in seconds,
+            used to size the HTTP timeout (``HOST_COMMAND_TIMEOUT``).
+    """
+
+    base_url: str
+    token: str
+    default_command_timeout: int
+
+
 __all__: list[str] = [
     "AnthropicKwargs",
     "DatabaseKwargs",
@@ -531,6 +549,7 @@ __all__: list[str] = [
     "OpenAIKwargs",
     "OpenAISpeechKwargs",
     "RedisKwargs",
+    "RemoteHostBridgeKwargs",
     "StorageKwargs",
     "UploadKwargs",
     "WebPushKwargs",

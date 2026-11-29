@@ -34,6 +34,7 @@ from tempest_fastapi_sdk.cli.db import db_app
 from tempest_fastapi_sdk.cli.doctor import doctor_command
 from tempest_fastapi_sdk.cli.email import email_app
 from tempest_fastapi_sdk.cli.flags import flags_app
+from tempest_fastapi_sdk.cli.hostbridge import hostbridge_app
 from tempest_fastapi_sdk.cli.integrations import integrations_app
 from tempest_fastapi_sdk.cli.layer_lint import (
     run_lint_layers,
@@ -196,6 +197,7 @@ app.add_typer(agents_app, name="agents")
 app.add_typer(model_app, name="model")
 app.add_typer(pdf_app, name="pdf")
 app.add_typer(voice_app, name="voice")
+app.add_typer(hostbridge_app, name="hostbridge")
 
 # Commands that inspect a live application live in their own modules so
 # importing this one stays cheap; registering them here keeps them on the

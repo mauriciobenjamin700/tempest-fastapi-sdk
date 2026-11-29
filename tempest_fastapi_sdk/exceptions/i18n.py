@@ -222,6 +222,7 @@ class MessageCatalog:
 
 _MESSAGE_KEYS_WITHOUT_A_CODE: frozenset[str] = frozenset(
     {
+        "HOST_BRIDGE_UNREACHABLE",
         "HOST_PATH_TRANSLATION_FAILED",
         "HOST_WSLPATH_MISSING",
         "PASSWORD_TOO_LONG",
@@ -605,6 +606,17 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "HOST_COMMAND_FAILED": "O comando no host falhou — confira a saída de erro",
         "HOST_COMMAND_TIMEOUT": "O comando no host passou do limite de {seconds}s",
         "HOST_UNAVAILABLE": ("O controle do host não está disponível neste ambiente"),
+        "HOST_BRIDGE_UNREACHABLE": (
+            "O agente do host não respondeu — confira se ele está rodando e "
+            "se a URL configurada alcança a máquina"
+        ),
+        "HOST_BRIDGE_UNAUTHORIZED": (
+            "O agente do host recusou o token deste serviço — os dois lados "
+            "precisam do mesmo HOST_BRIDGE_TOKEN"
+        ),
+        "HOST_BRIDGE_REMOTE_ERROR": (
+            "O agente do host respondeu com uma falha inesperada"
+        ),
         "HOST_WSLPATH_MISSING": (
             "Este processo não roda sob WSL: o 'wslpath' não foi encontrado"
         ),
@@ -782,6 +794,17 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "HOST_COMMAND_FAILED": "The host command failed — check its error output",
         "HOST_COMMAND_TIMEOUT": "The host command exceeded the {seconds}s timeout",
         "HOST_UNAVAILABLE": "Host control is not available in this environment",
+        "HOST_BRIDGE_UNREACHABLE": (
+            "The host agent did not answer — check that it is running and "
+            "that the configured URL reaches the machine"
+        ),
+        "HOST_BRIDGE_UNAUTHORIZED": (
+            "The host agent refused this service's token — both sides need "
+            "the same HOST_BRIDGE_TOKEN"
+        ),
+        "HOST_BRIDGE_REMOTE_ERROR": (
+            "The host agent answered with an unexpected failure"
+        ),
         "HOST_WSLPATH_MISSING": (
             "This process is not running under WSL: 'wslpath' was not found"
         ),
