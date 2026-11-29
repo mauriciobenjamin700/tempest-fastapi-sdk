@@ -81,7 +81,9 @@ bridge = HostBridge(HostBridgeConfig(**settings.hostbridge_kwargs()))
 
 The environment variables are the field names themselves:
 `HOST_ALLOWED_BASE_PATHS`, `HOST_POWERSHELL_BINARY`, `HOST_CMD_BINARY`,
-`HOST_COMMAND_TIMEOUT` and `HOST_MAX_FILE_READ_BYTES`.
+`HOST_COMMAND_TIMEOUT` and `HOST_MAX_FILE_READ_BYTES` — plus `HOST_BRIDGE_URL`
+and `HOST_BRIDGE_TOKEN`, which point the service at a host agent
+([Backend in a container](#backend-in-a-container)).
 
 !!! info "`HOST_ALLOWED_BASE_PATHS` has no permissive default"
     Empty denies everything. That is the safe direction to fail: a bridge
@@ -240,6 +242,228 @@ asyncio.run(main())
     A command that needs administrator rights fails. Wrap it through `gsudo`
     or a pre-created Task Scheduler entry on the Windows side.
 
+## Backend in a container
+
+Inside a Docker container there is no `powershell.exe` and no `/mnt/c`:
+`HostBridge` answers `HOST_UNAVAILABLE` on every call. What can reach the
+host is the **machine** the container runs on — so the host runs an agent,
+and the service talks to it over HTTP:
+
+```text
+container                              host (WSL)
+┌──────────────────────────┐   HTTP    ┌────────────────────────────────┐
+│ service                  │  X-Token  │ tempest hostbridge serve       │
+│   RemoteHostBridge ──────┼──────────►│   make_hostbridge_router       │
+│                          │           │     HostBridge → powershell.exe│
+└──────────────────────────┘           └────────────────────────────────┘
+```
+
+`RemoteHostBridge` has the same methods, the same return schemas and raises
+the same exceptions as `HostBridge`. The router, a chat tool, a script:
+anything typed against `HostBridgeProtocol` takes either one without knowing
+which it got.
+
+### 1. The agent, on the host
+
+The SDK does not install uvicorn, so it comes along:
+
+```bash
+uv tool install "tempest-fastapi-sdk[cli-ops,pdf-read]" --with uvicorn
+```
+
+The token is required and has at least **32 characters**;
+`tempest secrets generate` prints 64. Without a token, with one too short or
+without uvicorn, the command exits with code `2` before opening any port:
+
+```bash
+export HOST_BRIDGE_TOKEN="$(tempest secrets generate)"
+export HOST_ALLOWED_BASE_PATHS='["/mnt/c/Users/me/Documents"]'
+tempest hostbridge serve --host 172.17.0.1 --port 8765
+```
+
+Configuration comes from the environment (and a `.env` in the working
+directory) through `HostBridgeSettings` — the same `HOST_*` names as the
+in-process bridge — and each flag overrides its variable:
+
+| Flag | Variable | Default |
+| --- | --- | --- |
+| `--host` | `HOST_BRIDGE_BIND` | `127.0.0.1` |
+| `--port` | `HOST_BRIDGE_PORT` | `8765` |
+| `--token` | `HOST_BRIDGE_TOKEN` | — (required) |
+| `--allow` (repeatable) | `HOST_ALLOWED_BASE_PATHS` | `[]` (denies all) |
+| `--destructive` / `--read-only` | `HOST_BRIDGE_DESTRUCTIVE` | `--read-only` |
+| `--powershell` | `HOST_POWERSHELL_BINARY` | `powershell.exe` |
+| `--cmd` | `HOST_CMD_BINARY` | `cmd.exe` |
+| `--command-timeout` | `HOST_COMMAND_TIMEOUT` | `30` |
+| `--locale` | — | `pt-BR` |
+
+!!! tip "Prefer the variable to the `--token` flag"
+    A command-line argument shows up in the process list (`ps aux`) for any
+    user of the machine. The variable does not.
+
+The agent serves `/health/liveness` without a token (for the healthcheck),
+the router under `/system` behind an `X-Token` compared in constant time, and
+**no** OpenAPI document.
+
+### 2. Where to bind
+
+Measured with Docker Engine 29.10 running inside WSL (Ubuntu 24.04):
+
+- **`127.0.0.1` (the default)** — the container does **not** reach it:
+  connection refused. Only for a service running on the host itself.
+- **`172.17.0.1`, the `docker0` bridge IP** — reached by a container on the
+  default network **and** by one on a user-defined network (the one a
+  `docker compose` creates). Not visible to the local network. This is the
+  recommendation.
+- **`0.0.0.0`** — reaches everything, other machines on the network
+  included. Only with a firewall rule in front; the command warns when it
+  starts this way.
+
+The `docker0` IP comes from `ip -4 addr show docker0`. On the container side,
+the name `host.docker.internal` does **not resolve** on Docker Engine until
+an `extra_hosts` line maps it to `host-gateway` — which points at exactly
+that IP:
+
+```yaml
+services:
+  api:
+    image: my-service
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      HOST_BRIDGE_URL: "http://host.docker.internal:8765"
+      HOST_BRIDGE_TOKEN: "${HOST_BRIDGE_TOKEN}"
+```
+
+!!! danger "The token is the only thing between the network and a shell"
+    With `--destructive`, whoever holds the token runs commands as the host
+    user and powers the machine off. Keep the agent on `docker0` or loopback,
+    generate the token with `tempest secrets generate` and keep it out of the
+    repository.
+
+### 3. The service, in the container
+
+The two new `HostBridgeSettings` fields — `HOST_BRIDGE_URL` and
+`HOST_BRIDGE_TOKEN` (`SecretStr`, never printed) — decide which bridge the
+service gets. `hostbridge_from_settings` returns a `RemoteHostBridge` when
+the URL is set and a `HostBridge` when it is not, so the same code runs on
+the host in development and in the container in production:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
+
+from tempest_fastapi_sdk import make_token_dependency, register_exception_handlers
+from tempest_fastapi_sdk.hostbridge import (
+    hostbridge_from_settings,
+    make_hostbridge_router,
+)
+from tempest_fastapi_sdk.settings import HostBridgeSettings, ServerSettings
+
+
+class Settings(HostBridgeSettings, ServerSettings):
+    """Only what is specific to the service lives here."""
+
+
+settings = Settings()
+bridge = hostbridge_from_settings(settings)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    yield
+    await bridge.aclose()
+
+
+app = FastAPI(lifespan=lifespan)
+register_exception_handlers(app)
+app.include_router(
+    make_hostbridge_router(
+        bridge,
+        dependencies=[Depends(make_token_dependency("a-long-secret"))],
+        destructive=True,
+    )
+)
+```
+
+`HOST_BRIDGE_URL` without `HOST_BRIDGE_TOKEN` does not boot: `Settings()`
+refuses it, because the agent would refuse every call. `aclose()` exists on
+both bridges — on `HostBridge` it does nothing — so the lifespan closes what
+it got without asking which.
+
+Without `Settings`, construction is direct:
+
+```python
+from tempest_fastapi_sdk.hostbridge import RemoteHostBridge
+
+bridge = RemoteHostBridge(
+    "http://host.docker.internal:8765",
+    token="the-agent-secret-with-32-or-more-characters",
+)
+```
+
+### Errors, across the wire
+
+Each failure the agent answers comes back as the **same class** `HostBridge`
+would raise, by the envelope's `code` — `HOST_FILE_NOT_FOUND` becomes
+`HostFileNotFoundError`, `PDF_DECRYPT_FAILED` becomes `PdfDecryptError`, and
+so on, with `details` preserved. Three situations belong to the wire, not
+the host:
+
+| Situation | Exception | Code | Status |
+| --- | --- | --- | --- |
+| Agent down, port closed, connection dropped | `HostUnavailableError` | `HOST_UNAVAILABLE` | 503 |
+| Agent refused the token (`401`/`403`) | `HostBridgeUnauthorizedError` | `HOST_BRIDGE_UNAUTHORIZED` | 503 |
+| Unknown code — an unhandled error on the host, a write route on a `--read-only` agent (`404`), a proxy in between | `HostBridgeRemoteError` | `HOST_BRIDGE_REMOTE_ERROR` | 502 |
+
+A refused token becomes `503`, not `401`, on purpose: whoever receives the
+response is the service's end user, and a `401` would tell them **their**
+session expired. `HostBridgeUnauthorizedError` extends
+`HostUnavailableError`, so code that already degrades on `HOST_UNAVAILABLE`
+keeps degrading.
+
+!!! info "The error sentence is the agent's"
+    The envelope carries `detail`, `code` and `details`, but not the values
+    the sentence was built from (the path, the size, the time). A service
+    with a catalog still translates every code whose sentence has no
+    placeholder; the others arrive with the agent's sentence, in the agent's
+    language (`--locale`).
+
+### Timeouts
+
+A command runs on the host until its timeout (`CommandSchema.timeout`, or
+`default_command_timeout`) and the agent answers `HOST_COMMAND_TIMEOUT`.
+`RemoteHostBridge` waits that long **plus a margin** (`timeout_margin`,
+10 s) before giving up, so the agent's answer arrives first. The file picker
+waits `timeout_seconds` plus the margin; reads, listings and PDFs use
+`request_timeout` (60 s). If the agent still does not answer, the call
+raises `HostCommandTimeoutError` with the seconds it waited.
+
+### Starting with the login: `systemd --user`
+
+```ini
+# ~/.config/systemd/user/tempest-hostbridge.service
+[Unit]
+Description=tempest hostbridge agent
+
+[Service]
+EnvironmentFile=%h/.config/tempest-hostbridge.env
+ExecStart=%h/.local/bin/tempest hostbridge serve --host 172.17.0.1 --port 8765
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+`tempest-hostbridge.env` holds `HOST_BRIDGE_TOKEN=...` and
+`HOST_ALLOWED_BASE_PATHS=[...]` (keep it `chmod 600`). If `docker0` does not
+exist yet when the agent starts, the bind fails and `Restart=on-failure`
+tries again every 5 s. Enable it with
+`systemctl --user daemon-reload && systemctl --user enable --now tempest-hostbridge`.
+
 ## Recap
 
 - `HostBridge` + `HostBridgeConfig` give you the whole surface;
@@ -253,3 +477,8 @@ asyncio.run(main())
   no host to control.
 - PDFs: `[pdf-read]` for text, `[pdf-layout]` for columns and tables, no OCR
   in either.
+- In a container: `tempest hostbridge serve` on the host (a 32+ character
+  token, bound to `docker0`), `RemoteHostBridge` in the service — or
+  `hostbridge_from_settings` with `HOST_BRIDGE_URL` + `HOST_BRIDGE_TOKEN`.
+  Same methods, same exceptions; the wire adds `HOST_BRIDGE_UNAUTHORIZED` and
+  `HOST_BRIDGE_REMOTE_ERROR`.

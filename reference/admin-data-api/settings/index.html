@@ -8940,6 +8940,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RemoteHostBridgeKwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -10251,6 +10262,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;hostbridge_kwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.HostBridgeSettings.remote_hostbridge_kwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;remote_hostbridge_kwargs
       
     </span>
   </a>
@@ -16998,6 +17020,104 @@ surface may access (<code>HOST_ALLOWED_BASE_PATHS</code>).</p>
               <div class="doc-md-description">
                 <p>Ceiling for a single file read in bytes
 (<code>HOST_MAX_FILE_READ_BYTES</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RemoteHostBridgeKwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.hostbridge.RemoteHostBridge</code>.</p>
+<p>Returned by
+:meth:<code>~tempest_fastapi_sdk.settings.HostBridgeSettings.remote_hostbridge_kwargs</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs.base_url">base_url</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The host agent's origin (<code>HOST_BRIDGE_URL</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs.token">token</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shared secret the agent checks (<code>HOST_BRIDGE_TOKEN</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs.default_command_timeout">default_command_timeout</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Default command timeout in seconds,
+used to size the HTTP timeout (<code>HOST_COMMAND_TIMEOUT</code>).</p>
               </div>
             </td>
           </tr>
@@ -26591,6 +26711,32 @@ Default: <code>10485760</code> (10 MiB).</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.HostBridgeSettings.HOST_BRIDGE_URL">HOST_BRIDGE_URL</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Origin of a host agent
+(<code>tempest hostbridge serve</code>) to forward every call to.
+Default: <code>""</code> — act on this machine instead.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.HostBridgeSettings.HOST_BRIDGE_TOKEN">HOST_BRIDGE_TOKEN</span></code></td>
+            <td>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shared secret the agent checks. The
+agent reads the same variable, so one value configures both
+sides. Required when <code>HOST_BRIDGE_URL</code> is set.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -26657,6 +26803,59 @@ Default: <code>10485760</code> (10 MiB).</p>
             <td>
               <div class="doc-md-description">
                 <p><code>HostBridgeConfig(**settings.hostbridge_kwargs())</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.settings.mixins.HostBridgeSettings.remote_hostbridge_kwargs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">remote_hostbridge_kwargs</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.HostBridgeSettings.remote_hostbridge_kwargs" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">remote_hostbridge_kwargs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteHostBridgeKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs">RemoteHostBridgeKwargs</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Map these settings onto :class:<code>RemoteHostBridge</code> kwargs.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>RemoteHostBridgeKwargs</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteHostBridgeKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs">RemoteHostBridgeKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keyword arguments ready to splat into</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RemoteHostBridgeKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.RemoteHostBridgeKwargs">RemoteHostBridgeKwargs</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>RemoteHostBridge(**settings.remote_hostbridge_kwargs())</code>.</p>
               </div>
             </td>
           </tr>

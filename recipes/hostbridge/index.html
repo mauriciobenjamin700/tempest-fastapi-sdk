@@ -3759,6 +3759,89 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#backend-em-container" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backend em container
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Backend em container">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#1-o-agente-no-host" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. O agente, no host
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-onde-ligar-a-porta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Onde ligar a porta
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-o-servico-no-container" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. O serviço, no container
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#os-erros-do-outro-lado-do-fio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Os erros, do outro lado do fio
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempo-limite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tempo limite
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#subindo-com-o-login-systemd-user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Subindo com o login: systemd --user
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12033,7 +12116,9 @@ splat o mapper — a tradução campo → argumento mora num lugar só:</p>
 </span></code></pre></div>
 <p>As variáveis de ambiente são os próprios nomes dos campos:
 <code>HOST_ALLOWED_BASE_PATHS</code>, <code>HOST_POWERSHELL_BINARY</code>, <code>HOST_CMD_BINARY</code>,
-<code>HOST_COMMAND_TIMEOUT</code> e <code>HOST_MAX_FILE_READ_BYTES</code>.</p>
+<code>HOST_COMMAND_TIMEOUT</code> e <code>HOST_MAX_FILE_READ_BYTES</code> — mais <code>HOST_BRIDGE_URL</code> e
+<code>HOST_BRIDGE_TOKEN</code>, que apontam o serviço para um agente no host
+(<a href="#backend-em-container">Backend em container</a>).</p>
 <div class="admonition info">
 <p class="admonition-title"><code>HOST_ALLOWED_BASE_PATHS</code> não tem default permissivo</p>
 <p>Vazio nega tudo. É a direção segura de falhar: um bridge que pode rodar
@@ -12241,6 +12326,259 @@ mande esses arquivos para outro lugar; entregar página vazia a um modelo
 <p>Um comando que precisa de administrador falha. Passe por <code>gsudo</code> ou por
 uma entrada pré-criada no Agendador de Tarefas do lado Windows.</p>
 </div>
+<h2 id="backend-em-container">Backend em container<a class="headerlink" href="#backend-em-container" title="Permanent link">&para;</a></h2>
+<p>Dentro de um container Docker não existe <code>powershell.exe</code> nem <code>/mnt/c</code>: o
+<code>HostBridge</code> responde <code>HOST_UNAVAILABLE</code> em toda chamada. Quem tem acesso ao
+host é a <strong>máquina</strong> em que o container roda — então o host roda um agente,
+e o serviço fala com ele por HTTP:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>container                              host (WSL)
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>┌──────────────────────────┐   HTTP    ┌────────────────────────────────┐
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>│ serviço                  │  X-Token  │ tempest hostbridge serve       │
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>│   RemoteHostBridge ──────┼──────────►│   make_hostbridge_router       │
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>│                          │           │     HostBridge → powershell.exe│
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>└──────────────────────────┘           └────────────────────────────────┘
+</span></code></pre></div>
+<p><code>RemoteHostBridge</code> tem os mesmos métodos, os mesmos schemas de retorno e
+levanta as mesmas exceções que o <code>HostBridge</code>. O router, uma ferramenta de
+chat, um script: quem está tipado contra <code>HostBridgeProtocol</code> aceita os dois
+sem saber qual recebeu.</p>
+<h3 id="1-o-agente-no-host">1. O agente, no host<a class="headerlink" href="#1-o-agente-no-host" title="Permanent link">&para;</a></h3>
+<p>O SDK não instala o uvicorn, então ele entra junto:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>uv<span class="w"> </span>tool<span class="w"> </span>install<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[cli-ops,pdf-read]"</span><span class="w"> </span>--with<span class="w"> </span>uvicorn
+</span></code></pre></div>
+<p>O token é obrigatório e tem no mínimo <strong>32 caracteres</strong>; o
+<code>tempest secrets generate</code> imprime 64. Sem token, com um curto demais ou sem
+uvicorn, o comando sai com código <code>2</code> antes de abrir porta nenhuma:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HOST_BRIDGE_TOKEN</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>tempest<span class="w"> </span>secrets<span class="w"> </span>generate<span class="k">)</span><span class="s2">"</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">HOST_ALLOWED_BASE_PATHS</span><span class="o">=</span><span class="s1">'["/mnt/c/Users/me/Documents"]'</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>tempest<span class="w"> </span>hostbridge<span class="w"> </span>serve<span class="w"> </span>--host<span class="w"> </span><span class="m">172</span>.17.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8765</span>
+</span></code></pre></div>
+<p>A configuração vem do ambiente (e de um <code>.env</code> no diretório de trabalho)
+pelo <code>HostBridgeSettings</code> — os mesmos <code>HOST_*</code> do bridge em processo — e cada
+flag sobrescreve a sua variável:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Variável</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--host</code></td>
+<td><code>HOST_BRIDGE_BIND</code></td>
+<td><code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td><code>--port</code></td>
+<td><code>HOST_BRIDGE_PORT</code></td>
+<td><code>8765</code></td>
+</tr>
+<tr>
+<td><code>--token</code></td>
+<td><code>HOST_BRIDGE_TOKEN</code></td>
+<td>— (obrigatório)</td>
+</tr>
+<tr>
+<td><code>--allow</code> (repetível)</td>
+<td><code>HOST_ALLOWED_BASE_PATHS</code></td>
+<td><code>[]</code> (nega tudo)</td>
+</tr>
+<tr>
+<td><code>--destructive</code> / <code>--read-only</code></td>
+<td><code>HOST_BRIDGE_DESTRUCTIVE</code></td>
+<td><code>--read-only</code></td>
+</tr>
+<tr>
+<td><code>--powershell</code></td>
+<td><code>HOST_POWERSHELL_BINARY</code></td>
+<td><code>powershell.exe</code></td>
+</tr>
+<tr>
+<td><code>--cmd</code></td>
+<td><code>HOST_CMD_BINARY</code></td>
+<td><code>cmd.exe</code></td>
+</tr>
+<tr>
+<td><code>--command-timeout</code></td>
+<td><code>HOST_COMMAND_TIMEOUT</code></td>
+<td><code>30</code></td>
+</tr>
+<tr>
+<td><code>--locale</code></td>
+<td>—</td>
+<td><code>pt-BR</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">Prefira a variável à flag <code>--token</code></p>
+<p>Argumento de linha de comando aparece na lista de processos (<code>ps aux</code>)
+para qualquer usuário da máquina. A variável não.</p>
+</div>
+<p>O agente serve <code>/health/liveness</code> sem token (para o healthcheck), o router em
+<code>/system</code> atrás do <code>X-Token</code> comparado em tempo constante, e <strong>nenhum</strong>
+documento OpenAPI.</p>
+<h3 id="2-onde-ligar-a-porta">2. Onde ligar a porta<a class="headerlink" href="#2-onde-ligar-a-porta" title="Permanent link">&para;</a></h3>
+<p>Medido com Docker Engine 29.10 rodando dentro do WSL (Ubuntu 24.04):</p>
+<ul>
+<li><strong><code>127.0.0.1</code> (o default)</strong> — o container <strong>não</strong> alcança: conexão recusada.
+  Serve só para um serviço que roda no próprio host.</li>
+<li><strong><code>172.17.0.1</code>, o IP da bridge <code>docker0</code></strong> — alcançado por um container na
+  rede default <strong>e</strong> por um numa rede criada pelo usuário (a de um
+  <code>docker compose</code>). Não aparece para a rede local. É a recomendação.</li>
+<li><strong><code>0.0.0.0</code></strong> — alcança tudo, inclusive outras máquinas da rede. Só com
+  regra de firewall na frente; o comando avisa ao subir assim.</li>
+</ul>
+<p>O IP da <code>docker0</code> sai de <code>ip -4 addr show docker0</code>. Do lado do container, o
+nome <code>host.docker.internal</code> <strong>não resolve</strong> no Docker Engine até a linha
+<code>extra_hosts</code> mapeá-lo para <code>host-gateway</code> — que aponta exatamente para esse
+IP:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">services</span><span class="p">:</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="nt">api</span><span class="p">:</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-service</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">    </span><span class="nt">extra_hosts</span><span class="p">:</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"host.docker.internal:host-gateway"</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">      </span><span class="nt">HOST_BRIDGE_URL</span><span class="p">:</span><span class="w"> </span><span class="s">"http://host.docker.internal:8765"</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">      </span><span class="nt">HOST_BRIDGE_TOKEN</span><span class="p">:</span><span class="w"> </span><span class="s">"${HOST_BRIDGE_TOKEN}"</span>
+</span></code></pre></div>
+<div class="admonition danger">
+<p class="admonition-title">O token é a única coisa entre a rede e um shell</p>
+<p>Com <code>--destructive</code>, quem tem o token roda comando como o usuário do host
+e desliga a máquina. Mantenha o agente na <code>docker0</code> ou no loopback, gere
+o token com <code>tempest secrets generate</code> e guarde-o fora do repositório.</p>
+</div>
+<h3 id="3-o-servico-no-container">3. O serviço, no container<a class="headerlink" href="#3-o-servico-no-container" title="Permanent link">&para;</a></h3>
+<p>Os dois campos novos do <code>HostBridgeSettings</code> — <code>HOST_BRIDGE_URL</code> e
+<code>HOST_BRIDGE_TOKEN</code> (<code>SecretStr</code>, nunca impresso) — decidem qual bridge o
+serviço recebe. <code>hostbridge_from_settings</code> devolve um <code>RemoteHostBridge</code>
+quando a URL existe e um <code>HostBridge</code> quando não, então o mesmo código roda no
+host em desenvolvimento e no container em produção:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_token_dependency</span><span class="p">,</span> <span class="n">register_exception_handlers</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.hostbridge</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="n">hostbridge_from_settings</span><span class="p">,</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="n">make_hostbridge_router</span><span class="p">,</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="p">)</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostBridgeSettings</span><span class="p">,</span> <span class="n">ServerSettings</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">HostBridgeSettings</span><span class="p">,</span> <span class="n">ServerSettings</span><span class="p">):</span>
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a><span class="w">    </span><span class="sd">"""Só o que é específico do serviço fica aqui."""</span>
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>
+</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a><span class="n">bridge</span> <span class="o">=</span> <span class="n">hostbridge_from_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">)</span>
+</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>
+</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>
+</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="nd">@asynccontextmanager</span>
+</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a>    <span class="k">yield</span>
+</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>    <span class="k">await</span> <span class="n">bridge</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>
+</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>
+</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+</span><span id="__span-11-29"><a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a><span class="n">register_exception_handlers</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+</span><span id="__span-11-30"><a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
+</span><span id="__span-11-31"><a id="__codelineno-11-31" name="__codelineno-11-31" href="#__codelineno-11-31"></a>    <span class="n">make_hostbridge_router</span><span class="p">(</span>
+</span><span id="__span-11-32"><a id="__codelineno-11-32" name="__codelineno-11-32" href="#__codelineno-11-32"></a>        <span class="n">bridge</span><span class="p">,</span>
+</span><span id="__span-11-33"><a id="__codelineno-11-33" name="__codelineno-11-33" href="#__codelineno-11-33"></a>        <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">make_token_dependency</span><span class="p">(</span><span class="s2">"um-segredo-longo"</span><span class="p">))],</span>
+</span><span id="__span-11-34"><a id="__codelineno-11-34" name="__codelineno-11-34" href="#__codelineno-11-34"></a>        <span class="n">destructive</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-11-35"><a id="__codelineno-11-35" name="__codelineno-11-35" href="#__codelineno-11-35"></a>    <span class="p">)</span>
+</span><span id="__span-11-36"><a id="__codelineno-11-36" name="__codelineno-11-36" href="#__codelineno-11-36"></a><span class="p">)</span>
+</span></code></pre></div>
+<p><code>HOST_BRIDGE_URL</code> sem <code>HOST_BRIDGE_TOKEN</code> não sobe: o <code>Settings()</code> recusa,
+porque toda chamada seria recusada pelo agente. O <code>aclose()</code> existe nos dois
+bridges — no <code>HostBridge</code> ele não faz nada —, então o lifespan fecha o que
+recebeu sem perguntar qual é.</p>
+<p>Sem <code>Settings</code>, a construção é direta:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.hostbridge</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteHostBridge</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">bridge</span> <span class="o">=</span> <span class="n">RemoteHostBridge</span><span class="p">(</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    <span class="s2">"http://host.docker.internal:8765"</span><span class="p">,</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="n">token</span><span class="o">=</span><span class="s2">"o-mesmo-segredo-do-agente-com-32-ou-mais"</span><span class="p">,</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="p">)</span>
+</span></code></pre></div>
+<h3 id="os-erros-do-outro-lado-do-fio">Os erros, do outro lado do fio<a class="headerlink" href="#os-erros-do-outro-lado-do-fio" title="Permanent link">&para;</a></h3>
+<p>Cada falha que o agente responde volta como a <strong>mesma classe</strong> que o
+<code>HostBridge</code> levantaria, pelo <code>code</code> do envelope — <code>HOST_FILE_NOT_FOUND</code>
+vira <code>HostFileNotFoundError</code>, <code>PDF_DECRYPT_FAILED</code> vira <code>PdfDecryptError</code>, e
+assim por diante, com o <code>details</code> preservado. Três situações são do fio, não
+do host:</p>
+<table>
+<thead>
+<tr>
+<th>Situação</th>
+<th>Exceção</th>
+<th>Código</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agente fora do ar, porta fechada, conexão caiu</td>
+<td><code>HostUnavailableError</code></td>
+<td><code>HOST_UNAVAILABLE</code></td>
+<td>503</td>
+</tr>
+<tr>
+<td>Agente recusou o token (<code>401</code>/<code>403</code>)</td>
+<td><code>HostBridgeUnauthorizedError</code></td>
+<td><code>HOST_BRIDGE_UNAUTHORIZED</code></td>
+<td>503</td>
+</tr>
+<tr>
+<td>Código desconhecido — erro não tratado no host, rota de escrita num agente <code>--read-only</code> (<code>404</code>), proxy no meio</td>
+<td><code>HostBridgeRemoteError</code></td>
+<td><code>HOST_BRIDGE_REMOTE_ERROR</code></td>
+<td>502</td>
+</tr>
+</tbody>
+</table>
+<p>O token recusado vira <code>503</code>, não <code>401</code>, de propósito: quem recebe a resposta é
+o usuário final do serviço, e um <code>401</code> diria a ele que a <strong>sessão dele</strong>
+expirou. <code>HostBridgeUnauthorizedError</code> estende <code>HostUnavailableError</code>, então
+quem já degrada em <code>HOST_UNAVAILABLE</code> continua degradando.</p>
+<div class="admonition info">
+<p class="admonition-title">A frase do erro é a do agente</p>
+<p>O envelope carrega <code>detail</code>, <code>code</code> e <code>details</code>, mas não os valores que
+montaram a frase (o caminho, o tamanho, o tempo). O serviço com catálogo
+continua traduzindo todo código cuja frase não tem placeholder; os outros
+chegam com a frase do agente, na língua do agente (<code>--locale</code>).</p>
+</div>
+<h3 id="tempo-limite">Tempo limite<a class="headerlink" href="#tempo-limite" title="Permanent link">&para;</a></h3>
+<p>Um comando roda no host até o timeout dele (<code>CommandSchema.timeout</code>, ou o
+<code>default_command_timeout</code>) e o agente responde <code>HOST_COMMAND_TIMEOUT</code>. O
+<code>RemoteHostBridge</code> espera esse tempo <strong>mais uma margem</strong> (<code>timeout_margin</code>,
+10 s) antes de desistir, para a resposta do agente chegar primeiro. O seletor
+de arquivos espera <code>timeout_seconds</code> mais a margem; leitura, listagem e PDF
+usam <code>request_timeout</code> (60 s). Se mesmo assim o agente não responde, a
+chamada levanta <code>HostCommandTimeoutError</code> com os segundos esperados.</p>
+<h3 id="subindo-com-o-login-systemd-user">Subindo com o login: <code>systemd --user</code><a class="headerlink" href="#subindo-com-o-login-systemd-user" title="Permanent link">&para;</a></h3>
+<div class="language-ini highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># ~/.config/systemd/user/tempest-hostbridge.service</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="k">[Unit]</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="na">Description</span><span class="o">=</span><span class="s">tempest hostbridge agent</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="k">[Service]</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="na">EnvironmentFile</span><span class="o">=</span><span class="s">%h/.config/tempest-hostbridge.env</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="na">ExecStart</span><span class="o">=</span><span class="s">%h/.local/bin/tempest hostbridge serve --host 172.17.0.1 --port 8765</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="na">RestartSec</span><span class="o">=</span><span class="s">5</span>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="k">[Install]</span>
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="na">WantedBy</span><span class="o">=</span><span class="s">default.target</span>
+</span></code></pre></div>
+<p>O <code>tempest-hostbridge.env</code> guarda <code>HOST_BRIDGE_TOKEN=...</code> e
+<code>HOST_ALLOWED_BASE_PATHS=[...]</code> (deixe-o <code>chmod 600</code>). Se a <code>docker0</code> ainda
+não existe quando o agente sobe, o bind falha e o <code>Restart=on-failure</code> tenta
+de novo a cada 5 s. Ative com
+<code>systemctl --user daemon-reload &amp;&amp; systemctl --user enable --now tempest-hostbridge</code>.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>HostBridge</code> + <code>HostBridgeConfig</code> dão a superfície inteira; <code>HostBridgeSettings</code>
@@ -12253,6 +12591,11 @@ uma entrada pré-criada no Agendador de Tarefas do lado Windows.</p>
   não tem host para controlar.</li>
 <li>PDF: <code>[pdf-read]</code> para texto, <code>[pdf-layout]</code> para colunas e tabelas, sem
   OCR em nenhum dos dois.</li>
+<li>Em container: <code>tempest hostbridge serve</code> no host (token de 32+ caracteres,
+  bind na <code>docker0</code>), <code>RemoteHostBridge</code> no serviço — ou
+  <code>hostbridge_from_settings</code> com <code>HOST_BRIDGE_URL</code> + <code>HOST_BRIDGE_TOKEN</code>. Mesmos
+  métodos, mesmas exceções; o fio acrescenta <code>HOST_BRIDGE_UNAUTHORIZED</code> e
+  <code>HOST_BRIDGE_REMOTE_ERROR</code>.</li>
 </ul>
 
 
