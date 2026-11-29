@@ -5,6 +5,36 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Amostragem do XTTS configurável (`XTTSSampling`)**: `TextToSpeech(...,
+  sampling=XTTSSampling(temperature=..., top_p=..., top_k=...,
+  repetition_penalty=..., length_penalty=..., speed=...))`. Campo `None` fica
+  com o padrão do Coqui; valor que o GPT não aceita (temperatura zero,
+  `top_p` fora de `(0, 1]`, `top_k` < 1) falha na construção. O streaming e a
+  síntese inteira recebem a mesma amostragem — antes, o `inference_stream`
+  usava penalidade de repetição 10,0 e a síntese inteira os 5,0 do config.
+- `drop_final_period(text)`, `silence_pcm(ms)` e `XTTS_WHOLE_PAUSE_MS` (400)
+  em `tempest_fastapi_sdk.genai.audio`.
+- `TextToSpeech(..., drop_final_period=True, pause_ms=None)`.
+
+### Changed
+
+- **O XTTS não lê mais o ponto final em voz alta.** Cada trecho perde o
+  ponto final antes do modelo: medido no "Ana Florence" com Whisper,
+  frases pt-BR terminadas em ponto ganharam um "ponto" falado 5 vezes em 24,
+  e nenhuma sem ele, com o mesmo UTMOS (3,85 contra 3,83).
+  `drop_final_period=False` volta ao texto como veio.
+- **`synthesize` de XTTS usa o mesmo caminho do `synthesize_stream`**
+  (`split_for_xtts` + `inference` por trecho), em vez do `tts_to_file` do
+  Coqui: o divisor de frases dele termina cada frase com ponto (7 "ponto" em
+  9 renderizações de três parágrafos). Entre trechos vão `pause_ms` de
+  silêncio (`None`: 400 ms, perto dos 417 ms que o Coqui punha por frase).
+  O WAV sai no nível do streaming, sem a normalização de pico do Coqui.
+  Outros modelos Coqui seguem pelo `tts_to_file`.
+
 ## [0.381.0] — 2026-11-29
 
 ### Added

@@ -145,6 +145,14 @@ from tempest_fastapi_sdk.genai.audio.voiceprint import VoiceEmbedder as VoiceEmb
 from tempest_fastapi_sdk.genai.audio.voiceprint import (
     cosine_similarity as cosine_similarity,
 )
+from tempest_fastapi_sdk.genai.audio.xtts_tuning import (
+    XTTS_WHOLE_PAUSE_MS as XTTS_WHOLE_PAUSE_MS,
+)
+from tempest_fastapi_sdk.genai.audio.xtts_tuning import XTTSSampling as XTTSSampling
+from tempest_fastapi_sdk.genai.audio.xtts_tuning import (
+    drop_final_period as drop_final_period,
+)
+from tempest_fastapi_sdk.genai.audio.xtts_tuning import silence_pcm as silence_pcm
 
 __all__: list[str] = [
     "DEFAULT_AFFINITY_PERCENTILE",
@@ -168,6 +176,7 @@ __all__: list[str] = [
     "PCM_SAMPLE_WIDTH",
     "SEGMENTATION_MODEL",
     "TTS_DTYPES",
+    "XTTS_WHOLE_PAUSE_MS",
     "BarkSpeech",
     "ConsentRequired",
     "ConversationTranscriber",
@@ -192,10 +201,12 @@ __all__: list[str] = [
     "VoiceMatch",
     "VoiceProfileSchema",
     "VoiceProfileService",
+    "XTTSSampling",
     "affinity_report",
     "align_turns",
     "cosine_similarity",
     "default_cache_dir",
+    "drop_final_period",
     "ensure_models",
     "estimate_speaker_count",
     "float_to_pcm16",
@@ -205,6 +216,7 @@ __all__: list[str] = [
     "pcm_to_wav",
     "preset_for",
     "resolve_audio_device",
+    "silence_pcm",
     "split_for_bark",
     "split_for_xtts",
     "split_pcm",

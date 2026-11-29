@@ -802,7 +802,13 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   to_thread + semaphore, auto device/compute. **Language presets (v0.103):**
   `LanguageEnum` enum (PT_BR/EN_US) + `preset_for`/`TextToSpeech.for_language`
   — resolves Whisper code + default TTS model per language;
-  `transcribe`/`synthesize` accept the enum, a raw code, or None. **Shipped (v0.97) — RAG context**
+  `transcribe`/`synthesize` accept the enum, a raw code, or None. **XTTS
+  naturalness (Unreleased):** `XTTSSampling` (temperature/top_p/top_k/
+  penalties/speed, `None` = Coqui default) on both XTTS paths;
+  `drop_final_period` (XTTS read the final "." aloud 5/24 → 0/24);
+  `synthesize` of XTTS shares the streaming path (`split_for_xtts` +
+  `inference` per part, `pause_ms` between parts, `XTTS_WHOLE_PAUSE_MS`
+  400 by default) instead of Coqui's `tts_to_file`; `silence_pcm`. **Shipped (v0.97) — RAG context**
   (`tempest_fastapi_sdk.genai.rag`, `[genai-rag]` extra = httpx +
   trafilatura + pymupdf): `WebSearchBackend` Protocol + `SearxngBackend`
   (SearXNG JSON API, leviathan pattern) + `WebSearch`; `ContentExtractor`

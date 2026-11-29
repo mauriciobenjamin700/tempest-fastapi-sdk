@@ -28,10 +28,17 @@ from tempest_fastapi_sdk.genai.audio.language import (
 from tempest_fastapi_sdk.genai.audio.pcm import (
     PCM_SAMPLE_RATE,
     float_to_pcm16,
+    pcm_to_wav,
     split_pcm,
     wav_to_pcm,
 )
 from tempest_fastapi_sdk.genai.audio.stt import resolve_audio_device
+from tempest_fastapi_sdk.genai.audio.xtts_tuning import (
+    XTTS_WHOLE_PAUSE_MS,
+    XTTSSampling,
+    drop_final_period,
+    silence_pcm,
+)
 from tempest_fastapi_sdk.utils._lifecycle import ModelLifecycle
 
 if TYPE_CHECKING:
@@ -134,6 +141,13 @@ class TextToSpeech:
     in ``torch.autocast``, fails: the conditioning path casts to float32 on
     its own, and autocast trips a device-side assert in the GPT. Models
     other than XTTS keep float32 whatever ``dtype`` says.
+
+    With XTTS, :meth:`synthesize` and :meth:`synthesize_stream` share one
+    path: the text is split by :func:`split_for_xtts`, each part loses its
+    final period (``drop_final_period``) and is generated with the same
+    ``sampling``. Coqui's ``tts_to_file`` used to split by sentence itself,
+    ending every one with the period XTTS reads aloud as "ponto" (7 times
+    in 9 three-paragraph renders, against none once the period went).
     """
 
     def __init__(
@@ -144,6 +158,9 @@ class TextToSpeech:
         max_concurrent: int = 2,
         idle_unload_seconds: float | None = None,
         dtype: TTSDtype = "auto",
+        sampling: XTTSSampling | None = None,
+        drop_final_period: bool = True,
+        pause_ms: int | None = None,
     ) -> None:
         """Configure the voice (does not load weights yet).
 
@@ -158,6 +175,16 @@ class TextToSpeech:
                 as Coqui loads them; ``"float16"`` halves the XTTS
                 transformer (about 750 MiB less VRAM, see the class notes).
                 CUDA only.
+            sampling (XTTSSampling | None): GPT sampling settings for XTTS
+                (temperature, ``top_p``, ``top_k``, penalties, speed); the
+                fields left ``None`` keep Coqui's defaults. Ignored by
+                other models.
+            drop_final_period (bool): Remove the final period of each XTTS
+                part before generating it (see :func:`drop_final_period`).
+            pause_ms (int | None): Silence between the parts a long XTTS
+                text is split into. ``None`` keeps each path's behaviour:
+                :data:`XTTS_WHOLE_PAUSE_MS` in :meth:`synthesize`, none in
+                :meth:`synthesize_stream`.
 
         Raises:
             ValueError: When ``max_concurrent`` is not positive, ``dtype`` is
@@ -167,6 +194,8 @@ class TextToSpeech:
         """
         if max_concurrent <= 0:
             raise ValueError("max_concurrent must be positive")
+        if pause_ms is not None and pause_ms < 0:
+            raise ValueError("pause_ms must not be negative")
         if dtype not in TTS_DTYPES:
             raise ValueError(f"dtype must be one of {', '.join(TTS_DTYPES)}")
         self.model_name = model_name
@@ -177,6 +206,9 @@ class TextToSpeech:
                 f"{self.device!r}. Use dtype='auto' on a CPU."
             )
         self.dtype: TTSDtype = dtype
+        self.sampling: XTTSSampling = sampling or XTTSSampling()
+        self.drop_final_period: bool = drop_final_period
+        self.pause_ms: int | None = pause_ms
         self.idle_unload_seconds = idle_unload_seconds
         self._tts: Any = None
         self._clone_latents: OrderedDict[str, tuple[Any, Any]] = OrderedDict()
@@ -335,6 +367,26 @@ class TextToSpeech:
         from pathlib import Path as _Path
 
         with self._lifecycle.use():
+            model: Any = self._xtts_model()
+            if model is not None:
+                pause: int = (
+                    XTTS_WHOLE_PAUSE_MS if self.pause_ms is None else self.pause_ms
+                )
+                pcm: bytes = b"".join(
+                    self._xtts_pcm(
+                        model,
+                        text,
+                        language,
+                        speaker,
+                        speaker_wav,
+                        streaming=False,
+                        pause_ms=pause,
+                    )
+                )
+                wav: bytes = pcm_to_wav(pcm)
+                if out_path is not None:
+                    _Path(out_path).write_bytes(wav)
+                return wav
             if out_path is not None:
                 return self._render_to(
                     _Path(out_path),
@@ -469,38 +521,102 @@ class TextToSpeech:
             bytes: PCM pieces at :data:`PCM_SAMPLE_RATE`.
         """
         with self._lifecycle.use():
-            model: Any = getattr(
-                getattr(self._tts, "synthesizer", None), "tts_model", None
-            )
-            if model is None or not hasattr(model, "inference_stream"):
+            model: Any = self._xtts_model()
+            if model is None:
                 yield from self._whole_as_pcm(text, language, speaker, speaker_wav)
                 return
-            gpt_latent, embedding = self._xtts_latents(model, speaker, speaker_wav)
-            rate: int = int(
-                getattr(getattr(model, "args", None), "output_sample_rate", 0)
-                or PCM_SAMPLE_RATE
+            yield from self._xtts_pcm(
+                model,
+                text,
+                language,
+                speaker,
+                speaker_wav,
+                streaming=True,
+                pause_ms=self.pause_ms or 0,
+                stop=stop,
             )
-            code: str = (language or "en").split("-")[0]
-            limits: Any = getattr(
-                getattr(model, "tokenizer", None), "char_limits", None
-            )
-            limit: int = (
-                int(limits.get(code, XTTS_DEFAULT_CHAR_LIMIT))
-                if isinstance(limits, dict)
-                else XTTS_DEFAULT_CHAR_LIMIT
-            )
-            for part in split_for_xtts(text, limit):
-                for wav in model.inference_stream(
+
+    def _xtts_model(self) -> Any:
+        """Return the loaded XTTS model, or ``None`` for any other voice.
+
+        Returns:
+            Any: Coqui's XTTS model when the voice streams, else ``None``.
+        """
+        model: Any = getattr(getattr(self._tts, "synthesizer", None), "tts_model", None)
+        if model is None or not hasattr(model, "inference_stream"):
+            return None
+        return model
+
+    def _xtts_pcm(
+        self,
+        model: Any,
+        text: str,
+        language: str | None,
+        speaker: str | None,
+        speaker_wav: str | Path | bytes | None,
+        *,
+        streaming: bool,
+        pause_ms: int,
+        stop: threading.Event | None = None,
+    ) -> Iterator[bytes]:
+        """Generate XTTS PCM part by part, for both synthesis paths.
+
+        Args:
+            model (Any): The loaded XTTS model.
+            text (str): The text to speak.
+            language (str | None): Language code; ``en`` when ``None``.
+            speaker (str | None): Built-in speaker name.
+            speaker_wav (str | Path | bytes | None): Clip to clone from.
+            streaming (bool): Use ``inference_stream`` (pieces as the GPT
+                produces them) instead of ``inference`` (one per part).
+            pause_ms (int): Silence yielded between parts.
+            stop (threading.Event | None): Set when the consumer went away.
+
+        Yields:
+            bytes: PCM at :data:`PCM_SAMPLE_RATE`.
+        """
+        gpt_latent, embedding = self._xtts_latents(model, speaker, speaker_wav)
+        rate: int = int(
+            getattr(getattr(model, "args", None), "output_sample_rate", 0)
+            or PCM_SAMPLE_RATE
+        )
+        code: str = (language or "en").split("-")[0]
+        limits: Any = getattr(getattr(model, "tokenizer", None), "char_limits", None)
+        limit: int = (
+            int(limits.get(code, XTTS_DEFAULT_CHAR_LIMIT))
+            if isinstance(limits, dict)
+            else XTTS_DEFAULT_CHAR_LIMIT
+        )
+        options: dict[str, float | int] = self.sampling.as_kwargs()
+        parts: list[str] = split_for_xtts(text, limit)
+        if self.drop_final_period:
+            parts = [kept for kept in map(drop_final_period, parts) if kept]
+        for index, part in enumerate(parts):
+            if index and pause_ms:
+                yield silence_pcm(pause_ms)
+            if not streaming:
+                output: Any = model.inference(
                     part,
                     language or "en",
                     gpt_latent,
                     embedding,
-                    stream_chunk_size=XTTS_STREAM_CHUNK_TOKENS,
                     enable_text_splitting=False,
-                ):
-                    if stop.is_set():
-                        return
-                    yield float_to_pcm16(wav, rate)
+                    **options,
+                )
+                yield float_to_pcm16(output["wav"], rate)
+                continue
+            for wav in model.inference_stream(
+                part,
+                language or "en",
+                gpt_latent,
+                embedding,
+                stream_chunk_size=XTTS_STREAM_CHUNK_TOKENS,
+                enable_text_splitting=False,
+                **options,
+            ):
+                if stop is not None and stop.is_set():
+                    return
+                yield float_to_pcm16(wav, rate)
 
     def _xtts_latents(
         self,

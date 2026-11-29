@@ -24,6 +24,7 @@ from tempest_fastapi_sdk.genai.audio import (  # noqa: E402
     PCMAligner,
     StreamingSpeechSynthesizer,
     TextToSpeech,
+    drop_final_period,
     float_to_pcm16,
     pcm_to_wav,
     split_for_xtts,
@@ -280,7 +281,8 @@ async def test_long_text_is_split_without_spacy() -> None:
     texts = [call[0] for call in model.calls]
     assert len(texts) > 1
     assert all(len(part) <= 40 for part in texts)
-    assert " ".join(texts).split() == text.split()
+    assert texts == [drop_final_period(part) for part in split_for_xtts(text, 40)]
+    assert " ".join(texts).replace(".", "").split() == text.replace(".", "").split()
     assert all(call[3]["enable_text_splitting"] is False for call in model.calls)
 
 
