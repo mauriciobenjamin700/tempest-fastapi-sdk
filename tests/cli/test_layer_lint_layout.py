@@ -84,6 +84,28 @@ class TestContextPackage:
         assert _codes(tmp_path) == []
 
 
+class TestHiddenParentDirectory:
+    def test_a_project_under_a_hidden_directory_is_linted(self, tmp_path: Path) -> None:
+        """Cenário: o projeto vive em ``.claude/worktrees/<tarefa>``.
+
+        Esperado: as camadas são lidas como em qualquer outro caminho; antes
+        o ponto acima da raiz descartava todo arquivo e o lint passava vazio.
+        """
+        root = tmp_path / ".claude" / "worktrees" / "task"
+        _write(root, "src/services/order.py", "class Order: ...\n")
+        assert _codes(root) == [("order.py", 1, "LAY002", None)]
+
+    def test_a_hidden_directory_inside_a_layer_is_still_skipped(
+        self, tmp_path: Path
+    ) -> None:
+        """Cenário: um diretório oculto dentro da camada.
+
+        Esperado: continua fora do lint, como antes.
+        """
+        _write(tmp_path, "src/services/.cache/order.py", "class Order: ...\n")
+        assert _codes(tmp_path) == []
+
+
 class TestOneClassPerModule:
     def test_the_transport_models_file_is_reported(self, tmp_path: Path) -> None:
         """Cenário: ``models/route.py`` com cinco models, como no transport.

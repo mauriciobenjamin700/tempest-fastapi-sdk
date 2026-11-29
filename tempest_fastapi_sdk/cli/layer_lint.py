@@ -696,6 +696,12 @@ def _source_files(root: Path) -> Iterator[Path]:
 def _python_files(directories: Iterable[Path]) -> list[Path]:
     """List the ``.py`` files under the given directories.
 
+    A hidden directory is skipped only below the layer directory being
+    walked: the check looks at the path relative to it, so a project that
+    itself lives under a hidden directory (a ``.claude/worktrees/<task>``
+    checkout, ``~/.cache/...``) is still linted in full instead of
+    silently yielding no files.
+
     Args:
         directories (Iterable[Path]): Layer directories.
 
@@ -707,7 +713,9 @@ def _python_files(directories: Iterable[Path]) -> list[Path]:
         files.update(
             path
             for path in directory.rglob("*.py")
-            if not any(part.startswith(".") for part in path.parts)
+            if not any(
+                part.startswith(".") for part in path.relative_to(directory).parts
+            )
         )
     return sorted(files)
 

@@ -5,6 +5,19 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`tempest lint-layers` num projeto dentro de diretório oculto**: a
+  listagem de arquivos descartava qualquer caminho com um componente
+  começando por `.`, olhando o caminho absoluto — então um projeto em
+  `.claude/worktrees/<tarefa>` (worktree de agente) ou em `~/.cache/...`
+  não tinha arquivo nenhum checado nas regras por camada, o lint passava
+  vazio e as exceções declaradas do projeto viravam `EXC002` (sem
+  correspondência). Agora só conta o diretório oculto *abaixo* da camada
+  que está sendo varrida; um `.cache/` dentro de `services/` continua fora.
+
 ## [0.379.0] — 2026-11-28
 
 ### Added
