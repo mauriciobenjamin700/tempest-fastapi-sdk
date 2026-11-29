@@ -348,6 +348,51 @@ async def speak(text: str) -> bytes:
   `StreamingSpeechSynthesizer` protocol. `PCMAligner`, `split_pcm`,
   `float_to_pcm16` and `wav_to_pcm` are the PCM helpers.
 
+### More natural speech: final period, sampling and pauses
+
+XTTS reads the final period aloud. Measured on "Ana Florence" through
+tempest-ai and transcribed by Whisper large-v3-turbo: six pt-BR sentences,
+four syntheses each, ending in a period came back with an extra "ponto"
+5 times in 24; without the period, none, at the same UTMOS (3.85 against
+3.83). So with XTTS, `synthesize` and `synthesize_stream` share one path:
+the text is split by `split_for_xtts`, each part loses its final period
+(`drop_final_period`) and is generated with the same sampling. The whole
+synthesis used Coqui's sentence splitter, which ends every sentence with a
+period — 7 "ponto" in 9 renders of three paragraphs.
+
+```python
+from tempest_fastapi_sdk.genai.audio import TextToSpeech, XTTSSampling
+
+tts = TextToSpeech(
+    "tts_models/multilingual/multi-dataset/xtts_v2",
+    device="cuda",
+    sampling=XTTSSampling(temperature=0.7, top_p=0.9),
+    pause_ms=250,
+)
+```
+
+- `sampling` (`XTTSSampling`) takes `temperature`, `top_p`, `top_k`,
+  `repetition_penalty`, `length_penalty` and `speed`; a `None` field keeps
+  Coqui's default (`as_kwargs()` returns only the given ones). Measured with
+  UTMOS on ten pt-BR sentences and two seeds: temperature 0.65, repetition
+  penalty 5.0, temperature 0.85 with `top_p` 0.9 all landed within the
+  seed-to-seed spread (±0.15 around 3.6). They are per-voice fine tuning,
+  not a fix — the default does not change.
+- `drop_final_period=False` sends the text as written. Ellipses, `?` and
+  `!` are never dropped: they shape the intonation and are not read.
+- `pause_ms` is the silence between parts. `None` keeps each path's own:
+  `XTTS_WHOLE_PAUSE_MS` (400 ms, what Coqui's `tts_to_file` put after every
+  sentence) in the whole synthesis and none when streaming, so the first
+  sentence is not delayed. `silence_pcm(ms)` builds that silence.
+- The whole XTTS synthesis returns the WAV at the streaming level, without
+  the peak normalization `tts_to_file` applied: both paths sound the same.
+
+!!! tip "The text matters most"
+    Numbers, acronyms, units and abbreviations read wrong sound more robotic
+    than any parameter: XTTS reads `86,67%` as "oitenta e seis vírgula seis
+    sete", `GPU` as a word and `p. ex.` as noise. Spell them out before
+    synthesis.
+
 ## Language (PT-BR / EN-US)
 
 No need to know the Whisper code or pick a TTS model: use the `LanguageEnum`

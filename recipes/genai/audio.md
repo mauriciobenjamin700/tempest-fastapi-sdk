@@ -345,6 +345,51 @@ async def falar(texto: str) -> bytes:
   `StreamingSpeechSynthesizer`. `PCMAligner`, `split_pcm`, `float_to_pcm16`
   e `wav_to_pcm` são os auxiliares de PCM.
 
+### Voz mais natural: ponto final, amostragem e pausas
+
+O XTTS lê o ponto final em voz alta. Medido no "Ana Florence" pelo
+tempest-ai e transcrito pelo Whisper large-v3-turbo: seis frases pt-BR,
+quatro sínteses cada, terminadas em ponto voltaram com um "ponto" a mais
+5 vezes em 24; sem o ponto, nenhuma, com o mesmo UTMOS (3,85 contra
+3,83). Por isso, com XTTS, `synthesize` e `synthesize_stream` passam pelo
+mesmo caminho: o texto é dividido por `split_for_xtts`, cada trecho perde
+o ponto final (`drop_final_period`) e é gerado com a mesma amostragem.
+Antes, a síntese inteira usava o divisor de frases do Coqui, que termina
+toda frase com ponto — 7 "ponto" em 9 renderizações de três parágrafos.
+
+```python
+from tempest_fastapi_sdk.genai.audio import TextToSpeech, XTTSSampling
+
+tts = TextToSpeech(
+    "tts_models/multilingual/multi-dataset/xtts_v2",
+    device="cuda",
+    sampling=XTTSSampling(temperature=0.7, top_p=0.9),
+    pause_ms=250,
+)
+```
+
+- `sampling` (`XTTSSampling`) leva `temperature`, `top_p`, `top_k`,
+  `repetition_penalty`, `length_penalty` e `speed`; campo `None` fica com o
+  padrão do Coqui (`as_kwargs()` devolve só os preenchidos). Medido com
+  UTMOS em dez frases pt-BR e duas sementes: temperatura 0,65, penalidade
+  de repetição 5,0, temperatura 0,85 com `top_p` 0,9 ficaram dentro da
+  variação entre sementes (±0,15 em torno de 3,6). São ajuste fino por voz,
+  não correção — o padrão não muda.
+- `drop_final_period=False` manda o texto como veio. Reticências, `?` e
+  `!` nunca são tirados: mudam a entonação e não são lidos.
+- `pause_ms` é o silêncio entre trechos. `None` mantém o de cada caminho:
+  `XTTS_WHOLE_PAUSE_MS` (400 ms, o que o `tts_to_file` do Coqui punha
+  depois de cada frase) na síntese inteira e nenhum no streaming, para a
+  primeira frase não atrasar. `silence_pcm(ms)` gera esse silêncio.
+- A síntese inteira de XTTS devolve o WAV no nível do streaming, sem a
+  normalização de pico que o `tts_to_file` fazia: as duas saem iguais.
+
+!!! tip "O que mais pesa é o texto"
+    Número, sigla, unidade e abreviação lidos errado soam mais robóticos
+    que qualquer parâmetro: o XTTS lê `86,67%` como "oitenta e seis vírgula
+    seis sete", `GPU` como palavra e `p. ex.` como ruído. Escreva por
+    extenso antes de sintetizar.
+
 ## Idioma (PT-BR / EN-US)
 
 Não precisa saber o código do Whisper nem escolher modelo TTS: use o enum
