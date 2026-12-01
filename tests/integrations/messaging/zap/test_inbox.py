@@ -15,19 +15,26 @@ from typing import Any
 import httpx
 import pytest
 import pytest_asyncio
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk import BaseModel, BaseRepository, HTTPClient
 from tempest_fastapi_sdk.exceptions import ZapSendFailedException
 from tempest_fastapi_sdk.integrations.messaging.zap import (
+    REPLYABLE_OUTCOMES,
     ZapClient,
     ZapDeliveryMixin,
+    ZapDeliveryResponseSchema,
     ZapInboundMessage,
     ZapInboundMessageMixin,
+    ZapInboundMessageResponseSchema,
     ZapInboundOutcomeEnum,
     ZapInbox,
     ZapStatusCallback,
     ZapStatusOutcomeEnum,
+    ZapWebhookOutcome,
+    ZapWebhookResponseSchema,
+    is_replyable,
 )
 
 WHEN: str = "2026-04-21T18:30:00.000Z"
@@ -476,3 +483,337 @@ class TestSendText:
         row = await inbox.deliveries.get({"outbound_id": "out-1"})
         assert (row.status, row.idempotency_key) == ("delivered", "reply-A1")
         assert await inbox.deliveries.count() == 1
+
+
+class TestIsReplyable:
+    """Only freshly stored messages with a resolved chat_key can be answered."""
+
+    def test_replyable_outcomes_constant(self) -> None:
+        """``REPLYABLE_OUTCOMES`` contains only ``STORED`` and ``MEDIA_LOST``."""
+        expected: frozenset[ZapInboundOutcomeEnum] = frozenset(
+            {ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST}
+        )
+        assert expected == REPLYABLE_OUTCOMES
+
+    @pytest.mark.parametrize(
+        ("outcome", "expected"),
+        [
+            (ZapInboundOutcomeEnum.STORED, True),
+            (ZapInboundOutcomeEnum.MEDIA_LOST, True),
+            (ZapInboundOutcomeEnum.DUPLICATE, False),
+            (ZapInboundOutcomeEnum.SKIPPED, False),
+        ],
+    )
+    def test_all_outcomes_with_text_and_chat_key(
+        self, outcome: ZapInboundOutcomeEnum, expected: bool
+    ) -> None:
+        """Each ``ZapInboundOutcomeEnum`` member matches ``REPLYABLE_OUTCOMES``."""
+        message = inbound("M1", chatKey="5511999999999", text="Oi")
+        assert is_replyable(outcome, message) is expected
+
+    @pytest.mark.parametrize("require_text", [True, False])
+    def test_unmapped_lid_without_chat_key_is_never_replyable(
+        self, require_text: bool
+    ) -> None:
+        """An unresolved ``@lid`` has ``chat_key=None`` and cannot be answered."""
+        message = inbound("L1", "145848633667620@lid", text="Oi")
+        assert (
+            is_replyable(
+                ZapInboundOutcomeEnum.STORED, message, require_text=require_text
+            )
+            is False
+        )
+
+    def test_empty_chat_key_is_not_replyable(self) -> None:
+        """An empty ``chat_key`` is treated as unresolved."""
+        message = inbound("M2", chatKey="", text="Oi")
+        assert is_replyable(ZapInboundOutcomeEnum.STORED, message) is False
+
+    def test_media_with_caption_is_replyable(self) -> None:
+        """Media carrying a caption satisfies ``require_text=True``."""
+        message = inbound(
+            "M3",
+            chatKey="5511999999999",
+            mediaType="image",
+            mediaUrl="/message/M3/media",
+            text="Olha essa foto",
+        )
+        assert is_replyable(ZapInboundOutcomeEnum.STORED, message) is True
+        assert is_replyable(ZapInboundOutcomeEnum.MEDIA_LOST, message) is True
+
+    def test_media_without_caption_respects_require_text(self) -> None:
+        """Captionless media requires ``require_text=False`` to be replyable."""
+        message = inbound(
+            "M4",
+            chatKey="5511999999999",
+            mediaType="audio",
+            mediaUrl="/message/M4/media",
+        )
+        assert is_replyable(ZapInboundOutcomeEnum.STORED, message) is False
+        assert (
+            is_replyable(ZapInboundOutcomeEnum.STORED, message, require_text=False)
+            is True
+        )
+        assert (
+            is_replyable(ZapInboundOutcomeEnum.MEDIA_LOST, message, require_text=False)
+            is True
+        )
+
+    def test_empty_text_respects_require_text(self) -> None:
+        """An empty string ``text`` is rejected when ``require_text=True``."""
+        message = inbound("M5", chatKey="5511999999999", text="")
+        assert is_replyable(ZapInboundOutcomeEnum.STORED, message) is False
+        assert (
+            is_replyable(ZapInboundOutcomeEnum.STORED, message, require_text=False)
+            is True
+        )
+
+
+class TestSendReply:
+    """Idempotent reply quoting ``message_id`` and rejecting raw JIDs."""
+
+    async def test_send_reply_quotes_message_with_default_prefix(
+        self,
+        inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel],
+        gateway: FakeGateway,
+    ) -> None:
+        """``send_reply`` sets ``replyTo`` and ``idempotency_key=reply_<id>``."""
+        accepted = await inbox.send_reply("5511999999999", "MSG-1", "Recebido!")
+        assert accepted.id == "out-1"
+        assert accepted.deduped is False
+        assert gateway.bodies == [
+            {"to": "5511999999999", "text": "Recebido!", "replyTo": "MSG-1"}
+        ]
+        row = await inbox.deliveries.get({"idempotency_key": "reply_MSG-1"})
+        assert (row.outbound_id, row.chat_key, row.status) == (
+            "out-1",
+            "5511999999999",
+            "queued",
+        )
+
+    async def test_send_reply_custom_key_prefix(
+        self,
+        inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel],
+        gateway: FakeGateway,
+    ) -> None:
+        """``key_prefix`` customizes the generated idempotency key."""
+        await inbox.send_reply("5511999999999", "MSG-2", "Oi!", key_prefix="welcome_")
+        row = await inbox.deliveries.get({"idempotency_key": "welcome_MSG-2"})
+        assert row.outbound_id == "out-1"
+        assert gateway.bodies == [
+            {"to": "5511999999999", "text": "Oi!", "replyTo": "MSG-2"}
+        ]
+
+    async def test_send_reply_retry_is_idempotent(
+        self,
+        inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel],
+        gateway: FakeGateway,
+    ) -> None:
+        """Calling ``send_reply`` twice for the same message dedupes on the gateway."""
+        await inbox.send_reply("5511999999999", "MSG-3", "Oi!")
+        second = await inbox.send_reply("5511999999999", "MSG-3", "Oi!")
+        assert second.deduped is True
+        assert len(gateway.bodies) == 1
+        assert await inbox.deliveries.count() == 1
+
+    @pytest.mark.parametrize(
+        "raw_jid",
+        [
+            "5511999999999@s.whatsapp.net",
+            "145848633667620@lid",
+            "120363000000000000@g.us",
+        ],
+    )
+    async def test_send_reply_rejects_raw_jid_before_gateway(
+        self,
+        inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel],
+        gateway: FakeGateway,
+        raw_jid: str,
+    ) -> None:
+        """A raw JID containing ``@`` raises ``ValueError`` without hitting HTTP."""
+        with pytest.raises(ValueError, match="raw JID"):
+            await inbox.send_reply(raw_jid, "MSG-4", "Oi!")
+        assert gateway.bodies == []
+        assert await inbox.deliveries.count() == 0
+
+    @pytest.mark.parametrize(
+        ("chat_key", "message_id"),
+        [
+            ("", "MSG-5"),
+            ("   ", "MSG-5"),
+            ("5511999999999", ""),
+            ("5511999999999", "   "),
+        ],
+    )
+    async def test_send_reply_rejects_empty_identifiers(
+        self,
+        inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel],
+        gateway: FakeGateway,
+        chat_key: str,
+        message_id: str,
+    ) -> None:
+        """Empty ``chat_key`` or ``message_id`` raises ``ValueError``."""
+        with pytest.raises(ValueError):
+            await inbox.send_reply(chat_key, message_id, "Oi!")
+        assert gateway.bodies == []
+        assert await inbox.deliveries.count() == 0
+
+
+class TestGetMessageMedia:
+    """``ZapInbox.get_message_media`` delegates to ``ZapClient.get_message_media``."""
+
+    async def test_returns_raw_bytes_from_gateway(self, session: AsyncSession) -> None:
+        """Media bytes are returned undecoded from ``GET /message/{id}/media``."""
+        seen_paths: list[str] = []
+        payload: bytes = b"\x89PNG\r\n\x1a\nfake-image"
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            """Serve media bytes for ``MEDIA-1``.
+
+            Args:
+                request (httpx.Request): Incoming HTTP request.
+
+            Returns:
+                httpx.Response: ``200`` with raw image bytes.
+            """
+            seen_paths.append(request.url.path)
+            return httpx.Response(
+                200, content=payload, headers={"content-type": "image/png"}
+            )
+
+        async with HTTPClient(
+            base_url="http://zap", transport=httpx.MockTransport(handler)
+        ) as http:
+            inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel] = ZapInbox(
+                BaseRepository(session, model=InboxMessageModel),
+                BaseRepository(session, model=InboxDeliveryModel),
+                ZapClient(http),
+            )
+            result: bytes = await inbox.get_message_media("MEDIA-1")
+        assert result == payload
+        assert seen_paths == ["/message/MEDIA-1/media"]
+
+    async def test_propagates_404_when_media_missing(
+        self, session: AsyncSession
+    ) -> None:
+        """A ``404`` from the gateway propagates as ``httpx.HTTPStatusError``."""
+
+        def handler(_: httpx.Request) -> httpx.Response:
+            """Answer ``404`` for missing media.
+
+            Returns:
+                httpx.Response: ``404`` error payload.
+            """
+            return httpx.Response(404, json={"error": "not found"})
+
+        async with HTTPClient(
+            base_url="http://zap", transport=httpx.MockTransport(handler)
+        ) as http:
+            inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel] = ZapInbox(
+                BaseRepository(session, model=InboxMessageModel),
+                BaseRepository(session, model=InboxDeliveryModel),
+                ZapClient(http),
+            )
+            with pytest.raises(httpx.HTTPStatusError) as raised:
+                await inbox.get_message_media("LOST-1")
+        assert raised.value.response.status_code == 404
+
+
+class TestResponseSchemas:
+    """Standard response schemas validate directly from ORM mixin rows."""
+
+    async def test_inbound_message_response_schema_from_orm(
+        self, inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel]
+    ) -> None:
+        """``ZapInboundMessageResponseSchema.model_validate`` maps every column."""
+        await inbox.claim(
+            inbound(
+                "ORM-1",
+                chatKey="5511999999999",
+                pushName="Fulano",
+                text="  Oi com espaço  ",
+                mediaType="image",
+                mediaUrl="/message/ORM-1/media",
+            )
+        )
+        row = await inbox.messages.get({"message_id": "ORM-1"})
+        schema = ZapInboundMessageResponseSchema.model_validate(row)
+        assert schema.id == row.id
+        assert schema.is_active is True
+        assert schema.created_at.tzinfo is not None
+        assert schema.updated_at.tzinfo is not None
+        assert schema.message_id == "ORM-1"
+        assert schema.chat_key == "5511999999999"
+        assert schema.push_name == "Fulano"
+        assert schema.text == "  Oi com espaço  "
+        assert schema.media_type == "image"
+
+    async def test_inbound_message_response_schema_nullable_columns(
+        self, inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel]
+    ) -> None:
+        """Nullable columns stay ``None`` when validating an unmapped LID row."""
+        await inbox.claim(inbound("ORM-LID", "145848633667620@lid"))
+        row = await inbox.messages.get({"message_id": "ORM-LID"})
+        schema = ZapInboundMessageResponseSchema.model_validate(row)
+        assert schema.message_id == "ORM-LID"
+        assert schema.chat_key is None
+        assert schema.push_name is None
+        assert schema.text is None
+        assert schema.media_type is None
+
+    async def test_delivery_response_schema_from_orm(
+        self, inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel]
+    ) -> None:
+        """``ZapDeliveryResponseSchema.model_validate`` maps send and error rows."""
+        await inbox.send_reply("5511999999999", "ORM-1", "Recebido")
+        await inbox.track(status("out-1", "failed", error="not on WhatsApp"))
+        row = await inbox.deliveries.get({"outbound_id": "out-1"})
+        schema = ZapDeliveryResponseSchema.model_validate(row)
+        assert schema.id == row.id
+        assert schema.is_active is True
+        assert schema.created_at.tzinfo is not None
+        assert schema.outbound_id == "out-1"
+        assert schema.chat_key == "5511999999999"
+        assert schema.idempotency_key == "reply_ORM-1"
+        assert schema.status == "failed"
+        assert schema.error == "not on WhatsApp"
+
+    async def test_delivery_response_schema_callback_first_null_key(
+        self, inbox: ZapInbox[InboxMessageModel, InboxDeliveryModel]
+    ) -> None:
+        """A delivery created from a callback has ``idempotency_key=None``."""
+        await inbox.track(status("out-cb", "sent"))
+        row = await inbox.deliveries.get({"outbound_id": "out-cb"})
+        schema = ZapDeliveryResponseSchema.model_validate(row)
+        assert schema.outbound_id == "out-cb"
+        assert schema.idempotency_key is None
+        assert schema.status == "sent"
+        assert schema.error is None
+
+    @pytest.mark.parametrize(
+        "outcome",
+        [
+            ZapInboundOutcomeEnum.STORED,
+            ZapInboundOutcomeEnum.DUPLICATE,
+            ZapInboundOutcomeEnum.MEDIA_LOST,
+            ZapInboundOutcomeEnum.SKIPPED,
+            ZapStatusOutcomeEnum.APPLIED,
+            ZapStatusOutcomeEnum.STALE,
+            "ignored",
+        ],
+    )
+    def test_webhook_response_schema_accepts_every_outcome(
+        self, outcome: ZapWebhookOutcome
+    ) -> None:
+        """``ZapWebhookResponseSchema`` accepts inbound, status and ignored."""
+        schema = ZapWebhookResponseSchema(status=outcome, event="message.received")
+        assert schema.status == outcome
+        assert schema.event == "message.received"
+
+    def test_webhook_response_schema_defaults_and_validation(self) -> None:
+        """``event`` defaults to ``None`` and unknown ``status`` fails validation."""
+        minimal = ZapWebhookResponseSchema(status="ignored")
+        assert minimal.status == "ignored"
+        assert minimal.event is None
+        with pytest.raises(ValidationError):
+            ZapWebhookResponseSchema.model_validate({"status": "unknown-outcome"})

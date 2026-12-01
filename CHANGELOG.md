@@ -5,6 +5,30 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Helpers de resposta, filtro de respondíveis e schemas padrão no `ZapInbox` (#895)**:
+  - `REPLYABLE_OUTCOMES` (`frozenset({ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST})`)
+    e `is_replyable(outcome, message, *, require_text=True)` em
+    `tempest_fastapi_sdk.integrations.messaging.zap`: exige outcome respondível,
+    `chat_key` preenchido (recusa `@lid` não resolvido) e texto não vazio quando
+    `require_text=True`.
+  - `ZapInbox.send_reply(chat_key, message_id, text, *, key_prefix="reply_")`:
+    envia citando `reply_to=message_id` com `idempotency_key=f"{key_prefix}{message_id}"`
+    e recusa JID cru contendo `"@"` ou identificadores vazios com `ValueError`
+    antes de chamar o gateway.
+  - `ZapInbox.get_message_media(message_id) -> bytes`: delega para
+    `self.client.get_message_media(message_id)`.
+  - `ZapInboundMessageResponseSchema(BaseResponseSchema)` (espelho de
+    `ZapInboundMessageMixin`, com `text: RawTextField | None`),
+    `ZapDeliveryResponseSchema(BaseResponseSchema)` (espelho de
+    `ZapDeliveryMixin`), `ZapWebhookOutcome` (`ZapInboundOutcomeEnum |
+    ZapStatusOutcomeEnum | Literal["ignored"]`) e
+    `ZapWebhookResponseSchema(BaseSchema)` (`status: ZapWebhookOutcome`,
+    `event: str | None = None`).
+
 ## [0.382.0] — 2026-11-29
 
 ### Added

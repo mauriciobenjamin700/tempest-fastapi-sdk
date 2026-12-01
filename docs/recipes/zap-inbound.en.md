@@ -501,7 +501,6 @@ it accepts the `send-text` with one outbox row per `idempotency-key`
 ```python title="zap_service.py"
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Literal
 
 import httpx
 from fastapi import APIRouter, Depends, FastAPI, Request
@@ -520,11 +519,12 @@ from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapInboundMessageMixin,
     ZapInboundOutcomeEnum,
     ZapInbox,
-    ZapStatusOutcomeEnum,
     ZapWebhookDelivery,
+    ZapWebhookOutcome,
+    ZapWebhookResponseSchema,
+    is_replyable,
     make_zap_webhook_dependency,
 )
-from tempest_fastapi_sdk.schemas import BaseSchema
 
 OUTBOX: dict[str, str] = {}
 
@@ -565,19 +565,6 @@ class ZapDeliveryModel(ZapDeliveryMixin, BaseModel):
     __tablename__ = "zap_deliveries"
 
 
-Outcome = ZapInboundOutcomeEnum | ZapStatusOutcomeEnum | Literal["ignored"]
-
-
-class ZapWebhookResponseSchema(BaseSchema):
-    """Body of the answer to the gateway.
-
-    Attributes:
-        outcome (Outcome): What happened to the delivery.
-    """
-
-    outcome: Outcome
-
-
 class ZapBotService:
     """The rule that is yours alone: whom to answer, and with what."""
 
@@ -593,13 +580,11 @@ class ZapBotService:
     async def receive(self, message: ZapInboundMessage) -> ZapInboundOutcomeEnum:
         """Store the message and reply to the sender.
 
-        The reply goes out on ``stored`` **and** on ``duplicate``: if the
-        send failed before the ``202`` (network, gateway down), the
-        re-delivery completes it; if the ``202`` arrived, the same
-        ``idempotency_key`` makes the gateway return the original row
-        instead of sending twice. When that row already failed in the
-        gateway's worker, ``send_text`` raises ``ZapSendFailedException``
-        and the route answers ``502``: the same key does not send again.
+        ``is_replyable`` filters to freshly stored messages (``stored`` or
+        ``media-lost``) with a resolved ``chat_key``; ``require_text=False``
+        includes captionless media. ``send_reply`` quotes ``message_id`` and
+        builds ``idempotency_key="reply_<message_id>"`` automatically,
+        rejecting a raw JID containing ``@`` before hitting the gateway.
 
         Args:
             message (ZapInboundMessage): The already validated message.
@@ -608,15 +593,14 @@ class ZapBotService:
             ZapInboundOutcomeEnum: What the inbox did with it.
         """
         outcome: ZapInboundOutcomeEnum = await self.inbox.claim(message)
-        replyable: bool = outcome in (
-            ZapInboundOutcomeEnum.STORED,
-            ZapInboundOutcomeEnum.DUPLICATE,
-        )
-        if replyable and message.chat_key is not None:
-            await self.inbox.send_text(
+        if (
+            is_replyable(outcome, message, require_text=False)
+            and message.chat_key is not None
+        ):
+            await self.inbox.send_reply(
                 message.chat_key,
+                message.message_id,
                 "Got it, thanks!",
-                idempotency_key=f"reply-{message.message_id}",
             )
         return outcome
 
@@ -641,12 +625,12 @@ class ZapWebhookController:
         Returns:
             ZapWebhookResponseSchema: What happened, always with ``200``.
         """
-        outcome: Outcome = "ignored"
+        status: ZapWebhookOutcome = "ignored"
         if delivery.inbound is not None:
-            outcome = await self.service.receive(delivery.inbound)
+            status = await self.service.receive(delivery.inbound)
         elif delivery.status is not None:
-            outcome = await self.service.inbox.track(delivery.status)
-        return ZapWebhookResponseSchema(outcome=outcome)
+            status = await self.service.inbox.track(delivery.status)
+        return ZapWebhookResponseSchema(status=status, event=delivery.event_name)
 
 
 def get_zap_client(request: Request) -> ZapClient:
@@ -787,18 +771,17 @@ with TestClient(app) as client:
 
 ```console
 $ python run_service.py
-  gateway: send-text key=reply-A1 id=out-1 deduped=False
-text           200 {'outcome': 'stored'}
-  gateway: send-text key=reply-A1 id=out-1 deduped=True
-same delivery  200 {'outcome': 'duplicate'}
-  gateway: send-text key=reply-A2 id=out-2 deduped=False
-audio          200 {'outcome': 'stored'}
-lost audio     200 {'outcome': 'media-lost'}
-group          200 {'outcome': 'skipped'}
-delivered      200 {'outcome': 'applied'}
-late sent      200 {'outcome': 'stale'}
-read           200 {'outcome': 'applied'}
-new event      200 {'outcome': 'ignored'}
+  gateway: send-text key=reply_A1 id=out-1 deduped=False
+text           200 {'status': 'stored', 'event': 'message.received'}
+same delivery  200 {'status': 'duplicate', 'event': 'message.received'}
+  gateway: send-text key=reply_A2 id=out-2 deduped=False
+audio          200 {'status': 'stored', 'event': 'message.received'}
+lost audio     200 {'status': 'media-lost', 'event': 'message.received'}
+group          200 {'status': 'skipped', 'event': 'message.received'}
+delivered      200 {'status': 'applied', 'event': 'message.delivered'}
+late sent      200 {'status': 'stale', 'event': 'message.sent'}
+read           200 {'status': 'applied', 'event': 'message.read'}
+new event      200 {'status': 'ignored', 'event': 'message.edited'}
 ```
 
 `run_service.py` reuses the `inbound`, `status` and `post` helpers from the
@@ -826,12 +809,14 @@ See [Idempotency](idempotency.md) for the same reasoning on your own routes.
 come back `skipped` without being stored. Pass another `frozenset` to accept
 more.
 
-**`claim`: media only through the gateway.** The gateway downloads the media
-when the message arrives, and WhatsApp does not serve it again afterwards.
-`claim` downloads nothing: it stores the `media_type`, and whoever needs the
-bytes calls `client.get_message_media(message_id)`. When `media_type` is set
-and `media_url` is `None`, the download failed or went over
-`MEDIA_MAX_BYTES`: the row is stored and `claim` returns `media-lost`.
+**`claim` and `get_message_media`: media only through the gateway.** The
+gateway downloads the media when the message arrives, and WhatsApp does not
+serve it again afterwards. `claim` downloads nothing: it stores the
+`media_type`, and whoever needs the bytes calls
+`inbox.get_message_media(message_id)` (a facade over
+`client.get_message_media(message_id)`). When `media_type` is set and
+`media_url` is `None`, the download failed or went over `MEDIA_MAX_BYTES`: the
+row is stored and `claim` returns `media-lost`.
 
 **`track`: status out of order, and before the send.** Each delivery has its
 own retry and backoff, so a `sent` whose first `POST` failed can land after
@@ -872,21 +857,30 @@ down. A `202` that is already `failed` raises `ZapSendFailedException`
     SQLite ignores the declared length and stores it all, so an in-memory
     test does not show it.
 
-### Your service: the reply
+### Your service: the reply and standard schemas
 
-`ZapBotService.receive` calls `claim` and replies on both paths, `stored`
-**and** `duplicate`. If it replied only on `stored`, a send that failed after
-the insert would never be redone: the re-delivery would land on `duplicate`.
-With `idempotency_key=f"reply-{message_id}"`, on the re-delivery the gateway
-returns the original row with `deduped=True` instead of sending twice (the
-second `gateway:` line of the output above).
+`is_replyable(outcome, message, *, require_text=True)` decides whether a
+claimed message can be answered: it requires `outcome` in `REPLYABLE_OUTCOMES`
+(`stored` or `media-lost`), a resolved `message.chat_key` and, by default,
+non-empty `message.text`. Pass `require_text=False` to also reply to
+captionless media (audio, images). `send_reply(chat_key, message_id, text, *,
+key_prefix="reply_")` quotes `reply_to=message_id`, computes
+`idempotency_key=f"{key_prefix}{message_id}"` and rejects raw JIDs containing
+`"@"` (`@lid`, `@s.whatsapp.net`) with `ValueError` before touching the
+gateway.
 
 **`chatKey`, not `from`.** `from_` is the raw address, and the same person
 can arrive through a number and later through a LID — grouping by `from_`
 splits one conversation in two. `chat_key` is the number's digits, already
-resolved by the gateway from the LID; it is also the `to` that `send_text`
-accepts. It is `None` for a LID the gateway could not map — `claim` stores
-it, but there is no one to reply to.
+resolved by the gateway from the LID; it is also the `to` that `send_text` and
+`send_reply` accept. It is `None` for a LID the gateway could not map —
+`claim` stores it and `is_replyable` returns `False`.
+
+**Standard response schemas.** Alongside `ZapWebhookResponseSchema` (`status:
+ZapWebhookOutcome`, `event: str | None = None`), the package ships
+`ZapInboundMessageResponseSchema` (mirroring `ZapInboundMessageMixin`) and
+`ZapDeliveryResponseSchema` (mirroring `ZapDeliveryMixin`), ready for
+`model_validate(row)` in query or listing routes.
 
 ### The controller: pick the path, nothing else
 
@@ -927,8 +921,6 @@ src/
 │   └── zap_webhook.py       # ZapWebhookController
 ├── services/
 │   └── zap_bot.py           # ZapBotService (over the SDK's ZapInbox)
-├── schemas/
-│   └── zap.py               # ZapWebhookResponseSchema
 └── db/
     └── models/
         └── zap.py           # ZapMessageModel, ZapDeliveryModel
@@ -1044,32 +1036,53 @@ def test_message_is_stored_once(client: TestClient) -> None:
     payload = inbound(
         "A2", "5511999999999@s.whatsapp.net", chatKey="5511999999999", text="Hi"
     )
-    assert post(client, payload).json() == {"outcome": "stored"}
-    assert post(client, payload).json() == {"outcome": "duplicate"}
+    assert post(client, payload).json() == {
+        "status": "stored",
+        "event": "message.received",
+    }
+    assert post(client, payload).json() == {
+        "status": "duplicate",
+        "event": "message.received",
+    }
 
 
 def test_group_is_skipped(client: TestClient) -> None:
     """A group message is neither stored nor answered."""
     payload = inbound("A3", "120363000000000000@g.us", text="good morning")
-    assert post(client, payload).json() == {"outcome": "skipped"}
+    assert post(client, payload).json() == {
+        "status": "skipped",
+        "event": "message.received",
+    }
 
 
 def test_lost_media(client: TestClient) -> None:
     """``mediaType`` without ``mediaUrl`` is lost media."""
     payload = inbound("A4", "5511999999999@s.whatsapp.net", mediaType="audio")
-    assert post(client, payload).json() == {"outcome": "media-lost"}
+    assert post(client, payload).json() == {
+        "status": "media-lost",
+        "event": "message.received",
+    }
 
 
 def test_late_status_is_stale(client: TestClient) -> None:
     """A ``delivered`` after the ``read`` does not move the status back."""
-    assert post(client, status("out-9", "read")).json() == {"outcome": "applied"}
-    assert post(client, status("out-9", "delivered")).json() == {"outcome": "stale"}
+    assert post(client, status("out-9", "read")).json() == {
+        "status": "applied",
+        "event": "message.read",
+    }
+    assert post(client, status("out-9", "delivered")).json() == {
+        "status": "stale",
+        "event": "message.delivered",
+    }
 
 
 def test_unknown_event_is_200(client: TestClient) -> None:
     """An event the SDK does not model answers ``200``, so it is not retried."""
     payload = {"event": "message.edited", "messageId": "A2"}
-    assert post(client, payload).json() == {"outcome": "ignored"}
+    assert post(client, payload).json() == {
+        "status": "ignored",
+        "event": "message.edited",
+    }
 ```
 
 ```console
@@ -1103,10 +1116,14 @@ test_zap_service.py::test_unknown_event_is_200 PASSED
 - Filter on `from_server`: groups, status stories and channels arrive too.
 - `ZapInbox` + `ZapInboundMessageMixin` / `ZapDeliveryMixin` bring
   idempotency through `UNIQUE` on `message_id` (inbound) and `outbound_id`
-  (status and send); the reply to the sender uses an `idempotency_key`
-  derived from `message_id`.
+  (status and send); `is_replyable` filters replyable deliveries
+  (`REPLYABLE_OUTCOMES`) and `send_reply` quotes `message_id` with
+  `idempotency_key=f"{key_prefix}{message_id}"`, rejecting raw JIDs with `@`.
+- `ZapInboundMessageResponseSchema`, `ZapDeliveryResponseSchema` and
+  `ZapWebhookResponseSchema` (`ZapWebhookOutcome`) provide standard schemas
+  for query and webhook routes.
 - Group and reply by `chat_key`; `None` is a group or a LID with no number.
-- Media only through `get_message_media`, and `media_url: None` with
+- Media only through `inbox.get_message_media`, and `media_url: None` with
   `media_type` means lost.
 - `ZapInbox.track` applies `is_forward_transition` before writing any
   status, and creates the row of a callback that arrives before the send.

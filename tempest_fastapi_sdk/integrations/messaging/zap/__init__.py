@@ -105,6 +105,9 @@ if TYPE_CHECKING:
         DEFAULT_ACCEPTED_SERVERS as DEFAULT_ACCEPTED_SERVERS,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
+        REPLYABLE_OUTCOMES as REPLYABLE_OUTCOMES,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
         DeliveryT as DeliveryT,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
@@ -114,7 +117,13 @@ if TYPE_CHECKING:
         ZapDeliveryMixin as ZapDeliveryMixin,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
+        ZapDeliveryResponseSchema as ZapDeliveryResponseSchema,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
         ZapInboundMessageMixin as ZapInboundMessageMixin,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
+        ZapInboundMessageResponseSchema as ZapInboundMessageResponseSchema,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
         ZapInboundOutcomeEnum as ZapInboundOutcomeEnum,
@@ -124,6 +133,15 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
         ZapStatusOutcomeEnum as ZapStatusOutcomeEnum,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
+        ZapWebhookOutcome as ZapWebhookOutcome,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
+        ZapWebhookResponseSchema as ZapWebhookResponseSchema,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
+        is_replyable as is_replyable,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.router import (
         ZapInboundHandler as ZapInboundHandler,
@@ -180,13 +198,19 @@ if TYPE_CHECKING:
 
 _HAND_WRITTEN: dict[str, str] = {
     "DEFAULT_ACCEPTED_SERVERS": "inbox",
+    "REPLYABLE_OUTCOMES": "inbox",
     "DeliveryT": "inbox",
     "InboundT": "inbox",
     "ZapDeliveryMixin": "inbox",
+    "ZapDeliveryResponseSchema": "inbox",
     "ZapInbox": "inbox",
     "ZapInboundMessageMixin": "inbox",
+    "ZapInboundMessageResponseSchema": "inbox",
     "ZapInboundOutcomeEnum": "inbox",
     "ZapStatusOutcomeEnum": "inbox",
+    "ZapWebhookOutcome": "inbox",
+    "ZapWebhookResponseSchema": "inbox",
+    "is_replyable": "inbox",
     "ZAP_INBOUND_EVENT": "webhooks",
     "ZAP_WEBHOOK_SIGNATURE_HEADER": "webhooks",
     "ZAP_WEBHOOK_SIGNATURE_PREFIX": "webhooks",
@@ -297,6 +321,7 @@ def __dir__() -> list[str]:
 __all__: list[str] = [
     "DEFAULT_ACCEPTED_SERVERS",
     "DEFAULT_BASE_URL",
+    "REPLYABLE_OUTCOMES",
     "ZAP_INBOUND_EVENT",
     "ZAP_WEBHOOK_SIGNATURE_HEADER",
     "ZAP_WEBHOOK_SIGNATURE_PREFIX",
@@ -332,10 +357,12 @@ __all__: list[str] = [
     "UploadVideoForm",
     "ZapClient",
     "ZapDeliveryMixin",
+    "ZapDeliveryResponseSchema",
     "ZapInboundHandler",
     "ZapInboundMediaTypeEnum",
     "ZapInboundMessage",
     "ZapInboundMessageMixin",
+    "ZapInboundMessageResponseSchema",
     "ZapInboundOutcomeEnum",
     "ZapInbox",
     "ZapJidServerEnum",
@@ -346,7 +373,10 @@ __all__: list[str] = [
     "ZapWebhookAckSchema",
     "ZapWebhookDelivery",
     "ZapWebhookEventEnum",
+    "ZapWebhookOutcome",
+    "ZapWebhookResponseSchema",
     "is_forward_transition",
+    "is_replyable",
     "make_zap_webhook_dependency",
     "make_zap_webhook_router",
     "webhook_verifier",
