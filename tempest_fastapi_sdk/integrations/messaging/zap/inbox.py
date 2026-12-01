@@ -34,7 +34,7 @@ Examples:
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Generic, TypeVar
+from typing import TYPE_CHECKING, Generic, Literal, TypeAlias, TypeVar
 
 from sqlalchemy import String, Text
 from sqlalchemy.orm import Mapped, mapped_column
@@ -54,6 +54,8 @@ from tempest_fastapi_sdk.integrations.messaging.zap.webhooks import (
     ZapStatusCallback,
     is_forward_transition,
 )
+from tempest_fastapi_sdk.schemas import BaseResponseSchema, BaseSchema
+from tempest_fastapi_sdk.utils import RawTextField
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.db.model import BaseModel
@@ -174,6 +176,123 @@ DEFAULT_ACCEPTED_SERVERS: frozenset[ZapJidServerEnum] = frozenset(
     {ZapJidServerEnum.USER, ZapJidServerEnum.LID}
 )
 """The servers a one-to-one conversation is written from."""
+
+REPLYABLE_OUTCOMES: frozenset[ZapInboundOutcomeEnum] = frozenset(
+    {ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST}
+)
+"""Claim outcomes for a newly stored inbound message that can receive a reply."""
+
+ZapWebhookOutcome: TypeAlias = (
+    ZapInboundOutcomeEnum | ZapStatusOutcomeEnum | Literal["ignored"]
+)
+"""Outcome reported by a webhook endpoint handling a zap-api delivery."""
+
+
+class ZapInboundMessageResponseSchema(BaseResponseSchema):
+    """Response schema mirroring :class:`ZapInboundMessageMixin`.
+
+    Validates directly from an ORM model mixing in
+    :class:`ZapInboundMessageMixin` and :class:`~tempest_fastapi_sdk.BaseModel`
+    via ``ZapInboundMessageResponseSchema.model_validate(row)``.
+
+    ``text`` uses :data:`~tempest_fastapi_sdk.RawTextField` so leading or
+    trailing whitespace typed by the sender is preserved on serialization.
+
+    Attributes:
+        message_id (str): The WhatsApp message id.
+        chat_key (str | None): The sender's resolved phone digits, or ``None``
+            when the gateway could not map the sender.
+        push_name (str | None): The sender's display name, when sent.
+        text (str | None): The message text or media caption, when present.
+        media_type (str | None): The media category (a
+            :class:`~tempest_fastapi_sdk.integrations.messaging.zap.ZapInboundMediaTypeEnum`
+            value), or ``None`` for plain text.
+    """
+
+    message_id: str
+    chat_key: str | None = None
+    push_name: str | None = None
+    text: RawTextField | None = None
+    media_type: str | None = None
+
+
+class ZapDeliveryResponseSchema(BaseResponseSchema):
+    """Response schema mirroring :class:`ZapDeliveryMixin`.
+
+    Validates directly from an ORM model mixing in :class:`ZapDeliveryMixin`
+    and :class:`~tempest_fastapi_sdk.BaseModel` via
+    ``ZapDeliveryResponseSchema.model_validate(row)``.
+
+    Attributes:
+        outbound_id (str): The gateway outbox row id returned by ``202`` and
+            carried by status callbacks.
+        chat_key (str): The recipient's phone digits.
+        idempotency_key (str | None): The idempotency key sent on the
+            request, or ``None`` when a status callback created the row first.
+        status (str): The last known
+            :class:`~tempest_fastapi_sdk.integrations.messaging.zap.AcceptedResponseStatus`
+            value.
+        error (str | None): Failure reason reported on ``failed`` callbacks.
+    """
+
+    outbound_id: str
+    chat_key: str
+    idempotency_key: str | None = None
+    status: str
+    error: str | None = None
+
+
+class ZapWebhookResponseSchema(BaseSchema):
+    """Standard 200 response payload for a zap-api webhook endpoint.
+
+    Returned by routes wired around :class:`ZapInbox` to report what happened
+    to a verified delivery without triggering gateway retries (any 2xx stops
+    retries). ``status`` carries the :meth:`ZapInbox.claim` or
+    :meth:`ZapInbox.track` outcome, or ``"ignored"`` when the delivery event
+    is not handled; ``event`` optionally echoes
+    :attr:`ZapWebhookDelivery.event_name` for logs and tests.
+
+    Attributes:
+        status (ZapWebhookOutcome): ``stored``, ``duplicate``, ``media-lost``,
+            ``skipped``, ``applied``, ``stale`` or ``ignored``.
+        event (str | None): The raw ``event`` name carried by the delivery,
+            when echoed by the route.
+    """
+
+    status: ZapWebhookOutcome
+    event: str | None = None
+
+
+def is_replyable(
+    outcome: ZapInboundOutcomeEnum,
+    message: ZapInboundMessage,
+    *,
+    require_text: bool = True,
+) -> bool:
+    """Decide whether a claimed inbound message can be answered.
+
+    A message is replyable when :meth:`ZapInbox.claim` stored it for the first
+    time (``outcome`` in :data:`REPLYABLE_OUTCOMES`), the gateway resolved a
+    recipient key (``message.chat_key`` is not ``None`` — an unresolved
+    ``@lid`` arrives with ``chat_key=None``), and, unless ``require_text`` is
+    ``False``, the message carries non-empty text or caption.
+
+    Args:
+        outcome (ZapInboundOutcomeEnum): The outcome returned by
+            :meth:`ZapInbox.claim`.
+        message (ZapInboundMessage): The verified inbound webhook body.
+        require_text (bool): Require ``message.text`` to be non-empty. Pass
+            ``False`` for handlers that also reply to media without a caption
+            (such as voice notes or images).
+
+    Returns:
+        bool: ``True`` when the message satisfies every replyability check.
+    """
+    if outcome not in REPLYABLE_OUTCOMES:
+        return False
+    if not message.chat_key:
+        return False
+    return not require_text or bool(message.text)
 
 
 class ZapInbox(Generic[InboundT, DeliveryT]):
@@ -370,6 +489,75 @@ class ZapInbox(Generic[InboundT, DeliveryT]):
         await self._advance(row, status, None)
         return accepted
 
+    async def send_reply(
+        self,
+        chat_key: str,
+        message_id: str,
+        text: str,
+        *,
+        key_prefix: str = "reply_",
+    ) -> AcceptedResponse:
+        """Send an idempotent reply quoting ``message_id`` and record its delivery.
+
+        Computes ``idempotency_key=f"{key_prefix}{message_id}"`` and sets
+        ``reply_to=message_id`` before delegating to :meth:`send_text`.
+        Rejects a raw WhatsApp JID containing ``"@"`` (such as ``@lid`` or
+        ``@s.whatsapp.net``) or empty identifiers with :class:`ValueError`
+        before reaching the gateway.
+
+        Args:
+            chat_key (str): The recipient's resolved phone digits
+                (``message.chat_key``, never the raw ``from_`` JID).
+            message_id (str): The WhatsApp ``messageId`` being replied to.
+            text (str): The reply text.
+            key_prefix (str): Prefix prepended to ``message_id`` to build the
+                idempotency key. Defaults to ``"reply_"``.
+
+        Returns:
+            AcceptedResponse: The gateway's ``202`` response.
+
+        Raises:
+            ValueError: When ``chat_key`` is empty or contains ``"@"``, or
+                when ``message_id`` is empty.
+            ZapSendFailedException: When the ``202`` already reports
+                ``failed`` for the computed idempotency key.
+            httpx.HTTPStatusError: For a non-2xx answer from the gateway.
+        """
+        if not chat_key or not chat_key.strip():
+            raise ValueError("chat_key must be a non-empty recipient key")
+        if "@" in chat_key:
+            raise ValueError(
+                "chat_key must be a resolved chat key, not a raw JID containing '@'"
+            )
+        if not message_id or not message_id.strip():
+            raise ValueError("message_id must be non-empty")
+        return await self.send_text(
+            chat_key,
+            text,
+            idempotency_key=f"{key_prefix}{message_id}",
+            reply_to=message_id,
+        )
+
+    async def get_message_media(self, message_id: str) -> bytes:
+        """Fetch the stored media bytes of an inbound message from the gateway.
+
+        Convenience facade over :meth:`ZapClient.get_message_media` so a
+        service holding only a :class:`ZapInbox` does not reach into
+        ``inbox.client`` directly.
+
+        Args:
+            message_id (str): The WhatsApp message id (``messageId`` in the
+                inbound webhook).
+
+        Returns:
+            bytes: The raw media bytes returned by the gateway.
+
+        Raises:
+            httpx.HTTPStatusError: When the gateway answers non-2xx (for
+                example ``404`` when the media was lost or expired).
+        """
+        return await self.client.get_message_media(message_id)
+
     async def _advance(
         self, row: DeliveryT, status: str, error: str | None
     ) -> ZapStatusOutcomeEnum:
@@ -394,11 +582,17 @@ class ZapInbox(Generic[InboundT, DeliveryT]):
 
 __all__: list[str] = [
     "DEFAULT_ACCEPTED_SERVERS",
+    "REPLYABLE_OUTCOMES",
     "DeliveryT",
     "InboundT",
     "ZapDeliveryMixin",
+    "ZapDeliveryResponseSchema",
     "ZapInboundMessageMixin",
+    "ZapInboundMessageResponseSchema",
     "ZapInboundOutcomeEnum",
     "ZapInbox",
     "ZapStatusOutcomeEnum",
+    "ZapWebhookOutcome",
+    "ZapWebhookResponseSchema",
+    "is_replyable",
 ]

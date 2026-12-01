@@ -5181,3 +5181,26 @@ parâmetro) em `METHOD_SEAMS`, `tests/testing/test_fakes_contract.py`, porque o
 `app.router.lifespan_context(app)`; signup → login → `/auth/me`; override do
 gerador numa rota) e a seção "Saída estruturada" de `docs/recipes/fakes.md`,
 as duas com `.en.md`. O `asgi-lifespan` não entrou: não é dependência.
+
+## Helpers de resposta e schemas padrão no `ZapInbox` (#895)
+
+`integrations.messaging.zap.inbox` ganhou os helpers e DTOs que todo consumidor
+reescrevia sobre o `ZapInbox`:
+
+- `REPLYABLE_OUTCOMES` (`STORED`, `MEDIA_LOST`) e
+  `is_replyable(outcome, message, *, require_text=True)` — recusa `DUPLICATE`,
+  `SKIPPED`, `@lid` sem `chat_key` e mídia sem legenda quando `require_text=True`.
+- `ZapInbox.send_reply(chat_key, message_id, text, *, key_prefix="reply_")` —
+  cita `reply_to=message_id`, monta `idempotency_key=f"{key_prefix}{message_id}"`
+  e levanta `ValueError` em JID cru com `"@"` ou identificador vazio antes de
+  chamar o gateway; `ZapInbox.get_message_media(message_id) -> bytes` delega
+  para `self.client.get_message_media`.
+- `ZapInboundMessageResponseSchema` (espelho de `ZapInboundMessageMixin`, com
+  `RawTextField` em `text`), `ZapDeliveryResponseSchema` (espelho de
+  `ZapDeliveryMixin`), `ZapWebhookOutcome` e `ZapWebhookResponseSchema`
+  (`status`, `event`).
+- Todos registrados em `_HAND_WRITTEN`, `TYPE_CHECKING` e `__all__` de
+  `integrations/messaging/zap/__init__.py`. Testes:
+  `tests/integrations/messaging/zap/test_inbox.py`. Docs:
+  `docs/recipes/zap-inbound.md` (+ `.en.md`) e
+  `docs/reference/integrations-payments/integrations-messaging-zap-inbox.md`.
