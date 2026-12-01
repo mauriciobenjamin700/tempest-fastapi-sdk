@@ -206,6 +206,7 @@ configuration needs.
 
 | Mixin | Extra | Main variables (total) | `*_kwargs()` → `TypedDict` |
 | --- | --- | --- | --- |
+| `ApifySettings` | — | `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT` (4) | `apify_http_kwargs()` → `ApifyHttpKwargs` |
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` or `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |

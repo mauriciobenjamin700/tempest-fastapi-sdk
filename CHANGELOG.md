@@ -36,6 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Constantes `DEFAULT_OVERPASS_URL`, `DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`.
   - `FakePlacesBackend` em `tempest_fastapi_sdk.testing.fakes` (filtragem espacial por Haversine e `BoundingBox.contains`, `add_place`, `add_tags`, `nearby_queries`, `bbox_queries`, `tag_queries` e `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
   - Receita bilíngue `docs/recipes/places.md` + `docs/recipes/places.en.md` e referência em `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+- **Integração Apify REST API v2 e scraping de Instagram** (`tempest_fastapi_sdk.integrations.scraping.apify`):
+  - `ApifySettings` + `ApifyHttpKwargs` em `tempest_fastapi_sdk.settings` (e raiz), com `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT`, kill-switch em `disabled_integrations()`, validação em `ENV=production` e `apify_http_kwargs()`.
+  - `apify_http_client(api_token, *, base_url=..., timeout=120.0, retry_policy=None, transport=None)` autenticando exclusivamente via `Authorization: Bearer <token>` (nunca em query string), recusando token/URL vazios ou timeout não positivo e desativando `retry_on_read_timeout` por padrão.
+  - `ApifyRequestException` (`502`, código `APIFY_REQUEST_FAILED`) com traduções `pt-BR` e `en-US` em `default_message_catalog()`.
+  - `ApifyClient.run_actor_sync_items(actor_id, run_input, *, timeout=None)` e `normalize_actor_id`: executa `POST /acts/{actor_id}/run-sync-get-dataset-items`, normaliza `owner/actor` para `owner~actor`, bloqueia path traversal com `ValueError` e levanta `ApifyRequestException` em erros HTTP, transporte ou payload inválido.
+  - `InstagramApifyScraper` (`scrape_profile_posts`, `validate_profile`), schemas `InstagramPostSchema` e `InstagramProfileSchema`, e helpers puros `extract_instagram_username` e `instagram_profile_url` (recusando rotas reservadas do Instagram e caracteres inválidos).
+  - `FakeApifyClient` + `ApifyActorCall` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing`, com respostas enfileiradas ou por actor, erros configuráveis e contrato verificado contra `ApifyClient`.
 
 ## [0.382.0] — 2026-11-29
 

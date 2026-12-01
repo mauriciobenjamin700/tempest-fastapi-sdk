@@ -204,6 +204,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 
 | Mixin | Extra | Variáveis principais (total) | `*_kwargs()` → `TypedDict` |
 | --- | --- | --- | --- |
+| `ApifySettings` | — | `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT` (4) | `apify_http_kwargs()` → `ApifyHttpKwargs` |
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` opcionais) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` ou `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |
