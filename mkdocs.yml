@@ -255,6 +255,7 @@ plugins:
               - Permission guards (@requires): recipes/permission-guards.md
               - "Pix protocol (one contract, many providers)": recipes/pix-protocol.md
               - "Pix refunds (idempotent)": recipes/pix-refund.md
+              - "Places and POIs (Overpass)": recipes/places.md
               - "Push (web + mobile)": recipes/push.md
               - "QR code with a logo and a frame (ride link)": recipes/qr-logo.md
               - Query plans (EXPLAIN): recipes/query-plans.md
@@ -511,6 +512,7 @@ plugins:
             Utilitários: Utilities
             Helpers brasileiros: Brazilian helpers
             "Geolocalização (distância + tempo)": "Geolocation (distance + time)"
+            "Lugares e POIs (Overpass)": "Places and POIs (Overpass)"
             "Server-Sent Events (SSE)": "Server-Sent Events (SSE)"
             "Tipagem (estático + runtime)": "Typing (static + runtime)"
             "Camada UI (páginas e componentes)": "UI layer (pages and components)"
@@ -776,6 +778,7 @@ nav:
       - Logging: recipes/logging.md
       - Login e cadastro server-side: recipes/auth-pages.md
       - "Login social (OAuth2/OIDC)": recipes/oauth.md
+      - "Lugares e POIs (Overpass)": recipes/places.md
       - "Management commands (tempest <cmd>)": recipes/management-commands.md
       - "MCP (Model Context Protocol)": recipes/mcp.md
       - "Mercado Pago (contas e credenciais de teste)": recipes/mercado-pago-sandbox.md
