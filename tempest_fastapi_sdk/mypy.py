@@ -73,6 +73,7 @@ from mypy.types import (
     ProperType,
     TupleType,
     Type,
+    TypeAliasType,
     UnionType,
     get_proper_type,
 )
@@ -203,24 +204,40 @@ def _owner_field(info: TypeInfo, name: str) -> bool:
     return False
 
 
-def _mentions_enum(declared: Type) -> bool:
+def _mentions_enum(
+    declared: Type,
+    _seen: set[TypeAliasType] | None = None,
+) -> bool:
     """Tell whether an enum appears anywhere in ``declared``.
+
+    Tracks visited :class:`~mypy.types.TypeAliasType` nodes so recursive
+    aliases (such as ``pydantic.JsonValue``) terminate instead of hitting
+    ``RecursionError``.
 
     Args:
         declared (Type): A field's declared type.
+        _seen (set[TypeAliasType] | None): Recursive aliases already visited.
 
     Returns:
         bool: ``True`` when some part of it is an enum or an enum literal.
     """
+    if isinstance(declared, TypeAliasType):
+        seen: set[TypeAliasType] = set() if _seen is None else _seen
+        if declared in seen:
+            return False
+        seen.add(declared)
+        _seen = seen
     proper = get_proper_type(declared)
     if isinstance(proper, LiteralType):
         return proper.fallback.type.is_enum
     if isinstance(proper, Instance):
-        return proper.type.is_enum or any(_mentions_enum(arg) for arg in proper.args)
+        return proper.type.is_enum or any(
+            _mentions_enum(arg, _seen) for arg in proper.args
+        )
     if isinstance(proper, UnionType):
-        return any(_mentions_enum(item) for item in proper.items)
+        return any(_mentions_enum(item, _seen) for item in proper.items)
     if isinstance(proper, TupleType):
-        return any(_mentions_enum(item) for item in proper.items)
+        return any(_mentions_enum(item, _seen) for item in proper.items)
     return False
 
 
@@ -260,15 +277,32 @@ class _ValueTypes:
             return self.named_type("builtins.int", [])
         return self.named_type("builtins.object", [])
 
-    def rewrite(self, original: Type) -> Type:
+    def rewrite(
+        self,
+        original: Type,
+        _seen: set[TypeAliasType] | None = None,
+    ) -> Type:
         """Return ``original`` with every enum part replaced by its value type.
+
+        Recursive :class:`~mypy.types.TypeAliasType` nodes that do not mention
+        an enum (such as ``pydantic.JsonValue``) are returned untouched without
+        expanding them.
 
         Args:
             original (Type): A field's declared type.
+            _seen (set[TypeAliasType] | None): Recursive aliases already visited.
 
         Returns:
             Type: The rewritten type; ``original`` when nothing was an enum.
         """
+        if isinstance(original, TypeAliasType):
+            if (_seen is not None and original in _seen) or not _mentions_enum(
+                original
+            ):
+                return original
+            seen: set[TypeAliasType] = set() if _seen is None else _seen
+            seen.add(original)
+            _seen = seen
         proper: ProperType = get_proper_type(original)
         if isinstance(proper, LiteralType) and proper.fallback.type.is_enum:
             return self._value_of(proper.fallback.type)
@@ -277,18 +311,18 @@ class _ValueTypes:
                 return self._value_of(proper.type)
             if proper.args:
                 return proper.copy_modified(
-                    args=[self.rewrite(arg) for arg in proper.args]
+                    args=[self.rewrite(arg, _seen) for arg in proper.args]
                 )
             return original
         if isinstance(proper, UnionType):
             return UnionType.make_union(
-                [self.rewrite(item) for item in proper.items],
+                [self.rewrite(item, _seen) for item in proper.items],
                 proper.line,
                 proper.column,
             )
         if isinstance(proper, TupleType):
             return proper.copy_modified(
-                items=[self.rewrite(item) for item in proper.items]
+                items=[self.rewrite(item, _seen) for item in proper.items]
             )
         return original
 
