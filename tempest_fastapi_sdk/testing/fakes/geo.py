@@ -9,12 +9,15 @@ SDK already ships, so the numbers a test asserts on are the SDK's own.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from itertools import pairwise
 
+from tempest_fastapi_sdk.geo.distance import haversine_km
 from tempest_fastapi_sdk.geo.enums import TravelModeEnum
 from tempest_fastapi_sdk.geo.estimate import estimate_travel
+from tempest_fastapi_sdk.geo.places import PlaceSchema
 from tempest_fastapi_sdk.geo.schemas import (
+    BoundingBox,
     Coordinate,
     DistanceMatrix,
     GeocodeResult,
@@ -296,3 +299,161 @@ class FakeRoutingBackend(_Steerable):
             destination.latitude,
             destination.longitude,
         )
+
+
+class FakePlacesBackend(_Steerable):
+    """A ``PlacesBackend`` answering from an in-memory catalog of places.
+
+    Filters nearby queries using :func:`~tempest_fastapi_sdk.geo.haversine_km`
+    and bounding-box queries using :meth:`BoundingBox.contains`, so tests can
+    exercise spatial filtering and tag lookups without hitting Overpass or any
+    external places API.
+
+    Example:
+
+        >>> backend = FakePlacesBackend()
+        >>> backend.add_place(
+        ...     PlaceSchema(
+        ...         source="overpass",
+        ...         external_id="node/1",
+        ...         name="Padaria Central",
+        ...         coordinate=Coordinate(latitude=-23.5505, longitude=-46.6333),
+        ...     )
+        ... )
+        >>> places = await backend.search_nearby(
+        ...     Coordinate(latitude=-23.5505, longitude=-46.6333),
+        ...     radius_m=500,
+        ... )
+        >>> len(places)
+        1
+
+    Attributes:
+        nearby_queries (list[tuple[Coordinate, int]]): Every ``(coordinate,
+            radius_m)`` passed to :meth:`search_nearby`, in order.
+        bbox_queries (list[BoundingBox]): Every bounding box passed to
+            :meth:`search_bbox`, in order.
+        tag_queries (list[str]): Every ``osm_id`` passed to :meth:`fetch_tags`,
+            in order.
+        calls (list[str]): Methods that ran, in order.
+    """
+
+    def __init__(self, places: Sequence[PlaceSchema] = ()) -> None:
+        """Start with an optional initial catalog of places.
+
+        Args:
+            places (Sequence[PlaceSchema]): Initial places returned by spatial
+                queries when they fall within the requested radius or box.
+        """
+        super().__init__()
+        self._places: list[PlaceSchema] = list(places)
+        self._tags: dict[str, dict[str, str]] = {}
+        self.nearby_queries: list[tuple[Coordinate, int]] = []
+        self.bbox_queries: list[BoundingBox] = []
+        self.tag_queries: list[str] = []
+
+    def add_place(self, place: PlaceSchema) -> None:
+        """Register one place in the in-memory catalog.
+
+        Args:
+            place (PlaceSchema): Place to include in future nearby and bbox
+                searches.
+        """
+        self._places.append(place)
+
+    def add_tags(self, osm_id: str, tags: Mapping[str, str]) -> None:
+        """Register raw OSM tags for a given ``osm_id``.
+
+        Args:
+            osm_id (str): Canonical OSM identifier (e.g. ``"node/123"``).
+            tags (Mapping[str, str]): Tag mapping returned by
+                :meth:`fetch_tags`.
+        """
+        self._tags[osm_id] = dict(tags)
+
+    async def search_nearby(
+        self,
+        coordinate: Coordinate,
+        *,
+        radius_m: int = 800,
+    ) -> list[PlaceSchema]:
+        """Return registered places within ``radius_m`` meters of ``coordinate``.
+
+        Args:
+            coordinate (Coordinate): Center point of the search.
+            radius_m (int): Search radius in meters. Must be strictly positive.
+
+        Returns:
+            list[PlaceSchema]: Places whose great-circle distance to
+            ``coordinate`` is at most ``radius_m`` meters.
+
+        Raises:
+            ValueError: When ``radius_m <= 0``.
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("search_nearby")
+        if radius_m <= 0:
+            raise ValueError("radius_m must be > 0")
+        self.nearby_queries.append((coordinate, radius_m))
+        return [
+            place
+            for place in self._places
+            if haversine_km(coordinate, place.coordinate) * 1000.0 <= radius_m
+        ]
+
+    async def search_bbox(
+        self,
+        bbox: BoundingBox,
+        *,
+        timeout_s: int = 180,
+    ) -> list[PlaceSchema]:
+        """Return registered places falling inside ``bbox``.
+
+        Args:
+            bbox (BoundingBox): Axis-aligned geographic bounding box.
+            timeout_s (int): Timeout parameter matching
+                :meth:`~tempest_fastapi_sdk.geo.OverpassPlacesBackend.search_bbox`.
+
+        Returns:
+            list[PlaceSchema]: Places contained within ``bbox``.
+
+        Raises:
+            ValueError: When ``timeout_s <= 0`` or ``bbox`` has inverted bounds.
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("search_bbox")
+        if timeout_s <= 0:
+            raise ValueError("timeout_s must be > 0")
+        if (
+            bbox.min_latitude > bbox.max_latitude
+            or bbox.min_longitude > bbox.max_longitude
+        ):
+            raise ValueError("bbox min coordinates must be <= max coordinates")
+        self.bbox_queries.append(bbox)
+        return [place for place in self._places if bbox.contains(place.coordinate)]
+
+    async def fetch_tags(
+        self,
+        osm_id: str,
+        *,
+        timeout_s: int = 30,
+    ) -> dict[str, str]:
+        """Return registered OSM tags for ``osm_id``, or an empty dict.
+
+        Args:
+            osm_id (str): Canonical OSM identifier (e.g. ``"node/123"``).
+            timeout_s (int): Timeout parameter matching
+                :meth:`~tempest_fastapi_sdk.geo.OverpassPlacesBackend.fetch_tags`.
+
+        Returns:
+            dict[str, str]: Copy of the registered tag mapping, or ``{}`` when
+            none was registered.
+
+        Raises:
+            ValueError: When ``timeout_s <= 0``.
+            BaseException: Whatever :meth:`fail_next` queued.
+        """
+        self._record("fetch_tags")
+        if timeout_s <= 0:
+            raise ValueError("timeout_s must be > 0")
+        self.tag_queries.append(osm_id)
+        return dict(self._tags.get(osm_id, {}))

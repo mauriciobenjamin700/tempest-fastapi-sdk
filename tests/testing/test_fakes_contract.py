@@ -24,6 +24,7 @@ from tempest_fastapi_sdk.genai.rag.search import WebSearchBackend
 from tempest_fastapi_sdk.genai.text import TextBackend
 from tempest_fastapi_sdk.genai.tool_streaming import ToolStreamingBackend
 from tempest_fastapi_sdk.geo.geocoding import GeocodingBackend
+from tempest_fastapi_sdk.geo.places import OverpassPlacesBackend, PlacesBackend
 from tempest_fastapi_sdk.geo.routing import RoutingBackend
 from tempest_fastapi_sdk.integrations.payment import (
     CardProvider,
@@ -43,6 +44,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeObjectStorageClient,
     FakePayoutProvider,
     FakePixProvider,
+    FakePlacesBackend,
     FakePushDispatcher,
     FakeRevenueCatClient,
     FakeRoutingBackend,
@@ -63,6 +65,7 @@ SEAMS: list[tuple[type[Any], type[Any]]] = [
     (FakeModerationBackend, ModerationBackend),
     (FakePushDispatcher, PushDispatcher),
     (FakeGeocodingBackend, GeocodingBackend),
+    (FakePlacesBackend, PlacesBackend),
     (FakeRoutingBackend, RoutingBackend),
     (FakeWebSearchBackend, WebSearchBackend),
     (FakeEmailUtils, EmailUtils),
@@ -88,6 +91,11 @@ METHOD_SEAMS: list[tuple[type[Any], type[Any], tuple[str, ...]]] = [
         FakeStructuredBackend,
         OllamaGenerator,
         ("chat_structured", "generate_structured"),
+    ),
+    (
+        FakePlacesBackend,
+        OverpassPlacesBackend,
+        ("search_bbox", "fetch_tags"),
     ),
 ]
 """Fakes that stand in for some methods of a concrete class.

@@ -28,6 +28,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     ZapStatusOutcomeEnum | Literal["ignored"]`) e
     `ZapWebhookResponseSchema(BaseSchema)` (`status: ZapWebhookOutcome`,
     `event: str | None = None`).
+- **Busca de POIs na Overpass API e protocolo `PlacesBackend` (`tempest_fastapi_sdk.geo`, #899)**:
+  - `PlaceSchema`: schema normalizado de pontos de interesse comum entre fontes (`source`, `external_id`, `name`, `coordinate`, `address`, `categories`, `phone`, `website_uri`, `rating`, `neighborhood`, `city`, `state`, `postal_code`, `raw_data`).
+  - `PlacesBackend` e `BoundingBoxPlacesBackend`: protocolos `@runtime_checkable` para desacoplar serviços do provedor de POIs.
+  - `OverpassPlacesBackend`: cliente assíncrono para a Overpass API (`search_nearby` por raio `around:`, `search_bbox` por retângulo `BoundingBox` e `fetch_tags` por `osm_id`), com suporte a `async with` / `aclose()`, exigência de `user_agent` identificável (rejeita vazio e agentes genéricos como `python-httpx` e `curl`), validação estrita contra injeção em Overpass QL (`amenity_types` em `^[a-z0-9_]+$` e `osm_id` em `node|way|relation/<id>`) e retry com backoff exponencial em `429`/`502`/`503`/`504` via `RetryPolicy` ou `HTTPClient`.
+  - `parse_overpass_places`: parser puro de payloads `[out:json]` da Overpass (suporte a `out center;` em `way`/`relation`, montagem de endereço `addr:*`, fallback `contact:phone`/`contact:website`, categorias de `shop`/`amenity`, descarte de elementos sem `name`).
+  - Constantes `DEFAULT_OVERPASS_URL`, `DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`.
+  - `FakePlacesBackend` em `tempest_fastapi_sdk.testing.fakes` (filtragem espacial por Haversine e `BoundingBox.contains`, `add_place`, `add_tags`, `nearby_queries`, `bbox_queries`, `tag_queries` e `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
+  - Receita bilíngue `docs/recipes/places.md` + `docs/recipes/places.en.md` e referência em `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
 
 ## [0.382.0] — 2026-11-29
 
