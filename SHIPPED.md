@@ -5290,6 +5290,7 @@ Configuração e abertura do cliente HTTP do gateway zap-api sem repetir o heade
   `docs/recipes/settings.md` (+ `.en.md`),
   `docs/reference/admin-data-api/settings.md` e
   `docs/reference/integrations-payments/integrations-messaging-zap.md`.
+
 ## Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)
 
 Nova integração em `tempest_fastapi_sdk.integrations.social.linkedin` sobre
@@ -5324,3 +5325,20 @@ fake de teste:
   LinkedIn). Docs: `docs/recipes/linkedin.md` (+ `.en.md`) e
   `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
   `.en.md`).
+
+## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
+
+Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legados produzidos por `passlib` / `bcrypt < 5` a partir de senhas com mais de 72 bytes UTF-8:
+
+- `PasswordUtils(*, rounds: int = 12, truncate_legacy_bcrypt: bool = True)` em
+  `tempest_fastapi_sdk/utils/password.py`: `verify` trunca
+  `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` quando
+  `truncate_legacy_bcrypt=True` (default), reproduzindo o truncamento em bytes
+  que `bcrypt < 5` (medido em `bcrypt 4.3.0`) fazia — inclusive em cortes no
+  meio de caracteres UTF-8 multibyte — e oferecendo opt-out explícito
+  (`truncate_legacy_bcrypt=False`) para serviços sem hashes legados.
+- `PasswordUtils.hash` nunca trunca e continua levantando `ValueError` acima de
+  72 bytes UTF-8.
+- Testes em `tests/utils/test_password.py` (`TestPasswordUtils`); docs
+  bilíngues em `docs/recipes/auth-flow/settings.md` (+ `.en.md`) e
+  `docs/recipes/http/auth.md` (+ `.en.md`).

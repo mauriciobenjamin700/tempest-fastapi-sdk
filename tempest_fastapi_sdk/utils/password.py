@@ -21,6 +21,9 @@ try:
 except ImportError:  # pragma: no cover - guarded by extras
     _bcrypt: Any = None  # type: ignore[no-redef]
 
+_BCRYPT_MAX_BYTES: int = 72
+"""Maximum password length in UTF-8 bytes accepted by bcrypt."""
+
 
 class PasswordSettingsLike(Protocol):
     """The three settings fields :meth:`PasswordPolicy.from_settings` reads.
@@ -207,15 +210,33 @@ class PasswordUtils:
 
     Attributes:
         rounds (int): The bcrypt cost factor.
+        truncate_legacy_bcrypt (bool): Whether :meth:`verify` truncates
+            UTF-8 password bytes to 72 bytes before calling
+            ``bcrypt.checkpw`` so legacy hashes created under ``passlib``
+            or ``bcrypt < 5`` keep verifying on ``bcrypt >= 5.0.0``.
     """
 
-    def __init__(self, *, rounds: int = 12) -> None:
+    def __init__(
+        self,
+        *,
+        rounds: int = 12,
+        truncate_legacy_bcrypt: bool = True,
+    ) -> None:
         """Initialize.
 
         Args:
             rounds (int): The bcrypt cost factor. Higher values make
                 hashing slower and brute-force attacks harder.
                 Defaults to ``12``.
+            truncate_legacy_bcrypt (bool): Truncate ``plain`` to the
+                first 72 UTF-8 bytes during :meth:`verify` so hashes
+                produced by ``passlib`` or ``bcrypt < 5`` from passwords
+                longer than 72 bytes continue to verify under
+                ``bcrypt >= 5.0.0``. Set to ``False`` on greenfield
+                services with no legacy hashes to reject any attempt
+                over 72 bytes. Does not affect :meth:`hash`, which
+                always refuses inputs over 72 bytes. Defaults to
+                ``True``.
 
         Raises:
             ImportError: When the ``[auth]`` extra is not installed.
@@ -226,6 +247,7 @@ class PasswordUtils:
                 "Install with `pip install tempest-fastapi-sdk[auth]`."
             )
         self.rounds: int = rounds
+        self.truncate_legacy_bcrypt: bool = truncate_legacy_bcrypt
         self._dummy_hash: str | None = None
 
     def hash(self, plain: str) -> str:
@@ -236,7 +258,8 @@ class PasswordUtils:
         two. Validate the length before calling this from a request
         handler, or the ``ValueError`` becomes an HTTP 500 instead of a
         422; :class:`~tempest_fastapi_sdk.UserAuthService` does that via
-        ``AUTH_PASSWORD_MAX_BYTES``.
+        ``AUTH_PASSWORD_MAX_BYTES``. This method never truncates, even
+        when :attr:`truncate_legacy_bcrypt` is ``True``.
 
         Args:
             plain (str): The plaintext password.
@@ -258,6 +281,16 @@ class PasswordUtils:
         raising, so callers can branch on the boolean without
         bcrypt-specific error handling.
 
+        When :attr:`truncate_legacy_bcrypt` is ``True`` (the default),
+        ``plain`` is UTF-8 encoded and truncated to the first 72 bytes
+        before calling ``bcrypt.checkpw``. Versions of ``bcrypt`` prior
+        to 5.0 (and ``passlib``) truncated inputs silently at 72 bytes;
+        starting with ``bcrypt 5.0.0``, both ``hashpw`` and ``checkpw``
+        raise ``ValueError`` past 72 bytes instead. Truncating on
+        verification keeps legacy hashes from long passphrases working
+        without weakening them, because bcrypt never mixed bytes beyond
+        the 72nd into the stored hash. :meth:`hash` never truncates.
+
         Args:
             plain (str): The plaintext password to verify.
             hashed (str): The previously stored bcrypt hash.
@@ -265,10 +298,13 @@ class PasswordUtils:
         Returns:
             bool: ``True`` if the password matches.
         """
+        plain_bytes = plain.encode("utf-8")
+        if self.truncate_legacy_bcrypt:
+            plain_bytes = plain_bytes[:_BCRYPT_MAX_BYTES]
         try:
             return bool(
                 _bcrypt.checkpw(
-                    plain.encode("utf-8"),
+                    plain_bytes,
                     hashed.encode("utf-8"),
                 )
             )
