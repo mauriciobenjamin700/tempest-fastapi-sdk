@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Constantes `DEFAULT_OVERPASS_URL`, `DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`.
   - `FakePlacesBackend` em `tempest_fastapi_sdk.testing.fakes` (filtragem espacial por Haversine e `BoundingBox.contains`, `add_place`, `add_tags`, `nearby_queries`, `bbox_queries`, `tag_queries` e `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
   - Receita bilíngue `docs/recipes/places.md` + `docs/recipes/places.en.md` e referência em `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+- **Cliente assíncrono endurecido para `gosom/google-maps-scraper` (`tempest_fastapi_sdk.integrations.places.gmaps_scraper`, #903)**:
+  - `GmapsScraperSettings` (opt-in com `GMAPS_SCRAPER_ENABLED=False`, validação de `GMAPS_SCRAPER_URL` em produção quando habilitado, `GMAPS_SCRAPER_MAX_TIME_SECONDS >= 180` e timeouts positivos) e `GmapsScraperHTTPKwargs` (`gmaps_scraper_http_kwargs()` registrado em `tests/test_settings_kwargs_typeddict_guard.py`), re-exportados em `tempest_fastapi_sdk.settings` e na raiz.
+  - `GmapsScraperJobError` (`502`, `GMAPS_SCRAPER_JOB_ERROR`, traduções `pt-BR` e `en-US` em `exceptions/i18n.py`) para jobs com status `failed`, resposta incompleta ou estouro de `wait_seconds`.
+  - `gmaps_scraper_http_client`, `GmapsScraperClient` (implementa `PlacesBackend` via `search_nearby`; `build_job` fixa `fast_mode=True` e `email=False` na assinatura sem aceitar `fast_mode`/`proxies` e converte `max_time_seconds >= 180` para nanossegundos do Go; `scrape` faz `POST` → polling → download CSV → `DELETE` garantido no `finally` com validação de `job_id` contra path traversal e log de erro de limpeza sem mascarar a exceção original) e `parse_gmaps_csv` (dedup por `place_id`, descarte de linhas inválidas, `review_rating` zerado → `None`, normalização dos 27 estados BR para UF e telefones BR para `+55 DD ...`, tolerância a `complete_address` malformado, `source="gmaps_scraper"`).
+  - `FakeGmapsScraperClient` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing` (`scrape`, `search_nearby`, `build_job`, `add_place`, `add_csv`, `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
+  - Receita bilíngue `docs/recipes/gmaps-scraper.md` + `docs/recipes/gmaps-scraper.en.md` com `Dockerfile` e `docker-compose.yaml` endurecidos, além das atualizações em `docs/reference/`, `docs/recipes/index.md`, `docs/recipes/fakes.md`, `docs/recipes/settings.md` e `mkdocs.yml`.
 
 ## [0.382.0] — 2026-11-29
 

@@ -49,6 +49,9 @@ from tempest_fastapi_sdk.testing.factories import (
 from tempest_fastapi_sdk.testing.factories import (
     seq as seq,
 )
+from tempest_fastapi_sdk.testing.fakes.gmaps_scraper import (
+    FakeGmapsScraperClient as FakeGmapsScraperClient,
+)
 from tempest_fastapi_sdk.testing.privacy import (
     assert_subject_graph_valid as assert_subject_graph_valid,
 )
@@ -64,6 +67,7 @@ from tempest_fastapi_sdk.testing.schemas import (
 
 __all__: list[str] = [
     "AsyncFormClient",
+    "FakeGmapsScraperClient",
     "FormResponse",
     "ModelFactory",
     "SchemaMetadataFinding",

@@ -53,6 +53,9 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.geo import (
         FakeRoutingBackend as FakeRoutingBackend,
     )
+    from tempest_fastapi_sdk.testing.fakes.gmaps_scraper import (
+        FakeGmapsScraperClient as FakeGmapsScraperClient,
+    )
     from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
         FakeMercadoPagoOrdersAPI as FakeMercadoPagoOrdersAPI,
     )
@@ -89,6 +92,7 @@ _EXPORTS: dict[str, str] = {
     "FakeCardProvider": "payment",
     "FakeEmailUtils": "email",
     "FakeGeocodingBackend": "geo",
+    "FakeGmapsScraperClient": "gmaps_scraper",
     "FakeMercadoPagoOrdersAPI": "mercado_pago",
     "FakeModerationBackend": "genai",
     "FakeObjectStorageClient": "storage",

@@ -64,6 +64,9 @@ from tempest_fastapi_sdk.exceptions.integration import (
     EmailDeliveryException as EmailDeliveryException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
+    GmapsScraperJobError as GmapsScraperJobError,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
     GoogleDriveException as GoogleDriveException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
@@ -256,6 +259,7 @@ __all__: list[str] = [
     "FileTooLargeException",
     "FileTooSmallException",
     "ForbiddenException",
+    "GmapsScraperJobError",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "ImageDecodeException",

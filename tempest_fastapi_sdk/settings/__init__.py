@@ -15,6 +15,12 @@ from tempest_fastapi_sdk.settings.base import BaseAppSettings as BaseAppSettings
 from tempest_fastapi_sdk.settings.base import (
     reject_conflicting_env_aliases as reject_conflicting_env_aliases,
 )
+from tempest_fastapi_sdk.settings.gmaps_scraper import (
+    GmapsScraperHTTPKwargs as GmapsScraperHTTPKwargs,
+)
+from tempest_fastapi_sdk.settings.gmaps_scraper import (
+    GmapsScraperSettings as GmapsScraperSettings,
+)
 from tempest_fastapi_sdk.settings.google_drive import (
     GoogleDriveSettings as GoogleDriveSettings,
 )
@@ -128,6 +134,8 @@ __all__: list[str] = [
     "GeminiKwargs",
     "GenAISettings",
     "GitHubOAuthKwargs",
+    "GmapsScraperHTTPKwargs",
+    "GmapsScraperSettings",
     "GoogleDriveSettings",
     "GoogleDriveStorageKwargs",
     "GoogleOAuthKwargs",

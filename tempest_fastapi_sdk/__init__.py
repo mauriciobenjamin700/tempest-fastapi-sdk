@@ -1368,6 +1368,9 @@ if TYPE_CHECKING:
         ForbiddenException as ForbiddenException,
     )
     from tempest_fastapi_sdk.exceptions import (
+        GmapsScraperJobError as GmapsScraperJobError,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         GoogleDriveException as GoogleDriveException,
     )
     from tempest_fastapi_sdk.exceptions import (
@@ -1777,6 +1780,12 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings import (
         GenAISettings as GenAISettings,
+    )
+    from tempest_fastapi_sdk.settings import (
+        GmapsScraperHTTPKwargs as GmapsScraperHTTPKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        GmapsScraperSettings as GmapsScraperSettings,
     )
     from tempest_fastapi_sdk.settings import (
         GoogleDriveSettings as GoogleDriveSettings,
@@ -2965,6 +2974,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "AppException": "tempest_fastapi_sdk.exceptions",
     "ConflictException": "tempest_fastapi_sdk.exceptions",
     "EmailDeliveryException": "tempest_fastapi_sdk.exceptions",
+    "GmapsScraperJobError": "tempest_fastapi_sdk.exceptions",
     "GoogleDriveException": "tempest_fastapi_sdk.exceptions",
     "GoogleDriveFolderNotFoundException": "tempest_fastapi_sdk.exceptions",
     "ExpiredSignedURLException": "tempest_fastapi_sdk.exceptions",
@@ -3094,6 +3104,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "EnvironmentSettings": "tempest_fastapi_sdk.settings",
     "FirebaseSettings": "tempest_fastapi_sdk.settings",
     "GenAISettings": "tempest_fastapi_sdk.settings",
+    "GmapsScraperHTTPKwargs": "tempest_fastapi_sdk.settings",
+    "GmapsScraperSettings": "tempest_fastapi_sdk.settings",
     "GoogleDriveSettings": "tempest_fastapi_sdk.settings",
     "GoogleDriveStorageKwargs": "tempest_fastapi_sdk.settings",
     "HostBridgeSettings": "tempest_fastapi_sdk.settings",
@@ -3683,6 +3695,9 @@ __all__: list[str] = [
     "GPUMetrics",
     "GenAISettings",
     "GitHubOAuthClient",
+    "GmapsScraperHTTPKwargs",
+    "GmapsScraperJobError",
+    "GmapsScraperSettings",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "GoogleDriveSettings",

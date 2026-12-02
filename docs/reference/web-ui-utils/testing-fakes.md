@@ -23,6 +23,7 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.email.FakeEmailUtils
 ::: tempest_fastapi_sdk.testing.fakes.email.SentEmail
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakeGeocodingBackend
+::: tempest_fastapi_sdk.testing.fakes.gmaps_scraper.FakeGmapsScraperClient
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakePlacesBackend
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakeRoutingBackend
 ::: tempest_fastapi_sdk.testing.fakes.search.FakeWebSearchBackend

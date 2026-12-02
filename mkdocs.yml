@@ -200,6 +200,7 @@ plugins:
               - Fuzzy matching and cities in text: recipes/fuzzy-matching.md
               - Geolocation (distance + time): recipes/geo.md
               - "Google Drive (uploads)": recipes/google-drive.md
+              - "Google Maps scraper (gosom sidecar)": recipes/gmaps-scraper.md
               - "Host control (files, commands, power)": recipes/hostbridge.md
               - "Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google)": recipes/genai-hosted.md
               - "Hosted speech (remote STT and TTS)": recipes/genai-hosted/speech.md
@@ -383,6 +384,7 @@ plugins:
                   - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
                   - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
                   - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+                  - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
                   - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
                   - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
                   - "wallet": reference/integrations-payments/wallet.md
@@ -512,6 +514,7 @@ plugins:
             Utilitários: Utilities
             Helpers brasileiros: Brazilian helpers
             "Geolocalização (distância + tempo)": "Geolocation (distance + time)"
+            "Google Maps scraper (sidecar gosom)": "Google Maps scraper (gosom sidecar)"
             "Lugares e POIs (Overpass)": "Places and POIs (Overpass)"
             "Server-Sent Events (SSE)": "Server-Sent Events (SSE)"
             "Tipagem (estático + runtime)": "Typing (static + runtime)"
@@ -751,6 +754,7 @@ nav:
       - "Geolocalização (distância + tempo)": recipes/geo.md
       - "Geração de imagem (local)": recipes/image-generation.md
       - "Google Drive (uploads)": recipes/google-drive.md
+      - "Google Maps scraper (sidecar gosom)": recipes/gmaps-scraper.md
       - "Guards de permissão (@requires)": recipes/permission-guards.md
       - Helpers brasileiros: recipes/br-helpers.md
       - "HTTP client (saída)": recipes/http-client.md
@@ -919,6 +923,7 @@ nav:
           - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
           - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
           - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+          - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
           - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
           - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
           - "wallet": reference/integrations-payments/wallet.md
