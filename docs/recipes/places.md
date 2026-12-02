@@ -1,22 +1,29 @@
 ---
-description: "Use para buscar pontos de interesse (POIs) no OpenStreetMap via Overpass API; cobre PlacesBackend, PlaceSchema, busca por raio ou bounding box, tags por osm_id e FakePlacesBackend."
+description: "Use para buscar POIs com OverpassPlacesBackend (OSM) ou GooglePlacesClient (Google Places v1) sobre o protocolo PlacesBackend; cobre PlaceSchema, Place Details, settings e FakePlacesBackend."
 ---
 
-# Lugares e POIs (Overpass)
+# Lugares e POIs (Overpass e Google Places)
 
 Precisa listar restaurantes, farmácias, padarias ou comércios perto de uma
-coordenada — ou dentro de uma área inteira — sem pagar por uma API de mapas?
-O módulo `tempest_fastapi_sdk.geo` entrega três peças que trabalham juntas:
+coordenada — sem pagar via OpenStreetMap ou com os dados comerciais da Google
+Places API (New) v1? O SDK entrega o mesmo contrato nos dois caminhos:
 
 - **`PlaceSchema`** — schema normalizado de um ponto de interesse, com campos
   opcionais comuns entre fontes (Overpass, Google Places e scrapers), mais
   `raw_data` com o payload bruto do provedor.
 - **`PlacesBackend`** (e **`BoundingBoxPlacesBackend`**) — protocolo
   `@runtime_checkable` que isola o seu serviço do provedor de POIs.
-- **`OverpassPlacesBackend`** — cliente assíncrono para a Overpass API do
-  OpenStreetMap, com busca por raio (`search_nearby`), busca por retângulo
-  (`search_bbox`), consulta de tags por `osm_id` (`fetch_tags`), validação
-  estrita contra injeção em Overpass QL e retry com backoff exponencial.
+- **`OverpassPlacesBackend`** (`tempest_fastapi_sdk.geo`) — cliente assíncrono
+  para a Overpass API do OpenStreetMap, com busca por raio (`search_nearby`),
+  busca por retângulo (`search_bbox`), consulta de tags por `osm_id`
+  (`fetch_tags`), validação contra injeção em Overpass QL e retry com backoff
+  exponencial.
+- **`GooglePlacesClient`** (`tempest_fastapi_sdk.integrations.places.google_places`) —
+  cliente assíncrono para a Google Places API (New) v1, implementando o mesmo
+  `PlacesBackend` (`search_nearby`), mais `get_place_details`,
+  `get_place_website`, a fábrica `google_places_http_client`, o mixin
+  `GooglePlacesSettings` e os parsers offline `parse_google_places` /
+  `parse_google_place`.
 
 Nada exige extra adicional: `httpx` já faz parte da instalação base do SDK.
 
@@ -255,17 +262,155 @@ backend = OverpassPlacesBackend(
 )
 ```
 
-Veja a referência completa em [`tempest_fastapi_sdk.geo`](../reference/web-ui-utils/geo.md).
+Veja a referência completa em [`tempest_fastapi_sdk.geo`](../reference/web-ui-utils/geo.md)
+e [`tempest_fastapi_sdk.integrations.places.google_places`](../reference/integrations-payments/integrations-places-google-places.md).
+
+## Google Places API (New) v1 (`GooglePlacesClient`)
+
+Use `GooglePlacesClient` quando o serviço precisa de dados da Google Places API
+(New) v1 — como avaliações (`rating`), telefones internacionais e `websiteUri` —
+mantendo exatamente o mesmo protocolo `PlacesBackend` do `OverpassPlacesBackend`.
+
+### Configurar com `GooglePlacesSettings` e `google_places_http_client`
+
+Use `GooglePlacesSettings` para ler `GOOGLE_PLACES_API_KEY`,
+`GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT` e `GOOGLE_PLACES_ENABLED`, e
+passe `**settings.google_places_http_kwargs()` para `google_places_http_client`.
+A fábrica anexa a chave no header `X-Goog-Api-Key` (nunca na query string) e
+recusa credenciais vazias no boot.
+
+```python
+from tempest_fastapi_sdk.geo import Coordinate, PlacesBackend, PlaceSchema
+from tempest_fastapi_sdk.integrations.places.google_places import (
+    GooglePlacesClient,
+    google_places_http_client,
+)
+from tempest_fastapi_sdk.settings import (
+    BaseAppSettings,
+    EnvironmentSettings,
+    GooglePlacesSettings,
+)
+
+
+class AppSettings(GooglePlacesSettings, EnvironmentSettings, BaseAppSettings):
+    """Configurações da aplicação com validação de produção para Google Places."""
+
+
+async def buscar_com_google_places(settings: AppSettings) -> list[PlaceSchema]:
+    """Busca padarias e cafés próximos usando GooglePlacesClient via PlacesBackend."""
+    origem = Coordinate(latitude=-23.5505, longitude=-46.6333)
+    async with google_places_http_client(
+        **settings.google_places_http_kwargs()
+    ) as http:
+        client = GooglePlacesClient(http)
+        backend: PlacesBackend = client
+        return await backend.search_nearby(origem, radius_m=800)
+```
+
+Em produção (`ENV=production`), `EnvironmentSettings` bloqueia o boot quando
+`GOOGLE_PLACES_ENABLED=true` e `GOOGLE_PLACES_API_KEY` está vazio. Para subir o
+serviço sem a integração configurada, defina `GOOGLE_PLACES_ENABLED=false` — o
+mixin pula a checagem de produção e inclui `"google_places"` em
+`settings.disabled_integrations()`.
+
+### Filtros, `field_mask` enxuto e detalhes (`get_place_details` / `get_place_website`)
+
+Use `included_types` e `max_results` (1 a 20) em `search_nearby` para filtrar
+tipos Table A do Google Places. O `DEFAULT_NEARBY_FIELD_MASK` pede apenas os
+campos normalizados por `PlaceSchema` (`places.id`, `places.displayName`,
+`places.formattedAddress`, `places.location`, `places.types`, `places.rating`,
+`places.internationalPhoneNumber`, `places.websiteUri`) para evitar cobrança
+por campos desnecessários.
+
+Para buscar detalhes ou apenas o site de um local pelo `place_id`, use
+`get_place_details` ou `get_place_website`: ambos validam `place_id` contra
+path traversal (`/`, `\`, `..`) com `ValueError`, aplicam percent-encoding e
+retornam `None` quando o Google responde `404`.
+
+```python
+from tempest_fastapi_sdk.exceptions import GooglePlacesException
+from tempest_fastapi_sdk.geo import Coordinate, PlaceSchema
+from tempest_fastapi_sdk.integrations.places.google_places import (
+    GooglePlacesClient,
+    google_places_http_client,
+)
+
+
+async def enriquecer_sites_proximos(api_key: str) -> list[str]:
+    """Busca farmácias próximas e resolve o site oficial via get_place_website."""
+    origem = Coordinate(latitude=-23.5505, longitude=-46.6333)
+    sites: list[str] = []
+    async with google_places_http_client(api_key) as http:
+        client = GooglePlacesClient(http)
+        try:
+            locais: list[PlaceSchema] = await client.search_nearby(
+                origem,
+                radius_m=1000,
+                included_types=("pharmacy",),
+                max_results=10,
+            )
+            for local in locais:
+                site: str | None = local.website_uri or await client.get_place_website(
+                    local.external_id
+                )
+                if site is not None:
+                    sites.append(site)
+        except GooglePlacesException as exc:
+            raise RuntimeError(
+                f"Google Places falhou ({exc.upstream_status}): {exc.reason}"
+            ) from exc
+    return sites
+```
+
+Qualquer erro HTTP diferente de `404` (ou falha de transporte/circuit breaker)
+levanta `GooglePlacesException` (`status_code=502`, `code="GOOGLE_PLACES_ERROR"`,
+com `upstream_status` e `reason` em `details` e traduções PT-BR/EN-US prontas no
+catálogo de exceções).
+
+### Parser puro do Google Places (`parse_google_places` e `parse_google_place`)
+
+Use `parse_google_places` (para respostas de `searchNearby`) ou
+`parse_google_place` (para um único recurso `Place`) em testes offline ou
+pipelines com cache sem nenhuma chamada de rede:
+
+```python
+from pydantic import JsonValue
+
+from tempest_fastapi_sdk.geo import PlaceSchema
+from tempest_fastapi_sdk.integrations.places.google_places import parse_google_places
+
+payload_google: dict[str, JsonValue] = {
+    "places": [
+        {
+            "id": "ChIJN1t_tDeuEmsRUsoyG83frY4",
+            "displayName": {"text": "Café da Avenida", "languageCode": "pt"},
+            "formattedAddress": "Av. Paulista, 1000 - São Paulo, SP",
+            "location": {"latitude": -23.5614, "longitude": -46.6559},
+            "types": ["cafe", "bakery"],
+            "rating": 4.8,
+            "internationalPhoneNumber": "+55 11 3000-0000",
+            "websiteUri": "https://cafe.example.com",
+        }
+    ]
+}
+
+locais_google: list[PlaceSchema] = parse_google_places(payload_google)
+```
 
 ## Recap
 
 - **`PlaceSchema`** padroniza POIs de qualquer provedor com campos opcionais e
   `raw_data`.
 - **`PlacesBackend`** (e **`BoundingBoxPlacesBackend`**) desacopla serviços do
-  provedor concreto.
+  provedor concreto, permitindo trocar `OverpassPlacesBackend`,
+  `GooglePlacesClient` e `FakePlacesBackend` sem tocar na regra de negócio.
 - **`OverpassPlacesBackend`** busca por raio (`search_nearby`), por retângulo
   (`search_bbox`) e por `osm_id` (`fetch_tags`), exigindo `user_agent`
   identificável e validando `amenity_types` e `osm_id` contra injeção em
   Overpass QL.
+- **`GooglePlacesClient`** fala com a Google Places API (New) v1 via
+  `google_places_http_client` e `GooglePlacesSettings`, usando `X-Goog-FieldMask`
+  enxuto por padrão, protegendo `place_id` contra path traversal e convertendo
+  falhas em `GooglePlacesException`.
 - **`FakePlacesBackend`** substitui a rede em testes com filtragem espacial
   real e controle de falhas via `fail_next`.

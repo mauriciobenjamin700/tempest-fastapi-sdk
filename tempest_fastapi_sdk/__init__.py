@@ -190,6 +190,12 @@ if TYPE_CHECKING:
         CSRFMiddleware as CSRFMiddleware,
     )
     from tempest_fastapi_sdk.api import (
+        ErrorEnvelopeBuilder as ErrorEnvelopeBuilder,
+    )
+    from tempest_fastapi_sdk.api import (
+        ErrorEnvelopeContext as ErrorEnvelopeContext,
+    )
+    from tempest_fastapi_sdk.api import (
         ErrorEnvelopeMiddleware as ErrorEnvelopeMiddleware,
     )
     from tempest_fastapi_sdk.api import (
@@ -221,6 +227,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.api import (
         IdempotencyStore as IdempotencyStore,
+    )
+    from tempest_fastapi_sdk.api import (
+        LocaleResolver as LocaleResolver,
     )
     from tempest_fastapi_sdk.api import (
         LogReadResult as LogReadResult,
@@ -428,6 +437,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.api import (
         make_jwt_user_dependency as make_jwt_user_dependency,
+    )
+    from tempest_fastapi_sdk.api import (
+        make_locale_resolver as make_locale_resolver,
     )
     from tempest_fastapi_sdk.api import (
         make_logs_router as make_logs_router,
@@ -915,6 +927,15 @@ if TYPE_CHECKING:
         REDACTED as REDACTED,
     )
     from tempest_fastapi_sdk.core import (
+        SECRET_KEY_PATTERN as SECRET_KEY_PATTERN,
+    )
+    from tempest_fastapi_sdk.core import (
+        SENTRY_FILTERED as SENTRY_FILTERED,
+    )
+    from tempest_fastapi_sdk.core import (
+        SENTRY_META_KEY as SENTRY_META_KEY,
+    )
+    from tempest_fastapi_sdk.core import (
         BaseIntEnum as BaseIntEnum,
     )
     from tempest_fastapi_sdk.core import (
@@ -933,6 +954,9 @@ if TYPE_CHECKING:
         RedactionPolicy as RedactionPolicy,
     )
     from tempest_fastapi_sdk.core import (
+        SentryBeforeSend as SentryBeforeSend,
+    )
+    from tempest_fastapi_sdk.core import (
         clear_request_id as clear_request_id,
     )
     from tempest_fastapi_sdk.core import (
@@ -943,6 +967,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.core import (
         get_request_id as get_request_id,
+    )
+    from tempest_fastapi_sdk.core import (
+        make_sentry_before_send as make_sentry_before_send,
     )
     from tempest_fastapi_sdk.core import (
         normalize_locale_tag as normalize_locale_tag,
@@ -1371,10 +1398,16 @@ if TYPE_CHECKING:
         ForbiddenException as ForbiddenException,
     )
     from tempest_fastapi_sdk.exceptions import (
+        GmapsScraperJobError as GmapsScraperJobError,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         GoogleDriveException as GoogleDriveException,
     )
     from tempest_fastapi_sdk.exceptions import (
         GoogleDriveFolderNotFoundException as GoogleDriveFolderNotFoundException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        GooglePlacesException as GooglePlacesException,
     )
     from tempest_fastapi_sdk.exceptions import (
         ImageDecodeException as ImageDecodeException,
@@ -1818,10 +1851,22 @@ if TYPE_CHECKING:
         GenAISettings as GenAISettings,
     )
     from tempest_fastapi_sdk.settings import (
+        GmapsScraperHTTPKwargs as GmapsScraperHTTPKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        GmapsScraperSettings as GmapsScraperSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
         GoogleDriveSettings as GoogleDriveSettings,
     )
     from tempest_fastapi_sdk.settings import (
         GoogleDriveStorageKwargs as GoogleDriveStorageKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        GooglePlacesHTTPKwargs as GooglePlacesHTTPKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        GooglePlacesSettings as GooglePlacesSettings,
     )
     from tempest_fastapi_sdk.settings import (
         HostBridgeSettings as HostBridgeSettings,
@@ -2641,6 +2686,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "BusinessMetrics": "tempest_fastapi_sdk.api",
     "CachedResponse": "tempest_fastapi_sdk.api",
     "CSRFMiddleware": "tempest_fastapi_sdk.api",
+    "ErrorEnvelopeBuilder": "tempest_fastapi_sdk.api",
+    "ErrorEnvelopeContext": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeMiddleware": "tempest_fastapi_sdk.api",
     "ExceptionRedactor": "tempest_fastapi_sdk.api",
     "FailOpenRateLimitStore": "tempest_fastapi_sdk.api",
@@ -2652,6 +2699,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "HoneypotBanMiddleware": "tempest_fastapi_sdk.api",
     "IdempotencyMiddleware": "tempest_fastapi_sdk.api",
     "IdempotencyStore": "tempest_fastapi_sdk.api",
+    "LocaleResolver": "tempest_fastapi_sdk.api",
     "LogReadResult": "tempest_fastapi_sdk.api",
     "LogSource": "tempest_fastapi_sdk.api",
     "MemoryBanStore": "tempest_fastapi_sdk.api",
@@ -2720,6 +2768,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "make_health_router": "tempest_fastapi_sdk.api",
     "make_http_exception_handler": "tempest_fastapi_sdk.api",
     "make_jwt_user_dependency": "tempest_fastapi_sdk.api",
+    "make_locale_resolver": "tempest_fastapi_sdk.api",
     "make_logs_router": "tempest_fastapi_sdk.api",
     "make_mfa_required_dependency": "tempest_fastapi_sdk.api",
     "make_permission_dependency": "tempest_fastapi_sdk.api",
@@ -2880,6 +2929,11 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "LocaleEnum": "tempest_fastapi_sdk.core",
     "RedactionFilter": "tempest_fastapi_sdk.core",
     "RedactionPolicy": "tempest_fastapi_sdk.core",
+    "SECRET_KEY_PATTERN": "tempest_fastapi_sdk.core",
+    "SENTRY_FILTERED": "tempest_fastapi_sdk.core",
+    "SENTRY_META_KEY": "tempest_fastapi_sdk.core",
+    "SentryBeforeSend": "tempest_fastapi_sdk.core",
+    "make_sentry_before_send": "tempest_fastapi_sdk.core",
     "clear_request_id": "tempest_fastapi_sdk.core",
     "configure_logging": "tempest_fastapi_sdk.core",
     "configure_root_once": "tempest_fastapi_sdk.core",
@@ -3017,8 +3071,10 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "AppException": "tempest_fastapi_sdk.exceptions",
     "ConflictException": "tempest_fastapi_sdk.exceptions",
     "EmailDeliveryException": "tempest_fastapi_sdk.exceptions",
+    "GmapsScraperJobError": "tempest_fastapi_sdk.exceptions",
     "GoogleDriveException": "tempest_fastapi_sdk.exceptions",
     "GoogleDriveFolderNotFoundException": "tempest_fastapi_sdk.exceptions",
+    "GooglePlacesException": "tempest_fastapi_sdk.exceptions",
     "ExpiredSignedURLException": "tempest_fastapi_sdk.exceptions",
     "ExpiredTokenException": "tempest_fastapi_sdk.exceptions",
     "FileTooLargeException": "tempest_fastapi_sdk.exceptions",
@@ -3158,8 +3214,12 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "EnvironmentSettings": "tempest_fastapi_sdk.settings",
     "FirebaseSettings": "tempest_fastapi_sdk.settings",
     "GenAISettings": "tempest_fastapi_sdk.settings",
+    "GmapsScraperHTTPKwargs": "tempest_fastapi_sdk.settings",
+    "GmapsScraperSettings": "tempest_fastapi_sdk.settings",
     "GoogleDriveSettings": "tempest_fastapi_sdk.settings",
     "GoogleDriveStorageKwargs": "tempest_fastapi_sdk.settings",
+    "GooglePlacesHTTPKwargs": "tempest_fastapi_sdk.settings",
+    "GooglePlacesSettings": "tempest_fastapi_sdk.settings",
     "HostBridgeSettings": "tempest_fastapi_sdk.settings",
     "HostedGenAISettings": "tempest_fastapi_sdk.settings",
     "JWTSettings": "tempest_fastapi_sdk.settings",
@@ -3573,6 +3633,9 @@ __all__: list[str] = [
     "REDACTED",
     "REFRESH_TOKEN_TYPE",
     "REQUEST_ID_HEADER",
+    "SECRET_KEY_PATTERN",
+    "SENTRY_FILTERED",
+    "SENTRY_META_KEY",
     "SIGNUP_PROTECTED_FIELDS",
     "SIGNUP_THROTTLED_MESSAGE",
     "SNIFFABLE_MIMETYPES",
@@ -3721,6 +3784,8 @@ __all__: list[str] = [
     "EnumTypeState",
     "EnvFeatureFlagBackend",
     "EnvironmentSettings",
+    "ErrorEnvelopeBuilder",
+    "ErrorEnvelopeContext",
     "ErrorEnvelopeMiddleware",
     "ErrorResponseSchema",
     "EventStream",
@@ -3755,11 +3820,17 @@ __all__: list[str] = [
     "GPUMetrics",
     "GenAISettings",
     "GitHubOAuthClient",
+    "GmapsScraperHTTPKwargs",
+    "GmapsScraperJobError",
+    "GmapsScraperSettings",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "GoogleDriveSettings",
     "GoogleDriveStorageKwargs",
     "GoogleOAuthClient",
+    "GooglePlacesException",
+    "GooglePlacesHTTPKwargs",
+    "GooglePlacesSettings",
     "GracefulShutdownMiddleware",
     "GridCellSchema",
     "Guard",
@@ -3815,6 +3886,7 @@ __all__: list[str] = [
     "LocaleColumnMixin",
     "LocaleEnum",
     "LocaleField",
+    "LocaleResolver",
     "LogEntrySchema",
     "LogReadResult",
     "LogSettings",
@@ -3988,6 +4060,7 @@ __all__: list[str] = [
     "SSETicketResponseSchema",
     "SameSite",
     "SchemaSyncOutcomeEnum",
+    "SentryBeforeSend",
     "ServerErrorCallback",
     "ServerSentEvent",
     "ServerSettings",
@@ -4218,6 +4291,7 @@ __all__: list[str] = [
     "make_jwt_bearer_resolver",
     "make_jwt_user_dependency",
     "make_local_storage_router",
+    "make_locale_resolver",
     "make_logs_router",
     "make_mfa_required_dependency",
     "make_permission_checker",
@@ -4227,6 +4301,7 @@ __all__: list[str] = [
     "make_push_router",
     "make_rate_limit_dependency",
     "make_role_dependency",
+    "make_sentry_before_send",
     "make_session_dependency",
     "make_session_router",
     "make_session_user_dependency",
