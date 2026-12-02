@@ -218,6 +218,7 @@ configuration needs.
 | `HostedGenAISettings` | `[genai-hosted]` | `GENAI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` (16) | `anthropic_kwargs()` → `AnthropicKwargs`, `openai_kwargs()` → `OpenAIKwargs`, `openai_speech_kwargs()` → `OpenAISpeechKwargs`, `deepseek_kwargs()` → `DeepSeekKwargs`, `gemini_kwargs()` → `GeminiKwargs`, `hosted_kwargs()` → `HostedGenAIKwargs` |
 | `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_SECONDS` (5) | `jwt_kwargs()` → `JWTKwargs` |
 | `KafkaSettings` | `[queue-kafka]` | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL` (10) | `kafka_kwargs()` → `KafkaKwargs` |
+| `LinkedInSettings` | `[http]` | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
 | `LogSettings` | — | `LOG_LEVEL`, `LOG_JSON`, `LOG_DIR`, `LOG_REDACT` (8) | `logging_kwargs()` → `LoggingKwargs` |
 | `MercadoPagoSettings` | `[http]` | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` (3) | `mercado_pago_kwargs()` → `HTTPClientKwargs` |
 | `MinIOSettings` | `[minio]` | former name of `StorageSettings`; composing it emits a `DeprecationWarning` (20) | — |

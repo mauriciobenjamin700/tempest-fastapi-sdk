@@ -45,6 +45,15 @@ from tempest_fastapi_sdk.settings.kwargs import (
 from tempest_fastapi_sdk.settings.kwargs import StorageKwargs as StorageKwargs
 from tempest_fastapi_sdk.settings.kwargs import UploadKwargs as UploadKwargs
 from tempest_fastapi_sdk.settings.kwargs import WebPushKwargs as WebPushKwargs
+from tempest_fastapi_sdk.settings.linkedin import (
+    LinkedInHTTPKwargs as LinkedInHTTPKwargs,
+)
+from tempest_fastapi_sdk.settings.linkedin import (
+    LinkedInOAuthKwargs as LinkedInOAuthKwargs,
+)
+from tempest_fastapi_sdk.settings.linkedin import (
+    LinkedInSettings as LinkedInSettings,
+)
 from tempest_fastapi_sdk.settings.mixins import (
     SPOOFABLE_IP_HEADERS as SPOOFABLE_IP_HEADERS,
 )
@@ -142,6 +151,9 @@ __all__: list[str] = [
     "KafkaSaslMechanismEnum",
     "KafkaSecurityProtocolEnum",
     "KafkaSettings",
+    "LinkedInHTTPKwargs",
+    "LinkedInOAuthKwargs",
+    "LinkedInSettings",
     "LocalStorageKwargs",
     "LogSettings",
     "LoggingKwargs",

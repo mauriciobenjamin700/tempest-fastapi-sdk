@@ -18,4 +18,7 @@ description: "`BaseAppSettings`, os mixins de settings compostos e as credenciai
 ::: tempest_fastapi_sdk.settings.mixins
 ::: tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings
 ::: tempest_fastapi_sdk.settings.google_drive.GoogleDriveStorageKwargs
+::: tempest_fastapi_sdk.settings.linkedin.LinkedInSettings
+::: tempest_fastapi_sdk.settings.linkedin.LinkedInOAuthKwargs
+::: tempest_fastapi_sdk.settings.linkedin.LinkedInHTTPKwargs
 ::: tempest_fastapi_sdk.settings.storage_credential.StorageBucketCredential

@@ -1404,6 +1404,18 @@ if TYPE_CHECKING:
         InvalidTokenException as InvalidTokenException,
     )
     from tempest_fastapi_sdk.exceptions import (
+        LinkedInApiException as LinkedInApiException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        LinkedInForbiddenException as LinkedInForbiddenException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        LinkedInRateLimitException as LinkedInRateLimitException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        LinkedInUnauthorizedException as LinkedInUnauthorizedException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         MessageCatalog as MessageCatalog,
     )
     from tempest_fastapi_sdk.exceptions import (
@@ -1801,6 +1813,15 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings import (
         KafkaSettings as KafkaSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
+        LinkedInHTTPKwargs as LinkedInHTTPKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        LinkedInOAuthKwargs as LinkedInOAuthKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        LinkedInSettings as LinkedInSettings,
     )
     from tempest_fastapi_sdk.settings import (
         LogSettings as LogSettings,
@@ -2984,6 +3005,10 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "InvalidFilterValueException": "tempest_fastapi_sdk.exceptions",
     "InvalidSignedURLException": "tempest_fastapi_sdk.exceptions",
     "InvalidTokenException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInApiException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInForbiddenException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInRateLimitException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInUnauthorizedException": "tempest_fastapi_sdk.exceptions",
     "MessageCatalog": "tempest_fastapi_sdk.exceptions",
     "MFARequiredException": "tempest_fastapi_sdk.exceptions",
     "NotFoundException": "tempest_fastapi_sdk.exceptions",
@@ -3102,6 +3127,9 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "KafkaSaslMechanismEnum": "tempest_fastapi_sdk.settings",
     "KafkaSecurityProtocolEnum": "tempest_fastapi_sdk.settings",
     "KafkaSettings": "tempest_fastapi_sdk.settings",
+    "LinkedInHTTPKwargs": "tempest_fastapi_sdk.settings",
+    "LinkedInOAuthKwargs": "tempest_fastapi_sdk.settings",
+    "LinkedInSettings": "tempest_fastapi_sdk.settings",
     "LogSettings": "tempest_fastapi_sdk.settings",
     "MercadoPagoSettings": "tempest_fastapi_sdk.settings",
     "MinIOSettings": "tempest_fastapi_sdk.settings",
@@ -3727,6 +3755,13 @@ __all__: list[str] = [
     "KafkaSettings",
     "LatitudeField",
     "Lens",
+    "LinkedInApiException",
+    "LinkedInForbiddenException",
+    "LinkedInHTTPKwargs",
+    "LinkedInOAuthKwargs",
+    "LinkedInRateLimitException",
+    "LinkedInSettings",
+    "LinkedInUnauthorizedException",
     "Liveness",
     "LocalObjectNotFoundError",
     "LocalObjectStorageClient",

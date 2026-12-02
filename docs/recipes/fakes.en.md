@@ -94,6 +94,7 @@ someone opening a dispute. Here it is one call.
 | `FakeGeocodingBackend` | `GeocodingBackend` (Nominatim) | `add_place(...)`, `queries` |
 | `FakeRoutingBackend` | `RoutingBackend` (OSRM) | `add_route(...)`, `routes` |
 | `FakeWebSearchBackend` | `WebSearchBackend` (Searxng) | `add_results(...)`, `queries` |
+| `FakeLinkedInClient` | `LinkedInClient` (LinkedIn Posts API) | `published_posts`, `uploaded_images`, `deleted_posts` |
 
 All of the table's fakes expose `fail_next(error)`. All but `FakeEmailUtils` also expose
 `calls` — the list of methods that ran, in order; on `FakeEmailUtils` the

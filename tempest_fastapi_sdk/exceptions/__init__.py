@@ -73,6 +73,18 @@ from tempest_fastapi_sdk.exceptions.integration import (
     IntegrationDisabledException as IntegrationDisabledException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInApiException as LinkedInApiException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInForbiddenException as LinkedInForbiddenException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInRateLimitException as LinkedInRateLimitException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInUnauthorizedException as LinkedInUnauthorizedException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
     ZapSendFailedException as ZapSendFailedException,
 )
 from tempest_fastapi_sdk.exceptions.jwt import (
@@ -269,6 +281,10 @@ __all__: list[str] = [
     "InvalidFilterValueException",
     "InvalidSignedURLException",
     "InvalidTokenException",
+    "LinkedInApiException",
+    "LinkedInForbiddenException",
+    "LinkedInRateLimitException",
+    "LinkedInUnauthorizedException",
     "MFARequiredException",
     "ManualPayoutNotFoundException",
     "ManualPayoutNotPendingException",

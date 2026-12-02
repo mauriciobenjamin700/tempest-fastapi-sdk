@@ -94,6 +94,7 @@ alguém abrindo uma disputa. Aqui é uma chamada.
 | `FakeGeocodingBackend` | `GeocodingBackend` (Nominatim) | `add_place(...)`, `queries` |
 | `FakeRoutingBackend` | `RoutingBackend` (OSRM) | `add_route(...)`, `routes` |
 | `FakeWebSearchBackend` | `WebSearchBackend` (Searxng) | `add_results(...)`, `queries` |
+| `FakeLinkedInClient` | `LinkedInClient` (LinkedIn Posts API) | `published_posts`, `uploaded_images`, `deleted_posts` |
 
 Todos os da tabela expõem `fail_next(erro)`. Todos menos o `FakeEmailUtils` expõem também
 `calls` — a lista de métodos que rodaram, em ordem; no `FakeEmailUtils` o

@@ -9,6 +9,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
+  - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
+    dependência nova além do extra `[http]`):
+    - Constantes (`LINKEDIN_BASE_URL`, `LINKEDIN_API_VERSION="202505"`,
+      `LINKEDIN_RESTLI_PROTOCOL_VERSION="2.0.0"`, `LINKEDIN_AUTH_URL`,
+      `LINKEDIN_TOKEN_URL`, `LINKEDIN_PERSONAL_SCOPES`,
+      `LINKEDIN_ORGANIZATION_SCOPES`) e fábrica `linkedin_http_client(...)` com
+      `Authorization: Bearer`, `LinkedIn-Version`, `X-Restli-Protocol-Version:
+      2.0.0` e validação de `YYYYMM`, token, URL e timeout.
+    - `LinkedInOAuthClient` com perfis de escopo separados (padrão estritamente
+      pessoal em `authorization_url`), `exchange_code` via `POST
+      /oauth/v2/accessToken` e `get_userinfo` via `GET /v2/userinfo` com
+      `LinkedInUserInfoSchema.person_urn`.
+    - `LinkedInClient` assíncrono: `publish_post` (`POST /rest/posts` para
+      `urn:li:person:...` e `urn:li:organization:...`, suportando texto,
+      `LinkedInArticleContentSchema` e `media_urn` mutuamente exclusivos e
+      lendo `x-restli-id`), `upload_image` em dois passos (`POST
+      /rest/images?action=initializeUpload` + `PUT` binário) e `delete_post`
+      com percent-encoding do URN (`:` → `%3A`).
+    - Enums `LinkedInVisibilityEnum`, `LinkedInFeedDistributionEnum`,
+      `LinkedInLifecycleStateEnum` e schemas `LinkedInArticleContentSchema`,
+      `LinkedInMediaUploadSchema`, `LinkedInPostCreateSchema`,
+      `LinkedInPostResultSchema`, `LinkedInTokenSchema` e
+      `LinkedInUserInfoSchema`.
+  - `LinkedInSettings`, `LinkedInOAuthKwargs` e `LinkedInHTTPKwargs` em
+    `tempest_fastapi_sdk.settings` com kill-switch `LINKEDIN_ENABLED`
+    (`disabled_integrations()` → `"linkedin"`), validação `YYYYMM` de
+    `LINKEDIN_API_VERSION` e `production_violations()`.
+  - Hierarquia de exceções tipadas em `tempest_fastapi_sdk.exceptions`:
+    `LinkedInApiException` (`LINKEDIN_API_ERROR`),
+    `LinkedInUnauthorizedException` (`LINKEDIN_UNAUTHORIZED`, 401),
+    `LinkedInForbiddenException` (`LINKEDIN_FORBIDDEN`, 403) e
+    `LinkedInRateLimitException` (`LINKEDIN_RATE_LIMITED`, 429 com
+    `retry_after`), com traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
+  - `FakeLinkedInClient`, `PublishedLinkedInPost` e `UploadedLinkedInImage` em
+    `tempest_fastapi_sdk.testing.fakes`, com contrato validado contra
+    `LinkedInClient` em `tests/testing/test_fakes_contract.py`.
+  - Verificado offline via `httpx.MockTransport` (sem chamadas a conta real do
+    LinkedIn).
 - **Helpers de resposta, filtro de respondíveis e schemas padrão no `ZapInbox` (#895)**:
   - `REPLYABLE_OUTCOMES` (`frozenset({ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST})`)
     e `is_replyable(outcome, message, *, require_text=True)` em
