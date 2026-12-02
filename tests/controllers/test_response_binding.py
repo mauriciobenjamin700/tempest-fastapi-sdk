@@ -275,7 +275,7 @@ class TestServiceRepositoryBinding:
         from tempest_fastapi_sdk import BaseRepository, TenantScopedRepository
 
         assert len(BaseRepository.__parameters__) == 3
-        assert len(TenantScopedRepository.__parameters__) == 2
+        assert len(TenantScopedRepository.__parameters__) == 3
 
     def test_no_unchecked_casts_or_any_mappers_remain(self) -> None:
         """Issue #838: drop ``cast``, service ignores and ``Any`` mappers."""

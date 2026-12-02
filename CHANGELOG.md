@@ -50,6 +50,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `update_audited` e `delete_audited` continuam exigindo `BaseModel` e
     agora dizem isso com `TypeError`; `record_event` funciona com qualquer
     model.
+- **`BaseService`, `BaseController`, `TenantScopedRepository` e
+  `StoredFileServiceMixin` com chave genérica `PrimaryKeyT` (#930)**:
+  - `BaseService[Repo, Resp, Update, PrimaryKeyT]` e
+    `BaseController[Service, Resp, Update, PrimaryKeyT]` recebem o quarto
+    parâmetro genérico `PrimaryKeyT` (default `UUID`), tipando `get_by_id`,
+    `update` e `delete`. Os bounds `RepositoryT` e `ServiceT` declaram todos
+    os parâmetros como `Any` para não travar chaves não-`UUID` via default
+    PEP 696. Declarações sem o novo parâmetro seguem compatíveis com `UUID`.
+  - `TenantScopedRepository[Model, Resp, TenantPrimaryKeyT]` relaxa o bound do
+    model para `RepositoryModelProtocol`, encaminha o terceiro parâmetro ao
+    `BaseRepository` e tipa `delete` e `delete_batch` com ele (`tenant_id`
+    continua `UUID`).
+  - `StoredFileServiceMixin[Model, PrimaryKeyT]` relaxa o bound do model para
+    `RepositoryModelProtocol` e tipa o `ref` de `set_file` e `clear_file` como
+    `PrimaryKeyT | ModelType` (default `UUID`).
+  - Receita "Adotar num schema existente" em `docs/recipes/database/`
+    estendida até `BaseService`, `BaseController`, `TenantScopedRepository` e
+    `StoredFileServiceMixin`.
 - **`dialect_insert` público e `bulk_upsert` com `RETURNING` de linhas, `set_`
   com expressão e sem commit (#913)**:
   - `tempest_fastapi_sdk.db.dialect_insert(session_or_bind, model)` devolve o

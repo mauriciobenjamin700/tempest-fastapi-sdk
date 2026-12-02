@@ -53,27 +53,48 @@ from uuid import UUID
 
 from sqlalchemy import CursorResult, delete, inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstanceState, InstrumentedAttribute
 from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
 
 from tempest_fastapi_sdk.db.expressions import WhereClause
-from tempest_fastapi_sdk.db.model import BaseModel
-from tempest_fastapi_sdk.db.repository import BaseRepository
+from tempest_fastapi_sdk.db.repository import (
+    BaseRepository,
+    RepositoryModelProtocol,
+)
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 
-TenantModelType = TypeVar("TenantModelType", bound=BaseModel)
+TenantModelType = TypeVar("TenantModelType", bound=RepositoryModelProtocol)
 TenantResponseT = TypeVar("TenantResponseT", covariant=True, default=Any)
+TenantPrimaryKeyT = TypeVar("TenantPrimaryKeyT", default=UUID)
+"""Primary-key type of the rows a :class:`TenantScopedRepository` manages.
+
+Optional — defaults to ``UUID``, so ``TenantScopedRepository[Model]`` and
+``TenantScopedRepository[Model, ResponseSchema]`` keep the signatures they
+always had. ``tenant_id`` itself remains ``UUID``.
+"""
 
 
-class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
+class TenantScopedRepository(
+    BaseRepository[TenantModelType, TenantResponseT, TenantPrimaryKeyT]
+):
     """A :class:`BaseRepository` locked to a single tenant.
 
     Every read is filtered by ``tenant_id`` and every write is stamped
     with it, so no query site can leak across tenants. Use it exactly
     like :class:`BaseRepository` — the tenant scoping is invisible to
     callers.
+
+    Generic parameters:
+        TenantModelType: The SQLAlchemy ORM model managed by the
+            repository (:class:`RepositoryModelProtocol`).
+        TenantResponseT: Optional API response schema returned by
+            :meth:`map_to_response`. Defaults to ``Any``.
+        TenantPrimaryKeyT: Optional primary-key type used by
+            :meth:`delete`, :meth:`delete_batch` and every key-taking
+            method inherited from :class:`BaseRepository`. Defaults to
+            ``UUID``. The bound ``tenant_id`` stays ``UUID``.
 
     Example:
         >>> repo = TenantScopedRepository(
@@ -123,8 +144,8 @@ class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
                 :class:`BaseRepository`.
 
         Raises:
-            TypeError: When ``model`` is not a :class:`BaseModel`
-                subclass.
+            TypeError: When ``model`` is not a mapped SQLAlchemy class,
+                or does not map ``id`` and ``created_at``.
             AttributeError: When ``model`` has no ``tenant_field``
                 column.
         """
@@ -292,11 +313,13 @@ class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
             ValueError: When the instance's tenant column was changed to
                 another tenant.
         """
-        history = inspect(model).attrs[self.tenant_field].history
+        state = cast("InstanceState[TenantModelType]", inspect(model))
+        history = state.attrs[self.tenant_field].history
         stored = [*history.unchanged, *history.deleted]
-        if not stored and model.id is not None:
+        model_id = getattr(model, "id", None)
+        if not stored and model_id is not None:
             persisted = await self.session.scalar(
-                select(self.tenant_column).where(self.model.id == model.id)
+                select(self.tenant_column).where(self._id_column == model_id)
             )
             stored = [] if persisted is None else [persisted]
         if any(value != self.tenant_id for value in stored):
@@ -646,7 +669,7 @@ class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
 
     # -- id-based mutation ----------------------------------------------
 
-    async def delete(self, id: UUID) -> None:
+    async def delete(self, id: TenantPrimaryKeyT) -> None:
         """Delete a row by id **within this tenant**.
 
         An id belonging to another tenant matches nothing and raises
@@ -654,7 +677,7 @@ class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
         that never existed — no cross-tenant probing.
 
         Args:
-            id (UUID): The primary key.
+            id (TenantPrimaryKeyT): The primary key.
 
         Raises:
             AppException: ``self.not_found_exception`` when no row in
@@ -662,7 +685,7 @@ class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
         """
         try:
             query = delete(self.model).where(
-                self.model.id == id,
+                self._id_column == id,
                 self.tenant_column == self.tenant_id,
             )
             result = cast(CursorResult[Any], await self.session.execute(query))
@@ -675,11 +698,11 @@ class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
             await self.session.rollback()
             raise
 
-    async def delete_batch(self, ids: builtins.list[UUID]) -> int:
+    async def delete_batch(self, ids: builtins.list[TenantPrimaryKeyT]) -> int:
         """Delete several rows by id **within this tenant**.
 
         Args:
-            ids (list[UUID]): The primary keys.
+            ids (list[TenantPrimaryKeyT]): The primary keys.
 
         Returns:
             int: The number of rows deleted (rows from other tenants are
@@ -687,7 +710,7 @@ class TenantScopedRepository(BaseRepository[TenantModelType, TenantResponseT]):
         """
         try:
             query = delete(self.model).where(
-                self.model.id.in_(ids),
+                self._id_column.in_(ids),
                 self.tenant_column == self.tenant_id,
             )
             result = cast(CursorResult[Any], await self.session.execute(query))

@@ -5534,6 +5534,32 @@ produção monta só as colunas que tem:
   ou `TEST_POSTGRES_URL`). Docs: seção nova em
   `docs/recipes/database/bulk.md` (+ `.en.md`).
 
+## `BaseService`, `BaseController`, `TenantScopedRepository` e `StoredFileServiceMixin` com chave genérica (#930)
+
+- `services/base.py`: `BaseService[RepositoryT, ResponseT, UpdateT, PrimaryKeyT]`
+  (default `UUID`) tipa `get_by_id`, `update` e `delete`; `RepositoryT` sobe
+  o bound para `BaseRepository[Any, Any, Any]`.
+- `controllers/base.py`: `BaseController[ServiceT, ResponseT, UpdateT, PrimaryKeyT]`
+  (default `UUID`) tipa `get_by_id`, `update` e `delete` com `PrimaryKeyT` de
+  classe (medido no pyright: usar um `TypeVar` de método quebrava
+  `reportIncompatibleMethodOverride` em subclasses que sobrescrevem
+  `get_by_id(self, id: UUID)` ou `get_by_id(self, id: int)`); `ServiceT` sobe
+  o bound para `BaseService[Any, Any, Any, Any]`.
+- `db/tenant.py`: `TenantScopedRepository[TenantModelType, TenantResponseT, TenantPrimaryKeyT]`
+  troca o bound de `BaseModel` para `RepositoryModelProtocol`, encaminha o
+  terceiro parâmetro ao `BaseRepository`, usa `self._id_column` em
+  `_check_instance_write`/`delete`/`delete_batch` e mantém `tenant_id: UUID`.
+- `services/file_mixin.py`: `StoredFileServiceMixin[ModelType, PrimaryKeyT]`
+  troca o bound para `RepositoryModelProtocol` e tipa `ref: PrimaryKeyT | ModelType`
+  em `set_file` e `clear_file`.
+- Testes: `tests/services/test_generic_pk_typing.py` (consumidor mypy `--strict`,
+  medido também no pyright), testes runtime com chave `int` em
+  `tests/services/test_base.py`, `tests/services/test_file_mixin.py`,
+  `tests/controllers/test_base.py`, `tests/db/test_tenant.py` e guards de
+  bound/parâmetros em `tests/controllers/test_generic_bounds.py` e
+  `tests/controllers/test_response_binding.py`.
+- Docs: `docs/recipes/database/existing-schema.md` (+ `.en.md`).
+
 ## `DEPRECATED_ENV_ALIASES` lido na fonte, conversores e `ENV_ALIASES_STRICT` (#915)
 
 - `settings/env_aliases.py` e `settings/base.py`: `DeprecatedEnvAliasesSettingsSource`,

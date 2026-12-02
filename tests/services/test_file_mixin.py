@@ -2,21 +2,28 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import String
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from tempest_fastapi_sdk import (
     BaseModel,
     BaseRepository,
     BaseResponseSchema,
+    BaseSchema,
     BaseService,
+    IntegerPrimaryKeyMixin,
+    NaiveTimestampMixin,
+    PrimaryKeySchemaMixin,
     StoredFileServiceMixin,
+    TimestampSchemaMixin,
 )
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 
@@ -256,3 +263,86 @@ class TestFileUrls:
     ) -> None:
         await service.file_urls(["k"], expires=timedelta(minutes=5))
         assert presign.calls[-1][1] == timedelta(minutes=5)
+
+
+class _IntFileMixinBase(DeclarativeBase):
+    """Isolated declarative base for integer-PK file mixin tests."""
+
+
+class IntDoc(IntegerPrimaryKeyMixin, NaiveTimestampMixin, _IntFileMixinBase):
+    """Foreign integer-keyed model with a stored-file key column."""
+
+    __tablename__ = "int_doc_for_file_mixin_test"
+
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    attachment: Mapped[str | None] = mapped_column(String(256), default=None)
+
+
+class IntDocResponse(PrimaryKeySchemaMixin[int], TimestampSchemaMixin):
+    """Response schema for integer-keyed document rows."""
+
+    name: str
+    attachment: str | None = None
+
+
+class IntDocRepository(BaseRepository[IntDoc, IntDocResponse, int]):
+    """Integer-keyed document repository."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, model=IntDoc)
+
+    def map_to_response(self, instance: IntDoc) -> IntDocResponse:
+        return IntDocResponse.model_validate(instance)
+
+
+class IntDocService(
+    BaseService[IntDocRepository, IntDocResponse, BaseSchema, int],
+    StoredFileServiceMixin[IntDoc, int],
+):
+    """Integer-keyed document service with stored-file helpers."""
+
+    def __init__(
+        self,
+        repository: IntDocRepository,
+        upload_utils: FakeUpload,
+        storage: FakePresign,
+    ) -> None:
+        super().__init__(repository)
+        self.upload_utils = upload_utils
+        self.storage = storage
+
+
+@pytest_asyncio.fixture
+async def int_doc_service(
+    upload: FakeUpload, presign: FakePresign
+) -> AsyncGenerator[IntDocService, None]:
+    """Build an integer-keyed file-mixin service over SQLite in-memory."""
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(_IntFileMixinBase.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with factory() as session:
+            yield IntDocService(IntDocRepository(session), upload, presign)
+    finally:
+        await engine.dispose()
+
+
+class TestStoredFileMixinIntegerPrimaryKey:
+    """``StoredFileServiceMixin`` over a foreign integer-keyed model."""
+
+    async def test_set_and_clear_file_by_int_id(
+        self, int_doc_service: IntDocService, upload: FakeUpload
+    ) -> None:
+        """``set_file`` and ``clear_file`` accept integer primary keys."""
+        created = await int_doc_service.repository.add(IntDoc(name="invoice"))
+        assert created.id == 1
+
+        updated = await int_doc_service.set_file(
+            1, object(), field="attachment", subdir="invoices", filename="1.pdf"
+        )
+        assert updated.attachment == str(Path("invoices") / "1.pdf")
+
+        cleared = await int_doc_service.clear_file(1, field="attachment")
+        assert cleared.attachment is None
+        assert upload.deleted == [str(Path("invoices") / "1.pdf")]

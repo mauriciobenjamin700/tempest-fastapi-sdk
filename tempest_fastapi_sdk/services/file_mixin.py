@@ -28,15 +28,18 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import timedelta
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Generic, Protocol, TypeVar
+from typing import TYPE_CHECKING, Any, Generic, Protocol
 from uuid import UUID
 
-from tempest_fastapi_sdk.db.model import BaseModel
+from typing_extensions import TypeVar
+
+from tempest_fastapi_sdk.db.repository import RepositoryModelProtocol
 
 if TYPE_CHECKING:
     from fastapi import UploadFile
 
-ModelType = TypeVar("ModelType", bound=BaseModel)
+ModelType = TypeVar("ModelType", bound=RepositoryModelProtocol)
+PrimaryKeyT = TypeVar("PrimaryKeyT", default=UUID)
 
 # One hour matches AsyncMinIOClient.presigned_get_url's own default.
 _DEFAULT_URL_TTL = timedelta(hours=1)
@@ -129,7 +132,7 @@ class SupportsPresign(Protocol):
         ...
 
 
-class StoredFileServiceMixin(Generic[ModelType]):
+class StoredFileServiceMixin(Generic[ModelType, PrimaryKeyT]):
     """Manage a single object-storage key field on a service's model.
 
     Mix into a service that already owns a ``repository`` (e.g. a
@@ -155,10 +158,17 @@ class StoredFileServiceMixin(Generic[ModelType]):
     (size limits, allowed types, bucket).
 
     Generic parameters:
-        ModelType: The ORM model whose field is managed.
+        ModelType: The ORM model whose field is managed
+            (:class:`~tempest_fastapi_sdk.db.RepositoryModelProtocol`).
+        PrimaryKeyT: Optional primary-key type accepted by :meth:`set_file`
+            and :meth:`clear_file` alongside ``ModelType``. Defaults to
+            ``UUID``, so ``StoredFileServiceMixin[UserModel]`` stays
+            compatible; pass ``StoredFileServiceMixin[OrderModel, int]``
+            for an integer-keyed model.
 
     Attributes:
-        repository (BaseRepository[ModelType]): Supplied by the service.
+        repository (BaseRepository[ModelType, Any, PrimaryKeyT]): Supplied
+            by the service.
         upload_utils (SupportsUpload): Supplied by the service.
         storage (SupportsPresign): Supplied by the service.
     """
@@ -174,7 +184,7 @@ class StoredFileServiceMixin(Generic[ModelType]):
 
     async def set_file(
         self,
-        ref: UUID | ModelType,
+        ref: PrimaryKeyT | ModelType,
         file: UploadFile,
         *,
         field: str,
@@ -191,7 +201,8 @@ class StoredFileServiceMixin(Generic[ModelType]):
         authenticated user) is safely re-attached before the write.
 
         Args:
-            ref (UUID | ModelType): The entity to update, by id or instance.
+            ref (PrimaryKeyT | ModelType): The entity to update, by id or
+                instance.
             file (UploadFile): The uploaded file.
             field (str): Name of the model attribute holding the storage key.
             subdir (str): Optional key prefix / sub-directory.
@@ -222,7 +233,7 @@ class StoredFileServiceMixin(Generic[ModelType]):
 
     async def clear_file(
         self,
-        ref: UUID | ModelType,
+        ref: PrimaryKeyT | ModelType,
         *,
         field: str,
     ) -> ModelType:
@@ -232,7 +243,8 @@ class StoredFileServiceMixin(Generic[ModelType]):
         resolved entity is returned without a commit.
 
         Args:
-            ref (UUID | ModelType): The entity to update, by id or instance.
+            ref (PrimaryKeyT | ModelType): The entity to update, by id or
+                instance.
             field (str): Name of the model attribute holding the storage key.
 
         Returns:
