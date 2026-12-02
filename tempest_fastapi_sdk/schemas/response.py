@@ -18,21 +18,27 @@ _UUID_ID_EXAMPLE: str = "123e4567-e89b-12d3-a456-426614174000"
 """OpenAPI example attached to ``id`` when it resolves to ``UUID``."""
 
 
-def _add_uuid_example(schema: JsonDict) -> None:
-    """Attach the UUID example to an ``id`` JSON schema rendered as UUID.
+def _fit_id_example(schema: JsonDict) -> None:
+    """Keep the ``id`` example consistent with the key type it renders as.
 
-    The field type is generic, so a static ``examples=[...]`` would put a
-    UUID string next to an ``integer`` schema under
-    ``PrimaryKeySchemaMixin[int]``. Hooking ``json_schema_extra`` keeps the
-    example the unsubscripted schema always published and omits it for
-    every other key type.
+    The field type is generic, but the schema linter
+    (:func:`~tempest_fastapi_sdk.testing.schema_metadata_findings`)
+    requires a static ``examples`` list, so the field declares the UUID
+    example the unsubscripted schema always published. This hook swaps it
+    for ``1`` when ``id`` renders as an integer and drops it for any other
+    non-UUID key, so ``PrimaryKeySchemaMixin[int]`` never shows a UUID
+    string next to ``"type": "integer"``.
 
     Args:
         schema (JsonDict): The JSON schema Pydantic generated for ``id``,
             mutated in place.
     """
     if schema.get("format") == "uuid":
-        schema["examples"] = [_UUID_ID_EXAMPLE]
+        return
+    if schema.get("type") == "integer":
+        schema["examples"] = [1]
+        return
+    schema.pop("examples", None)
 
 
 class PrimaryKeySchemaMixin(BaseSchema, Generic[IdT]):
@@ -49,7 +55,8 @@ class PrimaryKeySchemaMixin(BaseSchema, Generic[IdT]):
     id: IdT = Field(
         title="ID",
         description="The unique identifier of the record.",
-        json_schema_extra=_add_uuid_example,
+        examples=[_UUID_ID_EXAMPLE],
+        json_schema_extra=_fit_id_example,
     )
 
 

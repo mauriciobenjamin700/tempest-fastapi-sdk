@@ -25,7 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     escreve o tipo como `sa.TIMESTAMP(timezone=False)`.
   - Schemas: `PrimaryKeySchemaMixin[IdT]`, `ActiveFlagSchemaMixin`,
     `TimestampSchemaMixin` e `BaseResponseSchema[IdT]` genérico no tipo do
-    `id`; sem subscript continua `id: UUID`, com o mesmo exemplo no OpenAPI.
+    `id`; sem subscript continua `id: UUID`, com o mesmo exemplo no OpenAPI
+    (com `[int]` o exemplo vira `1`).
   - Receita "Adotar num schema existente" em `docs/recipes/database/`.
 
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:

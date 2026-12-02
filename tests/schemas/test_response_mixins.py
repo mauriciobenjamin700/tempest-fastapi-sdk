@@ -74,9 +74,14 @@ class TestJsonSchema:
         assert schema["format"] == "uuid"
         assert schema["examples"] == ["123e4567-e89b-12d3-a456-426614174000"]
 
-    def test_integer_id_has_no_uuid_example(self) -> None:
+    def test_integer_id_gets_an_integer_example(self) -> None:
         schema = IntResponseSchema.model_json_schema()["properties"]["id"]
         assert schema["type"] == "integer"
+        assert schema["examples"] == [1]
+
+    def test_other_key_types_drop_the_uuid_example(self) -> None:
+        schema = BaseResponseSchema[str].model_json_schema()["properties"]["id"]
+        assert schema["type"] == "string"
         assert "examples" not in schema
 
 
