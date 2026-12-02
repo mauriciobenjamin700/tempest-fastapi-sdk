@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`FakeZapClient` e helpers de webhook assinado para testes do zap-api (#896)**:
+  - `FakeZapClient` e `ZapSentText` em `tempest_fastapi_sdk.testing.fakes` (re-exportados também em `tempest_fastapi_sdk.testing`): subclasse de `ZapClient` (e `_Steerable`, com `fail_next` e `calls`) que implementa `send_text` com deduplicação por `idempotency_key` (`deduped=True` e mesmo `id` em reenvios), `status=` configurável (padrão `QUEUED`, suportando `FAILED` ou modo sem persistência via `persistent=False`/`status=None` com `id=None, status=None`), registro estruturado em `sent` (`sent_to(to)`), e `get_message_media(message_id)` sobre mapa em memória (`media=` / `set_media`) levantando `httpx.HTTPStatusError` 404 quando ausente.
+  - `sign_zap_webhook(body, secret) -> str` (HMAC-SHA256 com `ZAP_WEBHOOK_SIGNATURE_PREFIX`), `make_zap_inbound(...) -> ZapInboundMessage` e `make_zap_status(...) -> ZapStatusCallback` com parâmetros nomeados e tipados explícitos para testes de `ZapInbox` e rotas de webhook sem gateway.
+  - Contrato em `tests/testing/test_fakes_contract.py` (`METHOD_SEAMS`) fixando `FakeZapClient` contra `ZapClient` em `send_text` e `get_message_media`.
 - **`ZapSettings` e `zap_http_client` para o gateway zap-api (#894)**:
   - `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
     `tempest_fastapi_sdk.settings` (re-exportando `ZapSettings` também na raiz):

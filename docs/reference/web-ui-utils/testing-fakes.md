@@ -34,3 +34,8 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.server.make_fake_orders_app
 ::: tempest_fastapi_sdk.testing.fakes.apify.FakeApifyClient
 ::: tempest_fastapi_sdk.testing.fakes.apify.ApifyActorCall
+::: tempest_fastapi_sdk.testing.fakes.zap.FakeZapClient
+::: tempest_fastapi_sdk.testing.fakes.zap.ZapSentText
+::: tempest_fastapi_sdk.testing.fakes.zap.sign_zap_webhook
+::: tempest_fastapi_sdk.testing.fakes.zap.make_zap_inbound
+::: tempest_fastapi_sdk.testing.fakes.zap.make_zap_status

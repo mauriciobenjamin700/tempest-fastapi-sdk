@@ -5199,6 +5199,25 @@ reescrevia sobre o `ZapInbox`:
   `RawTextField` em `text`), `ZapDeliveryResponseSchema` (espelho de
   `ZapDeliveryMixin`), `ZapWebhookOutcome` e `ZapWebhookResponseSchema`
   (`status`, `event`).
+
+## `FakeZapClient` e helpers de webhook do zap-api (#896)
+
+`tempest_fastapi_sdk.testing.fakes` (e `tempest_fastapi_sdk.testing`) passaram a
+entregar o dublê em memória do gateway WhatsApp e os builders tipados de
+webhook:
+
+- `FakeZapClient` (subclasse de `ZapClient` e `_Steerable`, com `fail_next` e
+  `calls`) e `ZapSentText`: `send_text` com deduplicação por `idempotency_key`,
+  `status=` configurável (`QUEUED`, `FAILED` ou modo sem persistência
+  `persistent=False`/`status=None` respondendo `id=None, status=None`), log
+  estruturado em `sent`/`sent_to(to)` e `get_message_media(message_id)` sobre
+  `media=`/`set_media` com `httpx.HTTPStatusError` 404 quando ausente.
+- `sign_zap_webhook(body, secret)`, `make_zap_inbound(...)` e
+  `make_zap_status(...)` com parâmetros nomeados e tipados explícitos,
+  cruzados contra `webhook_verifier` e `make_zap_webhook_dependency`.
+- Contrato `FakeZapClient` × `ZapClient` em `METHOD_SEAMS`
+  (`tests/testing/test_fakes_contract.py`) cobrindo `send_text` e
+  `get_message_media`, mais suíte em `tests/testing/test_fake_zap.py`.
 - Todos registrados em `_HAND_WRITTEN`, `TYPE_CHECKING` e `__all__` de
   `integrations/messaging/zap/__init__.py`. Testes:
   `tests/integrations/messaging/zap/test_inbox.py`. Docs:

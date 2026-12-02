@@ -95,6 +95,7 @@ alguém abrindo uma disputa. Aqui é uma chamada.
 | `FakePlacesBackend` | `PlacesBackend` (Overpass) | `add_place(...)`, `add_tags(...)`, `nearby_queries`, `bbox_queries`, `tag_queries` |
 | `FakeRoutingBackend` | `RoutingBackend` (OSRM) | `add_route(...)`, `routes` |
 | `FakeWebSearchBackend` | `WebSearchBackend` (Searxng) | `add_results(...)`, `queries` |
+| `FakeZapClient` | `send_text` / `get_message_media` do `ZapClient` (zap-api) | `sent`, `sent_to(to)`, `media`, `set_media(id, bytes)`, `status=`, `persistent=` |
 
 Todos os da tabela expõem `fail_next(erro)`. Todos menos o `FakeEmailUtils` expõem também
 `calls` — a lista de métodos que rodaram, em ordem; no `FakeEmailUtils` o
@@ -424,6 +425,67 @@ Saída:
     ausência de `chunk_size` no fake que derrubava esse exemplo com
     `TypeError` até a #757.
 
+## WhatsApp (zap-api): `FakeZapClient` e webhooks assinados
+
+Use para testar serviços sobre `ZapInbox` ou rotas de webhook do zap-api sem subir o gateway nem montar `httpx.MockTransport` à mão. `FakeZapClient` é subclasse de `ZapClient`, então entra direto no `ZapInbox` e em `app.dependency_overrides` com o type-checker satisfeito.
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    AcceptedResponseStatus,
+    SendTextRequest,
+    webhook_verifier,
+)
+from tempest_fastapi_sdk.testing.fakes import (
+    FakeZapClient,
+    make_zap_inbound,
+    make_zap_status,
+    sign_zap_webhook,
+)
+
+
+async def main() -> None:
+    """Exercise deduplicated sends, seeded media and signed webhook helpers."""
+    zap = FakeZapClient(media={"AUD-1": b"OggS"})
+    first = await zap.send_text(
+        body=SendTextRequest(to="5511999999999", text="Recebido!"),
+        idempotency_key="reply_M1",
+    )
+    retry = await zap.send_text(
+        body=SendTextRequest(to="5511999999999", text="Recebido!"),
+        idempotency_key="reply_M1",
+    )
+    print(first.id, first.deduped, retry.deduped, len(zap.sent))
+    print(await zap.get_message_media("AUD-1"))
+
+    body: bytes = (
+        make_zap_inbound(message_id="M1", text="Oi!")
+        .model_dump_json(by_alias=True)
+        .encode()
+    )
+    signature: str = sign_zap_webhook(body, "meu-segredo")
+    callback = make_zap_status(
+        id=first.id or "out-1",
+        status=AcceptedResponseStatus.READ,
+    )
+    print(webhook_verifier("meu-segredo").verify(body, signature), callback.event)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Saída:
+
+```text
+out-1 False True 1
+b'OggS'
+True message.read
+```
+
+Passe `status=AcceptedResponseStatus.FAILED` para simular um `202` que já falhou (levantando `ZapSendFailedException` no `ZapInbox`), ou `persistent=False` (ou `status=None`) para simular o gateway sem persistência (`id=None, status=None`). `get_message_media` responde `httpx.HTTPStatusError` 404 para qualquer `message_id` fora de `media`. Veja também [Receber mensagens do WhatsApp (zap-api)](zap-inbound.md#passo-4-testando-sem-o-gateway).
+
 ## Ligando no serviço
 
 O fake entra onde o real entrava — no `Depends`:
@@ -494,17 +556,18 @@ Por isso `tests/testing/test_fakes_contract.py` compara, para cada fake:
   passaria numa checagem por nome e bloquearia o event loop;
 - e que todo fake exportado está coberto: fake novo sem entrada na tabela
   falha o guard, em vez de shippar sem checagem;
-- e, para o `FakeStructuredBackend`, que `chat_structured` e
-  `generate_structured` batem com os do `OllamaGenerator` parâmetro a
-  parâmetro, com tipo de parâmetro (posicional, keyword-only) e default.
+- e, para o `FakeStructuredBackend` (`OllamaGenerator`: `chat_structured`,
+  `generate_structured`) e o `FakeZapClient` (`ZapClient`: `send_text`,
+  `get_message_media`), que cada método bate parâmetro a parâmetro, com tipo de
+  parâmetro (posicional, keyword-only) e default.
 
 Medido: com um parâmetro renomeado de `max_results` para `limit`, o guard
 falha com `['self', 'query', 'limit'] == ['self', 'query', 'max_results']`.
 
 ## Recap
 
-- `from tempest_fastapi_sdk.testing.fakes import Fake...` — doze costuras, sem
-  credencial e sem rede.
+- `from tempest_fastapi_sdk.testing.fakes import Fake...` — treze costuras,
+  sem credencial e sem rede.
 - Fake não é mock: guarda estado, e você **move** esse estado
   (`advance`, `flag`, `add_place`, `queue`).
 - `fail_next(erro)` — em todo fake da tabela, não no
