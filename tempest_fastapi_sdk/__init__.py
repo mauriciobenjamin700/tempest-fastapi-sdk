@@ -190,6 +190,12 @@ if TYPE_CHECKING:
         CSRFMiddleware as CSRFMiddleware,
     )
     from tempest_fastapi_sdk.api import (
+        ErrorEnvelopeBuilder as ErrorEnvelopeBuilder,
+    )
+    from tempest_fastapi_sdk.api import (
+        ErrorEnvelopeContext as ErrorEnvelopeContext,
+    )
+    from tempest_fastapi_sdk.api import (
         ErrorEnvelopeMiddleware as ErrorEnvelopeMiddleware,
     )
     from tempest_fastapi_sdk.api import (
@@ -221,6 +227,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.api import (
         IdempotencyStore as IdempotencyStore,
+    )
+    from tempest_fastapi_sdk.api import (
+        LocaleResolver as LocaleResolver,
     )
     from tempest_fastapi_sdk.api import (
         LogReadResult as LogReadResult,
@@ -428,6 +437,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.api import (
         make_jwt_user_dependency as make_jwt_user_dependency,
+    )
+    from tempest_fastapi_sdk.api import (
+        make_locale_resolver as make_locale_resolver,
     )
     from tempest_fastapi_sdk.api import (
         make_logs_router as make_logs_router,
@@ -2659,6 +2671,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "BusinessMetrics": "tempest_fastapi_sdk.api",
     "CachedResponse": "tempest_fastapi_sdk.api",
     "CSRFMiddleware": "tempest_fastapi_sdk.api",
+    "ErrorEnvelopeBuilder": "tempest_fastapi_sdk.api",
+    "ErrorEnvelopeContext": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeMiddleware": "tempest_fastapi_sdk.api",
     "ExceptionRedactor": "tempest_fastapi_sdk.api",
     "FailOpenRateLimitStore": "tempest_fastapi_sdk.api",
@@ -2670,6 +2684,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "HoneypotBanMiddleware": "tempest_fastapi_sdk.api",
     "IdempotencyMiddleware": "tempest_fastapi_sdk.api",
     "IdempotencyStore": "tempest_fastapi_sdk.api",
+    "LocaleResolver": "tempest_fastapi_sdk.api",
     "LogReadResult": "tempest_fastapi_sdk.api",
     "LogSource": "tempest_fastapi_sdk.api",
     "MemoryBanStore": "tempest_fastapi_sdk.api",
@@ -2738,6 +2753,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "make_health_router": "tempest_fastapi_sdk.api",
     "make_http_exception_handler": "tempest_fastapi_sdk.api",
     "make_jwt_user_dependency": "tempest_fastapi_sdk.api",
+    "make_locale_resolver": "tempest_fastapi_sdk.api",
     "make_logs_router": "tempest_fastapi_sdk.api",
     "make_mfa_required_dependency": "tempest_fastapi_sdk.api",
     "make_permission_dependency": "tempest_fastapi_sdk.api",
@@ -3745,6 +3761,8 @@ __all__: list[str] = [
     "EnumTypeState",
     "EnvFeatureFlagBackend",
     "EnvironmentSettings",
+    "ErrorEnvelopeBuilder",
+    "ErrorEnvelopeContext",
     "ErrorEnvelopeMiddleware",
     "ErrorResponseSchema",
     "EventStream",
@@ -3845,6 +3863,7 @@ __all__: list[str] = [
     "LocaleColumnMixin",
     "LocaleEnum",
     "LocaleField",
+    "LocaleResolver",
     "LogEntrySchema",
     "LogReadResult",
     "LogSettings",
@@ -4248,6 +4267,7 @@ __all__: list[str] = [
     "make_jwt_bearer_resolver",
     "make_jwt_user_dependency",
     "make_local_storage_router",
+    "make_locale_resolver",
     "make_logs_router",
     "make_mfa_required_dependency",
     "make_permission_checker",

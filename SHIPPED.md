@@ -5414,3 +5414,27 @@ Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legad
   `docs/recipes/gmaps-scraper.md` + `.en.md` (com `Dockerfile` e
   `docker-compose.yaml` endurecidos) e
   `docs/reference/integrations-payments/integrations-places-gmaps-scraper.md`.
+
+## `locale_resolver` nos handlers de erro (#911)
+
+`register_exception_handlers(..., locale_resolver=...)` e as três factories que
+localizam (`AppException`, `HTTPException` 4xx com `envelope_client_errors`,
+422). O resolver roda antes do `Accept-Language`; tag fora do catálogo cai no
+header. Código em `api/error_locale.py`: `LocaleResolver`,
+`make_locale_resolver` (`?lang=` → `request.state.locale` →
+`request.state.user.locale`) e o `_resolve_request_locale` que os handlers
+chamam. `MessageCatalog.supports` e `_` aceito como separador em
+`exceptions/i18n.py`. Teste: `tests/api/test_locale_resolver.py`. Doc: seção
+"A língua que o usuário escolheu no app" em `docs/recipes/http/bootstrap.md`
+(+ `.en.md`).
+
+## `envelope_builder` nos handlers de erro (#910)
+
+`register_exception_handlers(..., envelope_builder=...)` troca o corpo de todo
+erro que os handlers respondem (`AppException`, `HTTPException` 4xx/5xx, 500
+não tratado, 422 quando registrado) mantendo status e headers. Código em
+`api/error_envelope_builder.py`: `ErrorEnvelopeContext`, `ErrorEnvelopeBuilder`
+e `_render_envelope` (fallback para o envelope do SDK quando o builder levanta).
+O OpenAPI continua descrevendo o envelope do SDK — `error_response_schema=`
+ficou fora. Teste: `tests/api/test_envelope_builder.py`. Doc: seção "O seu
+próprio envelope de erro" em `docs/recipes/http/bootstrap.md` (+ `.en.md`).

@@ -17,6 +17,15 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware import Middleware
 
 from tempest_fastapi_sdk.api.error_docs import describe_validation_envelope
+from tempest_fastapi_sdk.api.error_envelope_builder import (
+    ErrorEnvelopeBuilder,
+    ErrorEnvelopeContext,
+    _render_envelope,
+)
+from tempest_fastapi_sdk.api.error_locale import (
+    LocaleResolver,
+    _resolve_request_locale,
+)
 from tempest_fastapi_sdk.api.middlewares.error_envelope import (
     ErrorEnvelopeMiddleware,
     _skip_enveloped,
@@ -259,9 +268,11 @@ def make_app_exception_handler(
     log_level: int = logging.INFO,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     logger: logging.Logger | None = None,
     on_server_error: ServerErrorCallback | None = None,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> AppExceptionHandler:
     """Build the handler for :class:`AppException` subclasses.
 
@@ -276,8 +287,10 @@ def make_app_exception_handler(
     instead, with no traceback, no marker and no ``on_server_error`` call.
 
     When a ``catalog`` is supplied, the ``detail`` field is localized:
-    the locale is negotiated from the request's ``Accept-Language``
-    header (falling back to ``default_locale``) and the exception's
+    the locale comes from ``locale_resolver`` when it names one the
+    catalog supports, otherwise it is negotiated from the request's
+    ``Accept-Language`` header (falling back to ``default_locale``), and
+    the exception's
     ``message_key`` (or its ``code``) is resolved against the catalog.
     A missing translation falls back to the exception's literal
     ``detail``, so partial catalogs never blank out a message.
@@ -300,6 +313,11 @@ def make_app_exception_handler(
             localize ``detail``. ``None`` keeps the literal message.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or matches nothing in the catalog.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). Takes precedence over
+            ``Accept-Language`` whenever it returns a locale the catalog
+            supports. See :func:`make_locale_resolver`.
         logger (logging.Logger | None): Where this handler logs.
             ``None`` uses the SDK's own
             ``tempest_fastapi_sdk.api.handlers`` logger — which a
@@ -333,6 +351,11 @@ def make_app_exception_handler(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            in place of the SDK envelope. Status code and headers stay this
+            handler's; a builder that raises is logged and the SDK envelope
+            is answered instead. ``None`` keeps the SDK envelope.
 
     Returns:
         AppExceptionHandler: An async ``(request, exc) -> JSONResponse``
@@ -386,9 +409,11 @@ def make_app_exception_handler(
         )
         detail = exc.detail
         if catalog is not None:
-            locale = catalog.negotiate(
-                request.headers.get("accept-language"),
+            locale = _resolve_request_locale(
+                request,
+                catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
             )
             localized = catalog.resolve(
                 exc.message_key or exc.code,
@@ -404,9 +429,26 @@ def make_app_exception_handler(
         }
         if exc.field is not None:
             content["field"] = exc.field
+        body: object = content
+        if envelope_builder is not None:
+            body = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=exc.status_code,
+                    code=exc.code,
+                    detail=detail,
+                    details=exc.details,
+                    field=exc.field,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback=content,
+                log=log,
+            )
         return JSONResponse(
             status_code=exc.status_code,
-            content=content,
+            content=body,
             headers=exc.headers,
             background=(
                 _notify_after_response(on_server_error, request, exc, log)
@@ -448,6 +490,7 @@ def make_unhandled_exception_handler(
     logger: logging.Logger | None = None,
     on_server_error: ServerErrorCallback | None = None,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> UnhandledExceptionHandler:
     """Build the catch-all handler for non-:class:`AppException` errors.
 
@@ -516,6 +559,11 @@ def make_unhandled_exception_handler(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            in place of the SDK envelope. Status code and headers stay this
+            handler's; a builder that raises is logged and the SDK envelope
+            is answered instead. ``None`` keeps the SDK envelope.
 
     Returns:
         UnhandledExceptionHandler: An async
@@ -552,9 +600,26 @@ def make_unhandled_exception_handler(
             body["details"]["traceback"] = traceback.format_exception(
                 type(exc), exc, exc.__traceback__
             )
+        content: object = body
+        if envelope_builder is not None:
+            content = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=500,
+                    code="INTERNAL_SERVER_ERROR",
+                    detail="Internal server error",
+                    details=body["details"],
+                    field=None,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback=body,
+                log=log,
+            )
         return JSONResponse(
             status_code=500,
-            content=body,
+            content=content,
             background=_notify_after_response(on_server_error, request, exc, log),
         )
 
@@ -569,8 +634,10 @@ def make_http_exception_handler(
     on_server_error: ServerErrorCallback | None = None,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     envelope_client_errors: bool = False,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> HTTPExceptionHandler:
     """Build the handler for raw :class:`starlette.exceptions.HTTPException`.
 
@@ -609,6 +676,10 @@ def make_http_exception_handler(
             ``{"detail": "Forbidden"}`` in English.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or matches nothing in the catalog.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). See
+            :func:`make_locale_resolver`.
         envelope_client_errors (bool): Whether a 4xx answers the SDK
             envelope (``detail`` / ``code`` / ``details``) instead of
             Starlette's bare ``{"detail": ...}``. Off by default: adding
@@ -647,6 +718,14 @@ def make_http_exception_handler(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            in place of the SDK envelope. Status code and headers stay this
+            handler's; a builder that raises is logged and the SDK envelope
+            is answered instead. ``None`` keeps the SDK envelope.
+            Setting it also envelopes every 4xx, as if
+            ``envelope_client_errors`` were on: a service that shapes its own
+            body wants the ``404``/``405`` in it too.
 
     Returns:
         HTTPExceptionHandler: An async
@@ -691,9 +770,26 @@ def make_http_exception_handler(
                 "code": "INTERNAL_SERVER_ERROR",
                 "details": ({"request_id": request_id} if request_id else {}),
             }
+            server_content: object = body
+            if envelope_builder is not None:
+                server_content = _render_envelope(
+                    envelope_builder,
+                    ErrorEnvelopeContext(
+                        status_code=exc.status_code,
+                        code=body["code"],
+                        detail=body["detail"],
+                        details=body["details"],
+                        field=None,
+                        request=request,
+                        request_id=request_id,
+                        exception=exc,
+                    ),
+                    fallback=body,
+                    log=log,
+                )
             return JSONResponse(
                 status_code=exc.status_code,
-                content=body,
+                content=server_content,
                 headers=getattr(exc, "headers", None),
                 background=_notify_after_response(
                     on_server_error,
@@ -717,7 +813,7 @@ def make_http_exception_handler(
                 "code": code,
             },
         )
-        if not envelope_client_errors:
+        if not envelope_client_errors and envelope_builder is None:
             return JSONResponse(
                 status_code=exc.status_code,
                 content={"detail": exc.detail},
@@ -726,20 +822,40 @@ def make_http_exception_handler(
 
         detail: str = str(exc.detail)
         if catalog is not None and _detail_is_the_framework_default(exc):
-            locale = catalog.negotiate(
-                request.headers.get("accept-language"),
+            locale = _resolve_request_locale(
+                request,
+                catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
             )
             localized = catalog.resolve(code, locale)
             if localized is not None:
                 detail = localized
+        envelope: dict[str, Any] = {
+            "detail": detail,
+            "code": code,
+            "details": ({"request_id": request_id} if request_id else {}),
+        }
+        client_content: object = envelope
+        if envelope_builder is not None:
+            client_content = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=exc.status_code,
+                    code=code,
+                    detail=detail,
+                    details=envelope["details"],
+                    field=None,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback=envelope,
+                log=log,
+            )
         return JSONResponse(
             status_code=exc.status_code,
-            content={
-                "detail": detail,
-                "code": code,
-                "details": ({"request_id": request_id} if request_id else {}),
-            },
+            content=client_content,
             headers=getattr(exc, "headers", None),
         )
 
@@ -751,7 +867,9 @@ def make_validation_exception_handler(
     log_level: int = logging.INFO,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     logger: logging.Logger | None = None,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> ValidationExceptionHandler:
     """Build the handler for FastAPI's ``RequestValidationError``.
 
@@ -787,8 +905,17 @@ def make_validation_exception_handler(
             entry. ``None`` keeps pydantic's own messages.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or matches nothing in the catalog.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). See
+            :func:`make_locale_resolver`.
         logger (logging.Logger | None): Where this handler logs.
             ``None`` uses the SDK's own logger.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            whose ``details`` carries the ``errors`` list. A builder that
+            raises is logged and the SDK envelope is answered instead.
+            ``None`` keeps the SDK envelope.
 
     Returns:
         ValidationExceptionHandler: An async
@@ -808,9 +935,11 @@ def make_validation_exception_handler(
         )
         locale: str = default_locale
         if catalog is not None:
-            locale = catalog.negotiate(
-                request.headers.get("accept-language"),
+            locale = _resolve_request_locale(
+                request,
+                catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
             )
 
         errors: list[dict[str, Any]] = []
@@ -852,16 +981,34 @@ def make_validation_exception_handler(
         details: dict[str, Any] = {"errors": errors}
         if request_id:
             details["request_id"] = request_id
-        return JSONResponse(
-            status_code=422,
-            content=jsonable_encoder(
-                {
+        content: object = jsonable_encoder(
+            {
+                "detail": detail,
+                "code": VALIDATION_ERROR_CODE,
+                "details": details,
+            },
+        )
+        if envelope_builder is not None:
+            content = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=422,
+                    code=VALIDATION_ERROR_CODE,
+                    detail=detail,
+                    details=details,
+                    field=None,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback={
                     "detail": detail,
                     "code": VALIDATION_ERROR_CODE,
                     "details": details,
                 },
-            ),
-        )
+                log=log,
+            )
+        return JSONResponse(status_code=422, content=content)
 
     return _handler
 
@@ -874,11 +1021,13 @@ def register_exception_handlers(
     log_level: int = logging.ERROR,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     logger: logging.Logger | None = None,
     on_server_error: ServerErrorCallback | None = None,
     envelope_validation_errors: bool = False,
     envelope_client_errors: bool = False,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> None:
     """Register the SDK's exception handlers on a FastAPI app.
 
@@ -934,6 +1083,14 @@ def register_exception_handlers(
             :meth:`MessageCatalog.merge`-d with domain codes.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or unmatched. Defaults to ``"pt-BR"``.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). Forwarded to the
+            :class:`AppException`, :class:`HTTPException` and
+            :class:`RequestValidationError` handlers. Pass
+            :func:`make_locale_resolver` to read ``?lang=``,
+            ``request.state.locale`` and ``request.state.user.locale``
+            before falling back to ``Accept-Language``.
         logger (logging.Logger | None): Where every handler logs.
             ``None`` uses the SDK's own logger, which a service
             configuring ``LogUtils(..., scope="logger")`` does not cover.
@@ -971,6 +1128,16 @@ def register_exception_handlers(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the body of
+            every error response from an
+            :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext` — the
+            :class:`AppException`, every :class:`HTTPException` (4xx
+            included, so an unknown route and a wrong method too, as if
+            ``envelope_client_errors`` were on), the unhandled ``500`` and,
+            when its handler is registered, the ``422``. Status code and
+            headers are kept. A builder that raises is logged and the SDK
+            envelope is answered instead. ``None`` keeps the SDK envelope.
+            The OpenAPI schema keeps describing the SDK envelope.
 
     Raises:
         RuntimeError: If ``app`` already built its middleware stack
@@ -1000,9 +1167,11 @@ def register_exception_handlers(
             log_level=log_level,
             catalog=catalog,
             default_locale=default_locale,
+            locale_resolver=locale_resolver,
             logger=logger,
             on_server_error=on_server_error,
             redact_exception=redact_exception,
+            envelope_builder=envelope_builder,
         ),
     )
     app.add_exception_handler(
@@ -1014,8 +1183,10 @@ def register_exception_handlers(
             on_server_error=on_server_error,
             catalog=catalog,
             default_locale=default_locale,
+            locale_resolver=locale_resolver,
             envelope_client_errors=envelope_client_errors,
             redact_exception=redact_exception,
+            envelope_builder=envelope_builder,
         ),
     )
     unhandled_handler: UnhandledExceptionHandler = make_unhandled_exception_handler(
@@ -1025,6 +1196,7 @@ def register_exception_handlers(
         logger=logger,
         on_server_error=on_server_error,
         redact_exception=redact_exception,
+        envelope_builder=envelope_builder,
     )
     app.add_exception_handler(Exception, _skip_enveloped(unhandled_handler))
     envelope_layer: object = ErrorEnvelopeMiddleware
@@ -1040,7 +1212,9 @@ def register_exception_handlers(
             make_validation_exception_handler(  # type: ignore[arg-type]
                 catalog=catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
                 logger=logger,
+                envelope_builder=envelope_builder,
             ),
         )
         describe_validation_envelope(app)
