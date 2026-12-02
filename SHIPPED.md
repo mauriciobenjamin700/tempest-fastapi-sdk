@@ -5199,12 +5199,97 @@ reescrevia sobre o `ZapInbox`:
   `RawTextField` em `text`), `ZapDeliveryResponseSchema` (espelho de
   `ZapDeliveryMixin`), `ZapWebhookOutcome` e `ZapWebhookResponseSchema`
   (`status`, `event`).
+
+## `FakeZapClient` e helpers de webhook do zap-api (#896)
+
+`tempest_fastapi_sdk.testing.fakes` (e `tempest_fastapi_sdk.testing`) passaram a
+entregar o dublê em memória do gateway WhatsApp e os builders tipados de
+webhook:
+
+- `FakeZapClient` (subclasse de `ZapClient` e `_Steerable`, com `fail_next` e
+  `calls`) e `ZapSentText`: `send_text` com deduplicação por `idempotency_key`,
+  `status=` configurável (`QUEUED`, `FAILED` ou modo sem persistência
+  `persistent=False`/`status=None` respondendo `id=None, status=None`), log
+  estruturado em `sent`/`sent_to(to)` e `get_message_media(message_id)` sobre
+  `media=`/`set_media` com `httpx.HTTPStatusError` 404 quando ausente.
+- `sign_zap_webhook(body, secret)`, `make_zap_inbound(...)` e
+  `make_zap_status(...)` com parâmetros nomeados e tipados explícitos,
+  cruzados contra `webhook_verifier` e `make_zap_webhook_dependency`.
+- Contrato `FakeZapClient` × `ZapClient` em `METHOD_SEAMS`
+  (`tests/testing/test_fakes_contract.py`) cobrindo `send_text` e
+  `get_message_media`, mais suíte em `tests/testing/test_fake_zap.py`.
 - Todos registrados em `_HAND_WRITTEN`, `TYPE_CHECKING` e `__all__` de
   `integrations/messaging/zap/__init__.py`. Testes:
   `tests/integrations/messaging/zap/test_inbox.py`. Docs:
   `docs/recipes/zap-inbound.md` (+ `.en.md`) e
   `docs/reference/integrations-payments/integrations-messaging-zap-inbox.md`.
 
+## Busca de POIs na Overpass API e protocolo `PlacesBackend` (#899)
+
+`tempest_fastapi_sdk/geo/places.py` (re-exportado em `tempest_fastapi_sdk.geo`):
+`PlaceSchema` (campos opcionais comuns entre provedores + `raw_data: dict[str, JsonValue]`),
+protocolos `@runtime_checkable` `PlacesBackend` (`search_nearby`) e
+`BoundingBoxPlacesBackend` (`search_bbox`), parser puro
+`parse_overpass_places` (descarta sem `name`, usa `center` em `way`/`relation`,
+monta endereço de `addr:*`, `phone`/`contact:phone`, `website`/`contact:website`,
+categorias de `shop`/`amenity`), constantes `DEFAULT_OVERPASS_URL`,
+`DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`, e cliente
+assíncrono `OverpassPlacesBackend` (`search_nearby`, `search_bbox`,
+`fetch_tags`, contexto `async with`/`aclose()`, `user_agent` explícito não
+genérico, validação contra injeção em Overpass QL para `amenity_types` e
+`osm_id`, retry com backoff exponencial via `RetryPolicy` ou `HTTPClient` em
+`429`/`502`/`503`/`504`). Fake offline `FakePlacesBackend` em
+`testing/fakes/geo.py` (re-exportado em `testing/fakes/__init__.py`) com
+contrato verificado em `tests/testing/test_fakes_contract.py` (`SEAMS` e
+`METHOD_SEAMS`). Testes: `tests/geo/test_places.py` (`httpx.MockTransport`).
+Docs: `docs/recipes/places.md` + `.en.md`, `docs/recipes/fakes.md` + `.en.md`,
+`docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+
+## Cliente assíncrono do Apify e scraping de Instagram (#900)
+
+`tempest_fastapi_sdk/integrations/scraping/apify/`: `apify_http_client` (Bearer
+header, nunca `?token=...`, `retry_on_read_timeout=False` por padrão),
+`ApifyClient.run_actor_sync_items` (normaliza `owner/actor` → `owner~actor`,
+recusa path traversal com `ValueError`, levanta `ApifyRequestException` — HTTP
+`502`, `APIFY_REQUEST_FAILED`, traduzida em `pt-BR` e `en-US` — em falha HTTP,
+de transporte ou payload que não seja lista de objetos), `InstagramApifyScraper`
+(`scrape_profile_posts` → `list[InstagramPostSchema]`, `validate_profile` →
+`InstagramProfileSchema`) e helpers puros `extract_instagram_username` /
+`instagram_profile_url`. Settings em `tempest_fastapi_sdk/settings/apify.py`:
+`ApifySettings` (`APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`,
+`APIFY_TIMEOUT`, `apify_http_kwargs()` → `ApifyHttpKwargs`, kill-switch em
+`disabled_integrations()` e guarda em `ENV=production`). Fake em
+`tempest_fastapi_sdk/testing/fakes/apify.py`: `FakeApifyClient` +
+`ApifyActorCall` cobertos por `tests/testing/test_fakes_contract.py`. Testes
+offline com `httpx.MockTransport`: `tests/settings/test_apify_settings.py`,
+`tests/integrations/scraping/test_apify.py`. Docs bilíngues:
+`docs/recipes/apify.md` (`.en.md`) e referência em
+`docs/reference/integrations-payments/integrations-scraping-apify.md`.
+
+## `ZapSettings` e `zap_http_client` (#894)
+
+Configuração e abertura do cliente HTTP do gateway zap-api sem repetir o header
+`x-api-key` nem a validação de boot por serviço:
+
+- `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
+  `tempest_fastapi_sdk/settings/zap.py` (re-exportados em `settings/__init__.py`,
+  e `ZapSettings` também na raiz): `ZAP_ENABLED` (kill-switch com `"zap"` em
+  `disabled_integrations()`), `ZAP_BASE_URL`, `ZAP_API_KEY`,
+  `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (`10.0`), `zap_webhook_secret`,
+  `zap_http_kwargs() -> ZapHttpKwargs` e `production_violations()` cooperativo.
+- `ZAP_API_KEY_HEADER` (`"x-api-key"`) e `zap_http_client(...) -> HTTPClient`
+  em `tempest_fastapi_sdk/integrations/messaging/zap/http_client.py`,
+  registrados em `_HAND_WRITTEN`, `TYPE_CHECKING` e `__all__` de
+  `zap/__init__.py`; recusa `base_url`/`api_key` vazios e `timeout` inválido
+  com `ValueError`.
+- Guard `tests/test_settings_kwargs_typeddict_guard.py` cobre
+  `(ZapSettings, "zap_http_kwargs")`. Testes:
+  `tests/settings/test_zap_settings.py` e
+  `tests/integrations/messaging/zap/test_http_client.py`. Docs:
+  `docs/recipes/zap.md` (+ `.en.md`), `docs/recipes/zap-inbound.md` (+ `.en.md`),
+  `docs/recipes/settings.md` (+ `.en.md`),
+  `docs/reference/admin-data-api/settings.md` e
+  `docs/reference/integrations-payments/integrations-messaging-zap.md`.
 ## Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)
 
 Nova integração em `tempest_fastapi_sdk.integrations.social.linkedin` sobre

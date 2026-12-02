@@ -32,6 +32,7 @@ A hierarquia `AppException`, as exceções por domínio e os handlers que as vir
 ::: tempest_fastapi_sdk.exceptions.integration.ZapSendFailedException
 ::: tempest_fastapi_sdk.exceptions.integration.GoogleDriveException
 ::: tempest_fastapi_sdk.exceptions.integration.GoogleDriveFolderNotFoundException
+::: tempest_fastapi_sdk.exceptions.integration.ApifyRequestException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInApiException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInUnauthorizedException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInForbiddenException

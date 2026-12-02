@@ -677,6 +677,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "A pasta configurada do Google Drive não foi encontrada"
         ),
+        "APIFY_REQUEST_FAILED": "O Apify recusou a requisição",
         "LINKEDIN_API_ERROR": "O LinkedIn recusou a requisição",
         "LINKEDIN_UNAUTHORIZED": "O LinkedIn recusou ou expirou o token de acesso",
         "LINKEDIN_FORBIDDEN": (
@@ -861,6 +862,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "The configured Google Drive folder was not found"
         ),
+        "APIFY_REQUEST_FAILED": "Apify refused the request",
         "LINKEDIN_API_ERROR": "LinkedIn refused the request",
         "LINKEDIN_UNAUTHORIZED": "LinkedIn rejected or expired the access token",
         "LINKEDIN_FORBIDDEN": (

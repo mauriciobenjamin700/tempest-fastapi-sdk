@@ -61,6 +61,9 @@ from tempest_fastapi_sdk.exceptions.image import (
     ImageTypeMismatchException as ImageTypeMismatchException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
+    ApifyRequestException as ApifyRequestException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
     EmailDeliveryException as EmailDeliveryException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
@@ -260,6 +263,7 @@ __all__: list[str] = [
     "DEFAULT_NOT_FOUND_TEMPLATE",
     "DEFAULT_NOT_FOUND_TEMPLATE_ANONYMOUS",
     "MISSING_TOKEN_MESSAGE",
+    "ApifyRequestException",
     "AppException",
     "ConflictException",
     "EmailDeliveryException",

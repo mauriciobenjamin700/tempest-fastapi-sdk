@@ -26,8 +26,16 @@ imported by ``import tempest_fastapi_sdk``; reach for the provider you use.
 
 from tempest_fastapi_sdk.integrations import messaging as messaging
 from tempest_fastapi_sdk.integrations import payment as payment
+from tempest_fastapi_sdk.integrations import scraping as scraping
 from tempest_fastapi_sdk.integrations import social as social
 from tempest_fastapi_sdk.integrations import storage as storage
 from tempest_fastapi_sdk.integrations import subscriptions as subscriptions
 
-__all__: list[str] = ["messaging", "payment", "social", "storage", "subscriptions"]
+__all__: list[str] = [
+    "messaging",
+    "payment",
+    "scraping",
+    "social",
+    "storage",
+    "subscriptions",
+]

@@ -198,12 +198,13 @@ TLS implícito resolvido a partir de `SMTP_USE_TLS`/`SMTP_USE_SSL`. A coluna
 Use para achar o mixin que modela uma variável e o extra que o cliente
 correspondente pede.
 
-Os 29 mixins de `tempest_fastapi_sdk.settings`, contados do `__all__` na
-0.374.0. O mixin em si não exige extra — todos importam com a instalação base;
+Os 30 mixins de `tempest_fastapi_sdk.settings`, contados do `__all__`.
+O mixin em si não exige extra — todos importam com a instalação base;
 a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 
 | Mixin | Extra | Variáveis principais (total) | `*_kwargs()` → `TypedDict` |
 | --- | --- | --- | --- |
+| `ApifySettings` | — | `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT` (4) | `apify_http_kwargs()` → `ApifyHttpKwargs` |
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` opcionais) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` ou `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |
@@ -234,6 +235,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `UploadSettings` | `[upload]` | `UPLOAD_DIR`, `UPLOAD_MAX_SIZE_BYTES`, `UPLOAD_ALLOWED_EXTENSIONS` (4) | `upload_kwargs()` → `UploadKwargs` |
 | `WebPushSettings` | `[webpush]` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (4) | `webpush_kwargs()` → `WebPushKwargs` |
 | `WebSocketSettings` | `[websocket]` | `WS_HEARTBEAT_SECONDS`, `WS_MAX_CONNECTIONS_PER_USER` (4) | — |
+| `ZapSettings` | `[http]` | `ZAP_ENABLED`, `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (5) | `zap_http_kwargs()` → `ZapHttpKwargs` |
 
 Todos importam de `tempest_fastapi_sdk.settings` e também da raiz
 (`from tempest_fastapi_sdk import JWTSettings`). O nome do campo é o

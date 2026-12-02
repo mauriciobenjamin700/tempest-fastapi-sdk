@@ -49,6 +49,27 @@ from tempest_fastapi_sdk.testing.factories import (
 from tempest_fastapi_sdk.testing.factories import (
     seq as seq,
 )
+from tempest_fastapi_sdk.testing.fakes.apify import (
+    ApifyActorCall as ApifyActorCall,
+)
+from tempest_fastapi_sdk.testing.fakes.apify import (
+    FakeApifyClient as FakeApifyClient,
+)
+from tempest_fastapi_sdk.testing.fakes.zap import (
+    FakeZapClient as FakeZapClient,
+)
+from tempest_fastapi_sdk.testing.fakes.zap import (
+    ZapSentText as ZapSentText,
+)
+from tempest_fastapi_sdk.testing.fakes.zap import (
+    make_zap_inbound as make_zap_inbound,
+)
+from tempest_fastapi_sdk.testing.fakes.zap import (
+    make_zap_status as make_zap_status,
+)
+from tempest_fastapi_sdk.testing.fakes.zap import (
+    sign_zap_webhook as sign_zap_webhook,
+)
 from tempest_fastapi_sdk.testing.privacy import (
     assert_subject_graph_valid as assert_subject_graph_valid,
 )
@@ -63,11 +84,15 @@ from tempest_fastapi_sdk.testing.schemas import (
 )
 
 __all__: list[str] = [
+    "ApifyActorCall",
     "AsyncFormClient",
+    "FakeApifyClient",
+    "FakeZapClient",
     "FormResponse",
     "ModelFactory",
     "SchemaMetadataFinding",
     "SyncFormClient",
+    "ZapSentText",
     "admin_csrf_token",
     "admin_login",
     "admin_login_sync",
@@ -79,8 +104,11 @@ __all__: list[str] = [
     "init_test_metadata",
     "make_test_database",
     "make_test_session",
+    "make_zap_inbound",
+    "make_zap_status",
     "schema_metadata_findings",
     "seq",
+    "sign_zap_webhook",
     "test_database",
     "test_session",
 ]

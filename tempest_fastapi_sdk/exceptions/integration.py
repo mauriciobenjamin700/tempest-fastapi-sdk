@@ -221,6 +221,68 @@ class GoogleDriveFolderNotFoundException(GoogleDriveException):
         self.details["folder_id"] = folder_id
 
 
+class ApifyRequestException(AppException):
+    """Raised when an Apify actor request fails over HTTP or returns invalid data.
+
+    :class:`~tempest_fastapi_sdk.integrations.scraping.apify.ApifyClient`
+    raises this for every non-2xx answer, network or timeout failure, circuit
+    breaker rejection, and malformed JSON payload instead of swallowing the
+    failure into an empty list. Callers can then decide whether to retry,
+    record a per-item error, or abort a batch.
+
+    It maps to HTTP ``502`` because the downstream Apify API refused or could
+    not complete the request. The API token is never placed in URLs or error
+    messages.
+
+    Attributes:
+        upstream_status (int | None): Apify's HTTP status code, or ``None``
+            when the request failed before an HTTP response arrived.
+        actor_id (str | None): The normalized actor identifier that was called.
+        upstream_detail (str | None): Short machine- or human-readable detail
+            extracted from the upstream response or transport error. Also
+            stored in ``details["detail"]`` so ``HTTPException.detail`` stays
+            the response message.
+    """
+
+    status_code: int = 502
+    message: str = "Apify refused the request"
+    code: str = "APIFY_REQUEST_FAILED"
+    details_example: ClassVar[dict[str, Any]] = {
+        "status": 401,
+        "actor_id": "apify~instagram-scraper",
+        "detail": "user-or-token-not-found",
+    }
+
+    def __init__(
+        self,
+        *,
+        upstream_status: int | None = None,
+        actor_id: str | None = None,
+        detail: str | None = None,
+        message: str | None = None,
+    ) -> None:
+        """Initialize the exception.
+
+        Args:
+            upstream_status (int | None): Apify's HTTP status code, or ``None``
+                when no response was received.
+            actor_id (str | None): Normalized actor identifier invoked.
+            detail (str | None): Short error detail from the response or
+                transport failure. Stored in ``upstream_detail`` and
+                ``details["detail"]``.
+            message (str | None): Optional message override.
+        """
+        self.upstream_status: int | None = upstream_status
+        self.actor_id: str | None = actor_id
+        self.upstream_detail: str | None = detail
+        details: dict[str, Any] = {"status": upstream_status}
+        if actor_id is not None:
+            details["actor_id"] = actor_id
+        if detail is not None:
+            details["detail"] = detail
+        super().__init__(message=message, details=details)
+
+
 class LinkedInApiException(AppException):
     """Raised when LinkedIn's API or OAuth endpoint refuses a call.
 
@@ -415,6 +477,7 @@ class LinkedInRateLimitException(LinkedInApiException):
 
 
 __all__: list[str] = [
+    "ApifyRequestException",
     "EmailDeliveryException",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
