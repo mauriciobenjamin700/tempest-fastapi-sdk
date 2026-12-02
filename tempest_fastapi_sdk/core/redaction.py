@@ -12,9 +12,16 @@ the filter on every handler it installs when called with ``redact=True``.
 
 import logging
 import re
-from collections.abc import Collection, Hashable, Mapping, Sequence
+from collections.abc import (
+    Collection,
+    Hashable,
+    Mapping,
+    MutableMapping,
+    MutableSequence,
+    Sequence,
+)
 from dataclasses import dataclass, field
-from typing import Any, overload
+from typing import Any, cast, overload
 
 REDACTED: str = "[REDACTED]"
 """The default text that replaces every redacted value."""
@@ -69,6 +76,18 @@ JWT_PATTERN: re.Pattern[str] = re.compile(
 
 The signature segment may be empty, which is what an ``alg: none`` token
 looks like.
+"""
+
+SECRET_KEY_PATTERN: re.Pattern[str] = re.compile(
+    r"\b(?:sk|rk)_(?:live_|test_)?[A-Za-z0-9]{8,}"
+)
+"""A third-party secret API key written ``sk_...`` / ``rk_...``.
+
+Covers the RevenueCat secret key (``sk_`` and eight or more alphanumerics)
+and the Stripe secret and restricted keys (``sk_live_``, ``sk_test_``,
+``rk_live_``, ``rk_test_``). Not part of :data:`DEFAULT_REDACT_PATTERNS`;
+:func:`~tempest_fastapi_sdk.make_sentry_before_send` adds it to its default
+policy, and a log policy opts in with ``extra_patterns``.
 """
 
 CAPABILITY_PATH_SEGMENTS: tuple[str, ...] = (
@@ -437,6 +456,124 @@ class RedactionPolicy:
             return [self._redact(item, depth + 1) for item in value]
         return self.redact_text(str(value))
 
+    def redact_in_place[T](self, value: T) -> T:
+        """Redact a structure where it stands, keeping every node's type.
+
+        The counterpart of :meth:`redact_value` for a payload that must
+        keep its shape — a Sentry event, a JSON document about to be sent.
+        Differences:
+
+        * **No depth limit.** Dicts, lists and sets are walked with an
+          explicit stack, so a node fifty levels down is still a dict, never
+          the ``str`` of one. A container met twice (a cycle, or one object
+          shared by two parents) is walked once.
+        * **In place.** A mutable mapping has sensitive keys' values
+          replaced and the others redacted; a list (or any mutable
+          sequence) has its items replaced by index; a ``set`` is refilled;
+          a ``bytearray`` is rewritten. Each comes back as the same object.
+        * **Types kept.** A ``str`` goes through :meth:`redact_text`;
+          ``bytes`` is decoded as UTF-8 with ``surrogateescape`` (so any
+          byte sequence round-trips), redacted and encoded back; a
+          ``tuple`` (a named tuple too) and a ``frozenset`` are rebuilt as
+          the same type around their redacted items.
+        * **Other objects are left alone** — numbers, ``None``, a read-only
+          mapping, an arbitrary object. Nothing is rendered with ``str``,
+          so nothing changes type; a secret held only inside such an object
+          is not reached.
+
+        Keys are never rewritten, only tested with :meth:`is_sensitive_key`
+        (``str(key)`` for a non-string key, so ``b"authorization"`` is
+        sensitive too).
+
+        Args:
+            value (T): The structure to redact.
+
+        Returns:
+            T: ``value`` itself for a mutable container, the redacted copy
+            for a ``str``, ``bytes``, ``tuple`` or ``frozenset``, and
+            ``value`` unchanged for anything else.
+
+        Examples:
+            >>> event = {"vars": {"headers": [(b"authorization", b"Bearer abc")]}}
+            >>> RedactionPolicy().redact_in_place(event) is event
+            True
+            >>> event["vars"]["headers"]
+            [(b'authorization', b'[REDACTED]')]
+        """
+        seen: set[int] = set()
+        pending: list[object] = []
+        result = self._redact_node(value, seen, pending)
+        while pending:
+            container = pending.pop()
+            if isinstance(container, MutableMapping):
+                for key, item in list(container.items()):
+                    container[key] = (
+                        self.replacement
+                        if self.is_sensitive_key(str(key))
+                        else self._redact_node(item, seen, pending)
+                    )
+            elif isinstance(container, MutableSequence):
+                for index, item in enumerate(container):
+                    container[index] = self._redact_node(item, seen, pending)
+            elif isinstance(container, set):
+                items = [self._redact_node(item, seen, pending) for item in container]
+                container.clear()
+                container.update(items)
+        return result
+
+    def _redact_node[T](self, value: T, seen: set[int], pending: list[object]) -> T:
+        """Redact one node for :meth:`redact_in_place`.
+
+        A mutable container is not walked here: it is queued on
+        ``pending`` (once, tracked by ``id`` in ``seen``) and returned as
+        is, which is what keeps the walk free of recursion through dicts and
+        lists. Only immutable containers — tuples and frozensets, whose new
+        items must exist before the container does — recurse.
+
+        Args:
+            value (T): The node to redact.
+            seen (set[int]): ``id`` of every mutable container already
+                queued.
+            pending (list[object]): The mutable containers still to walk.
+
+        Returns:
+            T: The redacted node, of the same type as ``value``.
+        """
+        node: object = value
+        redacted: object
+        if node is None or isinstance(node, bool | int | float):
+            return value
+        if isinstance(node, str):
+            redacted = self.redact_text(node)
+        elif isinstance(node, bytes):
+            text = node.decode("utf-8", "surrogateescape")
+            cleaned = self.redact_text(text)
+            redacted = (
+                node if cleaned == text else cleaned.encode("utf-8", "surrogateescape")
+            )
+        elif isinstance(node, bytearray):
+            text = node.decode("utf-8", "surrogateescape")
+            cleaned = self.redact_text(text)
+            if cleaned != text:
+                node[:] = cleaned.encode("utf-8", "surrogateescape")
+            redacted = node
+        elif isinstance(node, MutableMapping | MutableSequence | set):
+            if id(node) not in seen:
+                seen.add(id(node))
+                pending.append(node)
+            redacted = node
+        elif isinstance(node, tuple):
+            items = [self._redact_node(item, seen, pending) for item in node]
+            make = getattr(type(node), "_make", None)
+            redacted = make(items) if callable(make) else tuple(items)
+        elif isinstance(node, frozenset):
+            redacted = frozenset(
+                self._redact_node(item, seen, pending) for item in node
+            )
+        else:
+            redacted = node
+        return cast("T", redacted)
+
 
 class RedactionFilter(logging.Filter):
     """Redact a log record in place before any formatter renders it.
@@ -547,6 +684,7 @@ __all__: list[str] = [
     "EMAIL_PATTERN",
     "JWT_PATTERN",
     "REDACTED",
+    "SECRET_KEY_PATTERN",
     "RedactedValue",
     "RedactionFilter",
     "RedactionPolicy",

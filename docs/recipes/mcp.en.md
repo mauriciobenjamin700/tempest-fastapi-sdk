@@ -1,5 +1,5 @@
 ---
-description: "Use to expose service tools over MCP or consume another MCP server in an `Agent`; covers `mount_mcp`, auth, sessions, `add_agent_tools`, `add_fastapi_routes` and stdio."
+description: "Use to expose service tools over MCP or consume another MCP server in an `Agent`; covers `mount_mcp`, auth, sessions, `add_agent_tools`, `add_fastapi_routes`, tools over a controller and stdio."
 ---
 
 # MCP (Model Context Protocol)
@@ -300,6 +300,245 @@ The OpenAPI document is generated once, during the call, and the application's
 cache (`app.openapi_schema`) is left as it was — the `/docs` page still sees
 routes included later.
 
+### A native tool over your controller: FastMCP's `Depends`
+
+Use this when the tool has no matching route — or when you want it to call the
+controller directly, without going through HTTP — in a layered service
+(router → controller → service → repository). The path is the one the
+[composition root](agents-db.md) already takes: a `build_*` function assembles
+the graph from a session, and each entry point only decides **where** the
+session comes from. The route gets it through FastAPI's `Depends`; the MCP tool,
+through FastMCP's:
+
+```python title="pedidos_camadas.py"
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
+from uuid import UUID
+
+from fastapi import Depends, FastAPI
+from fastmcp import FastMCP
+from fastmcp.dependencies import Depends as McpDepends
+from pydantic import BaseModel as PydanticModel
+from sqlalchemy import String, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import (
+    AsyncDatabaseManager,
+    BaseModel,
+    JWTUtils,
+    LogUtils,
+    RequestIDMiddleware,
+    make_bearer_token_dependency,
+    register_exception_handlers,
+)
+from tempest_fastapi_sdk.mcp import mcp_principal, mount_mcp
+
+logger: LogUtils = LogUtils(__name__, log_dir=None)
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+jwt: JWTUtils = JWTUtils("troque-por-um-segredo-de-32-bytes-ou-mais")
+current_user = make_bearer_token_dependency(jwt)
+
+
+class OrderModel(BaseModel):
+    __tablename__ = "orders"
+
+    sku: Mapped[str] = mapped_column(String(32))
+    owner: Mapped[str] = mapped_column(String(64))
+
+
+class OrderResponseSchema(PydanticModel):
+    id: UUID
+    sku: str
+    owner: str
+
+
+class OrderRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session: AsyncSession = session
+
+    async def list_by_owner(self, owner: str) -> list[OrderModel]:
+        logger.info("repository.list_by_owner", owner=owner)
+        rows = await self.session.scalars(
+            select(OrderModel).where(OrderModel.owner == owner),
+        )
+        return list(rows)
+
+
+class OrderService:
+    def __init__(self, repository: OrderRepository) -> None:
+        self.repository: OrderRepository = repository
+
+    async def list_mine(self, owner: str) -> list[OrderResponseSchema]:
+        logger.info("service.list_mine", owner=owner)
+        orders = await self.repository.list_by_owner(owner)
+        return [
+            OrderResponseSchema(id=order.id, sku=order.sku, owner=order.owner)
+            for order in orders
+        ]
+
+
+class OrderController:
+    def __init__(self, service: OrderService) -> None:
+        self.service: OrderService = service
+
+    async def list_mine(self, owner: str) -> list[OrderResponseSchema]:
+        logger.info("controller.list_mine", owner=owner)
+        return await self.service.list_mine(owner)
+
+
+def build_order_controller(session: AsyncSession) -> OrderController:
+    return OrderController(OrderService(OrderRepository(session)))
+
+
+def get_order_controller(
+    session: AsyncSession = Depends(db.session_dependency),
+) -> OrderController:
+    return build_order_controller(session)
+
+
+@asynccontextmanager
+async def order_controller_for_tool() -> AsyncIterator[OrderController]:
+    async with db.get_session_context() as session:
+        yield build_order_controller(session)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    await db.connect()
+    async with db.engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+    async with db.get_session_context() as session:
+        session.add_all(
+            [OrderModel(sku="CAFE", owner="maria"), OrderModel(sku="PAO", owner="joao")],
+        )
+        await session.commit()
+    yield
+    await db.disconnect()
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+app.add_middleware(RequestIDMiddleware)
+register_exception_handlers(app)
+
+
+@app.get("/orders/mine")
+async def my_orders(
+    claims: dict[str, Any] = Depends(current_user),
+    controller: OrderController = Depends(get_order_controller),
+) -> list[OrderResponseSchema]:
+    return await controller.list_mine(claims["sub"])
+
+
+server: FastMCP = FastMCP("pedidos", mask_error_details=True)
+
+
+@server.tool
+async def list_my_orders(
+    controller: OrderController = McpDepends(order_controller_for_tool),
+) -> list[OrderResponseSchema]:
+    """List the orders that belong to the caller."""
+    return await controller.list_mine(str(mcp_principal(dict)["sub"]))
+
+
+mount_mcp(app, server, principal=current_user)
+```
+
+Run it with `uvicorn pedidos_camadas:app --port 8765`, and call the tool with
+`MCPToolset`, sending your own `X-Request-ID`:
+
+```python title="chamar_pedidos.py"
+import asyncio
+
+from tempest_fastapi_sdk import JWTUtils
+from tempest_fastapi_sdk.agents import AgentContext
+from tempest_fastapi_sdk.mcp import MCPToolset
+
+jwt: JWTUtils = JWTUtils("troque-por-um-segredo-de-32-bytes-ou-mais")
+
+
+async def main() -> None:
+    token = jwt.encode({"sub": "maria", "typ": "access"})
+    async with MCPToolset.http(
+        "http://127.0.0.1:8765/mcp",
+        name="pedidos",
+        token=token,
+        headers={"X-Request-ID": "pedido-mcp-1"},
+    ) as pedidos:
+        tools = {tool.name: tool for tool in await pedidos.tools()}
+        print(tools["list_my_orders"].parameters)
+        result = await tools["list_my_orders"].invoke({}, AgentContext())
+        print(result.text)
+
+
+asyncio.run(main())
+```
+
+The output:
+
+```text
+{'type': 'object', 'additionalProperties': False, 'properties': {}}
+[{"id":"3896f995-4a24-403d-8026-1fc3059f5088","sku":"CAFE","owner":"maria"}]
+```
+
+The `controller` parameter **does not appear** in the tool's schema: FastMCP
+resolves the `Depends` parameters before calling the function and leaves them
+out of what the model sees. The caller comes from `mcp_principal(dict)`, which
+reads what `principal=` resolved in `mount_mcp` — the controller receives the
+token's `sub`, never an argument the model picks.
+
+#### One request, three layers, the same `request_id`
+
+`RequestIDMiddleware` applies to `/mcp` too, because `mount_mcp` serves the
+transport on an ordinary application route. The call above and a
+`GET /orders/mine` with `X-Request-ID: pedido-http-1` left this in the server
+log:
+
+```text
+{"timestamp": "2026-12-02T17:38:59.694700Z", "level": "INFO", "logger": "pedidos_camadas", "message": "controller.list_mine", "request_id": "pedido-mcp-1", "owner": "maria"}
+{"timestamp": "2026-12-02T17:38:59.694772Z", "level": "INFO", "logger": "pedidos_camadas", "message": "service.list_mine", "request_id": "pedido-mcp-1", "owner": "maria"}
+{"timestamp": "2026-12-02T17:38:59.694799Z", "level": "INFO", "logger": "pedidos_camadas", "message": "repository.list_by_owner", "request_id": "pedido-mcp-1", "owner": "maria"}
+{"timestamp": "2026-12-02T17:39:00.402457Z", "level": "INFO", "logger": "pedidos_camadas", "message": "controller.list_mine", "request_id": "pedido-http-1", "owner": "maria"}
+{"timestamp": "2026-12-02T17:39:00.402531Z", "level": "INFO", "logger": "pedidos_camadas", "message": "service.list_mine", "request_id": "pedido-http-1", "owner": "maria"}
+{"timestamp": "2026-12-02T17:39:00.402553Z", "level": "INFO", "logger": "pedidos_camadas", "message": "repository.list_by_owner", "request_id": "pedido-http-1", "owner": "maria"}
+```
+
+The MCP tool and the route go through the same three layers, and every line
+carries the id of the request that produced it — filtering the log by
+`pedido-mcp-1` shows the whole call, from controller to repository.
+
+#### The session opens before the tool and closes after it
+
+FastMCP enters `order_controller_for_tool()` before calling `list_my_orders`
+and leaves it when the function returns — with a `print` at each point, the
+measured order was `session open` → `tool returning` → `session closed`, before
+the response reached the client. `get_session_context()` commits on exit and
+rolls back if the tool raises (see [AI agents (database)](agents-db.md)).
+
+!!! warning "FastAPI's dependency does not work for FastMCP"
+    They are two different injection systems, and neither obvious mistake
+    raises at mount time — only when the tool runs, and the MCP client reads
+    just `Error calling tool 'list_my_orders'`, because the server masks the
+    error:
+
+    | You pass to `McpDepends`… | The server log shows | mypy |
+    | --- | --- | --- |
+    | `get_order_controller` (the route's factory, with `Depends(db.session_dependency)`) | `AttributeError: 'Depends' object has no attribute 'scalars'` — in the repository, after the controller and the service already ran | silent |
+    | an `async def ... yield` generator without `@asynccontextmanager` | `AttributeError: 'async_generator' object has no attribute 'list_mine'` | flags it: `Incompatible default for parameter "controller"` |
+
+    The bare generator is injected as is, and the parameter carrying FastAPI's
+    `Depends(...)` keeps the `Depends` object itself as its value. That is why
+    the MCP entry point has its own function, decorated with
+    `@asynccontextmanager`, and the two entry points share only
+    `build_order_controller`.
+
+!!! tip "Route or native tool?"
+    If the operation is already a route, `add_fastapi_routes` reuses all of it
+    — validation, auth dependencies, error handling — without a new line. A
+    native tool pays off when the operation does not exist as a route, or when
+    what the model gets back should differ from what the API returns.
+
 ## Consume: another MCP server's tools in an `Agent`
 
 `MCPToolset` holds **one** connection to an MCP server and turns the tools it
@@ -436,5 +675,9 @@ says the name each one was saved under.
 - `add_agent_tools` publishes `AgentTool`s with the schema they already have;
   `add_fastapi_routes` publishes the routes you picked, with the OpenAPI schema
   and the caller's credentials.
+- A native tool reaches the controller through **FastMCP's** `Depends` over an
+  `@asynccontextmanager` function that opens the session and calls the same
+  `build_*` the route uses; FastAPI's factory does not work there. The
+  `RequestIDMiddleware` `request_id` crosses the layers in an MCP call too.
 - `MCPToolset.http` / `.stdio` bring another server's tools into an `Agent`,
   with timeouts and errors turned into `AgentToolError`.

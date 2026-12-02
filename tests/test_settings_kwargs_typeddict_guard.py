@@ -62,6 +62,12 @@ from tempest_fastapi_sdk.genai import (
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
 from tempest_fastapi_sdk.integrations.messaging.zap import zap_http_client
+from tempest_fastapi_sdk.integrations.places.gmaps_scraper import (
+    gmaps_scraper_http_client,
+)
+from tempest_fastapi_sdk.integrations.places.google_places import (
+    google_places_http_client,
+)
 from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
 from tempest_fastapi_sdk.integrations.social.linkedin import (
     LinkedInOAuthClient,
@@ -84,9 +90,13 @@ from tempest_fastapi_sdk.settings import (
     FirebaseSettings,
     GeminiKwargs,
     GitHubOAuthKwargs,
+    GmapsScraperHTTPKwargs,
+    GmapsScraperSettings,
     GoogleDriveSettings,
     GoogleDriveStorageKwargs,
     GoogleOAuthKwargs,
+    GooglePlacesHTTPKwargs,
+    GooglePlacesSettings,
     HostBridgeKwargs,
     HostBridgeSettings,
     HostedGenAIKwargs,
@@ -176,6 +186,14 @@ KWARGS_TARGETS: dict[
     (GoogleDriveSettings, "google_drive_kwargs"): (
         GoogleDriveStorageKwargs,
         (GoogleDriveUploadStorage.from_service_account,),
+    ),
+    (GmapsScraperSettings, "gmaps_scraper_http_kwargs"): (
+        GmapsScraperHTTPKwargs,
+        (gmaps_scraper_http_client, HTTPClient.__init__),
+    ),
+    (GooglePlacesSettings, "google_places_http_kwargs"): (
+        GooglePlacesHTTPKwargs,
+        (google_places_http_client,),
     ),
     (ApifySettings, "apify_http_kwargs"): (
         ApifyHttpKwargs,
@@ -577,6 +595,12 @@ from tempest_fastapi_sdk.genai import (
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
 from tempest_fastapi_sdk.integrations.messaging.zap import zap_http_client
+from tempest_fastapi_sdk.integrations.places.gmaps_scraper import (
+    gmaps_scraper_http_client,
+)
+from tempest_fastapi_sdk.integrations.places.google_places import (
+    google_places_http_client,
+)
 from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
 from tempest_fastapi_sdk.integrations.social.linkedin import (
     LinkedInOAuthClient,
@@ -591,7 +615,9 @@ from tempest_fastapi_sdk.settings import (
     DatabaseSettings,
     EmailSettings,
     FirebaseSettings,
+    GmapsScraperSettings,
     GoogleDriveSettings,
+    GooglePlacesSettings,
     HostBridgeSettings,
     HostedGenAISettings,
     JWTSettings,
@@ -639,6 +665,8 @@ def check_all(
     rc_s: RevenueCatSettings,
     hb_s: HostBridgeSettings,
     gd_s: GoogleDriveSettings,
+    gm_s: GmapsScraperSettings,
+    gp_s: GooglePlacesSettings,
     apify_s: ApifySettings,
     zap_s: ZapSettings,
     li_s: LinkedInSettings,
@@ -674,6 +702,9 @@ def check_all(
     HostBridgeConfig(**hb_s.hostbridge_kwargs())
     RemoteHostBridge(**hb_s.remote_hostbridge_kwargs())
     GoogleDriveUploadStorage.from_service_account(**gd_s.google_drive_kwargs())
+    gmaps_scraper_http_client(**gm_s.gmaps_scraper_http_kwargs())
+    HTTPClient(**gm_s.gmaps_scraper_http_kwargs())
+    google_places_http_client(**gp_s.google_places_http_kwargs())
     apify_http_client(**apify_s.apify_http_kwargs())
     zap_http_client(**zap_s.zap_http_kwargs())
     LinkedInOAuthClient(**li_s.linkedin_oauth_kwargs())
