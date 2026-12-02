@@ -528,9 +528,62 @@ class GooglePlacesException(AppException):
         )
 
 
+class GmapsScraperJobError(AppException):
+    """Raised when a ``gosom/google-maps-scraper`` job fails or times out.
+
+    :meth:`~tempest_fastapi_sdk.integrations.places.gmaps_scraper.GmapsScraperClient.scrape`
+    raises this error when the sidecar reports ``status="failed"``, returns an
+    incomplete job response, or does not finish within ``wait_seconds``. It is
+    a ``502`` because the failure belongs to the downstream scraper sidecar,
+    not to the caller's request.
+
+    Attributes:
+        job_id (str | None): Sidecar job identifier, when known.
+        status (str | None): Last job status observed (for example
+            ``"failed"`` or ``"pending"`` on timeout).
+        reason (str | None): Short machine- or operator-readable failure
+            detail from the sidecar, or ``"timeout"`` when polling exceeded
+            the deadline.
+    """
+
+    status_code: int = 502
+    message: str = "The Google Maps scraper job failed"
+    code: str = "GMAPS_SCRAPER_JOB_ERROR"
+    details_example: ClassVar[dict[str, Any]] = {
+        "job_id": "550e8400-e29b-41d4-a716-446655440000",
+        "status": "failed",
+        "reason": "timeout",
+    }
+
+    def __init__(
+        self,
+        *,
+        job_id: str | None = None,
+        status: str | None = None,
+        reason: str | None = None,
+        message: str | None = None,
+    ) -> None:
+        """Initialize the exception.
+
+        Args:
+            job_id (str | None): Sidecar job identifier, when known.
+            status (str | None): Last status reported by the sidecar.
+            reason (str | None): Failure reason or ``"timeout"``.
+            message (str | None): Override the default human-readable message.
+        """
+        self.job_id: str | None = job_id
+        self.status: str | None = status
+        self.reason: str | None = reason
+        details: dict[str, Any] = {"job_id": job_id, "status": status}
+        if reason is not None:
+            details["reason"] = reason
+        super().__init__(message=message, details=details)
+
+
 __all__: list[str] = [
     "ApifyRequestException",
     "EmailDeliveryException",
+    "GmapsScraperJobError",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "GooglePlacesException",
