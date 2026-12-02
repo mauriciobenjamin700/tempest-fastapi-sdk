@@ -173,16 +173,17 @@ also `401`, even with the right hex.
     **not** fail on a body it does not recognize — it answers `200` with the
     event name and logs at `debug` (see step 2).
 
-To see it work without the gateway, sign the body the way the gateway does
+To see it work without the gateway, sign the body with `sign_zap_webhook`
 (HMAC-SHA256 of the raw body, hex, `sha256=` prefix) and send it through the
 `TestClient`. The body is the inbound example from the gateway's README:
 
 ```python title="simulate.py"
-import hashlib
-import hmac
-
 from fastapi.testclient import TestClient
 
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZAP_WEBHOOK_SIGNATURE_HEADER,
+)
+from tempest_fastapi_sdk.testing.fakes import sign_zap_webhook
 from zap_minimal import app
 
 SECRET: str = "my-secret"
@@ -193,25 +194,11 @@ BODY: bytes = (
     '"timestamp":"2026-04-21T18:30:00.000Z"}'
 ).encode()
 
-
-def sign(body: bytes) -> str:
-    """Sign the body the way the gateway does.
-
-    Args:
-        body (bytes): The exact bytes of the ``POST``.
-
-    Returns:
-        str: The ``x-zap-signature`` header value.
-    """
-    digest: str = hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
-    return f"sha256={digest}"
-
-
 client: TestClient = TestClient(app)
 signed = client.post(
     "/webhooks/zap",
     content=BODY,
-    headers={"x-zap-signature": sign(BODY)},
+    headers={ZAP_WEBHOOK_SIGNATURE_HEADER: sign_zap_webhook(BODY, SECRET)},
 )
 print(signed.status_code, signed.json())
 unsigned = client.post("/webhooks/zap", content=BODY)
@@ -329,13 +316,15 @@ async def receive_zap(
 Sending one delivery of each kind, signed as in step 1:
 
 ```python title="simulate_dispatch.py"
-import hashlib
-import hmac
 import json
 from typing import Any
 
 from fastapi.testclient import TestClient
 
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZAP_WEBHOOK_SIGNATURE_HEADER,
+)
+from tempest_fastapi_sdk.testing.fakes import sign_zap_webhook
 from zap_dispatch import app
 
 SECRET: str = "my-secret"
@@ -391,27 +380,13 @@ DELIVERIES: list[dict[str, Any]] = [
     {"event": "message.edited", "messageId": "M1", "timestamp": WHEN},
 ]
 
-
-def sign(body: bytes) -> str:
-    """Sign the body the way the gateway does.
-
-    Args:
-        body (bytes): The exact bytes of the ``POST``.
-
-    Returns:
-        str: The ``x-zap-signature`` header value.
-    """
-    digest: str = hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
-    return f"sha256={digest}"
-
-
 client: TestClient = TestClient(app)
 for delivery in DELIVERIES:
     body: bytes = json.dumps(delivery).encode()
     response = client.post(
         "/webhooks/zap",
         content=body,
-        headers={"x-zap-signature": sign(body)},
+        headers={ZAP_WEBHOOK_SIGNATURE_HEADER: sign_zap_webhook(body, SECRET)},
     )
     print(f"{delivery['event']:<17} {response.status_code} {response.json()}")
 ```
@@ -510,7 +485,6 @@ from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
     BaseRepository,
-    HTTPClient,
 )
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapClient,
@@ -524,6 +498,7 @@ from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapWebhookResponseSchema,
     is_replyable,
     make_zap_webhook_dependency,
+    zap_http_client,
 )
 
 OUTBOX: dict[str, str] = {}
@@ -713,9 +688,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         None: While the service is up.
     """
     await db.create_tables()
-    async with HTTPClient(
-        base_url="http://127.0.0.1:3000",
-        default_headers={"x-api-key": "<your key>"},
+    async with zap_http_client(
+        "http://127.0.0.1:3000",
+        "<your key>",
         transport=httpx.MockTransport(fake_gateway),
     ) as http:
         app.state.zap = ZapClient(http)
@@ -739,30 +714,48 @@ Running a sequence of deliveries against it:
 ```python title="run_service.py"
 from fastapi.testclient import TestClient
 
-from test_zap_service import inbound, post, status
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    AcceptedResponseStatus,
+    ZapInboundMediaTypeEnum,
+)
+from tempest_fastapi_sdk.testing.fakes import make_zap_inbound, make_zap_status
+from test_zap_service import post
 from zap_service import app
-
-USER: str = "5511999999999@s.whatsapp.net"
 
 with TestClient(app) as client:
     for label, payload in [
-        ("text", inbound("A1", USER, chatKey="5511999999999", text="Hi")),
-        ("same delivery", inbound("A1", USER, chatKey="5511999999999", text="Hi")),
+        ("text", make_zap_inbound(message_id="A1", text="Hi")),
+        ("same delivery", make_zap_inbound(message_id="A1", text="Hi")),
         (
             "audio",
-            inbound(
-                "A2",
-                USER,
-                chatKey="5511999999999",
-                mediaType="audio",
-                mediaUrl="/message/A2/media",
+            make_zap_inbound(
+                message_id="A2",
+                text=None,
+                media_type=ZapInboundMediaTypeEnum.AUDIO,
+                media_url="/message/A2/media",
             ),
         ),
-        ("lost audio", inbound("A3", USER, mediaType="audio")),
-        ("group", inbound("A4", "120363000000000000@g.us", text="good morning")),
-        ("delivered", status("out-1", "delivered")),
-        ("late sent", status("out-1", "sent")),
-        ("read", status("out-1", "read")),
+        (
+            "lost audio",
+            make_zap_inbound(
+                message_id="A3",
+                chat_key=None,
+                text=None,
+                media_type=ZapInboundMediaTypeEnum.AUDIO,
+            ),
+        ),
+        (
+            "group",
+            make_zap_inbound(
+                message_id="A4",
+                from_="120363000000000000@g.us",
+                chat_key=None,
+                text="good morning",
+            ),
+        ),
+        ("delivered", make_zap_status(id="out-1", status=AcceptedResponseStatus.DELIVERED)),
+        ("late sent", make_zap_status(id="out-1", status=AcceptedResponseStatus.SENT)),
+        ("read", make_zap_status(id="out-1", status=AcceptedResponseStatus.READ)),
         ("new event", {"event": "message.edited", "messageId": "A1"}),
     ]:
         response = post(client, payload)
@@ -784,8 +777,8 @@ read           200 {'status': 'applied', 'event': 'message.read'}
 new event      200 {'status': 'ignored', 'event': 'message.edited'}
 ```
 
-`run_service.py` reuses the `inbound`, `status` and `post` helpers from the
-step 4 test. The second delivery also shows up in the log, as a `WARNING`
+`run_service.py` uses the SDK's `make_zap_inbound` and `make_zap_status`
+together with `post` from step 4. The second delivery also shows up in the log, as a `WARNING`
 from `BaseRepository` (`IntegrityError on ZapMessageModel.add: unique
 violation; table=zap_messages; columns=message_id; ...`) — that is the claim
 working, not an error.
@@ -901,7 +894,8 @@ line, `return await controller.handle(delivery)`.
     A closed `HTTPClient` does not reopen. Created at module level, it
     survives a single `lifespan`: the suite's second `TestClient(app)` finds
     the client closed and fails with `RuntimeError: Cannot send a request, as
-    the client has been closed`. Created inside the `lifespan`, every
+    the client has been closed`. Created inside the `lifespan` with
+    `zap_http_client(**settings.zap_http_kwargs())` over `ZapSettings`, every
     start-up of the application gets its own.
 
 ### Where each piece lives in your service
@@ -931,111 +925,107 @@ src/
 
 ## Step 4 — Testing without the gateway
 
-Sign the body the way the gateway does and send it through the `TestClient`.
-The fixture opens the `TestClient` as a context manager so the `lifespan`
-runs — without it neither `create_tables` nor the `ZapClient` run, and the
-first delivery fails with
-`AttributeError: 'State' object has no attribute 'zap'`.
+Use `FakeZapClient`, `sign_zap_webhook`, `make_zap_inbound` and
+`make_zap_status` from `tempest_fastapi_sdk.testing.fakes` (also re-exported
+from `tempest_fastapi_sdk.testing`) instead of hand-writing
+`httpx.MockTransport`, HMAC headers and raw dicts. `FakeZapClient` subclasses
+`ZapClient`, deduplicates on `idempotency_key`, records accepted sends in
+`sent` and serves media from `media`. The fixture opens `TestClient` as a
+context manager so the `lifespan` runs and overrides `get_zap_client` per test.
 
 ```python title="test_zap_service.py"
-import hashlib
-import hmac
 import json
 from collections.abc import Iterator
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from zap_service import app
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZAP_WEBHOOK_SIGNATURE_HEADER,
+    AcceptedResponseStatus,
+    ZapInboundMediaTypeEnum,
+    ZapInboundMessage,
+    ZapStatusCallback,
+)
+from tempest_fastapi_sdk.testing.fakes import (
+    FakeZapClient,
+    make_zap_inbound,
+    make_zap_status,
+    sign_zap_webhook,
+)
+from zap_service import app, get_zap_client
 
 SECRET: str = "my-secret"
-WHEN: str = "2026-04-21T18:30:00.000Z"
 
 
-def inbound(message_id: str, sender: str, **fields: Any) -> dict[str, Any]:
-    """Build a ``message.received`` body the way the gateway sends it.
-
-    Args:
-        message_id (str): The ``messageId``.
-        sender (str): The raw JID in ``from``.
-        **fields (Any): Extra fields (``text``, ``chatKey``, ``mediaType``…).
-
-    Returns:
-        dict[str, Any]: The body, ready to sign.
-    """
-    return {
-        "event": "message.received",
-        "messageId": message_id,
-        "from": sender,
-        "timestamp": WHEN,
-        **fields,
-    }
-
-
-def status(outbound_id: str, value: str) -> dict[str, Any]:
-    """Build a status callback body the way the gateway sends it.
-
-    Args:
-        outbound_id (str): The ``id`` the send's ``202`` answered.
-        value (str): ``sent``, ``delivered``, ``read`` or ``failed``.
-
-    Returns:
-        dict[str, Any]: The body, ready to sign.
-    """
-    return {
-        "event": f"message.{value}",
-        "id": outbound_id,
-        "consumer": "bot",
-        "to": "5511999999999",
-        "kind": "text",
-        "status": value,
-        "timestamp": WHEN,
-    }
-
-
-def post(client: TestClient, payload: dict[str, Any], secret: str = SECRET) -> Any:
+def post(
+    client: TestClient,
+    payload: ZapInboundMessage | ZapStatusCallback | dict[str, Any],
+    secret: str = SECRET,
+) -> httpx.Response:
     """Sign and deliver a body, like the gateway's callback worker.
 
     Args:
         client (TestClient): The application's client.
-        payload (dict[str, Any]): The body.
+        payload (ZapInboundMessage | ZapStatusCallback | dict[str, Any]): The body.
         secret (str): The secret to sign with.
 
     Returns:
-        Any: The route's response.
+        httpx.Response: The route's response.
     """
-    body: bytes = json.dumps(payload).encode()
-    digest: str = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    body: bytes = (
+        payload.model_dump_json(by_alias=True).encode()
+        if isinstance(payload, (ZapInboundMessage, ZapStatusCallback))
+        else json.dumps(payload).encode()
+    )
     return client.post(
         "/webhooks/zap",
         content=body,
-        headers={"x-zap-signature": f"sha256={digest}"},
+        headers={ZAP_WEBHOOK_SIGNATURE_HEADER: sign_zap_webhook(body, secret)},
     )
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    """Start the application with its lifespan (tables + gateway client).
+def fake_zap() -> FakeZapClient:
+    """Provide a clean in-memory client per test.
+
+    Returns:
+        FakeZapClient: The fake gateway client.
+    """
+    return FakeZapClient()
+
+
+@pytest.fixture
+def client(fake_zap: FakeZapClient) -> Iterator[TestClient]:
+    """Start the application with its lifespan and inject ``FakeZapClient``.
+
+    Args:
+        fake_zap (FakeZapClient): In-memory client for this test.
 
     Yields:
         TestClient: The application's client.
     """
-    with TestClient(app) as test_client:
-        yield test_client
+    app.dependency_overrides[get_zap_client] = lambda: fake_zap
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_wrong_secret_is_401(client: TestClient) -> None:
     """A delivery signed with another secret is refused."""
-    response = post(client, inbound("A1", "5511999999999@s.whatsapp.net"), "outro")
+    response = post(client, make_zap_inbound(message_id="A1"), "other")
     assert response.status_code == 401
 
 
-def test_message_is_stored_once(client: TestClient) -> None:
-    """The gateway's redelivery becomes ``duplicate``, not a second row."""
-    payload = inbound(
-        "A2", "5511999999999@s.whatsapp.net", chatKey="5511999999999", text="Hi"
-    )
+def test_message_is_stored_once(
+    client: TestClient, fake_zap: FakeZapClient
+) -> None:
+    """The gateway's redelivery becomes ``duplicate`` and sends only one reply."""
+    payload = make_zap_inbound(message_id="A2", text="Hi")
     assert post(client, payload).json() == {
         "status": "stored",
         "event": "message.received",
@@ -1044,20 +1034,32 @@ def test_message_is_stored_once(client: TestClient) -> None:
         "status": "duplicate",
         "event": "message.received",
     }
+    assert len(fake_zap.sent) == 1
+    assert fake_zap.sent[0].idempotency_key == "reply_A2"
 
 
-def test_group_is_skipped(client: TestClient) -> None:
+def test_group_is_skipped(client: TestClient, fake_zap: FakeZapClient) -> None:
     """A group message is neither stored nor answered."""
-    payload = inbound("A3", "120363000000000000@g.us", text="good morning")
+    payload = make_zap_inbound(
+        message_id="A3",
+        from_="120363000000000000@g.us",
+        chat_key=None,
+        text="good morning",
+    )
     assert post(client, payload).json() == {
         "status": "skipped",
         "event": "message.received",
     }
+    assert fake_zap.sent == []
 
 
 def test_lost_media(client: TestClient) -> None:
     """``mediaType`` without ``mediaUrl`` is lost media."""
-    payload = inbound("A4", "5511999999999@s.whatsapp.net", mediaType="audio")
+    payload = make_zap_inbound(
+        message_id="A4",
+        text=None,
+        media_type=ZapInboundMediaTypeEnum.AUDIO,
+    )
     assert post(client, payload).json() == {
         "status": "media-lost",
         "event": "message.received",
@@ -1066,19 +1068,17 @@ def test_lost_media(client: TestClient) -> None:
 
 def test_late_status_is_stale(client: TestClient) -> None:
     """A ``delivered`` after the ``read`` does not move the status back."""
-    assert post(client, status("out-9", "read")).json() == {
-        "status": "applied",
-        "event": "message.read",
-    }
-    assert post(client, status("out-9", "delivered")).json() == {
-        "status": "stale",
-        "event": "message.delivered",
-    }
+    assert post(
+        client, make_zap_status(id="out-9", status=AcceptedResponseStatus.READ)
+    ).json() == {"status": "applied", "event": "message.read"}
+    assert post(
+        client, make_zap_status(id="out-9", status=AcceptedResponseStatus.DELIVERED)
+    ).json() == {"status": "stale", "event": "message.delivered"}
 
 
 def test_unknown_event_is_200(client: TestClient) -> None:
     """An event the SDK does not model answers ``200``, so it is not retried."""
-    payload = {"event": "message.edited", "messageId": "A2"}
+    payload: dict[str, Any] = {"event": "message.edited", "messageId": "A2"}
     assert post(client, payload).json() == {
         "status": "ignored",
         "event": "message.edited",
@@ -1093,14 +1093,14 @@ test_zap_service.py::test_group_is_skipped PASSED
 test_zap_service.py::test_lost_media PASSED
 test_zap_service.py::test_late_status_is_stale PASSED
 test_zap_service.py::test_unknown_event_is_200 PASSED
-============================== 6 passed in 0.68s ===============================
 ```
 
 !!! check "Signature cross-checked with the gateway"
-    The standard library's `hmac` produces the same header as the gateway's
+    `sign_zap_webhook` produces the exact same header as the gateway's
     `signPayload` (`src/utils/signature.ts`): the SDK's suite pins two
     signatures produced by the gateway **itself** and checks that they pass
-    (`tests/integrations/messaging/zap/test_webhooks.py`).
+    (`tests/testing/test_fake_zap.py` and
+    `tests/integrations/messaging/zap/test_webhooks.py`).
 
 ## Recap
 
@@ -1127,6 +1127,9 @@ test_zap_service.py::test_unknown_event_is_200 PASSED
   `media_type` means lost.
 - `ZapInbox.track` applies `is_forward_transition` before writing any
   status, and creates the row of a callback that arrives before the send.
+- In tests, use `FakeZapClient`, `sign_zap_webhook`, `make_zap_inbound` and
+  `make_zap_status` from `tempest_fastapi_sdk.testing.fakes` to exercise
+  `ZapInbox` and webhook routes without a gateway or `httpx.MockTransport`.
 - Router → controller → service → repository: the route keeps one line, and
   the rules are testable without HTTP.
 

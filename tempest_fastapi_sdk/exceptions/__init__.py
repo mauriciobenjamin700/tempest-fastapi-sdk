@@ -61,6 +61,9 @@ from tempest_fastapi_sdk.exceptions.image import (
     ImageTypeMismatchException as ImageTypeMismatchException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
+    ApifyRequestException as ApifyRequestException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
     EmailDeliveryException as EmailDeliveryException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
@@ -71,6 +74,18 @@ from tempest_fastapi_sdk.exceptions.integration import (
 )
 from tempest_fastapi_sdk.exceptions.integration import (
     IntegrationDisabledException as IntegrationDisabledException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInApiException as LinkedInApiException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInForbiddenException as LinkedInForbiddenException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInRateLimitException as LinkedInRateLimitException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
+    LinkedInUnauthorizedException as LinkedInUnauthorizedException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
     ZapSendFailedException as ZapSendFailedException,
@@ -248,6 +263,7 @@ __all__: list[str] = [
     "DEFAULT_NOT_FOUND_TEMPLATE",
     "DEFAULT_NOT_FOUND_TEMPLATE_ANONYMOUS",
     "MISSING_TOKEN_MESSAGE",
+    "ApifyRequestException",
     "AppException",
     "ConflictException",
     "EmailDeliveryException",
@@ -269,6 +285,10 @@ __all__: list[str] = [
     "InvalidFilterValueException",
     "InvalidSignedURLException",
     "InvalidTokenException",
+    "LinkedInApiException",
+    "LinkedInForbiddenException",
+    "LinkedInRateLimitException",
+    "LinkedInUnauthorizedException",
     "MFARequiredException",
     "ManualPayoutNotFoundException",
     "ManualPayoutNotPendingException",

@@ -10,6 +10,8 @@ pylance, basedpyright) without requiring a project-level
 complaint from any IDE.
 """
 
+from tempest_fastapi_sdk.settings.apify import ApifyHttpKwargs as ApifyHttpKwargs
+from tempest_fastapi_sdk.settings.apify import ApifySettings as ApifySettings
 from tempest_fastapi_sdk.settings.base import AppSettingsMeta as AppSettingsMeta
 from tempest_fastapi_sdk.settings.base import BaseAppSettings as BaseAppSettings
 from tempest_fastapi_sdk.settings.base import (
@@ -45,6 +47,15 @@ from tempest_fastapi_sdk.settings.kwargs import (
 from tempest_fastapi_sdk.settings.kwargs import StorageKwargs as StorageKwargs
 from tempest_fastapi_sdk.settings.kwargs import UploadKwargs as UploadKwargs
 from tempest_fastapi_sdk.settings.kwargs import WebPushKwargs as WebPushKwargs
+from tempest_fastapi_sdk.settings.linkedin import (
+    LinkedInHTTPKwargs as LinkedInHTTPKwargs,
+)
+from tempest_fastapi_sdk.settings.linkedin import (
+    LinkedInOAuthKwargs as LinkedInOAuthKwargs,
+)
+from tempest_fastapi_sdk.settings.linkedin import (
+    LinkedInSettings as LinkedInSettings,
+)
 from tempest_fastapi_sdk.settings.mixins import (
     SPOOFABLE_IP_HEADERS as SPOOFABLE_IP_HEADERS,
 )
@@ -108,10 +119,14 @@ from tempest_fastapi_sdk.settings.storage_credential import (
 from tempest_fastapi_sdk.settings.version import (
     read_project_version as read_project_version,
 )
+from tempest_fastapi_sdk.settings.zap import ZapHttpKwargs as ZapHttpKwargs
+from tempest_fastapi_sdk.settings.zap import ZapSettings as ZapSettings
 
 __all__: list[str] = [
     "SPOOFABLE_IP_HEADERS",
     "AnthropicKwargs",
+    "ApifyHttpKwargs",
+    "ApifySettings",
     "AppEnvironment",
     "AppSettingsMeta",
     "AuthSettings",
@@ -142,6 +157,9 @@ __all__: list[str] = [
     "KafkaSaslMechanismEnum",
     "KafkaSecurityProtocolEnum",
     "KafkaSettings",
+    "LinkedInHTTPKwargs",
+    "LinkedInOAuthKwargs",
+    "LinkedInSettings",
     "LocalStorageKwargs",
     "LogSettings",
     "LoggingKwargs",
@@ -172,6 +190,8 @@ __all__: list[str] = [
     "WebPushKwargs",
     "WebPushSettings",
     "WebSocketSettings",
+    "ZapHttpKwargs",
+    "ZapSettings",
     "read_project_version",
     "reject_conflicting_env_aliases",
 ]

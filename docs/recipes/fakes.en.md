@@ -95,6 +95,8 @@ someone opening a dispute. Here it is one call.
 | `FakePlacesBackend` | `PlacesBackend` (Overpass) | `add_place(...)`, `add_tags(...)`, `nearby_queries`, `bbox_queries`, `tag_queries` |
 | `FakeRoutingBackend` | `RoutingBackend` (OSRM) | `add_route(...)`, `routes` |
 | `FakeWebSearchBackend` | `WebSearchBackend` (Searxng) | `add_results(...)`, `queries` |
+| `FakeLinkedInClient` | `LinkedInClient` (LinkedIn Posts API) | `published_posts`, `uploaded_images`, `deleted_posts` |
+| `FakeZapClient` | `ZapClient`'s `send_text` / `get_message_media` (zap-api) | `sent`, `sent_to(to)`, `media`, `set_media(id, bytes)`, `status=`, `persistent=` |
 
 All of the table's fakes expose `fail_next(error)`. All but `FakeEmailUtils` also expose
 `calls` — the list of methods that ran, in order; on `FakeEmailUtils` the
@@ -422,6 +424,67 @@ Output:
     storage protocol method's signature with the three clients' — a missing
     `chunk_size` on the fake made this example raise `TypeError` until #757.
 
+## WhatsApp (zap-api): `FakeZapClient` and signed webhooks
+
+Use it to test services built on `ZapInbox` or zap-api webhook routes without running the gateway or hand-writing an `httpx.MockTransport`. `FakeZapClient` subclasses `ZapClient`, so it drops straight into `ZapInbox` and `app.dependency_overrides` with the type checker satisfied.
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    AcceptedResponseStatus,
+    SendTextRequest,
+    webhook_verifier,
+)
+from tempest_fastapi_sdk.testing.fakes import (
+    FakeZapClient,
+    make_zap_inbound,
+    make_zap_status,
+    sign_zap_webhook,
+)
+
+
+async def main() -> None:
+    """Exercise deduplicated sends, seeded media and signed webhook helpers."""
+    zap = FakeZapClient(media={"AUD-1": b"OggS"})
+    first = await zap.send_text(
+        body=SendTextRequest(to="5511999999999", text="Got it!"),
+        idempotency_key="reply_M1",
+    )
+    retry = await zap.send_text(
+        body=SendTextRequest(to="5511999999999", text="Got it!"),
+        idempotency_key="reply_M1",
+    )
+    print(first.id, first.deduped, retry.deduped, len(zap.sent))
+    print(await zap.get_message_media("AUD-1"))
+
+    body: bytes = (
+        make_zap_inbound(message_id="M1", text="Hi!")
+        .model_dump_json(by_alias=True)
+        .encode()
+    )
+    signature: str = sign_zap_webhook(body, "my-secret")
+    callback = make_zap_status(
+        id=first.id or "out-1",
+        status=AcceptedResponseStatus.READ,
+    )
+    print(webhook_verifier("my-secret").verify(body, signature), callback.event)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+Output:
+
+```text
+out-1 False True 1
+b'OggS'
+True message.read
+```
+
+Pass `status=AcceptedResponseStatus.FAILED` to simulate a `202` that already failed (raising `ZapSendFailedException` in `ZapInbox`), or `persistent=False` (or `status=None`) to simulate a non-persistent gateway (`id=None, status=None`). `get_message_media` raises a `404` `httpx.HTTPStatusError` for any `message_id` not in `media`. See also [Receiving WhatsApp messages (zap-api)](zap-inbound.md#step-4-testing-without-the-gateway).
+
 ## Wiring it into the service
 
 The fake goes where the real one went — into the `Depends`:
@@ -492,16 +555,17 @@ So `tests/testing/test_fakes_contract.py` compares, for every fake:
   pass a name-only check and block the event loop;
 - and that every exported fake is covered: a new fake with no entry in the
   table fails the guard instead of shipping unchecked;
-- and, for `FakeStructuredBackend`, that `chat_structured` and
-  `generate_structured` match `OllamaGenerator`'s parameter by parameter,
-  with parameter kind (positional, keyword-only) and default.
+- and, for `FakeStructuredBackend` (`OllamaGenerator`: `chat_structured`,
+  `generate_structured`) and `FakeZapClient` (`ZapClient`: `send_text`,
+  `get_message_media`), that each method matches parameter by parameter, with
+  parameter kind (positional, keyword-only) and default.
 
 Measured: with one parameter renamed from `max_results` to `limit`, the guard
 fails with `['self', 'query', 'limit'] == ['self', 'query', 'max_results']`.
 
 ## Recap
 
-- `from tempest_fastapi_sdk.testing.fakes import Fake...` — twelve seams, no
+- `from tempest_fastapi_sdk.testing.fakes import Fake...` — thirteen seams, no
   credentials and no network.
 - A fake is not a mock: it holds state, and you **move** that state
   (`advance`, `flag`, `add_place`, `queue`).
