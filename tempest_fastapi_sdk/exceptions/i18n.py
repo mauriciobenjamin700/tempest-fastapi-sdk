@@ -90,7 +90,8 @@ class MessageCatalog:
             subtag wins.
         """
         self._translations: dict[str, dict[str, str]] = {
-            locale.lower(): dict(table) for locale, table in translations.items()
+            locale.strip().lower().replace("_", "-"): dict(table)
+            for locale, table in translations.items()
         }
         self._by_primary: dict[str, dict[str, str]] = {}
         for locale, table in self._translations.items():
@@ -107,11 +108,32 @@ class MessageCatalog:
 
     def _table_for(self, locale: str) -> dict[str, str]:
         """Return the best-matching translation table for ``locale``."""
-        normalized = locale.lower()
+        normalized = locale.strip().lower().replace("_", "-")
         table = self._translations.get(normalized)
         if table is not None:
             return table
         return self._by_primary.get(normalized.split("-", 1)[0], {})
+
+    def supports(self, locale: str) -> bool:
+        """Return whether this catalog can resolve keys for ``locale``.
+
+        Matches full tags (``"pt-BR"``) and primary subtags (``"pt"``),
+        case-insensitively and accepting ``_`` as a separator.
+
+        Args:
+            locale (str): The locale tag to check.
+
+        Returns:
+            bool: ``True`` when the catalog holds a translation table
+            matching ``locale``.
+        """
+        normalized = locale.strip().lower().replace("_", "-")
+        if not normalized:
+            return False
+        return (
+            normalized in self._translations
+            or normalized.split("-", 1)[0] in self._by_primary
+        )
 
     def negotiate(
         self,
@@ -131,10 +153,7 @@ class MessageCatalog:
             ``default_locale``.
         """
         for tag in parse_accept_language(accept_language):
-            normalized = tag.lower()
-            if normalized in self._translations:
-                return tag
-            if normalized.split("-", 1)[0] in self._by_primary:
+            if self.supports(tag):
                 return tag
         return default_locale
 
@@ -216,7 +235,10 @@ class MessageCatalog:
             locale: dict(table) for locale, table in self._translations.items()
         }
         for locale, table in other.items():
-            merged.setdefault(locale.lower(), {}).update(table)
+            merged.setdefault(
+                locale.strip().lower().replace("_", "-"),
+                {},
+            ).update(table)
         return MessageCatalog(merged)
 
 

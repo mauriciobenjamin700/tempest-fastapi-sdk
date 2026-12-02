@@ -17,6 +17,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware import Middleware
 
 from tempest_fastapi_sdk.api.error_docs import describe_validation_envelope
+from tempest_fastapi_sdk.api.error_locale import (
+    LocaleResolver,
+    _resolve_request_locale,
+)
 from tempest_fastapi_sdk.api.middlewares.error_envelope import (
     ErrorEnvelopeMiddleware,
     _skip_enveloped,
@@ -259,6 +263,7 @@ def make_app_exception_handler(
     log_level: int = logging.INFO,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     logger: logging.Logger | None = None,
     on_server_error: ServerErrorCallback | None = None,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
@@ -276,8 +281,10 @@ def make_app_exception_handler(
     instead, with no traceback, no marker and no ``on_server_error`` call.
 
     When a ``catalog`` is supplied, the ``detail`` field is localized:
-    the locale is negotiated from the request's ``Accept-Language``
-    header (falling back to ``default_locale``) and the exception's
+    the locale comes from ``locale_resolver`` when it names one the
+    catalog supports, otherwise it is negotiated from the request's
+    ``Accept-Language`` header (falling back to ``default_locale``), and
+    the exception's
     ``message_key`` (or its ``code``) is resolved against the catalog.
     A missing translation falls back to the exception's literal
     ``detail``, so partial catalogs never blank out a message.
@@ -300,6 +307,11 @@ def make_app_exception_handler(
             localize ``detail``. ``None`` keeps the literal message.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or matches nothing in the catalog.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). Takes precedence over
+            ``Accept-Language`` whenever it returns a locale the catalog
+            supports. See :func:`make_locale_resolver`.
         logger (logging.Logger | None): Where this handler logs.
             ``None`` uses the SDK's own
             ``tempest_fastapi_sdk.api.handlers`` logger — which a
@@ -386,9 +398,11 @@ def make_app_exception_handler(
         )
         detail = exc.detail
         if catalog is not None:
-            locale = catalog.negotiate(
-                request.headers.get("accept-language"),
+            locale = _resolve_request_locale(
+                request,
+                catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
             )
             localized = catalog.resolve(
                 exc.message_key or exc.code,
@@ -569,6 +583,7 @@ def make_http_exception_handler(
     on_server_error: ServerErrorCallback | None = None,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     envelope_client_errors: bool = False,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
 ) -> HTTPExceptionHandler:
@@ -609,6 +624,10 @@ def make_http_exception_handler(
             ``{"detail": "Forbidden"}`` in English.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or matches nothing in the catalog.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). See
+            :func:`make_locale_resolver`.
         envelope_client_errors (bool): Whether a 4xx answers the SDK
             envelope (``detail`` / ``code`` / ``details``) instead of
             Starlette's bare ``{"detail": ...}``. Off by default: adding
@@ -726,9 +745,11 @@ def make_http_exception_handler(
 
         detail: str = str(exc.detail)
         if catalog is not None and _detail_is_the_framework_default(exc):
-            locale = catalog.negotiate(
-                request.headers.get("accept-language"),
+            locale = _resolve_request_locale(
+                request,
+                catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
             )
             localized = catalog.resolve(code, locale)
             if localized is not None:
@@ -751,6 +772,7 @@ def make_validation_exception_handler(
     log_level: int = logging.INFO,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     logger: logging.Logger | None = None,
 ) -> ValidationExceptionHandler:
     """Build the handler for FastAPI's ``RequestValidationError``.
@@ -787,6 +809,10 @@ def make_validation_exception_handler(
             entry. ``None`` keeps pydantic's own messages.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or matches nothing in the catalog.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). See
+            :func:`make_locale_resolver`.
         logger (logging.Logger | None): Where this handler logs.
             ``None`` uses the SDK's own logger.
 
@@ -808,9 +834,11 @@ def make_validation_exception_handler(
         )
         locale: str = default_locale
         if catalog is not None:
-            locale = catalog.negotiate(
-                request.headers.get("accept-language"),
+            locale = _resolve_request_locale(
+                request,
+                catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
             )
 
         errors: list[dict[str, Any]] = []
@@ -874,6 +902,7 @@ def register_exception_handlers(
     log_level: int = logging.ERROR,
     catalog: MessageCatalog | None = None,
     default_locale: str = DEFAULT_LOCALE,
+    locale_resolver: LocaleResolver | None = None,
     logger: logging.Logger | None = None,
     on_server_error: ServerErrorCallback | None = None,
     envelope_validation_errors: bool = False,
@@ -934,6 +963,14 @@ def register_exception_handlers(
             :meth:`MessageCatalog.merge`-d with domain codes.
         default_locale (str): Locale used when ``Accept-Language`` is
             absent or unmatched. Defaults to ``"pt-BR"``.
+        locale_resolver (LocaleResolver | None): Optional callable taking
+            the request and returning a locale tag (or ``None`` to fall
+            back to ``Accept-Language`` negotiation). Forwarded to the
+            :class:`AppException`, :class:`HTTPException` and
+            :class:`RequestValidationError` handlers. Pass
+            :func:`make_locale_resolver` to read ``?lang=``,
+            ``request.state.locale`` and ``request.state.user.locale``
+            before falling back to ``Accept-Language``.
         logger (logging.Logger | None): Where every handler logs.
             ``None`` uses the SDK's own logger, which a service
             configuring ``LogUtils(..., scope="logger")`` does not cover.
@@ -1000,6 +1037,7 @@ def register_exception_handlers(
             log_level=log_level,
             catalog=catalog,
             default_locale=default_locale,
+            locale_resolver=locale_resolver,
             logger=logger,
             on_server_error=on_server_error,
             redact_exception=redact_exception,
@@ -1014,6 +1052,7 @@ def register_exception_handlers(
             on_server_error=on_server_error,
             catalog=catalog,
             default_locale=default_locale,
+            locale_resolver=locale_resolver,
             envelope_client_errors=envelope_client_errors,
             redact_exception=redact_exception,
         ),
@@ -1040,6 +1079,7 @@ def register_exception_handlers(
             make_validation_exception_handler(  # type: ignore[arg-type]
                 catalog=catalog,
                 default_locale=default_locale,
+                locale_resolver=locale_resolver,
                 logger=logger,
             ),
         )

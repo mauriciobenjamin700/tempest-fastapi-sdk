@@ -555,3 +555,49 @@ def require_user(email: str) -> None:
 
 !!! tip "The key defaults to the `code`"
     You rarely pass `message_key` — it falls back to the exception's `code`. Set `message_key` only to decouple the translated string from the error code. A template referencing a missing param is returned uninterpolated rather than raising.
+
+### The language the user picked in the app
+
+`Accept-Language` is the **device's** language. When the user picks another one inside the app — stored on their profile, or attached to `request.state` by a middleware — that one should win. Pass a `locale_resolver`: a `(request) -> str | None` function consulted before the header.
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import (
+    MessageCatalog,
+    default_message_catalog,
+    make_locale_resolver,
+    register_exception_handlers,
+)
+
+CATALOG: MessageCatalog = default_message_catalog()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(...)
+    register_exception_handlers(
+        app,
+        catalog=CATALOG,
+        default_locale="pt-BR",
+        locale_resolver=make_locale_resolver(catalog=CATALOG),  # ← before Accept-Language
+    )
+    ...
+```
+
+`make_locale_resolver()` reads, in this order: `?lang=`, `request.state.locale` and `request.state.user.locale` (the `LocaleColumnMixin` column). Every name is configurable (`query_param=`, `state_attr=`, `user_attr=`, `user_locale_attr=`) and `None` turns a source off. No answer → `Accept-Language` → `default_locale`, as before. It applies to the three handlers that localize: `AppException`, 4xx `HTTPException` (with `envelope_client_errors=True`) and the 422.
+
+```python
+# User with "en-US" stored, device in Portuguese:
+#   Accept-Language: pt-BR                       →  {"detail": "Resource not found", ...}
+# User with no preference:
+#   Accept-Language: pt-BR                       →  {"detail": "Recurso não encontrado", ...}
+# Preference "fr-FR", which the catalog does not carry:
+#   Accept-Language: en-US                       →  {"detail": "Resource not found", ...}
+```
+
+A preference set by an auth dependency reaches it too: `request.state` is the same object the error handler receives, so `request.state.locale = user.locale` inside a `Depends` applies to the error the route raises afterwards.
+
+!!! info "A locale the catalog lacks falls through to the header"
+    A tag the catalog does not support (or `None`, or a blank string) is not an answer: the handler moves on to `Accept-Language`. Pass `catalog=` to `make_locale_resolver` so it also skips the unsupported source and tries the next — without it, a `?lang=fr-FR` ends the chain before reaching `request.state`. `en_US` is accepted as `en-US`.

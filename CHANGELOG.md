@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`locale_resolver` nos handlers de erro (#911)**: `register_exception_handlers(..., locale_resolver=...)` (e as factories `make_app_exception_handler`, `make_http_exception_handler` e `make_validation_exception_handler`) aceita uma função `(request) -> str | None` consultada antes do `Accept-Language`. Tag que o catálogo suporta vence o header; `None`, string vazia ou tag sem tradução cai na negociação de sempre. Sem o parâmetro, nada muda.
+  - `make_locale_resolver(...)` lê `?lang=`, `request.state.locale` e `request.state.user.locale`, nesta ordem, com cada nome configurável e `catalog=` para pular fonte não suportada. Tipo `LocaleResolver` exportado.
+  - `MessageCatalog.supports(locale)`; o catálogo agora aceita `_` como separador (`en_US` = `en-US`) também no construtor, em `merge` e em `resolve`.
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
     dependência nova além do extra `[http]`):

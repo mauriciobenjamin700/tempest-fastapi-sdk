@@ -128,6 +128,8 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.handlers.ServerErrorCallback
 ::: tempest_fastapi_sdk.api.handlers.VALIDATION_ERROR_CODE
 ::: tempest_fastapi_sdk.api.handlers.ValidationExceptionHandler
+::: tempest_fastapi_sdk.api.error_locale.LocaleResolver
+::: tempest_fastapi_sdk.api.error_locale.make_locale_resolver
 ::: tempest_fastapi_sdk.api.middlewares.csrf.CSRF_COOKIE_NAME
 ::: tempest_fastapi_sdk.api.middlewares.csrf.CSRF_HEADER_NAME
 ::: tempest_fastapi_sdk.api.middlewares.idempotency.CachedResponse

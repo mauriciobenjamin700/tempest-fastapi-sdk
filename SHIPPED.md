@@ -5324,3 +5324,16 @@ fake de teste:
   LinkedIn). Docs: `docs/recipes/linkedin.md` (+ `.en.md`) e
   `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
   `.en.md`).
+
+## `locale_resolver` nos handlers de erro (#911)
+
+`register_exception_handlers(..., locale_resolver=...)` e as três factories que
+localizam (`AppException`, `HTTPException` 4xx com `envelope_client_errors`,
+422). O resolver roda antes do `Accept-Language`; tag fora do catálogo cai no
+header. Código em `api/error_locale.py`: `LocaleResolver`,
+`make_locale_resolver` (`?lang=` → `request.state.locale` →
+`request.state.user.locale`) e o `_resolve_request_locale` que os handlers
+chamam. `MessageCatalog.supports` e `_` aceito como separador em
+`exceptions/i18n.py`. Teste: `tests/api/test_locale_resolver.py`. Doc: seção
+"A língua que o usuário escolheu no app" em `docs/recipes/http/bootstrap.md`
+(+ `.en.md`).
