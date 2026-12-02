@@ -33,6 +33,7 @@ from tempest_fastapi_sdk.integrations.payment import (
     PixProvider,
     PixRefundProvider,
 )
+from tempest_fastapi_sdk.integrations.places.gmaps_scraper import GmapsScraperClient
 from tempest_fastapi_sdk.integrations.scraping.apify import ApifyClient
 from tempest_fastapi_sdk.integrations.social.linkedin import LinkedInClient
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import RevenueCatClient
@@ -44,6 +45,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeCardProvider,
     FakeEmailUtils,
     FakeGeocodingBackend,
+    FakeGmapsScraperClient,
     FakeLinkedInClient,
     FakeModerationBackend,
     FakeObjectStorageClient,
@@ -77,6 +79,7 @@ SEAMS: list[tuple[type[Any], type[Any]]] = [
     (FakeEmailUtils, EmailUtils),
     (FakeObjectStorageClient, SubjectStorageClient),
     (FakeRevenueCatClient, RevenueCatClient),
+    (FakeGmapsScraperClient, GmapsScraperClient),
     (FakeApifyClient, ApifyClient),
     (FakeLinkedInClient, LinkedInClient),
 ]

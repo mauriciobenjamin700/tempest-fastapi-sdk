@@ -129,11 +129,19 @@ class TestHeartbeat:
     def test_silent_client_is_closed_with_4408_at_the_first_ping_past_the_deadline(
         self,
     ) -> None:
-        """Ping every 1 s, deadline 2 s: one ping, then 4408 about 2 s after."""
+        """Ping every 2 s, deadline 3 s: one ping, then 4408 about 4 s after.
+
+        The deadline sits half an interval away from every tick. With a
+        deadline that is a whole multiple of the interval (1 s / 2 s), the
+        second tick lands on the boundary: ``last_seen`` is stamped by the
+        ``create`` frame slightly after the loop starts, so under a loaded
+        parallel suite that tick sometimes reads ``2 - δ`` and sends a
+        second ping instead of closing (issue #925).
+        """
         import time
 
         settings = WebSocketSettings(  # type: ignore[call-arg]
-            _env_file=None, WS_HEARTBEAT_SECONDS=1, WS_HEARTBEAT_TIMEOUT_SECONDS=2
+            _env_file=None, WS_HEARTBEAT_SECONDS=2, WS_HEARTBEAT_TIMEOUT_SECONDS=3
         )
         app = FastAPI()
         app.include_router(make_game_room_router(RoomRegistry(), settings=settings))
@@ -148,7 +156,7 @@ class TestHeartbeat:
                     pings += ws.receive_json()["type"] == "ping"
             elapsed = time.monotonic() - started
         assert (closed.value.code, pings) == (4408, 1)
-        assert 1.9 <= elapsed < 3.5
+        assert 3.5 <= elapsed < 5.5
 
     def test_the_ping_is_the_same_object_as_over_tcp(self) -> None:
         """The WebSocket ping is ``ping_message()``, not the hub envelope."""

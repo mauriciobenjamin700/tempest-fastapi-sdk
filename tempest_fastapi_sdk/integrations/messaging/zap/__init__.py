@@ -150,13 +150,25 @@ if TYPE_CHECKING:
         is_replyable as is_replyable,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.router import (
+        ZapClientDependency as ZapClientDependency,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.router import (
         ZapInboundHandler as ZapInboundHandler,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.router import (
+        ZapInboxReplyHandler as ZapInboxReplyHandler,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.router import (
+        ZapShouldReplyPredicate as ZapShouldReplyPredicate,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.router import (
         ZapStatusHandler as ZapStatusHandler,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.router import (
         ZapWebhookAckSchema as ZapWebhookAckSchema,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.router import (
+        make_zap_inbox_router as make_zap_inbox_router,
     )
     from tempest_fastapi_sdk.integrations.messaging.zap.router import (
         make_zap_webhook_router as make_zap_webhook_router,
@@ -221,17 +233,21 @@ _HAND_WRITTEN: dict[str, str] = {
     "ZAP_INBOUND_EVENT": "webhooks",
     "ZAP_WEBHOOK_SIGNATURE_HEADER": "webhooks",
     "ZAP_WEBHOOK_SIGNATURE_PREFIX": "webhooks",
+    "ZapClientDependency": "router",
     "ZapInboundHandler": "router",
     "ZapInboundMediaTypeEnum": "webhooks",
     "ZapInboundMessage": "webhooks",
+    "ZapInboxReplyHandler": "router",
     "ZapJidServerEnum": "webhooks",
     "ZapOutboundKindEnum": "webhooks",
+    "ZapShouldReplyPredicate": "router",
     "ZapStatusCallback": "webhooks",
     "ZapStatusHandler": "router",
     "ZapWebhookAckSchema": "router",
     "ZapWebhookDelivery": "webhooks",
     "ZapWebhookEventEnum": "webhooks",
     "is_forward_transition": "webhooks",
+    "make_zap_inbox_router": "router",
     "make_zap_webhook_dependency": "webhooks",
     "make_zap_webhook_router": "router",
     "webhook_verifier": "webhooks",
@@ -365,6 +381,7 @@ __all__: list[str] = [
     "UploadImageForm",
     "UploadVideoForm",
     "ZapClient",
+    "ZapClientDependency",
     "ZapDeliveryMixin",
     "ZapDeliveryResponseSchema",
     "ZapInboundHandler",
@@ -374,8 +391,10 @@ __all__: list[str] = [
     "ZapInboundMessageResponseSchema",
     "ZapInboundOutcomeEnum",
     "ZapInbox",
+    "ZapInboxReplyHandler",
     "ZapJidServerEnum",
     "ZapOutboundKindEnum",
+    "ZapShouldReplyPredicate",
     "ZapStatusCallback",
     "ZapStatusHandler",
     "ZapStatusOutcomeEnum",
@@ -386,6 +405,7 @@ __all__: list[str] = [
     "ZapWebhookResponseSchema",
     "is_forward_transition",
     "is_replyable",
+    "make_zap_inbox_router",
     "make_zap_webhook_dependency",
     "make_zap_webhook_router",
     "webhook_verifier",

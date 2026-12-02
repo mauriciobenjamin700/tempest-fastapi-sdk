@@ -354,6 +354,16 @@ APPS_ROUTES: dict[str, RouteDoc] = {
             "**401** quando a assinatura não confere."
         ),
     ),
+    "zap.receive_zap_inbox": RouteDoc(
+        summary="Receber um webhook do zap-api com ZapInbox",
+        description=(
+            "Confere a assinatura da entrega, faz o claim idempotente de "
+            "``message.received`` (agendando ``on_reply`` em background numa "
+            "sessão independente quando aplicável) ou avança o status de "
+            "entrega em ``message.{sent,delivered,read,failed}``. Responde "
+            "``200`` com o desfecho e **401** quando a assinatura não confere."
+        ),
+    ),
 }
 """Operation text of the feature routers, keyed ``<router>.<endpoint name>``."""
 

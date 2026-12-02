@@ -91,6 +91,9 @@ from tempest_fastapi_sdk.core.redaction import (
     REDACTED as REDACTED,
 )
 from tempest_fastapi_sdk.core.redaction import (
+    SECRET_KEY_PATTERN as SECRET_KEY_PATTERN,
+)
+from tempest_fastapi_sdk.core.redaction import (
     RedactedValue as RedactedValue,
 )
 from tempest_fastapi_sdk.core.redaction import (
@@ -101,6 +104,18 @@ from tempest_fastapi_sdk.core.redaction import (
 )
 from tempest_fastapi_sdk.core.redaction import (
     redact_capability_url as redact_capability_url,
+)
+from tempest_fastapi_sdk.core.sentry import (
+    SENTRY_FILTERED as SENTRY_FILTERED,
+)
+from tempest_fastapi_sdk.core.sentry import (
+    SENTRY_META_KEY as SENTRY_META_KEY,
+)
+from tempest_fastapi_sdk.core.sentry import (
+    SentryBeforeSend as SentryBeforeSend,
+)
+from tempest_fastapi_sdk.core.sentry import (
+    make_sentry_before_send as make_sentry_before_send,
 )
 from tempest_fastapi_sdk.core.typed import (
     require_annotations as require_annotations,
@@ -127,6 +142,9 @@ __all__: list[str] = [
     "JWT_PATTERN",
     "LOG_ROTATE_WHEN_CHOICES",
     "REDACTED",
+    "SECRET_KEY_PATTERN",
+    "SENTRY_FILTERED",
+    "SENTRY_META_KEY",
     "SUPPORTED_DOCS_LOCALES",
     "BaseIntEnum",
     "BaseStrEnum",
@@ -136,10 +154,12 @@ __all__: list[str] = [
     "RedactedValue",
     "RedactionFilter",
     "RedactionPolicy",
+    "SentryBeforeSend",
     "clear_request_id",
     "configure_logging",
     "configure_root_once",
     "get_request_id",
+    "make_sentry_before_send",
     "normalize_docs_locale",
     "normalize_locale_tag",
     "redact_capability_url",

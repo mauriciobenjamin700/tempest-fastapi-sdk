@@ -66,6 +66,7 @@ APPS_ROUTES: dict[str, RouteDoc] = {
     "web_app.index": RouteDoc(),
     "web_app.asset": RouteDoc(),
     "zap.receive_zap": RouteDoc(),
+    "zap.receive_zap_inbox": RouteDoc(),
 }
 """Operation text of the feature routers, keyed ``<router>.<endpoint name>``."""
 
