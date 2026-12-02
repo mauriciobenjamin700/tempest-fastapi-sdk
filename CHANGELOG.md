@@ -118,6 +118,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `FakeGmapsScraperClient` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing` (`scrape`, `search_nearby`, `build_job`, `add_place`, `add_csv`, `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
   - Receita bilíngue `docs/recipes/gmaps-scraper.md` + `docs/recipes/gmaps-scraper.en.md` com `Dockerfile` e `docker-compose.yaml` endurecidos, além das atualizações em `docs/reference/`, `docs/recipes/index.md`, `docs/recipes/fakes.md`, `docs/recipes/settings.md` e `mkdocs.yml`.
 
+### Fixed
+
+- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#912)**:
+  - No `bcrypt >= 5.0.0` (exigido pelo extra `[auth]`), `bcrypt.checkpw` levanta `ValueError` acima de 72 bytes em vez de truncar como `passlib` e `bcrypt < 5` faziam, o que fazia `PasswordUtils.verify` devolver `False` silenciosamente para contas legadas com frases-senha longas.
+  - `PasswordUtils.verify` agora trunca `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` por padrão (`truncate_legacy_bcrypt: bool = True`, exposto também como atributo da instância), permitindo opt-out explícito via `PasswordUtils(truncate_legacy_bcrypt=False)` para serviços novos sem hashes legados. `PasswordUtils.hash` continua recusando entradas acima de 72 bytes com `ValueError`.
+
 ## [0.382.0] — 2026-11-29
 
 ### Added
