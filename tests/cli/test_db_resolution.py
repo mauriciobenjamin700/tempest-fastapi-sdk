@@ -19,7 +19,6 @@ tree, because the defect was about what the function does to a tree that
 follows the pattern.
 """
 
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -48,24 +47,27 @@ be indistinguishable, since the settings instance reads ``.env`` too.
 
 
 @pytest.fixture(autouse=True)
-def _isolate(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Clear the env var and unload project modules between cases.
+def _isolate(
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_project_imports: None,
+) -> Iterator[None]:
+    """Clear the env var and isolate ``sys.path`` / project modules between cases.
 
     ``importlib`` caches by dotted name, so a ``src.core.settings``
-    imported from one tmp dir would answer for the next one.
+    imported from one tmp dir would answer for the next one, and leaving
+    that tmp dir on ``sys.path`` leaks ``src.core.settings`` into later
+    tests on the same xdist worker.
 
     Args:
         monkeypatch (pytest.MonkeyPatch): Env and path patcher.
+        isolated_project_imports (None): Restores ``sys.path`` and drops
+            cached ``src`` / ``app`` modules on entry and exit.
 
     Yields:
         None: Control, with the environment isolated.
     """
     monkeypatch.delenv("DATABASE_URL", raising=False)
     yield
-    for name in [
-        module for module in sys.modules if module.split(".")[0] in {"src", "app"}
-    ]:
-        sys.modules.pop(name, None)
 
 
 def _project(root: Path, *, code_root: str = "src", name: str = "settings") -> None:

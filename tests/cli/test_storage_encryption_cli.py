@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -58,12 +57,18 @@ def keys_env(*pairs: tuple[str, bytes]) -> str:
 
 
 @pytest.fixture
-def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+def project(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_project_imports: None,
+) -> Iterator[Path]:
     """Stand inside a project whose local store lives in ``tmp_path/store``.
 
     Args:
         tmp_path (Path): Project root.
         monkeypatch (pytest.MonkeyPatch): Environment patcher.
+        isolated_project_imports (None): Restores ``sys.path`` and drops
+            cached ``src`` modules on entry and exit.
 
     Yields:
         Path: The store's root.
@@ -79,11 +84,7 @@ def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     monkeypatch.setenv("STORAGE_LOCAL_DIR", str(tmp_path / "store"))
     monkeypatch.delenv("STORAGE_LOCAL_ENCRYPTION_KEYS", raising=False)
     monkeypatch.delenv("STORAGE_ENABLED", raising=False)
-    for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
-        del sys.modules[name]
     yield tmp_path / "store"
-    for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
-        del sys.modules[name]
 
 
 def seed_plaintext(store: Path) -> LocalObjectStorageClient:

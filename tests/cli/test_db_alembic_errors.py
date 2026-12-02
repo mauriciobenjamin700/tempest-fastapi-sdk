@@ -59,6 +59,15 @@ class _ExplodingHelper:
     history = _boom
 
 
+@pytest.fixture(autouse=True)
+def _isolate_project(isolated_project_imports: None) -> None:
+    """Restore ``sys.path``, project modules, and metadata around each case.
+
+    Args:
+        isolated_project_imports (None): Shared CLI isolation fixture.
+    """
+
+
 @pytest.fixture
 def failing(
     tmp_path: Path,
