@@ -1884,6 +1884,9 @@ if TYPE_CHECKING:
         redirect_to_login as redirect_to_login,
     )
     from tempest_fastapi_sdk.settings import (
+        ENV_ALIASES_STRICT_VAR as ENV_ALIASES_STRICT_VAR,
+    )
+    from tempest_fastapi_sdk.settings import (
         ApifyHttpKwargs as ApifyHttpKwargs,
     )
     from tempest_fastapi_sdk.settings import (
@@ -1905,7 +1908,13 @@ if TYPE_CHECKING:
         DatabaseSettings as DatabaseSettings,
     )
     from tempest_fastapi_sdk.settings import (
+        DeprecatedEnvAliasesSettingsSource as DeprecatedEnvAliasesSettingsSource,
+    )
+    from tempest_fastapi_sdk.settings import (
         EmailSettings as EmailSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
+        EnvAliasConverter as EnvAliasConverter,
     )
     from tempest_fastapi_sdk.settings import (
         EnvironmentSettings as EnvironmentSettings,
@@ -3298,7 +3307,10 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "BaseAppSettings": "tempest_fastapi_sdk.settings",
     "CORSSettings": "tempest_fastapi_sdk.settings",
     "DatabaseSettings": "tempest_fastapi_sdk.settings",
+    "DeprecatedEnvAliasesSettingsSource": "tempest_fastapi_sdk.settings",
+    "ENV_ALIASES_STRICT_VAR": "tempest_fastapi_sdk.settings",
     "EmailSettings": "tempest_fastapi_sdk.settings",
+    "EnvAliasConverter": "tempest_fastapi_sdk.settings",
     "EnvironmentSettings": "tempest_fastapi_sdk.settings",
     "FirebaseSettings": "tempest_fastapi_sdk.settings",
     "GenAISettings": "tempest_fastapi_sdk.settings",
@@ -3695,6 +3707,7 @@ __all__: list[str] = [
     "EMAIL_PATTERN",
     "ENUM_CLASS_SUFFIX",
     "ENUM_TYPE_SUFFIX",
+    "ENV_ALIASES_STRICT_VAR",
     "HEARTBEAT_TIMEOUT_CODE",
     "HEIC_BRANDS",
     "HEIF_STRUCTURAL_BRANDS",
@@ -3852,6 +3865,7 @@ __all__: list[str] = [
     "DatabaseSettings",
     "DecimalPercentField",
     "DecimalRatioField",
+    "DeprecatedEnvAliasesSettingsSource",
     "DestructiveMigrationError",
     "DeviceRegistrationSchema",
     "DeviceService",
@@ -3874,6 +3888,7 @@ __all__: list[str] = [
     "EmailVerificationToken",
     "EnumColumnRef",
     "EnumTypeState",
+    "EnvAliasConverter",
     "EnvFeatureFlagBackend",
     "EnvironmentSettings",
     "ErrorEnvelopeBuilder",

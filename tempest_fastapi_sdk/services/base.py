@@ -11,15 +11,28 @@ from typing_extensions import TypeVar
 from tempest_fastapi_sdk.db.repository import BaseRepository
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
-RepositoryT = TypeVar("RepositoryT", bound=BaseRepository[Any, Any], covariant=True)
+RepositoryT = TypeVar(
+    "RepositoryT", bound=BaseRepository[Any, Any, Any], covariant=True
+)
+"""Concrete repository class the service delegates to. All three of
+:class:`BaseRepository`'s parameters are spelled as ``Any``: omitting
+``PrimaryKeyT`` would fill it with ``UUID`` via PEP 696 and reject any
+repository whose key type is not ``UUID``."""
 ResponseT = TypeVar("ResponseT")
 UpdateT = TypeVar("UpdateT", bound=BaseSchema, default=BaseSchema)
 """Update-payload schema. Defaults to :class:`BaseSchema`, so a service
 declared as ``BaseService[Repo, Resp]`` keeps working; pass a third
 argument (``BaseService[Repo, Resp, MyUpdateSchema]``) to type ``update``."""
+PrimaryKeyT = TypeVar("PrimaryKeyT", default=UUID)
+"""Primary-key type accepted by :meth:`BaseService.get_by_id`,
+:meth:`BaseService.update` and :meth:`BaseService.delete`. Defaults to
+``UUID``, so ``BaseService[Repo, Resp]`` and
+``BaseService[Repo, Resp, Update]`` keep the signatures they always had;
+pass a fourth argument (``BaseService[Repo, Resp, Update, int]``) for a
+non-UUID primary key."""
 
 
-class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
+class BaseService(Generic[RepositoryT, ResponseT, UpdateT, PrimaryKeyT]):
     """Thin business-logic layer wrapping a :class:`BaseRepository`.
 
     The default implementation exposes CRUD pass-through methods that
@@ -42,6 +55,11 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
             ``BaseService[Repo, Resp]`` still works; supply it
             (``BaseService[Repo, Resp, MyUpdateSchema]``) to type the
             ``update`` payload precisely.
+        PrimaryKeyT: Primary-key type accepted by :meth:`get_by_id`,
+            :meth:`update` and :meth:`delete`. Optional — defaults to
+            ``UUID``, so existing two- and three-argument declarations
+            stay compatible; pass ``BaseService[Repo, Resp, Update, int]``
+            for an integer-keyed entity.
 
     Attributes:
         repository (RepositoryT): The repository the service delegates to.
@@ -56,7 +74,9 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         self.repository: RepositoryT = repository
 
     async def _map_to_response(
-        self: BaseService[BaseRepository[Any, ResponseT], ResponseT, UpdateT],
+        self: BaseService[
+            BaseRepository[Any, ResponseT, Any], ResponseT, UpdateT, PrimaryKeyT
+        ],
         instance: Any,
     ) -> ResponseT:
         """Map an ORM instance to a response, awaiting if needed.
@@ -79,13 +99,18 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         return result
 
     async def get_by_id(
-        self: BaseService[BaseRepository[Any, ResponseT], ResponseT, UpdateT],
-        id: UUID,
+        self: BaseService[
+            BaseRepository[Any, ResponseT, PrimaryKeyT],
+            ResponseT,
+            UpdateT,
+            PrimaryKeyT,
+        ],
+        id: PrimaryKeyT,
     ) -> ResponseT:
         """Fetch a single record by primary key and map it to a response.
 
         Args:
-            id (UUID): The primary key.
+            id (PrimaryKeyT): The primary key.
 
         Returns:
             ResponseT: The mapped response.
@@ -98,7 +123,9 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         return await self._map_to_response(instance)
 
     async def get_or_none(
-        self: BaseService[BaseRepository[Any, ResponseT], ResponseT, UpdateT],
+        self: BaseService[
+            BaseRepository[Any, ResponseT, Any], ResponseT, UpdateT, PrimaryKeyT
+        ],
         filters: dict[str, Any],
     ) -> ResponseT | None:
         """Return the matching record (mapped) or ``None``.
@@ -120,7 +147,9 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         return await self._map_to_response(instance)
 
     async def list(
-        self: BaseService[BaseRepository[Any, ResponseT], ResponseT, UpdateT],
+        self: BaseService[
+            BaseRepository[Any, ResponseT, Any], ResponseT, UpdateT, PrimaryKeyT
+        ],
         filters: dict[str, Any] | None = None,
         order_by: Any | None = None,
         ascending: bool = True,
@@ -152,7 +181,9 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         return [await self._map_to_response(i) for i in instances]
 
     async def paginate(
-        self: BaseService[BaseRepository[Any, ResponseT], ResponseT, UpdateT],
+        self: BaseService[
+            BaseRepository[Any, ResponseT, Any], ResponseT, UpdateT, PrimaryKeyT
+        ],
         filters: dict[str, Any] | None = None,
         order_by: str | None = None,
         page: int = 1,
@@ -220,8 +251,13 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         return await self.repository.exists(filters)
 
     async def update(
-        self: BaseService[BaseRepository[Any, ResponseT], ResponseT, UpdateT],
-        id: UUID,
+        self: BaseService[
+            BaseRepository[Any, ResponseT, PrimaryKeyT],
+            ResponseT,
+            UpdateT,
+            PrimaryKeyT,
+        ],
+        id: PrimaryKeyT,
         data: UpdateT,
     ) -> ResponseT:
         """Apply a partial update to a record and map it to a response.
@@ -238,7 +274,7 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         effects); leave it untouched for plain field copies.
 
         Args:
-            id (UUID): The primary key of the record to update.
+            id (PrimaryKeyT): The primary key of the record to update.
             data (UpdateT): The update payload (a :class:`BaseSchema`).
                 Fields left unset (or ``None``) are not applied.
 
@@ -256,11 +292,16 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT]):
         updated = await self.repository.update(instance)
         return await self._map_to_response(updated)
 
-    async def delete(self, id: UUID) -> None:
+    async def delete(
+        self: BaseService[
+            BaseRepository[Any, Any, PrimaryKeyT], ResponseT, UpdateT, PrimaryKeyT
+        ],
+        id: PrimaryKeyT,
+    ) -> None:
         """Delete a row by primary key.
 
         Args:
-            id (UUID): The primary key.
+            id (PrimaryKeyT): The primary key.
 
         Raises:
             AppException: ``repository.not_found_exception`` when no

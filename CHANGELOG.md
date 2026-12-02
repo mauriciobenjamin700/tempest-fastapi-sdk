@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `JSONFormatter`: quando `[otel]` está carregado (`opentelemetry.trace` em `sys.modules`) e existe um span ativo gravando válido, anexa automaticamente `trace_id` (32 chars hex) e `span_id` (16 chars hex) em minúsculas; omite ambos com zero overhead fora de span ou sem `[otel]`.
   - `AccessLogMiddleware(..., include_layer_timings=True)`: vincula o acumulador por requisição, garante reset no `finally` mesmo em exceção não tratada (500), e anexa `layers: {"<layer>_ms": <rounded_ms>, ...}` em `extra` quando ao menos uma camada foi medida (omitindo `layers` quando vazio).
   - Docs: receita bilíngue `docs/recipes/layer-observability.md` + `.en.md` e referência em `docs/reference/admin-data-api/core.md`.
+- **`DEPRECATED_ENV_ALIASES` lido direto, `DEPRECATED_ENV_CONVERTERS` e modo estrito `ENV_ALIASES_STRICT` (#915)**:
+  - `DeprecatedEnvAliasesSettingsSource` (`tempest_fastapi_sdk.settings` e raiz), inserida por `BaseAppSettings.settings_customise_sources` (e mantida no caminho `ENV=test` de `EnvironmentSettings` sem ler `.env`): qualquer `DEPRECATED_ENV_ALIASES` declarado em qualquer classe da MRO passa a popular o campo canônico a partir do ambiente do processo e do `.env` sem precisar de `validation_alias=AliasChoices(...)`, emitindo `DeprecationWarning` no ponto da chamada e log estruturado no logger `tempest_fastapi_sdk.settings` (sem imprimir valores).
+  - `DEPRECATED_ENV_CONVERTERS: ClassVar[Mapping[str, EnvAliasConverter]]` para migrações não-1:1 (`EnvAliasConverter = Callable[[Mapping[str, str]], str | None]`): recebe visão somente leitura do ambiente mesclado (processo vence `.env`), rastreia os nomes legados lidos para avisos/logs/tabela de migração, recusa conflitos contra a variável canônica (ou aliases 1:1) com `SettingsError` sem vazar valores, e aceita valores iguais na janela de rollout.
+  - Modo estrito via `ENV_ALIASES_STRICT` (`ENV_ALIASES_STRICT_VAR`; valores verdadeiros case-insensitive `1`/`true`/`yes`/`on`/`t`/`y`): qualquer alias ou conversor acionado derruba o boot com `SettingsError` exibindo a tabela `OLD -> NEW`.
+  - `StorageSettings` migrou os 8 pares `MINIO_*` → `STORAGE_*` para o novo mecanismo, removendo os `AliasChoices` e os `# type: ignore[pydantic-alias]`.
+  - Docs: receita bilíngue `docs/recipes/env-migration.md` (+ `.en.md`) e referência em `docs/reference/admin-data-api/settings.md`.
 - **`BaseModel` em mixins: chave inteira e timestamp UTC sem fuso para schema
   existente (#908)**:
   - `UUIDPrimaryKeyMixin`, `IntegerPrimaryKeyMixin` (`SERIAL` no PostgreSQL,
@@ -51,6 +57,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `update_audited` e `delete_audited` continuam exigindo `BaseModel` e
     agora dizem isso com `TypeError`; `record_event` funciona com qualquer
     model.
+- **`BaseService`, `BaseController`, `TenantScopedRepository` e
+  `StoredFileServiceMixin` com chave genérica `PrimaryKeyT` (#930)**:
+  - `BaseService[Repo, Resp, Update, PrimaryKeyT]` e
+    `BaseController[Service, Resp, Update, PrimaryKeyT]` recebem o quarto
+    parâmetro genérico `PrimaryKeyT` (default `UUID`), tipando `get_by_id`,
+    `update` e `delete`. Os bounds `RepositoryT` e `ServiceT` declaram todos
+    os parâmetros como `Any` para não travar chaves não-`UUID` via default
+    PEP 696. Declarações sem o novo parâmetro seguem compatíveis com `UUID`.
+  - `TenantScopedRepository[Model, Resp, TenantPrimaryKeyT]` relaxa o bound do
+    model para `RepositoryModelProtocol`, encaminha o terceiro parâmetro ao
+    `BaseRepository` e tipa `delete` e `delete_batch` com ele (`tenant_id`
+    continua `UUID`).
+  - `StoredFileServiceMixin[Model, PrimaryKeyT]` relaxa o bound do model para
+    `RepositoryModelProtocol` e tipa o `ref` de `set_file` e `clear_file` como
+    `PrimaryKeyT | ModelType` (default `UUID`).
+  - Receita "Adotar num schema existente" em `docs/recipes/database/`
+    estendida até `BaseService`, `BaseController`, `TenantScopedRepository` e
+    `StoredFileServiceMixin`.
 - **`dialect_insert` público e `bulk_upsert` com `RETURNING` de linhas, `set_`
   com expressão e sem commit (#913)**:
   - `tempest_fastapi_sdk.db.dialect_insert(session_or_bind, model)` devolve o

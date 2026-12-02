@@ -7,11 +7,14 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from sqlalchemy import String, Uuid
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from tempest_fastapi_sdk.db import (
     AsyncDatabaseManager,
     BaseModel,
+    IntegerPrimaryKeyMixin,
+    NaiveTimestampMixin,
     TenantScopedRepository,
 )
 from tempest_fastapi_sdk.exceptions import NotFoundException
@@ -377,3 +380,80 @@ class TestInstanceWritesScoped:
                 note, _NoteModel(title="event-row", tenant_id=TENANT_A)
             )
             assert saved.tenant_id == TENANT_A
+
+
+class _IntTenantBase(DeclarativeBase):
+    """Isolated declarative base for integer-PK tenant repository tests."""
+
+
+class _IntTenantNote(IntegerPrimaryKeyMixin, NaiveTimestampMixin, _IntTenantBase):
+    """Tenant-scoped row with an integer primary key and UUID tenant_id."""
+
+    __tablename__ = "int_tenant_note_test"
+
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(50), nullable=False)
+
+
+def _int_repo(
+    session: AsyncSession, tenant_id: UUID
+) -> TenantScopedRepository[_IntTenantNote, Any, int]:
+    """Construct an integer-keyed tenant-scoped repository."""
+    return TenantScopedRepository(session, model=_IntTenantNote, tenant_id=tenant_id)
+
+
+@pytest_asyncio.fixture
+async def int_tenant_session_factory() -> AsyncGenerator[
+    async_sessionmaker[AsyncSession], None
+]:
+    """Provide a session factory over an isolated SQLite in-memory database."""
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(_IntTenantBase.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        yield factory
+    finally:
+        await engine.dispose()
+
+
+class TestTenantScopedIntegerPrimaryKey:
+    """``TenantScopedRepository`` with ``int`` entity PK and ``UUID`` tenant_id."""
+
+    async def test_crud_and_delete_scoped_with_int_pk(
+        self, int_tenant_session_factory: async_sessionmaker[AsyncSession]
+    ) -> None:
+        """CRUD and delete methods enforce tenant scope with ``int`` ids."""
+        async with int_tenant_session_factory() as session:
+            a1 = await _int_repo(session, TENANT_A).add(_IntTenantNote(title="a1"))
+            a2 = await _int_repo(session, TENANT_A).add(_IntTenantNote(title="a2"))
+            b1 = await _int_repo(session, TENANT_B).add(_IntTenantNote(title="b1"))
+            a1_id, a2_id, b1_id = a1.id, a2.id, b1.id
+
+        assert (a1_id, a2_id, b1_id) == (1, 2, 3)
+
+        async with int_tenant_session_factory() as session:
+            assert (await _int_repo(session, TENANT_A).get_by_id(a1_id)).title == "a1"
+            with pytest.raises(NotFoundException):
+                await _int_repo(session, TENANT_B).get_by_id(a1_id)
+
+            loaded_b = await _int_repo(session, TENANT_B).get_by_id(b1_id)
+            loaded_b.title = "hijack"
+            with pytest.raises(NotFoundException):
+                await _int_repo(session, TENANT_A).update(loaded_b)
+
+            with pytest.raises(NotFoundException):
+                await _int_repo(session, TENANT_A).delete(b1_id)
+
+            await _int_repo(session, TENANT_A).delete(a1_id)
+            with pytest.raises(NotFoundException):
+                await _int_repo(session, TENANT_A).get_by_id(a1_id)
+
+            deleted_count = await _int_repo(session, TENANT_A).delete_batch(
+                [a2_id, b1_id]
+            )
+            assert deleted_count == 1
+
+        async with int_tenant_session_factory() as session:
+            assert await _int_repo(session, TENANT_A).count() == 0
+            assert (await _int_repo(session, TENANT_B).get_by_id(b1_id)).title == "b1"

@@ -12,8 +12,15 @@ complaint from any IDE.
 
 from tempest_fastapi_sdk.settings.apify import ApifyHttpKwargs as ApifyHttpKwargs
 from tempest_fastapi_sdk.settings.apify import ApifySettings as ApifySettings
+from tempest_fastapi_sdk.settings.base import (
+    ENV_ALIASES_STRICT_VAR as ENV_ALIASES_STRICT_VAR,
+)
 from tempest_fastapi_sdk.settings.base import AppSettingsMeta as AppSettingsMeta
 from tempest_fastapi_sdk.settings.base import BaseAppSettings as BaseAppSettings
+from tempest_fastapi_sdk.settings.base import (
+    DeprecatedEnvAliasesSettingsSource as DeprecatedEnvAliasesSettingsSource,
+)
+from tempest_fastapi_sdk.settings.base import EnvAliasConverter as EnvAliasConverter
 from tempest_fastapi_sdk.settings.base import (
     reject_conflicting_env_aliases as reject_conflicting_env_aliases,
 )
@@ -135,6 +142,7 @@ from tempest_fastapi_sdk.settings.zap import ZapHttpKwargs as ZapHttpKwargs
 from tempest_fastapi_sdk.settings.zap import ZapSettings as ZapSettings
 
 __all__: list[str] = [
+    "ENV_ALIASES_STRICT_VAR",
     "SPOOFABLE_IP_HEADERS",
     "AnthropicKwargs",
     "ApifyHttpKwargs",
@@ -147,8 +155,10 @@ __all__: list[str] = [
     "DatabaseKwargs",
     "DatabaseSettings",
     "DeepSeekKwargs",
+    "DeprecatedEnvAliasesSettingsSource",
     "EmailKwargs",
     "EmailSettings",
+    "EnvAliasConverter",
     "EnvironmentSettings",
     "FirebaseKwargs",
     "FirebaseSettings",

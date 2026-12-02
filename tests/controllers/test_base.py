@@ -1,11 +1,13 @@
 """Tests for tempest_fastapi_sdk.controllers.BaseController."""
 
+from collections.abc import AsyncGenerator
 from uuid import uuid4
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import String
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from tempest_fastapi_sdk import (
     BaseController,
@@ -14,7 +16,11 @@ from tempest_fastapi_sdk import (
     BaseResponseSchema,
     BaseSchema,
     BaseService,
+    IntegerPrimaryKeyMixin,
+    NaiveTimestampMixin,
     NotFoundException,
+    PrimaryKeySchemaMixin,
+    TimestampSchemaMixin,
 )
 
 
@@ -95,3 +101,94 @@ class TestBaseController:
         created = await controller.service.repository.add(Gadget(name="gone"))
         await controller.delete(created.id)
         assert await controller.count() == 0
+
+
+class _IntControllerBase(DeclarativeBase):
+    """Isolated declarative base for integer-PK controller tests."""
+
+
+class IntGadget(IntegerPrimaryKeyMixin, NaiveTimestampMixin, _IntControllerBase):
+    """Foreign integer-keyed model for controller tests."""
+
+    __tablename__ = "int_gadget_for_controller_test"
+
+    name: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+
+
+class IntGadgetResponse(PrimaryKeySchemaMixin[int], TimestampSchemaMixin):
+    """Response schema for integer-keyed gadget rows."""
+
+    name: str
+
+
+class IntGadgetUpdate(BaseSchema):
+    """Update schema for integer-keyed gadget rows."""
+
+    name: str | None = None
+
+
+class IntGadgetRepository(BaseRepository[IntGadget, IntGadgetResponse, int]):
+    """Integer-keyed gadget repository."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, model=IntGadget)
+
+    def map_to_response(self, instance: IntGadget) -> IntGadgetResponse:
+        return IntGadgetResponse.model_validate(instance)
+
+
+class IntGadgetService(
+    BaseService[IntGadgetRepository, IntGadgetResponse, IntGadgetUpdate, int]
+):
+    """Integer-keyed gadget service."""
+
+
+class IntGadgetController(
+    BaseController[IntGadgetService, IntGadgetResponse, IntGadgetUpdate, int]
+):
+    """Integer-keyed gadget controller."""
+
+
+@pytest_asyncio.fixture
+async def int_gadget_controller() -> AsyncGenerator[IntGadgetController, None]:
+    """Build an integer-keyed controller over an isolated SQLite in-memory database."""
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(_IntControllerBase.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with factory() as session:
+            yield IntGadgetController(IntGadgetService(IntGadgetRepository(session)))
+    finally:
+        await engine.dispose()
+
+
+class TestBaseControllerIntegerPrimaryKey:
+    """``BaseController`` pass-throughs over an integer-keyed service."""
+
+    async def test_crud_passes_through_int_pk(
+        self, int_gadget_controller: IntGadgetController
+    ) -> None:
+        """CRUD pass-through methods work with ``int`` primary keys."""
+        created = await int_gadget_controller.service.repository.add(
+            IntGadget(name="alpha")
+        )
+        assert created.id == 1
+
+        fetched = await int_gadget_controller.get_by_id(1)
+        assert (fetched.id, fetched.name) == (1, "alpha")
+
+        listed = await int_gadget_controller.list()
+        assert [item.id for item in listed] == [1]
+
+        page = await int_gadget_controller.paginate(page=1, page_size=10)
+        assert page["total"] == 1
+        assert await int_gadget_controller.count() == 1
+
+        updated = await int_gadget_controller.update(1, IntGadgetUpdate(name="beta"))
+        assert (updated.id, updated.name) == (1, "beta")
+
+        await int_gadget_controller.delete(1)
+        assert await int_gadget_controller.count() == 0
+        with pytest.raises(NotFoundException):
+            await int_gadget_controller.get_by_id(1)

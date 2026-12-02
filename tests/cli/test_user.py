@@ -1332,6 +1332,7 @@ class TestPasswordPolicy:
         self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
+        isolated_project_imports: None,
     ) -> None:
         """``AUTH_PASSWORD_MIN_LENGTH`` from the project wins over the default."""
         import asyncio
@@ -1742,6 +1743,14 @@ class TestUserSessions:
 
 class TestUserSettingsDiscovery:
     """#490: ``tempest user`` reads the settings shapes the SDK documents."""
+
+    @pytest.fixture(autouse=True)
+    def _isolate(self, isolated_project_imports: None) -> None:
+        """Restore ``sys.path`` and drop project modules around each case.
+
+        Args:
+            isolated_project_imports (None): Shared CLI isolation fixture.
+        """
 
     def _write_settings(
         self,
