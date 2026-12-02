@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `FakeZapClient` e `ZapSentText` em `tempest_fastapi_sdk.testing.fakes` (re-exportados também em `tempest_fastapi_sdk.testing`): subclasse de `ZapClient` (e `_Steerable`, com `fail_next` e `calls`) que implementa `send_text` com deduplicação por `idempotency_key` (`deduped=True` e mesmo `id` em reenvios), `status=` configurável (padrão `QUEUED`, suportando `FAILED` ou modo sem persistência via `persistent=False`/`status=None` com `id=None, status=None`), registro estruturado em `sent` (`sent_to(to)`), e `get_message_media(message_id)` sobre mapa em memória (`media=` / `set_media`) levantando `httpx.HTTPStatusError` 404 quando ausente.
   - `sign_zap_webhook(body, secret) -> str` (HMAC-SHA256 com `ZAP_WEBHOOK_SIGNATURE_PREFIX`), `make_zap_inbound(...) -> ZapInboundMessage` e `make_zap_status(...) -> ZapStatusCallback` com parâmetros nomeados e tipados explícitos para testes de `ZapInbox` e rotas de webhook sem gateway.
   - Contrato em `tests/testing/test_fakes_contract.py` (`METHOD_SEAMS`) fixando `FakeZapClient` contra `ZapClient` em `send_text` e `get_message_media`.
+- **`ZapSettings` e `zap_http_client` para o gateway zap-api (#894)**:
+  - `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
+    `tempest_fastapi_sdk.settings` (re-exportando `ZapSettings` também na raiz):
+    `ZAP_ENABLED` (default `True`, kill-switch integrado a
+    `disabled_integrations()` devolvendo `"zap"`), `ZAP_BASE_URL`,
+    `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (default `10.0`),
+    property `zap_webhook_secret -> str | None`, `zap_http_kwargs() ->
+    ZapHttpKwargs` e `production_violations()` cooperativo recusando
+    `ZAP_BASE_URL` ou `ZAP_API_KEY` vazios quando `ZAP_ENABLED=True`.
+  - `ZAP_API_KEY_HEADER` (`"x-api-key"`) e `zap_http_client(base_url, api_key,
+    *, timeout=10.0, retry_policy=None, extra_headers=None, transport=None) ->
+    HTTPClient` em `tempest_fastapi_sdk.integrations.messaging.zap`, recusando
+    `base_url` ou `api_key` vazios e `timeout` não positivo com `ValueError`.
 - **Helpers de resposta, filtro de respondíveis e schemas padrão no `ZapInbox` (#895)**:
   - `REPLYABLE_OUTCOMES` (`frozenset({ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST})`)
     e `is_replyable(outcome, message, *, require_text=True)` em
@@ -32,6 +45,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     ZapStatusOutcomeEnum | Literal["ignored"]`) e
     `ZapWebhookResponseSchema(BaseSchema)` (`status: ZapWebhookOutcome`,
     `event: str | None = None`).
+- **Busca de POIs na Overpass API e protocolo `PlacesBackend` (`tempest_fastapi_sdk.geo`, #899)**:
+  - `PlaceSchema`: schema normalizado de pontos de interesse comum entre fontes (`source`, `external_id`, `name`, `coordinate`, `address`, `categories`, `phone`, `website_uri`, `rating`, `neighborhood`, `city`, `state`, `postal_code`, `raw_data`).
+  - `PlacesBackend` e `BoundingBoxPlacesBackend`: protocolos `@runtime_checkable` para desacoplar serviços do provedor de POIs.
+  - `OverpassPlacesBackend`: cliente assíncrono para a Overpass API (`search_nearby` por raio `around:`, `search_bbox` por retângulo `BoundingBox` e `fetch_tags` por `osm_id`), com suporte a `async with` / `aclose()`, exigência de `user_agent` identificável (rejeita vazio e agentes genéricos como `python-httpx` e `curl`), validação estrita contra injeção em Overpass QL (`amenity_types` em `^[a-z0-9_]+$` e `osm_id` em `node|way|relation/<id>`) e retry com backoff exponencial em `429`/`502`/`503`/`504` via `RetryPolicy` ou `HTTPClient`.
+  - `parse_overpass_places`: parser puro de payloads `[out:json]` da Overpass (suporte a `out center;` em `way`/`relation`, montagem de endereço `addr:*`, fallback `contact:phone`/`contact:website`, categorias de `shop`/`amenity`, descarte de elementos sem `name`).
+  - Constantes `DEFAULT_OVERPASS_URL`, `DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`.
+  - `FakePlacesBackend` em `tempest_fastapi_sdk.testing.fakes` (filtragem espacial por Haversine e `BoundingBox.contains`, `add_place`, `add_tags`, `nearby_queries`, `bbox_queries`, `tag_queries` e `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
+  - Receita bilíngue `docs/recipes/places.md` + `docs/recipes/places.en.md` e referência em `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+- **Integração Apify REST API v2 e scraping de Instagram** (`tempest_fastapi_sdk.integrations.scraping.apify`):
+  - `ApifySettings` + `ApifyHttpKwargs` em `tempest_fastapi_sdk.settings` (e raiz), com `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT`, kill-switch em `disabled_integrations()`, validação em `ENV=production` e `apify_http_kwargs()`.
+  - `apify_http_client(api_token, *, base_url=..., timeout=120.0, retry_policy=None, transport=None)` autenticando exclusivamente via `Authorization: Bearer <token>` (nunca em query string), recusando token/URL vazios ou timeout não positivo e desativando `retry_on_read_timeout` por padrão.
+  - `ApifyRequestException` (`502`, código `APIFY_REQUEST_FAILED`) com traduções `pt-BR` e `en-US` em `default_message_catalog()`.
+  - `ApifyClient.run_actor_sync_items(actor_id, run_input, *, timeout=None)` e `normalize_actor_id`: executa `POST /acts/{actor_id}/run-sync-get-dataset-items`, normaliza `owner/actor` para `owner~actor`, bloqueia path traversal com `ValueError` e levanta `ApifyRequestException` em erros HTTP, transporte ou payload inválido.
+  - `InstagramApifyScraper` (`scrape_profile_posts`, `validate_profile`), schemas `InstagramPostSchema` e `InstagramProfileSchema`, e helpers puros `extract_instagram_username` e `instagram_profile_url` (recusando rotas reservadas do Instagram e caracteres inválidos).
+  - `FakeApifyClient` + `ApifyActorCall` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing`, com respostas enfileiradas ou por actor, erros configuráveis e contrato verificado contra `ApifyClient`.
 
 ## [0.382.0] — 2026-11-29
 

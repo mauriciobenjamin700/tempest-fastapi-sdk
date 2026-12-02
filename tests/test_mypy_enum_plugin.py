@@ -18,7 +18,7 @@ from mypy import api as mypy_api
 PROBE: str = """
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from tempest_fastapi_sdk import BaseIntEnum, BaseSchema, BaseStrEnum
 
@@ -43,6 +43,7 @@ class OrderSchema(BaseSchema):
     priority: PriorityEnum = PriorityEnum.LOW
     plain: PlainEnum = PlainEnum.A
     title: str = ""
+    raw: dict[str, JsonValue] = Field(default_factory=dict)
 
 
 class ChildSchema(OrderSchema):
@@ -74,6 +75,7 @@ reveal_type(order.many)  # R:many
 reveal_type(order.priority)  # R:priority
 reveal_type(order.plain)  # R:plain
 reveal_type(order.title)  # R:title
+reveal_type(order.raw)  # R:raw
 reveal_type(child.extra)  # R:child_extra
 reveal_type(child.status)  # R:child_status
 reveal_type(MemberModel(status=StatusEnum.PAID).status)  # R:plain_model
@@ -187,6 +189,7 @@ def test_enum_fields_read_as_their_value(with_plugin: dict[int, list[str]]) -> N
     assert _revealed(findings, "R:priority") == "int"
     assert _revealed(findings, "R:plain") == "object"
     assert _revealed(findings, "R:title") == "str"
+    assert _revealed(findings, "R:raw").startswith("dict[str, ")
     assert _revealed(findings, "R:child_extra") == "str"
     assert _revealed(findings, "R:child_status") == "str"
 

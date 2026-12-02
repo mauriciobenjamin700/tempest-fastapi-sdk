@@ -61,11 +61,15 @@ from tempest_fastapi_sdk.genai import (
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
+from tempest_fastapi_sdk.integrations.messaging.zap import zap_http_client
+from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
 from tempest_fastapi_sdk.settings import (
     AnthropicKwargs,
+    ApifyHttpKwargs,
+    ApifySettings,
     BaseAppSettings,
     DatabaseKwargs,
     DatabaseSettings,
@@ -109,6 +113,8 @@ from tempest_fastapi_sdk.settings import (
     UploadSettings,
     WebPushKwargs,
     WebPushSettings,
+    ZapHttpKwargs,
+    ZapSettings,
 )
 from tempest_fastapi_sdk.storage import (
     AsyncMinIOClient,
@@ -163,6 +169,10 @@ KWARGS_TARGETS: dict[
     (GoogleDriveSettings, "google_drive_kwargs"): (
         GoogleDriveStorageKwargs,
         (GoogleDriveUploadStorage.from_service_account,),
+    ),
+    (ApifySettings, "apify_http_kwargs"): (
+        ApifyHttpKwargs,
+        (apify_http_client,),
     ),
     (KafkaSettings, "kafka_kwargs"): (KafkaKwargs, (_kafka_broker_init(),)),
     (OAuthSettings, "google_kwargs"): (
@@ -233,6 +243,10 @@ KWARGS_TARGETS: dict[
     (HostBridgeSettings, "remote_hostbridge_kwargs"): (
         RemoteHostBridgeKwargs,
         (RemoteHostBridge.__init__,),
+    ),
+    (ZapSettings, "zap_http_kwargs"): (
+        ZapHttpKwargs,
+        (zap_http_client,),
     ),
 }
 """Every ``(Mixin, method_name)`` mapped to ``(TypedDict, target_callables)``."""
@@ -547,11 +561,14 @@ from tempest_fastapi_sdk.genai import (
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
+from tempest_fastapi_sdk.integrations.messaging.zap import zap_http_client
+from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
 from tempest_fastapi_sdk.queue import MessageBroker
 from tempest_fastapi_sdk.settings import (
+    ApifySettings,
     DatabaseSettings,
     EmailSettings,
     FirebaseSettings,
@@ -570,6 +587,7 @@ from tempest_fastapi_sdk.settings import (
     StorageSettings,
     UploadSettings,
     WebPushSettings,
+    ZapSettings,
 )
 from tempest_fastapi_sdk.storage import (
     AsyncMinIOClient,
@@ -601,6 +619,8 @@ def check_all(
     rc_s: RevenueCatSettings,
     hb_s: HostBridgeSettings,
     gd_s: GoogleDriveSettings,
+    apify_s: ApifySettings,
+    zap_s: ZapSettings,
     creds: dict[str, StorageBucketCredential],
 ) -> None:
     configure_logging(**log_s.logging_kwargs())
@@ -633,6 +653,8 @@ def check_all(
     HostBridgeConfig(**hb_s.hostbridge_kwargs())
     RemoteHostBridge(**hb_s.remote_hostbridge_kwargs())
     GoogleDriveUploadStorage.from_service_account(**gd_s.google_drive_kwargs())
+    apify_http_client(**apify_s.apify_http_kwargs())
+    zap_http_client(**zap_s.zap_http_kwargs())
 """
     valid_output = _run_mypy(valid_probe)
     assert "error:" not in valid_output, f"Unexpected mypy error:\n{valid_output}"

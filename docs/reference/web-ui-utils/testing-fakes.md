@@ -23,6 +23,7 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.email.FakeEmailUtils
 ::: tempest_fastapi_sdk.testing.fakes.email.SentEmail
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakeGeocodingBackend
+::: tempest_fastapi_sdk.testing.fakes.geo.FakePlacesBackend
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakeRoutingBackend
 ::: tempest_fastapi_sdk.testing.fakes.search.FakeWebSearchBackend
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI
@@ -31,6 +32,8 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.delivery.order_action
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.delivery.FAKE_WEBHOOK_SECRET
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.server.make_fake_orders_app
+::: tempest_fastapi_sdk.testing.fakes.apify.FakeApifyClient
+::: tempest_fastapi_sdk.testing.fakes.apify.ApifyActorCall
 ::: tempest_fastapi_sdk.testing.fakes.zap.FakeZapClient
 ::: tempest_fastapi_sdk.testing.fakes.zap.ZapSentText
 ::: tempest_fastapi_sdk.testing.fakes.zap.sign_zap_webhook

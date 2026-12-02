@@ -49,6 +49,12 @@ from tempest_fastapi_sdk.testing.factories import (
 from tempest_fastapi_sdk.testing.factories import (
     seq as seq,
 )
+from tempest_fastapi_sdk.testing.fakes.apify import (
+    ApifyActorCall as ApifyActorCall,
+)
+from tempest_fastapi_sdk.testing.fakes.apify import (
+    FakeApifyClient as FakeApifyClient,
+)
 from tempest_fastapi_sdk.testing.fakes.zap import (
     FakeZapClient as FakeZapClient,
 )
@@ -78,7 +84,9 @@ from tempest_fastapi_sdk.testing.schemas import (
 )
 
 __all__: list[str] = [
+    "ApifyActorCall",
     "AsyncFormClient",
+    "FakeApifyClient",
     "FakeZapClient",
     "FormResponse",
     "ModelFactory",

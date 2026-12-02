@@ -1344,6 +1344,9 @@ if TYPE_CHECKING:
         DEFAULT_LOCALE as DEFAULT_LOCALE,
     )
     from tempest_fastapi_sdk.exceptions import (
+        ApifyRequestException as ApifyRequestException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         AppException as AppException,
     )
     from tempest_fastapi_sdk.exceptions import (
@@ -1752,6 +1755,12 @@ if TYPE_CHECKING:
         redirect_to_login as redirect_to_login,
     )
     from tempest_fastapi_sdk.settings import (
+        ApifyHttpKwargs as ApifyHttpKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        ApifySettings as ApifySettings,
+    )
+    from tempest_fastapi_sdk.settings import (
         AppSettingsMeta as AppSettingsMeta,
     )
     from tempest_fastapi_sdk.settings import (
@@ -1861,6 +1870,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings import (
         WebSocketSettings as WebSocketSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
+        ZapSettings as ZapSettings,
     )
     from tempest_fastapi_sdk.settings import (
         read_project_version as read_project_version,
@@ -2962,6 +2974,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "transaction_depth": "tempest_fastapi_sdk.db",
     "type_bound_check_include_object": "tempest_fastapi_sdk.db",
     "DEFAULT_LOCALE": "tempest_fastapi_sdk.exceptions",
+    "ApifyRequestException": "tempest_fastapi_sdk.exceptions",
     "AppException": "tempest_fastapi_sdk.exceptions",
     "ConflictException": "tempest_fastapi_sdk.exceptions",
     "EmailDeliveryException": "tempest_fastapi_sdk.exceptions",
@@ -3085,6 +3098,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "make_session_user_dependency": "tempest_fastapi_sdk.sessions",
     "redirect_to": "tempest_fastapi_sdk.sessions",
     "redirect_to_login": "tempest_fastapi_sdk.sessions",
+    "ApifyHttpKwargs": "tempest_fastapi_sdk.settings",
+    "ApifySettings": "tempest_fastapi_sdk.settings",
     "AppSettingsMeta": "tempest_fastapi_sdk.settings",
     "AuthSettings": "tempest_fastapi_sdk.settings",
     "BaseAppSettings": "tempest_fastapi_sdk.settings",
@@ -3121,6 +3136,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "UploadSettings": "tempest_fastapi_sdk.settings",
     "WebPushSettings": "tempest_fastapi_sdk.settings",
     "WebSocketSettings": "tempest_fastapi_sdk.settings",
+    "ZapSettings": "tempest_fastapi_sdk.settings",
     "read_project_version": "tempest_fastapi_sdk.settings",
     "EventStream": "tempest_fastapi_sdk.sse",
     "OverflowPolicy": "tempest_fastapi_sdk.sse",
@@ -3545,6 +3561,9 @@ __all__: list[str] = [
     "AlembicHelper",
     "AllowedImageMediaTypes",
     "AmbiguousBaseRevisionError",
+    "ApifyHttpKwargs",
+    "ApifyRequestException",
+    "ApifySettings",
     "AppException",
     "AppSettingsMeta",
     "ArtifactManifestEntry",
@@ -4028,6 +4047,7 @@ __all__: list[str] = [
     "WhereClause",
     "WrongExpectedVersionException",
     "ZapSendFailedException",
+    "ZapSettings",
     "__version__",
     "admin_action",
     "app_exception_handler",

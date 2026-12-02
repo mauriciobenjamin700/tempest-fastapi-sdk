@@ -25,6 +25,12 @@ Example:
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.testing.fakes.apify import (
+        ApifyActorCall as ApifyActorCall,
+    )
+    from tempest_fastapi_sdk.testing.fakes.apify import (
+        FakeApifyClient as FakeApifyClient,
+    )
     from tempest_fastapi_sdk.testing.fakes.email import (
         FakeEmailUtils as FakeEmailUtils,
     )
@@ -46,6 +52,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.testing.fakes.geo import (
         FakeGeocodingBackend as FakeGeocodingBackend,
+    )
+    from tempest_fastapi_sdk.testing.fakes.geo import (
+        FakePlacesBackend as FakePlacesBackend,
     )
     from tempest_fastapi_sdk.testing.fakes.geo import (
         FakeRoutingBackend as FakeRoutingBackend,
@@ -98,6 +107,8 @@ if TYPE_CHECKING:
     )
 
 _EXPORTS: dict[str, str] = {
+    "ApifyActorCall": "apify",
+    "FakeApifyClient": "apify",
     "FakeCardProvider": "payment",
     "FakeEmailUtils": "email",
     "FakeGeocodingBackend": "geo",
@@ -106,6 +117,7 @@ _EXPORTS: dict[str, str] = {
     "FakeObjectStorageClient": "storage",
     "FakePayoutProvider": "payment",
     "FakePixProvider": "payment",
+    "FakePlacesBackend": "geo",
     "FakePushDispatcher": "push",
     "FakeRevenueCatClient": "subscriptions",
     "FakeRoutingBackend": "geo",
