@@ -198,6 +198,7 @@ from tempest_fastapi_sdk.db.repository import BaseRepository as BaseRepository
 from tempest_fastapi_sdk.db.repository import (
     RepositoryModelProtocol as RepositoryModelProtocol,
 )
+from tempest_fastapi_sdk.db.repository import UpsertSet as UpsertSet
 from tempest_fastapi_sdk.db.search import ColumnRef as ColumnRef
 from tempest_fastapi_sdk.db.search import (
     TextSearchLanguageEnum as TextSearchLanguageEnum,
@@ -228,6 +229,9 @@ from tempest_fastapi_sdk.db.transaction import transaction as transaction
 from tempest_fastapi_sdk.db.transaction import (
     transaction_depth as transaction_depth,
 )
+from tempest_fastapi_sdk.db.upsert import DialectInsert as DialectInsert
+from tempest_fastapi_sdk.db.upsert import SessionOrBind as SessionOrBind
+from tempest_fastapi_sdk.db.upsert import dialect_insert as dialect_insert
 from tempest_fastapi_sdk.db.user_model import BaseUserModel as BaseUserModel
 from tempest_fastapi_sdk.db.user_oauth_account_model import (
     BaseUserOAuthAccountModel as BaseUserOAuthAccountModel,
@@ -347,6 +351,7 @@ __all__: list[str] = [
     "CreateEnumTypeOp",
     "DatabaseBackup",
     "DestructiveMigrationError",
+    "DialectInsert",
     "DropEnumCheckOp",
     "DropEnumTypeOp",
     "DroppedFilterWarning",
@@ -373,6 +378,7 @@ __all__: list[str] = [
     "RepositoryModelProtocol",
     "RepositorySignalEnum",
     "SchemaSyncOutcomeEnum",
+    "SessionOrBind",
     "SignalHandler",
     "SlowQueryLogger",
     "SoftDeleteMixin",
@@ -384,6 +390,7 @@ __all__: list[str] = [
     "TokenMatchEnum",
     "UUIDPrimaryKeyMixin",
     "UnsupportedBackupBackendError",
+    "UpsertSet",
     "UserTokenPurposeEnum",
     "UtcDateTime",
     "WebhookEventStatusEnum",
@@ -396,6 +403,7 @@ __all__: list[str] = [
     "connect",
     "create_enum_types_on_add_column",
     "describe_database_error",
+    "dialect_insert",
     "diff_snapshots",
     "disconnect",
     "drop_enum_types_on_downgrade",

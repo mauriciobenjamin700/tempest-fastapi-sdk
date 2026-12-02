@@ -64,6 +64,7 @@ from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
 from tempest_fastapi_sdk.db.model import BaseModel
+from tempest_fastapi_sdk.db.upsert import dialect_insert
 from tempest_fastapi_sdk.utils.datetime import utcnow
 
 if TYPE_CHECKING:
@@ -408,7 +409,7 @@ class WebhookInbox(Generic[EventT]):
         async with self._db.get_session_context() as session:
             dialect = session.bind.dialect.name if session.bind is not None else ""
             if dialect in {"postgresql", "sqlite"}:
-                return await self._insert_on_conflict(session, dialect, values)
+                return await self._insert_on_conflict(session, values)
             try:
                 async with session.begin_nested():
                     await session.execute(insert(self._model).values(**values))
@@ -419,36 +420,24 @@ class WebhookInbox(Generic[EventT]):
     async def _insert_on_conflict(
         self,
         session: AsyncSession,
-        dialect: str,
         values: dict[str, Any],
     ) -> UUID | None:
         """Insert with the dialect's ``ON CONFLICT DO NOTHING``.
 
         Args:
-            session (AsyncSession): The open session.
-            dialect (str): ``"postgresql"`` or ``"sqlite"``.
+            session (AsyncSession): The open session, bound to PostgreSQL
+                or SQLite.
             values (dict[str, Any]): The full row.
 
         Returns:
             UUID | None: The inserted id, or ``None`` on a duplicate.
         """
         conflict_on: list[str] = ["provider", "external_id"]
-        if dialect == "postgresql":
-            from sqlalchemy.dialects.postgresql import insert as pg_insert
-
-            stmt: Any = (
-                pg_insert(self._model)
-                .values(**values)
-                .on_conflict_do_nothing(index_elements=conflict_on)
-            )
-        else:
-            from sqlalchemy.dialects.sqlite import insert as sqlite_insert
-
-            stmt = (
-                sqlite_insert(self._model)
-                .values(**values)
-                .on_conflict_do_nothing(index_elements=conflict_on)
-            )
+        stmt = (
+            dialect_insert(session, self._model)
+            .values(**values)
+            .on_conflict_do_nothing(index_elements=conflict_on)
+        )
         inserted: UUID | None = (
             await session.execute(stmt.returning(self._model.id))
         ).scalar_one_or_none()

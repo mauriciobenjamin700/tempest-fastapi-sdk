@@ -1101,6 +1101,9 @@ if TYPE_CHECKING:
         DestructiveMigrationError as DestructiveMigrationError,
     )
     from tempest_fastapi_sdk.db import (
+        DialectInsert as DialectInsert,
+    )
+    from tempest_fastapi_sdk.db import (
         DropEnumCheckOp as DropEnumCheckOp,
     )
     from tempest_fastapi_sdk.db import (
@@ -1179,6 +1182,9 @@ if TYPE_CHECKING:
         SchemaSyncOutcomeEnum as SchemaSyncOutcomeEnum,
     )
     from tempest_fastapi_sdk.db import (
+        SessionOrBind as SessionOrBind,
+    )
+    from tempest_fastapi_sdk.db import (
         SlowQueryLogger as SlowQueryLogger,
     )
     from tempest_fastapi_sdk.db import (
@@ -1204,6 +1210,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.db import (
         UnsupportedBackupBackendError as UnsupportedBackupBackendError,
+    )
+    from tempest_fastapi_sdk.db import (
+        UpsertSet as UpsertSet,
     )
     from tempest_fastapi_sdk.db import (
         UserTokenPurposeEnum as UserTokenPurposeEnum,
@@ -1237,6 +1246,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.db import (
         describe_database_error as describe_database_error,
+    )
+    from tempest_fastapi_sdk.db import (
+        dialect_insert as dialect_insert,
     )
     from tempest_fastapi_sdk.db import (
         diff_snapshots as diff_snapshots,
@@ -2976,6 +2988,10 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "UnsupportedBackupBackendError": "tempest_fastapi_sdk.db",
     "UserTokenPurposeEnum": "tempest_fastapi_sdk.db",
     "UtcDateTime": "tempest_fastapi_sdk.db",
+    "DialectInsert": "tempest_fastapi_sdk.db",
+    "SessionOrBind": "tempest_fastapi_sdk.db",
+    "UpsertSet": "tempest_fastapi_sdk.db",
+    "dialect_insert": "tempest_fastapi_sdk.db",
     "RepositoryModelProtocol": "tempest_fastapi_sdk.db",
     "ActiveFlagMixin": "tempest_fastapi_sdk.db",
     "IntegerPrimaryKeyMixin": "tempest_fastapi_sdk.db",
@@ -3718,6 +3734,7 @@ __all__: list[str] = [
     "DestructiveMigrationError",
     "DeviceRegistrationSchema",
     "DeviceService",
+    "DialectInsert",
     "DiskMetrics",
     "DownloadUtils",
     "DropEnumCheckOp",
@@ -4021,6 +4038,7 @@ __all__: list[str] = [
     "SessionCookieSameSite",
     "SessionLoginSchema",
     "SessionMiddleware",
+    "SessionOrBind",
     "SessionResponseSchema",
     "SessionSettings",
     "SessionStore",
@@ -4092,6 +4110,7 @@ __all__: list[str] = [
     "UploadStorage",
     "UploadTooLargeException",
     "UploadUtils",
+    "UpsertSet",
     "UserAuthService",
     "UserModelAuthBackend",
     "UserTokenPurposeEnum",
@@ -4167,6 +4186,7 @@ __all__: list[str] = [
     "describe_database_error",
     "describe_validation_envelope",
     "detect_pix_key_type",
+    "dialect_insert",
     "diff_snapshots",
     "discover_models",
     "drop_enum_types_on_downgrade",

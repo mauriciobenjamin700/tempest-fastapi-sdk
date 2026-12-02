@@ -5364,3 +5364,17 @@ produção monta só as colunas que tem:
 - Fora de escopo: `BaseService`/`BaseController` continuam com `id: UUID`.
 - Testes: `tests/db/test_repository_foreign_model.py` (CRUD, `paginate`,
   `cursor_paginate`, `bulk_upsert`, e mypy sobre um módulo consumidor).
+
+## `dialect_insert` e `bulk_upsert` com linhas, `set_` e `commit=False` (#913)
+
+- `db/upsert.py`: `dialect_insert(session_or_bind, model)` (PostgreSQL ou
+  SQLite pelo dialeto), `DialectInsert`, `SessionOrBind`. Substitui o
+  `_insert_on_conflict` privado do `WebhookInbox`.
+- `BaseRepository.bulk_upsert`: `returning="rows"|"ids"|"count"`,
+  `set_` (`UpsertSet`: mapeamento ou função de `excluded`) e `commit`.
+  `returning_ids` continua valendo e conflita com `returning`.
+- Decisão: a issue propunha `returning="ids"` como padrão; o padrão é `None`,
+  que mantém o retorno atual (contagem) para não quebrar quem já chama.
+- Testes: `tests/db/test_dialect_insert.py` (SQLite + PostgreSQL via docker
+  ou `TEST_POSTGRES_URL`). Docs: seção nova em
+  `docs/recipes/database/bulk.md` (+ `.en.md`).
