@@ -5587,3 +5587,12 @@ produção monta só as colunas que tem:
   `docs/recipes/env-migration.md` (+ `.en.md`),
   `docs/recipes/storage.md` (+ `.en.md`) e
   `docs/reference/admin-data-api/settings.md`.
+
+## Observabilidade e timing por camada (`core.timing`, `JSONFormatter`, `AccessLogMiddleware`)
+
+- `core/timing.py`: `@timed(layer, op=None, *, threshold_ms=0.0, level=logging.INFO, error_level=logging.ERROR, logger_name=DEFAULT_TIMING_LOGGER)` (sync e async, preserva assinatura exata via `TypeVar` limitado a `Callable[..., object]`, loga `layer`, `op`, `duration_ms`, `outcome` e `error`, sempre registra erros mesmo abaixo de `threshold_ms`, acumula no `ContextVar` por requisição e abre span OpenTelemetry filho quando `[otel]` está instalado — no-op sem `[otel]`).
+- `@instrument_layer(layer, *, threshold_ms=0.0, level=logging.INFO, error_level=logging.ERROR, logger_name=DEFAULT_TIMING_LOGGER, include_sync=False, exclude=())`: decorator de classe preservando `type[T] -> type[T]`, compatível com subclasses de `BaseController`, `BaseService`, `BaseRepository` e classes comuns; envolve métodos públicos (inclusive herdados, com `op="<Subclasse>.<método>"`, sem mutar base classes), pula privados/dunders/`@property`/geradores, preserva `@classmethod`/`@staticmethod` e não envolve duas vezes métodos já marcados por `@timed`.
+- `layer_timings_ctx`, `start_layer_timings`, `record_layer_timing`, `get_layer_timings` e `clear_layer_timings` (reexportados em `core` e na raiz `tempest_fastapi_sdk`).
+- `core/logging.py`: `JSONFormatter` lê `sys.modules.get("opentelemetry.trace")` (zero import / zero overhead sem `[otel]`) e anexa `trace_id` (32 hex) e `span_id` (16 hex) em minúsculas quando há span ativo gravando válido.
+- `api/middlewares/access_log.py`: `AccessLogMiddleware(..., include_layer_timings=True)` vincula o acumulador por requisição, garante reset no `finally` (mesmo em 500 não tratado) e inclui `layers: {"<layer>_ms": <rounded_ms>, ...}` em `extra` somente quando ao menos uma camada foi medida.
+- Testes: `tests/core/test_timing.py`, `tests/core/test_logging.py` e `tests/api/test_access_log.py`. Docs: `docs/recipes/layer-observability.md` (+ `.en.md`) e `docs/reference/admin-data-api/core.md`.

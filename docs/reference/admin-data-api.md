@@ -24,7 +24,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`auth`](admin-data-api/auth.md) | O fluxo de autenticação embutido: cadastro, ativação, login, reset de senha, JWT, OAuth e MFA TOTP. |
 | [`authz`](admin-data-api/authz.md) | Autorização por objeto: políticas, checagem de permissão e a dependência do FastAPI. |
 | [`cache`](admin-data-api/cache.md) | Cache Redis assíncrono, o decorator `@cached` e a invalidação por chave e por tag. |
-| [`core`](admin-data-api/core.md) | Primitivas transversais: tipagem estrita, logging, redação de dados sensíveis e locale da documentação. |
+| [`core`](admin-data-api/core.md) | Primitivas transversais: tipagem estrita, logging, observabilidade por camada (`@timed`, `@instrument_layer`), redação de dados sensíveis e locale da documentação. |
 | [`db`](admin-data-api/db.md) | A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de model, migrations e hooks do Alembic. |
 | [`exceptions`](admin-data-api/exceptions.md) | A hierarquia `AppException`, as exceções por domínio e os handlers que as viram resposta HTTP. |
 | [`schemas`](admin-data-api/schemas.md) | Os schemas Pydantic base: `BaseSchema`, paginação, envelope de resposta e filtros. |

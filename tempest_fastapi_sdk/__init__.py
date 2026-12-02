@@ -912,6 +912,9 @@ if TYPE_CHECKING:
         DEFAULT_REDACT_PATTERNS as DEFAULT_REDACT_PATTERNS,
     )
     from tempest_fastapi_sdk.core import (
+        DEFAULT_TIMING_LOGGER as DEFAULT_TIMING_LOGGER,
+    )
+    from tempest_fastapi_sdk.core import (
         EMAIL_PATTERN as EMAIL_PATTERN,
     )
     from tempest_fastapi_sdk.core import (
@@ -957,6 +960,9 @@ if TYPE_CHECKING:
         SentryBeforeSend as SentryBeforeSend,
     )
     from tempest_fastapi_sdk.core import (
+        clear_layer_timings as clear_layer_timings,
+    )
+    from tempest_fastapi_sdk.core import (
         clear_request_id as clear_request_id,
     )
     from tempest_fastapi_sdk.core import (
@@ -966,13 +972,25 @@ if TYPE_CHECKING:
         configure_root_once as configure_root_once,
     )
     from tempest_fastapi_sdk.core import (
+        get_layer_timings as get_layer_timings,
+    )
+    from tempest_fastapi_sdk.core import (
         get_request_id as get_request_id,
+    )
+    from tempest_fastapi_sdk.core import (
+        instrument_layer as instrument_layer,
+    )
+    from tempest_fastapi_sdk.core import (
+        layer_timings_ctx as layer_timings_ctx,
     )
     from tempest_fastapi_sdk.core import (
         make_sentry_before_send as make_sentry_before_send,
     )
     from tempest_fastapi_sdk.core import (
         normalize_locale_tag as normalize_locale_tag,
+    )
+    from tempest_fastapi_sdk.core import (
+        record_layer_timing as record_layer_timing,
     )
     from tempest_fastapi_sdk.core import (
         redact_capability_url as redact_capability_url,
@@ -990,7 +1008,13 @@ if TYPE_CHECKING:
         set_request_id as set_request_id,
     )
     from tempest_fastapi_sdk.core import (
+        start_layer_timings as start_layer_timings,
+    )
+    from tempest_fastapi_sdk.core import (
         strict_types as strict_types,
+    )
+    from tempest_fastapi_sdk.core import (
+        timed as timed,
     )
     from tempest_fastapi_sdk.core import (
         typed as typed,
@@ -2969,6 +2993,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "DEFAULT_LOG_MAX_BYTES": "tempest_fastapi_sdk.core",
     "DEFAULT_REDACT_KEYS": "tempest_fastapi_sdk.core",
     "DEFAULT_REDACT_PATTERNS": "tempest_fastapi_sdk.core",
+    "DEFAULT_TIMING_LOGGER": "tempest_fastapi_sdk.core",
     "EMAIL_PATTERN": "tempest_fastapi_sdk.core",
     "HTTP_500_MARKER": "tempest_fastapi_sdk.core",
     "JWT_PATTERN": "tempest_fastapi_sdk.core",
@@ -2985,16 +3010,23 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "SENTRY_META_KEY": "tempest_fastapi_sdk.core",
     "SentryBeforeSend": "tempest_fastapi_sdk.core",
     "make_sentry_before_send": "tempest_fastapi_sdk.core",
+    "clear_layer_timings": "tempest_fastapi_sdk.core",
     "clear_request_id": "tempest_fastapi_sdk.core",
     "configure_logging": "tempest_fastapi_sdk.core",
     "configure_root_once": "tempest_fastapi_sdk.core",
+    "get_layer_timings": "tempest_fastapi_sdk.core",
     "get_request_id": "tempest_fastapi_sdk.core",
+    "instrument_layer": "tempest_fastapi_sdk.core",
+    "layer_timings_ctx": "tempest_fastapi_sdk.core",
     "normalize_locale_tag": "tempest_fastapi_sdk.core",
+    "record_layer_timing": "tempest_fastapi_sdk.core",
     "reinitialize_logging": "tempest_fastapi_sdk.core",
     "request_id_ctx": "tempest_fastapi_sdk.core",
     "require_annotations": "tempest_fastapi_sdk.core",
     "set_request_id": "tempest_fastapi_sdk.core",
+    "start_layer_timings": "tempest_fastapi_sdk.core",
     "strict_types": "tempest_fastapi_sdk.core",
+    "timed": "tempest_fastapi_sdk.core",
     "typed": "tempest_fastapi_sdk.core",
     "validate_rotate_when": "tempest_fastapi_sdk.core",
     "AUDIT_REDACTED": "tempest_fastapi_sdk.db",
@@ -3667,6 +3699,7 @@ __all__: list[str] = [
     "DEFAULT_SSE_TICKET_TTL",
     "DEFAULT_STATIC_SECURITY_HEADERS",
     "DEFAULT_SYNC_WATERMARK_LAG",
+    "DEFAULT_TIMING_LOGGER",
     "DEFAULT_WEBHOOK_BACKOFF_SECONDS",
     "DEFAULT_WEBHOOK_MAX_ATTEMPTS",
     "DEFAULT_WEBP_QUALITY",
@@ -4284,6 +4317,7 @@ __all__: list[str] = [
     "city_choices",
     "clear_auth_cookies",
     "clear_cookie",
+    "clear_layer_timings",
     "clear_log_files",
     "clear_request_id",
     "coerce_flag",
@@ -4329,6 +4363,7 @@ __all__: list[str] = [
     "generate_password",
     "get_client_ip",
     "get_client_ip_from_scope",
+    "get_layer_timings",
     "get_request_id",
     "get_state",
     "guard_metadata",
@@ -4339,6 +4374,7 @@ __all__: list[str] = [
     "heartbeat",
     "image_media_type_field",
     "in_transaction",
+    "instrument_layer",
     "instrument_sqlalchemy_engine",
     "is_log_dir_unset",
     "is_memory_sqlite_url",
@@ -4357,6 +4393,7 @@ __all__: list[str] = [
     "key_by_jwt_claim",
     "key_by_jwt_subject",
     "key_by_plan_principal",
+    "layer_timings_ctx",
     "legacy_constraint_renames",
     "like_search_condition",
     "list_states",
@@ -4443,6 +4480,7 @@ __all__: list[str] = [
     "read_log_entries",
     "read_project_version",
     "read_upload_capped",
+    "record_layer_timing",
     "redact_capability_url",
     "redact_database_errors",
     "redact_snapshot",
@@ -4484,11 +4522,13 @@ __all__: list[str] = [
     "sqlite_enum_checks",
     "sse_response",
     "stamp_locale",
+    "start_layer_timings",
     "states_by_region",
     "strict_types",
     "strip_image_metadata",
     "supports_full_text",
     "sync_enum_types",
+    "timed",
     "to_utc",
     "token_actor",
     "token_amr",

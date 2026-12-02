@@ -224,6 +224,7 @@ plugins:
               - Introspection auth (resource server): recipes/introspection-auth.md
               - Jobs (long work with status): recipes/jobs.md
               - Kestra (workflow orchestrator): recipes/kestra.md
+              - Layer observability: recipes/layer-observability.md
               - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
               - Live location: recipes/live-location.md
               - Logging: recipes/logging.md
@@ -561,6 +562,7 @@ plugins:
             "IA generativa hospedada (Anthropic, OpenAI, DeepSeek, Google)": "Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google)"
             "Escolhendo o modelo": "Choosing a model"
             "Observabilidade (tracing)": "Observability (tracing)"
+            "Observabilidade por camada": "Layer observability"
             "Refresh tokens (rotação/revogação)": "Refresh tokens (rotation/revocation)"
             "Renomear variáveis de ambiente sem quebrar o deploy": "Rename environment variables without breaking deploys"
             "System checks (check-config)": "System checks (check-config)"
@@ -817,6 +819,7 @@ nav:
       - Multi-tenant: recipes/multi-tenant.md
       - n8n (automação de workflows): recipes/n8n.md
       - "Observabilidade (tracing)": recipes/observability.md
+      - "Observabilidade por camada": recipes/layer-observability.md
       - "OpenPix (assinaturas e planos)": recipes/openpix-subscriptions.md
       - "OpenPix (Pix via Woovi)": recipes/openpix.md
       - Outbox transacional: recipes/outbox.md

@@ -1,10 +1,10 @@
 ---
-description: "Primitivas transversais: tipagem estrita, logging, redação de dados sensíveis e locale da documentação."
+description: "Primitivas transversais: tipagem estrita, logging, observabilidade por camada, redação de dados sensíveis e locale da documentação."
 ---
 
 # `tempest_fastapi_sdk.core`
 
-Primitivas transversais: tipagem estrita, logging, redação de dados sensíveis e locale da documentação.
+Primitivas transversais: tipagem estrita, logging, observabilidade por camada, redação de dados sensíveis e locale da documentação.
 
 [« Admin, dados e API](../admin-data-api.md)
 
@@ -50,3 +50,11 @@ Primitivas transversais: tipagem estrita, logging, redação de dados sensíveis
 ::: tempest_fastapi_sdk.core.logging.JSONFormatter
 ::: tempest_fastapi_sdk.core.logging.LOG_ROTATE_WHEN_CHOICES
 ::: tempest_fastapi_sdk.core.logging.validate_rotate_when
+::: tempest_fastapi_sdk.core.timing.DEFAULT_TIMING_LOGGER
+::: tempest_fastapi_sdk.core.timing.timed
+::: tempest_fastapi_sdk.core.timing.instrument_layer
+::: tempest_fastapi_sdk.core.timing.layer_timings_ctx
+::: tempest_fastapi_sdk.core.timing.start_layer_timings
+::: tempest_fastapi_sdk.core.timing.record_layer_timing
+::: tempest_fastapi_sdk.core.timing.get_layer_timings
+::: tempest_fastapi_sdk.core.timing.clear_layer_timings

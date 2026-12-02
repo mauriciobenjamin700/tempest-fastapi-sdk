@@ -50,6 +50,11 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.redaction import redact_capability_url
+from tempest_fastapi_sdk.core.timing import (
+    clear_layer_timings,
+    get_layer_timings,
+    start_layer_timings,
+)
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
 _SERVER_ERROR: int = 500
@@ -104,6 +109,7 @@ class AccessLogMiddleware:
         trusted_ip_header: str | None = None,
         request_id_header: str = "X-Request-ID",
         redact_capability_urls: bool = True,
+        include_layer_timings: bool = True,
     ) -> None:
         """Initialize.
 
@@ -157,6 +163,15 @@ class AccessLogMiddleware:
                 takeover for anyone who can read the log. Set ``False``
                 only when nothing that reads the log may not also redeem
                 those links.
+            include_layer_timings (bool): When ``True`` (default), bind a
+                per-request layer timing accumulator around the downstream
+                app and attach ``layers: {"<layer>_ms": <ms>, ...}`` to the
+                access log record whenever at least one
+                :func:`~tempest_fastapi_sdk.core.timing.timed` or
+                :func:`~tempest_fastapi_sdk.core.timing.instrument_layer`
+                call ran during the request. Omitted when no timings were
+                recorded so uninstrumented endpoints keep the exact same
+                access log payload.
         """
         self.app: ASGIApp = app
         self.logger: logging.Logger = logging.getLogger(logger_name)
@@ -168,6 +183,7 @@ class AccessLogMiddleware:
         self._redact_capability_urls: bool = redact_capability_urls
         self._trusted_ip_header: str | None = trusted_ip_header
         self._request_id_header: bytes = request_id_header.lower().encode("latin-1")
+        self._include_layer_timings: bool = include_layer_timings
 
     def _clean(self, value: str) -> str:
         """Run ``value`` through the capability redaction and ``redact``.
@@ -192,6 +208,7 @@ class AccessLogMiddleware:
         elapsed_ms: float,
         error: str | None,
         request_id: str | None,
+        layers: dict[str, float] | None = None,
     ) -> None:
         """Write the access line for one finished request.
 
@@ -204,6 +221,9 @@ class AccessLogMiddleware:
                 propagated, or ``None`` when the request completed.
             request_id (str | None): Correlation id read off the outgoing
                 response headers, used when the context variable is empty.
+            layers (dict[str, float] | None): Per-layer accumulated timing
+                summary (``{"<layer>_ms": <rounded_ms>, ...}``), or ``None``
+                when no layer timings were recorded.
         """
         method: str = scope.get("method", "")
         path: str = self._clean(scope.get("path", ""))
@@ -222,6 +242,8 @@ class AccessLogMiddleware:
         }
         if error is not None:
             fields["error"] = error
+        if layers:
+            fields["layers"] = layers
         correlation = get_request_id() or request_id
         if correlation is not None:
             fields["request_id"] = correlation
@@ -282,24 +304,33 @@ class AccessLogMiddleware:
                         break
             await send(message)
 
+        timing_token = start_layer_timings() if self._include_layer_timings else None
+        error_name: str | None = None
         try:
             await self.app(scope, receive, _watched_send)
         except BaseException as exc:
+            error_name = type(exc).__name__
+            raise
+        finally:
+            layers: dict[str, float] | None = None
+            if timing_token is not None:
+                try:
+                    recorded = get_layer_timings()
+                    if recorded:
+                        layers = {
+                            f"{layer}_ms": round(duration_ms, 3)
+                            for layer, duration_ms in recorded.items()
+                        }
+                finally:
+                    clear_layer_timings(timing_token)
             self._emit(
                 scope,
                 status=status if status is not None else _SERVER_ERROR,
                 elapsed_ms=(time.perf_counter() - started) * 1000.0,
-                error=type(exc).__name__,
+                error=error_name,
                 request_id=request_id,
+                layers=layers,
             )
-            raise
-        self._emit(
-            scope,
-            status=status if status is not None else _SERVER_ERROR,
-            elapsed_ms=(time.perf_counter() - started) * 1000.0,
-            error=None,
-            request_id=request_id,
-        )
 
 
 __all__: list[str] = [
