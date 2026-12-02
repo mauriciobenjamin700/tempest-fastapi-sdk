@@ -1,5 +1,5 @@
 ---
-description: "Use para adotar o SDK num banco já em produção: chave inteira, timestamp UTC sem fuso, tabela sem is_active e BaseRepository com chave inteira."
+description: "Use para adotar o SDK num banco já em produção: chave inteira, timestamp UTC sem fuso, tabela sem is_active e repository, service, controller e tenant tipados."
 ---
 
 # Adotar num schema existente
@@ -212,6 +212,133 @@ async def find_order(session: AsyncSession) -> OrderModel:
   eles levantam `TypeError` e apontam para `record_event`, que não grava
   snapshot e funciona com qualquer model.
 
+## O service, o controller e o tenant
+
+Use o parâmetro `PrimaryKeyT` em `BaseService`, `BaseController`,
+`TenantScopedRepository` e `StoredFileServiceMixin` quando a chave da entidade
+não é `UUID`. O padrão continua `UUID`, então todas as declarações sem esse
+parâmetro (`BaseService[Repo, Resp]`, `BaseService[Repo, Resp, Update]`,
+`BaseController[Service]`, `TenantScopedRepository[Model]`) seguem iguais.
+
+```python
+# src/services/order.py
+
+from tempest_fastapi_sdk.controllers import BaseController
+from tempest_fastapi_sdk.schemas import BaseSchema
+from tempest_fastapi_sdk.services import BaseService
+
+from src.db.repositories.order import OrderRepository
+from src.schemas.order import OrderResponseSchema
+
+
+class OrderUpdateSchema(BaseSchema):
+    """Campos editáveis de um pedido."""
+
+    code: str | None = None
+
+
+class OrderService(
+    BaseService[OrderRepository, OrderResponseSchema, OrderUpdateSchema, int]
+):
+    """Serviço CRUD de pedidos sobre chave inteira."""
+
+
+class OrderController(
+    BaseController[OrderService, OrderResponseSchema, OrderUpdateSchema, int]
+):
+    """Controller CRUD de pedidos sobre chave inteira."""
+
+
+async def rename_order(
+    controller: OrderController, order_id: int, code: str
+) -> OrderResponseSchema:
+    """Atualiza o código de um pedido pela chave inteira.
+
+    Args:
+        controller (OrderController): Controller injetado pelo router.
+        order_id (int): Chave primária inteira do pedido.
+        code (str): Novo código do pedido.
+
+    Returns:
+        OrderResponseSchema: O pedido atualizado.
+    """
+    return await controller.update(order_id, OrderUpdateSchema(code=code))
+```
+
+- **`BaseService[Repo, Resp, Update, int]`**: tipa `get_by_id`, `update` e
+  `delete` com `int`. Sob mypy `--strict` e pyright, passar `uuid4()` falha na
+  checagem de tipos; sem o quarto parâmetro, o padrão `UUID` continua valendo
+  e recusa `int`.
+- **`BaseController[Service, Resp, Update, int]`**: tipa `get_by_id`, `update`
+  e `delete` com `int` e mantém sobrescritas como
+  `async def get_by_id(self, id: int)` compatíveis no mypy e no pyright.
+- **`StoredFileServiceMixin[OrderModel, int]`**: para modelos com coluna de
+  arquivo em object storage, o segundo parâmetro (padrão `UUID`) tipa o `ref`
+  de `set_file` e `clear_file` como `int | OrderModel` e aceita modelos fora do
+  `BaseModel`.
+
+Em tabelas multi-tenant cuja chave primária é inteira, `TenantScopedRepository`
+também aceita o terceiro parâmetro `int` — apenas a chave da entidade muda;
+`tenant_id` continua `UUID`:
+
+```python
+# src/db/repositories/tenant_order.py
+
+from uuid import UUID
+
+from sqlalchemy import String, Uuid
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from tempest_fastapi_sdk.db import (
+    IntegerPrimaryKeyMixin,
+    NaiveTimestampMixin,
+    TenantScopedRepository,
+)
+
+from src.schemas.order import OrderResponseSchema
+
+
+class TenantBase(DeclarativeBase):
+    """Base declarativa do serviço."""
+
+
+class TenantOrderModel(IntegerPrimaryKeyMixin, NaiveTimestampMixin, TenantBase):
+    """Pedido multi-tenant com chave inteira e tenant_id UUID."""
+
+    __tablename__ = "tenant_orders"
+
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class TenantOrderRepository(
+    TenantScopedRepository[TenantOrderModel, OrderResponseSchema, int]
+):
+    """Repository multi-tenant com chave inteira da entidade."""
+
+    def __init__(self, session: AsyncSession, tenant_id: UUID) -> None:
+        """Liga o repository ao tenant atual.
+
+        Args:
+            session (AsyncSession): A sessão do request.
+            tenant_id (UUID): O identificador do tenant.
+        """
+        super().__init__(session, model=TenantOrderModel, tenant_id=tenant_id)
+
+
+async def remove_order(
+    repo: TenantOrderRepository, order_id: int
+) -> None:
+    """Remove um pedido pelo id inteiro dentro do tenant atual.
+
+    Args:
+        repo (TenantOrderRepository): Repository escopado ao tenant.
+        order_id (int): Chave primária inteira do pedido.
+    """
+    await repo.delete(order_id)
+```
+
 ## Migrações
 
 O hook `render_enum_types` do Alembic escreve `NaiveUtcDateTime` como
@@ -228,5 +355,11 @@ como `sa.TIMESTAMP(timezone=True)`. A migração gerada não importa nada do SDK
 - `NaiveUtcDateTime` grava UTC sem fuso, lê sem fuso e recusa outro fuso.
 - `BaseResponseSchema[int]` para chave inteira; os mixins de schema para
   tabela sem `is_active`.
-- `BaseRepository[Model, Response, int]` faz CRUD, paginação e upsert
-  sobre model de fora do `BaseModel`, com a chave tipada.
+- `BaseRepository[Model, Response, int]` e
+  `TenantScopedRepository[Model, Response, int]` fazem CRUD, paginação,
+  exclusão escopada por tenant e upsert sobre model de fora do `BaseModel`,
+  com a chave tipada (`tenant_id` continua `UUID`).
+- `BaseService[Repo, Response, Update, int]`,
+  `BaseController[Service, Response, Update, int]` e
+  `StoredFileServiceMixin[Model, int]` propagam a chave inteira até a camada de
+  serviço e controller sem alterar o padrão `UUID`.

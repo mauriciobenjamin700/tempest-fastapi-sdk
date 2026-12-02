@@ -12,6 +12,9 @@ description: "`BaseAppSettings`, os mixins de settings compostos e as credenciai
 
 ::: tempest_fastapi_sdk.settings.base.BaseAppSettings
 ::: tempest_fastapi_sdk.settings.base.AppSettingsMeta
+::: tempest_fastapi_sdk.settings.base.DeprecatedEnvAliasesSettingsSource
+::: tempest_fastapi_sdk.settings.base.ENV_ALIASES_STRICT_VAR
+::: tempest_fastapi_sdk.settings.base.EnvAliasConverter
 ::: tempest_fastapi_sdk.settings.base.reject_conflicting_env_aliases
 ::: tempest_fastapi_sdk.settings.version.read_project_version
 ::: tempest_fastapi_sdk.settings.kwargs

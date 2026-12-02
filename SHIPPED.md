@@ -5533,3 +5533,57 @@ produção monta só as colunas que tem:
 - Testes: `tests/db/test_dialect_insert.py` (SQLite + PostgreSQL via docker
   ou `TEST_POSTGRES_URL`). Docs: seção nova em
   `docs/recipes/database/bulk.md` (+ `.en.md`).
+
+## `BaseService`, `BaseController`, `TenantScopedRepository` e `StoredFileServiceMixin` com chave genérica (#930)
+
+- `services/base.py`: `BaseService[RepositoryT, ResponseT, UpdateT, PrimaryKeyT]`
+  (default `UUID`) tipa `get_by_id`, `update` e `delete`; `RepositoryT` sobe
+  o bound para `BaseRepository[Any, Any, Any]`.
+- `controllers/base.py`: `BaseController[ServiceT, ResponseT, UpdateT, PrimaryKeyT]`
+  (default `UUID`) tipa `get_by_id`, `update` e `delete` com `PrimaryKeyT` de
+  classe (medido no pyright: usar um `TypeVar` de método quebrava
+  `reportIncompatibleMethodOverride` em subclasses que sobrescrevem
+  `get_by_id(self, id: UUID)` ou `get_by_id(self, id: int)`); `ServiceT` sobe
+  o bound para `BaseService[Any, Any, Any, Any]`.
+- `db/tenant.py`: `TenantScopedRepository[TenantModelType, TenantResponseT, TenantPrimaryKeyT]`
+  troca o bound de `BaseModel` para `RepositoryModelProtocol`, encaminha o
+  terceiro parâmetro ao `BaseRepository`, usa `self._id_column` em
+  `_check_instance_write`/`delete`/`delete_batch` e mantém `tenant_id: UUID`.
+- `services/file_mixin.py`: `StoredFileServiceMixin[ModelType, PrimaryKeyT]`
+  troca o bound para `RepositoryModelProtocol` e tipa `ref: PrimaryKeyT | ModelType`
+  em `set_file` e `clear_file`.
+- Testes: `tests/services/test_generic_pk_typing.py` (consumidor mypy `--strict`,
+  medido também no pyright), testes runtime com chave `int` em
+  `tests/services/test_base.py`, `tests/services/test_file_mixin.py`,
+  `tests/controllers/test_base.py`, `tests/db/test_tenant.py` e guards de
+  bound/parâmetros em `tests/controllers/test_generic_bounds.py` e
+  `tests/controllers/test_response_binding.py`.
+- Docs: `docs/recipes/database/existing-schema.md` (+ `.en.md`).
+
+## `DEPRECATED_ENV_ALIASES` lido na fonte, conversores e `ENV_ALIASES_STRICT` (#915)
+
+- `settings/env_aliases.py` e `settings/base.py`: `DeprecatedEnvAliasesSettingsSource`,
+  `EnvAliasConverter`, `ENV_ALIASES_STRICT_VAR` e
+  `BaseAppSettings.DEPRECATED_ENV_CONVERTERS` (re-exportados em
+  `tempest_fastapi_sdk.settings` e na raiz).
+- Todo `DEPRECATED_ENV_ALIASES` declarado em qualquer classe da MRO popula o
+  campo canônico do ambiente e do `.env` sem `AliasChoices`, emitindo
+  `DeprecationWarning` e log estruturado (`tempest_fastapi_sdk.settings`) sem
+  imprimir valores; conflito com valores diferentes continua levantando
+  `SettingsError` (inclusive em `reject_conflicting_env_aliases`).
+- `DEPRECATED_ENV_CONVERTERS` (`canonical -> (Mapping[str, str]) -> str | None`)
+  cobre migrações não-1:1 (ex.: `ACCESS_TOKEN_EXPIRE_DAYS` →
+  `JWT_ACCESS_TTL_SECONDS`, `REDIS_HOST`/`PORT`/`DB`/`PASSWORD` → `REDIS_URL`),
+  com visão somente leitura do ambiente mesclado, rastreamento das chaves
+  lidas, checagem de conflito contra o nome canônico e proteção contra
+  vazamento de segredos.
+- `ENV_ALIASES_STRICT` truthy (`1`/`true`/`yes`/`on`/`t`/`y`) falha o boot com
+  `SettingsError` listando a tabela `OLD -> NEW` para qualquer alias ou
+  conversor detectado. `StorageSettings` migrou os 8 pares `MINIO_*` →
+  `STORAGE_*` para fora de `AliasChoices`, e `EnvironmentSettings` mantém o
+  mecanismo sem ler `.env` quando `ENV=test`.
+- Testes: `tests/settings/test_deprecated_env_aliases.py` e
+  `tests/settings/test_storage_settings.py`. Docs:
+  `docs/recipes/env-migration.md` (+ `.en.md`),
+  `docs/recipes/storage.md` (+ `.en.md`) e
+  `docs/reference/admin-data-api/settings.md`.

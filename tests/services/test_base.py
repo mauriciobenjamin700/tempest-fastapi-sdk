@@ -1,12 +1,14 @@
 """Tests for tempest_fastapi_sdk.services.BaseService."""
 
+from collections.abc import AsyncGenerator
 from typing import Any
 from uuid import uuid4
 
 import pytest
+import pytest_asyncio
 from sqlalchemy import String
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from tempest_fastapi_sdk import (
     BaseModel,
@@ -14,7 +16,11 @@ from tempest_fastapi_sdk import (
     BaseResponseSchema,
     BaseSchema,
     BaseService,
+    IntegerPrimaryKeyMixin,
+    NaiveTimestampMixin,
     NotFoundException,
+    PrimaryKeySchemaMixin,
+    TimestampSchemaMixin,
 )
 
 
@@ -202,3 +208,95 @@ class TestBaseServiceAsyncMapToResponse:
         result: dict[str, Any] = await async_service.paginate(page=1, page_size=10)
         assert result["total"] == 3
         assert all(isinstance(i, WidgetResponse) for i in result["items"])
+
+
+class _IntServiceBase(DeclarativeBase):
+    """Isolated declarative base for integer-PK service tests."""
+
+
+class IntOrder(IntegerPrimaryKeyMixin, NaiveTimestampMixin, _IntServiceBase):
+    """Foreign integer-keyed model without BaseModel."""
+
+    __tablename__ = "int_order_for_service_test"
+
+    code: Mapped[str] = mapped_column(String(32), nullable=False, unique=True)
+
+
+class IntOrderResponse(PrimaryKeySchemaMixin[int], TimestampSchemaMixin):
+    """Response schema for integer-keyed order rows."""
+
+    code: str
+
+
+class IntOrderUpdate(BaseSchema):
+    """Update payload for integer-keyed order rows."""
+
+    code: str | None = None
+
+
+class IntOrderRepository(BaseRepository[IntOrder, IntOrderResponse, int]):
+    """Integer-keyed order repository."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        super().__init__(session, model=IntOrder)
+
+    def map_to_response(self, instance: IntOrder) -> IntOrderResponse:
+        return IntOrderResponse.model_validate(instance)
+
+
+class IntOrderService(
+    BaseService[IntOrderRepository, IntOrderResponse, IntOrderUpdate, int]
+):
+    """Integer-keyed order service."""
+
+
+@pytest_asyncio.fixture
+async def int_order_service() -> AsyncGenerator[IntOrderService, None]:
+    """Build an integer-keyed service over an isolated SQLite in-memory database."""
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(_IntServiceBase.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with factory() as session:
+            yield IntOrderService(IntOrderRepository(session))
+    finally:
+        await engine.dispose()
+
+
+class TestBaseServiceIntegerPrimaryKey:
+    """``BaseService`` CRUD operations over an integer-keyed model."""
+
+    async def test_crud_with_int_pk(self, int_order_service: IntOrderService) -> None:
+        """CRUD methods accept ``int`` primary keys and return mapped responses."""
+        created = await int_order_service.repository.add(IntOrder(code="ORD-1"))
+        assert created.id == 1
+
+        fetched = await int_order_service.get_by_id(1)
+        assert isinstance(fetched, IntOrderResponse)
+        assert (fetched.id, fetched.code) == (1, "ORD-1")
+
+        listed = await int_order_service.list()
+        assert [item.id for item in listed] == [1]
+
+        page: dict[str, Any] = await int_order_service.paginate(page=1, page_size=10)
+        assert page["total"] == 1
+        assert page["items"][0].id == 1
+
+        updated = await int_order_service.update(1, IntOrderUpdate(code="ORD-1-EDIT"))
+        assert (updated.id, updated.code) == (1, "ORD-1-EDIT")
+
+        await int_order_service.delete(1)
+        with pytest.raises(NotFoundException):
+            await int_order_service.get_by_id(1)
+
+    async def test_missing_int_pk_raises_not_found(
+        self, int_order_service: IntOrderService
+    ) -> None:
+        """Lookups and updates on missing integer keys raise ``NotFoundException``."""
+        with pytest.raises(NotFoundException):
+            await int_order_service.get_by_id(999)
+        with pytest.raises(NotFoundException):
+            await int_order_service.update(999, IntOrderUpdate(code="NONE"))
+        with pytest.raises(NotFoundException):
+            await int_order_service.delete(999)
