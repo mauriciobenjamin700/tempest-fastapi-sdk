@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
@@ -29,11 +28,18 @@ settings = Settings()
 """
 
 
+@pytest.fixture(autouse=True)
+def _isolate_project(isolated_project_imports: None) -> None:
+    """Keep temporary projects off ``sys.path`` and out of ``sys.modules``.
+
+    Args:
+        isolated_project_imports (None): Shared CLI isolation fixture.
+    """
+
+
 @pytest.fixture
 def service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Stand inside a project whose settings compose three mixins."""
-    for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
-        del sys.modules[name]
     (tmp_path / "src" / "core").mkdir(parents=True)
     (tmp_path / "src" / "__init__.py").write_text("", encoding="utf-8")
     (tmp_path / "src" / "core" / "__init__.py").write_text("", encoding="utf-8")
@@ -51,9 +57,7 @@ def service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     ):
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'doctor.db'}")
-    yield tmp_path
-    for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
-        del sys.modules[name]
+    return tmp_path
 
 
 def _outcomes(output: str) -> dict[str, dict[str, str]]:
@@ -136,8 +140,6 @@ class TestSettingsDiscovery:
     @pytest.fixture
     def project(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         """Stand in a bare project root, with the project modules unloaded."""
-        for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
-            del sys.modules[name]
         monkeypatch.chdir(tmp_path)
         monkeypatch.delenv("DATABASE_URL", raising=False)
         return tmp_path

@@ -8,7 +8,6 @@ their own tests.
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -82,13 +81,12 @@ def _write_project(root: Path, settings_source: str) -> None:
 
 
 @pytest.fixture
-def forget_project() -> None:
-    """Drop the tmp project's package between tests."""
-    for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
-        del sys.modules[name]
-    yield
-    for name in [n for n in sys.modules if n == "src" or n.startswith("src.")]:
-        del sys.modules[name]
+def forget_project(isolated_project_imports: None) -> None:
+    """Drop the tmp project's package and restore ``sys.path`` between tests.
+
+    Args:
+        isolated_project_imports (None): Shared CLI isolation fixture.
+    """
 
 
 class _FakeMailer:

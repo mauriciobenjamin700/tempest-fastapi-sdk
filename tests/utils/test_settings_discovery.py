@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -130,7 +131,11 @@ class TestDiscoverSettings:
     """Discovery is probed under both code roots, instance before factory."""
 
     @pytest.fixture(autouse=True)
-    def _clean(self) -> None:
+    def _clean(self, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+        """Restore ``sys.path`` and drop project modules around each case."""
+        monkeypatch.setattr(sys, "path", list(sys.path))
+        _forget_project_modules()
+        yield
         _forget_project_modules()
 
     @pytest.mark.parametrize("code_root", ["src", "app"])
@@ -202,9 +207,17 @@ class TestProjectDatabaseUrl:
     """The settings URL beats ``.env``; a useless module still reads ``.env``."""
 
     @pytest.fixture(autouse=True)
-    def _clean(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def _clean(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> Iterator[None]:
+        """Restore ``sys.path``, ``cwd``, and project modules around each case."""
+        monkeypatch.setattr(sys, "path", list(sys.path))
         _forget_project_modules()
         monkeypatch.chdir(tmp_path)
+        yield
+        _forget_project_modules()
 
     def test_settings_url_wins_over_dotenv(self, tmp_path: Path) -> None:
         _write_settings(tmp_path, _INSTANCE_MODULE)
@@ -234,7 +247,12 @@ class TestProjectDatabaseUrl:
 class TestEnsureProjectOnPath:
     """The root is moved to the front, never duplicated."""
 
-    def test_root_is_first(self, tmp_path: Path) -> None:
+    def test_root_is_first(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(sys, "path", list(sys.path))
         ensure_project_on_path(tmp_path)
         ensure_project_on_path(tmp_path)
         assert sys.path[0] == str(tmp_path.resolve())
