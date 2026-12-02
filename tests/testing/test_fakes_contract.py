@@ -25,6 +25,7 @@ from tempest_fastapi_sdk.genai.text import TextBackend
 from tempest_fastapi_sdk.genai.tool_streaming import ToolStreamingBackend
 from tempest_fastapi_sdk.geo.geocoding import GeocodingBackend
 from tempest_fastapi_sdk.geo.routing import RoutingBackend
+from tempest_fastapi_sdk.integrations.messaging.zap import ZapClient
 from tempest_fastapi_sdk.integrations.payment import (
     CardProvider,
     PayoutProvider,
@@ -50,6 +51,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeTextBackend,
     FakeToolStreamingBackend,
     FakeWebSearchBackend,
+    FakeZapClient,
 )
 from tempest_fastapi_sdk.utils.email import EmailUtils
 
@@ -88,6 +90,11 @@ METHOD_SEAMS: list[tuple[type[Any], type[Any], tuple[str, ...]]] = [
         FakeStructuredBackend,
         OllamaGenerator,
         ("chat_structured", "generate_structured"),
+    ),
+    (
+        FakeZapClient,
+        ZapClient,
+        ("send_text", "get_message_media"),
     ),
 ]
 """Fakes that stand in for some methods of a concrete class.
