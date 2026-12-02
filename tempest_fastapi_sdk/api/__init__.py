@@ -66,6 +66,18 @@ from tempest_fastapi_sdk.api.error_docs import (
 from tempest_fastapi_sdk.api.error_docs import (
     raises as raises,
 )
+from tempest_fastapi_sdk.api.error_envelope_builder import (
+    ErrorEnvelopeBuilder as ErrorEnvelopeBuilder,
+)
+from tempest_fastapi_sdk.api.error_envelope_builder import (
+    ErrorEnvelopeContext as ErrorEnvelopeContext,
+)
+from tempest_fastapi_sdk.api.error_locale import (
+    LocaleResolver as LocaleResolver,
+)
+from tempest_fastapi_sdk.api.error_locale import (
+    make_locale_resolver as make_locale_resolver,
+)
 from tempest_fastapi_sdk.api.handlers import (
     VALIDATION_ERROR_CODE as VALIDATION_ERROR_CODE,
 )
@@ -406,6 +418,8 @@ __all__: list[str] = [
     "BusinessMetrics",
     "CSRFMiddleware",
     "CachedResponse",
+    "ErrorEnvelopeBuilder",
+    "ErrorEnvelopeContext",
     "ErrorEnvelopeMiddleware",
     "ExceptionRedactor",
     "FailOpenRateLimitStore",
@@ -417,6 +431,7 @@ __all__: list[str] = [
     "HoneypotBanMiddleware",
     "IdempotencyMiddleware",
     "IdempotencyStore",
+    "LocaleResolver",
     "LogReadResult",
     "LogSource",
     "MemoryBanStore",
@@ -487,6 +502,7 @@ __all__: list[str] = [
     "make_health_router",
     "make_http_exception_handler",
     "make_jwt_user_dependency",
+    "make_locale_resolver",
     "make_logs_router",
     "make_mfa_required_dependency",
     "make_permission_dependency",

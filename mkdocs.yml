@@ -201,6 +201,7 @@ plugins:
               - Fuzzy matching and cities in text: recipes/fuzzy-matching.md
               - Geolocation (distance + time): recipes/geo.md
               - "Google Drive (uploads)": recipes/google-drive.md
+              - "Google Maps scraper (gosom sidecar)": recipes/gmaps-scraper.md
               - "Host control (files, commands, power)": recipes/hostbridge.md
               - "Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google)": recipes/genai-hosted.md
               - "Hosted speech (remote STT and TTS)": recipes/genai-hosted/speech.md
@@ -257,7 +258,7 @@ plugins:
               - Permission guards (@requires): recipes/permission-guards.md
               - "Pix protocol (one contract, many providers)": recipes/pix-protocol.md
               - "Pix refunds (idempotent)": recipes/pix-refund.md
-              - "Places and POIs (Overpass)": recipes/places.md
+              - "Places and POIs (Overpass and Google Places)": recipes/places.md
               - "Push (web + mobile)": recipes/push.md
               - "QR code with a logo and a frame (ride link)": recipes/qr-logo.md
               - Query plans (EXPLAIN): recipes/query-plans.md
@@ -386,6 +387,8 @@ plugins:
                   - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
                   - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
                   - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+                  - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
+                  - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
                   - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
                   - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
                   - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
@@ -517,6 +520,7 @@ plugins:
             Utilitários: Utilities
             Helpers brasileiros: Brazilian helpers
             "Geolocalização (distância + tempo)": "Geolocation (distance + time)"
+            "Google Maps scraper (sidecar gosom)": "Google Maps scraper (gosom sidecar)"
             "Lugares e POIs (Overpass)": "Places and POIs (Overpass)"
             "Server-Sent Events (SSE)": "Server-Sent Events (SSE)"
             "Tipagem (estático + runtime)": "Typing (static + runtime)"
@@ -757,6 +761,7 @@ nav:
       - "Geolocalização (distância + tempo)": recipes/geo.md
       - "Geração de imagem (local)": recipes/image-generation.md
       - "Google Drive (uploads)": recipes/google-drive.md
+      - "Google Maps scraper (sidecar gosom)": recipes/gmaps-scraper.md
       - "Guards de permissão (@requires)": recipes/permission-guards.md
       - Helpers brasileiros: recipes/br-helpers.md
       - "HTTP client (saída)": recipes/http-client.md
@@ -785,7 +790,7 @@ nav:
       - Logging: recipes/logging.md
       - Login e cadastro server-side: recipes/auth-pages.md
       - "Login social (OAuth2/OIDC)": recipes/oauth.md
-      - "Lugares e POIs (Overpass)": recipes/places.md
+      - "Lugares e POIs (Overpass e Google Places)": recipes/places.md
       - "Management commands (tempest <cmd>)": recipes/management-commands.md
       - "MCP (Model Context Protocol)": recipes/mcp.md
       - "Mercado Pago (contas e credenciais de teste)": recipes/mercado-pago-sandbox.md
@@ -927,6 +932,8 @@ nav:
           - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
           - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
           - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+          - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
+          - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
           - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
           - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
           - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
