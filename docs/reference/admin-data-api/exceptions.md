@@ -38,6 +38,7 @@ A hierarquia `AppException`, as exceções por domínio e os handlers que as vir
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInUnauthorizedException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInForbiddenException
 ::: tempest_fastapi_sdk.exceptions.integration.LinkedInRateLimitException
+::: tempest_fastapi_sdk.exceptions.integration.GmapsScraperJobError
 ::: tempest_fastapi_sdk.exceptions.storage.StorageIntegrityException
 ::: tempest_fastapi_sdk.exceptions.storage.PresignedUrlUnsupportedException
 ::: tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException

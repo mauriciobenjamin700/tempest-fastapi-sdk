@@ -5384,3 +5384,33 @@ Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legad
 - Testes em `tests/utils/test_password.py` (`TestPasswordUtils`); docs
   bilíngues em `docs/recipes/auth-flow/settings.md` (+ `.en.md`) e
   `docs/recipes/http/auth.md` (+ `.en.md`).
+
+## Cliente endurecido para `gosom/google-maps-scraper` (#903)
+
+`tempest_fastapi_sdk/integrations/places/gmaps_scraper/` (`client.py`,
+`parser.py`), `tempest_fastapi_sdk/settings/gmaps_scraper.py` e
+`tempest_fastapi_sdk/exceptions/integration.py`:
+
+- `GmapsScraperSettings` (opt-in com `GMAPS_SCRAPER_ENABLED=False`, validação
+  em produção para `GMAPS_SCRAPER_URL` quando ativo,
+  `GMAPS_SCRAPER_MAX_TIME_SECONDS >= 180` e timeouts > 0) +
+  `GmapsScraperHTTPKwargs` (`gmaps_scraper_http_kwargs()`), mais
+  `GmapsScraperJobError` (`502`, `GMAPS_SCRAPER_JOB_ERROR`, i18n `pt-BR`/`en-US`).
+- `gmaps_scraper_http_client`, `GmapsScraperClient` (satisfaz `PlacesBackend`
+  via `search_nearby`; `build_job` trava `fast_mode=True` e `email=False` na
+  assinatura sem `fast_mode`/`proxies`, converte `max_time_seconds >= 180` para
+  nanossegundos do Go; `scrape` valida `job_id` contra path traversal, faz
+  polling até `"ok"`/`"failed"`/`wait_seconds`, baixa CSV e sempre executa
+  `DELETE /api/v1/jobs/{job_id}` no `finally` logando falhas de limpeza sem
+  mascarar a exceção original) e `parse_gmaps_csv` (dedup por `place_id`,
+  normalização dos 27 estados BR para UF e telefones BR para `+55 DD ...`,
+  `review_rating` zero → `None`, tolerância a `complete_address` malformado,
+  `source="gmaps_scraper"`).
+- `FakeGmapsScraperClient` em `testing/fakes/gmaps_scraper.py` (re-exportado em
+  `testing/fakes` e `testing`), com contrato verificado em
+  `tests/testing/test_fakes_contract.py`.
+- Testes: `tests/integrations/places/test_gmaps_scraper.py` e
+  `tests/settings/test_gmaps_scraper_settings.py`. Docs:
+  `docs/recipes/gmaps-scraper.md` + `.en.md` (com `Dockerfile` e
+  `docker-compose.yaml` endurecidos) e
+  `docs/reference/integrations-payments/integrations-places-gmaps-scraper.md`.
