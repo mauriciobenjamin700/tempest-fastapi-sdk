@@ -1863,6 +1863,9 @@ if TYPE_CHECKING:
         WebSocketSettings as WebSocketSettings,
     )
     from tempest_fastapi_sdk.settings import (
+        ZapSettings as ZapSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
         read_project_version as read_project_version,
     )
     from tempest_fastapi_sdk.sse import (
@@ -3121,6 +3124,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "UploadSettings": "tempest_fastapi_sdk.settings",
     "WebPushSettings": "tempest_fastapi_sdk.settings",
     "WebSocketSettings": "tempest_fastapi_sdk.settings",
+    "ZapSettings": "tempest_fastapi_sdk.settings",
     "read_project_version": "tempest_fastapi_sdk.settings",
     "EventStream": "tempest_fastapi_sdk.sse",
     "OverflowPolicy": "tempest_fastapi_sdk.sse",
@@ -4028,6 +4032,7 @@ __all__: list[str] = [
     "WhereClause",
     "WrongExpectedVersionException",
     "ZapSendFailedException",
+    "ZapSettings",
     "__version__",
     "admin_action",
     "app_exception_handler",

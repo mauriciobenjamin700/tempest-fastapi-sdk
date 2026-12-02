@@ -108,6 +108,8 @@ from tempest_fastapi_sdk.settings.storage_credential import (
 from tempest_fastapi_sdk.settings.version import (
     read_project_version as read_project_version,
 )
+from tempest_fastapi_sdk.settings.zap import ZapHttpKwargs as ZapHttpKwargs
+from tempest_fastapi_sdk.settings.zap import ZapSettings as ZapSettings
 
 __all__: list[str] = [
     "SPOOFABLE_IP_HEADERS",
@@ -172,6 +174,8 @@ __all__: list[str] = [
     "WebPushKwargs",
     "WebPushSettings",
     "WebSocketSettings",
+    "ZapHttpKwargs",
+    "ZapSettings",
     "read_project_version",
     "reject_conflicting_env_aliases",
 ]

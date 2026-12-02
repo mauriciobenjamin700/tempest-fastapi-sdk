@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`ZapSettings` e `zap_http_client` para o gateway zap-api (#894)**:
+  - `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
+    `tempest_fastapi_sdk.settings` (re-exportando `ZapSettings` também na raiz):
+    `ZAP_ENABLED` (default `True`, kill-switch integrado a
+    `disabled_integrations()` devolvendo `"zap"`), `ZAP_BASE_URL`,
+    `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (default `10.0`),
+    property `zap_webhook_secret -> str | None`, `zap_http_kwargs() ->
+    ZapHttpKwargs` e `production_violations()` cooperativo recusando
+    `ZAP_BASE_URL` ou `ZAP_API_KEY` vazios quando `ZAP_ENABLED=True`.
+  - `ZAP_API_KEY_HEADER` (`"x-api-key"`) e `zap_http_client(base_url, api_key,
+    *, timeout=10.0, retry_policy=None, extra_headers=None, transport=None) ->
+    HTTPClient` em `tempest_fastapi_sdk.integrations.messaging.zap`, recusando
+    `base_url` ou `api_key` vazios e `timeout` não positivo com `ValueError`.
 - **Helpers de resposta, filtro de respondíveis e schemas padrão no `ZapInbox` (#895)**:
   - `REPLYABLE_OUTCOMES` (`frozenset({ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST})`)
     e `is_replyable(outcome, message, *, require_text=True)` em
