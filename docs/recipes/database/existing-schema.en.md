@@ -1,5 +1,5 @@
 ---
-description: "Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps and tables without is_active, composing BaseModel's mixins."
+description: "Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps, tables without is_active and an integer-keyed BaseRepository."
 ---
 
 # Adopt an existing schema
@@ -155,6 +155,64 @@ serializes `"created_at":"2024-01-01T00:00:00Z"`.
 | `ActiveFlagSchemaMixin` | `is_active: bool` |
 | `TimestampSchemaMixin` | `created_at`, `updated_at`, normalized to UTC |
 
+## The repository
+
+Use `BaseRepository[Model, Response, int]` when the key is an integer. The
+third parameter is the key type, and its default (`UUID`) keeps
+`BaseRepository[Model]` as it always was:
+
+```python
+# src/db/repositories/order.py
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk.db import BaseRepository
+
+from src.db.models.order import OrderModel
+from src.schemas.order import OrderResponseSchema
+
+
+class OrderRepository(BaseRepository[OrderModel, OrderResponseSchema, int]):
+    """Order CRUD over the integer-keyed table."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Bind the repository to the order model.
+
+        Args:
+            session (AsyncSession): The request session.
+        """
+        super().__init__(session, model=OrderModel)
+
+
+async def find_order(session: AsyncSession) -> OrderModel:
+    """Fetch order 1.
+
+    Args:
+        session (AsyncSession): The request session.
+
+    Returns:
+        OrderModel: The order.
+    """
+    return await OrderRepository(session).get_by_id(1)
+```
+
+- **The model does not have to inherit from `BaseModel`.** The constructor
+  accepts any mapped class with `id` and `created_at` and refuses anything
+  else with `TypeError`, naming what is missing (`missing: created_at`).
+- **The key reaches the signatures.** `get_by_id`, `resolve`, `delete`,
+  `delete_batch`, `exists_excluding`, `soft_delete`, `restore` and
+  `bulk_upsert(returning_ids=True)` use the third parameter's type. With
+  `[..., int]`, mypy `--strict` and pyright refuse `get_by_id(uuid4())`;
+  without it, they refuse `get_by_id(1)`.
+- **`soft_delete`/`restore` only really exist with `is_active`.** On a model
+  without the column, both raise `TypeError` explaining the model does not
+  map `is_active`, before touching the database.
+- **The audit trail still requires `BaseModel`.** `add_audited`,
+  `update_audited` and `delete_audited` read `__audit_redact__` and
+  `__secret_columns__`, which only `BaseModel` declares; on a foreign model
+  they raise `TypeError` and point to `record_event`, which stores no
+  snapshot and works with any model.
+
 ## Migrations
 
 The Alembic `render_enum_types` hook writes `NaiveUtcDateTime` as
@@ -172,3 +230,5 @@ from the SDK.
 - `NaiveUtcDateTime` stores naive UTC, reads naive, and refuses other zones.
 - `BaseResponseSchema[int]` for integer keys; the schema mixins for tables
   without `is_active`.
+- `BaseRepository[Model, Response, int]` runs CRUD, pagination and upsert
+  over a model outside `BaseModel`, with the key typed.

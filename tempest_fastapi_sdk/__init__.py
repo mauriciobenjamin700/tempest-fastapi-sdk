@@ -1170,6 +1170,9 @@ if TYPE_CHECKING:
         ReplaceEnumOp as ReplaceEnumOp,
     )
     from tempest_fastapi_sdk.db import (
+        RepositoryModelProtocol as RepositoryModelProtocol,
+    )
+    from tempest_fastapi_sdk.db import (
         RepositorySignalEnum as RepositorySignalEnum,
     )
     from tempest_fastapi_sdk.db import (
@@ -2973,6 +2976,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "UnsupportedBackupBackendError": "tempest_fastapi_sdk.db",
     "UserTokenPurposeEnum": "tempest_fastapi_sdk.db",
     "UtcDateTime": "tempest_fastapi_sdk.db",
+    "RepositoryModelProtocol": "tempest_fastapi_sdk.db",
     "ActiveFlagMixin": "tempest_fastapi_sdk.db",
     "IntegerPrimaryKeyMixin": "tempest_fastapi_sdk.db",
     "NaiveTimestampMixin": "tempest_fastapi_sdk.db",
@@ -3991,6 +3995,7 @@ __all__: list[str] = [
     "RelatedCount",
     "RenameEnumTypeOp",
     "ReplaceEnumOp",
+    "RepositoryModelProtocol",
     "RepositorySignalEnum",
     "RequestIDMiddleware",
     "ResponseCacheMiddleware",

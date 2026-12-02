@@ -1,5 +1,5 @@
 ---
-description: "Use para adotar o SDK num banco que já está em produção: chave inteira, timestamp UTC sem fuso e tabela sem is_active, compondo os mixins do BaseModel."
+description: "Use para adotar o SDK num banco já em produção: chave inteira, timestamp UTC sem fuso, tabela sem is_active e BaseRepository com chave inteira."
 ---
 
 # Adotar num schema existente
@@ -154,6 +154,64 @@ serializa `"created_at":"2024-01-01T00:00:00Z"`.
 | `ActiveFlagSchemaMixin` | `is_active: bool` |
 | `TimestampSchemaMixin` | `created_at`, `updated_at`, normalizados para UTC |
 
+## O repository
+
+Use `BaseRepository[Model, Response, int]` quando a chave é inteira. O
+terceiro parâmetro é o tipo da chave, e o default (`UUID`) mantém
+`BaseRepository[Model]` como sempre foi:
+
+```python
+# src/db/repositories/order.py
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk.db import BaseRepository
+
+from src.db.models.order import OrderModel
+from src.schemas.order import OrderResponseSchema
+
+
+class OrderRepository(BaseRepository[OrderModel, OrderResponseSchema, int]):
+    """CRUD de pedidos sobre a tabela com chave inteira."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        """Liga o repository ao model de pedidos.
+
+        Args:
+            session (AsyncSession): A sessão do request.
+        """
+        super().__init__(session, model=OrderModel)
+
+
+async def find_order(session: AsyncSession) -> OrderModel:
+    """Busca o pedido 1.
+
+    Args:
+        session (AsyncSession): A sessão do request.
+
+    Returns:
+        OrderModel: O pedido.
+    """
+    return await OrderRepository(session).get_by_id(1)
+```
+
+- **O model não precisa herdar do `BaseModel`.** O construtor aceita
+  qualquer classe mapeada que tenha `id` e `created_at` e recusa o resto
+  com `TypeError`, dizendo o que falta (`missing: created_at`).
+- **A chave chega às assinaturas.** `get_by_id`, `resolve`, `delete`,
+  `delete_batch`, `exists_excluding`, `soft_delete`, `restore` e
+  `bulk_upsert(returning_ids=True)` usam o tipo do terceiro parâmetro.
+  Com `[..., int]`, mypy `--strict` e pyright recusam `get_by_id(uuid4())`;
+  sem ele, recusam `get_by_id(1)`.
+- **`soft_delete`/`restore` só existem de fato com `is_active`.** Num model
+  sem a coluna, os dois levantam `TypeError` explicando que o model não
+  mapeia `is_active`, antes de tocar no banco.
+- **Trilha de auditoria continua exigindo `BaseModel`.** `add_audited`,
+  `update_audited` e `delete_audited` leem `__audit_redact__` e
+  `__secret_columns__`, que só o `BaseModel` declara; num model de fora
+  eles levantam `TypeError` e apontam para `record_event`, que não grava
+  snapshot e funciona com qualquer model.
+
 ## Migrações
 
 O hook `render_enum_types` do Alembic escreve `NaiveUtcDateTime` como
@@ -170,3 +228,5 @@ como `sa.TIMESTAMP(timezone=True)`. A migração gerada não importa nada do SDK
 - `NaiveUtcDateTime` grava UTC sem fuso, lê sem fuso e recusa outro fuso.
 - `BaseResponseSchema[int]` para chave inteira; os mixins de schema para
   tabela sem `is_active`.
+- `BaseRepository[Model, Response, int]` faz CRUD, paginação e upsert
+  sobre model de fora do `BaseModel`, com a chave tipada.

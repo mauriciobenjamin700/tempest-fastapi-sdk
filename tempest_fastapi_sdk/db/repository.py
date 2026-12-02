@@ -15,6 +15,7 @@ from typing import (
     List,
     Literal,
     NoReturn,
+    Protocol,
     cast,
     overload,
 )
@@ -32,7 +33,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import InstanceState, Mapper, selectinload
 from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
 
@@ -76,7 +77,34 @@ from tempest_fastapi_sdk.utils.datetime import to_utc, utcnow
 
 logger = logging.getLogger(__name__)
 
-ModelType = TypeVar("ModelType", bound=BaseModel)
+
+class RepositoryModelProtocol(Protocol):
+    """Structural contract a model must meet to back a :class:`BaseRepository`.
+
+    Any SQLAlchemy-mapped class satisfies it, whether it inherits from the
+    SDK's :class:`~tempest_fastapi_sdk.db.model.BaseModel` or from a
+    service-owned ``DeclarativeBase`` composed with
+    :class:`~tempest_fastapi_sdk.db.model.IntegerPrimaryKeyMixin` and
+    :class:`~tempest_fastapi_sdk.db.model.NaiveTimestampMixin`.
+
+    The protocol names only ``__mapper__``. The ``id`` and ``created_at``
+    columns the repository also needs are checked by the constructor on
+    the mapper, at runtime: declaring them here as read-only properties
+    made mypy (1.x) reject ``BaseModel`` itself whenever
+    ``BaseRepository[SomeModel]`` was written before the model's
+    ``Mapped[...]`` annotations were analysed, and that is the order a
+    repository module that imports its model has. The key type the
+    signatures use comes from the third type parameter, ``PrimaryKeyT``.
+
+    Attributes:
+        __mapper__ (Mapper[Any]): The mapper SQLAlchemy attaches to every
+            declaratively mapped class.
+    """
+
+    __mapper__: ClassVar[Mapper[Any]]
+
+
+ModelType = TypeVar("ModelType", bound=RepositoryModelProtocol)
 ResponseT = TypeVar("ResponseT", covariant=True, default=Any)
 """API response schema returned by :meth:`BaseRepository.map_to_response`.
 
@@ -85,6 +113,19 @@ compatible. Pass it explicitly (``BaseRepository[Model, ResponseSchema]``)
 to bind :meth:`BaseRepository.map_to_response` and :class:`BaseService` to
 that response schema.
 """
+
+PrimaryKeyT = TypeVar("PrimaryKeyT", default=UUID)
+"""Primary-key type of the rows a :class:`BaseRepository` manages.
+
+Optional — defaults to ``UUID``, so ``BaseRepository[Model]`` and
+``BaseRepository[Model, ResponseSchema]`` keep the signatures they always
+had. An integer-keyed model passes it explicitly
+(``BaseRepository[Model, ResponseSchema, int]``) and the type-checker then
+refuses ``get_by_id(uuid4())``.
+"""
+
+REQUIRED_REPOSITORY_COLUMNS: tuple[str, ...] = ("id", "created_at")
+"""Mapped attributes the :class:`BaseRepository` constructor requires."""
 
 DEFAULT_SYNC_WATERMARK_LAG: timedelta = timedelta(seconds=5)
 """How far :meth:`BaseRepository.changes_since` sets its mark behind "now".
@@ -218,7 +259,7 @@ def _coerce_cursor_value(column: Any, value: Any) -> Any:
     return value
 
 
-class BaseRepository(Generic[ModelType, ResponseT]):
+class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
     """Base async repository with generic CRUD operations.
 
     Generic parameters:
@@ -229,6 +270,16 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             ``BaseRepository[Model, ResponseSchema]`` to type
             :meth:`map_to_response` and bind :class:`BaseService` to the
             same schema.
+        PrimaryKeyT: Optional primary-key type used by :meth:`get_by_id`,
+            :meth:`delete`, :meth:`delete_batch`, :meth:`soft_delete`,
+            :meth:`restore`, :meth:`resolve`, :meth:`exists_excluding` and
+            ``bulk_upsert(returning_ids=True)``. Defaults to ``UUID``.
+
+    The model does not have to inherit from
+    :class:`~tempest_fastapi_sdk.db.model.BaseModel`: any mapped class with
+    an ``id`` and a ``created_at`` (:class:`RepositoryModelProtocol`) is
+    accepted, so ``BaseRepository[LegacyModel, LegacyResponse, int]`` runs
+    CRUD, pagination and upsert over an integer-keyed table.
 
     Instantiate directly for plain CRUD (``BaseRepository(session,
     model=UserModel)``) or subclass when adding custom queries — the
@@ -470,8 +521,9 @@ class BaseRepository(Generic[ModelType, ResponseT]):
                 same name.
 
         Raises:
-            TypeError: When ``model`` is not a subclass of
-                :class:`BaseModel`.
+            TypeError: When ``model`` is not a mapped SQLAlchemy class, or
+                does not map the ``id`` and ``created_at`` attributes
+                :class:`RepositoryModelProtocol` requires.
             ValueError: When the effective ``orderable_columns`` names
                 something that is not a mapped column of ``model`` — a
                 declaration typo would otherwise refuse the column the
@@ -480,9 +532,20 @@ class BaseRepository(Generic[ModelType, ResponseT]):
                 effective ``searchable_columns`` names an unmapped column,
                 ``hashed_password`` or a ``__secret_columns__`` entry.
         """
-        if not isinstance(model, type) or not issubclass(model, BaseModel):
+        mapper = inspect(model, raiseerr=False) if isinstance(model, type) else None
+        if not isinstance(mapper, Mapper):
             raise TypeError(
-                "BaseRepository `model` must be a subclass of BaseModel",
+                "BaseRepository `model` must be a mapped SQLAlchemy class "
+                f"(a DeclarativeBase subclass with __tablename__); got {model!r}",
+            )
+        missing = [
+            name for name in REQUIRED_REPOSITORY_COLUMNS if name not in mapper.attrs
+        ]
+        if missing:
+            raise TypeError(
+                f"BaseRepository `model` {model.__name__} must map "
+                f"{', '.join(REQUIRED_REPOSITORY_COLUMNS)}; "
+                f"missing: {', '.join(missing)}",
             )
         self.session: AsyncSession = session
         self.model: type[ModelType] = model
@@ -521,7 +584,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             else type(self).orderable_columns
         )
         if declared is not None:
-            unknown = declared - set(inspect(model).columns.keys())
+            unknown = declared - set(mapper.columns.keys())
             if unknown:
                 raise ValueError(
                     f"orderable_columns names columns {name!r} does not map: "
@@ -534,7 +597,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             else type(self).searchable_columns
         )
         if searchable is not None:
-            unknown = searchable - set(inspect(model).columns.keys())
+            unknown = searchable - set(mapper.columns.keys())
             if unknown:
                 raise ValueError(
                     f"searchable_columns names columns {name!r} does not map: "
@@ -553,6 +616,45 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         if ceiling is not None and ceiling < 1:
             raise ValueError("max_page_size must be at least 1")
         self._max_page_size: int | None = ceiling
+
+    @property
+    def _id_column(self) -> ColumnElement[PrimaryKeyT]:
+        """Return the mapped ``id`` column of :attr:`model`.
+
+        :class:`RepositoryModelProtocol` names only ``__mapper__``, so the
+        column is read from the mapper the constructor already checked.
+
+        Returns:
+            ColumnElement[PrimaryKeyT]: The ``id`` column.
+        """
+        return cast("ColumnElement[PrimaryKeyT]", self.model.__mapper__.columns["id"])
+
+    @property
+    def _created_at_column(self) -> ColumnElement[datetime]:
+        """Return the mapped ``created_at`` column of :attr:`model`.
+
+        Returns:
+            ColumnElement[datetime]: The ``created_at`` column.
+        """
+        return cast(
+            "ColumnElement[datetime]", self.model.__mapper__.columns["created_at"]
+        )
+
+    def _require_active_flag(self, operation: str) -> None:
+        """Refuse an ``is_active`` operation on a model without the column.
+
+        Args:
+            operation (str): The method name, quoted in the error.
+
+        Raises:
+            TypeError: When :attr:`model` does not map ``is_active``.
+        """
+        if "is_active" not in self.model.__mapper__.attrs:
+            raise TypeError(
+                f"BaseRepository.{operation} flips `is_active`, and "
+                f"{self.model.__name__} does not map an `is_active` column; "
+                "compose ActiveFlagMixin or delete the row with delete()",
+            )
 
     async def _commit(self) -> None:
         """End a write method, committing only when this repository owns it.
@@ -729,6 +831,34 @@ class BaseRepository(Generic[ModelType, ResponseT]):
                 "pass audit_model=... to record an audit trail.",
             )
         return self._audit_model
+
+    def _require_snapshot_audit_model(self) -> type[BaseAuditLogModel]:
+        """Return the audit model for a write that snapshots the row.
+
+        ``add_audited``, ``update_audited`` and ``delete_audited`` redact
+        the snapshot with ``__audit_redact__`` and ``__secret_columns__``,
+        which only :class:`~tempest_fastapi_sdk.db.model.BaseModel`
+        declares. :meth:`record_event` stores no snapshot and goes through
+        :meth:`_require_audit_model` alone.
+
+        Returns:
+            type[BaseAuditLogModel]: The repository's audit model.
+
+        Raises:
+            RuntimeError: When the repository was built without an
+                ``audit_model``.
+            TypeError: When :attr:`model` does not inherit from
+                :class:`~tempest_fastapi_sdk.db.model.BaseModel`.
+        """
+        audit_model = self._require_audit_model()
+        if not issubclass(self.model, BaseModel):
+            raise TypeError(
+                "The audited writes redact the snapshot with __audit_redact__ "
+                f"and __secret_columns__ from BaseModel, and "
+                f"{self.model.__name__} does not inherit from it; record the "
+                "change with record_event instead.",
+            )
+        return audit_model
 
     def _apply_filters(
         self,
@@ -950,14 +1080,14 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             order_by (str): The column name requested by the caller.
 
         Returns:
-            Any: The ``InstrumentedAttribute`` to order by.
+            Any: The ``QueryableAttribute`` to order by.
 
         Raises:
             OrderByNotAllowedException: When ``order_by`` is not a mapped
                 column, or is outside the declared ``orderable_columns``.
         """
         allowed = self._orderable_columns
-        mapped = order_by in inspect(self.model).columns
+        mapped = order_by in self.model.__mapper__.columns
         if mapped and (allowed is None or order_by in allowed):
             column: Any = getattr(self.model, order_by)
             return column
@@ -1181,14 +1311,14 @@ class BaseRepository(Generic[ModelType, ResponseT]):
 
     async def get_by_id(
         self,
-        id: UUID,
+        id: PrimaryKeyT,
         for_update: bool = False,
         with_: list[str] | None = None,
     ) -> ModelType:
         """Return the record with the given primary key.
 
         Args:
-            id (UUID): The primary key to look up.
+            id (PrimaryKeyT): The primary key to look up.
             for_update (bool): Whether to acquire a row-level lock.
             with_ (list[str] | None): Relationship paths to eager-load;
                 see :meth:`get`.
@@ -1205,15 +1335,16 @@ class BaseRepository(Generic[ModelType, ResponseT]):
 
     async def resolve(
         self,
-        ref: UUID | ModelType,
+        ref: PrimaryKeyT | ModelType,
         for_update: bool = False,
     ) -> ModelType:
         """Resolve an ``id``-or-instance reference to a model instance.
 
-        Accepts either a primary-key ``UUID`` or an already-loaded model
-        instance and always returns the instance. This removes the
+        Accepts either a primary key or an already-loaded model instance
+        and always returns the instance. This removes the
         ``if isinstance(x, UUID): ... else: ...`` boilerplate services
-        reimplement whenever a method takes ``UUID | Model``.
+        reimplement whenever a method takes ``UUID | Model``. Anything that
+        is not an instance of :attr:`model` is treated as a primary key.
 
         When given a **detached** instance (one whose session has been
         closed — e.g. a user loaded by an auth dependency on its own
@@ -1225,21 +1356,21 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         this session's identity map.
 
         Args:
-            ref (UUID | ModelType): The primary key to look up, or an
+            ref (PrimaryKeyT | ModelType): The primary key to look up, or an
                 already-loaded instance to attach and return.
             for_update (bool): Whether to acquire a row-level lock when
-                ``ref`` is a ``UUID`` (ignored when an instance is given).
+                ``ref`` is a primary key (ignored when an instance is given).
 
         Returns:
             ModelType: The resolved instance, attached to this session.
 
         Raises:
             AppException: ``self.not_found_exception`` when ``ref`` is a
-                ``UUID`` with no matching row.
+                primary key with no matching row.
         """
-        if isinstance(ref, UUID):
-            return await self.get_by_id(ref, for_update=for_update)
-        if inspect(ref).detached:
+        if not isinstance(ref, self.model):
+            return await self.get_by_id(cast("PrimaryKeyT", ref), for_update=for_update)
+        if cast("InstanceState[ModelType]", inspect(ref)).detached:
             return await self.session.merge(ref)
         return ref
 
@@ -1266,7 +1397,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         Returns:
             bool: ``True`` if at least one row matches.
         """
-        query = select(self.model.id)
+        query = select(self._id_column)
         query = self._apply_filters(query, filters)
         query = self._apply_where(query, where)
         query = query.limit(1)
@@ -1277,7 +1408,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         self,
         filters: dict[str, Any],
         *,
-        exclude_id: UUID | None,
+        exclude_id: PrimaryKeyT | None,
     ) -> bool:
         """Return whether another row matches ``filters``, excluding one id.
 
@@ -1295,7 +1426,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
                 listed on this class. An unknown column or operator raises
                 ``UnknownFilterKeyException``. For this check the usual shape is one
                 unique column, ``{"phone": "+5511..."}``.
-            exclude_id (UUID | None): The primary key to exclude from the
+            exclude_id (PrimaryKeyT | None): The primary key to exclude from the
                 match (typically the row being updated). ``None`` excludes
                 nothing.
 
@@ -1690,7 +1821,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         query = self._apply_where(query, where)
 
         if order_by is None:
-            query = query.order_by(self.model.created_at.desc())
+            query = query.order_by(self._created_at_column.desc())
         else:
             column = self._resolve_order_column(order_by)
             query = query.order_by(column if ascending else column.desc())
@@ -1788,22 +1919,22 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             payload = decode_cursor(cursor)
             last_value = _coerce_cursor_value(column, payload.get("value"))
             try:
-                last_id = _coerce_cursor_value(self.model.id, payload.get("id"))
+                last_id = _coerce_cursor_value(self._id_column, payload.get("id"))
             except ValueError as exc:
                 raise ValueError("Invalid cursor id") from exc
             if ascending:
                 query = query.where(
                     (column > last_value)
-                    | ((column == last_value) & (self.model.id > last_id)),
+                    | ((column == last_value) & (self._id_column > last_id)),
                 )
             else:
                 query = query.where(
                     (column < last_value)
-                    | ((column == last_value) & (self.model.id < last_id)),
+                    | ((column == last_value) & (self._id_column < last_id)),
                 )
 
         primary = column if ascending else column.desc()
-        secondary = self.model.id if ascending else self.model.id.desc()
+        secondary = self._id_column if ascending else self._id_column.desc()
         query = query.order_by(primary, secondary).limit(limit + 1)
 
         result = await self.session.execute(query)
@@ -2081,7 +2212,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         Returns:
             dict[str, Any]: A JSON-able ``{column: value}`` snapshot.
         """
-        return snapshot_model(model)
+        return snapshot_model(cast(BaseModel, model))
 
     async def add_audited(
         self,
@@ -2133,13 +2264,13 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             ConflictException: On integrity violations (the whole
                 transaction is rolled back).
         """
-        audit_model = self._require_audit_model()
+        audit_model = self._require_snapshot_audit_model()
         self._prepare_insert(model)
         try:
             self.session.add(model)
             await self.session.flush()
             entry = audit_model.for_create(
-                model,
+                cast(BaseModel, model),
                 actor=actor,
                 context=context,
                 event=event,
@@ -2216,11 +2347,11 @@ class BaseRepository(Generic[ModelType, ResponseT]):
                 model does not have.
             ConflictException: On integrity violations.
         """
-        audit_model = self._require_audit_model()
+        audit_model = self._require_snapshot_audit_model()
         try:
             await self._check_instance_write(model)
             entry = audit_model.for_update(
-                model,
+                cast(BaseModel, model),
                 before,
                 actor=actor,
                 context=context,
@@ -2291,11 +2422,11 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             ValueError: When an origin value targets a column the audit
                 model does not have.
         """
-        audit_model = self._require_audit_model()
+        audit_model = self._require_snapshot_audit_model()
         try:
             await self._check_instance_write(model)
             entry = audit_model.for_delete(
-                model,
+                cast(BaseModel, model),
                 actor=actor,
                 context=context,
                 event=event,
@@ -2747,7 +2878,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         returning_ids: Literal[True],
-    ) -> List[UUID]: ...
+    ) -> List[PrimaryKeyT]: ...
 
     async def bulk_upsert(
         self,
@@ -2757,7 +2888,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
         returning_ids: bool = False,
-    ) -> int | List[UUID]:
+    ) -> int | List[PrimaryKeyT]:
         """Insert many rows in one round-trip, resolving key conflicts.
 
         Picks the dialect-specific upsert syntax automatically —
@@ -2812,7 +2943,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
                 database's, not necessarily the order of ``rows``.
 
         Returns:
-            int | list[UUID]: With ``returning_ids=False``, a count.
+            int | list[PrimaryKeyT]: With ``returning_ids=False``, a count.
             For ``"update"`` it is the driver's row count, which on
             PostgreSQL and SQLite is rows inserted plus rows updated
             (a conflicting row counts once). For ``"nothing"`` it is
@@ -2871,11 +3002,13 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             stmt = stmt.on_conflict_do_nothing(index_elements=conflict_columns)
         else:
             if update_columns is None:
-                pk_columns = {col.name for col in self.model.__table__.primary_key}
+                pk_columns = {
+                    col.name for col in self.model.__mapper__.local_table.primary_key
+                }
                 skip = set(conflict_columns) | pk_columns
                 update_columns = [
                     col.name
-                    for col in self.model.__table__.columns
+                    for col in self.model.__mapper__.local_table.columns
                     if col.name not in skip
                 ]
             if not update_columns:
@@ -2891,11 +3024,13 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             )
         use_returning = returning_ids or on_conflict == "nothing"
         if use_returning:
-            stmt = stmt.returning(self.model.id)
+            stmt = stmt.returning(self._id_column)
 
         try:
             result = cast(CursorResult[Any], await self.session.execute(stmt))
-            ids: List[UUID] = list(result.scalars().all()) if use_returning else []
+            ids: List[PrimaryKeyT] = (
+                list(result.scalars().all()) if use_returning else []
+            )
             await self._commit()
         except IntegrityError as exc:
             await self._rollback_after_failure()
@@ -2916,7 +3051,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             return len(ids)
         return self._reported_rowcount(result, fallback=len(rows))
 
-    async def delete(self, id: UUID) -> None:
+    async def delete(self, id: PrimaryKeyT) -> None:
         """Delete a single row by its primary key.
 
         Fires ``PRE_DELETE`` before and ``POST_DELETE`` after the
@@ -2927,7 +3062,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
         column values remain readable in ``POST_DELETE``.
 
         Args:
-            id (UUID): The primary key.
+            id (PrimaryKeyT): The primary key.
 
         Raises:
             AppException: ``self.not_found_exception`` if no record
@@ -2944,7 +3079,7 @@ class BaseRepository(Generic[ModelType, ResponseT]):
                     self._raise_not_found()
                 await self._emit_signal(RepositorySignalEnum.PRE_DELETE, instance)
 
-            query = delete(self.model).where(self.model.id == id)
+            query = delete(self.model).where(self._id_column == id)
             result = cast(CursorResult[Any], await self.session.execute(query))
             if result.rowcount == 0:
                 self._raise_not_found()
@@ -2998,17 +3133,17 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             await self._rollback_after_failure()
             raise
 
-    async def delete_batch(self, ids: List[UUID]) -> int:
+    async def delete_batch(self, ids: List[PrimaryKeyT]) -> int:
         """Delete several rows by primary key.
 
         Args:
-            ids (list[UUID]): The primary keys to delete.
+            ids (list[PrimaryKeyT]): The primary keys to delete.
 
         Returns:
             int: The number of rows deleted.
         """
         try:
-            query = delete(self.model).where(self.model.id.in_(ids))
+            query = delete(self.model).where(self._id_column.in_(ids))
             result = cast(CursorResult[Any], await self.session.execute(query))
             await self._commit()
             return result.rowcount or 0
@@ -3016,41 +3151,45 @@ class BaseRepository(Generic[ModelType, ResponseT]):
             await self._rollback_after_failure()
             raise
 
-    async def soft_delete(self, id: UUID) -> ModelType:
+    async def soft_delete(self, id: PrimaryKeyT) -> ModelType:
         """Soft-delete a row by setting ``is_active=False``.
 
         Loads the row, flips ``is_active``, persists. Returns the
         refreshed instance so callers can inspect the post-state.
 
         Args:
-            id (UUID): The primary key.
+            id (PrimaryKeyT): The primary key.
 
         Returns:
             ModelType: The row with ``is_active=False``.
 
         Raises:
+            TypeError: When :attr:`model` does not map ``is_active``.
             AppException: ``self.not_found_exception`` if no record
                 with ``id`` exists.
         """
+        self._require_active_flag("soft_delete")
         instance = await self.get_by_id(id)
-        instance.is_active = False
+        setattr(instance, "is_active", False)  # noqa: B010
         return await self.update(instance)
 
-    async def restore(self, id: UUID) -> ModelType:
+    async def restore(self, id: PrimaryKeyT) -> ModelType:
         """Reactivate a soft-deleted row by setting ``is_active=True``.
 
         Args:
-            id (UUID): The primary key.
+            id (PrimaryKeyT): The primary key.
 
         Returns:
             ModelType: The row with ``is_active=True``.
 
         Raises:
+            TypeError: When :attr:`model` does not map ``is_active``.
             AppException: ``self.not_found_exception`` if no record
                 with ``id`` exists.
         """
+        self._require_active_flag("restore")
         instance = await self.get_by_id(id)
-        instance.is_active = True
+        setattr(instance, "is_active", True)  # noqa: B010
         return await self.update(instance)
 
     async def count(
@@ -3138,4 +3277,5 @@ class BaseRepository(Generic[ModelType, ResponseT]):
 
 __all__: list[str] = [
     "BaseRepository",
+    "RepositoryModelProtocol",
 ]
