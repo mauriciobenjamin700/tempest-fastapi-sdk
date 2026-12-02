@@ -26,6 +26,9 @@ Dublês dos terceiros com que um serviço conversa.
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakePlacesBackend
 ::: tempest_fastapi_sdk.testing.fakes.geo.FakeRoutingBackend
 ::: tempest_fastapi_sdk.testing.fakes.search.FakeWebSearchBackend
+::: tempest_fastapi_sdk.testing.fakes.linkedin.FakeLinkedInClient
+::: tempest_fastapi_sdk.testing.fakes.linkedin.PublishedLinkedInPost
+::: tempest_fastapi_sdk.testing.fakes.linkedin.UploadedLinkedInImage
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.delivery.MercadoPagoDelivery
 ::: tempest_fastapi_sdk.testing.fakes.mercado_pago.delivery.build_mercado_pago_delivery

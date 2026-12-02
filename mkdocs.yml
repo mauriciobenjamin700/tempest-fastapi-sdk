@@ -222,6 +222,7 @@ plugins:
               - Introspection auth (resource server): recipes/introspection-auth.md
               - Jobs (long work with status): recipes/jobs.md
               - Kestra (workflow orchestrator): recipes/kestra.md
+              - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
               - Live location: recipes/live-location.md
               - Logging: recipes/logging.md
               - Management commands (tempest <cmd>): recipes/management-commands.md
@@ -385,6 +386,7 @@ plugins:
                   - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
                   - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
                   - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
+                  - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
                   - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
                   - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
                   - "wallet": reference/integrations-payments/wallet.md
@@ -777,6 +779,7 @@ nav:
       - Idempotência: recipes/idempotency.md
       - "Jobs (trabalho longo com status)": recipes/jobs.md
       - Kestra (orquestrador de workflows): recipes/kestra.md
+      - "LinkedIn (OAuth e Posts API)": recipes/linkedin.md
       - Localização ao vivo: recipes/live-location.md
       - Logging: recipes/logging.md
       - Login e cadastro server-side: recipes/auth-pages.md
@@ -923,6 +926,7 @@ nav:
           - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
           - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
           - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
+          - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
           - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
           - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
           - "wallet": reference/integrations-payments/wallet.md

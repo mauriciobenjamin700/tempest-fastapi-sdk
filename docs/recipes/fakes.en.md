@@ -95,6 +95,7 @@ someone opening a dispute. Here it is one call.
 | `FakePlacesBackend` | `PlacesBackend` (Overpass) | `add_place(...)`, `add_tags(...)`, `nearby_queries`, `bbox_queries`, `tag_queries` |
 | `FakeRoutingBackend` | `RoutingBackend` (OSRM) | `add_route(...)`, `routes` |
 | `FakeWebSearchBackend` | `WebSearchBackend` (Searxng) | `add_results(...)`, `queries` |
+| `FakeLinkedInClient` | `LinkedInClient` (LinkedIn Posts API) | `published_posts`, `uploaded_images`, `deleted_posts` |
 | `FakeZapClient` | `ZapClient`'s `send_text` / `get_message_media` (zap-api) | `sent`, `sent_to(to)`, `media`, `set_media(id, bytes)`, `status=`, `persistent=` |
 
 All of the table's fakes expose `fail_next(error)`. All but `FakeEmailUtils` also expose

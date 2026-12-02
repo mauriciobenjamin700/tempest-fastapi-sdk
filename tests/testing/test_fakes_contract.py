@@ -34,6 +34,7 @@ from tempest_fastapi_sdk.integrations.payment import (
     PixRefundProvider,
 )
 from tempest_fastapi_sdk.integrations.scraping.apify import ApifyClient
+from tempest_fastapi_sdk.integrations.social.linkedin import LinkedInClient
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import RevenueCatClient
 from tempest_fastapi_sdk.privacy import SubjectStorageClient
 from tempest_fastapi_sdk.push.dispatcher import PushDispatcher
@@ -43,6 +44,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeCardProvider,
     FakeEmailUtils,
     FakeGeocodingBackend,
+    FakeLinkedInClient,
     FakeModerationBackend,
     FakeObjectStorageClient,
     FakePayoutProvider,
@@ -76,6 +78,7 @@ SEAMS: list[tuple[type[Any], type[Any]]] = [
     (FakeObjectStorageClient, SubjectStorageClient),
     (FakeRevenueCatClient, RevenueCatClient),
     (FakeApifyClient, ApifyClient),
+    (FakeLinkedInClient, LinkedInClient),
 ]
 """Every fake, beside the seam it stands in for."""
 

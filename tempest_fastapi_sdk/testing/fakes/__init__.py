@@ -59,6 +59,15 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.geo import (
         FakeRoutingBackend as FakeRoutingBackend,
     )
+    from tempest_fastapi_sdk.testing.fakes.linkedin import (
+        FakeLinkedInClient as FakeLinkedInClient,
+    )
+    from tempest_fastapi_sdk.testing.fakes.linkedin import (
+        PublishedLinkedInPost as PublishedLinkedInPost,
+    )
+    from tempest_fastapi_sdk.testing.fakes.linkedin import (
+        UploadedLinkedInImage as UploadedLinkedInImage,
+    )
     from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
         FakeMercadoPagoOrdersAPI as FakeMercadoPagoOrdersAPI,
     )
@@ -112,6 +121,7 @@ _EXPORTS: dict[str, str] = {
     "FakeCardProvider": "payment",
     "FakeEmailUtils": "email",
     "FakeGeocodingBackend": "geo",
+    "FakeLinkedInClient": "linkedin",
     "FakeMercadoPagoOrdersAPI": "mercado_pago",
     "FakeModerationBackend": "genai",
     "FakeObjectStorageClient": "storage",
@@ -127,9 +137,11 @@ _EXPORTS: dict[str, str] = {
     "FakeWebSearchBackend": "search",
     "FakeZapClient": "zap",
     "MercadoPagoDelivery": "mercado_pago",
+    "PublishedLinkedInPost": "linkedin",
     "SentEmail": "email",
     "SentPush": "push",
     "StructuredRequest": "genai",
+    "UploadedLinkedInImage": "linkedin",
     "ZapSentText": "zap",
     "build_mercado_pago_delivery": "mercado_pago",
     "make_zap_inbound": "zap",

@@ -5290,3 +5290,37 @@ Configuração e abertura do cliente HTTP do gateway zap-api sem repetir o heade
   `docs/recipes/settings.md` (+ `.en.md`),
   `docs/reference/admin-data-api/settings.md` e
   `docs/reference/integrations-payments/integrations-messaging-zap.md`.
+## Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)
+
+Nova integração em `tempest_fastapi_sdk.integrations.social.linkedin` sobre
+`httpx` (sem nova dependência), acompanhada de settings, exceções tipadas e
+fake de teste:
+
+- `environment.py`: `LINKEDIN_BASE_URL`, `LINKEDIN_API_VERSION` (`"202505"`),
+  `LINKEDIN_RESTLI_PROTOCOL_VERSION` (`"2.0.0"`), `LINKEDIN_PERSONAL_SCOPES`
+  (`openid`, `profile`, `w_member_social`), `LINKEDIN_ORGANIZATION_SCOPES`,
+  `validate_linkedin_api_version` e `linkedin_http_client(...)`.
+- `oauth.py`: `LinkedInOAuthClient` (`authorization_url` sem misturar escopos
+  de organização no padrão pessoal, `exchange_code`, `get_userinfo` com
+  `person_urn`).
+- `client.py` + `schemas.py`: `LinkedInClient` (`publish_post` lendo
+  `x-restli-id`, `upload_image` em 2 passos, `delete_post` com URN
+  percent-encoded), enums `BaseStrEnum` (`LinkedInVisibilityEnum`,
+  `LinkedInFeedDistributionEnum`, `LinkedInLifecycleStateEnum`) e schemas
+  Pydantic.
+- `settings/linkedin.py`: `LinkedInSettings` (`LINKEDIN_ENABLED`,
+  `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`,
+  `LINKEDIN_TIMEOUT`), `LinkedInOAuthKwargs`, `LinkedInHTTPKwargs`,
+  `production_violations()` e `disabled_integrations()` (`"linkedin"`).
+- `exceptions/integration.py` + `i18n.py`: `LinkedInApiException`,
+  `LinkedInUnauthorizedException`, `LinkedInForbiddenException` e
+  `LinkedInRateLimitException` com traduções `pt-BR`/`en-US`.
+- `testing/fakes/linkedin.py`: `FakeLinkedInClient`, `PublishedLinkedInPost` e
+  `UploadedLinkedInImage`, cobertos pelo contrato em
+  `tests/testing/test_fakes_contract.py`.
+- Verificação: toda a superfície testada offline via `httpx.MockTransport` em
+  `tests/integrations/social/test_linkedin.py` e
+  `tests/settings/test_linkedin_settings.py` (sem chamada a conta real do
+  LinkedIn). Docs: `docs/recipes/linkedin.md` (+ `.en.md`) e
+  `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
+  `.en.md`).
