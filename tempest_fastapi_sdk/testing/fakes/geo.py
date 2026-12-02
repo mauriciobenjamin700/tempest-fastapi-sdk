@@ -56,6 +56,7 @@ class FakeGeocodingBackend(_Steerable):
         *,
         display_name: str | None = None,
         place_type: str | None = None,
+        bounding_box: BoundingBox | None = None,
     ) -> None:
         """Teach the backend one place.
 
@@ -67,11 +68,14 @@ class FakeGeocodingBackend(_Steerable):
                 ``query``.
             place_type (str | None): Nominatim-style type, when a test
                 asserts on it.
+            bounding_box (BoundingBox | None): Optional geographic extent
+                for the place.
         """
         self._places[query.casefold()] = GeocodeResult(
             coordinate=coordinate,
             display_name=display_name or query,
             place_type=place_type,
+            bounding_box=bounding_box,
         )
 
     async def geocode(self, query: str) -> GeocodeResult | None:
