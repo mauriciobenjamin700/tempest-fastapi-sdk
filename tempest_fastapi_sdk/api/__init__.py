@@ -66,6 +66,12 @@ from tempest_fastapi_sdk.api.error_docs import (
 from tempest_fastapi_sdk.api.error_docs import (
     raises as raises,
 )
+from tempest_fastapi_sdk.api.error_envelope_builder import (
+    ErrorEnvelopeBuilder as ErrorEnvelopeBuilder,
+)
+from tempest_fastapi_sdk.api.error_envelope_builder import (
+    ErrorEnvelopeContext as ErrorEnvelopeContext,
+)
 from tempest_fastapi_sdk.api.error_locale import (
     LocaleResolver as LocaleResolver,
 )
@@ -412,6 +418,8 @@ __all__: list[str] = [
     "BusinessMetrics",
     "CSRFMiddleware",
     "CachedResponse",
+    "ErrorEnvelopeBuilder",
+    "ErrorEnvelopeContext",
     "ErrorEnvelopeMiddleware",
     "ExceptionRedactor",
     "FailOpenRateLimitStore",

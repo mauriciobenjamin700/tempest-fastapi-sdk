@@ -190,6 +190,12 @@ if TYPE_CHECKING:
         CSRFMiddleware as CSRFMiddleware,
     )
     from tempest_fastapi_sdk.api import (
+        ErrorEnvelopeBuilder as ErrorEnvelopeBuilder,
+    )
+    from tempest_fastapi_sdk.api import (
+        ErrorEnvelopeContext as ErrorEnvelopeContext,
+    )
+    from tempest_fastapi_sdk.api import (
         ErrorEnvelopeMiddleware as ErrorEnvelopeMiddleware,
     )
     from tempest_fastapi_sdk.api import (
@@ -2629,6 +2635,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "BusinessMetrics": "tempest_fastapi_sdk.api",
     "CachedResponse": "tempest_fastapi_sdk.api",
     "CSRFMiddleware": "tempest_fastapi_sdk.api",
+    "ErrorEnvelopeBuilder": "tempest_fastapi_sdk.api",
+    "ErrorEnvelopeContext": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeMiddleware": "tempest_fastapi_sdk.api",
     "ExceptionRedactor": "tempest_fastapi_sdk.api",
     "FailOpenRateLimitStore": "tempest_fastapi_sdk.api",
@@ -3704,6 +3712,8 @@ __all__: list[str] = [
     "EnumTypeState",
     "EnvFeatureFlagBackend",
     "EnvironmentSettings",
+    "ErrorEnvelopeBuilder",
+    "ErrorEnvelopeContext",
     "ErrorEnvelopeMiddleware",
     "ErrorResponseSchema",
     "EventStream",

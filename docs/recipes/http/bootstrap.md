@@ -597,3 +597,71 @@ A preferência gravada por uma dependência de auth também chega: o `request.st
 
 !!! info "Locale que o catálogo não tem cai no header"
     Uma tag que o catálogo não suporta (ou `None`, ou string vazia) não é resposta: o handler segue para o `Accept-Language`. Passe `catalog=` ao `make_locale_resolver` para que ele também pule a fonte não suportada e tente a próxima — sem isso, um `?lang=fr-FR` encerra a cadeia antes de chegar ao `request.state`. `en_US` é aceito como `en-US`.
+
+## O seu próprio envelope de erro
+
+O corpo padrão é `{"detail", "code", "details"}` (mais `field` quando a exceção culpa um input). Se os seus clientes já leem outro formato — um app publicado na loja que ramifica em `code` e lê `meta` —, trocar para o envelope do SDK quebraria quem não atualiza. Passe um `envelope_builder`: ele recebe tudo o que o handler resolveu e devolve o corpo. Status e headers continuam os do handler.
+
+```python
+# src/api/errors.py
+
+from pydantic import JsonValue
+
+from tempest_fastapi_sdk import ErrorEnvelopeContext
+
+
+def build_error_envelope(context: ErrorEnvelopeContext) -> dict[str, JsonValue]:
+    """Render the ``{code, title, detail, meta, has_error}`` envelope.
+
+    Args:
+        context (ErrorEnvelopeContext): What the exception handler resolved.
+
+    Returns:
+        dict[str, JsonValue]: The response body.
+    """
+    return {
+        "code": context.code,
+        "title": context.code.replace("_", " ").title(),
+        "detail": context.detail,                            # ← já traduzido
+        "meta": context.details,
+        "has_error": True,
+    }
+```
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+
+from src.api.errors import build_error_envelope
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(...)
+    register_exception_handlers(
+        app,
+        catalog=default_message_catalog(),
+        envelope_builder=build_error_envelope,               # ← todo erro passa por aqui
+    )
+    ...
+```
+
+```python
+# raise SituationsInvalidException(details={"situation_ids": [3, 7]})  →  400
+#   {"code": "SITUATIONS_INVALID", "title": "Situations Invalid",
+#    "detail": "Some situations do not exist", "meta": {"situation_ids": [3, 7]}, "has_error": true}
+# GET /rota-que-nao-existe (Accept-Language: pt-BR)                    →  404
+#   {"code": "NOT_FOUND", "title": "Not Found", "detail": "Recurso não encontrado", "meta": {}, "has_error": true}
+# POST numa rota só GET                                                 →  405, header Allow: GET
+#   {"code": "HTTP_405", "title": "Http 405", "detail": "Method Not Allowed", "meta": {}, "has_error": true}
+```
+
+O `ErrorEnvelopeContext` traz `status_code`, `code`, `detail` (localizado quando há catálogo), `details`, `field`, `request`, `request_id` e a `exception`. O builder vale para `AppException`, todo `HTTPException` (o 404 de rota inexistente e o 405 incluídos), o 500 não tratado e o 422 — este só quando o handler dele está ligado (`envelope_validation_errors=True` ou `envelope_client_errors=True`); sem isso, o 422 continua o do FastAPI.
+
+!!! info "O builder liga o envelope de todo 4xx"
+    Com `envelope_builder`, o `HTTPException` 4xx passa pelo builder mesmo sem `envelope_client_errors=True`: quem define o próprio corpo quer o 404 e o 405 nele também. O valor de retorno passa por `jsonable_encoder`, então `UUID` e `datetime` em `meta` serializam.
+
+!!! warning "Builder que levanta exceção vira envelope do SDK"
+    Se o builder levantar, o erro é logado (`envelope_builder failed ...`) e a resposta sai no envelope do SDK, com o status certo. Deixar propagar levaria a exceção ao catch-all, que chamaria o mesmo builder, e o cliente receberia um 500 de corpo vazio no lugar do 404 (medido). O OpenAPI continua descrevendo o envelope do SDK.

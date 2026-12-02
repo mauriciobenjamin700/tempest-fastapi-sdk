@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`envelope_builder` nos handlers de erro (#910)**: `register_exception_handlers(..., envelope_builder=...)` (e as quatro factories `make_*_exception_handler`) recebe uma função `(ErrorEnvelopeContext) -> Mapping[str, object]` que monta o corpo de toda resposta de erro — `AppException`, todo `HTTPException` (404 de rota inexistente e 405 incluídos), o 500 não tratado e o 422 quando o handler dele está ligado. Status e headers são preservados; o retorno passa por `jsonable_encoder`. Sem o parâmetro, o corpo não muda.
+  - `ErrorEnvelopeContext` (dataclass congelada: `status_code`, `code`, `detail` já localizado, `details`, `field`, `request`, `request_id`, `exception`) e o tipo `ErrorEnvelopeBuilder`.
+  - Com builder, `HTTPException` 4xx passa por ele mesmo sem `envelope_client_errors=True`. Builder que levanta é logado e a resposta cai no envelope do SDK com o mesmo status.
 - **`locale_resolver` nos handlers de erro (#911)**: `register_exception_handlers(..., locale_resolver=...)` (e as factories `make_app_exception_handler`, `make_http_exception_handler` e `make_validation_exception_handler`) aceita uma função `(request) -> str | None` consultada antes do `Accept-Language`. Tag que o catálogo suporta vence o header; `None`, string vazia ou tag sem tradução cai na negociação de sempre. Sem o parâmetro, nada muda.
   - `make_locale_resolver(...)` lê `?lang=`, `request.state.locale` e `request.state.user.locale`, nesta ordem, com cada nome configurável e `catalog=` para pular fonte não suportada. Tipo `LocaleResolver` exportado.
   - `MessageCatalog.supports(locale)`; o catálogo agora aceita `_` como separador (`en_US` = `en-US`) também no construtor, em `merge` e em `resolve`.

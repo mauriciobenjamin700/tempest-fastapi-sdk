@@ -17,6 +17,11 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware import Middleware
 
 from tempest_fastapi_sdk.api.error_docs import describe_validation_envelope
+from tempest_fastapi_sdk.api.error_envelope_builder import (
+    ErrorEnvelopeBuilder,
+    ErrorEnvelopeContext,
+    _render_envelope,
+)
 from tempest_fastapi_sdk.api.error_locale import (
     LocaleResolver,
     _resolve_request_locale,
@@ -267,6 +272,7 @@ def make_app_exception_handler(
     logger: logging.Logger | None = None,
     on_server_error: ServerErrorCallback | None = None,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> AppExceptionHandler:
     """Build the handler for :class:`AppException` subclasses.
 
@@ -345,6 +351,11 @@ def make_app_exception_handler(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            in place of the SDK envelope. Status code and headers stay this
+            handler's; a builder that raises is logged and the SDK envelope
+            is answered instead. ``None`` keeps the SDK envelope.
 
     Returns:
         AppExceptionHandler: An async ``(request, exc) -> JSONResponse``
@@ -418,9 +429,26 @@ def make_app_exception_handler(
         }
         if exc.field is not None:
             content["field"] = exc.field
+        body: object = content
+        if envelope_builder is not None:
+            body = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=exc.status_code,
+                    code=exc.code,
+                    detail=detail,
+                    details=exc.details,
+                    field=exc.field,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback=content,
+                log=log,
+            )
         return JSONResponse(
             status_code=exc.status_code,
-            content=content,
+            content=body,
             headers=exc.headers,
             background=(
                 _notify_after_response(on_server_error, request, exc, log)
@@ -462,6 +490,7 @@ def make_unhandled_exception_handler(
     logger: logging.Logger | None = None,
     on_server_error: ServerErrorCallback | None = None,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> UnhandledExceptionHandler:
     """Build the catch-all handler for non-:class:`AppException` errors.
 
@@ -530,6 +559,11 @@ def make_unhandled_exception_handler(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            in place of the SDK envelope. Status code and headers stay this
+            handler's; a builder that raises is logged and the SDK envelope
+            is answered instead. ``None`` keeps the SDK envelope.
 
     Returns:
         UnhandledExceptionHandler: An async
@@ -566,9 +600,26 @@ def make_unhandled_exception_handler(
             body["details"]["traceback"] = traceback.format_exception(
                 type(exc), exc, exc.__traceback__
             )
+        content: object = body
+        if envelope_builder is not None:
+            content = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=500,
+                    code="INTERNAL_SERVER_ERROR",
+                    detail="Internal server error",
+                    details=body["details"],
+                    field=None,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback=body,
+                log=log,
+            )
         return JSONResponse(
             status_code=500,
-            content=body,
+            content=content,
             background=_notify_after_response(on_server_error, request, exc, log),
         )
 
@@ -586,6 +637,7 @@ def make_http_exception_handler(
     locale_resolver: LocaleResolver | None = None,
     envelope_client_errors: bool = False,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> HTTPExceptionHandler:
     """Build the handler for raw :class:`starlette.exceptions.HTTPException`.
 
@@ -666,6 +718,14 @@ def make_http_exception_handler(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            in place of the SDK envelope. Status code and headers stay this
+            handler's; a builder that raises is logged and the SDK envelope
+            is answered instead. ``None`` keeps the SDK envelope.
+            Setting it also envelopes every 4xx, as if
+            ``envelope_client_errors`` were on: a service that shapes its own
+            body wants the ``404``/``405`` in it too.
 
     Returns:
         HTTPExceptionHandler: An async
@@ -710,9 +770,26 @@ def make_http_exception_handler(
                 "code": "INTERNAL_SERVER_ERROR",
                 "details": ({"request_id": request_id} if request_id else {}),
             }
+            server_content: object = body
+            if envelope_builder is not None:
+                server_content = _render_envelope(
+                    envelope_builder,
+                    ErrorEnvelopeContext(
+                        status_code=exc.status_code,
+                        code=body["code"],
+                        detail=body["detail"],
+                        details=body["details"],
+                        field=None,
+                        request=request,
+                        request_id=request_id,
+                        exception=exc,
+                    ),
+                    fallback=body,
+                    log=log,
+                )
             return JSONResponse(
                 status_code=exc.status_code,
-                content=body,
+                content=server_content,
                 headers=getattr(exc, "headers", None),
                 background=_notify_after_response(
                     on_server_error,
@@ -736,7 +813,7 @@ def make_http_exception_handler(
                 "code": code,
             },
         )
-        if not envelope_client_errors:
+        if not envelope_client_errors and envelope_builder is None:
             return JSONResponse(
                 status_code=exc.status_code,
                 content={"detail": exc.detail},
@@ -754,13 +831,31 @@ def make_http_exception_handler(
             localized = catalog.resolve(code, locale)
             if localized is not None:
                 detail = localized
+        envelope: dict[str, Any] = {
+            "detail": detail,
+            "code": code,
+            "details": ({"request_id": request_id} if request_id else {}),
+        }
+        client_content: object = envelope
+        if envelope_builder is not None:
+            client_content = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=exc.status_code,
+                    code=code,
+                    detail=detail,
+                    details=envelope["details"],
+                    field=None,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback=envelope,
+                log=log,
+            )
         return JSONResponse(
             status_code=exc.status_code,
-            content={
-                "detail": detail,
-                "code": code,
-                "details": ({"request_id": request_id} if request_id else {}),
-            },
+            content=client_content,
             headers=getattr(exc, "headers", None),
         )
 
@@ -774,6 +869,7 @@ def make_validation_exception_handler(
     default_locale: str = DEFAULT_LOCALE,
     locale_resolver: LocaleResolver | None = None,
     logger: logging.Logger | None = None,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> ValidationExceptionHandler:
     """Build the handler for FastAPI's ``RequestValidationError``.
 
@@ -815,6 +911,11 @@ def make_validation_exception_handler(
             :func:`make_locale_resolver`.
         logger (logging.Logger | None): Where this handler logs.
             ``None`` uses the SDK's own logger.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
+            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            whose ``details`` carries the ``errors`` list. A builder that
+            raises is logged and the SDK envelope is answered instead.
+            ``None`` keeps the SDK envelope.
 
     Returns:
         ValidationExceptionHandler: An async
@@ -880,16 +981,34 @@ def make_validation_exception_handler(
         details: dict[str, Any] = {"errors": errors}
         if request_id:
             details["request_id"] = request_id
-        return JSONResponse(
-            status_code=422,
-            content=jsonable_encoder(
-                {
+        content: object = jsonable_encoder(
+            {
+                "detail": detail,
+                "code": VALIDATION_ERROR_CODE,
+                "details": details,
+            },
+        )
+        if envelope_builder is not None:
+            content = _render_envelope(
+                envelope_builder,
+                ErrorEnvelopeContext(
+                    status_code=422,
+                    code=VALIDATION_ERROR_CODE,
+                    detail=detail,
+                    details=details,
+                    field=None,
+                    request=request,
+                    request_id=request_id,
+                    exception=exc,
+                ),
+                fallback={
                     "detail": detail,
                     "code": VALIDATION_ERROR_CODE,
                     "details": details,
                 },
-            ),
-        )
+                log=log,
+            )
+        return JSONResponse(status_code=422, content=content)
 
     return _handler
 
@@ -908,6 +1027,7 @@ def register_exception_handlers(
     envelope_validation_errors: bool = False,
     envelope_client_errors: bool = False,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
+    envelope_builder: ErrorEnvelopeBuilder | None = None,
 ) -> None:
     """Register the SDK's exception handlers on a FastAPI app.
 
@@ -1008,6 +1128,16 @@ def register_exception_handlers(
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
+        envelope_builder (ErrorEnvelopeBuilder | None): Builds the body of
+            every error response from an
+            :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext` — the
+            :class:`AppException`, every :class:`HTTPException` (4xx
+            included, so an unknown route and a wrong method too, as if
+            ``envelope_client_errors`` were on), the unhandled ``500`` and,
+            when its handler is registered, the ``422``. Status code and
+            headers are kept. A builder that raises is logged and the SDK
+            envelope is answered instead. ``None`` keeps the SDK envelope.
+            The OpenAPI schema keeps describing the SDK envelope.
 
     Raises:
         RuntimeError: If ``app`` already built its middleware stack
@@ -1041,6 +1171,7 @@ def register_exception_handlers(
             logger=logger,
             on_server_error=on_server_error,
             redact_exception=redact_exception,
+            envelope_builder=envelope_builder,
         ),
     )
     app.add_exception_handler(
@@ -1055,6 +1186,7 @@ def register_exception_handlers(
             locale_resolver=locale_resolver,
             envelope_client_errors=envelope_client_errors,
             redact_exception=redact_exception,
+            envelope_builder=envelope_builder,
         ),
     )
     unhandled_handler: UnhandledExceptionHandler = make_unhandled_exception_handler(
@@ -1064,6 +1196,7 @@ def register_exception_handlers(
         logger=logger,
         on_server_error=on_server_error,
         redact_exception=redact_exception,
+        envelope_builder=envelope_builder,
     )
     app.add_exception_handler(Exception, _skip_enveloped(unhandled_handler))
     envelope_layer: object = ErrorEnvelopeMiddleware
@@ -1081,6 +1214,7 @@ def register_exception_handlers(
                 default_locale=default_locale,
                 locale_resolver=locale_resolver,
                 logger=logger,
+                envelope_builder=envelope_builder,
             ),
         )
         describe_validation_envelope(app)
