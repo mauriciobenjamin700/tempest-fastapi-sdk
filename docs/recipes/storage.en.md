@@ -82,10 +82,12 @@ Until now the mixin was called `MinIOSettings` and the variables were
     With `STORAGE_ENDPOINT=minio:9000` in the environment and a forgotten
     `MINIO_ENDPOINT=localhost:9000` in the `.env`, building the settings raises
     `SettingsError` naming the pair (`STORAGE_ENDPOINT and MINIO_ENDPOINT`),
-    without printing any value. Without this check `AliasChoices` would keep
-    the new name silently and the old one would look configured. Both names
+    without printing any value. Without this check, the new name would
+    silently win and the old one would look configured. Both names
     with the **same** value are accepted, for the migration window. Remove the
-    old name to fix it.
+    old name to fix it. See
+    [Rename environment variables without breaking deploys](env-migration.md)
+    to use the same mechanism (and converters) on your own fields.
 
     This also applies if you regenerate only the `docker-compose.yaml` with
     `tempest`: the generated block now writes `STORAGE_ENDPOINT`, and a

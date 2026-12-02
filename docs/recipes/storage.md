@@ -82,9 +82,11 @@ Nada quebra na troca:
     Com `STORAGE_ENDPOINT=minio:9000` no ambiente e um `MINIO_ENDPOINT=localhost:9000`
     esquecido no `.env`, a construção do settings levanta `SettingsError`
     nomeando o par (`STORAGE_ENDPOINT and MINIO_ENDPOINT`), sem imprimir valor.
-    Sem essa checagem, o `AliasChoices` ficaria com o nome novo em silêncio e o
-    antigo pareceria configurado. Os dois nomes com o **mesmo** valor são
-    aceitos, para a janela de migração. Remova o nome antigo para resolver.
+    Sem essa checagem, o nome novo venceria em silêncio e o antigo pareceria
+    configurado. Os dois nomes com o **mesmo** valor são aceitos, para a
+    janela de migração. Remova o nome antigo para resolver. Veja a receita
+    [Renomear variáveis de ambiente sem quebrar o deploy](env-migration.md)
+    para usar o mesmo mecanismo (e conversores) nos seus próprios campos.
 
     Isso vale também para quem regenerar só o `docker-compose.yaml` com o
     `tempest`: o bloco gerado agora escreve `STORAGE_ENDPOINT`, e um

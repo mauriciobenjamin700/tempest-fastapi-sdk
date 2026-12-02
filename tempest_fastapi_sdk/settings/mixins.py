@@ -45,7 +45,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict
 from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource
 
 from tempest_fastapi_sdk.core.docs_locale import (
@@ -61,7 +61,7 @@ from tempest_fastapi_sdk.core.logging import (
 )
 from tempest_fastapi_sdk.settings.base import (
     BaseAppSettings,
-    reject_conflicting_env_aliases,
+    DeprecatedEnvAliasesSettingsSource,
 )
 from tempest_fastapi_sdk.settings.kwargs import (
     AnthropicKwargs,
@@ -388,8 +388,16 @@ class EnvironmentSettings(BaseAppSettings):
         """
         explicit: Any = init_settings().get("ENV", env_settings().get("ENV"))
         if isinstance(explicit, str) and explicit.strip() == "test":
-            reject_conflicting_env_aliases(settings_cls, (env_settings,))
-            return init_settings, env_settings, file_secret_settings
+            deprecated_aliases = DeprecatedEnvAliasesSettingsSource(
+                settings_cls,
+                (env_settings,),
+            )
+            return (
+                init_settings,
+                env_settings,
+                deprecated_aliases,
+                file_secret_settings,
+            )
         return super().settings_customise_sources(
             settings_cls,
             init_settings,
@@ -3769,17 +3777,12 @@ class StorageSettings(BaseAppSettings):
     Each attribute below is also the name of the environment variable
     that sets it (matched case-sensitively, no prefix). Every field that
     used to be ``MINIO_*`` (when this mixin was ``MinIOSettings``) still
-    reads the old name as a fallback through
-    ``validation_alias=AliasChoices(new, old)``; the pairs are listed in
-    :attr:`DEPRECATED_ENV_ALIASES`. Setting both names of a pair to
-    different values refuses to build — see
-    :func:`~tempest_fastapi_sdk.settings.reject_conflicting_env_aliases`.
-    The pydantic mypy plugin flags each ``AliasChoices`` field as a
-    "required dynamic alias" (``pydantic-alias``) and is silenced on
-    those lines rather than with ``validate_by_name=True``: that flag
-    would merge into the consumer's composed ``Settings`` and make every
-    aliased field of theirs readable from the environment by its field
-    name as well.
+    reads the old name as a fallback through :attr:`DEPRECATED_ENV_ALIASES`
+    and :class:`~tempest_fastapi_sdk.settings.DeprecatedEnvAliasesSettingsSource`.
+    Setting both names of a pair to different values refuses to build — see
+    :func:`~tempest_fastapi_sdk.settings.reject_conflicting_env_aliases` —
+    and reading from a ``MINIO_*`` variable emits a ``DeprecationWarning``
+    and a structured boot log naming the replacement.
 
     The defaults are a local MinIO's (``minioadmin``/``minioadmin`` over
     plain HTTP). In ``ENV=production`` (see :class:`EnvironmentSettings`)
@@ -3884,9 +3887,8 @@ class StorageSettings(BaseAppSettings):
         ),
         examples=[True, False],
     )
-    STORAGE_ENDPOINT: str = Field(  # type: ignore[pydantic-alias]
+    STORAGE_ENDPOINT: str = Field(
         default="localhost:9000",
-        validation_alias=AliasChoices("STORAGE_ENDPOINT", "MINIO_ENDPOINT"),
         title="Storage endpoint",
         description="``host[:port]`` without scheme.",
         examples=[
@@ -3895,23 +3897,20 @@ class StorageSettings(BaseAppSettings):
             "s3.amazonaws.com",
         ],
     )
-    STORAGE_ACCESS_KEY: str = Field(  # type: ignore[pydantic-alias]
+    STORAGE_ACCESS_KEY: str = Field(
         default="minioadmin",
-        validation_alias=AliasChoices("STORAGE_ACCESS_KEY", "MINIO_ACCESS_KEY"),
         title="Access key",
         description="S3 access key / IAM user.",
         examples=["minioadmin", "AKIAIOSFODNN7EXAMPLE"],
     )
-    STORAGE_SECRET_KEY: str = Field(  # type: ignore[pydantic-alias]
+    STORAGE_SECRET_KEY: str = Field(
         default="minioadmin",
-        validation_alias=AliasChoices("STORAGE_SECRET_KEY", "MINIO_SECRET_KEY"),
         title="Secret key",
         description="S3 secret key — keep out of source.",
         examples=["minioadmin", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"],
     )
-    STORAGE_SECURE: bool = Field(  # type: ignore[pydantic-alias]
+    STORAGE_SECURE: bool = Field(
         default=False,
-        validation_alias=AliasChoices("STORAGE_SECURE", "MINIO_SECURE"),
         title="Use HTTPS",
         description=(
             "Use HTTPS when ``True``. Default ``False`` because local "
@@ -3919,9 +3918,8 @@ class StorageSettings(BaseAppSettings):
         ),
         examples=[False, True],
     )
-    STORAGE_REGION: str = Field(  # type: ignore[pydantic-alias]
+    STORAGE_REGION: str = Field(
         default="us-east-1",
-        validation_alias=AliasChoices("STORAGE_REGION", "MINIO_REGION"),
         title="S3 region",
         description=(
             "S3 region. MinIO defaults to ``us-east-1``; AWS deployments "
@@ -3929,9 +3927,8 @@ class StorageSettings(BaseAppSettings):
         ),
         examples=["us-east-1", "us-west-2", "eu-west-1", "sa-east-1"],
     )
-    STORAGE_DEFAULT_BUCKET: str = Field(  # type: ignore[pydantic-alias]
+    STORAGE_DEFAULT_BUCKET: str = Field(
         default="uploads",
-        validation_alias=AliasChoices("STORAGE_DEFAULT_BUCKET", "MINIO_DEFAULT_BUCKET"),
         title="Default bucket name",
         description=(
             "Bucket created by :meth:`AsyncMinIOClient.ensure_bucket` "
@@ -3939,11 +3936,8 @@ class StorageSettings(BaseAppSettings):
         ),
         examples=["uploads", "media", "user-content"],
     )
-    STORAGE_PUBLIC_ENDPOINT: str | None = Field(  # type: ignore[pydantic-alias]
+    STORAGE_PUBLIC_ENDPOINT: str | None = Field(
         default=None,
-        validation_alias=AliasChoices(
-            "STORAGE_PUBLIC_ENDPOINT", "MINIO_PUBLIC_ENDPOINT"
-        ),
         title="Public endpoint for presigned URLs",
         description=(
             "Split-endpoint mode: when set, presigned upload/download "
@@ -3958,9 +3952,8 @@ class StorageSettings(BaseAppSettings):
         ),
         examples=[None, "storage.example.com", "https://storage.example.com"],
     )
-    STORAGE_PUBLIC_SECURE: bool | None = Field(  # type: ignore[pydantic-alias]
+    STORAGE_PUBLIC_SECURE: bool | None = Field(
         default=None,
-        validation_alias=AliasChoices("STORAGE_PUBLIC_SECURE", "MINIO_PUBLIC_SECURE"),
         title="Use HTTPS for the public endpoint",
         description=(
             "Whether the public endpoint uses HTTPS. ``None`` (default) "

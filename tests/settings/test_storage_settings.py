@@ -59,7 +59,11 @@ class TestRename:
     ) -> None:
         raw, parsed = RENAMES[suffix]
         monkeypatch.setenv(f"MINIO_{suffix}", raw)
-        assert getattr(StorageSettings(), f"STORAGE_{suffix}") == parsed
+        with pytest.warns(
+            DeprecationWarning,
+            match=f"MINIO_{suffix}.*STORAGE_{suffix}",
+        ):
+            assert getattr(StorageSettings(), f"STORAGE_{suffix}") == parsed
 
     @pytest.mark.parametrize("suffix", sorted(RENAMES))
     def test_new_name_fills_the_field(
@@ -74,7 +78,8 @@ class TestRename:
             "MINIO_ENDPOINT=minio.internal:9000\nMINIO_SECURE=true\n",
             encoding="utf-8",
         )
-        settings = StorageSettings()
+        with pytest.warns(DeprecationWarning):
+            settings = StorageSettings()
         assert settings.STORAGE_ENDPOINT == "minio.internal:9000"
         assert settings.STORAGE_SECURE is True
 
@@ -129,12 +134,12 @@ class TestRename:
         with pytest.raises(SettingsError):
             Settings()
 
-    def test_every_deprecated_alias_is_a_validation_alias(self) -> None:
-        """The mapping and the ``AliasChoices`` cannot drift apart."""
+    def test_every_deprecated_alias_targets_a_field(self) -> None:
+        """Every ``DEPRECATED_ENV_ALIASES`` target exists on ``StorageSettings``."""
         for old, new in StorageSettings.DEPRECATED_ENV_ALIASES.items():
-            alias = StorageSettings.model_fields[new].validation_alias
-            choices = getattr(alias, "choices", [])
-            assert choices == [new, old]
+            assert old.startswith("MINIO_")
+            assert new in StorageSettings.model_fields
+            assert StorageSettings.model_fields[new].validation_alias is None
 
     def test_case_insensitive_source_folds_the_names(
         self, monkeypatch: pytest.MonkeyPatch
@@ -202,7 +207,8 @@ class TestDeprecatedClass:
             class Legacy(MinIOSettings, BaseAppSettings):
                 """A service still on the old name."""
 
-        settings = Legacy()
+        with pytest.warns(DeprecationWarning):
+            settings = Legacy()
         assert settings.MINIO_ENDPOINT == "minio.internal:9000"
         assert settings.STORAGE_ENDPOINT == "minio.internal:9000"
         assert settings.MINIO_DEFAULT_BUCKET == "media"
