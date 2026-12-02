@@ -5324,3 +5324,20 @@ fake de teste:
   LinkedIn). Docs: `docs/recipes/linkedin.md` (+ `.en.md`) e
   `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
   `.en.md`).
+
+## `NominatimBackend` com filtros e `bounding_box` + grade espacial (#898)
+
+`tempest_fastapi_sdk/geo/schemas.py`, `tempest_fastapi_sdk/geo/geocoding.py` e
+`tempest_fastapi_sdk/geo/grid.py` (re-exportados em `tempest_fastapi_sdk.geo` e
+na raiz `tempest_fastapi_sdk`): `GeocodeResult.bounding_box: BoundingBox | None`
+parseado de `entry["boundingbox"]` (`[south, north, west, east]`, tolerando
+ausência ou formato inválido), filtros `country_codes` (`countrycodes` em
+minúsculas separadas por vírgula) e `feature_type` (`featureType`) no construtor
+e como overrides keyword-only de `NominatimBackend.geocode` preservando o
+`Protocol` `GeocodingBackend` e o `FakeGeocodingBackend`; grade espacial pura
+em `Decimal` sem drift binário (`GridCellSchema` frozen/hashable com
+`to_coordinate()`, `DEFAULT_GRID_DECIMAL_PLACES = 2`, `round_to_grid` com
+`ROUND_HALF_UP`, `cell_for`, `generate_grid` SW→NE recusando bbox invertido e
+`neighbor_cells` 3×3 respeitando `[-90, 90]` / `[-180, 180]`). Testes:
+`tests/geo/test_geocoding.py` e `tests/geo/test_grid.py`. Docs:
+`docs/recipes/geo.md` + `.en.md` e `docs/reference/web-ui-utils/geo.md`.

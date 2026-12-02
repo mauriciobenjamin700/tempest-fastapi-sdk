@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Filtros de busca e `bounding_box` no `NominatimBackend` + grade espacial (`tempest_fastapi_sdk.geo`, #898)**:
+  - `GeocodeResult.bounding_box: BoundingBox | None = None`: retrocompatível com backends que não devolvem bbox; `NominatimBackend._to_result` parseia `entry["boundingbox"]` (`[south, north, west, east]`) em `BoundingBox` tolerando ausência ou formato inválido sem falhar o geocode.
+  - `NominatimBackend` aceita `country_codes: Sequence[str] | str | None = None` (normalizado em minúsculas separadas por vírgula como `countrycodes`) e `feature_type: str | None = None` (enviado como `featureType`, ex.: `"settlement"`), no construtor e como overrides keyword-only em `geocode(...)` mantendo compatibilidade com `GeocodingBackend` e `FakeGeocodingBackend`.
+  - Grade espacial pura em `tempest_fastapi_sdk.geo.grid` (zero dependências externas, aritmética `Decimal` sem drift binário): `GridCellSchema` (`frozen=True`, hashable, `latitude` em `[-90, 90]`, `longitude` em `[-180, 180]`, `allow_inf_nan=False`, `to_coordinate()`), `DEFAULT_GRID_DECIMAL_PLACES = 2` (~1,11 km por passo), `round_to_grid` (`ROUND_HALF_UP`), `cell_for`, `generate_grid` (sudoeste → nordeste, recusa bbox invertido) e `neighbor_cells` (vizinhança 3×3 respeitando limites WGS84). Re-exportados em `tempest_fastapi_sdk.geo` e na raiz `tempest_fastapi_sdk`.
+  - Receita bilíngue atualizada em `docs/recipes/geo.md` + `docs/recipes/geo.en.md` e referência em `docs/reference/web-ui-utils/geo.md`.
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
     dependência nova além do extra `[http]`):
