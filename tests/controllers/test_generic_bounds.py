@@ -26,6 +26,7 @@ from typing import Any, get_args
 import pytest
 
 from tempest_fastapi_sdk.controllers.base import ServiceT
+from tempest_fastapi_sdk.services.base import RepositoryT
 
 DOWNSTREAM_SNIPPET = '''\
 """Downstream service/controller pair with a concrete update schema."""
@@ -76,13 +77,24 @@ class WidgetController(
 
 class TestServiceTBound:
     def test_bound_spells_every_service_parameter(self) -> None:
-        """``ServiceT``'s bound must parameterize all three of ``BaseService``.
+        """``ServiceT``'s bound must parameterize all four of ``BaseService``.
 
-        Written as ``BaseService[Any, Any]``, the omitted ``UpdateT`` resolves to
-        its ``BaseSchema`` default and pins the bound to that exact schema. The
-        third explicit ``Any`` is what keeps the invariant parameter open.
+        Written without trailing ``Any`` arguments, omitted invariant
+        parameters resolve to their PEP 696 defaults (``BaseSchema`` and
+        ``UUID``) and reject services with a concrete update schema or a
+        non-UUID primary key.
         """
         bound = ServiceT.__bound__
+        assert bound is not None
+        assert get_args(bound) == (Any, Any, Any, Any)
+
+    def test_repository_bound_spells_every_repository_parameter(self) -> None:
+        """``RepositoryT``'s bound must parameterize all three of ``BaseRepository``.
+
+        Omitting the third ``Any`` would fill ``PrimaryKeyT`` with ``UUID``
+        and reject integer-keyed repositories from ``BaseService``.
+        """
+        bound = RepositoryT.__bound__
         assert bound is not None
         assert get_args(bound) == (Any, Any, Any)
 

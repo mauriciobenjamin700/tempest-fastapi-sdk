@@ -1,5 +1,5 @@
 ---
-description: "Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps, tables without is_active and an integer-keyed BaseRepository."
+description: "Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps, tables without is_active, and integer-keyed CRUD layers."
 ---
 
 # Adopt an existing schema
@@ -213,6 +213,134 @@ async def find_order(session: AsyncSession) -> OrderModel:
   they raise `TypeError` and point to `record_event`, which stores no
   snapshot and works with any model.
 
+## The service, controller and tenant repository
+
+Use the `PrimaryKeyT` parameter on `BaseService`, `BaseController`,
+`TenantScopedRepository` and `StoredFileServiceMixin` when the entity's
+primary key is not `UUID`. The default remains `UUID`, so declarations that
+omit it (`BaseService[Repo, Resp]`, `BaseService[Repo, Resp, Update]`,
+`BaseController[Service]`, `TenantScopedRepository[Model]`) keep working
+without changes.
+
+```python
+# src/services/order.py
+
+from tempest_fastapi_sdk.controllers import BaseController
+from tempest_fastapi_sdk.schemas import BaseSchema
+from tempest_fastapi_sdk.services import BaseService
+
+from src.db.repositories.order import OrderRepository
+from src.schemas.order import OrderResponseSchema
+
+
+class OrderUpdateSchema(BaseSchema):
+    """Editable fields of an order."""
+
+    code: str | None = None
+
+
+class OrderService(
+    BaseService[OrderRepository, OrderResponseSchema, OrderUpdateSchema, int]
+):
+    """Integer-keyed CRUD service for orders."""
+
+
+class OrderController(
+    BaseController[OrderService, OrderResponseSchema, OrderUpdateSchema, int]
+):
+    """Integer-keyed CRUD controller for orders."""
+
+
+async def rename_order(
+    controller: OrderController, order_id: int, code: str
+) -> OrderResponseSchema:
+    """Update an order's code by its integer primary key.
+
+    Args:
+        controller (OrderController): Controller injected by the router.
+        order_id (int): Integer primary key of the order.
+        code (str): New order code.
+
+    Returns:
+        OrderResponseSchema: The updated order.
+    """
+    return await controller.update(order_id, OrderUpdateSchema(code=code))
+```
+
+- **`BaseService[Repo, Resp, Update, int]`**: types `get_by_id`, `update` and
+  `delete` with `int`. Under mypy `--strict` and pyright, passing `uuid4()` is
+  rejected; without the fourth parameter, the `UUID` default stays in force
+  and rejects `int`.
+- **`BaseController[Service, Resp, Update, int]`**: types `get_by_id`, `update`
+  and `delete` with `int`, keeping overrides such as
+  `async def get_by_id(self, id: int)` valid in both mypy and pyright.
+- **`StoredFileServiceMixin[OrderModel, int]`**: for models with a stored-file
+  key column, the second parameter (default `UUID`) types `ref` on `set_file`
+  and `clear_file` as `int | OrderModel` and accepts models outside
+  `BaseModel`.
+
+On multi-tenant tables with an integer entity key, `TenantScopedRepository`
+takes the same third `int` parameter — only the entity key changes;
+`tenant_id` remains `UUID`:
+
+```python
+# src/db/repositories/tenant_order.py
+
+from uuid import UUID
+
+from sqlalchemy import String, Uuid
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from tempest_fastapi_sdk.db import (
+    IntegerPrimaryKeyMixin,
+    NaiveTimestampMixin,
+    TenantScopedRepository,
+)
+
+from src.schemas.order import OrderResponseSchema
+
+
+class TenantBase(DeclarativeBase):
+    """The service's declarative base."""
+
+
+class TenantOrderModel(IntegerPrimaryKeyMixin, NaiveTimestampMixin, TenantBase):
+    """Multi-tenant order with an integer primary key and a UUID tenant_id."""
+
+    __tablename__ = "tenant_orders"
+
+    tenant_id: Mapped[UUID] = mapped_column(Uuid(), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class TenantOrderRepository(
+    TenantScopedRepository[TenantOrderModel, OrderResponseSchema, int]
+):
+    """Multi-tenant repository with an integer entity key."""
+
+    def __init__(self, session: AsyncSession, tenant_id: UUID) -> None:
+        """Bind the repository to the current tenant.
+
+        Args:
+            session (AsyncSession): The request session.
+            tenant_id (UUID): The tenant identifier.
+        """
+        super().__init__(session, model=TenantOrderModel, tenant_id=tenant_id)
+
+
+async def remove_order(
+    repo: TenantOrderRepository, order_id: int
+) -> None:
+    """Delete an order by integer id within the current tenant.
+
+    Args:
+        repo (TenantOrderRepository): Tenant-scoped repository.
+        order_id (int): Integer primary key of the order.
+    """
+    await repo.delete(order_id)
+```
+
 ## Migrations
 
 The Alembic `render_enum_types` hook writes `NaiveUtcDateTime` as
@@ -230,5 +358,11 @@ from the SDK.
 - `NaiveUtcDateTime` stores naive UTC, reads naive, and refuses other zones.
 - `BaseResponseSchema[int]` for integer keys; the schema mixins for tables
   without `is_active`.
-- `BaseRepository[Model, Response, int]` runs CRUD, pagination and upsert
-  over a model outside `BaseModel`, with the key typed.
+- `BaseRepository[Model, Response, int]` and
+  `TenantScopedRepository[Model, Response, int]` run CRUD, pagination,
+  tenant-scoped deletes and upsert over a model outside `BaseModel`, with the
+  entity key typed (`tenant_id` stays `UUID`).
+- `BaseService[Repo, Response, Update, int]`,
+  `BaseController[Service, Response, Update, int]` and
+  `StoredFileServiceMixin[Model, int]` carry the integer key up through the
+  service and controller layers without changing the `UUID` default.
