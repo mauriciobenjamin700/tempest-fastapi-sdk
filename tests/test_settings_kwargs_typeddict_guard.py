@@ -61,6 +61,9 @@ from tempest_fastapi_sdk.genai import (
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
+from tempest_fastapi_sdk.integrations.places.google_places import (
+    google_places_http_client,
+)
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
@@ -79,6 +82,8 @@ from tempest_fastapi_sdk.settings import (
     GoogleDriveSettings,
     GoogleDriveStorageKwargs,
     GoogleOAuthKwargs,
+    GooglePlacesHTTPKwargs,
+    GooglePlacesSettings,
     HostBridgeKwargs,
     HostBridgeSettings,
     HostedGenAIKwargs,
@@ -163,6 +168,10 @@ KWARGS_TARGETS: dict[
     (GoogleDriveSettings, "google_drive_kwargs"): (
         GoogleDriveStorageKwargs,
         (GoogleDriveUploadStorage.from_service_account,),
+    ),
+    (GooglePlacesSettings, "google_places_http_kwargs"): (
+        GooglePlacesHTTPKwargs,
+        (google_places_http_client,),
     ),
     (KafkaSettings, "kafka_kwargs"): (KafkaKwargs, (_kafka_broker_init(),)),
     (OAuthSettings, "google_kwargs"): (
@@ -547,6 +556,9 @@ from tempest_fastapi_sdk.genai import (
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
+from tempest_fastapi_sdk.integrations.places.google_places import (
+    google_places_http_client,
+)
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
@@ -556,6 +568,7 @@ from tempest_fastapi_sdk.settings import (
     EmailSettings,
     FirebaseSettings,
     GoogleDriveSettings,
+    GooglePlacesSettings,
     HostBridgeSettings,
     HostedGenAISettings,
     JWTSettings,
@@ -601,6 +614,7 @@ def check_all(
     rc_s: RevenueCatSettings,
     hb_s: HostBridgeSettings,
     gd_s: GoogleDriveSettings,
+    gp_s: GooglePlacesSettings,
     creds: dict[str, StorageBucketCredential],
 ) -> None:
     configure_logging(**log_s.logging_kwargs())
@@ -633,6 +647,7 @@ def check_all(
     HostBridgeConfig(**hb_s.hostbridge_kwargs())
     RemoteHostBridge(**hb_s.remote_hostbridge_kwargs())
     GoogleDriveUploadStorage.from_service_account(**gd_s.google_drive_kwargs())
+    google_places_http_client(**gp_s.google_places_http_kwargs())
 """
     valid_output = _run_mypy(valid_probe)
     assert "error:" not in valid_output, f"Unexpected mypy error:\n{valid_output}"

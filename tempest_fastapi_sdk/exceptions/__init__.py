@@ -70,6 +70,9 @@ from tempest_fastapi_sdk.exceptions.integration import (
     GoogleDriveFolderNotFoundException as GoogleDriveFolderNotFoundException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
+    GooglePlacesException as GooglePlacesException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
     IntegrationDisabledException as IntegrationDisabledException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
@@ -258,6 +261,7 @@ __all__: list[str] = [
     "ForbiddenException",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
+    "GooglePlacesException",
     "ImageDecodeException",
     "ImageFormatUnsupportedException",
     "ImageTooLargeException",

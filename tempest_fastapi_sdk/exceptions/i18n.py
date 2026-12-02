@@ -677,6 +677,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "A pasta configurada do Google Drive não foi encontrada"
         ),
+        "GOOGLE_PLACES_ERROR": "O Google Places recusou a requisição",
         "VOICE_CONSENT_REQUIRED": ("O cadastro de voz exige consentimento gravado"),
     },
     "en-US": {
@@ -853,6 +854,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "The configured Google Drive folder was not found"
         ),
+        "GOOGLE_PLACES_ERROR": "Google Places refused the request",
         "VOICE_CONSENT_REQUIRED": "Voice enrolment requires recorded consent",
     },
 }

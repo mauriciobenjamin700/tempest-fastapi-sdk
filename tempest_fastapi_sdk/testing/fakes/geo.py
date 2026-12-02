@@ -397,7 +397,8 @@ class FakePlacesBackend(_Steerable):
         return [
             place
             for place in self._places
-            if haversine_km(coordinate, place.coordinate) * 1000.0 <= radius_m
+            if place.coordinate is not None
+            and haversine_km(coordinate, place.coordinate) * 1000.0 <= radius_m
         ]
 
     async def search_bbox(
@@ -429,7 +430,11 @@ class FakePlacesBackend(_Steerable):
         ):
             raise ValueError("bbox min coordinates must be <= max coordinates")
         self.bbox_queries.append(bbox)
-        return [place for place in self._places if bbox.contains(place.coordinate)]
+        return [
+            place
+            for place in self._places
+            if place.coordinate is not None and bbox.contains(place.coordinate)
+        ]
 
     async def fetch_tags(
         self,

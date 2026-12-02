@@ -27,6 +27,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`integrations.payment.routing`](integrations-payments/integrations-payment-routing.md) | Rodar dois provedores de Pix lado a lado durante a migração de um para o outro. |
 | [`integrations.payment.settlement`](integrations-payments/integrations-payment-settlement.md) | Confirmar um Pix no provedor antes de liberar qualquer coisa. |
 | [`integrations.payment.stripe`](integrations-payments/integrations-payment-stripe.md) | Stripe, da chave de API ao webhook verificado. |
+| [`integrations.places.google_places`](integrations-payments/integrations-places-google-places.md) | Google Places API (New) v1: busca por raio, detalhes e site sobre `PlacesBackend`. |
 | [`integrations.storage.google_drive`](integrations-payments/integrations-storage-google-drive.md) | Google Drive como backend de `UploadUtils`: upload para uma pasta compartilhada. |
 | [`integrations.subscriptions.revenuecat`](integrations-payments/integrations-subscriptions-revenuecat.md) | RevenueCat: assinaturas in-app da App Store e do Google Play. |
 | [`wallet`](integrations-payments/wallet.md) | Carteira: saldo, extrato, retenções e saque Pix em centavos inteiros. |

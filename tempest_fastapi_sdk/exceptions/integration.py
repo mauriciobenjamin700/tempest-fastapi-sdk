@@ -221,10 +221,63 @@ class GoogleDriveFolderNotFoundException(GoogleDriveException):
         self.details["folder_id"] = folder_id
 
 
+class GooglePlacesException(AppException):
+    """Raised when the Google Places API (New) v1 refuses a request or fails.
+
+    :class:`~tempest_fastapi_sdk.integrations.places.google_places.GooglePlacesClient`
+    raises this for non-2xx responses (except ``404`` on detail/website lookups,
+    which returns ``None``), transport or timeout failures, circuit breaker
+    rejections, and malformed JSON payloads.
+
+    It maps to HTTP ``502`` because the downstream Google Places API refused
+    or could not fulfill the request. API keys are never included in messages
+    or details, and upstream error text is redacted before being surfaced.
+
+    Attributes:
+        upstream_status (int | None): Google's HTTP status code, or ``None``
+            when no HTTP response was received.
+        reason (str | None): Machine-readable error status or reason extracted
+            from the upstream Google error envelope or transport failure.
+    """
+
+    status_code: int = 502
+    message: str = "Google Places refused the request"
+    code: str = "GOOGLE_PLACES_ERROR"
+    details_example: ClassVar[dict[str, Any]] = {
+        "status": 403,
+        "reason": "PERMISSION_DENIED",
+    }
+
+    def __init__(
+        self,
+        *,
+        upstream_status: int | None = None,
+        reason: str | None = None,
+        message: str | None = None,
+    ) -> None:
+        """Initialize the exception.
+
+        Args:
+            upstream_status (int | None): Google Places HTTP status code, or
+                ``None`` when no response arrived.
+            reason (str | None): Machine-readable error status or reason, when
+                available.
+            message (str | None): Optional message override, already redacted
+                when quoting upstream text.
+        """
+        self.upstream_status: int | None = upstream_status
+        self.reason: str | None = reason
+        super().__init__(
+            message=message,
+            details={"status": upstream_status, "reason": reason},
+        )
+
+
 __all__: list[str] = [
     "EmailDeliveryException",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
+    "GooglePlacesException",
     "IntegrationDisabledException",
     "ZapSendFailedException",
 ]
