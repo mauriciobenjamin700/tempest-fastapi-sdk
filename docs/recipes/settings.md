@@ -213,6 +213,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `FirebaseSettings` | `[firebase]` | `FIREBASE_PROJECT_ID`, `FIREBASE_CREDENTIALS_PATH` (4) | `firebase_kwargs()` → `FirebaseKwargs` |
 | `GenAISettings` | `[genai]` | `GENAI_CACHE_DIR`, `GENAI_OFFLINE`, `GENAI_HF_TOKEN` (3) | — |
 | `GoogleDriveSettings` | `[google-drive]` | `GOOGLE_DRIVE_FOLDER_ID`, `GOOGLE_DRIVE_CREDENTIALS_PATH` (4) | `google_drive_kwargs()` → `GoogleDriveStorageKwargs` |
+| `GooglePlacesSettings` | — | `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`, `GOOGLE_PLACES_ENABLED` (4) | `google_places_http_kwargs()` → `GooglePlacesHTTPKwargs` |
 | `HostBridgeSettings` | — | `HOST_ALLOWED_BASE_PATHS`, `HOST_COMMAND_TIMEOUT` (5) | `hostbridge_kwargs()` → `HostBridgeKwargs` |
 | `HostedGenAISettings` | `[genai-hosted]` | `GENAI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` (16) | `anthropic_kwargs()` → `AnthropicKwargs`, `openai_kwargs()` → `OpenAIKwargs`, `openai_speech_kwargs()` → `OpenAISpeechKwargs`, `deepseek_kwargs()` → `DeepSeekKwargs`, `gemini_kwargs()` → `GeminiKwargs`, `hosted_kwargs()` → `HostedGenAIKwargs` |
 | `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_SECONDS` (5) | `jwt_kwargs()` → `JWTKwargs` |

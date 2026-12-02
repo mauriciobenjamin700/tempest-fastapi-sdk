@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`locale_resolver` nos handlers de erro (#911)**: `register_exception_handlers(..., locale_resolver=...)` (e as factories `make_app_exception_handler`, `make_http_exception_handler` e `make_validation_exception_handler`) aceita uma função `(request) -> str | None` consultada antes do `Accept-Language`. Tag que o catálogo suporta vence o header; `None`, string vazia ou tag sem tradução cai na negociação de sempre. Sem o parâmetro, nada muda.
   - `make_locale_resolver(...)` lê `?lang=`, `request.state.locale` e `request.state.user.locale`, nesta ordem, com cada nome configurável e `catalog=` para pular fonte não suportada. Tipo `LocaleResolver` exportado.
   - `MessageCatalog.supports(locale)`; o catálogo agora aceita `_` como separador (`en_US` = `en-US`) também no construtor, em `merge` e em `resolve`.
+- **Filtros de busca e `bounding_box` no `NominatimBackend` + grade espacial (`tempest_fastapi_sdk.geo`, #898)**:
+  - `GeocodeResult.bounding_box: BoundingBox | None = None`: retrocompatível com backends que não devolvem bbox; `NominatimBackend._to_result` parseia `entry["boundingbox"]` (`[south, north, west, east]`) em `BoundingBox` tolerando ausência ou formato inválido sem falhar o geocode.
+  - `NominatimBackend` aceita `country_codes: Sequence[str] | str | None = None` (normalizado em minúsculas separadas por vírgula como `countrycodes`) e `feature_type: str | None = None` (enviado como `featureType`, ex.: `"settlement"`), no construtor e como overrides keyword-only em `geocode(...)` mantendo compatibilidade com `GeocodingBackend` e `FakeGeocodingBackend`.
+  - Grade espacial pura em `tempest_fastapi_sdk.geo.grid` (zero dependências externas, aritmética `Decimal` sem drift binário): `GridCellSchema` (`frozen=True`, hashable, `latitude` em `[-90, 90]`, `longitude` em `[-180, 180]`, `allow_inf_nan=False`, `to_coordinate()`), `DEFAULT_GRID_DECIMAL_PLACES = 2` (~1,11 km por passo), `round_to_grid` (`ROUND_HALF_UP`), `cell_for`, `generate_grid` (sudoeste → nordeste, recusa bbox invertido) e `neighbor_cells` (vizinhança 3×3 respeitando limites WGS84). Re-exportados em `tempest_fastapi_sdk.geo` e na raiz `tempest_fastapi_sdk`.
+  - Receita bilíngue atualizada em `docs/recipes/geo.md` + `docs/recipes/geo.en.md` e referência em `docs/reference/web-ui-utils/geo.md`.
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
     dependência nova além do extra `[http]`):
@@ -98,6 +103,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Constantes `DEFAULT_OVERPASS_URL`, `DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`.
   - `FakePlacesBackend` em `tempest_fastapi_sdk.testing.fakes` (filtragem espacial por Haversine e `BoundingBox.contains`, `add_place`, `add_tags`, `nearby_queries`, `bbox_queries`, `tag_queries` e `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
   - Receita bilíngue `docs/recipes/places.md` + `docs/recipes/places.en.md` e referência em `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+- **Cliente assíncrono Google Places API (New) v1 sobre `PlacesBackend` (`tempest_fastapi_sdk.integrations.places.google_places`, #902)**:
+  - `GooglePlacesSettings` (`GOOGLE_PLACES_ENABLED`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`) em `tempest_fastapi_sdk.settings.google_places`, integrado a `production_violations()` e `disabled_integrations()` (`"google_places"`), com `google_places_http_kwargs() -> GooglePlacesHTTPKwargs` (`TypedDict` coberto em `test_settings_kwargs_typeddict_guard.py`).
+  - `google_places_http_client(api_key, *, base_url=..., timeout=10.0, retry_policy=None, extra_headers=None, transport=None) -> HTTPClient` com `X-Goog-Api-Key` (`GOOGLE_PLACES_API_KEY_HEADER`) nos headers default e validação de `api_key`, `base_url` e `timeout`.
+  - `GooglePlacesClient` satisfazendo `PlacesBackend`: `search_nearby` (`POST /v1/places:searchNearby` com `locationRestriction.circle`, `maxResultCount` 1–20, `includedTypes` opcional e `X-Goog-FieldMask` enxuto por padrão via `DEFAULT_NEARBY_FIELD_MASK`), `get_place_details` (`GET /v1/places/{place_id}`, `404 -> None`, `DEFAULT_DETAILS_FIELD_MASK`), `get_place_website` (`X-Goog-FieldMask: websiteUri`, `404 -> None`) e validação de `place_id` contra path traversal (`/`, `\`, `..`) com `quote(..., safe="")`.
+  - Parsers puros `parse_google_places` e `parse_google_place` normalizando payloads do Google Places para `PlaceSchema` (`source="google_places"`, `coordinate` agora opcional em `PlaceSchema` para suportar `get_place_details` sem `location`).
+  - Exceção tipada `GooglePlacesException` (`502`, `GOOGLE_PLACES_ERROR`) em `tempest_fastapi_sdk.exceptions.integration` com traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
+  - Receita bilíngue atualizada em `docs/recipes/places.md` + `.en.md`, `docs/recipes/settings.md` + `.en.md` e referência em `docs/reference/integrations-payments/integrations-places-google-places.md` (+ `.en.md`), `admin-data-api/settings.md` e `admin-data-api/exceptions.md`.
 - **Integração Apify REST API v2 e scraping de Instagram** (`tempest_fastapi_sdk.integrations.scraping.apify`):
   - `ApifySettings` + `ApifyHttpKwargs` em `tempest_fastapi_sdk.settings` (e raiz), com `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT`, kill-switch em `disabled_integrations()`, validação em `ENV=production` e `apify_http_kwargs()`.
   - `apify_http_client(api_token, *, base_url=..., timeout=120.0, retry_policy=None, transport=None)` autenticando exclusivamente via `Authorization: Bearer <token>` (nunca em query string), recusando token/URL vazios ou timeout não positivo e desativando `retry_on_read_timeout` por padrão.
@@ -105,6 +117,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `ApifyClient.run_actor_sync_items(actor_id, run_input, *, timeout=None)` e `normalize_actor_id`: executa `POST /acts/{actor_id}/run-sync-get-dataset-items`, normaliza `owner/actor` para `owner~actor`, bloqueia path traversal com `ValueError` e levanta `ApifyRequestException` em erros HTTP, transporte ou payload inválido.
   - `InstagramApifyScraper` (`scrape_profile_posts`, `validate_profile`), schemas `InstagramPostSchema` e `InstagramProfileSchema`, e helpers puros `extract_instagram_username` e `instagram_profile_url` (recusando rotas reservadas do Instagram e caracteres inválidos).
   - `FakeApifyClient` + `ApifyActorCall` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing`, com respostas enfileiradas ou por actor, erros configuráveis e contrato verificado contra `ApifyClient`.
+
+### Fixed
+
+- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#912)**:
+  - No `bcrypt >= 5.0.0` (exigido pelo extra `[auth]`), `bcrypt.checkpw` levanta `ValueError` acima de 72 bytes em vez de truncar como `passlib` e `bcrypt < 5` faziam, o que fazia `PasswordUtils.verify` devolver `False` silenciosamente para contas legadas com frases-senha longas.
+  - `PasswordUtils.verify` agora trunca `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` por padrão (`truncate_legacy_bcrypt: bool = True`, exposto também como atributo da instância), permitindo opt-out explícito via `PasswordUtils(truncate_legacy_bcrypt=False)` para serviços novos sem hashes legados. `PasswordUtils.hash` continua recusando entradas acima de 72 bytes com `ValueError`.
 
 ## [0.382.0] — 2026-11-29
 
