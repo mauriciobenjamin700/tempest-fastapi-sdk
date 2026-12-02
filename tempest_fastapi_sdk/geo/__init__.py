@@ -284,6 +284,26 @@ from tempest_fastapi_sdk.geo.osm import (
 from tempest_fastapi_sdk.geo.osm import (
     road_graph_from_overpass as road_graph_from_overpass,
 )
+from tempest_fastapi_sdk.geo.places import (
+    DEFAULT_OVERPASS_AMENITY_TYPES as DEFAULT_OVERPASS_AMENITY_TYPES,
+)
+from tempest_fastapi_sdk.geo.places import (
+    DEFAULT_OVERPASS_RETRY_STATUSES as DEFAULT_OVERPASS_RETRY_STATUSES,
+)
+from tempest_fastapi_sdk.geo.places import (
+    DEFAULT_OVERPASS_URL as DEFAULT_OVERPASS_URL,
+)
+from tempest_fastapi_sdk.geo.places import (
+    BoundingBoxPlacesBackend as BoundingBoxPlacesBackend,
+)
+from tempest_fastapi_sdk.geo.places import (
+    OverpassPlacesBackend as OverpassPlacesBackend,
+)
+from tempest_fastapi_sdk.geo.places import PlacesBackend as PlacesBackend
+from tempest_fastapi_sdk.geo.places import PlaceSchema as PlaceSchema
+from tempest_fastapi_sdk.geo.places import (
+    parse_overpass_places as parse_overpass_places,
+)
 from tempest_fastapi_sdk.geo.polyline import decode_polyline as decode_polyline
 from tempest_fastapi_sdk.geo.polyline import encode_polyline as encode_polyline
 from tempest_fastapi_sdk.geo.road_graph import ROAD_GRID_CELL_M as ROAD_GRID_CELL_M
@@ -415,6 +435,9 @@ __all__: list[str] = [
     "DEFAULT_OFF_ROAD_M",
     "DEFAULT_OSRM_BASE_URL",
     "DEFAULT_OSRM_MAX_POINTS",
+    "DEFAULT_OVERPASS_AMENITY_TYPES",
+    "DEFAULT_OVERPASS_RETRY_STATUSES",
+    "DEFAULT_OVERPASS_URL",
     "DEFAULT_TRAFFIC_EVENT",
     "DEFAULT_TRAFFIC_PRIVACY",
     "DEFAULT_TRAFFIC_SNAPSHOT_KEY",
@@ -441,6 +464,7 @@ __all__: list[str] = [
     "BRMapPoint",
     "BRStateCountSchema",
     "BoundingBox",
+    "BoundingBoxPlacesBackend",
     "CachedGeocodingBackend",
     "CityMention",
     "Coordinate",
@@ -474,6 +498,9 @@ __all__: list[str] = [
     "NominatimBackend",
     "OSRMBackend",
     "OffRoadDensity",
+    "OverpassPlacesBackend",
+    "PlaceSchema",
+    "PlacesBackend",
     "PostGISRepositoryMixin",
     "QualityHistogram",
     "QualityTrackPoint",
@@ -531,6 +558,7 @@ __all__: list[str] = [
     "municipality_by_ibge_code",
     "municipality_by_name",
     "nearest",
+    "parse_overpass_places",
     "parse_trip_intent",
     "path_length_km",
     "point_in_polygon",
