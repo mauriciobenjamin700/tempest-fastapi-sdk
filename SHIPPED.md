@@ -5290,6 +5290,7 @@ Configuração e abertura do cliente HTTP do gateway zap-api sem repetir o heade
   `docs/recipes/settings.md` (+ `.en.md`),
   `docs/reference/admin-data-api/settings.md` e
   `docs/reference/integrations-payments/integrations-messaging-zap.md`.
+
 ## Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)
 
 Nova integração em `tempest_fastapi_sdk.integrations.social.linkedin` sobre
@@ -5324,6 +5325,160 @@ fake de teste:
   LinkedIn). Docs: `docs/recipes/linkedin.md` (+ `.en.md`) e
   `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
   `.en.md`).
+
+## `NominatimBackend` com filtros e `bounding_box` + grade espacial (#898)
+
+`tempest_fastapi_sdk/geo/schemas.py`, `tempest_fastapi_sdk/geo/geocoding.py` e
+`tempest_fastapi_sdk/geo/grid.py` (re-exportados em `tempest_fastapi_sdk.geo` e
+na raiz `tempest_fastapi_sdk`): `GeocodeResult.bounding_box: BoundingBox | None`
+parseado de `entry["boundingbox"]` (`[south, north, west, east]`, tolerando
+ausência ou formato inválido), filtros `country_codes` (`countrycodes` em
+minúsculas separadas por vírgula) e `feature_type` (`featureType`) no construtor
+e como overrides keyword-only de `NominatimBackend.geocode` preservando o
+`Protocol` `GeocodingBackend` e o `FakeGeocodingBackend`; grade espacial pura
+em `Decimal` sem drift binário (`GridCellSchema` frozen/hashable com
+`to_coordinate()`, `DEFAULT_GRID_DECIMAL_PLACES = 2`, `round_to_grid` com
+`ROUND_HALF_UP`, `cell_for`, `generate_grid` SW→NE recusando bbox invertido e
+`neighbor_cells` 3×3 respeitando `[-90, 90]` / `[-180, 180]`). Testes:
+`tests/geo/test_geocoding.py` e `tests/geo/test_grid.py`. Docs:
+`docs/recipes/geo.md` + `.en.md` e `docs/reference/web-ui-utils/geo.md`.
+
+## Google Places API (New) v1 sobre `PlacesBackend` (#902)
+
+`tempest_fastapi_sdk/integrations/places/google_places/client.py` (re-exportado
+em `tempest_fastapi_sdk.integrations.places.google_places`) e
+`tempest_fastapi_sdk/settings/google_places.py` (re-exportado em
+`tempest_fastapi_sdk.settings` e na raiz): `GooglePlacesSettings`
+(`GOOGLE_PLACES_ENABLED`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`,
+`GOOGLE_PLACES_TIMEOUT`, `production_violations()`, `disabled_integrations()`
+com `"google_places"`, `google_places_http_kwargs() -> GooglePlacesHTTPKwargs`),
+fábrica `google_places_http_client` (`X-Goog-Api-Key`), parsers offline
+`parse_google_places` / `parse_google_place` e cliente assíncrono
+`GooglePlacesClient` satisfazendo `PlacesBackend` (`search_nearby` via
+`POST /v1/places:searchNearby` com `DEFAULT_NEARBY_FIELD_MASK` enxuto,
+`get_place_details` e `get_place_website` via `GET /v1/places/{place_id}` com
+validação contra path traversal, percent-encoding e `404 -> None`). Exceção
+`GooglePlacesException` (`502`, `GOOGLE_PLACES_ERROR`, i18n `pt-BR`/`en-US`).
+`PlaceSchema.coordinate` tornado opcional (`Coordinate | None = None`) para
+suportar consultas de detalhes sem `location`. Testes offline via
+`httpx.MockTransport` em `tests/integrations/places/test_google_places.py` e
+`tests/settings/test_google_places_settings.py` (não medido contra a API live do
+Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
+`docs/recipes/settings.md` + `.en.md` e
+`docs/reference/integrations-payments/integrations-places-google-places.md` (+
+`.en.md`).
+
+## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
+
+Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legados produzidos por `passlib` / `bcrypt < 5` a partir de senhas com mais de 72 bytes UTF-8:
+
+- `PasswordUtils(*, rounds: int = 12, truncate_legacy_bcrypt: bool = True)` em
+  `tempest_fastapi_sdk/utils/password.py`: `verify` trunca
+  `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` quando
+  `truncate_legacy_bcrypt=True` (default), reproduzindo o truncamento em bytes
+  que `bcrypt < 5` (medido em `bcrypt 4.3.0`) fazia — inclusive em cortes no
+  meio de caracteres UTF-8 multibyte — e oferecendo opt-out explícito
+  (`truncate_legacy_bcrypt=False`) para serviços sem hashes legados.
+- `PasswordUtils.hash` nunca trunca e continua levantando `ValueError` acima de
+  72 bytes UTF-8.
+- Testes em `tests/utils/test_password.py` (`TestPasswordUtils`); docs
+  bilíngues em `docs/recipes/auth-flow/settings.md` (+ `.en.md`) e
+  `docs/recipes/http/auth.md` (+ `.en.md`).
+
+## Cliente endurecido para `gosom/google-maps-scraper` (#903)
+
+`tempest_fastapi_sdk/integrations/places/gmaps_scraper/` (`client.py`,
+`parser.py`), `tempest_fastapi_sdk/settings/gmaps_scraper.py` e
+`tempest_fastapi_sdk/exceptions/integration.py`:
+
+- `GmapsScraperSettings` (opt-in com `GMAPS_SCRAPER_ENABLED=False`, validação
+  em produção para `GMAPS_SCRAPER_URL` quando ativo,
+  `GMAPS_SCRAPER_MAX_TIME_SECONDS >= 180` e timeouts > 0) +
+  `GmapsScraperHTTPKwargs` (`gmaps_scraper_http_kwargs()`), mais
+  `GmapsScraperJobError` (`502`, `GMAPS_SCRAPER_JOB_ERROR`, i18n `pt-BR`/`en-US`).
+- `gmaps_scraper_http_client`, `GmapsScraperClient` (satisfaz `PlacesBackend`
+  via `search_nearby`; `build_job` trava `fast_mode=True` e `email=False` na
+  assinatura sem `fast_mode`/`proxies`, converte `max_time_seconds >= 180` para
+  nanossegundos do Go; `scrape` valida `job_id` contra path traversal, faz
+  polling até `"ok"`/`"failed"`/`wait_seconds`, baixa CSV e sempre executa
+  `DELETE /api/v1/jobs/{job_id}` no `finally` logando falhas de limpeza sem
+  mascarar a exceção original) e `parse_gmaps_csv` (dedup por `place_id`,
+  normalização dos 27 estados BR para UF e telefones BR para `+55 DD ...`,
+  `review_rating` zero → `None`, tolerância a `complete_address` malformado,
+  `source="gmaps_scraper"`).
+- `FakeGmapsScraperClient` em `testing/fakes/gmaps_scraper.py` (re-exportado em
+  `testing/fakes` e `testing`), com contrato verificado em
+  `tests/testing/test_fakes_contract.py`.
+- Testes: `tests/integrations/places/test_gmaps_scraper.py` e
+  `tests/settings/test_gmaps_scraper_settings.py`. Docs:
+  `docs/recipes/gmaps-scraper.md` + `.en.md` (com `Dockerfile` e
+  `docker-compose.yaml` endurecidos) e
+  `docs/reference/integrations-payments/integrations-places-gmaps-scraper.md`.
+
+## `locale_resolver` nos handlers de erro (#911)
+
+`register_exception_handlers(..., locale_resolver=...)` e as três factories que
+localizam (`AppException`, `HTTPException` 4xx com `envelope_client_errors`,
+422). O resolver roda antes do `Accept-Language`; tag fora do catálogo cai no
+header. Código em `api/error_locale.py`: `LocaleResolver`,
+`make_locale_resolver` (`?lang=` → `request.state.locale` →
+`request.state.user.locale`) e o `_resolve_request_locale` que os handlers
+chamam. `MessageCatalog.supports` e `_` aceito como separador em
+`exceptions/i18n.py`. Teste: `tests/api/test_locale_resolver.py`. Doc: seção
+"A língua que o usuário escolheu no app" em `docs/recipes/http/bootstrap.md`
+(+ `.en.md`).
+
+## `envelope_builder` nos handlers de erro (#910)
+
+`register_exception_handlers(..., envelope_builder=...)` troca o corpo de todo
+erro que os handlers respondem (`AppException`, `HTTPException` 4xx/5xx, 500
+não tratado, 422 quando registrado) mantendo status e headers. Código em
+`api/error_envelope_builder.py`: `ErrorEnvelopeContext`, `ErrorEnvelopeBuilder`
+e `_render_envelope` (fallback para o envelope do SDK quando o builder levanta).
+O OpenAPI continua descrevendo o envelope do SDK — `error_response_schema=`
+ficou fora. Teste: `tests/api/test_envelope_builder.py`. Doc: seção "O seu
+próprio envelope de erro" em `docs/recipes/http/bootstrap.md` (+ `.en.md`).
+
+## `before_send` do Sentry que redige pelo valor (#914)
+
+`make_sentry_before_send(policy=None)` (`core/sentry.py`) devolve um
+`SentryBeforeSend` — protocolo genérico no tipo do evento, aceito por mypy e
+basedpyright em `sentry_sdk.init(before_send=...)` no `sentry-sdk` 2.0.0 e
+3.0.2 — que roda `RedactionPolicy.redact_in_place` no evento, pulando o
+`_meta` do topo. Política default: as chaves e padrões da redação de log mais
+`SECRET_KEY_PATTERN`, escrevendo `[Filtered]`. `redact_in_place` é a peça por
+baixo: sem limite de profundidade (pilha explícita, ciclo percorrido uma vez),
+no lugar, preservando tupla, named tuple, `frozenset`, `bytes` e `bytearray`,
+sem `str()` em objeto desconhecido. O `sentry-sdk` serializa o evento antes do
+`before_send` (bytes chegam como `"b'...'"`, tupla como lista), então dentro
+do Sentry o ganho é a profundidade e o redigir por valor. Receita:
+`docs/recipes/sentry.md`. Testes: `tests/core/test_sentry.py` (com o
+`sentry-sdk` real e o controle sem callback provando o vazamento) e
+`tests/core/test_redaction_in_place.py`.
+
+## `make_zap_inbox_router`: webhook do zap-api sobre `ZapInbox` com resposta em background (#897)
+
+`integrations.messaging.zap.router` ganhou a rota que junta verificação,
+`ZapInbox` e resposta assíncrona — o boilerplate que todo bot reescrevia
+(rota + controller + repositórios + `BackgroundTasks`):
+
+- `make_zap_inbox_router(*, session_factory, message_model, delivery_model,
+  client_dependency, secret | verify, on_reply=None, should_reply=is_replyable,
+  accepted_servers=DEFAULT_ACCEPTED_SERVERS, path, tags, include_in_schema=False,
+  docs_locale)`: `claim` em `message.received`, `track` nos status, `200` com
+  `ZapWebhookResponseSchema`, `ignored` para evento não modelado, fail-closed na
+  assinatura e `ValueError` na construção para `session_factory` com parâmetro
+  obrigatório.
+- `on_reply` roda em `BackgroundTasks` com `ZapInbox` sobre uma sessão nova,
+  aberta pelo mesmo `session_factory` depois que a sessão do request (registrada
+  com `scope="function"`) fechou; exceção é logada com `message_id` e engolida.
+- Apelidos `ZapClientDependency`, `ZapInboxReplyHandler`,
+  `ZapShouldReplyPredicate`; `RouteDocs` `zap.receive_zap_inbox` bilíngue.
+- Testes: `tests/integrations/messaging/zap/test_inbox_router.py` (SQLite em
+  arquivo, provando sessão do request fechada antes do `on_reply` e linha
+  gravada em background visível numa leitura nova). Docs:
+  `docs/recipes/zap-inbound.md` (+ `.en.md`, passo 3) e
+  `docs/reference/integrations-payments/integrations-messaging-zap-router.md`.
 
 ## `BaseModel` em mixins para adotar o SDK em schema existente (#908)
 

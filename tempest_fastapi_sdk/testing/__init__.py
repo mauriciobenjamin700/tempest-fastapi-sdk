@@ -55,6 +55,9 @@ from tempest_fastapi_sdk.testing.fakes.apify import (
 from tempest_fastapi_sdk.testing.fakes.apify import (
     FakeApifyClient as FakeApifyClient,
 )
+from tempest_fastapi_sdk.testing.fakes.gmaps_scraper import (
+    FakeGmapsScraperClient as FakeGmapsScraperClient,
+)
 from tempest_fastapi_sdk.testing.fakes.zap import (
     FakeZapClient as FakeZapClient,
 )
@@ -87,6 +90,7 @@ __all__: list[str] = [
     "ApifyActorCall",
     "AsyncFormClient",
     "FakeApifyClient",
+    "FakeGmapsScraperClient",
     "FakeZapClient",
     "FormResponse",
     "ModelFactory",

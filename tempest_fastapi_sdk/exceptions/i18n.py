@@ -90,7 +90,8 @@ class MessageCatalog:
             subtag wins.
         """
         self._translations: dict[str, dict[str, str]] = {
-            locale.lower(): dict(table) for locale, table in translations.items()
+            locale.strip().lower().replace("_", "-"): dict(table)
+            for locale, table in translations.items()
         }
         self._by_primary: dict[str, dict[str, str]] = {}
         for locale, table in self._translations.items():
@@ -107,11 +108,32 @@ class MessageCatalog:
 
     def _table_for(self, locale: str) -> dict[str, str]:
         """Return the best-matching translation table for ``locale``."""
-        normalized = locale.lower()
+        normalized = locale.strip().lower().replace("_", "-")
         table = self._translations.get(normalized)
         if table is not None:
             return table
         return self._by_primary.get(normalized.split("-", 1)[0], {})
+
+    def supports(self, locale: str) -> bool:
+        """Return whether this catalog can resolve keys for ``locale``.
+
+        Matches full tags (``"pt-BR"``) and primary subtags (``"pt"``),
+        case-insensitively and accepting ``_`` as a separator.
+
+        Args:
+            locale (str): The locale tag to check.
+
+        Returns:
+            bool: ``True`` when the catalog holds a translation table
+            matching ``locale``.
+        """
+        normalized = locale.strip().lower().replace("_", "-")
+        if not normalized:
+            return False
+        return (
+            normalized in self._translations
+            or normalized.split("-", 1)[0] in self._by_primary
+        )
 
     def negotiate(
         self,
@@ -131,10 +153,7 @@ class MessageCatalog:
             ``default_locale``.
         """
         for tag in parse_accept_language(accept_language):
-            normalized = tag.lower()
-            if normalized in self._translations:
-                return tag
-            if normalized.split("-", 1)[0] in self._by_primary:
+            if self.supports(tag):
                 return tag
         return default_locale
 
@@ -216,7 +235,10 @@ class MessageCatalog:
             locale: dict(table) for locale, table in self._translations.items()
         }
         for locale, table in other.items():
-            merged.setdefault(locale.lower(), {}).update(table)
+            merged.setdefault(
+                locale.strip().lower().replace("_", "-"),
+                {},
+            ).update(table)
         return MessageCatalog(merged)
 
 
@@ -677,6 +699,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "A pasta configurada do Google Drive não foi encontrada"
         ),
+        "GOOGLE_PLACES_ERROR": "O Google Places recusou a requisição",
         "APIFY_REQUEST_FAILED": "O Apify recusou a requisição",
         "LINKEDIN_API_ERROR": "O LinkedIn recusou a requisição",
         "LINKEDIN_UNAUTHORIZED": "O LinkedIn recusou ou expirou o token de acesso",
@@ -686,6 +709,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "LINKEDIN_RATE_LIMITED": (
             "Limite de requisições do LinkedIn atingido; tente novamente mais tarde"
         ),
+        "GMAPS_SCRAPER_JOB_ERROR": "A tarefa do scraper do Google Maps falhou",
         "VOICE_CONSENT_REQUIRED": ("O cadastro de voz exige consentimento gravado"),
     },
     "en-US": {
@@ -862,6 +886,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "The configured Google Drive folder was not found"
         ),
+        "GOOGLE_PLACES_ERROR": "Google Places refused the request",
         "APIFY_REQUEST_FAILED": "Apify refused the request",
         "LINKEDIN_API_ERROR": "LinkedIn refused the request",
         "LINKEDIN_UNAUTHORIZED": "LinkedIn rejected or expired the access token",
@@ -869,6 +894,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
             "LinkedIn denied the request due to missing permissions or scopes"
         ),
         "LINKEDIN_RATE_LIMITED": "LinkedIn rate limit reached; try again later",
+        "GMAPS_SCRAPER_JOB_ERROR": "The Google Maps scraper job failed",
         "VOICE_CONSENT_REQUIRED": "Voice enrolment requires recorded consent",
     },
 }

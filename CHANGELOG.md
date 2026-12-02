@@ -60,6 +60,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     upsert entra na transação de quem chama.
   - Medido em PostgreSQL 16 e SQLite: `tests/db/test_dialect_insert.py`.
 
+- **`before_send` do Sentry que redige segredo pelo valor (#914)**:
+  `make_sentry_before_send(policy=None)` devolve um callback para
+  `sentry_sdk.init(before_send=...)` que passa toda string do evento por uma
+  `RedactionPolicy` (JWT, `Bearer`, e-mail, rota de capacidade e o novo
+  `SECRET_KEY_PATTERN` — `sk_...`/`rk_...` da RevenueCat e da Stripe — mais as
+  chaves sensíveis), escrevendo `[Filtered]` (`SENTRY_FILTERED`), sem limite
+  de profundidade, alterando o evento no lugar e devolvendo o mesmo objeto. A
+  chave `_meta` do topo fica de fora (`SENTRY_META_KEY`). Medido com o
+  `sentry-sdk` 2.0.0 e 3.0.2 sem opção além do DSN: o header `Authorization`
+  do `scope` do ASGI nas variáveis do frame saía com o JWT inteiro; com o
+  callback sai `b'Bearer [Filtered]'`. O callback é genérico no tipo do
+  evento (`SentryBeforeSend`), e mypy `--strict` e basedpyright aceitam
+  `sentry_sdk.init(before_send=make_sentry_before_send())` nas duas versões.
+  Nenhuma dependência nova em runtime; `sentry-sdk>=2.0.0` entra só no grupo
+  `dev`, para o teste ponta a ponta.
+- **`RedactionPolicy.redact_in_place(value)`**: redação que mantém a forma —
+  dict, lista e set alterados no lugar, sem limite de profundidade (pilha
+  explícita, proteção de ciclo), tupla/named tuple/`frozenset` reconstruídos
+  no mesmo tipo, `bytes`/`bytearray` redigidos como bytes, e qualquer outro
+  objeto intocado. `redact_value` continua como era.
+- **`SECRET_KEY_PATTERN`** em `tempest_fastapi_sdk.core.redaction`. Fora de
+  `DEFAULT_REDACT_PATTERNS`, então a redação de log não muda; entra por
+  `extra_patterns`.
+- Docs: receita `docs/recipes/sentry.md` (+ `.en.md`).
+
+- **`envelope_builder` nos handlers de erro (#910)**: `register_exception_handlers(..., envelope_builder=...)` (e as quatro factories `make_*_exception_handler`) recebe uma função `(ErrorEnvelopeContext) -> Mapping[str, object]` que monta o corpo de toda resposta de erro — `AppException`, todo `HTTPException` (404 de rota inexistente e 405 incluídos), o 500 não tratado e o 422 quando o handler dele está ligado. Status e headers são preservados; o retorno passa por `jsonable_encoder`. Sem o parâmetro, o corpo não muda.
+  - `ErrorEnvelopeContext` (dataclass congelada: `status_code`, `code`, `detail` já localizado, `details`, `field`, `request`, `request_id`, `exception`) e o tipo `ErrorEnvelopeBuilder`.
+  - Com builder, `HTTPException` 4xx passa por ele mesmo sem `envelope_client_errors=True`. Builder que levanta é logado e a resposta cai no envelope do SDK com o mesmo status.
+- **`locale_resolver` nos handlers de erro (#911)**: `register_exception_handlers(..., locale_resolver=...)` (e as factories `make_app_exception_handler`, `make_http_exception_handler` e `make_validation_exception_handler`) aceita uma função `(request) -> str | None` consultada antes do `Accept-Language`. Tag que o catálogo suporta vence o header; `None`, string vazia ou tag sem tradução cai na negociação de sempre. Sem o parâmetro, nada muda.
+  - `make_locale_resolver(...)` lê `?lang=`, `request.state.locale` e `request.state.user.locale`, nesta ordem, com cada nome configurável e `catalog=` para pular fonte não suportada. Tipo `LocaleResolver` exportado.
+  - `MessageCatalog.supports(locale)`; o catálogo agora aceita `_` como separador (`en_US` = `en-US`) também no construtor, em `merge` e em `resolve`.
+- **Filtros de busca e `bounding_box` no `NominatimBackend` + grade espacial (`tempest_fastapi_sdk.geo`, #898)**:
+  - `GeocodeResult.bounding_box: BoundingBox | None = None`: retrocompatível com backends que não devolvem bbox; `NominatimBackend._to_result` parseia `entry["boundingbox"]` (`[south, north, west, east]`) em `BoundingBox` tolerando ausência ou formato inválido sem falhar o geocode.
+  - `NominatimBackend` aceita `country_codes: Sequence[str] | str | None = None` (normalizado em minúsculas separadas por vírgula como `countrycodes`) e `feature_type: str | None = None` (enviado como `featureType`, ex.: `"settlement"`), no construtor e como overrides keyword-only em `geocode(...)` mantendo compatibilidade com `GeocodingBackend` e `FakeGeocodingBackend`.
+  - Grade espacial pura em `tempest_fastapi_sdk.geo.grid` (zero dependências externas, aritmética `Decimal` sem drift binário): `GridCellSchema` (`frozen=True`, hashable, `latitude` em `[-90, 90]`, `longitude` em `[-180, 180]`, `allow_inf_nan=False`, `to_coordinate()`), `DEFAULT_GRID_DECIMAL_PLACES = 2` (~1,11 km por passo), `round_to_grid` (`ROUND_HALF_UP`), `cell_for`, `generate_grid` (sudoeste → nordeste, recusa bbox invertido) e `neighbor_cells` (vizinhança 3×3 respeitando limites WGS84). Re-exportados em `tempest_fastapi_sdk.geo` e na raiz `tempest_fastapi_sdk`.
+  - Receita bilíngue atualizada em `docs/recipes/geo.md` + `docs/recipes/geo.en.md` e referência em `docs/reference/web-ui-utils/geo.md`.
+- **`make_zap_inbox_router`: webhook do zap-api ligado ao `ZapInbox` com resposta em background (#897)**:
+  - `make_zap_inbox_router(*, session_factory, message_model, delivery_model,
+    client_dependency, secret=None, verify=None, on_reply=None,
+    should_reply=is_replyable, accepted_servers=DEFAULT_ACCEPTED_SERVERS,
+    path="/webhooks/zap", tags=None, include_in_schema=False,
+    docs_locale=None) -> APIRouter` em
+    `tempest_fastapi_sdk.integrations.messaging.zap`: verifica o HMAC (mesma
+    regra fail-closed de `make_zap_webhook_router` — `ValueError` com `secret`
+    e `verify` juntos, nenhum dos dois ou `secret` vazio; `ValueError` também
+    para `session_factory` com parâmetro obrigatório, como
+    `get_session(request: Request)`, que a sessão de background não teria como
+    chamar), roda
+    `ZapInbox.claim` em `message.received` e `ZapInbox.track` nos quatro
+    eventos de status sobre a sessão do request (`scope="function"`), e
+    responde `200` com `ZapWebhookResponseSchema`; evento não modelado
+    responde `status="ignored"`.
+  - Quando `on_reply` é passado e `should_reply(outcome, message)` devolve
+    `True`, agenda `on_reply(message, inbox)` em `BackgroundTasks` com um
+    `ZapInbox` novo sobre uma **sessão própria**, aberta depois que a sessão do
+    request já fechou (respeitando `dependency_overrides`). Exceção dentro de
+    `on_reply` é registrada com `logger.exception` e
+    `extra={"message_id": ...}` e não vira `500`.
+  - Apelidos `ZapClientDependency`, `ZapInboxReplyHandler` e
+    `ZapShouldReplyPredicate`; `RouteDocs` `zap.receive_zap_inbox` em `pt-BR` e
+    `en-US`. `make_zap_webhook_router` não muda.
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
     dependência nova além do extra `[http]`):
@@ -143,6 +204,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Constantes `DEFAULT_OVERPASS_URL`, `DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`.
   - `FakePlacesBackend` em `tempest_fastapi_sdk.testing.fakes` (filtragem espacial por Haversine e `BoundingBox.contains`, `add_place`, `add_tags`, `nearby_queries`, `bbox_queries`, `tag_queries` e `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
   - Receita bilíngue `docs/recipes/places.md` + `docs/recipes/places.en.md` e referência em `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+- **Cliente assíncrono Google Places API (New) v1 sobre `PlacesBackend` (`tempest_fastapi_sdk.integrations.places.google_places`, #902)**:
+  - `GooglePlacesSettings` (`GOOGLE_PLACES_ENABLED`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`) em `tempest_fastapi_sdk.settings.google_places`, integrado a `production_violations()` e `disabled_integrations()` (`"google_places"`), com `google_places_http_kwargs() -> GooglePlacesHTTPKwargs` (`TypedDict` coberto em `test_settings_kwargs_typeddict_guard.py`).
+  - `google_places_http_client(api_key, *, base_url=..., timeout=10.0, retry_policy=None, extra_headers=None, transport=None) -> HTTPClient` com `X-Goog-Api-Key` (`GOOGLE_PLACES_API_KEY_HEADER`) nos headers default e validação de `api_key`, `base_url` e `timeout`.
+  - `GooglePlacesClient` satisfazendo `PlacesBackend`: `search_nearby` (`POST /v1/places:searchNearby` com `locationRestriction.circle`, `maxResultCount` 1–20, `includedTypes` opcional e `X-Goog-FieldMask` enxuto por padrão via `DEFAULT_NEARBY_FIELD_MASK`), `get_place_details` (`GET /v1/places/{place_id}`, `404 -> None`, `DEFAULT_DETAILS_FIELD_MASK`), `get_place_website` (`X-Goog-FieldMask: websiteUri`, `404 -> None`) e validação de `place_id` contra path traversal (`/`, `\`, `..`) com `quote(..., safe="")`.
+  - Parsers puros `parse_google_places` e `parse_google_place` normalizando payloads do Google Places para `PlaceSchema` (`source="google_places"`, `coordinate` agora opcional em `PlaceSchema` para suportar `get_place_details` sem `location`).
+  - Exceção tipada `GooglePlacesException` (`502`, `GOOGLE_PLACES_ERROR`) em `tempest_fastapi_sdk.exceptions.integration` com traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
+  - Receita bilíngue atualizada em `docs/recipes/places.md` + `.en.md`, `docs/recipes/settings.md` + `.en.md` e referência em `docs/reference/integrations-payments/integrations-places-google-places.md` (+ `.en.md`), `admin-data-api/settings.md` e `admin-data-api/exceptions.md`.
 - **Integração Apify REST API v2 e scraping de Instagram** (`tempest_fastapi_sdk.integrations.scraping.apify`):
   - `ApifySettings` + `ApifyHttpKwargs` em `tempest_fastapi_sdk.settings` (e raiz), com `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT`, kill-switch em `disabled_integrations()`, validação em `ENV=production` e `apify_http_kwargs()`.
   - `apify_http_client(api_token, *, base_url=..., timeout=120.0, retry_policy=None, transport=None)` autenticando exclusivamente via `Authorization: Bearer <token>` (nunca em query string), recusando token/URL vazios ou timeout não positivo e desativando `retry_on_read_timeout` por padrão.
@@ -150,6 +218,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `ApifyClient.run_actor_sync_items(actor_id, run_input, *, timeout=None)` e `normalize_actor_id`: executa `POST /acts/{actor_id}/run-sync-get-dataset-items`, normaliza `owner/actor` para `owner~actor`, bloqueia path traversal com `ValueError` e levanta `ApifyRequestException` em erros HTTP, transporte ou payload inválido.
   - `InstagramApifyScraper` (`scrape_profile_posts`, `validate_profile`), schemas `InstagramPostSchema` e `InstagramProfileSchema`, e helpers puros `extract_instagram_username` e `instagram_profile_url` (recusando rotas reservadas do Instagram e caracteres inválidos).
   - `FakeApifyClient` + `ApifyActorCall` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing`, com respostas enfileiradas ou por actor, erros configuráveis e contrato verificado contra `ApifyClient`.
+- **Cliente assíncrono endurecido para `gosom/google-maps-scraper` (`tempest_fastapi_sdk.integrations.places.gmaps_scraper`, #903)**:
+  - `GmapsScraperSettings` (opt-in com `GMAPS_SCRAPER_ENABLED=False`, validação de `GMAPS_SCRAPER_URL` em produção quando habilitado, `GMAPS_SCRAPER_MAX_TIME_SECONDS >= 180` e timeouts positivos) e `GmapsScraperHTTPKwargs` (`gmaps_scraper_http_kwargs()` registrado em `tests/test_settings_kwargs_typeddict_guard.py`), re-exportados em `tempest_fastapi_sdk.settings` e na raiz.
+  - `GmapsScraperJobError` (`502`, `GMAPS_SCRAPER_JOB_ERROR`, traduções `pt-BR` e `en-US` em `exceptions/i18n.py`) para jobs com status `failed`, resposta incompleta ou estouro de `wait_seconds`.
+  - `gmaps_scraper_http_client`, `GmapsScraperClient` (implementa `PlacesBackend` via `search_nearby`; `build_job` fixa `fast_mode=True` e `email=False` na assinatura sem aceitar `fast_mode`/`proxies` e converte `max_time_seconds >= 180` para nanossegundos do Go; `scrape` faz `POST` → polling → download CSV → `DELETE` garantido no `finally` com validação de `job_id` contra path traversal e log de erro de limpeza sem mascarar a exceção original) e `parse_gmaps_csv` (dedup por `place_id`, descarte de linhas inválidas, `review_rating` zerado → `None`, normalização dos 27 estados BR para UF e telefones BR para `+55 DD ...`, tolerância a `complete_address` malformado, `source="gmaps_scraper"`).
+  - `FakeGmapsScraperClient` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing` (`scrape`, `search_nearby`, `build_job`, `add_place`, `add_csv`, `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
+  - Receita bilíngue `docs/recipes/gmaps-scraper.md` + `docs/recipes/gmaps-scraper.en.md` com `Dockerfile` e `docker-compose.yaml` endurecidos, além das atualizações em `docs/reference/`, `docs/recipes/index.md`, `docs/recipes/fakes.md`, `docs/recipes/settings.md` e `mkdocs.yml`.
+
+### Fixed
+
+- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#912)**:
+  - No `bcrypt >= 5.0.0` (exigido pelo extra `[auth]`), `bcrypt.checkpw` levanta `ValueError` acima de 72 bytes em vez de truncar como `passlib` e `bcrypt < 5` faziam, o que fazia `PasswordUtils.verify` devolver `False` silenciosamente para contas legadas com frases-senha longas.
+  - `PasswordUtils.verify` agora trunca `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` por padrão (`truncate_legacy_bcrypt: bool = True`, exposto também como atributo da instância), permitindo opt-out explícito via `PasswordUtils(truncate_legacy_bcrypt=False)` para serviços novos sem hashes legados. `PasswordUtils.hash` continua recusando entradas acima de 72 bytes com `ValueError`.
 
 ## [0.382.0] — 2026-11-29
 

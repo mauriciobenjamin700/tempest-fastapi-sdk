@@ -19,6 +19,7 @@ from fastapi import APIRouter, Depends, FastAPI
 
 from tempest_fastapi_sdk import (
     AttemptThrottle,
+    BaseModel,
     BaseUserModel,
     InMemoryThrottleBackend,
     MemoryWebAuthnChallengeStore,
@@ -55,7 +56,12 @@ from tempest_fastapi_sdk.geo import (
     make_traffic_router,
 )
 from tempest_fastapi_sdk.hostbridge import make_hostbridge_router
-from tempest_fastapi_sdk.integrations.messaging.zap import make_zap_webhook_router
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZapDeliveryMixin,
+    ZapInboundMessageMixin,
+    make_zap_inbox_router,
+    make_zap_webhook_router,
+)
 from tempest_fastapi_sdk.integrations.payment.adapters import (
     MercadoPagoWithdrawConfig,
     make_mercado_pago_router,
@@ -151,6 +157,18 @@ def _wasm_build() -> Path:
     (root / "index.html").write_text("<html></html>", encoding="utf-8")
     (root / "bootstrap.js").write_text("", encoding="utf-8")
     return root
+
+
+class _DocsZapInbound(ZapInboundMessageMixin, BaseModel):
+    """Minimal inbound table for rendering ``make_zap_inbox_router`` docs."""
+
+    __tablename__ = "route_docs_zap_inbox_messages"
+
+
+class _DocsZapDelivery(ZapDeliveryMixin, BaseModel):
+    """Minimal delivery table for rendering ``make_zap_inbox_router`` docs."""
+
+    __tablename__ = "route_docs_zap_inbox_deliveries"
 
 
 class _OAuthClient:
@@ -362,6 +380,15 @@ ROUTER_BUILDERS: dict[str, Callable[[dict[str, Any]], APIRouter]] = {
     ),
     "web_app": lambda kw: make_web_app_router(_wasm_build(), **kw),
     "zap": lambda kw: make_zap_webhook_router(secret="secret", **kw),
+    "zap_inbox": lambda kw: make_zap_inbox_router(
+        session_factory=_session_factory,
+        message_model=_DocsZapInbound,
+        delivery_model=_DocsZapDelivery,
+        client_dependency=_anything,
+        secret="secret",
+        include_in_schema=True,
+        **kw,
+    ),
 }
 """Router name mapped to a builder taking the locale keyword arguments."""
 

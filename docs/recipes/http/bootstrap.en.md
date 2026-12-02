@@ -555,3 +555,117 @@ def require_user(email: str) -> None:
 
 !!! tip "The key defaults to the `code`"
     You rarely pass `message_key` — it falls back to the exception's `code`. Set `message_key` only to decouple the translated string from the error code. A template referencing a missing param is returned uninterpolated rather than raising.
+
+### The language the user picked in the app
+
+`Accept-Language` is the **device's** language. When the user picks another one inside the app — stored on their profile, or attached to `request.state` by a middleware — that one should win. Pass a `locale_resolver`: a `(request) -> str | None` function consulted before the header.
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import (
+    MessageCatalog,
+    default_message_catalog,
+    make_locale_resolver,
+    register_exception_handlers,
+)
+
+CATALOG: MessageCatalog = default_message_catalog()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(...)
+    register_exception_handlers(
+        app,
+        catalog=CATALOG,
+        default_locale="pt-BR",
+        locale_resolver=make_locale_resolver(catalog=CATALOG),  # ← before Accept-Language
+    )
+    ...
+```
+
+`make_locale_resolver()` reads, in this order: `?lang=`, `request.state.locale` and `request.state.user.locale` (the `LocaleColumnMixin` column). Every name is configurable (`query_param=`, `state_attr=`, `user_attr=`, `user_locale_attr=`) and `None` turns a source off. No answer → `Accept-Language` → `default_locale`, as before. It applies to the three handlers that localize: `AppException`, 4xx `HTTPException` (with `envelope_client_errors=True`) and the 422.
+
+```python
+# User with "en-US" stored, device in Portuguese:
+#   Accept-Language: pt-BR                       →  {"detail": "Resource not found", ...}
+# User with no preference:
+#   Accept-Language: pt-BR                       →  {"detail": "Recurso não encontrado", ...}
+# Preference "fr-FR", which the catalog does not carry:
+#   Accept-Language: en-US                       →  {"detail": "Resource not found", ...}
+```
+
+A preference set by an auth dependency reaches it too: `request.state` is the same object the error handler receives, so `request.state.locale = user.locale` inside a `Depends` applies to the error the route raises afterwards.
+
+!!! info "A locale the catalog lacks falls through to the header"
+    A tag the catalog does not support (or `None`, or a blank string) is not an answer: the handler moves on to `Accept-Language`. Pass `catalog=` to `make_locale_resolver` so it also skips the unsupported source and tries the next — without it, a `?lang=fr-FR` ends the chain before reaching `request.state`. `en_US` is accepted as `en-US`.
+
+## Your own error envelope
+
+The default body is `{"detail", "code", "details"}` (plus `field` when the exception blames an input). If your clients already parse another shape — a store-published app that branches on `code` and reads `meta` —, switching to the SDK envelope breaks everyone who does not update. Pass an `envelope_builder`: it receives everything the handler resolved and returns the body. Status and headers stay the handler's.
+
+```python
+# src/api/errors.py
+
+from pydantic import JsonValue
+
+from tempest_fastapi_sdk import ErrorEnvelopeContext
+
+
+def build_error_envelope(context: ErrorEnvelopeContext) -> dict[str, JsonValue]:
+    """Render the ``{code, title, detail, meta, has_error}`` envelope.
+
+    Args:
+        context (ErrorEnvelopeContext): What the exception handler resolved.
+
+    Returns:
+        dict[str, JsonValue]: The response body.
+    """
+    return {
+        "code": context.code,
+        "title": context.code.replace("_", " ").title(),
+        "detail": context.detail,                            # ← already localized
+        "meta": context.details,
+        "has_error": True,
+    }
+```
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+
+from src.api.errors import build_error_envelope
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(...)
+    register_exception_handlers(
+        app,
+        catalog=default_message_catalog(),
+        envelope_builder=build_error_envelope,               # ← every error goes through it
+    )
+    ...
+```
+
+```python
+# raise SituationsInvalidException(details={"situation_ids": [3, 7]})  →  400
+#   {"code": "SITUATIONS_INVALID", "title": "Situations Invalid",
+#    "detail": "Some situations do not exist", "meta": {"situation_ids": [3, 7]}, "has_error": true}
+# GET /no-such-route (Accept-Language: pt-BR)                          →  404
+#   {"code": "NOT_FOUND", "title": "Not Found", "detail": "Recurso não encontrado", "meta": {}, "has_error": true}
+# POST to a GET-only route                                              →  405, header Allow: GET
+#   {"code": "HTTP_405", "title": "Http 405", "detail": "Method Not Allowed", "meta": {}, "has_error": true}
+```
+
+`ErrorEnvelopeContext` carries `status_code`, `code`, `detail` (localized when there is a catalog), `details`, `field`, `request`, `request_id` and the `exception`. The builder applies to `AppException`, every `HTTPException` (the unknown-route 404 and the 405 included), the unhandled 500 and the 422 — the latter only when its handler is on (`envelope_validation_errors=True` or `envelope_client_errors=True`); otherwise the 422 stays FastAPI's.
+
+!!! info "The builder turns on the envelope for every 4xx"
+    With `envelope_builder`, a 4xx `HTTPException` goes through the builder even without `envelope_client_errors=True`: a service that defines its own body wants the 404 and the 405 in it too. The return value goes through `jsonable_encoder`, so `UUID` and `datetime` in `meta` serialize.
+
+!!! warning "A builder that raises becomes the SDK envelope"
+    If the builder raises, the error is logged (`envelope_builder failed ...`) and the response goes out in the SDK envelope, with the right status. Letting it propagate would take the exception to the catch-all, which would call the same builder, and the client would get a 500 with an empty body instead of the 404 (measured). The OpenAPI keeps describing the SDK envelope.

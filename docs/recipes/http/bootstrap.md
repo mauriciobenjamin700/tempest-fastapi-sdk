@@ -551,3 +551,117 @@ def require_user(email: str) -> None:
 
 !!! tip "A chave segue o `code` por padrão"
     Você raramente passa `message_key` — ele cai no `code` da exceção. Defina `message_key` só quando quiser desacoplar a string traduzida do código de erro. Um template que referencia um parâmetro ausente volta sem interpolar, em vez de estourar.
+
+### A língua que o usuário escolheu no app
+
+O `Accept-Language` é a língua do **aparelho**. Quando o usuário escolhe outra dentro do app — gravada no perfil dele, ou anexada ao `request.state` por um middleware —, é ela que deve valer. Passe um `locale_resolver`: uma função `(request) -> str | None` consultada antes do header.
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import (
+    MessageCatalog,
+    default_message_catalog,
+    make_locale_resolver,
+    register_exception_handlers,
+)
+
+CATALOG: MessageCatalog = default_message_catalog()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(...)
+    register_exception_handlers(
+        app,
+        catalog=CATALOG,
+        default_locale="pt-BR",
+        locale_resolver=make_locale_resolver(catalog=CATALOG),  # ← antes do Accept-Language
+    )
+    ...
+```
+
+`make_locale_resolver()` lê, nesta ordem: `?lang=`, `request.state.locale` e `request.state.user.locale` (a coluna do `LocaleColumnMixin`). Cada nome é configurável (`query_param=`, `state_attr=`, `user_attr=`, `user_locale_attr=`) e `None` desliga a fonte. Nenhuma resposta → `Accept-Language` → `default_locale`, como antes. Vale para os três handlers que localizam: `AppException`, `HTTPException` 4xx (com `envelope_client_errors=True`) e o 422.
+
+```python
+# Usuário com locale "en-US" gravado, aparelho em português:
+#   Accept-Language: pt-BR                       →  {"detail": "Resource not found", ...}
+# Usuário sem preferência:
+#   Accept-Language: pt-BR                       →  {"detail": "Recurso não encontrado", ...}
+# Preferência "fr-FR", que o catálogo não tem:
+#   Accept-Language: en-US                       →  {"detail": "Resource not found", ...}
+```
+
+A preferência gravada por uma dependência de auth também chega: o `request.state` é o mesmo objeto que o handler de erro recebe, então `request.state.locale = user.locale` dentro do `Depends` vale para o erro que a rota levanta depois.
+
+!!! info "Locale que o catálogo não tem cai no header"
+    Uma tag que o catálogo não suporta (ou `None`, ou string vazia) não é resposta: o handler segue para o `Accept-Language`. Passe `catalog=` ao `make_locale_resolver` para que ele também pule a fonte não suportada e tente a próxima — sem isso, um `?lang=fr-FR` encerra a cadeia antes de chegar ao `request.state`. `en_US` é aceito como `en-US`.
+
+## O seu próprio envelope de erro
+
+O corpo padrão é `{"detail", "code", "details"}` (mais `field` quando a exceção culpa um input). Se os seus clientes já leem outro formato — um app publicado na loja que ramifica em `code` e lê `meta` —, trocar para o envelope do SDK quebraria quem não atualiza. Passe um `envelope_builder`: ele recebe tudo o que o handler resolveu e devolve o corpo. Status e headers continuam os do handler.
+
+```python
+# src/api/errors.py
+
+from pydantic import JsonValue
+
+from tempest_fastapi_sdk import ErrorEnvelopeContext
+
+
+def build_error_envelope(context: ErrorEnvelopeContext) -> dict[str, JsonValue]:
+    """Render the ``{code, title, detail, meta, has_error}`` envelope.
+
+    Args:
+        context (ErrorEnvelopeContext): What the exception handler resolved.
+
+    Returns:
+        dict[str, JsonValue]: The response body.
+    """
+    return {
+        "code": context.code,
+        "title": context.code.replace("_", " ").title(),
+        "detail": context.detail,                            # ← já traduzido
+        "meta": context.details,
+        "has_error": True,
+    }
+```
+
+```python
+# src/api/app.py
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+
+from src.api.errors import build_error_envelope
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(...)
+    register_exception_handlers(
+        app,
+        catalog=default_message_catalog(),
+        envelope_builder=build_error_envelope,               # ← todo erro passa por aqui
+    )
+    ...
+```
+
+```python
+# raise SituationsInvalidException(details={"situation_ids": [3, 7]})  →  400
+#   {"code": "SITUATIONS_INVALID", "title": "Situations Invalid",
+#    "detail": "Some situations do not exist", "meta": {"situation_ids": [3, 7]}, "has_error": true}
+# GET /rota-que-nao-existe (Accept-Language: pt-BR)                    →  404
+#   {"code": "NOT_FOUND", "title": "Not Found", "detail": "Recurso não encontrado", "meta": {}, "has_error": true}
+# POST numa rota só GET                                                 →  405, header Allow: GET
+#   {"code": "HTTP_405", "title": "Http 405", "detail": "Method Not Allowed", "meta": {}, "has_error": true}
+```
+
+O `ErrorEnvelopeContext` traz `status_code`, `code`, `detail` (localizado quando há catálogo), `details`, `field`, `request`, `request_id` e a `exception`. O builder vale para `AppException`, todo `HTTPException` (o 404 de rota inexistente e o 405 incluídos), o 500 não tratado e o 422 — este só quando o handler dele está ligado (`envelope_validation_errors=True` ou `envelope_client_errors=True`); sem isso, o 422 continua o do FastAPI.
+
+!!! info "O builder liga o envelope de todo 4xx"
+    Com `envelope_builder`, o `HTTPException` 4xx passa pelo builder mesmo sem `envelope_client_errors=True`: quem define o próprio corpo quer o 404 e o 405 nele também. O valor de retorno passa por `jsonable_encoder`, então `UUID` e `datetime` em `meta` serializam.
+
+!!! warning "Builder que levanta exceção vira envelope do SDK"
+    Se o builder levantar, o erro é logado (`envelope_builder failed ...`) e a resposta sai no envelope do SDK, com o status certo. Deixar propagar levaria a exceção ao catch-all, que chamaria o mesmo builder, e o cliente receberia um 500 de corpo vazio no lugar do 404 (medido). O OpenAPI continua descrevendo o envelope do SDK.
