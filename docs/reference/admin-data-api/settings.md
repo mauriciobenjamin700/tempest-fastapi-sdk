@@ -20,4 +20,13 @@ description: "`BaseAppSettings`, os mixins de settings compostos e as credenciai
 ::: tempest_fastapi_sdk.settings.gmaps_scraper.GmapsScraperHTTPKwargs
 ::: tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings
 ::: tempest_fastapi_sdk.settings.google_drive.GoogleDriveStorageKwargs
+::: tempest_fastapi_sdk.settings.google_places.GooglePlacesSettings
+::: tempest_fastapi_sdk.settings.google_places.GooglePlacesHTTPKwargs
+::: tempest_fastapi_sdk.settings.apify.ApifySettings
+::: tempest_fastapi_sdk.settings.apify.ApifyHttpKwargs
+::: tempest_fastapi_sdk.settings.linkedin.LinkedInSettings
+::: tempest_fastapi_sdk.settings.linkedin.LinkedInOAuthKwargs
+::: tempest_fastapi_sdk.settings.linkedin.LinkedInHTTPKwargs
 ::: tempest_fastapi_sdk.settings.storage_credential.StorageBucketCredential
+::: tempest_fastapi_sdk.settings.zap.ZapSettings
+::: tempest_fastapi_sdk.settings.zap.ZapHttpKwargs

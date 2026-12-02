@@ -199,13 +199,14 @@ implicit TLS pair already resolved from `SMTP_USE_TLS`/`SMTP_USE_SSL`. The
 Use it to find the mixin that models a variable and the extra its client
 needs.
 
-The 29 mixins of `tempest_fastapi_sdk.settings`, counted from `__all__` on
-0.374.0. The mixin itself needs no extra — they all import with the base
+The 30 mixins of `tempest_fastapi_sdk.settings`, counted from `__all__`.
+The mixin itself needs no extra — they all import with the base
 install; the "Extra" column is what the **client** consuming the
 configuration needs.
 
 | Mixin | Extra | Main variables (total) | `*_kwargs()` → `TypedDict` |
 | --- | --- | --- | --- |
+| `ApifySettings` | — | `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT` (4) | `apify_http_kwargs()` → `ApifyHttpKwargs` |
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` or `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |
@@ -215,10 +216,12 @@ configuration needs.
 | `GenAISettings` | `[genai]` | `GENAI_CACHE_DIR`, `GENAI_OFFLINE`, `GENAI_HF_TOKEN` (3) | — |
 | `GmapsScraperSettings` | — | `GMAPS_SCRAPER_ENABLED`, `GMAPS_SCRAPER_URL`, `GMAPS_SCRAPER_MAX_TIME_SECONDS` (6) | `gmaps_scraper_http_kwargs()` → `GmapsScraperHTTPKwargs` |
 | `GoogleDriveSettings` | `[google-drive]` | `GOOGLE_DRIVE_FOLDER_ID`, `GOOGLE_DRIVE_CREDENTIALS_PATH` (4) | `google_drive_kwargs()` → `GoogleDriveStorageKwargs` |
+| `GooglePlacesSettings` | — | `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`, `GOOGLE_PLACES_ENABLED` (4) | `google_places_http_kwargs()` → `GooglePlacesHTTPKwargs` |
 | `HostBridgeSettings` | — | `HOST_ALLOWED_BASE_PATHS`, `HOST_COMMAND_TIMEOUT` (5) | `hostbridge_kwargs()` → `HostBridgeKwargs` |
 | `HostedGenAISettings` | `[genai-hosted]` | `GENAI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` (16) | `anthropic_kwargs()` → `AnthropicKwargs`, `openai_kwargs()` → `OpenAIKwargs`, `openai_speech_kwargs()` → `OpenAISpeechKwargs`, `deepseek_kwargs()` → `DeepSeekKwargs`, `gemini_kwargs()` → `GeminiKwargs`, `hosted_kwargs()` → `HostedGenAIKwargs` |
 | `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_SECONDS` (5) | `jwt_kwargs()` → `JWTKwargs` |
 | `KafkaSettings` | `[queue-kafka]` | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL` (10) | `kafka_kwargs()` → `KafkaKwargs` |
+| `LinkedInSettings` | `[http]` | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
 | `LogSettings` | — | `LOG_LEVEL`, `LOG_JSON`, `LOG_DIR`, `LOG_REDACT` (8) | `logging_kwargs()` → `LoggingKwargs` |
 | `MercadoPagoSettings` | `[http]` | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` (3) | `mercado_pago_kwargs()` → `HTTPClientKwargs` |
 | `MinIOSettings` | `[minio]` | former name of `StorageSettings`; composing it emits a `DeprecationWarning` (20) | — |
@@ -236,6 +239,7 @@ configuration needs.
 | `UploadSettings` | `[upload]` | `UPLOAD_DIR`, `UPLOAD_MAX_SIZE_BYTES`, `UPLOAD_ALLOWED_EXTENSIONS` (4) | `upload_kwargs()` → `UploadKwargs` |
 | `WebPushSettings` | `[webpush]` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (4) | `webpush_kwargs()` → `WebPushKwargs` |
 | `WebSocketSettings` | `[websocket]` | `WS_HEARTBEAT_SECONDS`, `WS_MAX_CONNECTIONS_PER_USER` (4) | — |
+| `ZapSettings` | `[http]` | `ZAP_ENABLED`, `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (5) | `zap_http_kwargs()` → `ZapHttpKwargs` |
 
 They all import from `tempest_fastapi_sdk.settings` and from the root too
 (`from tempest_fastapi_sdk import JWTSettings`). The field name is the

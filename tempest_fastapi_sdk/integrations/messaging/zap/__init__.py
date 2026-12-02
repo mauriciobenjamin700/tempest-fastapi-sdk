@@ -101,6 +101,12 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.integrations.messaging.zap.client import *  # noqa: F403
+    from tempest_fastapi_sdk.integrations.messaging.zap.http_client import (
+        ZAP_API_KEY_HEADER as ZAP_API_KEY_HEADER,
+    )
+    from tempest_fastapi_sdk.integrations.messaging.zap.http_client import (
+        zap_http_client as zap_http_client,
+    )
     from tempest_fastapi_sdk.integrations.messaging.zap.inbox import (
         DEFAULT_ACCEPTED_SERVERS as DEFAULT_ACCEPTED_SERVERS,
     )
@@ -211,6 +217,7 @@ _HAND_WRITTEN: dict[str, str] = {
     "ZapWebhookOutcome": "inbox",
     "ZapWebhookResponseSchema": "inbox",
     "is_replyable": "inbox",
+    "ZAP_API_KEY_HEADER": "http_client",
     "ZAP_INBOUND_EVENT": "webhooks",
     "ZAP_WEBHOOK_SIGNATURE_HEADER": "webhooks",
     "ZAP_WEBHOOK_SIGNATURE_PREFIX": "webhooks",
@@ -228,6 +235,7 @@ _HAND_WRITTEN: dict[str, str] = {
     "make_zap_webhook_dependency": "webhooks",
     "make_zap_webhook_router": "router",
     "webhook_verifier": "webhooks",
+    "zap_http_client": "http_client",
 }
 """Names this package defines itself, mapped to the submodule that has them.
 
@@ -322,6 +330,7 @@ __all__: list[str] = [
     "DEFAULT_ACCEPTED_SERVERS",
     "DEFAULT_BASE_URL",
     "REPLYABLE_OUTCOMES",
+    "ZAP_API_KEY_HEADER",
     "ZAP_INBOUND_EVENT",
     "ZAP_WEBHOOK_SIGNATURE_HEADER",
     "ZAP_WEBHOOK_SIGNATURE_PREFIX",
@@ -380,4 +389,5 @@ __all__: list[str] = [
     "make_zap_webhook_dependency",
     "make_zap_webhook_router",
     "webhook_verifier",
+    "zap_http_client",
 ]

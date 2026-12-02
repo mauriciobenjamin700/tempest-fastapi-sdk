@@ -132,6 +132,7 @@ plugins:
               - AI agents (prompts): recipes/agents-prompts.md
               - AI agents (testing): recipes/agents-testing.md
               - AI agents (tools): recipes/agents-tools.md
+              - "Apify (actors and Instagram scraping)": recipes/apify.md
               - App error reports: recipes/app-errors.md
               - Audit trail: recipes/audit-trail.md
               - Auth flow (signup/reset):
@@ -222,6 +223,7 @@ plugins:
               - Introspection auth (resource server): recipes/introspection-auth.md
               - Jobs (long work with status): recipes/jobs.md
               - Kestra (workflow orchestrator): recipes/kestra.md
+              - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
               - Live location: recipes/live-location.md
               - Logging: recipes/logging.md
               - Management commands (tempest <cmd>): recipes/management-commands.md
@@ -256,7 +258,7 @@ plugins:
               - Permission guards (@requires): recipes/permission-guards.md
               - "Pix protocol (one contract, many providers)": recipes/pix-protocol.md
               - "Pix refunds (idempotent)": recipes/pix-refund.md
-              - "Places and POIs (Overpass)": recipes/places.md
+              - "Places and POIs (Overpass and Google Places)": recipes/places.md
               - "Push (web + mobile)": recipes/push.md
               - "QR code with a logo and a frame (ride link)": recipes/qr-logo.md
               - Query plans (EXPLAIN): recipes/query-plans.md
@@ -385,6 +387,9 @@ plugins:
                   - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
                   - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
                   - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
+                  - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
+                  - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
+                  - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
                   - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
                   - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
                   - "wallet": reference/integrations-payments/wallet.md
@@ -653,6 +658,7 @@ nav:
       - "Agentes de IA (ferramentas)": recipes/agents-tools.md
       - "Agentes de IA (prompts)": recipes/agents-prompts.md
       - "Agentes de IA (testes)": recipes/agents-testing.md
+      - "Apify (actors e scraping de Instagram)": recipes/apify.md
       - "Arquivo no serviço (mixin)": recipes/stored-files.md
       - "Artefatos versionados (modelos)": recipes/artifact-registry.md
       - Audit trail: recipes/audit-trail.md
@@ -778,11 +784,12 @@ nav:
       - Idempotência: recipes/idempotency.md
       - "Jobs (trabalho longo com status)": recipes/jobs.md
       - Kestra (orquestrador de workflows): recipes/kestra.md
+      - "LinkedIn (OAuth e Posts API)": recipes/linkedin.md
       - Localização ao vivo: recipes/live-location.md
       - Logging: recipes/logging.md
       - Login e cadastro server-side: recipes/auth-pages.md
       - "Login social (OAuth2/OIDC)": recipes/oauth.md
-      - "Lugares e POIs (Overpass)": recipes/places.md
+      - "Lugares e POIs (Overpass e Google Places)": recipes/places.md
       - "Management commands (tempest <cmd>)": recipes/management-commands.md
       - "MCP (Model Context Protocol)": recipes/mcp.md
       - "Mercado Pago (contas e credenciais de teste)": recipes/mercado-pago-sandbox.md
@@ -924,6 +931,9 @@ nav:
           - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
           - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
           - "integrations.places.gmaps_scraper": reference/integrations-payments/integrations-places-gmaps-scraper.md
+          - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
+          - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
+          - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
           - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
           - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
           - "wallet": reference/integrations-payments/wallet.md

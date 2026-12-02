@@ -1,8 +1,10 @@
-"""Schemas for the geolocation module — coordinates and travel estimates."""
+"""Schemas for the geolocation module — coordinates, grids and travel estimates."""
 
 from __future__ import annotations
 
-from pydantic import Field
+from decimal import Decimal
+
+from pydantic import ConfigDict, Field
 
 from tempest_fastapi_sdk.geo.enums import TravelModeEnum
 from tempest_fastapi_sdk.schemas.base import BaseSchema
@@ -11,6 +13,9 @@ from tempest_fastapi_sdk.utils import (
     LongitudeField,
     NonNegativeFloatField,
 )
+
+DEFAULT_GRID_DECIMAL_PLACES: int = 2
+"""Default number of decimal places for spatial grid cells (~1.11 km per step)."""
 
 
 class Coordinate(BaseSchema):
@@ -182,6 +187,49 @@ class BoundingBox(BaseSchema):
         )
 
 
+class GridCellSchema(BaseSchema):
+    """An immutable, hashable cell on a decimal-degree spatial grid.
+
+    Uses :class:`decimal.Decimal` so adjacent cell coordinates never suffer
+    binary floating-point drift and can serve reliably as ``dict`` keys or
+    ``set`` members for deduplication and tile caching.
+
+    Attributes:
+        latitude: Quantized cell latitude in decimal degrees, in ``[-90, 90]``.
+        longitude: Quantized cell longitude in decimal degrees, in ``[-180, 180]``.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    latitude: Decimal = Field(
+        ge=Decimal("-90"),
+        le=Decimal("90"),
+        allow_inf_nan=False,
+        title="Grid cell latitude",
+        description="Quantized cell latitude in decimal degrees (WGS84).",
+        examples=[Decimal("-23.55")],
+    )
+    longitude: Decimal = Field(
+        ge=Decimal("-180"),
+        le=Decimal("180"),
+        allow_inf_nan=False,
+        title="Grid cell longitude",
+        description="Quantized cell longitude in decimal degrees (WGS84).",
+        examples=[Decimal("-46.63")],
+    )
+
+    def to_coordinate(self) -> Coordinate:
+        """Convert this grid cell to a float-backed :class:`Coordinate`.
+
+        Returns:
+            Coordinate: The cell anchor as a :class:`Coordinate`.
+        """
+        return Coordinate(
+            latitude=float(self.latitude),
+            longitude=float(self.longitude),
+        )
+
+
 class GeocodeAddress(BaseSchema):
     """Structured address parts of a resolved place.
 
@@ -263,6 +311,10 @@ class GeocodeResult(BaseSchema):
             ``addressdetails=1``. ``None`` otherwise, which is what keeps
             this field backwards compatible with backends that never send
             one.
+        bounding_box: Geographic extent enclosing the resolved place, when
+            the backend provides one (Nominatim's ``boundingbox`` array of
+            ``[south, north, west, east]``). ``None`` for backends that only
+            return a point coordinate.
     """
 
     coordinate: Coordinate = Field(
@@ -284,6 +336,11 @@ class GeocodeResult(BaseSchema):
         default=None,
         title="Address",
         description="Structured address parts, when the backend returned them.",
+    )
+    bounding_box: BoundingBox | None = Field(
+        default=None,
+        title="Bounding box",
+        description="Axis-aligned geographic extent of the place, when available.",
     )
 
 
@@ -336,11 +393,13 @@ class DistanceMatrix(BaseSchema):
 
 
 __all__: list[str] = [
+    "DEFAULT_GRID_DECIMAL_PLACES",
     "BoundingBox",
     "Coordinate",
     "DistanceMatrix",
     "GeocodeAddress",
     "GeocodeResult",
+    "GridCellSchema",
     "RouteThroughResult",
     "TravelEstimate",
 ]

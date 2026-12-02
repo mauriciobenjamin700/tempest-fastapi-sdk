@@ -5199,6 +5199,25 @@ reescrevia sobre o `ZapInbox`:
   `RawTextField` em `text`), `ZapDeliveryResponseSchema` (espelho de
   `ZapDeliveryMixin`), `ZapWebhookOutcome` e `ZapWebhookResponseSchema`
   (`status`, `event`).
+
+## `FakeZapClient` e helpers de webhook do zap-api (#896)
+
+`tempest_fastapi_sdk.testing.fakes` (e `tempest_fastapi_sdk.testing`) passaram a
+entregar o dublê em memória do gateway WhatsApp e os builders tipados de
+webhook:
+
+- `FakeZapClient` (subclasse de `ZapClient` e `_Steerable`, com `fail_next` e
+  `calls`) e `ZapSentText`: `send_text` com deduplicação por `idempotency_key`,
+  `status=` configurável (`QUEUED`, `FAILED` ou modo sem persistência
+  `persistent=False`/`status=None` respondendo `id=None, status=None`), log
+  estruturado em `sent`/`sent_to(to)` e `get_message_media(message_id)` sobre
+  `media=`/`set_media` com `httpx.HTTPStatusError` 404 quando ausente.
+- `sign_zap_webhook(body, secret)`, `make_zap_inbound(...)` e
+  `make_zap_status(...)` com parâmetros nomeados e tipados explícitos,
+  cruzados contra `webhook_verifier` e `make_zap_webhook_dependency`.
+- Contrato `FakeZapClient` × `ZapClient` em `METHOD_SEAMS`
+  (`tests/testing/test_fakes_contract.py`) cobrindo `send_text` e
+  `get_message_media`, mais suíte em `tests/testing/test_fake_zap.py`.
 - Todos registrados em `_HAND_WRITTEN`, `TYPE_CHECKING` e `__all__` de
   `integrations/messaging/zap/__init__.py`. Testes:
   `tests/integrations/messaging/zap/test_inbox.py`. Docs:
@@ -5225,6 +5244,128 @@ contrato verificado em `tests/testing/test_fakes_contract.py` (`SEAMS` e
 `METHOD_SEAMS`). Testes: `tests/geo/test_places.py` (`httpx.MockTransport`).
 Docs: `docs/recipes/places.md` + `.en.md`, `docs/recipes/fakes.md` + `.en.md`,
 `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+
+## Cliente assíncrono do Apify e scraping de Instagram (#900)
+
+`tempest_fastapi_sdk/integrations/scraping/apify/`: `apify_http_client` (Bearer
+header, nunca `?token=...`, `retry_on_read_timeout=False` por padrão),
+`ApifyClient.run_actor_sync_items` (normaliza `owner/actor` → `owner~actor`,
+recusa path traversal com `ValueError`, levanta `ApifyRequestException` — HTTP
+`502`, `APIFY_REQUEST_FAILED`, traduzida em `pt-BR` e `en-US` — em falha HTTP,
+de transporte ou payload que não seja lista de objetos), `InstagramApifyScraper`
+(`scrape_profile_posts` → `list[InstagramPostSchema]`, `validate_profile` →
+`InstagramProfileSchema`) e helpers puros `extract_instagram_username` /
+`instagram_profile_url`. Settings em `tempest_fastapi_sdk/settings/apify.py`:
+`ApifySettings` (`APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`,
+`APIFY_TIMEOUT`, `apify_http_kwargs()` → `ApifyHttpKwargs`, kill-switch em
+`disabled_integrations()` e guarda em `ENV=production`). Fake em
+`tempest_fastapi_sdk/testing/fakes/apify.py`: `FakeApifyClient` +
+`ApifyActorCall` cobertos por `tests/testing/test_fakes_contract.py`. Testes
+offline com `httpx.MockTransport`: `tests/settings/test_apify_settings.py`,
+`tests/integrations/scraping/test_apify.py`. Docs bilíngues:
+`docs/recipes/apify.md` (`.en.md`) e referência em
+`docs/reference/integrations-payments/integrations-scraping-apify.md`.
+
+## `ZapSettings` e `zap_http_client` (#894)
+
+Configuração e abertura do cliente HTTP do gateway zap-api sem repetir o header
+`x-api-key` nem a validação de boot por serviço:
+
+- `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
+  `tempest_fastapi_sdk/settings/zap.py` (re-exportados em `settings/__init__.py`,
+  e `ZapSettings` também na raiz): `ZAP_ENABLED` (kill-switch com `"zap"` em
+  `disabled_integrations()`), `ZAP_BASE_URL`, `ZAP_API_KEY`,
+  `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (`10.0`), `zap_webhook_secret`,
+  `zap_http_kwargs() -> ZapHttpKwargs` e `production_violations()` cooperativo.
+- `ZAP_API_KEY_HEADER` (`"x-api-key"`) e `zap_http_client(...) -> HTTPClient`
+  em `tempest_fastapi_sdk/integrations/messaging/zap/http_client.py`,
+  registrados em `_HAND_WRITTEN`, `TYPE_CHECKING` e `__all__` de
+  `zap/__init__.py`; recusa `base_url`/`api_key` vazios e `timeout` inválido
+  com `ValueError`.
+- Guard `tests/test_settings_kwargs_typeddict_guard.py` cobre
+  `(ZapSettings, "zap_http_kwargs")`. Testes:
+  `tests/settings/test_zap_settings.py` e
+  `tests/integrations/messaging/zap/test_http_client.py`. Docs:
+  `docs/recipes/zap.md` (+ `.en.md`), `docs/recipes/zap-inbound.md` (+ `.en.md`),
+  `docs/recipes/settings.md` (+ `.en.md`),
+  `docs/reference/admin-data-api/settings.md` e
+  `docs/reference/integrations-payments/integrations-messaging-zap.md`.
+## Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)
+
+Nova integração em `tempest_fastapi_sdk.integrations.social.linkedin` sobre
+`httpx` (sem nova dependência), acompanhada de settings, exceções tipadas e
+fake de teste:
+
+- `environment.py`: `LINKEDIN_BASE_URL`, `LINKEDIN_API_VERSION` (`"202505"`),
+  `LINKEDIN_RESTLI_PROTOCOL_VERSION` (`"2.0.0"`), `LINKEDIN_PERSONAL_SCOPES`
+  (`openid`, `profile`, `w_member_social`), `LINKEDIN_ORGANIZATION_SCOPES`,
+  `validate_linkedin_api_version` e `linkedin_http_client(...)`.
+- `oauth.py`: `LinkedInOAuthClient` (`authorization_url` sem misturar escopos
+  de organização no padrão pessoal, `exchange_code`, `get_userinfo` com
+  `person_urn`).
+- `client.py` + `schemas.py`: `LinkedInClient` (`publish_post` lendo
+  `x-restli-id`, `upload_image` em 2 passos, `delete_post` com URN
+  percent-encoded), enums `BaseStrEnum` (`LinkedInVisibilityEnum`,
+  `LinkedInFeedDistributionEnum`, `LinkedInLifecycleStateEnum`) e schemas
+  Pydantic.
+- `settings/linkedin.py`: `LinkedInSettings` (`LINKEDIN_ENABLED`,
+  `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`,
+  `LINKEDIN_TIMEOUT`), `LinkedInOAuthKwargs`, `LinkedInHTTPKwargs`,
+  `production_violations()` e `disabled_integrations()` (`"linkedin"`).
+- `exceptions/integration.py` + `i18n.py`: `LinkedInApiException`,
+  `LinkedInUnauthorizedException`, `LinkedInForbiddenException` e
+  `LinkedInRateLimitException` com traduções `pt-BR`/`en-US`.
+- `testing/fakes/linkedin.py`: `FakeLinkedInClient`, `PublishedLinkedInPost` e
+  `UploadedLinkedInImage`, cobertos pelo contrato em
+  `tests/testing/test_fakes_contract.py`.
+- Verificação: toda a superfície testada offline via `httpx.MockTransport` em
+  `tests/integrations/social/test_linkedin.py` e
+  `tests/settings/test_linkedin_settings.py` (sem chamada a conta real do
+  LinkedIn). Docs: `docs/recipes/linkedin.md` (+ `.en.md`) e
+  `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
+  `.en.md`).
+
+## `NominatimBackend` com filtros e `bounding_box` + grade espacial (#898)
+
+`tempest_fastapi_sdk/geo/schemas.py`, `tempest_fastapi_sdk/geo/geocoding.py` e
+`tempest_fastapi_sdk/geo/grid.py` (re-exportados em `tempest_fastapi_sdk.geo` e
+na raiz `tempest_fastapi_sdk`): `GeocodeResult.bounding_box: BoundingBox | None`
+parseado de `entry["boundingbox"]` (`[south, north, west, east]`, tolerando
+ausência ou formato inválido), filtros `country_codes` (`countrycodes` em
+minúsculas separadas por vírgula) e `feature_type` (`featureType`) no construtor
+e como overrides keyword-only de `NominatimBackend.geocode` preservando o
+`Protocol` `GeocodingBackend` e o `FakeGeocodingBackend`; grade espacial pura
+em `Decimal` sem drift binário (`GridCellSchema` frozen/hashable com
+`to_coordinate()`, `DEFAULT_GRID_DECIMAL_PLACES = 2`, `round_to_grid` com
+`ROUND_HALF_UP`, `cell_for`, `generate_grid` SW→NE recusando bbox invertido e
+`neighbor_cells` 3×3 respeitando `[-90, 90]` / `[-180, 180]`). Testes:
+`tests/geo/test_geocoding.py` e `tests/geo/test_grid.py`. Docs:
+`docs/recipes/geo.md` + `.en.md` e `docs/reference/web-ui-utils/geo.md`.
+
+## Google Places API (New) v1 sobre `PlacesBackend` (#902)
+
+`tempest_fastapi_sdk/integrations/places/google_places/client.py` (re-exportado
+em `tempest_fastapi_sdk.integrations.places.google_places`) e
+`tempest_fastapi_sdk/settings/google_places.py` (re-exportado em
+`tempest_fastapi_sdk.settings` e na raiz): `GooglePlacesSettings`
+(`GOOGLE_PLACES_ENABLED`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`,
+`GOOGLE_PLACES_TIMEOUT`, `production_violations()`, `disabled_integrations()`
+com `"google_places"`, `google_places_http_kwargs() -> GooglePlacesHTTPKwargs`),
+fábrica `google_places_http_client` (`X-Goog-Api-Key`), parsers offline
+`parse_google_places` / `parse_google_place` e cliente assíncrono
+`GooglePlacesClient` satisfazendo `PlacesBackend` (`search_nearby` via
+`POST /v1/places:searchNearby` com `DEFAULT_NEARBY_FIELD_MASK` enxuto,
+`get_place_details` e `get_place_website` via `GET /v1/places/{place_id}` com
+validação contra path traversal, percent-encoding e `404 -> None`). Exceção
+`GooglePlacesException` (`502`, `GOOGLE_PLACES_ERROR`, i18n `pt-BR`/`en-US`).
+`PlaceSchema.coordinate` tornado opcional (`Coordinate | None = None`) para
+suportar consultas de detalhes sem `location`. Testes offline via
+`httpx.MockTransport` em `tests/integrations/places/test_google_places.py` e
+`tests/settings/test_google_places_settings.py` (não medido contra a API live do
+Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
+`docs/recipes/settings.md` + `.en.md` e
+`docs/reference/integrations-payments/integrations-places-google-places.md` (+
+`.en.md`).
 
 ## Cliente endurecido para `gosom/google-maps-scraper` (#903)
 

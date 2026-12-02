@@ -677,6 +677,16 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "A pasta configurada do Google Drive não foi encontrada"
         ),
+        "GOOGLE_PLACES_ERROR": "O Google Places recusou a requisição",
+        "APIFY_REQUEST_FAILED": "O Apify recusou a requisição",
+        "LINKEDIN_API_ERROR": "O LinkedIn recusou a requisição",
+        "LINKEDIN_UNAUTHORIZED": "O LinkedIn recusou ou expirou o token de acesso",
+        "LINKEDIN_FORBIDDEN": (
+            "O LinkedIn negou a requisição por falta de permissões ou escopos"
+        ),
+        "LINKEDIN_RATE_LIMITED": (
+            "Limite de requisições do LinkedIn atingido; tente novamente mais tarde"
+        ),
         "GMAPS_SCRAPER_JOB_ERROR": "A tarefa do scraper do Google Maps falhou",
         "VOICE_CONSENT_REQUIRED": ("O cadastro de voz exige consentimento gravado"),
     },
@@ -854,6 +864,14 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "The configured Google Drive folder was not found"
         ),
+        "GOOGLE_PLACES_ERROR": "Google Places refused the request",
+        "APIFY_REQUEST_FAILED": "Apify refused the request",
+        "LINKEDIN_API_ERROR": "LinkedIn refused the request",
+        "LINKEDIN_UNAUTHORIZED": "LinkedIn rejected or expired the access token",
+        "LINKEDIN_FORBIDDEN": (
+            "LinkedIn denied the request due to missing permissions or scopes"
+        ),
+        "LINKEDIN_RATE_LIMITED": "LinkedIn rate limit reached; try again later",
         "GMAPS_SCRAPER_JOB_ERROR": "The Google Maps scraper job failed",
         "VOICE_CONSENT_REQUIRED": "Voice enrolment requires recorded consent",
     },

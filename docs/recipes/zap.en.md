@@ -12,20 +12,16 @@ own service.
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     SendTextRequest,
     ZapClient,
+    zap_http_client,
 )
 
 
 async def main() -> None:
     """Send one text message."""
-    http: HTTPClient = HTTPClient(
-        base_url="http://127.0.0.1:3000",
-        default_headers={"x-api-key": "<your key>"},
-    )
-    async with http:
+    async with zap_http_client("http://127.0.0.1:3000", "<your key>") as http:
         client: ZapClient = ZapClient(http)
         accepted = await client.send_text(
             body=SendTextRequest(
@@ -39,9 +35,71 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Authentication is the `x-api-key` header, and only that. Set it once as an
-`HTTPClient` default — there is no query-string fallback, and
-`idempotency_key` authenticates **nothing**.
+Authentication is the `x-api-key` header (`ZAP_API_KEY_HEADER`), and only that.
+`zap_http_client` builds the `HTTPClient` with that default header and rejects
+an empty `base_url` or `api_key` on construction — there is no query-string
+fallback, and `idempotency_key` authenticates **nothing**.
+
+## Configure with `ZapSettings` and open in the `lifespan`
+
+Use `ZapSettings` when the gateway URL, API key and webhook secret come from
+the environment (or `.env`). The mixin composes with `EnvironmentSettings` and
+exposes a typed `zap_http_kwargs()` (`ZapHttpKwargs`) for `zap_http_client`:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import (
+    BaseAppSettings,
+    EnvironmentSettings,
+    ZapSettings,
+)
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZapClient,
+    zap_http_client,
+)
+
+
+class Settings(EnvironmentSettings, ZapSettings, BaseAppSettings):
+    """Service configuration including the zap-api integration."""
+
+
+settings: Settings = Settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Open the zap-api HTTP client alongside the application.
+
+    Args:
+        app (FastAPI): The FastAPI application instance.
+
+    Yields:
+        None: While the service is handling requests.
+    """
+    if not settings.ZAP_ENABLED:
+        app.state.zap = None
+        yield
+        return
+    async with zap_http_client(**settings.zap_http_kwargs()) as http:
+        app.state.zap = ZapClient(http)
+        yield
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+```
+
+- `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (default
+  `10.0`) and `ZAP_ENABLED` (default `True`) come from the mixin.
+- Under `ENV=production` with `ZAP_ENABLED=true`, an empty `ZAP_BASE_URL` or
+  `ZAP_API_KEY` fails boot through `production_violations()`.
+- With `ZAP_ENABLED=false`, the production check is skipped and
+  `settings.disabled_integrations()` includes `"zap"`.
+- `settings.zap_webhook_secret` returns `str | None` (`None` when
+  `ZAP_WEBHOOK_SECRET` is empty), ready to pass to the webhook receiver.
 
 ## Sending is not delivering
 
@@ -310,7 +368,10 @@ runs. That is why the vendored file is the authority, and why
 
 ## Recap
 
-- `ZapClient` over `HTTPClient`, with `x-api-key` as a default header.
+- `ZapSettings` reads `ZAP_*` from the environment, guards production boot and
+  feeds `zap_http_client(**settings.zap_http_kwargs())` inside `lifespan`.
+- `ZapClient` over `zap_http_client`, with `x-api-key` (`ZAP_API_KEY_HEADER`)
+  as its default header.
 - A send answers `202` and an enqueued row — **not** a delivery.
 - One `idempotency_key` per message, reused only to retry that message.
 - A non-JSON body arrives as `bytes`; media exists exactly once.

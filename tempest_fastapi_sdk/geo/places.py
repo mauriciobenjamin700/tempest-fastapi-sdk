@@ -90,7 +90,9 @@ class PlaceSchema(BaseSchema):
         external_id: Provider-scoped identifier (for Overpass,
             ``"<type>/<id>"`` such as ``"node/12345"`` or ``"way/67890"``).
         name: Human-readable place name.
-        coordinate: Geographic coordinate of the place (WGS84).
+        coordinate: Geographic coordinate of the place (WGS84), when supplied
+            by the provider (may be ``None`` on partial detail lookups whose
+            field mask omits coordinates).
         address: Formatted street address assembled from provider fields, when
             available.
         categories: Provider category labels (for Overpass, ``shop`` and
@@ -121,9 +123,13 @@ class PlaceSchema(BaseSchema):
         description="Human-readable name of the place.",
         examples=["Padaria Central"],
     )
-    coordinate: Coordinate = Field(
+    coordinate: Coordinate | None = Field(
+        default=None,
         title="Coordinate",
-        description="Geographic location of the place in WGS84 decimal degrees.",
+        description=(
+            "Geographic location of the place in WGS84 decimal degrees, when "
+            "supplied by the provider."
+        ),
     )
     address: str | None = Field(
         default=None,

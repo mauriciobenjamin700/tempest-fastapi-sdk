@@ -250,7 +250,8 @@ class FakeGmapsScraperClient(_Steerable):
         return [
             place
             for place in self._places
-            if haversine_km(coordinate, place.coordinate) * 1000.0 <= radius_m
+            if place.coordinate is not None
+            and haversine_km(coordinate, place.coordinate) * 1000.0 <= radius_m
         ]
 
     async def scrape(

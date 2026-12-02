@@ -25,6 +25,12 @@ Example:
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.testing.fakes.apify import (
+        ApifyActorCall as ApifyActorCall,
+    )
+    from tempest_fastapi_sdk.testing.fakes.apify import (
+        FakeApifyClient as FakeApifyClient,
+    )
     from tempest_fastapi_sdk.testing.fakes.email import (
         FakeEmailUtils as FakeEmailUtils,
     )
@@ -55,6 +61,15 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.testing.fakes.gmaps_scraper import (
         FakeGmapsScraperClient as FakeGmapsScraperClient,
+    )
+    from tempest_fastapi_sdk.testing.fakes.linkedin import (
+        FakeLinkedInClient as FakeLinkedInClient,
+    )
+    from tempest_fastapi_sdk.testing.fakes.linkedin import (
+        PublishedLinkedInPost as PublishedLinkedInPost,
+    )
+    from tempest_fastapi_sdk.testing.fakes.linkedin import (
+        UploadedLinkedInImage as UploadedLinkedInImage,
     )
     from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
         FakeMercadoPagoOrdersAPI as FakeMercadoPagoOrdersAPI,
@@ -87,12 +102,30 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.testing.fakes.subscriptions import (
         FakeRevenueCatClient as FakeRevenueCatClient,
     )
+    from tempest_fastapi_sdk.testing.fakes.zap import (
+        FakeZapClient as FakeZapClient,
+    )
+    from tempest_fastapi_sdk.testing.fakes.zap import (
+        ZapSentText as ZapSentText,
+    )
+    from tempest_fastapi_sdk.testing.fakes.zap import (
+        make_zap_inbound as make_zap_inbound,
+    )
+    from tempest_fastapi_sdk.testing.fakes.zap import (
+        make_zap_status as make_zap_status,
+    )
+    from tempest_fastapi_sdk.testing.fakes.zap import (
+        sign_zap_webhook as sign_zap_webhook,
+    )
 
 _EXPORTS: dict[str, str] = {
+    "ApifyActorCall": "apify",
+    "FakeApifyClient": "apify",
     "FakeCardProvider": "payment",
     "FakeEmailUtils": "email",
     "FakeGeocodingBackend": "geo",
     "FakeGmapsScraperClient": "gmaps_scraper",
+    "FakeLinkedInClient": "linkedin",
     "FakeMercadoPagoOrdersAPI": "mercado_pago",
     "FakeModerationBackend": "genai",
     "FakeObjectStorageClient": "storage",
@@ -106,11 +139,18 @@ _EXPORTS: dict[str, str] = {
     "FakeTextBackend": "genai",
     "FakeToolStreamingBackend": "genai",
     "FakeWebSearchBackend": "search",
+    "FakeZapClient": "zap",
     "MercadoPagoDelivery": "mercado_pago",
+    "PublishedLinkedInPost": "linkedin",
     "SentEmail": "email",
     "SentPush": "push",
     "StructuredRequest": "genai",
+    "UploadedLinkedInImage": "linkedin",
+    "ZapSentText": "zap",
     "build_mercado_pago_delivery": "mercado_pago",
+    "make_zap_inbound": "zap",
+    "make_zap_status": "zap",
+    "sign_zap_webhook": "zap",
 }
 
 
