@@ -45,6 +45,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `NominatimBackend` aceita `country_codes: Sequence[str] | str | None = None` (normalizado em minúsculas separadas por vírgula como `countrycodes`) e `feature_type: str | None = None` (enviado como `featureType`, ex.: `"settlement"`), no construtor e como overrides keyword-only em `geocode(...)` mantendo compatibilidade com `GeocodingBackend` e `FakeGeocodingBackend`.
   - Grade espacial pura em `tempest_fastapi_sdk.geo.grid` (zero dependências externas, aritmética `Decimal` sem drift binário): `GridCellSchema` (`frozen=True`, hashable, `latitude` em `[-90, 90]`, `longitude` em `[-180, 180]`, `allow_inf_nan=False`, `to_coordinate()`), `DEFAULT_GRID_DECIMAL_PLACES = 2` (~1,11 km por passo), `round_to_grid` (`ROUND_HALF_UP`), `cell_for`, `generate_grid` (sudoeste → nordeste, recusa bbox invertido) e `neighbor_cells` (vizinhança 3×3 respeitando limites WGS84). Re-exportados em `tempest_fastapi_sdk.geo` e na raiz `tempest_fastapi_sdk`.
   - Receita bilíngue atualizada em `docs/recipes/geo.md` + `docs/recipes/geo.en.md` e referência em `docs/reference/web-ui-utils/geo.md`.
+- **`make_zap_inbox_router`: webhook do zap-api ligado ao `ZapInbox` com resposta em background (#897)**:
+  - `make_zap_inbox_router(*, session_factory, message_model, delivery_model,
+    client_dependency, secret=None, verify=None, on_reply=None,
+    should_reply=is_replyable, accepted_servers=DEFAULT_ACCEPTED_SERVERS,
+    path="/webhooks/zap", tags=None, include_in_schema=False,
+    docs_locale=None) -> APIRouter` em
+    `tempest_fastapi_sdk.integrations.messaging.zap`: verifica o HMAC (mesma
+    regra fail-closed de `make_zap_webhook_router` — `ValueError` com `secret`
+    e `verify` juntos, nenhum dos dois ou `secret` vazio; `ValueError` também
+    para `session_factory` com parâmetro obrigatório, como
+    `get_session(request: Request)`, que a sessão de background não teria como
+    chamar), roda
+    `ZapInbox.claim` em `message.received` e `ZapInbox.track` nos quatro
+    eventos de status sobre a sessão do request (`scope="function"`), e
+    responde `200` com `ZapWebhookResponseSchema`; evento não modelado
+    responde `status="ignored"`.
+  - Quando `on_reply` é passado e `should_reply(outcome, message)` devolve
+    `True`, agenda `on_reply(message, inbox)` em `BackgroundTasks` com um
+    `ZapInbox` novo sobre uma **sessão própria**, aberta depois que a sessão do
+    request já fechou (respeitando `dependency_overrides`). Exceção dentro de
+    `on_reply` é registrada com `logger.exception` e
+    `extra={"message_id": ...}` e não vira `500`.
+  - Apelidos `ZapClientDependency`, `ZapInboxReplyHandler` e
+    `ZapShouldReplyPredicate`; `RouteDocs` `zap.receive_zap_inbox` em `pt-BR` e
+    `en-US`. `make_zap_webhook_router` não muda.
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
     dependência nova além do extra `[http]`):
