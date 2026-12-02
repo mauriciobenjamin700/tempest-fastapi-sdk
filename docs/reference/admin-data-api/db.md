@@ -27,6 +27,10 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.user_oauth_account_model.make_user_oauth_account_model
 ::: tempest_fastapi_sdk.db.repository.BaseRepository
 ::: tempest_fastapi_sdk.db.repository.RepositoryModelProtocol
+::: tempest_fastapi_sdk.db.repository.UpsertSet
+::: tempest_fastapi_sdk.db.upsert.dialect_insert
+::: tempest_fastapi_sdk.db.upsert.DialectInsert
+::: tempest_fastapi_sdk.db.upsert.SessionOrBind
 ::: tempest_fastapi_sdk.db.repository.DEFAULT_SYNC_WATERMARK_LAG
 ::: tempest_fastapi_sdk.db.integrity.parse_integrity_error
 ::: tempest_fastapi_sdk.db.integrity.describe_database_error

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Iterable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -16,6 +16,7 @@ from typing import (
     Literal,
     NoReturn,
     Protocol,
+    TypeAlias,
     cast,
     overload,
 )
@@ -34,6 +35,7 @@ from sqlalchemy import (
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstanceState, Mapper, selectinload
+from sqlalchemy.sql.base import ReadOnlyColumnCollection
 from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
 
@@ -66,6 +68,7 @@ from tempest_fastapi_sdk.db.search import (
 )
 from tempest_fastapi_sdk.db.signals import RepositorySignalEnum, emit, has_handlers
 from tempest_fastapi_sdk.db.transaction import in_transaction, savepoint, transaction
+from tempest_fastapi_sdk.db.upsert import dialect_insert
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.conflict import ConflictException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
@@ -122,6 +125,18 @@ Optional — defaults to ``UUID``, so ``BaseRepository[Model]`` and
 had. An integer-keyed model passes it explicitly
 (``BaseRepository[Model, ResponseSchema, int]``) and the type-checker then
 refuses ``get_by_id(uuid4())``.
+"""
+
+UpsertSet: TypeAlias = (
+    Mapping[str, Any]
+    | Callable[[ReadOnlyColumnCollection[str, Any]], Mapping[str, Any]]
+)
+"""The ``set_`` of :meth:`BaseRepository.bulk_upsert`.
+
+Either the ``SET`` mapping itself (column to value or SQL expression) or a
+callable that receives ``stmt.excluded`` — the row the statement tried to
+insert — and returns that mapping, since ``excluded`` only exists once the
+statement does.
 """
 
 REQUIRED_REPOSITORY_COLUMNS: tuple[str, ...] = ("id", "created_at")
@@ -2866,6 +2881,48 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         conflict_columns: List[str],
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
+        set_: UpsertSet | None = None,
+        commit: bool = True,
+        returning: Literal["rows"],
+    ) -> List[ModelType]: ...
+
+    @overload
+    async def bulk_upsert(
+        self,
+        rows: List[dict[str, Any]],
+        *,
+        conflict_columns: List[str],
+        update_columns: List[str] | None = None,
+        on_conflict: Literal["update", "nothing"] = "update",
+        set_: UpsertSet | None = None,
+        commit: bool = True,
+        returning: Literal["ids"],
+    ) -> List[PrimaryKeyT]: ...
+
+    @overload
+    async def bulk_upsert(
+        self,
+        rows: List[dict[str, Any]],
+        *,
+        conflict_columns: List[str],
+        update_columns: List[str] | None = None,
+        on_conflict: Literal["update", "nothing"] = "update",
+        set_: UpsertSet | None = None,
+        commit: bool = True,
+        returning: Literal["count"],
+    ) -> int: ...
+
+    @overload
+    async def bulk_upsert(
+        self,
+        rows: List[dict[str, Any]],
+        *,
+        conflict_columns: List[str],
+        update_columns: List[str] | None = None,
+        on_conflict: Literal["update", "nothing"] = "update",
+        set_: UpsertSet | None = None,
+        commit: bool = True,
+        returning: None = None,
         returning_ids: Literal[False] = False,
     ) -> int: ...
 
@@ -2877,6 +2934,9 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         conflict_columns: List[str],
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
+        set_: UpsertSet | None = None,
+        commit: bool = True,
+        returning: None = None,
         returning_ids: Literal[True],
     ) -> List[PrimaryKeyT]: ...
 
@@ -2887,8 +2947,11 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         conflict_columns: List[str],
         update_columns: List[str] | None = None,
         on_conflict: Literal["update", "nothing"] = "update",
+        set_: UpsertSet | None = None,
+        commit: bool = True,
+        returning: Literal["ids", "rows", "count"] | None = None,
         returning_ids: bool = False,
-    ) -> int | List[PrimaryKeyT]:
+    ) -> int | List[PrimaryKeyT] | List[ModelType]:
         """Insert many rows in one round-trip, resolving key conflicts.
 
         Picks the dialect-specific upsert syntax automatically —
@@ -2933,6 +2996,30 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 ``on_conflict="nothing"``, which updates nothing.
             on_conflict (Literal["update", "nothing"]): ``"update"``
                 rewrites the conflicting row, ``"nothing"`` keeps it.
+            set_ (UpsertSet | None): The ``SET`` clause for
+                ``on_conflict="update"`` when a plain copy of the incoming
+                value is not enough: a mapping of column to value or SQL
+                expression (``Model.uses + 1``, a ``case(...)``), or a
+                callable that receives ``stmt.excluded`` and returns that
+                mapping, for expressions over the incoming row
+                (``lambda excluded: {"uses": Model.uses + excluded.uses}``).
+                Mutually exclusive with ``update_columns``.
+            commit (bool): ``True`` (the default) ends the call the way
+                every write method does. ``False`` only flushes, as a
+                repository built with ``autocommit=False`` would, so the
+                upsert joins the caller's open transaction and the caller
+                commits.
+            returning (Literal["ids", "rows", "count"] | None): What to
+                return. ``"rows"`` adds ``RETURNING`` of the whole model and
+                returns the inserted or updated instances, loaded with
+                ``populate_existing`` so an instance already in the session
+                shows the new values. After a commit (which expires every
+                instance) they are reloaded with one ``SELECT ... IN``, so
+                reading an attribute does not hit the database lazily —
+                the ``MissingGreenlet`` an ``AsyncSession`` raises there.
+                ``"ids"`` is ``returning_ids=True``, ``"count"`` is
+                ``returning_ids=False``. ``None`` defers to
+                ``returning_ids``.
             returning_ids (bool): ``False`` returns a count. ``True``
                 adds ``RETURNING id`` and returns the primary keys
                 instead: with ``"nothing"`` they are exactly the rows
@@ -2951,7 +3038,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             already existed — taken from ``RETURNING`` so it does not
             depend on the driver's ``rowcount``. With
             ``returning_ids=True``, the list of primary keys described
-            above.
+            above. With ``returning="rows"``, the model instances.
 
         Raises:
             ConflictException: On integrity errors other than the
@@ -2963,7 +3050,9 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 given a non-empty ``update_columns`` (a column list that
                 would be ignored is almost always a mistaken call); or
                 when ``"update"`` resolves to no column to update — use
-                ``"nothing"`` for that.
+                ``"nothing"`` for that; when ``set_`` is combined with
+                ``update_columns`` or with ``"nothing"``; or when
+                ``returning`` is combined with ``returning_ids=True``.
         """
         if not rows:
             raise ValueError("bulk_upsert requires at least one row.")
@@ -2977,31 +3066,30 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 "bulk_upsert: update_columns has no effect with "
                 "on_conflict='nothing'; drop it, or use on_conflict='update'.",
             )
+        if set_ is not None and (update_columns or on_conflict == "nothing"):
+            raise ValueError(
+                "bulk_upsert: set_ replaces update_columns and only applies to "
+                "on_conflict='update'; pass one of them.",
+            )
+        if returning is not None and returning_ids:
+            raise ValueError(
+                "bulk_upsert: returning replaces returning_ids; pass one of them.",
+            )
+        mode: Literal["ids", "rows", "count"] = returning or (
+            "ids" if returning_ids else "count"
+        )
 
         rows = self._prepare_insert_rows(rows)
-        bind = self.session.get_bind()
-        dialect_name = bind.dialect.name
-        stmt: Any
-        if dialect_name == "postgresql":
-            from sqlalchemy.dialects.postgresql import insert as _pg_insert
-
-            stmt = _pg_insert(self.model).values(rows)
-        elif dialect_name == "sqlite":
-            from sqlalchemy.dialects.sqlite import insert as _sqlite_insert
-
-            stmt = _sqlite_insert(self.model).values(rows)
-        else:
-            raise NotImplementedError(
-                f"bulk_upsert: dialect {dialect_name!r} not supported. "
-                f"Drop to a SELECT FOR UPDATE + UPDATE loop or open an "
-                f"issue at https://github.com/mauriciobenjamin700/"
-                f"tempest-fastapi-sdk/issues."
-            )
+        stmt: Any = dialect_insert(self.session, self.model).values(rows)
 
         if on_conflict == "nothing":
             stmt = stmt.on_conflict_do_nothing(index_elements=conflict_columns)
         else:
-            if update_columns is None:
+            if set_ is not None:
+                update_set: Mapping[str, Any] = (
+                    set_(stmt.excluded) if callable(set_) else set_
+                )
+            elif update_columns is None:
                 pk_columns = {
                     col.name for col in self.model.__mapper__.local_table.primary_key
                 }
@@ -3011,27 +3099,52 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                     for col in self.model.__mapper__.local_table.columns
                     if col.name not in skip
                 ]
-            if not update_columns:
-                raise ValueError(
-                    "bulk_upsert: no column to update on conflict; "
-                    "use on_conflict='nothing' to keep existing rows.",
-                )
-            update_set = {col: getattr(stmt.excluded, col) for col in update_columns}
+            if set_ is None:
+                if not update_columns:
+                    raise ValueError(
+                        "bulk_upsert: no column to update on conflict; "
+                        "use on_conflict='nothing' to keep existing rows.",
+                    )
+                update_set = {
+                    col: getattr(stmt.excluded, col) for col in update_columns
+                }
             stmt = stmt.on_conflict_do_update(
                 index_elements=conflict_columns,
                 set_=update_set,
                 where=self._upsert_conflict_where(),
             )
-        use_returning = returning_ids or on_conflict == "nothing"
-        if use_returning:
+        use_returning = mode == "ids" or on_conflict == "nothing"
+        if mode == "rows":
+            stmt = stmt.returning(self.model)
+        elif use_returning:
             stmt = stmt.returning(self._id_column)
 
+        ids: List[PrimaryKeyT] = []
+        upserted: List[ModelType] = []
         try:
-            result = cast(CursorResult[Any], await self.session.execute(stmt))
-            ids: List[PrimaryKeyT] = (
-                list(result.scalars().all()) if use_returning else []
-            )
-            await self._commit()
+            if mode == "rows":
+                upserted = list(
+                    (
+                        await self.session.scalars(
+                            stmt,
+                            execution_options={"populate_existing": True},
+                        )
+                    ).all()
+                )
+                ids = [
+                    cast(
+                        "PrimaryKeyT",
+                        self.model.__mapper__.primary_key_from_instance(row)[0],
+                    )
+                    for row in upserted
+                ]
+            else:
+                result = cast(CursorResult[Any], await self.session.execute(stmt))
+                ids = list(result.scalars().all()) if use_returning else []
+            if commit:
+                await self._commit()
+            else:
+                await self.session.flush()
         except IntegrityError as exc:
             await self._rollback_after_failure()
             logger.warning(
@@ -3045,7 +3158,15 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         except Exception:
             await self._rollback_after_failure()
             raise
-        if returning_ids:
+        if mode == "rows":
+            if commit and upserted:
+                await self.session.execute(
+                    select(self.model)
+                    .where(self._id_column.in_(ids))
+                    .execution_options(populate_existing=True),
+                )
+            return upserted
+        if mode == "ids":
             return ids
         if use_returning:
             return len(ids)
@@ -3278,4 +3399,5 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
 __all__: list[str] = [
     "BaseRepository",
     "RepositoryModelProtocol",
+    "UpsertSet",
 ]

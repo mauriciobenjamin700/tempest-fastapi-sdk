@@ -193,7 +193,138 @@ Pedaço por pedaço:
     como `0`; só um driver que responde `-1` (contagem desconhecida) cai
     para `len(rows)`.
 
+## Upsert com expressão, linhas de volta e dentro de transação
+
+Use quando copiar o valor que chegou não basta: um contador que soma, um
+nível que escala, a linha atualizada de volta, ou o upsert como um passo de
+uma transação maior.
+
+- `set_` substitui `update_columns` e aceita expressão SQL. Quando a
+  expressão precisa do valor que chegou, passe uma função: ela recebe o
+  `excluded` e devolve o mapeamento.
+- `returning="rows"` devolve as instâncias do model, inseridas **ou**
+  atualizadas. `"ids"` e `"count"` são os modos que já existiam
+  (`returning_ids=True`/`False`).
+- `commit=False` só faz flush, e o commit fica com quem chamou.
+- `dialect_insert(session, Model)` é o `insert` do PostgreSQL ou do SQLite,
+  escolhido pelo dialeto da sessão. Ele serve para o que o `bulk_upsert` não
+  cobre, como `ON CONFLICT DO NOTHING` de uma linha só, com `RETURNING` para
+  saber se ela foi inserida.
+
+```python
+import asyncio
+
+from typing import Any
+
+from sqlalchemy import String, case
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.pool import StaticPool
+from sqlalchemy.sql.base import ReadOnlyColumnCollection
+from tempest_fastapi_sdk import BaseModel, BaseRepository, dialect_insert
+
+
+class ErrorCountModel(BaseModel):
+    """How many times an error fingerprint was seen."""
+
+    __tablename__ = "error_counts"
+
+    fingerprint: Mapped[str] = mapped_column(String(64), unique=True)
+    occurrences: Mapped[int] = mapped_column(default=1)
+    level: Mapped[str] = mapped_column(String(16), default="warning")
+
+
+def bump(excluded: ReadOnlyColumnCollection[str, Any]) -> dict[str, object]:
+    """Add the incoming count and escalate to ``error`` from the third hit."""
+    return {
+        "occurrences": ErrorCountModel.occurrences + excluded.occurrences,
+        "level": case(
+            (ErrorCountModel.occurrences >= 2, "error"),
+            else_=ErrorCountModel.level,
+        ),
+    }
+
+
+async def main() -> None:
+    """Count the same error three times, then insert one inside a transaction."""
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+
+    async with AsyncSession(engine) as session:
+        repository = BaseRepository(session, model=ErrorCountModel)
+
+        for _ in range(3):
+            rows: list[ErrorCountModel] = await repository.bulk_upsert(
+                [{"fingerprint": "boom", "occurrences": 1}],
+                conflict_columns=["fingerprint"],
+                set_=bump,
+                returning="rows",
+            )
+        print("after three hits:", rows[0].occurrences, rows[0].level)
+
+
+    async with AsyncSession(engine) as session, session.begin():
+        repository = BaseRepository(session, model=ErrorCountModel)
+        await repository.bulk_upsert(
+            [{"fingerprint": "quiet"}],
+            conflict_columns=["fingerprint"],
+            on_conflict="nothing",
+            commit=False,
+        )
+        stmt = (
+            dialect_insert(session, ErrorCountModel)
+            .values(fingerprint="quiet")
+            .on_conflict_do_nothing(index_elements=["fingerprint"])
+            .returning(ErrorCountModel.id)
+        )
+        inserted = (await session.execute(stmt)).scalar_one_or_none()
+        print("second insert of 'quiet' created a row:", inserted is not None)
+        print("rows inside the transaction:", await repository.count())
+
+    await engine.dispose()
+
+
+asyncio.run(main())
+```
+
+Rodando, a saída é:
+
+```text
+after three hits: 3 error
+second insert of 'quiet' created a row: False
+rows inside the transaction: 2
+```
+
+Pedaço por pedaço:
+
+* **A função de `set_` roda uma vez, com o `excluded` do statement.**
+  `ErrorCountModel.occurrences` é o valor que está na tabela, e
+  `excluded.occurrences` é o que chegou. O `case` lê o valor de antes da
+  atualização, então o nível vira `error` no terceiro hit.
+* **`returning="rows"` devolve a linha já atualizada.** Uma instância que já
+  estava na sessão recebe os valores novos (`populate_existing`). Depois do
+  commit, que expira as instâncias, elas são recarregadas com um único
+  `SELECT ... IN`; por isso ler `rows[0].occurrences` fora dele não dá
+  `MissingGreenlet`.
+* **`commit=False` entra na transação de quem chama.** O
+  `session.begin()` em volta é quem faz o commit (ou o rollback). O
+  comportamento é o de um repository criado com `autocommit=False`, só que
+  para esta chamada.
+* **`dialect_insert` não executa nada.** Você monta o statement com
+  `on_conflict_do_nothing`/`on_conflict_do_update` e `.returning(...)`,
+  que existem nos dois dialetos, e executa na sessão. O mesmo código foi
+  medido em PostgreSQL 16 e SQLite (`tests/db/test_dialect_insert.py`).
+  Outro dialeto levanta `NotImplementedError`.
+
+!!! note "`set_` não combina com `update_columns` nem com `"nothing"`"
+    Passar os dois levanta `ValueError`, e `returning` junto com
+    `returning_ids=True` também.
+
 **Recap:** `add_all`/`update_many` quando você quer as instâncias de
 volta; `bulk_*` quando quer throughput. Filtro vazio em `bulk_update` é
 erro proposital. Conflito esperado é `bulk_upsert(on_conflict="nothing")`,
 com `returning_ids=True` quando você precisa saber quais linhas nasceram.
+Contador e escalonamento são `set_` com expressão; `returning="rows"` traz
+a linha atualizada; `commit=False` põe o upsert na sua transação; e
+`dialect_insert` cobre o `ON CONFLICT` que o `bulk_upsert` não monta.

@@ -44,6 +44,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `update_audited` e `delete_audited` continuam exigindo `BaseModel` e
     agora dizem isso com `TypeError`; `record_event` funciona com qualquer
     model.
+- **`dialect_insert` público e `bulk_upsert` com `RETURNING` de linhas, `set_`
+  com expressão e sem commit (#913)**:
+  - `tempest_fastapi_sdk.db.dialect_insert(session_or_bind, model)` devolve o
+    `insert` do PostgreSQL ou do SQLite conforme o dialeto (sessão, conexão
+    ou engine, sync ou async); outro dialeto levanta `NotImplementedError`.
+    Tipos `DialectInsert` e `SessionOrBind`. O `WebhookInbox` passa a usá-lo.
+  - `bulk_upsert(..., returning="rows" | "ids" | "count")`: `"rows"` devolve
+    as instâncias inseridas ou atualizadas (com `populate_existing`, e
+    recarregadas com um `SELECT ... IN` depois do commit). `returning=None`
+    (padrão) mantém o comportamento de `returning_ids`.
+  - `bulk_upsert(set_=...)`: mapeamento com expressão SQL ou função que
+    recebe `excluded` (tipo `UpsertSet`), no lugar de `update_columns`.
+  - `bulk_upsert(commit=False)`: só faz flush, como `autocommit=False`, e o
+    upsert entra na transação de quem chama.
+  - Medido em PostgreSQL 16 e SQLite: `tests/db/test_dialect_insert.py`.
 
 - **`before_send` do Sentry que redige segredo pelo valor (#914)**:
   `make_sentry_before_send(policy=None)` devolve um callback para
