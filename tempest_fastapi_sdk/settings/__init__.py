@@ -23,6 +23,12 @@ from tempest_fastapi_sdk.settings.google_drive import (
 from tempest_fastapi_sdk.settings.google_drive import (
     GoogleDriveStorageKwargs as GoogleDriveStorageKwargs,
 )
+from tempest_fastapi_sdk.settings.google_places import (
+    GooglePlacesHTTPKwargs as GooglePlacesHTTPKwargs,
+)
+from tempest_fastapi_sdk.settings.google_places import (
+    GooglePlacesSettings as GooglePlacesSettings,
+)
 from tempest_fastapi_sdk.settings.kwargs import AnthropicKwargs as AnthropicKwargs
 from tempest_fastapi_sdk.settings.kwargs import DatabaseKwargs as DatabaseKwargs
 from tempest_fastapi_sdk.settings.kwargs import DeepSeekKwargs as DeepSeekKwargs
@@ -146,6 +152,8 @@ __all__: list[str] = [
     "GoogleDriveSettings",
     "GoogleDriveStorageKwargs",
     "GoogleOAuthKwargs",
+    "GooglePlacesHTTPKwargs",
+    "GooglePlacesSettings",
     "HTTPClientKwargs",
     "HostBridgeKwargs",
     "HostBridgeSettings",

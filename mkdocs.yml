@@ -257,7 +257,7 @@ plugins:
               - Permission guards (@requires): recipes/permission-guards.md
               - "Pix protocol (one contract, many providers)": recipes/pix-protocol.md
               - "Pix refunds (idempotent)": recipes/pix-refund.md
-              - "Places and POIs (Overpass)": recipes/places.md
+              - "Places and POIs (Overpass and Google Places)": recipes/places.md
               - "Push (web + mobile)": recipes/push.md
               - "QR code with a logo and a frame (ride link)": recipes/qr-logo.md
               - Query plans (EXPLAIN): recipes/query-plans.md
@@ -385,6 +385,7 @@ plugins:
                   - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
                   - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
                   - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+                  - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
                   - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
                   - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
                   - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
@@ -784,7 +785,7 @@ nav:
       - Logging: recipes/logging.md
       - Login e cadastro server-side: recipes/auth-pages.md
       - "Login social (OAuth2/OIDC)": recipes/oauth.md
-      - "Lugares e POIs (Overpass)": recipes/places.md
+      - "Lugares e POIs (Overpass e Google Places)": recipes/places.md
       - "Management commands (tempest <cmd>)": recipes/management-commands.md
       - "MCP (Model Context Protocol)": recipes/mcp.md
       - "Mercado Pago (contas e credenciais de teste)": recipes/mercado-pago-sandbox.md
@@ -925,6 +926,7 @@ nav:
           - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
           - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
           - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+          - "integrations.places.google_places": reference/integrations-payments/integrations-places-google-places.md
           - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
           - "integrations.social.linkedin": reference/integrations-payments/integrations-social-linkedin.md
           - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md

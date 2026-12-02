@@ -76,3 +76,4 @@ Geolocalização sem API paga: distância, rotas, geometria e geocoding.
 ::: tempest_fastapi_sdk.geo.places.DEFAULT_OVERPASS_URL
 ::: tempest_fastapi_sdk.geo.places.DEFAULT_OVERPASS_AMENITY_TYPES
 ::: tempest_fastapi_sdk.geo.places.DEFAULT_OVERPASS_RETRY_STATUSES
+::: tempest_fastapi_sdk.geo.schemas.DEFAULT_GRID_DECIMAL_PLACES

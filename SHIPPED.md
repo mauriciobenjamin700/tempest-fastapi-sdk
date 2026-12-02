@@ -5326,6 +5326,48 @@ fake de teste:
   `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
   `.en.md`).
 
+## `NominatimBackend` com filtros e `bounding_box` + grade espacial (#898)
+
+`tempest_fastapi_sdk/geo/schemas.py`, `tempest_fastapi_sdk/geo/geocoding.py` e
+`tempest_fastapi_sdk/geo/grid.py` (re-exportados em `tempest_fastapi_sdk.geo` e
+na raiz `tempest_fastapi_sdk`): `GeocodeResult.bounding_box: BoundingBox | None`
+parseado de `entry["boundingbox"]` (`[south, north, west, east]`, tolerando
+ausência ou formato inválido), filtros `country_codes` (`countrycodes` em
+minúsculas separadas por vírgula) e `feature_type` (`featureType`) no construtor
+e como overrides keyword-only de `NominatimBackend.geocode` preservando o
+`Protocol` `GeocodingBackend` e o `FakeGeocodingBackend`; grade espacial pura
+em `Decimal` sem drift binário (`GridCellSchema` frozen/hashable com
+`to_coordinate()`, `DEFAULT_GRID_DECIMAL_PLACES = 2`, `round_to_grid` com
+`ROUND_HALF_UP`, `cell_for`, `generate_grid` SW→NE recusando bbox invertido e
+`neighbor_cells` 3×3 respeitando `[-90, 90]` / `[-180, 180]`). Testes:
+`tests/geo/test_geocoding.py` e `tests/geo/test_grid.py`. Docs:
+`docs/recipes/geo.md` + `.en.md` e `docs/reference/web-ui-utils/geo.md`.
+
+## Google Places API (New) v1 sobre `PlacesBackend` (#902)
+
+`tempest_fastapi_sdk/integrations/places/google_places/client.py` (re-exportado
+em `tempest_fastapi_sdk.integrations.places.google_places`) e
+`tempest_fastapi_sdk/settings/google_places.py` (re-exportado em
+`tempest_fastapi_sdk.settings` e na raiz): `GooglePlacesSettings`
+(`GOOGLE_PLACES_ENABLED`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`,
+`GOOGLE_PLACES_TIMEOUT`, `production_violations()`, `disabled_integrations()`
+com `"google_places"`, `google_places_http_kwargs() -> GooglePlacesHTTPKwargs`),
+fábrica `google_places_http_client` (`X-Goog-Api-Key`), parsers offline
+`parse_google_places` / `parse_google_place` e cliente assíncrono
+`GooglePlacesClient` satisfazendo `PlacesBackend` (`search_nearby` via
+`POST /v1/places:searchNearby` com `DEFAULT_NEARBY_FIELD_MASK` enxuto,
+`get_place_details` e `get_place_website` via `GET /v1/places/{place_id}` com
+validação contra path traversal, percent-encoding e `404 -> None`). Exceção
+`GooglePlacesException` (`502`, `GOOGLE_PLACES_ERROR`, i18n `pt-BR`/`en-US`).
+`PlaceSchema.coordinate` tornado opcional (`Coordinate | None = None`) para
+suportar consultas de detalhes sem `location`. Testes offline via
+`httpx.MockTransport` em `tests/integrations/places/test_google_places.py` e
+`tests/settings/test_google_places_settings.py` (não medido contra a API live do
+Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
+`docs/recipes/settings.md` + `.en.md` e
+`docs/reference/integrations-payments/integrations-places-google-places.md` (+
+`.en.md`).
+
 ## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
 
 Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legados produzidos por `passlib` / `bcrypt < 5` a partir de senhas com mais de 72 bytes UTF-8:

@@ -1377,6 +1377,9 @@ if TYPE_CHECKING:
         GoogleDriveFolderNotFoundException as GoogleDriveFolderNotFoundException,
     )
     from tempest_fastapi_sdk.exceptions import (
+        GooglePlacesException as GooglePlacesException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         ImageDecodeException as ImageDecodeException,
     )
     from tempest_fastapi_sdk.exceptions import (
@@ -1604,6 +1607,24 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.flags import (
         make_flag_dependency as make_flag_dependency,
     )
+    from tempest_fastapi_sdk.geo import (
+        DEFAULT_GRID_DECIMAL_PLACES as DEFAULT_GRID_DECIMAL_PLACES,
+    )
+    from tempest_fastapi_sdk.geo import (
+        GridCellSchema as GridCellSchema,
+    )
+    from tempest_fastapi_sdk.geo import (
+        cell_for as cell_for,
+    )
+    from tempest_fastapi_sdk.geo import (
+        generate_grid as generate_grid,
+    )
+    from tempest_fastapi_sdk.geo import (
+        neighbor_cells as neighbor_cells,
+    )
+    from tempest_fastapi_sdk.geo import (
+        round_to_grid as round_to_grid,
+    )
     from tempest_fastapi_sdk.push import (
         DeviceRegistrationSchema as DeviceRegistrationSchema,
     )
@@ -1804,6 +1825,12 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings import (
         GoogleDriveStorageKwargs as GoogleDriveStorageKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        GooglePlacesHTTPKwargs as GooglePlacesHTTPKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        GooglePlacesSettings as GooglePlacesSettings,
     )
     from tempest_fastapi_sdk.settings import (
         HostBridgeSettings as HostBridgeSettings,
@@ -3001,6 +3028,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "EmailDeliveryException": "tempest_fastapi_sdk.exceptions",
     "GoogleDriveException": "tempest_fastapi_sdk.exceptions",
     "GoogleDriveFolderNotFoundException": "tempest_fastapi_sdk.exceptions",
+    "GooglePlacesException": "tempest_fastapi_sdk.exceptions",
     "ExpiredSignedURLException": "tempest_fastapi_sdk.exceptions",
     "ExpiredTokenException": "tempest_fastapi_sdk.exceptions",
     "FileTooLargeException": "tempest_fastapi_sdk.exceptions",
@@ -3069,6 +3097,12 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "RedisFeatureFlagBackend": "tempest_fastapi_sdk.flags",
     "coerce_flag": "tempest_fastapi_sdk.flags",
     "make_flag_dependency": "tempest_fastapi_sdk.flags",
+    "DEFAULT_GRID_DECIMAL_PLACES": "tempest_fastapi_sdk.geo",
+    "GridCellSchema": "tempest_fastapi_sdk.geo",
+    "cell_for": "tempest_fastapi_sdk.geo",
+    "generate_grid": "tempest_fastapi_sdk.geo",
+    "neighbor_cells": "tempest_fastapi_sdk.geo",
+    "round_to_grid": "tempest_fastapi_sdk.geo",
     "DeviceRegistrationSchema": "tempest_fastapi_sdk.push",
     "DeviceService": "tempest_fastapi_sdk.push",
     "FCMTransport": "tempest_fastapi_sdk.push",
@@ -3136,6 +3170,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "GenAISettings": "tempest_fastapi_sdk.settings",
     "GoogleDriveSettings": "tempest_fastapi_sdk.settings",
     "GoogleDriveStorageKwargs": "tempest_fastapi_sdk.settings",
+    "GooglePlacesHTTPKwargs": "tempest_fastapi_sdk.settings",
+    "GooglePlacesSettings": "tempest_fastapi_sdk.settings",
     "HostBridgeSettings": "tempest_fastapi_sdk.settings",
     "HostedGenAISettings": "tempest_fastapi_sdk.settings",
     "JWTSettings": "tempest_fastapi_sdk.settings",
@@ -3495,6 +3531,7 @@ __all__: list[str] = [
     "DEFAULT_EXCLUDED_PREFIXES",
     "DEFAULT_FIREBASE_APP_NAME",
     "DEFAULT_GENERATED_PASSWORD_LENGTH",
+    "DEFAULT_GRID_DECIMAL_PLACES",
     "DEFAULT_HONEYPOT_PATTERNS",
     "DEFAULT_HONEYPOT_QUERY_PATTERNS",
     "DEFAULT_JPEG_QUALITY",
@@ -3735,7 +3772,11 @@ __all__: list[str] = [
     "GoogleDriveSettings",
     "GoogleDriveStorageKwargs",
     "GoogleOAuthClient",
+    "GooglePlacesException",
+    "GooglePlacesHTTPKwargs",
+    "GooglePlacesSettings",
     "GracefulShutdownMiddleware",
+    "GridCellSchema",
     "Guard",
     "GuardContractWarning",
     "GuardException",
@@ -4094,6 +4135,7 @@ __all__: list[str] = [
     "build_content_disposition",
     "build_manifest_entries",
     "build_pagination_link_header",
+    "cell_for",
     "check_password_policy",
     "check_permission",
     "cities_by_uf",
@@ -4138,6 +4180,7 @@ __all__: list[str] = [
     "full_text_condition",
     "full_text_rank",
     "generate_csrf_token",
+    "generate_grid",
     "generate_oauth_state",
     "generate_opaque_token",
     "generate_password",
@@ -4223,6 +4266,7 @@ __all__: list[str] = [
     "make_websocket_router",
     "modify_dict",
     "negotiate_locale",
+    "neighbor_cells",
     "normalize_cep",
     "normalize_city",
     "normalize_cnpj",
@@ -4278,6 +4322,7 @@ __all__: list[str] = [
     "resolve_locale",
     "revoke_user_refresh_tokens",
     "rotated_log_files",
+    "round_to_grid",
     "run_alembic_env",
     "run_checks",
     "run_server",
