@@ -629,7 +629,10 @@ belongs to your domain. What it does:
 The filter goes on **every handler** `configure_logging` installs — stdout
 and the six files — and not on the logger: a logger's filters do not run for
 records propagated from a child logger, a handler's do. A handler you attach
-yourself (Sentry, syslog) gets the same filter like this:
+yourself (syslog, a sink of your own) gets the same filter like this. A
+Sentry event takes another path — the exception the integration captures
+goes through no log handler at all —, and what redacts it is the
+`before_send` from the [Sentry recipe](sentry.md).
 
 ```python
 import logging

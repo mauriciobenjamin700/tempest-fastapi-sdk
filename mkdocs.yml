@@ -295,6 +295,7 @@ plugins:
                   - "Sound effects and music": recipes/genai/sound.md
                   - "Typed config and structured output": recipes/genai/structured.md
                   - "Who said what: diarization": recipes/genai/diarization.md
+              - "Sentry (secrets out of the event)": recipes/sentry.md
               - Server-Sent Events (SSE): recipes/sse.md
               - Server-side login and signup: recipes/auth-pages.md
               - Server-side sessions: recipes/sessions.md
@@ -840,6 +841,7 @@ nav:
       - "Salas de jogo online (TCP)": recipes/game-rooms-tcp.md
       - "Salas de jogo online (WebSocket)": recipes/game-rooms-websocket.md
       - Segurança: recipes/security.md
+      - "Sentry (segredo fora do evento)": recipes/sentry.md
       - "Server-Sent Events (SSE)": recipes/sse.md
       - "Serviço completo (settings, auth, upload, teste)": recipes/full-service.md
       - Sessões server-side: recipes/sessions.md

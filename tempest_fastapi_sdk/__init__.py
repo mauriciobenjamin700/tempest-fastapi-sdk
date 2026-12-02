@@ -915,6 +915,15 @@ if TYPE_CHECKING:
         REDACTED as REDACTED,
     )
     from tempest_fastapi_sdk.core import (
+        SECRET_KEY_PATTERN as SECRET_KEY_PATTERN,
+    )
+    from tempest_fastapi_sdk.core import (
+        SENTRY_FILTERED as SENTRY_FILTERED,
+    )
+    from tempest_fastapi_sdk.core import (
+        SENTRY_META_KEY as SENTRY_META_KEY,
+    )
+    from tempest_fastapi_sdk.core import (
         BaseIntEnum as BaseIntEnum,
     )
     from tempest_fastapi_sdk.core import (
@@ -933,6 +942,9 @@ if TYPE_CHECKING:
         RedactionPolicy as RedactionPolicy,
     )
     from tempest_fastapi_sdk.core import (
+        SentryBeforeSend as SentryBeforeSend,
+    )
+    from tempest_fastapi_sdk.core import (
         clear_request_id as clear_request_id,
     )
     from tempest_fastapi_sdk.core import (
@@ -943,6 +955,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.core import (
         get_request_id as get_request_id,
+    )
+    from tempest_fastapi_sdk.core import (
+        make_sentry_before_send as make_sentry_before_send,
     )
     from tempest_fastapi_sdk.core import (
         normalize_locale_tag as normalize_locale_tag,
@@ -2862,6 +2877,11 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "LocaleEnum": "tempest_fastapi_sdk.core",
     "RedactionFilter": "tempest_fastapi_sdk.core",
     "RedactionPolicy": "tempest_fastapi_sdk.core",
+    "SECRET_KEY_PATTERN": "tempest_fastapi_sdk.core",
+    "SENTRY_FILTERED": "tempest_fastapi_sdk.core",
+    "SENTRY_META_KEY": "tempest_fastapi_sdk.core",
+    "SentryBeforeSend": "tempest_fastapi_sdk.core",
+    "make_sentry_before_send": "tempest_fastapi_sdk.core",
     "clear_request_id": "tempest_fastapi_sdk.core",
     "configure_logging": "tempest_fastapi_sdk.core",
     "configure_root_once": "tempest_fastapi_sdk.core",
@@ -3548,6 +3568,9 @@ __all__: list[str] = [
     "REDACTED",
     "REFRESH_TOKEN_TYPE",
     "REQUEST_ID_HEADER",
+    "SECRET_KEY_PATTERN",
+    "SENTRY_FILTERED",
+    "SENTRY_META_KEY",
     "SIGNUP_PROTECTED_FIELDS",
     "SIGNUP_THROTTLED_MESSAGE",
     "SNIFFABLE_MIMETYPES",
@@ -3962,6 +3985,7 @@ __all__: list[str] = [
     "SSETicketResponseSchema",
     "SameSite",
     "SchemaSyncOutcomeEnum",
+    "SentryBeforeSend",
     "ServerErrorCallback",
     "ServerSentEvent",
     "ServerSettings",
@@ -4199,6 +4223,7 @@ __all__: list[str] = [
     "make_push_router",
     "make_rate_limit_dependency",
     "make_role_dependency",
+    "make_sentry_before_send",
     "make_session_dependency",
     "make_session_router",
     "make_session_user_dependency",

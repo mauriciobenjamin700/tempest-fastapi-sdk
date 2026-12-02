@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`before_send` do Sentry que redige segredo pelo valor (#914)**:
+  `make_sentry_before_send(policy=None)` devolve um callback para
+  `sentry_sdk.init(before_send=...)` que passa toda string do evento por uma
+  `RedactionPolicy` (JWT, `Bearer`, e-mail, rota de capacidade e o novo
+  `SECRET_KEY_PATTERN` — `sk_...`/`rk_...` da RevenueCat e da Stripe — mais as
+  chaves sensíveis), escrevendo `[Filtered]` (`SENTRY_FILTERED`), sem limite
+  de profundidade, alterando o evento no lugar e devolvendo o mesmo objeto. A
+  chave `_meta` do topo fica de fora (`SENTRY_META_KEY`). Medido com o
+  `sentry-sdk` 2.0.0 e 3.0.2 sem opção além do DSN: o header `Authorization`
+  do `scope` do ASGI nas variáveis do frame saía com o JWT inteiro; com o
+  callback sai `b'Bearer [Filtered]'`. O callback é genérico no tipo do
+  evento (`SentryBeforeSend`), e mypy `--strict` e basedpyright aceitam
+  `sentry_sdk.init(before_send=make_sentry_before_send())` nas duas versões.
+  Nenhuma dependência nova em runtime; `sentry-sdk>=2.0.0` entra só no grupo
+  `dev`, para o teste ponta a ponta.
+- **`RedactionPolicy.redact_in_place(value)`**: redação que mantém a forma —
+  dict, lista e set alterados no lugar, sem limite de profundidade (pilha
+  explícita, proteção de ciclo), tupla/named tuple/`frozenset` reconstruídos
+  no mesmo tipo, `bytes`/`bytearray` redigidos como bytes, e qualquer outro
+  objeto intocado. `redact_value` continua como era.
+- **`SECRET_KEY_PATTERN`** em `tempest_fastapi_sdk.core.redaction`. Fora de
+  `DEFAULT_REDACT_PATTERNS`, então a redação de log não muda; entra por
+  `extra_patterns`.
+- Docs: receita `docs/recipes/sentry.md` (+ `.en.md`).
+
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
     dependência nova além do extra `[http]`):
