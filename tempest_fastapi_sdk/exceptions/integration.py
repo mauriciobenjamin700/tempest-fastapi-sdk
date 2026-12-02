@@ -476,20 +476,6 @@ class LinkedInRateLimitException(LinkedInApiException):
         )
 
 
-__all__: list[str] = [
-    "ApifyRequestException",
-    "EmailDeliveryException",
-    "GoogleDriveException",
-    "GoogleDriveFolderNotFoundException",
-    "IntegrationDisabledException",
-    "LinkedInApiException",
-    "LinkedInForbiddenException",
-    "LinkedInRateLimitException",
-    "LinkedInUnauthorizedException",
-    "ZapSendFailedException",
-]
-
-
 class GooglePlacesException(AppException):
     """Raised when the Google Places API (New) v1 refuses a request or fails.
 
@@ -543,10 +529,15 @@ class GooglePlacesException(AppException):
 
 
 __all__: list[str] = [
+    "ApifyRequestException",
     "EmailDeliveryException",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "GooglePlacesException",
     "IntegrationDisabledException",
+    "LinkedInApiException",
+    "LinkedInForbiddenException",
+    "LinkedInRateLimitException",
+    "LinkedInUnauthorizedException",
     "ZapSendFailedException",
 ]
