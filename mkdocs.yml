@@ -132,6 +132,7 @@ plugins:
               - AI agents (prompts): recipes/agents-prompts.md
               - AI agents (testing): recipes/agents-testing.md
               - AI agents (tools): recipes/agents-tools.md
+              - "Apify (actors and Instagram scraping)": recipes/apify.md
               - App error reports: recipes/app-errors.md
               - Audit trail: recipes/audit-trail.md
               - Auth flow (signup/reset):
@@ -383,6 +384,7 @@ plugins:
                   - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
                   - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
                   - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+                  - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
                   - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
                   - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
                   - "wallet": reference/integrations-payments/wallet.md
@@ -650,6 +652,7 @@ nav:
       - "Agentes de IA (ferramentas)": recipes/agents-tools.md
       - "Agentes de IA (prompts)": recipes/agents-prompts.md
       - "Agentes de IA (testes)": recipes/agents-testing.md
+      - "Apify (actors e scraping de Instagram)": recipes/apify.md
       - "Arquivo no serviço (mixin)": recipes/stored-files.md
       - "Artefatos versionados (modelos)": recipes/artifact-registry.md
       - Audit trail: recipes/audit-trail.md
@@ -919,6 +922,7 @@ nav:
           - "integrations.payment.routing": reference/integrations-payments/integrations-payment-routing.md
           - "integrations.payment.settlement": reference/integrations-payments/integrations-payment-settlement.md
           - "integrations.payment.stripe": reference/integrations-payments/integrations-payment-stripe.md
+          - "integrations.scraping.apify": reference/integrations-payments/integrations-scraping-apify.md
           - "integrations.storage.google_drive": reference/integrations-payments/integrations-storage-google-drive.md
           - "integrations.subscriptions.revenuecat": reference/integrations-payments/integrations-subscriptions-revenuecat.md
           - "wallet": reference/integrations-payments/wallet.md

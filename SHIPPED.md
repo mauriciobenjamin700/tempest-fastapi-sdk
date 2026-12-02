@@ -5225,3 +5225,24 @@ contrato verificado em `tests/testing/test_fakes_contract.py` (`SEAMS` e
 `METHOD_SEAMS`). Testes: `tests/geo/test_places.py` (`httpx.MockTransport`).
 Docs: `docs/recipes/places.md` + `.en.md`, `docs/recipes/fakes.md` + `.en.md`,
 `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+
+## Cliente assíncrono do Apify e scraping de Instagram (#900)
+
+`tempest_fastapi_sdk/integrations/scraping/apify/`: `apify_http_client` (Bearer
+header, nunca `?token=...`, `retry_on_read_timeout=False` por padrão),
+`ApifyClient.run_actor_sync_items` (normaliza `owner/actor` → `owner~actor`,
+recusa path traversal com `ValueError`, levanta `ApifyRequestException` — HTTP
+`502`, `APIFY_REQUEST_FAILED`, traduzida em `pt-BR` e `en-US` — em falha HTTP,
+de transporte ou payload que não seja lista de objetos), `InstagramApifyScraper`
+(`scrape_profile_posts` → `list[InstagramPostSchema]`, `validate_profile` →
+`InstagramProfileSchema`) e helpers puros `extract_instagram_username` /
+`instagram_profile_url`. Settings em `tempest_fastapi_sdk/settings/apify.py`:
+`ApifySettings` (`APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`,
+`APIFY_TIMEOUT`, `apify_http_kwargs()` → `ApifyHttpKwargs`, kill-switch em
+`disabled_integrations()` e guarda em `ENV=production`). Fake em
+`tempest_fastapi_sdk/testing/fakes/apify.py`: `FakeApifyClient` +
+`ApifyActorCall` cobertos por `tests/testing/test_fakes_contract.py`. Testes
+offline com `httpx.MockTransport`: `tests/settings/test_apify_settings.py`,
+`tests/integrations/scraping/test_apify.py`. Docs bilíngues:
+`docs/recipes/apify.md` (`.en.md`) e referência em
+`docs/reference/integrations-payments/integrations-scraping-apify.md`.
