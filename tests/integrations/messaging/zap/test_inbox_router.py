@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 import pytest
 import pytest_asyncio
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
@@ -745,6 +745,42 @@ class TestSecurityAndConstruction:
         }
         with pytest.raises(TypeError):
             make_zap_inbox_router(**kwargs)
+
+    def test_refuses_session_factory_with_required_parameter(self) -> None:
+        """A ``get_session(request)`` is refused at construction, naming the param.
+
+        The background task calls ``session_factory()`` with no arguments, so
+        this factory would answer the request and then fail every reply.
+        """
+
+        async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
+            yield  # type: ignore[misc]
+
+        with pytest.raises(ValueError, match="requires 'request'"):
+            make_zap_inbox_router(
+                session_factory=get_session,
+                message_model=InboxRouterMessageModel,
+                delivery_model=InboxRouterDeliveryModel,
+                client_dependency=FakeZapClient,
+                secret=SECRET,
+            )
+
+    def test_accepts_session_factory_with_only_optional_parameters(self) -> None:
+        """Defaults and ``*args``/``**kwargs`` do not count as required."""
+
+        async def get_session(
+            *args: object, echo: bool = False, **kwargs: object
+        ) -> AsyncIterator[AsyncSession]:
+            yield  # type: ignore[misc]
+
+        router: APIRouter = make_zap_inbox_router(
+            session_factory=get_session,
+            message_model=InboxRouterMessageModel,
+            delivery_model=InboxRouterDeliveryModel,
+            client_dependency=FakeZapClient,
+            secret=SECRET,
+        )
+        assert len(router.routes) == 1
 
     async def test_accepts_custom_verify_and_custom_path(
         self, file_db: AsyncDatabaseManager

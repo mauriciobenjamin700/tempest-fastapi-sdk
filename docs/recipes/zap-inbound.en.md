@@ -689,12 +689,13 @@ Now each piece.
   the gateway when `on_reply` runs; any exception raised there is caught and
   logged with `logger.exception(..., extra={"message_id": message.message_id})`
   without bringing the ASGI server down.
-- **`session_factory` called with no arguments.** The background session is
-  opened outside FastAPI's resolver, so a `get_session(request: Request)` (or
-  one with `Depends(...)`) serves the request but cannot open the background
-  session: the `TypeError` goes to the log with the `message_id` and
-  `on_reply` does not run. Pass a parameterless factory such as
-  `db.session_dependency`.
+- **`session_factory` with no required parameter.** The background session is
+  opened outside FastAPI's resolver, by calling `session_factory()` with no
+  arguments. So `make_zap_inbox_router` **refuses at construction**, with a
+  `ValueError` naming the parameter, a factory such as
+  `get_session(request: Request)` (the message says `requires 'request'` and
+  suggests `db.session_dependency`). Parameters with a
+  default and `*args`/`**kwargs` pass.
 - **Out of OpenAPI by default.** `include_in_schema` defaults to `False` to
   keep the webhook out of the public docs (pass `include_in_schema=True` and
   `docs_locale="en-US"` to expose it). Use `make_zap_webhook_router` when you

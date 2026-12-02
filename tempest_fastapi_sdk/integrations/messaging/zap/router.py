@@ -58,6 +58,7 @@ Examples:
 
 from __future__ import annotations
 
+import inspect
 import logging
 from collections.abc import (
     AsyncIterator,
@@ -302,6 +303,45 @@ def _checked_inbox_callable(
         )
 
 
+def _require_argless_session_factory(
+    session_factory: Callable[..., AsyncIterator[AsyncSession]],
+) -> None:
+    """Refuse a ``session_factory`` the background task cannot call.
+
+    The background session is opened outside FastAPI's dependency resolver,
+    by calling ``session_factory()`` with no arguments. A factory with a
+    required parameter (``request: Request``, ``db = Depends(...)`` without a
+    default) would serve the request and then fail in every background task,
+    so it is refused while the router is built.
+
+    Args:
+        session_factory (Callable[..., AsyncIterator[AsyncSession]]): The
+            factory passed to :func:`make_zap_inbox_router`.
+
+    Raises:
+        ValueError: When ``session_factory`` declares a required parameter;
+            the message names it.
+    """
+    try:
+        signature: inspect.Signature = inspect.signature(session_factory)
+    except (TypeError, ValueError):
+        return
+    required: list[str] = [
+        name
+        for name, parameter in signature.parameters.items()
+        if parameter.default is inspect.Parameter.empty
+        and parameter.kind
+        not in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD)
+    ]
+    if required:
+        raise ValueError(
+            "make_zap_inbox_router calls `session_factory()` with no arguments "
+            "to open the background session, but it requires "
+            f"{', '.join(repr(name) for name in required)}; pass a factory "
+            "without required parameters, such as `db.session_dependency`"
+        )
+
+
 def _resolve_background_session_provider(
     request: Request,
     session_provider: Callable[..., AsyncIterator[AsyncSession]],
@@ -421,11 +461,10 @@ def make_zap_inbox_router(
             Registered with FastAPI through :func:`session_provider_for` for
             the request and invoked again to open an independent session for
             each background ``on_reply`` task. That second call happens
-            outside FastAPI's resolver, with no arguments, so a factory whose
-            parameters are themselves dependencies (``Request``,
-            ``Depends(get_database)``) cannot open the background session:
-            the failure is logged with ``message_id`` and ``on_reply`` does
-            not run.
+            outside FastAPI's resolver, with no arguments, so the factory
+            must take no required parameter: one that needs a dependency
+            (``Request``, ``Depends(get_database)``) is refused at
+            construction with :class:`ValueError`.
         message_model (type[InboundT]): Consumer ORM model mixing in
             :class:`ZapInboundMessageMixin`.
         delivery_model (type[DeliveryT]): Consumer ORM model mixing in
@@ -462,7 +501,8 @@ def make_zap_inbox_router(
 
     Raises:
         ValueError: If both ``secret`` and ``verify`` are given, or neither is,
-            or ``secret`` is empty.
+            or ``secret`` is empty, or ``session_factory`` has a required
+            parameter.
         TypeError: If ``session_factory``, ``client_dependency``,
             ``should_reply`` or a non-``None`` ``on_reply`` is not callable.
     """
@@ -474,6 +514,7 @@ def make_zap_inbox_router(
         verify = make_zap_webhook_dependency(secret=secret)
 
     _checked_inbox_callable("session_factory", session_factory)
+    _require_argless_session_factory(session_factory)
     _checked_inbox_callable("client_dependency", client_dependency)
     _checked_inbox_callable("on_reply", on_reply, allow_none=True)
     _checked_inbox_callable("should_reply", should_reply)

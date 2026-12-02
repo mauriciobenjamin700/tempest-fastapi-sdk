@@ -5353,7 +5353,8 @@ em `Decimal` sem drift binário (`GridCellSchema` frozen/hashable com
   accepted_servers=DEFAULT_ACCEPTED_SERVERS, path, tags, include_in_schema=False,
   docs_locale)`: `claim` em `message.received`, `track` nos status, `200` com
   `ZapWebhookResponseSchema`, `ignored` para evento não modelado, fail-closed na
-  assinatura.
+  assinatura e `ValueError` na construção para `session_factory` com parâmetro
+  obrigatório.
 - `on_reply` roda em `BackgroundTasks` com `ZapInbox` sobre uma sessão nova,
   aberta pelo mesmo `session_factory` depois que a sessão do request (registrada
   com `scope="function"`) fechou; exceção é logada com `message_id` e engolida.

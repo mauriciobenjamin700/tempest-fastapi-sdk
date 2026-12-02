@@ -22,7 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     docs_locale=None) -> APIRouter` em
     `tempest_fastapi_sdk.integrations.messaging.zap`: verifica o HMAC (mesma
     regra fail-closed de `make_zap_webhook_router` — `ValueError` com `secret`
-    e `verify` juntos, nenhum dos dois ou `secret` vazio), roda
+    e `verify` juntos, nenhum dos dois ou `secret` vazio; `ValueError` também
+    para `session_factory` com parâmetro obrigatório, como
+    `get_session(request: Request)`, que a sessão de background não teria como
+    chamar), roda
     `ZapInbox.claim` em `message.received` e `ZapInbox.track` nos quatro
     eventos de status sobre a sessão do request (`scope="function"`), e
     responde `200` com `ZapWebhookResponseSchema`; evento não modelado
