@@ -117,6 +117,30 @@ from tempest_fastapi_sdk.core.sentry import (
 from tempest_fastapi_sdk.core.sentry import (
     make_sentry_before_send as make_sentry_before_send,
 )
+from tempest_fastapi_sdk.core.timing import (
+    DEFAULT_TIMING_LOGGER as DEFAULT_TIMING_LOGGER,
+)
+from tempest_fastapi_sdk.core.timing import (
+    clear_layer_timings as clear_layer_timings,
+)
+from tempest_fastapi_sdk.core.timing import (
+    get_layer_timings as get_layer_timings,
+)
+from tempest_fastapi_sdk.core.timing import (
+    instrument_layer as instrument_layer,
+)
+from tempest_fastapi_sdk.core.timing import (
+    layer_timings_ctx as layer_timings_ctx,
+)
+from tempest_fastapi_sdk.core.timing import (
+    record_layer_timing as record_layer_timing,
+)
+from tempest_fastapi_sdk.core.timing import (
+    start_layer_timings as start_layer_timings,
+)
+from tempest_fastapi_sdk.core.timing import (
+    timed as timed,
+)
 from tempest_fastapi_sdk.core.typed import (
     require_annotations as require_annotations,
 )
@@ -137,6 +161,7 @@ __all__: list[str] = [
     "DEFAULT_LOG_MAX_BYTES",
     "DEFAULT_REDACT_KEYS",
     "DEFAULT_REDACT_PATTERNS",
+    "DEFAULT_TIMING_LOGGER",
     "EMAIL_PATTERN",
     "HTTP_500_MARKER",
     "JWT_PATTERN",
@@ -155,19 +180,26 @@ __all__: list[str] = [
     "RedactionFilter",
     "RedactionPolicy",
     "SentryBeforeSend",
+    "clear_layer_timings",
     "clear_request_id",
     "configure_logging",
     "configure_root_once",
+    "get_layer_timings",
     "get_request_id",
+    "instrument_layer",
+    "layer_timings_ctx",
     "make_sentry_before_send",
     "normalize_docs_locale",
     "normalize_locale_tag",
+    "record_layer_timing",
     "redact_capability_url",
     "reinitialize_logging",
     "request_id_ctx",
     "require_annotations",
     "set_request_id",
+    "start_layer_timings",
     "strict_types",
+    "timed",
     "typed",
     "validate_rotate_when",
 ]

@@ -142,14 +142,41 @@ _RESERVED_LOG_FIELDS: frozenset[str] = frozenset(
 )
 
 
+def _active_trace_ids() -> tuple[str, str] | None:
+    """Return active OpenTelemetry ``(trace_id, span_id)`` as lowercase hex.
+
+    Looks up ``opentelemetry.trace`` directly in :data:`sys.modules` so
+    services without the ``[otel]`` extra (or without tracing initialized)
+    pay a single dictionary lookup and never import OpenTelemetry.
+
+    Returns:
+        tuple[str, str] | None: ``(trace_id_hex_32, span_id_hex_16)`` when a
+        valid recording span is active in the current context, otherwise
+        ``None``.
+    """
+    trace_mod = sys.modules.get("opentelemetry.trace")
+    if trace_mod is None:
+        return None
+    span = trace_mod.get_current_span()
+    if span is None or not span.is_recording():
+        return None
+    span_context = span.get_span_context()
+    if span_context is None or not span_context.is_valid:
+        return None
+    return (f"{span_context.trace_id:032x}", f"{span_context.span_id:016x}")
+
+
 class JSONFormatter(logging.Formatter):
     """Render every log record as a single-line JSON object.
 
     Standard ``LogRecord`` fields are mapped to ``timestamp``,
     ``level``, ``logger`` and ``message``. The current request ID
-    (when present) is attached as ``request_id``. Any additional
-    keyword passed to the logger via ``extra={...}`` becomes a
-    top-level key in the JSON payload.
+    (when present) is attached as ``request_id``. When OpenTelemetry is
+    active and a valid recording span is in scope, lowercase hex
+    ``trace_id`` (32 hex chars) and ``span_id`` (16 hex chars) are
+    attached automatically; otherwise both keys are omitted with zero
+    overhead. Any additional keyword passed to the logger via
+    ``extra={...}`` becomes a top-level key in the JSON payload.
 
     The ``exception`` key comes from ``record.exc_text`` when a previous
     step already rendered it — the same precedence the stdlib
@@ -183,6 +210,9 @@ class JSONFormatter(logging.Formatter):
         request_id = get_request_id()
         if request_id is not None:
             payload["request_id"] = request_id
+        trace_ids = _active_trace_ids()
+        if trace_ids is not None:
+            payload["trace_id"], payload["span_id"] = trace_ids
         exception_text = record.exc_text
         if not exception_text and record.exc_info:
             exception_text = self.formatException(record.exc_info)

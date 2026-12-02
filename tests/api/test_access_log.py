@@ -10,7 +10,13 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import AccessLogMiddleware, RequestIDMiddleware
+from tempest_fastapi_sdk import (
+    AccessLogMiddleware,
+    RequestIDMiddleware,
+    get_layer_timings,
+    instrument_layer,
+    timed,
+)
 
 LOGGER_NAME: str = "tempest.access.test"
 
@@ -322,6 +328,160 @@ class TestAccessLogRequestId:
 
         app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
         assert self._logged_request_ids(app) == [None]
+
+
+class TestAccessLogLayerTimings:
+    """Per-request ``layers`` summary bound and reset by ``AccessLogMiddleware``."""
+
+    def test_uninstrumented_route_omits_layers_field(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Routes without timed calls keep the exact same access-log shape."""
+        with (
+            caplog.at_level(logging.INFO, logger=LOGGER_NAME),
+            TestClient(build_app()) as client,
+        ):
+            assert client.get("/ok").status_code == 200
+
+        record = next(r for r in caplog.records if r.name == LOGGER_NAME)
+        assert not hasattr(record, "layers")
+        assert get_layer_timings() is None
+
+    def test_instrumented_layers_summarized_on_200_and_reset(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """A 200 aggregates each timed layer under ``layers.<layer>_ms``."""
+
+        @instrument_layer("repository", logger_name="tempest.timing.access.test")
+        class _Repo:
+            async def fetch(self) -> str:
+                return "row"
+
+        @instrument_layer("service", logger_name="tempest.timing.access.test")
+        class _Service:
+            def __init__(self, repo: _Repo) -> None:
+                self._repo = repo
+
+            async def load(self) -> str:
+                await self._repo.fetch()
+                return await self._repo.fetch()
+
+        app: FastAPI = FastAPI()
+        svc = _Service(_Repo())
+
+        @app.get("/items")
+        @timed("controller", "list_items", logger_name="tempest.timing.access.test")
+        async def list_items() -> dict[str, str]:
+            return {"item": await svc.load()}
+
+        app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+
+        with (
+            caplog.at_level(logging.INFO, logger=LOGGER_NAME),
+            TestClient(app) as client,
+        ):
+            assert client.get("/items").status_code == 200
+
+        record = next(r for r in caplog.records if r.name == LOGGER_NAME)
+        assert hasattr(record, "layers")
+        assert set(record.layers) == {"controller_ms", "service_ms", "repository_ms"}
+        assert all(isinstance(v, float) and v >= 0.0 for v in record.layers.values())
+        assert get_layer_timings() is None
+
+    def test_layers_recorded_on_500_and_context_reset_in_finally(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """An unhandled exception still logs layer timings and resets context."""
+        app: FastAPI = FastAPI()
+
+        @timed("service", "failing_op", logger_name="tempest.timing.access.test")
+        async def failing_op() -> None:
+            raise RuntimeError("boom in service")
+
+        @app.get("/fail")
+        async def fail() -> dict[str, str]:
+            await failing_op()
+            return {"status": "unreachable"}
+
+        app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+        client = TestClient(app, raise_server_exceptions=True)
+
+        with (
+            caplog.at_level(logging.INFO, logger=LOGGER_NAME),
+            pytest.raises(RuntimeError, match="boom in service"),
+        ):
+            client.get("/fail")
+
+        record = next(r for r in caplog.records if r.name == LOGGER_NAME)
+        assert record.http_status == 500
+        assert record.error == "RuntimeError"
+        assert hasattr(record, "layers")
+        assert "service_ms" in record.layers
+        assert record.layers["service_ms"] >= 0.0
+        assert get_layer_timings() is None
+
+    def test_include_layer_timings_false_disables_summary(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Opting out suppresses the ``layers`` field even on timed routes."""
+        app: FastAPI = FastAPI()
+
+        @app.get("/timed")
+        @timed("controller", "ping", logger_name="tempest.timing.access.test")
+        async def ping() -> dict[str, str]:
+            return {"status": "ok"}
+
+        app.add_middleware(
+            AccessLogMiddleware,
+            logger_name=LOGGER_NAME,
+            include_layer_timings=False,
+        )
+
+        with (
+            caplog.at_level(logging.INFO, logger=LOGGER_NAME),
+            TestClient(app) as client,
+        ):
+            assert client.get("/timed").status_code == 200
+
+        record = next(r for r in caplog.records if r.name == LOGGER_NAME)
+        assert not hasattr(record, "layers")
+
+    @pytest.mark.parametrize("access_first", [True, False])
+    def test_layers_work_in_both_orders_with_request_id_middleware(
+        self,
+        access_first: bool,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Layer timings survive ``RequestIDMiddleware`` in either order."""
+        app: FastAPI = FastAPI()
+
+        @app.get("/ordered")
+        @timed("service", "work", logger_name="tempest.timing.access.test")
+        async def ordered() -> dict[str, str]:
+            return {"ok": "yes"}
+
+        if access_first:
+            app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+            app.add_middleware(RequestIDMiddleware)
+        else:
+            app.add_middleware(RequestIDMiddleware)
+            app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+
+        with (
+            caplog.at_level(logging.INFO, logger=LOGGER_NAME),
+            TestClient(app) as client,
+        ):
+            resp = client.get("/ordered", headers={"X-Request-ID": "req-layer-1"})
+            assert resp.status_code == 200
+
+        record = next(r for r in caplog.records if r.name == LOGGER_NAME)
+        assert record.request_id == "req-layer-1"
+        assert "service_ms" in record.layers
+        assert get_layer_timings() is None
 
 
 class _NotNone:

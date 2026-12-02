@@ -85,6 +85,50 @@ class TestJSONFormatter:
         assert "exception" in payload
         assert "ValueError: boom" in payload["exception"]
 
+    def test_trace_and_span_ids_omitted_without_active_span(self) -> None:
+        fmt = JSONFormatter()
+        payload = json.loads(fmt.format(_make_record()))
+        assert "trace_id" not in payload
+        assert "span_id" not in payload
+
+    def test_trace_and_span_ids_omitted_when_otel_absent(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        import sys
+
+        monkeypatch.setitem(sys.modules, "opentelemetry.trace", None)
+        fmt = JSONFormatter()
+        payload = json.loads(fmt.format(_make_record()))
+        assert "trace_id" not in payload
+        assert "span_id" not in payload
+
+    def test_trace_and_span_ids_attached_inside_recording_span(self) -> None:
+        from opentelemetry.sdk.trace import TracerProvider
+        from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+        from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
+            InMemorySpanExporter,
+        )
+
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        tracer = provider.get_tracer("tempest.test.logging")
+        fmt = JSONFormatter()
+        try:
+            with tracer.start_as_current_span("demo-span") as span:
+                payload = json.loads(fmt.format(_make_record()))
+                ctx = span.get_span_context()
+                expected_trace = f"{ctx.trace_id:032x}"
+                expected_span = f"{ctx.span_id:016x}"
+        finally:
+            provider.shutdown()
+
+        assert payload["trace_id"] == expected_trace
+        assert payload["span_id"] == expected_span
+        assert len(payload["trace_id"]) == 32
+        assert len(payload["span_id"]) == 16
+
 
 class TestConfigureLogging:
     def test_named_logger_emits_json(self) -> None:

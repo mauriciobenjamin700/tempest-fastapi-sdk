@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Observabilidade e timing por camada (`tempest_fastapi_sdk.core.timing`, `JSONFormatter`, `AccessLogMiddleware`)**:
+  - `@timed(layer, op=None, *, threshold_ms=0.0, level=logging.INFO, error_level=logging.ERROR, logger_name=DEFAULT_TIMING_LOGGER)`: decorator para funções/métodos síncronos e assíncronos que preserva o tipo estático exato, mede `duration_ms` com `time.perf_counter()`, emite log estruturado com `layer`, `op`, `duration_ms` e `outcome` (`"ok"` ou `"error"`, mais `error` em falha — sempre logando falhas mesmo abaixo de `threshold_ms`), acumula no `ContextVar` por requisição e abre span OpenTelemetry filho (`"<layer>.<op>"` com `tempest.layer` e `tempest.op`) quando `[otel]` está instalado (no-op sem `[otel]`).
+  - `@instrument_layer(layer, *, threshold_ms=0.0, level=logging.INFO, error_level=logging.ERROR, logger_name=DEFAULT_TIMING_LOGGER, include_sync=False, exclude=())`: decorator de classe preservando `type[T] -> type[T]` para subclasses de `BaseController`, `BaseService`, `BaseRepository` e classes comuns; instrumenta métodos públicos (incluindo CRUDs herdados, com `op="<Subclasse>.<método>"`, sem mutar classes base), pula privados/dunders/`@property`/geradores, preserva `@classmethod`/`@staticmethod` e nunca envolve duas vezes métodos já decorados com `@timed`.
+  - Acumulador por requisição via `ContextVar`: `layer_timings_ctx`, `start_layer_timings()`, `record_layer_timing()`, `get_layer_timings()` e `clear_layer_timings()` (todos reexportados em `tempest_fastapi_sdk.core` e na raiz `tempest_fastapi_sdk`).
+  - `JSONFormatter`: quando `[otel]` está carregado (`opentelemetry.trace` em `sys.modules`) e existe um span ativo gravando válido, anexa automaticamente `trace_id` (32 chars hex) e `span_id` (16 chars hex) em minúsculas; omite ambos com zero overhead fora de span ou sem `[otel]`.
+  - `AccessLogMiddleware(..., include_layer_timings=True)`: vincula o acumulador por requisição, garante reset no `finally` mesmo em exceção não tratada (500), e anexa `layers: {"<layer>_ms": <rounded_ms>, ...}` em `extra` quando ao menos uma camada foi medida (omitindo `layers` quando vazio).
+  - Docs: receita bilíngue `docs/recipes/layer-observability.md` + `.en.md` e referência em `docs/reference/admin-data-api/core.md`.
 - **`BaseModel` em mixins: chave inteira e timestamp UTC sem fuso para schema
   existente (#908)**:
   - `UUIDPrimaryKeyMixin`, `IntegerPrimaryKeyMixin` (`SERIAL` no PostgreSQL,
