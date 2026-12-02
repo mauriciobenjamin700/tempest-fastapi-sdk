@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`BaseModel` em mixins: chave inteira e timestamp UTC sem fuso para schema
+  existente (#908)**:
+  - `UUIDPrimaryKeyMixin`, `IntegerPrimaryKeyMixin` (`SERIAL` no PostgreSQL,
+    `INTEGER` no SQLite), `ActiveFlagMixin` (`is_active`), `TimestampMixin`
+    (`UtcDateTime`) e `NaiveTimestampMixin` (`NaiveUtcDateTime`), compostos
+    sobre qualquer `DeclarativeBase`. O `BaseModel` passa a ser
+    `UUIDPrimaryKeyMixin + ActiveFlagMixin + TimestampMixin` e o DDL dele não
+    muda (teste de regressão contra o DDL capturado na `main`).
+  - `NaiveUtcDateTime`: `TIMESTAMP WITHOUT TIME ZONE` que grava valor UTC com
+    fuso sem o fuso, lê sem fuso e recusa offset diferente de UTC com
+    `ValueError`. O default de servidor do `NaiveTimestampMixin` é
+    `timezone('utc', now())` no PostgreSQL (UTC mesmo com a sessão em outro
+    `TimeZone`) e `CURRENT_TIMESTAMP` no SQLite. O hook `render_enum_types`
+    escreve o tipo como `sa.TIMESTAMP(timezone=False)`.
+  - Schemas: `PrimaryKeySchemaMixin[IdT]`, `ActiveFlagSchemaMixin`,
+    `TimestampSchemaMixin` e `BaseResponseSchema[IdT]` genérico no tipo do
+    `id`; sem subscript continua `id: UUID`, com o mesmo exemplo no OpenAPI.
+  - Receita "Adotar num schema existente" em `docs/recipes/database/`.
+
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
     dependência nova além do extra `[http]`):

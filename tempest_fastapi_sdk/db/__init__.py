@@ -71,6 +71,7 @@ from tempest_fastapi_sdk.db.connection import (
 from tempest_fastapi_sdk.db.connection import (
     shared_memory_url as shared_memory_url,
 )
+from tempest_fastapi_sdk.db.datetime_type import NaiveUtcDateTime as NaiveUtcDateTime
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime as UtcDateTime
 from tempest_fastapi_sdk.db.device_token_model import (
     BaseDeviceTokenModel as BaseDeviceTokenModel,
@@ -170,7 +171,14 @@ from tempest_fastapi_sdk.db.mixins import MFAMixin as MFAMixin
 from tempest_fastapi_sdk.db.mixins import NameMixin as NameMixin
 from tempest_fastapi_sdk.db.mixins import SoftDeleteMixin as SoftDeleteMixin
 from tempest_fastapi_sdk.db.model import NAMING_CONVENTION as NAMING_CONVENTION
+from tempest_fastapi_sdk.db.model import ActiveFlagMixin as ActiveFlagMixin
 from tempest_fastapi_sdk.db.model import BaseModel as BaseModel
+from tempest_fastapi_sdk.db.model import (
+    IntegerPrimaryKeyMixin as IntegerPrimaryKeyMixin,
+)
+from tempest_fastapi_sdk.db.model import NaiveTimestampMixin as NaiveTimestampMixin
+from tempest_fastapi_sdk.db.model import TimestampMixin as TimestampMixin
+from tempest_fastapi_sdk.db.model import UUIDPrimaryKeyMixin as UUIDPrimaryKeyMixin
 from tempest_fastapi_sdk.db.model import to_snake_case as to_snake_case
 from tempest_fastapi_sdk.db.naming import (
     LEGACY_NAMING_CONVENTION as LEGACY_NAMING_CONVENTION,
@@ -306,6 +314,7 @@ __all__: list[str] = [
     "NAMING_CONVENTION",
     "STALE_WEBHOOK_ERROR",
     "WITHHELD_NOTICE",
+    "ActiveFlagMixin",
     "AlembicHelper",
     "AmbiguousBaseRevisionError",
     "AsyncDatabaseManager",
@@ -344,10 +353,13 @@ __all__: list[str] = [
     "ExplainReport",
     "F",
     "InboxDrainReport",
+    "IntegerPrimaryKeyMixin",
     "IntegrityFailure",
     "IntegrityViolationEnum",
     "LocaleColumnMixin",
     "MFAMixin",
+    "NaiveTimestampMixin",
+    "NaiveUtcDateTime",
     "NameMixin",
     "OutboxRelay",
     "OutboxStatusEnum",
@@ -364,7 +376,9 @@ __all__: list[str] = [
     "TenantScopedRepository",
     "TextSearchLanguageEnum",
     "TextSearchWeightEnum",
+    "TimestampMixin",
     "TokenMatchEnum",
+    "UUIDPrimaryKeyMixin",
     "UnsupportedBackupBackendError",
     "UserTokenPurposeEnum",
     "UtcDateTime",

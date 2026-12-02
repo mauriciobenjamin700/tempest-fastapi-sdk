@@ -187,6 +187,7 @@ plugins:
                   - "7. Pagination": recipes/database/pagination.md
                   - "8. Alembic migrations": recipes/database/migrations.md
                   - "9. Detect slow queries": recipes/database/slow-queries.md
+                  - "Adopt an existing schema": recipes/database/existing-schema.md
               - Downloads: recipes/downloads.md
               - Enum columns (safe on both databases): recipes/enum-columns.md
               - Errors in OpenAPI (Swagger): recipes/openapi-errors.md
@@ -686,6 +687,7 @@ nav:
           - "7. Paginação": recipes/database/pagination.md
           - "8. Migrações Alembic": recipes/database/migrations.md
           - "9. Detectar queries lentas": recipes/database/slow-queries.md
+          - "Adotar num schema existente": recipes/database/existing-schema.md
       - Busca aproximada (fuzzy) e cidades em texto: recipes/fuzzy-matching.md
       - "Busca textual (LIKE + full-text)": recipes/text-search.md
       - Cache: recipes/cache.md

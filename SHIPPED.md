@@ -5324,3 +5324,26 @@ fake de teste:
   LinkedIn). Docs: `docs/recipes/linkedin.md` (+ `.en.md`) e
   `docs/reference/integrations-payments/integrations-social-linkedin.md` (+
   `.en.md`).
+
+## `BaseModel` em mixins para adotar o SDK em schema existente (#908)
+
+O `BaseModel` virou composição de mixins, e um serviço com tabelas em
+produção monta só as colunas que tem:
+
+- `db/model.py`: `UUIDPrimaryKeyMixin`, `IntegerPrimaryKeyMixin`,
+  `ActiveFlagMixin`, `TimestampMixin`, `NaiveTimestampMixin`. O `BaseModel`
+  compõe os três primeiros; DDL idêntico ao de antes
+  (`tests/db/test_model_mixins.py::TestBaseModelRegression`). O
+  `SoftDeleteMixin` (`deleted_at`) segue separado e intacto.
+- `db/datetime_type.py`: `NaiveUtcDateTime` (UTC sem fuso, recusa outro
+  offset), renderizado pelo `render_enum_types` como
+  `sa.TIMESTAMP(timezone=False)`.
+- `schemas/response.py`: `PrimaryKeySchemaMixin[IdT]`,
+  `ActiveFlagSchemaMixin`, `TimestampSchemaMixin`, `BaseResponseSchema[IdT =
+  UUID]`.
+- Decisão: a issue propunha `TimestampMixin(naive=True)`; ficaram duas
+  classes irmãs, cada uma declarando as colunas estaticamente, sem
+  parâmetro de subclasse nem fábrica de classe. O
+  mixin de `is_active` chama `ActiveFlagMixin` porque `SoftDeleteMixin` já
+  existia com outro sentido.
+- Docs: `docs/recipes/database/existing-schema.md` (+ `.en.md`).

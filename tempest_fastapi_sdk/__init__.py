@@ -1011,6 +1011,9 @@ if TYPE_CHECKING:
         WITHHELD_NOTICE as WITHHELD_NOTICE,
     )
     from tempest_fastapi_sdk.db import (
+        ActiveFlagMixin as ActiveFlagMixin,
+    )
+    from tempest_fastapi_sdk.db import (
         AlembicHelper as AlembicHelper,
     )
     from tempest_fastapi_sdk.db import (
@@ -1125,6 +1128,9 @@ if TYPE_CHECKING:
         InboxDrainReport as InboxDrainReport,
     )
     from tempest_fastapi_sdk.db import (
+        IntegerPrimaryKeyMixin as IntegerPrimaryKeyMixin,
+    )
+    from tempest_fastapi_sdk.db import (
         IntegrityFailure as IntegrityFailure,
     )
     from tempest_fastapi_sdk.db import (
@@ -1135,6 +1141,12 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.db import (
         MFAMixin as MFAMixin,
+    )
+    from tempest_fastapi_sdk.db import (
+        NaiveTimestampMixin as NaiveTimestampMixin,
+    )
+    from tempest_fastapi_sdk.db import (
+        NaiveUtcDateTime as NaiveUtcDateTime,
     )
     from tempest_fastapi_sdk.db import (
         NameMixin as NameMixin,
@@ -1182,6 +1194,9 @@ if TYPE_CHECKING:
         TextSearchWeightEnum as TextSearchWeightEnum,
     )
     from tempest_fastapi_sdk.db import (
+        TimestampMixin as TimestampMixin,
+    )
+    from tempest_fastapi_sdk.db import (
         TokenMatchEnum as TokenMatchEnum,
     )
     from tempest_fastapi_sdk.db import (
@@ -1192,6 +1207,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.db import (
         UtcDateTime as UtcDateTime,
+    )
+    from tempest_fastapi_sdk.db import (
+        UUIDPrimaryKeyMixin as UUIDPrimaryKeyMixin,
     )
     from tempest_fastapi_sdk.db import (
         WebhookEventStatusEnum as WebhookEventStatusEnum,
@@ -1650,6 +1668,9 @@ if TYPE_CHECKING:
         DEFAULT_MAX_PAGE_SIZE as DEFAULT_MAX_PAGE_SIZE,
     )
     from tempest_fastapi_sdk.schemas import (
+        ActiveFlagSchemaMixin as ActiveFlagSchemaMixin,
+    )
+    from tempest_fastapi_sdk.schemas import (
         BasePaginationFilterSchema as BasePaginationFilterSchema,
     )
     from tempest_fastapi_sdk.schemas import (
@@ -1683,10 +1704,16 @@ if TYPE_CHECKING:
         LogEntrySchema as LogEntrySchema,
     )
     from tempest_fastapi_sdk.schemas import (
+        PrimaryKeySchemaMixin as PrimaryKeySchemaMixin,
+    )
+    from tempest_fastapi_sdk.schemas import (
         SyncFilterSchema as SyncFilterSchema,
     )
     from tempest_fastapi_sdk.schemas import (
         SyncPaginationSchema as SyncPaginationSchema,
+    )
+    from tempest_fastapi_sdk.schemas import (
+        TimestampSchemaMixin as TimestampSchemaMixin,
     )
     from tempest_fastapi_sdk.schemas import (
         build_pagination_link_header as build_pagination_link_header,
@@ -2946,6 +2973,12 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "UnsupportedBackupBackendError": "tempest_fastapi_sdk.db",
     "UserTokenPurposeEnum": "tempest_fastapi_sdk.db",
     "UtcDateTime": "tempest_fastapi_sdk.db",
+    "ActiveFlagMixin": "tempest_fastapi_sdk.db",
+    "IntegerPrimaryKeyMixin": "tempest_fastapi_sdk.db",
+    "NaiveTimestampMixin": "tempest_fastapi_sdk.db",
+    "NaiveUtcDateTime": "tempest_fastapi_sdk.db",
+    "TimestampMixin": "tempest_fastapi_sdk.db",
+    "UUIDPrimaryKeyMixin": "tempest_fastapi_sdk.db",
     "WebhookEventStatusEnum": "tempest_fastapi_sdk.db",
     "WebhookInbox": "tempest_fastapi_sdk.db",
     "WhereClause": "tempest_fastapi_sdk.db",
@@ -3088,6 +3121,9 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "BaseSearchSchema": "tempest_fastapi_sdk.schemas",
     "BasePaginationSchema": "tempest_fastapi_sdk.schemas",
     "BaseResponseSchema": "tempest_fastapi_sdk.schemas",
+    "ActiveFlagSchemaMixin": "tempest_fastapi_sdk.schemas",
+    "PrimaryKeySchemaMixin": "tempest_fastapi_sdk.schemas",
+    "TimestampSchemaMixin": "tempest_fastapi_sdk.schemas",
     "BaseSchema": "tempest_fastapi_sdk.schemas",
     "CompactPaginationFilterSchema": "tempest_fastapi_sdk.schemas",
     "CompactPaginationSchema": "tempest_fastapi_sdk.schemas",
@@ -3570,6 +3606,8 @@ __all__: list[str] = [
     "ActivationResponseSchema",
     "ActivationToken",
     "ActivationWithheld",
+    "ActiveFlagMixin",
+    "ActiveFlagSchemaMixin",
     "AdminAccessPolicy",
     "AdminAction",
     "AdminActionContext",
@@ -3758,6 +3796,7 @@ __all__: list[str] = [
     "InheritedErrorCodeWarning",
     "Inline",
     "InsufficientBalanceException",
+    "IntegerPrimaryKeyMixin",
     "IntegrationDisabledException",
     "IntegrityFailure",
     "IntegrityViolationEnum",
@@ -3833,6 +3872,8 @@ __all__: list[str] = [
     "MinIOUploadStorage",
     "MissingSessionHandler",
     "MobilePhoneBRField",
+    "NaiveTimestampMixin",
+    "NaiveUtcDateTime",
     "NameMixin",
     "NonEmptyStrField",
     "NonNegativeFloatField",
@@ -3900,6 +3941,7 @@ __all__: list[str] = [
     "PresignedPost",
     "PresignedUrlUnsupportedException",
     "PriceField",
+    "PrimaryKeySchemaMixin",
     "PrometheusMiddleware",
     "ProvisioningQrBackground",
     "ProvisioningQrKind",
@@ -4011,6 +4053,8 @@ __all__: list[str] = [
     "Threshold",
     "ThrottleBackend",
     "ThrottleStatus",
+    "TimestampMixin",
+    "TimestampSchemaMixin",
     "TokenDelivery",
     "TokenMatchEnum",
     "TokenSettings",
@@ -4034,6 +4078,7 @@ __all__: list[str] = [
     "TusVersionException",
     "UFEnum",
     "UFField",
+    "UUIDPrimaryKeyMixin",
     "UnauthorizedException",
     "UnknownFilterKeyException",
     "UnsupportedBackupBackendError",
