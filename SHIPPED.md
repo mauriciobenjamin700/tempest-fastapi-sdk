@@ -5438,3 +5438,20 @@ e `_render_envelope` (fallback para o envelope do SDK quando o builder levanta).
 O OpenAPI continua descrevendo o envelope do SDK — `error_response_schema=`
 ficou fora. Teste: `tests/api/test_envelope_builder.py`. Doc: seção "O seu
 próprio envelope de erro" em `docs/recipes/http/bootstrap.md` (+ `.en.md`).
+
+## `before_send` do Sentry que redige pelo valor (#914)
+
+`make_sentry_before_send(policy=None)` (`core/sentry.py`) devolve um
+`SentryBeforeSend` — protocolo genérico no tipo do evento, aceito por mypy e
+basedpyright em `sentry_sdk.init(before_send=...)` no `sentry-sdk` 2.0.0 e
+3.0.2 — que roda `RedactionPolicy.redact_in_place` no evento, pulando o
+`_meta` do topo. Política default: as chaves e padrões da redação de log mais
+`SECRET_KEY_PATTERN`, escrevendo `[Filtered]`. `redact_in_place` é a peça por
+baixo: sem limite de profundidade (pilha explícita, ciclo percorrido uma vez),
+no lugar, preservando tupla, named tuple, `frozenset`, `bytes` e `bytearray`,
+sem `str()` em objeto desconhecido. O `sentry-sdk` serializa o evento antes do
+`before_send` (bytes chegam como `"b'...'"`, tupla como lista), então dentro
+do Sentry o ganho é a profundidade e o redigir por valor. Receita:
+`docs/recipes/sentry.md`. Testes: `tests/core/test_sentry.py` (com o
+`sentry-sdk` real e o controle sem callback provando o vazamento) e
+`tests/core/test_redaction_in_place.py`.

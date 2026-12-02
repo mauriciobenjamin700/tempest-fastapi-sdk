@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`before_send` do Sentry que redige segredo pelo valor (#914)**:
+  `make_sentry_before_send(policy=None)` devolve um callback para
+  `sentry_sdk.init(before_send=...)` que passa toda string do evento por uma
+  `RedactionPolicy` (JWT, `Bearer`, e-mail, rota de capacidade e o novo
+  `SECRET_KEY_PATTERN` — `sk_...`/`rk_...` da RevenueCat e da Stripe — mais as
+  chaves sensíveis), escrevendo `[Filtered]` (`SENTRY_FILTERED`), sem limite
+  de profundidade, alterando o evento no lugar e devolvendo o mesmo objeto. A
+  chave `_meta` do topo fica de fora (`SENTRY_META_KEY`). Medido com o
+  `sentry-sdk` 2.0.0 e 3.0.2 sem opção além do DSN: o header `Authorization`
+  do `scope` do ASGI nas variáveis do frame saía com o JWT inteiro; com o
+  callback sai `b'Bearer [Filtered]'`. O callback é genérico no tipo do
+  evento (`SentryBeforeSend`), e mypy `--strict` e basedpyright aceitam
+  `sentry_sdk.init(before_send=make_sentry_before_send())` nas duas versões.
+  Nenhuma dependência nova em runtime; `sentry-sdk>=2.0.0` entra só no grupo
+  `dev`, para o teste ponta a ponta.
+- **`RedactionPolicy.redact_in_place(value)`**: redação que mantém a forma —
+  dict, lista e set alterados no lugar, sem limite de profundidade (pilha
+  explícita, proteção de ciclo), tupla/named tuple/`frozenset` reconstruídos
+  no mesmo tipo, `bytes`/`bytearray` redigidos como bytes, e qualquer outro
+  objeto intocado. `redact_value` continua como era.
+- **`SECRET_KEY_PATTERN`** em `tempest_fastapi_sdk.core.redaction`. Fora de
+  `DEFAULT_REDACT_PATTERNS`, então a redação de log não muda; entra por
+  `extra_patterns`.
+- Docs: receita `docs/recipes/sentry.md` (+ `.en.md`).
+
 - **`envelope_builder` nos handlers de erro (#910)**: `register_exception_handlers(..., envelope_builder=...)` (e as quatro factories `make_*_exception_handler`) recebe uma função `(ErrorEnvelopeContext) -> Mapping[str, object]` que monta o corpo de toda resposta de erro — `AppException`, todo `HTTPException` (404 de rota inexistente e 405 incluídos), o 500 não tratado e o 422 quando o handler dele está ligado. Status e headers são preservados; o retorno passa por `jsonable_encoder`. Sem o parâmetro, o corpo não muda.
   - `ErrorEnvelopeContext` (dataclass congelada: `status_code`, `code`, `detail` já localizado, `details`, `field`, `request`, `request_id`, `exception`) e o tipo `ErrorEnvelopeBuilder`.
   - Com builder, `HTTPException` 4xx passa por ele mesmo sem `envelope_client_errors=True`. Builder que levanta é logado e a resposta cai no envelope do SDK com o mesmo status.

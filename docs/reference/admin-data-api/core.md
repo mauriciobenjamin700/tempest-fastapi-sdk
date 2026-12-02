@@ -29,6 +29,11 @@ Primitivas transversais: tipagem estrita, logging, redação de dados sensíveis
 ::: tempest_fastapi_sdk.core.redaction.CAPABILITY_PATH_SEGMENTS
 ::: tempest_fastapi_sdk.core.redaction.CAPABILITY_QUERY_PATTERN
 ::: tempest_fastapi_sdk.core.redaction.redact_capability_url
+::: tempest_fastapi_sdk.core.redaction.SECRET_KEY_PATTERN
+::: tempest_fastapi_sdk.core.sentry.make_sentry_before_send
+::: tempest_fastapi_sdk.core.sentry.SentryBeforeSend
+::: tempest_fastapi_sdk.core.sentry.SENTRY_FILTERED
+::: tempest_fastapi_sdk.core.sentry.SENTRY_META_KEY
 
 ::: tempest_fastapi_sdk.core.context.clear_request_id
 ::: tempest_fastapi_sdk.core.context.get_request_id
