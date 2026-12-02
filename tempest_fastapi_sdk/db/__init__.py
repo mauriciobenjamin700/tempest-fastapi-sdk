@@ -195,6 +195,9 @@ from tempest_fastapi_sdk.db.repository import (
     DEFAULT_SYNC_WATERMARK_LAG as DEFAULT_SYNC_WATERMARK_LAG,
 )
 from tempest_fastapi_sdk.db.repository import BaseRepository as BaseRepository
+from tempest_fastapi_sdk.db.repository import (
+    RepositoryModelProtocol as RepositoryModelProtocol,
+)
 from tempest_fastapi_sdk.db.search import ColumnRef as ColumnRef
 from tempest_fastapi_sdk.db.search import (
     TextSearchLanguageEnum as TextSearchLanguageEnum,
@@ -367,6 +370,7 @@ __all__: list[str] = [
     "QueryPlan",
     "RenameEnumTypeOp",
     "ReplaceEnumOp",
+    "RepositoryModelProtocol",
     "RepositorySignalEnum",
     "SchemaSyncOutcomeEnum",
     "SignalHandler",

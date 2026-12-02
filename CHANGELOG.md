@@ -28,6 +28,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `id`; sem subscript continua `id: UUID`, com o mesmo exemplo no OpenAPI
     (com `[int]` o exemplo vira `1`).
   - Receita "Adotar num schema existente" em `docs/recipes/database/`.
+- **`BaseRepository` aceita model fora do `BaseModel` e chave de tipo
+  genérico (#909)**:
+  - O construtor troca o `issubclass(model, BaseModel)` por uma checagem
+    estrutural: qualquer classe mapeada com `id` e `created_at` serve, e o
+    `TypeError` diz o que falta (`missing: created_at`). O `TypeVar` do model
+    passa a ser limitado por `RepositoryModelProtocol` (só `__mapper__`).
+  - Terceiro parâmetro genérico `PrimaryKeyT` (default `UUID`):
+    `BaseRepository[Model, Response, int]` tipa `get_by_id`, `resolve`,
+    `delete`, `delete_batch`, `exists_excluding`, `soft_delete`, `restore` e
+    `bulk_upsert(returning_ids=True)`. mypy `--strict` e pyright recusam
+    `get_by_id(uuid4())` num repository `int` e `get_by_id(1)` no default.
+  - `soft_delete`/`restore` num model sem `is_active` levantam `TypeError`
+    explicando o motivo, antes de ir ao banco. `add_audited`,
+    `update_audited` e `delete_audited` continuam exigindo `BaseModel` e
+    agora dizem isso com `TypeError`; `record_event` funciona com qualquer
+    model.
 
 - **`before_send` do Sentry que redige segredo pelo valor (#914)**:
   `make_sentry_before_send(policy=None)` devolve um callback para

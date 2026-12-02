@@ -5502,3 +5502,20 @@ produção monta só as colunas que tem:
   mixin de `is_active` chama `ActiveFlagMixin` porque `SoftDeleteMixin` já
   existia com outro sentido.
 - Docs: `docs/recipes/database/existing-schema.md` (+ `.en.md`).
+
+## `BaseRepository` sobre model de fora do `BaseModel`, chave genérica (#909)
+
+- `db/repository.py`: `RepositoryModelProtocol` (só `__mapper__`) limita o
+  model; o construtor confere `id` e `created_at` no mapper. Terceiro
+  parâmetro `PrimaryKeyT = UUID` tipa as assinaturas por chave.
+- Decisão: a issue pedia um `Protocol` com `id` e `created_at`. Declarados
+  como propriedades, mypy recusava o próprio `BaseModel` quando
+  `BaseRepository[Model]` era escrito antes de as anotações `Mapped[...]` do
+  model serem analisadas (medido: importar `tempest_fastapi_sdk.db` antes de
+  `db.repository` bastava). Por isso as duas colunas são checadas em
+  runtime e o protocolo fica só com `__mapper__`.
+- `soft_delete`/`restore` sem `is_active` e as escritas auditadas com
+  snapshot fora do `BaseModel` levantam `TypeError` com o motivo.
+- Fora de escopo: `BaseService`/`BaseController` continuam com `id: UUID`.
+- Testes: `tests/db/test_repository_foreign_model.py` (CRUD, `paginate`,
+  `cursor_paginate`, `bulk_upsert`, e mypy sobre um módulo consumidor).
