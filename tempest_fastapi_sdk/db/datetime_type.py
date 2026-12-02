@@ -1,14 +1,48 @@
-"""A ``TIMESTAMP`` column that always reads back timezone-aware."""
+"""``TIMESTAMP`` column decorators for aware and naive UTC datetimes."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import TIMESTAMP
 from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.types import TypeDecorator
 
 from tempest_fastapi_sdk.utils.datetime import to_utc
+
+
+def _strip_utc_tzinfo(value: datetime) -> datetime:
+    """Return ``value`` as a naive UTC ``datetime``, rejecting non-UTC offsets.
+
+    Naive values are returned untouched (assumed to already represent UTC).
+    Timezone-aware values whose ``utcoffset()`` is zero (``datetime.UTC``,
+    ``timezone.utc``, ``ZoneInfo("UTC")``, ``timezone(timedelta(0))``) have
+    their ``tzinfo`` stripped so drivers bind and return them as
+    ``TIMESTAMP WITHOUT TIME ZONE``. Any aware value with a non-zero (or
+    undefined) offset raises ``ValueError`` instead of silently shifting or
+    dropping the zone.
+
+    Args:
+        value (datetime): The datetime value to validate and normalize.
+
+    Returns:
+        datetime: A timezone-naive ``datetime`` representing the same UTC
+        instant.
+
+    Raises:
+        ValueError: If ``value`` is timezone-aware with an offset other than
+            UTC (zero).
+    """
+    if value.tzinfo is None:
+        return value
+    offset = value.utcoffset()
+    if offset is None or offset != timedelta(0):
+        raise ValueError(
+            "NaiveUtcDateTime only accepts naive or UTC datetimes "
+            f"(got tzinfo={value.tzinfo!r}, utcoffset={offset!r}). "
+            "Convert the value to UTC before binding."
+        )
+    return value.replace(tzinfo=None)
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -109,6 +143,83 @@ class UtcDateTime(TypeDecorator[datetime]):
         return to_utc(value)
 
 
+class NaiveUtcDateTime(TypeDecorator[datetime]):
+    """``TIMESTAMP(timezone=False)`` that stores and reads naive UTC values.
+
+    Built for existing databases whose schema convention is UTC **without**
+    timezone (``TIMESTAMP WITHOUT TIME ZONE``). Binding strips ``tzinfo``
+    from aware UTC inputs (``utcoffset() == timedelta(0)``), passes naive
+    inputs through as-is, and refuses any aware input whose offset is not
+    UTC with ``ValueError`` — preventing silent zone drops or ``asyncpg``
+    errors when mixing aware and naive parameters. Reading always hands
+    back a naive ``datetime``.
+
+    Attributes:
+        impl (TIMESTAMP): The wrapped type, declared as an **instance**
+            with ``timezone=False`` so ``impl_instance.timezone`` reports
+            ``False`` to callers inspecting the column (cursor coercion,
+            admin forms).
+        cache_ok (bool): Safe to cache in SQLAlchemy's compiled-statement
+            cache — the type carries no per-instance state.
+    """
+
+    impl = TIMESTAMP(timezone=False)
+    cache_ok = True
+
+    @property
+    def python_type(self) -> type[datetime]:
+        """Return the Python type values of this column carry.
+
+        Returns:
+            type[datetime]: Always :class:`datetime.datetime`.
+        """
+        return datetime
+
+    def process_bind_param(
+        self,
+        value: datetime | None,
+        dialect: Dialect,
+    ) -> datetime | None:
+        """Validate and strip UTC ``tzinfo`` on the way into the database.
+
+        Args:
+            value (datetime | None): The value being bound.
+            dialect (Dialect): The dialect in use.
+
+        Returns:
+            datetime | None: A naive UTC datetime, or ``None``.
+
+        Raises:
+            ValueError: If ``value`` has a non-UTC timezone offset.
+        """
+        if value is None:
+            return None
+        return _strip_utc_tzinfo(value)
+
+    def process_result_value(
+        self,
+        value: datetime | None,
+        dialect: Dialect,
+    ) -> datetime | None:
+        """Return a naive UTC value on the way out of the database.
+
+        Args:
+            value (datetime | None): The value the driver returned.
+            dialect (Dialect): The dialect in use.
+
+        Returns:
+            datetime | None: A naive UTC datetime, or ``None``.
+
+        Raises:
+            ValueError: If the driver returned an aware value whose offset
+                is not UTC.
+        """
+        if value is None:
+            return None
+        return _strip_utc_tzinfo(value)
+
+
 __all__: list[str] = [
+    "NaiveUtcDateTime",
     "UtcDateTime",
 ]

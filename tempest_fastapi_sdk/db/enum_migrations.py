@@ -64,7 +64,7 @@ from alembic.operations.ops import (
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy.sql.elements import conv
 
-from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
+from tempest_fastapi_sdk.db.datetime_type import NaiveUtcDateTime, UtcDateTime
 from tempest_fastapi_sdk.db.model import NAMING_CONVENTION
 from tempest_fastapi_sdk.db.search import POSTGRESQL_DIALECT
 
@@ -1375,8 +1375,10 @@ def render_enum_types(
       as they were when the migration was written — what a migration is
       supposed to record.
     * :class:`~tempest_fastapi_sdk.UtcDateTime` renders as
-      ``sa.TIMESTAMP(timezone=True)``, the exact DDL it emits. The
-      Python-side normalization it adds is a runtime behaviour of the
+      ``sa.TIMESTAMP(timezone=True)`` and
+      :class:`~tempest_fastapi_sdk.NaiveUtcDateTime` renders as
+      ``sa.TIMESTAMP(timezone=False)``, the exact DDL they emit. The
+      Python-side normalization they add is a runtime behaviour of the
       model, not of the schema, so a migration has no reason to carry
       it.
 
@@ -1414,6 +1416,8 @@ def render_enum_types(
         return False
     if isinstance(obj, UtcDateTime):
         return "sa.TIMESTAMP(timezone=True)"
+    if isinstance(obj, NaiveUtcDateTime):
+        return "sa.TIMESTAMP(timezone=False)"
     if not isinstance(obj, sa.Enum):
         return False
     values = ", ".join(repr(value) for value in obj.enums)

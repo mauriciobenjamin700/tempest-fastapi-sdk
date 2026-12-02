@@ -12,6 +12,9 @@ Os schemas Pydantic base: `BaseSchema`, paginação, envelope de resposta e filt
 
 ::: tempest_fastapi_sdk.schemas.base.BaseSchema
 ::: tempest_fastapi_sdk.schemas.response.BaseResponseSchema
+::: tempest_fastapi_sdk.schemas.response.PrimaryKeySchemaMixin
+::: tempest_fastapi_sdk.schemas.response.ActiveFlagSchemaMixin
+::: tempest_fastapi_sdk.schemas.response.TimestampSchemaMixin
 ::: tempest_fastapi_sdk.schemas.pagination.DEFAULT_MAX_PAGE_SIZE
 ::: tempest_fastapi_sdk.schemas.pagination.DEFAULT_MAX_CURSOR_LIMIT
 ::: tempest_fastapi_sdk.schemas.pagination.BasePaginationFilterSchema

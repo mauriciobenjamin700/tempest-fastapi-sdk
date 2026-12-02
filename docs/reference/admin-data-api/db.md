@@ -11,6 +11,11 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ---
 
 ::: tempest_fastapi_sdk.db.model.BaseModel
+::: tempest_fastapi_sdk.db.model.UUIDPrimaryKeyMixin
+::: tempest_fastapi_sdk.db.model.IntegerPrimaryKeyMixin
+::: tempest_fastapi_sdk.db.model.ActiveFlagMixin
+::: tempest_fastapi_sdk.db.model.TimestampMixin
+::: tempest_fastapi_sdk.db.model.NaiveTimestampMixin
 ::: tempest_fastapi_sdk.db.user_model.BaseUserModel
 ::: tempest_fastapi_sdk.db.user_token_model.BaseUserTokenModel
 ::: tempest_fastapi_sdk.db.user_token_model.make_user_token_model
@@ -43,6 +48,7 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.tenant.TenantScopedRepository
 ::: tempest_fastapi_sdk.db.mixins.SoftDeleteMixin
 ::: tempest_fastapi_sdk.db.datetime_type.UtcDateTime
+::: tempest_fastapi_sdk.db.datetime_type.NaiveUtcDateTime
 ::: tempest_fastapi_sdk.db.mixins.AuditMixin
 ::: tempest_fastapi_sdk.db.mixins.MFAMixin
 ::: tempest_fastapi_sdk.db.mixins.NameMixin
