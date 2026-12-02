@@ -16,13 +16,13 @@ from typing_extensions import TypeVar
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 from tempest_fastapi_sdk.services.base import BaseService
 
-ServiceT = TypeVar("ServiceT", bound=BaseService[Any, Any, Any], covariant=True)
+ServiceT = TypeVar("ServiceT", bound=BaseService[Any, Any, Any, Any], covariant=True)
 """Concrete service class the controller delegates to. The bound spells all
-three of :class:`BaseService`'s parameters as ``Any``: ``BaseService[Any, Any]``
-is not a partial application — PEP 696 fills the omitted ``UpdateT`` with its
-default (:class:`BaseSchema`), and because ``UpdateT`` is invariant that bound
-only admits services whose update schema is exactly ``BaseSchema``. Any service
-declared as ``BaseService[Repo, Resp, MyUpdateSchema]`` would be rejected."""
+four of :class:`BaseService`'s parameters as ``Any``: omitting ``UpdateT`` or
+``PrimaryKeyT`` is not a partial application — PEP 696 fills omitted
+parameters with their defaults (:class:`BaseSchema` and ``UUID``), and because
+both are invariant that bound would reject services whose update schema is not
+``BaseSchema`` or whose primary key is not ``UUID``."""
 ResponseT = TypeVar("ResponseT", default=Any)
 """Optional response schema parameter kept for compatibility with
 ``BaseController[Service, Resp]``. Pass-through methods return the response
@@ -31,6 +31,13 @@ UpdateT = TypeVar("UpdateT", bound=BaseSchema, default=BaseSchema)
 """Optional update-payload schema parameter kept for compatibility with
 ``BaseController[Service, Resp, Update]``. :meth:`BaseController.update`
 derives its payload type from ``ServiceT`` directly."""
+PrimaryKeyT = TypeVar("PrimaryKeyT", default=UUID)
+"""Primary-key type accepted by :meth:`BaseController.get_by_id`,
+:meth:`BaseController.update` and :meth:`BaseController.delete`. Defaults
+to ``UUID``, so ``BaseController[Service]``, ``BaseController[Service,
+Resp]`` and ``BaseController[Service, Resp, Update]`` keep the signatures
+they always had; pass ``BaseController[Service, Resp, Update, int]`` for
+an integer-keyed service."""
 _ServiceResponseT = TypeVar("_ServiceResponseT")
 _ServiceUpdateT = TypeVar("_ServiceUpdateT", bound=BaseSchema)
 
@@ -69,7 +76,7 @@ class Controller:
     """
 
 
-class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT]):
+class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT, PrimaryKeyT]):
     """Thin orchestration layer between routers and one CRUD service.
 
     The CRUD specialization of :class:`Controller`: it takes a single
@@ -87,7 +94,8 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT]):
     Generic parameters:
         ServiceT: The concrete service class. Pass-through methods derive
             their response and update types from ``ServiceT``, so
-            ``BaseController[Service]`` is enough.
+            ``BaseController[Service]`` is enough when the primary key is
+            ``UUID``.
         ResponseT: Optional, defaults to ``Any`` so existing
             ``BaseController[Service, Resp]`` declarations keep working.
             Pass-through return types come from ``ServiceT``, not this
@@ -95,6 +103,12 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT]):
         UpdateT: Optional, defaults to :class:`BaseSchema` so existing
             ``BaseController[Service, Resp, Update]`` declarations keep
             working. :meth:`update` accepts ``ServiceT``'s update schema.
+        PrimaryKeyT: Optional primary-key type accepted by
+            :meth:`get_by_id`, :meth:`update` and :meth:`delete`.
+            Defaults to ``UUID`` so existing one-, two- and
+            three-argument declarations keep working; pass
+            ``BaseController[Service, Resp, Update, int]`` for an
+            integer-keyed service.
 
     Attributes:
         service (ServiceT): The service the controller delegates to.
@@ -109,13 +123,18 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT]):
         self.service: ServiceT = service
 
     async def get_by_id(
-        self: BaseController[BaseService[Any, _ServiceResponseT, Any], Any, Any],
-        id: UUID,
+        self: BaseController[
+            BaseService[Any, _ServiceResponseT, Any, PrimaryKeyT],
+            Any,
+            Any,
+            PrimaryKeyT,
+        ],
+        id: PrimaryKeyT,
     ) -> _ServiceResponseT:
         """Pass-through to :meth:`BaseService.get_by_id`.
 
         Args:
-            id (UUID): The primary key.
+            id (PrimaryKeyT): The primary key.
 
         Returns:
             _ServiceResponseT: The mapped response returned by ``self.service``.
@@ -123,7 +142,9 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT]):
         return await self.service.get_by_id(id)
 
     async def list(
-        self: BaseController[BaseService[Any, _ServiceResponseT, Any], Any, Any],
+        self: BaseController[
+            BaseService[Any, _ServiceResponseT, Any, Any], Any, Any, Any
+        ],
         filters: dict[str, Any] | None = None,
         order_by: Any | None = None,
         ascending: bool = True,
@@ -201,15 +222,18 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT]):
 
     async def update(
         self: BaseController[
-            BaseService[Any, _ServiceResponseT, _ServiceUpdateT], Any, Any
+            BaseService[Any, _ServiceResponseT, _ServiceUpdateT, PrimaryKeyT],
+            Any,
+            Any,
+            PrimaryKeyT,
         ],
-        id: UUID,
+        id: PrimaryKeyT,
         data: _ServiceUpdateT,
     ) -> _ServiceResponseT:
         """Pass-through to :meth:`BaseService.update`.
 
         Args:
-            id (UUID): The primary key of the record to update.
+            id (PrimaryKeyT): The primary key of the record to update.
             data (_ServiceUpdateT): The update payload accepted by
                 ``self.service`` (unset fields skipped).
 
@@ -219,11 +243,16 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT]):
         """
         return await self.service.update(id, data)
 
-    async def delete(self, id: UUID) -> None:
+    async def delete(
+        self: BaseController[
+            BaseService[Any, Any, Any, PrimaryKeyT], Any, Any, PrimaryKeyT
+        ],
+        id: PrimaryKeyT,
+    ) -> None:
         """Pass-through to :meth:`BaseService.delete`.
 
         Args:
-            id (UUID): The primary key.
+            id (PrimaryKeyT): The primary key.
         """
         await self.service.delete(id)
 
