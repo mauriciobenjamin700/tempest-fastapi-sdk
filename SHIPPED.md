@@ -5341,3 +5341,26 @@ em `Decimal` sem drift binário (`GridCellSchema` frozen/hashable com
 `neighbor_cells` 3×3 respeitando `[-90, 90]` / `[-180, 180]`). Testes:
 `tests/geo/test_geocoding.py` e `tests/geo/test_grid.py`. Docs:
 `docs/recipes/geo.md` + `.en.md` e `docs/reference/web-ui-utils/geo.md`.
+
+## `make_zap_inbox_router`: webhook do zap-api sobre `ZapInbox` com resposta em background (#897)
+
+`integrations.messaging.zap.router` ganhou a rota que junta verificação,
+`ZapInbox` e resposta assíncrona — o boilerplate que todo bot reescrevia
+(rota + controller + repositórios + `BackgroundTasks`):
+
+- `make_zap_inbox_router(*, session_factory, message_model, delivery_model,
+  client_dependency, secret | verify, on_reply=None, should_reply=is_replyable,
+  accepted_servers=DEFAULT_ACCEPTED_SERVERS, path, tags, include_in_schema=False,
+  docs_locale)`: `claim` em `message.received`, `track` nos status, `200` com
+  `ZapWebhookResponseSchema`, `ignored` para evento não modelado, fail-closed na
+  assinatura.
+- `on_reply` roda em `BackgroundTasks` com `ZapInbox` sobre uma sessão nova,
+  aberta pelo mesmo `session_factory` depois que a sessão do request (registrada
+  com `scope="function"`) fechou; exceção é logada com `message_id` e engolida.
+- Apelidos `ZapClientDependency`, `ZapInboxReplyHandler`,
+  `ZapShouldReplyPredicate`; `RouteDocs` `zap.receive_zap_inbox` bilíngue.
+- Testes: `tests/integrations/messaging/zap/test_inbox_router.py` (SQLite em
+  arquivo, provando sessão do request fechada antes do `on_reply` e linha
+  gravada em background visível numa leitura nova). Docs:
+  `docs/recipes/zap-inbound.md` (+ `.en.md`, passo 3) e
+  `docs/reference/integrations-payments/integrations-messaging-zap-router.md`.
