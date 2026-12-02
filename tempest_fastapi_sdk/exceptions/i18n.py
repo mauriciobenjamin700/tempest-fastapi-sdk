@@ -709,6 +709,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "LINKEDIN_RATE_LIMITED": (
             "Limite de requisições do LinkedIn atingido; tente novamente mais tarde"
         ),
+        "GMAPS_SCRAPER_JOB_ERROR": "A tarefa do scraper do Google Maps falhou",
         "VOICE_CONSENT_REQUIRED": ("O cadastro de voz exige consentimento gravado"),
     },
     "en-US": {
@@ -893,6 +894,7 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
             "LinkedIn denied the request due to missing permissions or scopes"
         ),
         "LINKEDIN_RATE_LIMITED": "LinkedIn rate limit reached; try again later",
+        "GMAPS_SCRAPER_JOB_ERROR": "The Google Maps scraper job failed",
         "VOICE_CONSENT_REQUIRED": "Voice enrolment requires recorded consent",
     },
 }
