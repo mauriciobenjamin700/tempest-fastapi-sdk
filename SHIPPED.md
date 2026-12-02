@@ -5246,3 +5246,28 @@ offline com `httpx.MockTransport`: `tests/settings/test_apify_settings.py`,
 `tests/integrations/scraping/test_apify.py`. Docs bilíngues:
 `docs/recipes/apify.md` (`.en.md`) e referência em
 `docs/reference/integrations-payments/integrations-scraping-apify.md`.
+
+## `ZapSettings` e `zap_http_client` (#894)
+
+Configuração e abertura do cliente HTTP do gateway zap-api sem repetir o header
+`x-api-key` nem a validação de boot por serviço:
+
+- `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
+  `tempest_fastapi_sdk/settings/zap.py` (re-exportados em `settings/__init__.py`,
+  e `ZapSettings` também na raiz): `ZAP_ENABLED` (kill-switch com `"zap"` em
+  `disabled_integrations()`), `ZAP_BASE_URL`, `ZAP_API_KEY`,
+  `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (`10.0`), `zap_webhook_secret`,
+  `zap_http_kwargs() -> ZapHttpKwargs` e `production_violations()` cooperativo.
+- `ZAP_API_KEY_HEADER` (`"x-api-key"`) e `zap_http_client(...) -> HTTPClient`
+  em `tempest_fastapi_sdk/integrations/messaging/zap/http_client.py`,
+  registrados em `_HAND_WRITTEN`, `TYPE_CHECKING` e `__all__` de
+  `zap/__init__.py`; recusa `base_url`/`api_key` vazios e `timeout` inválido
+  com `ValueError`.
+- Guard `tests/test_settings_kwargs_typeddict_guard.py` cobre
+  `(ZapSettings, "zap_http_kwargs")`. Testes:
+  `tests/settings/test_zap_settings.py` e
+  `tests/integrations/messaging/zap/test_http_client.py`. Docs:
+  `docs/recipes/zap.md` (+ `.en.md`), `docs/recipes/zap-inbound.md` (+ `.en.md`),
+  `docs/recipes/settings.md` (+ `.en.md`),
+  `docs/reference/admin-data-api/settings.md` e
+  `docs/reference/integrations-payments/integrations-messaging-zap.md`.

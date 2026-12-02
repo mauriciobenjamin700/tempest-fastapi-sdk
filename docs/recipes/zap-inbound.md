@@ -506,7 +506,6 @@ from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
     BaseRepository,
-    HTTPClient,
 )
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapClient,
@@ -520,6 +519,7 @@ from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapWebhookResponseSchema,
     is_replyable,
     make_zap_webhook_dependency,
+    zap_http_client,
 )
 
 OUTBOX: dict[str, str] = {}
@@ -709,9 +709,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         None: Enquanto o serviço está de pé.
     """
     await db.create_tables()
-    async with HTTPClient(
-        base_url="http://127.0.0.1:3000",
-        default_headers={"x-api-key": "<sua chave>"},
+    async with zap_http_client(
+        "http://127.0.0.1:3000",
+        "<sua chave>",
         transport=httpx.MockTransport(fake_gateway),
     ) as http:
         app.state.zap = ZapClient(http)
@@ -894,8 +894,9 @@ o serviço. O router recebe os dois por `Depends` e fica com uma linha só,
     Um `HTTPClient` fechado não reabre. Criado no nível do módulo, ele
     sobrevive a um `lifespan` só: o segundo `TestClient(app)` da suíte acha o
     cliente fechado e falha com `RuntimeError: Cannot send a request, as the
-    client has been closed`. Criado dentro do `lifespan`, cada subida da
-    aplicação ganha o seu.
+    client has been closed`. Criado dentro do `lifespan` com
+    `zap_http_client(**settings.zap_http_kwargs())` sobre `ZapSettings`, cada
+    subida da aplicação ganha o seu.
 
 ### Onde cada pedaço mora no seu serviço
 

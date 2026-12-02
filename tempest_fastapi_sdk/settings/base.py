@@ -221,9 +221,9 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
         The companion of :meth:`production_violations` for deployments
         that ship in phases. A mixin modelling a third-party integration
         (``StorageSettings``, ``EmailSettings``, ``FirebaseSettings``,
-        ``RevenueCatSettings``) declares a ``<NAME>_ENABLED`` flag; with
-        it off, the mixin's production checks are skipped and its name
-        is appended here, so the switch is never invisible: log the list
+        ``RevenueCatSettings``, ``ZapSettings``) declares a ``<NAME>_ENABLED``
+        flag; with it off, the mixin's production checks are skipped and its
+        name is appended here, so the switch is never invisible: log the list
         at boot, or show it in a readiness detail.
 
         Composed the same way as :meth:`production_violations` — each
@@ -232,7 +232,8 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
 
         Returns:
             list[str]: Integration names (``"storage"``, ``"email"``,
-            ``"firebase"``, ``"revenuecat"``), one per switched-off mixin.
+            ``"firebase"``, ``"revenuecat"``, ``"zap"``), one per switched-off
+            mixin.
             The order follows the cooperative ``super()`` chain and is not
             part of the contract — compare as a set. These are the same
             strings an
