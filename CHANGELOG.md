@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`DEPRECATED_ENV_ALIASES` lido direto, `DEPRECATED_ENV_CONVERTERS` e modo estrito `ENV_ALIASES_STRICT` (#915)**:
+  - `DeprecatedEnvAliasesSettingsSource` (`tempest_fastapi_sdk.settings` e raiz), inserida por `BaseAppSettings.settings_customise_sources` (e mantida no caminho `ENV=test` de `EnvironmentSettings` sem ler `.env`): qualquer `DEPRECATED_ENV_ALIASES` declarado em qualquer classe da MRO passa a popular o campo canônico a partir do ambiente do processo e do `.env` sem precisar de `validation_alias=AliasChoices(...)`, emitindo `DeprecationWarning` no ponto da chamada e log estruturado no logger `tempest_fastapi_sdk.settings` (sem imprimir valores).
+  - `DEPRECATED_ENV_CONVERTERS: ClassVar[Mapping[str, EnvAliasConverter]]` para migrações não-1:1 (`EnvAliasConverter = Callable[[Mapping[str, str]], str | None]`): recebe visão somente leitura do ambiente mesclado (processo vence `.env`), rastreia os nomes legados lidos para avisos/logs/tabela de migração, recusa conflitos contra a variável canônica (ou aliases 1:1) com `SettingsError` sem vazar valores, e aceita valores iguais na janela de rollout.
+  - Modo estrito via `ENV_ALIASES_STRICT` (`ENV_ALIASES_STRICT_VAR`; valores verdadeiros case-insensitive `1`/`true`/`yes`/`on`/`t`/`y`): qualquer alias ou conversor acionado derruba o boot com `SettingsError` exibindo a tabela `OLD -> NEW`.
+  - `StorageSettings` migrou os 8 pares `MINIO_*` → `STORAGE_*` para o novo mecanismo, removendo os `AliasChoices` e os `# type: ignore[pydantic-alias]`.
+  - Docs: receita bilíngue `docs/recipes/env-migration.md` (+ `.en.md`) e referência em `docs/reference/admin-data-api/settings.md`.
 - **`BaseModel` em mixins: chave inteira e timestamp UTC sem fuso para schema
   existente (#908)**:
   - `UUIDPrimaryKeyMixin`, `IntegerPrimaryKeyMixin` (`SERIAL` no PostgreSQL,

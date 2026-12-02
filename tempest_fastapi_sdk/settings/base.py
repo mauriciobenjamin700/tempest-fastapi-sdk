@@ -1,15 +1,28 @@
 """Base application settings driven by pydantic-settings."""
 
+from __future__ import annotations
+
 from collections.abc import Mapping
 from typing import Any, ClassVar
 
 from pydantic._internal._model_construction import ModelMetaclass
 from pydantic_settings import (
     BaseSettings,
-    EnvSettingsSource,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
-    SettingsError,
+)
+
+from tempest_fastapi_sdk.settings.env_aliases import (
+    ENV_ALIASES_STRICT_VAR as ENV_ALIASES_STRICT_VAR,
+)
+from tempest_fastapi_sdk.settings.env_aliases import (
+    DeprecatedEnvAliasesSettingsSource as DeprecatedEnvAliasesSettingsSource,
+)
+from tempest_fastapi_sdk.settings.env_aliases import (
+    EnvAliasConverter as EnvAliasConverter,
+)
+from tempest_fastapi_sdk.settings.env_aliases import (
+    reject_conflicting_env_aliases as reject_conflicting_env_aliases,
 )
 
 
@@ -116,7 +129,7 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
       (a URL carrying a password) is echoed as is. Override it in your
       own ``model_config`` to get the input back.
 
-    Three extension points live here because every mixin needs them:
+    Four extension points live here because every mixin and service needs them:
 
     * :meth:`production_violations` — the cooperative hook
       :class:`~tempest_fastapi_sdk.settings.EnvironmentSettings` calls
@@ -124,19 +137,33 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
       ``super()`` and appends the development values it owns.
     * :meth:`disabled_integrations` — the same cooperative shape, for
       the integrations a ``<NAME>_ENABLED`` flag switched off.
-    * :attr:`DEPRECATED_ENV_ALIASES` — old environment variable names a
-      mixin still accepts (through ``validation_alias=AliasChoices``)
-      after a rename. :meth:`settings_customise_sources` refuses to
-      build when the old and the new name are both set to different
-      values, instead of letting one of them win silently.
+    * :attr:`DEPRECATED_ENV_ALIASES` — 1:1 old-to-new environment
+      variable renames collected across the MRO.
+      :class:`DeprecatedEnvAliasesSettingsSource` reads the old name
+      from both the process environment and ``.env`` without requiring
+      ``AliasChoices`` on each field, refuses clashes when old and new
+      differ, and emits a ``DeprecationWarning`` plus a structured boot
+      log when the old name populates the field.
+    * :attr:`DEPRECATED_ENV_CONVERTERS` — canonical name to converter
+      function ``(Mapping[str, str]) -> str | None`` for non-1:1
+      migrations (unit changes such as days to seconds, or splitting /
+      composing variables such as ``REDIS_HOST``/``REDIS_PORT`` into
+      ``REDIS_URL``). Collected across the MRO with the same conflict
+      check, warning, boot log and ``ENV_ALIASES_STRICT`` enforcement.
 
     Attributes:
         model_config (SettingsConfigDict): The pydantic-settings
             configuration.
         DEPRECATED_ENV_ALIASES (ClassVar[Mapping[str, str]]): Old
-            environment variable name mapped to the name that replaced
-            it. Declared per class and collected across the whole MRO,
-            so a subclass adds entries without repeating the parent's.
+            environment variable name mapped to the canonical name that
+            replaced it. Declared per class and collected across the
+            whole MRO, so a subclass adds entries without repeating the
+            parent's.
+        DEPRECATED_ENV_CONVERTERS (ClassVar[Mapping[str, EnvAliasConverter]]):
+            Canonical environment variable name mapped to a converter
+            function receiving the merged raw environment mapping and
+            returning the converted string value or ``None``. Declared
+            per class and collected across the whole MRO.
     """
 
     model_config = SettingsConfigDict(
@@ -150,6 +177,7 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
     )
 
     DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {}
+    DEPRECATED_ENV_CONVERTERS: ClassVar[Mapping[str, EnvAliasConverter]] = {}
 
     @classmethod
     def settings_customise_sources(
@@ -160,18 +188,21 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
         dotenv_settings: PydanticBaseSettingsSource,
         file_secret_settings: PydanticBaseSettingsSource,
     ) -> tuple[PydanticBaseSettingsSource, ...]:
-        """Keep pydantic-settings' default sources, after a rename check.
+        """Keep pydantic-settings' default sources plus deprecated env resolution.
 
-        The source order is pydantic-settings' own (init kwargs, then
-        the process environment, then the ``.env`` file, then the
-        secrets directory). The only addition is
-        :func:`reject_conflicting_env_aliases`, run against the
-        environment and ``.env`` sources before any field is read.
+        The source order is pydantic-settings' own (init kwargs, process
+        environment, ``.env`` file), followed by
+        :class:`DeprecatedEnvAliasesSettingsSource` (which validates
+        conflicts, enforces ``ENV_ALIASES_STRICT``, and supplies any
+        canonical field not already set from ``DEPRECATED_ENV_ALIASES``
+        or ``DEPRECATED_ENV_CONVERTERS``), followed by the secrets
+        directory.
 
         A ``Settings`` class that overrides this hook itself replaces
-        the check; call
-        ``reject_conflicting_env_aliases(settings_cls, (env_settings,
-        dotenv_settings))`` from the override to keep it.
+        the resolution; include
+        ``DeprecatedEnvAliasesSettingsSource(settings_cls, (env_settings,
+        dotenv_settings))`` in the returned tuple (or call
+        ``super().settings_customise_sources(...)``) to keep it.
 
         Args:
             settings_cls (type[BaseSettings]): The class being built.
@@ -185,15 +216,26 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
                 secrets directory.
 
         Returns:
-            tuple[PydanticBaseSettingsSource, ...]: The four sources,
-            in pydantic-settings' default priority order.
+            tuple[PydanticBaseSettingsSource, ...]: The sources in
+            priority order, including deprecated alias resolution.
 
         Raises:
-            SettingsError: When a deprecated environment variable and
-                its replacement are both set to different values.
+            SettingsError: When a deprecated environment variable or
+                converter conflicts with its canonical replacement, or
+                when ``ENV_ALIASES_STRICT`` is truthy and any deprecated
+                variable or converter matched.
         """
-        reject_conflicting_env_aliases(settings_cls, (env_settings, dotenv_settings))
-        return init_settings, env_settings, dotenv_settings, file_secret_settings
+        deprecated_aliases = DeprecatedEnvAliasesSettingsSource(
+            settings_cls,
+            (env_settings, dotenv_settings),
+        )
+        return (
+            init_settings,
+            env_settings,
+            dotenv_settings,
+            deprecated_aliases,
+            file_secret_settings,
+        )
 
     def production_violations(self) -> list[str]:
         """List the development-only values this settings object holds.
@@ -243,85 +285,11 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
         return []
 
 
-def _deprecated_env_aliases(settings_cls: type[BaseSettings]) -> dict[str, str]:
-    """Collect ``DEPRECATED_ENV_ALIASES`` from every class in the MRO.
-
-    Args:
-        settings_cls (type[BaseSettings]): The settings class being built.
-
-    Returns:
-        dict[str, str]: Old name mapped to its replacement, merged with
-        the most derived declaration winning.
-    """
-    merged: dict[str, str] = {}
-    for klass in reversed(settings_cls.__mro__):
-        declared: Any = klass.__dict__.get("DEPRECATED_ENV_ALIASES")
-        if isinstance(declared, Mapping):
-            merged.update(declared)
-    return merged
-
-
-def reject_conflicting_env_aliases(
-    settings_cls: type[BaseSettings],
-    sources: tuple[PydanticBaseSettingsSource, ...],
-) -> None:
-    """Refuse a deprecated env var set next to its replacement.
-
-    A renamed field reads both names through
-    ``validation_alias=AliasChoices(new, old)``, and ``AliasChoices``
-    resolves a clash by taking the first name it finds. Left alone,
-    ``STORAGE_SECRET_KEY`` set by the new deploy script and a stale
-    ``MINIO_SECRET_KEY`` in the ``.env`` would both look configured
-    while only one of them reaches the client. Setting both names to
-    the **same** value is accepted, so a deploy can carry the two during
-    a migration window.
-
-    Values are compared as the raw strings the sources read, across the
-    environment and the ``.env`` file together: the old name in one and
-    the new name in the other still counts as a clash.
-
-    Args:
-        settings_cls (type[BaseSettings]): The settings class being
-            built; its MRO supplies ``DEPRECATED_ENV_ALIASES``.
-        sources (tuple[PydanticBaseSettingsSource, ...]): The sources to
-            inspect. Only environment-backed ones
-            (``EnvSettingsSource`` and its ``.env`` subclass) are read.
-
-    Raises:
-        SettingsError: When at least one pair clashes. The message names
-            every clashing pair and never includes a value.
-    """
-    aliases: dict[str, str] = _deprecated_env_aliases(settings_cls)
-    if not aliases:
-        return
-    clashes: list[str] = []
-    for old, new in aliases.items():
-        old_value: str | None = None
-        new_value: str | None = None
-        for source in sources:
-            if not isinstance(source, EnvSettingsSource):
-                continue
-            fold: bool = not source.case_sensitive
-            env_vars: Mapping[str, str | None] = source.env_vars
-            if old_value is None:
-                old_value = env_vars.get(old.lower() if fold else old)
-            if new_value is None:
-                new_value = env_vars.get(new.lower() if fold else new)
-        if old_value is not None and new_value is not None and old_value != new_value:
-            clashes.append(f"{new} and {old}")
-    if clashes:
-        raise SettingsError(
-            "Conflicting environment variables: "
-            + "; ".join(clashes)
-            + ". Each pair is one setting under its current and its "
-            "deprecated name, set to different values. Remove the "
-            "deprecated name (the second of each pair) from the "
-            "environment and the .env file."
-        )
-
-
 __all__: list[str] = [
+    "ENV_ALIASES_STRICT_VAR",
     "AppSettingsMeta",
     "BaseAppSettings",
+    "DeprecatedEnvAliasesSettingsSource",
+    "EnvAliasConverter",
     "reject_conflicting_env_aliases",
 ]
