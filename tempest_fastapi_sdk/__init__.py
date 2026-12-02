@@ -1344,6 +1344,9 @@ if TYPE_CHECKING:
         DEFAULT_LOCALE as DEFAULT_LOCALE,
     )
     from tempest_fastapi_sdk.exceptions import (
+        ApifyRequestException as ApifyRequestException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         AppException as AppException,
     )
     from tempest_fastapi_sdk.exceptions import (
@@ -1405,6 +1408,18 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.exceptions import (
         InvalidTokenException as InvalidTokenException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        LinkedInApiException as LinkedInApiException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        LinkedInForbiddenException as LinkedInForbiddenException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        LinkedInRateLimitException as LinkedInRateLimitException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        LinkedInUnauthorizedException as LinkedInUnauthorizedException,
     )
     from tempest_fastapi_sdk.exceptions import (
         MessageCatalog as MessageCatalog,
@@ -1592,6 +1607,24 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.flags import (
         make_flag_dependency as make_flag_dependency,
     )
+    from tempest_fastapi_sdk.geo import (
+        DEFAULT_GRID_DECIMAL_PLACES as DEFAULT_GRID_DECIMAL_PLACES,
+    )
+    from tempest_fastapi_sdk.geo import (
+        GridCellSchema as GridCellSchema,
+    )
+    from tempest_fastapi_sdk.geo import (
+        cell_for as cell_for,
+    )
+    from tempest_fastapi_sdk.geo import (
+        generate_grid as generate_grid,
+    )
+    from tempest_fastapi_sdk.geo import (
+        neighbor_cells as neighbor_cells,
+    )
+    from tempest_fastapi_sdk.geo import (
+        round_to_grid as round_to_grid,
+    )
     from tempest_fastapi_sdk.push import (
         DeviceRegistrationSchema as DeviceRegistrationSchema,
     )
@@ -1755,6 +1788,12 @@ if TYPE_CHECKING:
         redirect_to_login as redirect_to_login,
     )
     from tempest_fastapi_sdk.settings import (
+        ApifyHttpKwargs as ApifyHttpKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        ApifySettings as ApifySettings,
+    )
+    from tempest_fastapi_sdk.settings import (
         AppSettingsMeta as AppSettingsMeta,
     )
     from tempest_fastapi_sdk.settings import (
@@ -1810,6 +1849,15 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings import (
         KafkaSettings as KafkaSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
+        LinkedInHTTPKwargs as LinkedInHTTPKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        LinkedInOAuthKwargs as LinkedInOAuthKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        LinkedInSettings as LinkedInSettings,
     )
     from tempest_fastapi_sdk.settings import (
         LogSettings as LogSettings,
@@ -1870,6 +1918,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings import (
         WebSocketSettings as WebSocketSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
+        ZapSettings as ZapSettings,
     )
     from tempest_fastapi_sdk.settings import (
         read_project_version as read_project_version,
@@ -2971,6 +3022,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "transaction_depth": "tempest_fastapi_sdk.db",
     "type_bound_check_include_object": "tempest_fastapi_sdk.db",
     "DEFAULT_LOCALE": "tempest_fastapi_sdk.exceptions",
+    "ApifyRequestException": "tempest_fastapi_sdk.exceptions",
     "AppException": "tempest_fastapi_sdk.exceptions",
     "ConflictException": "tempest_fastapi_sdk.exceptions",
     "EmailDeliveryException": "tempest_fastapi_sdk.exceptions",
@@ -2994,6 +3046,10 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "InvalidFilterValueException": "tempest_fastapi_sdk.exceptions",
     "InvalidSignedURLException": "tempest_fastapi_sdk.exceptions",
     "InvalidTokenException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInApiException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInForbiddenException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInRateLimitException": "tempest_fastapi_sdk.exceptions",
+    "LinkedInUnauthorizedException": "tempest_fastapi_sdk.exceptions",
     "MessageCatalog": "tempest_fastapi_sdk.exceptions",
     "MFARequiredException": "tempest_fastapi_sdk.exceptions",
     "NotFoundException": "tempest_fastapi_sdk.exceptions",
@@ -3041,6 +3097,12 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "RedisFeatureFlagBackend": "tempest_fastapi_sdk.flags",
     "coerce_flag": "tempest_fastapi_sdk.flags",
     "make_flag_dependency": "tempest_fastapi_sdk.flags",
+    "DEFAULT_GRID_DECIMAL_PLACES": "tempest_fastapi_sdk.geo",
+    "GridCellSchema": "tempest_fastapi_sdk.geo",
+    "cell_for": "tempest_fastapi_sdk.geo",
+    "generate_grid": "tempest_fastapi_sdk.geo",
+    "neighbor_cells": "tempest_fastapi_sdk.geo",
+    "round_to_grid": "tempest_fastapi_sdk.geo",
     "DeviceRegistrationSchema": "tempest_fastapi_sdk.push",
     "DeviceService": "tempest_fastapi_sdk.push",
     "FCMTransport": "tempest_fastapi_sdk.push",
@@ -3095,6 +3157,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "make_session_user_dependency": "tempest_fastapi_sdk.sessions",
     "redirect_to": "tempest_fastapi_sdk.sessions",
     "redirect_to_login": "tempest_fastapi_sdk.sessions",
+    "ApifyHttpKwargs": "tempest_fastapi_sdk.settings",
+    "ApifySettings": "tempest_fastapi_sdk.settings",
     "AppSettingsMeta": "tempest_fastapi_sdk.settings",
     "AuthSettings": "tempest_fastapi_sdk.settings",
     "BaseAppSettings": "tempest_fastapi_sdk.settings",
@@ -3114,6 +3178,9 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "KafkaSaslMechanismEnum": "tempest_fastapi_sdk.settings",
     "KafkaSecurityProtocolEnum": "tempest_fastapi_sdk.settings",
     "KafkaSettings": "tempest_fastapi_sdk.settings",
+    "LinkedInHTTPKwargs": "tempest_fastapi_sdk.settings",
+    "LinkedInOAuthKwargs": "tempest_fastapi_sdk.settings",
+    "LinkedInSettings": "tempest_fastapi_sdk.settings",
     "LogSettings": "tempest_fastapi_sdk.settings",
     "MercadoPagoSettings": "tempest_fastapi_sdk.settings",
     "MinIOSettings": "tempest_fastapi_sdk.settings",
@@ -3133,6 +3200,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "UploadSettings": "tempest_fastapi_sdk.settings",
     "WebPushSettings": "tempest_fastapi_sdk.settings",
     "WebSocketSettings": "tempest_fastapi_sdk.settings",
+    "ZapSettings": "tempest_fastapi_sdk.settings",
     "read_project_version": "tempest_fastapi_sdk.settings",
     "EventStream": "tempest_fastapi_sdk.sse",
     "OverflowPolicy": "tempest_fastapi_sdk.sse",
@@ -3463,6 +3531,7 @@ __all__: list[str] = [
     "DEFAULT_EXCLUDED_PREFIXES",
     "DEFAULT_FIREBASE_APP_NAME",
     "DEFAULT_GENERATED_PASSWORD_LENGTH",
+    "DEFAULT_GRID_DECIMAL_PLACES",
     "DEFAULT_HONEYPOT_PATTERNS",
     "DEFAULT_HONEYPOT_QUERY_PATTERNS",
     "DEFAULT_JPEG_QUALITY",
@@ -3557,6 +3626,9 @@ __all__: list[str] = [
     "AlembicHelper",
     "AllowedImageMediaTypes",
     "AmbiguousBaseRevisionError",
+    "ApifyHttpKwargs",
+    "ApifyRequestException",
+    "ApifySettings",
     "AppException",
     "AppSettingsMeta",
     "ArtifactManifestEntry",
@@ -3704,6 +3776,7 @@ __all__: list[str] = [
     "GooglePlacesHTTPKwargs",
     "GooglePlacesSettings",
     "GracefulShutdownMiddleware",
+    "GridCellSchema",
     "Guard",
     "GuardContractWarning",
     "GuardException",
@@ -3742,6 +3815,13 @@ __all__: list[str] = [
     "KafkaSettings",
     "LatitudeField",
     "Lens",
+    "LinkedInApiException",
+    "LinkedInForbiddenException",
+    "LinkedInHTTPKwargs",
+    "LinkedInOAuthKwargs",
+    "LinkedInRateLimitException",
+    "LinkedInSettings",
+    "LinkedInUnauthorizedException",
     "Liveness",
     "LocalObjectNotFoundError",
     "LocalObjectStorageClient",
@@ -4043,6 +4123,7 @@ __all__: list[str] = [
     "WhereClause",
     "WrongExpectedVersionException",
     "ZapSendFailedException",
+    "ZapSettings",
     "__version__",
     "admin_action",
     "app_exception_handler",
@@ -4054,6 +4135,7 @@ __all__: list[str] = [
     "build_content_disposition",
     "build_manifest_entries",
     "build_pagination_link_header",
+    "cell_for",
     "check_password_policy",
     "check_permission",
     "cities_by_uf",
@@ -4098,6 +4180,7 @@ __all__: list[str] = [
     "full_text_condition",
     "full_text_rank",
     "generate_csrf_token",
+    "generate_grid",
     "generate_oauth_state",
     "generate_opaque_token",
     "generate_password",
@@ -4183,6 +4266,7 @@ __all__: list[str] = [
     "make_websocket_router",
     "modify_dict",
     "negotiate_locale",
+    "neighbor_cells",
     "normalize_cep",
     "normalize_city",
     "normalize_cnpj",
@@ -4238,6 +4322,7 @@ __all__: list[str] = [
     "resolve_locale",
     "revoke_user_refresh_tokens",
     "rotated_log_files",
+    "round_to_grid",
     "run_alembic_env",
     "run_checks",
     "run_server",

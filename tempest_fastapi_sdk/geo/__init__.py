@@ -2,11 +2,13 @@
 
 Layers, all sharing the same schemas:
 
-* **Offline math** (zero deps, zero network): :func:`haversine_km` and the
+* **Offline math** (zero deps, zero network): :func:`haversine_km`, the
   spatial helpers in :mod:`geometry` (:func:`bounding_box`,
   :func:`within_radius`, :func:`nearest`, :func:`destination_point`,
   :func:`initial_bearing`, :func:`point_in_polygon`,
-  :func:`polygon_area_km2`, :func:`path_length_km`), plus
+  :func:`polygon_area_km2`, :func:`path_length_km`), decimal spatial grid
+  tiling in :mod:`grid` (:class:`GridCellSchema`, :func:`round_to_grid`,
+  :func:`cell_for`, :func:`generate_grid`, :func:`neighbor_cells`), plus
   :func:`estimate_travel` for a road distance / per-mode time.
 * **Real routing** (free, open-source): :class:`OSRMBackend` for routes,
   routes through stops (:meth:`OSRMBackend.route_through`, with
@@ -132,6 +134,10 @@ from tempest_fastapi_sdk.geo.geometry import path_length_km as path_length_km
 from tempest_fastapi_sdk.geo.geometry import point_in_polygon as point_in_polygon
 from tempest_fastapi_sdk.geo.geometry import polygon_area_km2 as polygon_area_km2
 from tempest_fastapi_sdk.geo.geometry import within_radius as within_radius
+from tempest_fastapi_sdk.geo.grid import cell_for as cell_for
+from tempest_fastapi_sdk.geo.grid import generate_grid as generate_grid
+from tempest_fastapi_sdk.geo.grid import neighbor_cells as neighbor_cells
+from tempest_fastapi_sdk.geo.grid import round_to_grid as round_to_grid
 from tempest_fastapi_sdk.geo.live import (
     DEFAULT_LIVE_POSITION_CLEARED_EVENT as DEFAULT_LIVE_POSITION_CLEARED_EVENT,
 )
@@ -343,11 +349,15 @@ from tempest_fastapi_sdk.geo.routing import (
 )
 from tempest_fastapi_sdk.geo.routing import OSRMBackend as OSRMBackend
 from tempest_fastapi_sdk.geo.routing import RoutingBackend as RoutingBackend
+from tempest_fastapi_sdk.geo.schemas import (
+    DEFAULT_GRID_DECIMAL_PLACES as DEFAULT_GRID_DECIMAL_PLACES,
+)
 from tempest_fastapi_sdk.geo.schemas import BoundingBox as BoundingBox
 from tempest_fastapi_sdk.geo.schemas import Coordinate as Coordinate
 from tempest_fastapi_sdk.geo.schemas import DistanceMatrix as DistanceMatrix
 from tempest_fastapi_sdk.geo.schemas import GeocodeAddress as GeocodeAddress
 from tempest_fastapi_sdk.geo.schemas import GeocodeResult as GeocodeResult
+from tempest_fastapi_sdk.geo.schemas import GridCellSchema as GridCellSchema
 from tempest_fastapi_sdk.geo.schemas import (
     RouteThroughResult as RouteThroughResult,
 )
@@ -423,6 +433,7 @@ __all__: list[str] = [
     "DEFAULT_GEOCODE_CACHE_KEY_PREFIX",
     "DEFAULT_GEOCODE_CACHE_PRECISION",
     "DEFAULT_GEOCODE_CACHE_TTL_SECONDS",
+    "DEFAULT_GRID_DECIMAL_PLACES",
     "DEFAULT_LIVE_POSITION_CLEARED_EVENT",
     "DEFAULT_LIVE_POSITION_EVENT",
     "DEFAULT_LIVE_POSITION_INTERVAL_SECONDS",
@@ -476,6 +487,7 @@ __all__: list[str] = [
     "GeocodeCacheStore",
     "GeocodeResult",
     "GeocodingBackend",
+    "GridCellSchema",
     "InMemoryGeocodeCacheStore",
     "InMemoryTrafficSnapshotStore",
     "LiveEtaSchema",
@@ -536,6 +548,7 @@ __all__: list[str] = [
     "br_municipalities",
     "br_state_outlines",
     "build_trip_city_index",
+    "cell_for",
     "cep_to_coordinate",
     "decode_polyline",
     "destination_point",
@@ -545,6 +558,7 @@ __all__: list[str] = [
     "estimate_travel",
     "extract_cep",
     "find_municipalities_in_text",
+    "generate_grid",
     "haversine_distance_sql",
     "haversine_km",
     "infer_road_candidates",
@@ -558,6 +572,7 @@ __all__: list[str] = [
     "municipality_by_ibge_code",
     "municipality_by_name",
     "nearest",
+    "neighbor_cells",
     "parse_overpass_places",
     "parse_trip_intent",
     "path_length_km",
@@ -571,6 +586,7 @@ __all__: list[str] = [
     "road_graph_from_geojson",
     "road_graph_from_osm_json",
     "road_graph_from_overpass",
+    "round_to_grid",
     "search_municipalities",
     "uf_at",
     "uf_centroid",

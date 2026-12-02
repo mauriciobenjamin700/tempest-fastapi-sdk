@@ -9,6 +9,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Filtros de busca e `bounding_box` no `NominatimBackend` + grade espacial (`tempest_fastapi_sdk.geo`, #898)**:
+  - `GeocodeResult.bounding_box: BoundingBox | None = None`: retrocompatível com backends que não devolvem bbox; `NominatimBackend._to_result` parseia `entry["boundingbox"]` (`[south, north, west, east]`) em `BoundingBox` tolerando ausência ou formato inválido sem falhar o geocode.
+  - `NominatimBackend` aceita `country_codes: Sequence[str] | str | None = None` (normalizado em minúsculas separadas por vírgula como `countrycodes`) e `feature_type: str | None = None` (enviado como `featureType`, ex.: `"settlement"`), no construtor e como overrides keyword-only em `geocode(...)` mantendo compatibilidade com `GeocodingBackend` e `FakeGeocodingBackend`.
+  - Grade espacial pura em `tempest_fastapi_sdk.geo.grid` (zero dependências externas, aritmética `Decimal` sem drift binário): `GridCellSchema` (`frozen=True`, hashable, `latitude` em `[-90, 90]`, `longitude` em `[-180, 180]`, `allow_inf_nan=False`, `to_coordinate()`), `DEFAULT_GRID_DECIMAL_PLACES = 2` (~1,11 km por passo), `round_to_grid` (`ROUND_HALF_UP`), `cell_for`, `generate_grid` (sudoeste → nordeste, recusa bbox invertido) e `neighbor_cells` (vizinhança 3×3 respeitando limites WGS84). Re-exportados em `tempest_fastapi_sdk.geo` e na raiz `tempest_fastapi_sdk`.
+  - Receita bilíngue atualizada em `docs/recipes/geo.md` + `docs/recipes/geo.en.md` e referência em `docs/reference/web-ui-utils/geo.md`.
+- **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
+  - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
+    dependência nova além do extra `[http]`):
+    - Constantes (`LINKEDIN_BASE_URL`, `LINKEDIN_API_VERSION="202505"`,
+      `LINKEDIN_RESTLI_PROTOCOL_VERSION="2.0.0"`, `LINKEDIN_AUTH_URL`,
+      `LINKEDIN_TOKEN_URL`, `LINKEDIN_PERSONAL_SCOPES`,
+      `LINKEDIN_ORGANIZATION_SCOPES`) e fábrica `linkedin_http_client(...)` com
+      `Authorization: Bearer`, `LinkedIn-Version`, `X-Restli-Protocol-Version:
+      2.0.0` e validação de `YYYYMM`, token, URL e timeout.
+    - `LinkedInOAuthClient` com perfis de escopo separados (padrão estritamente
+      pessoal em `authorization_url`), `exchange_code` via `POST
+      /oauth/v2/accessToken` e `get_userinfo` via `GET /v2/userinfo` com
+      `LinkedInUserInfoSchema.person_urn`.
+    - `LinkedInClient` assíncrono: `publish_post` (`POST /rest/posts` para
+      `urn:li:person:...` e `urn:li:organization:...`, suportando texto,
+      `LinkedInArticleContentSchema` e `media_urn` mutuamente exclusivos e
+      lendo `x-restli-id`), `upload_image` em dois passos (`POST
+      /rest/images?action=initializeUpload` + `PUT` binário) e `delete_post`
+      com percent-encoding do URN (`:` → `%3A`).
+    - Enums `LinkedInVisibilityEnum`, `LinkedInFeedDistributionEnum`,
+      `LinkedInLifecycleStateEnum` e schemas `LinkedInArticleContentSchema`,
+      `LinkedInMediaUploadSchema`, `LinkedInPostCreateSchema`,
+      `LinkedInPostResultSchema`, `LinkedInTokenSchema` e
+      `LinkedInUserInfoSchema`.
+  - `LinkedInSettings`, `LinkedInOAuthKwargs` e `LinkedInHTTPKwargs` em
+    `tempest_fastapi_sdk.settings` com kill-switch `LINKEDIN_ENABLED`
+    (`disabled_integrations()` → `"linkedin"`), validação `YYYYMM` de
+    `LINKEDIN_API_VERSION` e `production_violations()`.
+  - Hierarquia de exceções tipadas em `tempest_fastapi_sdk.exceptions`:
+    `LinkedInApiException` (`LINKEDIN_API_ERROR`),
+    `LinkedInUnauthorizedException` (`LINKEDIN_UNAUTHORIZED`, 401),
+    `LinkedInForbiddenException` (`LINKEDIN_FORBIDDEN`, 403) e
+    `LinkedInRateLimitException` (`LINKEDIN_RATE_LIMITED`, 429 com
+    `retry_after`), com traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
+  - `FakeLinkedInClient`, `PublishedLinkedInPost` e `UploadedLinkedInImage` em
+    `tempest_fastapi_sdk.testing.fakes`, com contrato validado contra
+    `LinkedInClient` em `tests/testing/test_fakes_contract.py`.
+  - Verificado offline via `httpx.MockTransport` (sem chamadas a conta real do
+    LinkedIn).
+- **`FakeZapClient` e helpers de webhook assinado para testes do zap-api (#896)**:
+  - `FakeZapClient` e `ZapSentText` em `tempest_fastapi_sdk.testing.fakes` (re-exportados também em `tempest_fastapi_sdk.testing`): subclasse de `ZapClient` (e `_Steerable`, com `fail_next` e `calls`) que implementa `send_text` com deduplicação por `idempotency_key` (`deduped=True` e mesmo `id` em reenvios), `status=` configurável (padrão `QUEUED`, suportando `FAILED` ou modo sem persistência via `persistent=False`/`status=None` com `id=None, status=None`), registro estruturado em `sent` (`sent_to(to)`), e `get_message_media(message_id)` sobre mapa em memória (`media=` / `set_media`) levantando `httpx.HTTPStatusError` 404 quando ausente.
+  - `sign_zap_webhook(body, secret) -> str` (HMAC-SHA256 com `ZAP_WEBHOOK_SIGNATURE_PREFIX`), `make_zap_inbound(...) -> ZapInboundMessage` e `make_zap_status(...) -> ZapStatusCallback` com parâmetros nomeados e tipados explícitos para testes de `ZapInbox` e rotas de webhook sem gateway.
+  - Contrato em `tests/testing/test_fakes_contract.py` (`METHOD_SEAMS`) fixando `FakeZapClient` contra `ZapClient` em `send_text` e `get_message_media`.
+- **`ZapSettings` e `zap_http_client` para o gateway zap-api (#894)**:
+  - `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
+    `tempest_fastapi_sdk.settings` (re-exportando `ZapSettings` também na raiz):
+    `ZAP_ENABLED` (default `True`, kill-switch integrado a
+    `disabled_integrations()` devolvendo `"zap"`), `ZAP_BASE_URL`,
+    `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (default `10.0`),
+    property `zap_webhook_secret -> str | None`, `zap_http_kwargs() ->
+    ZapHttpKwargs` e `production_violations()` cooperativo recusando
+    `ZAP_BASE_URL` ou `ZAP_API_KEY` vazios quando `ZAP_ENABLED=True`.
+  - `ZAP_API_KEY_HEADER` (`"x-api-key"`) e `zap_http_client(base_url, api_key,
+    *, timeout=10.0, retry_policy=None, extra_headers=None, transport=None) ->
+    HTTPClient` em `tempest_fastapi_sdk.integrations.messaging.zap`, recusando
+    `base_url` ou `api_key` vazios e `timeout` não positivo com `ValueError`.
 - **Helpers de resposta, filtro de respondíveis e schemas padrão no `ZapInbox` (#895)**:
   - `REPLYABLE_OUTCOMES` (`frozenset({ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST})`)
     e `is_replyable(outcome, message, *, require_text=True)` em
@@ -43,6 +104,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Parsers puros `parse_google_places` e `parse_google_place` normalizando payloads do Google Places para `PlaceSchema` (`source="google_places"`, `coordinate` agora opcional em `PlaceSchema` para suportar `get_place_details` sem `location`).
   - Exceção tipada `GooglePlacesException` (`502`, `GOOGLE_PLACES_ERROR`) em `tempest_fastapi_sdk.exceptions.integration` com traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
   - Receita bilíngue atualizada em `docs/recipes/places.md` + `.en.md`, `docs/recipes/settings.md` + `.en.md` e referência em `docs/reference/integrations-payments/integrations-places-google-places.md` (+ `.en.md`), `admin-data-api/settings.md` e `admin-data-api/exceptions.md`.
+- **Integração Apify REST API v2 e scraping de Instagram** (`tempest_fastapi_sdk.integrations.scraping.apify`):
+  - `ApifySettings` + `ApifyHttpKwargs` em `tempest_fastapi_sdk.settings` (e raiz), com `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT`, kill-switch em `disabled_integrations()`, validação em `ENV=production` e `apify_http_kwargs()`.
+  - `apify_http_client(api_token, *, base_url=..., timeout=120.0, retry_policy=None, transport=None)` autenticando exclusivamente via `Authorization: Bearer <token>` (nunca em query string), recusando token/URL vazios ou timeout não positivo e desativando `retry_on_read_timeout` por padrão.
+  - `ApifyRequestException` (`502`, código `APIFY_REQUEST_FAILED`) com traduções `pt-BR` e `en-US` em `default_message_catalog()`.
+  - `ApifyClient.run_actor_sync_items(actor_id, run_input, *, timeout=None)` e `normalize_actor_id`: executa `POST /acts/{actor_id}/run-sync-get-dataset-items`, normaliza `owner/actor` para `owner~actor`, bloqueia path traversal com `ValueError` e levanta `ApifyRequestException` em erros HTTP, transporte ou payload inválido.
+  - `InstagramApifyScraper` (`scrape_profile_posts`, `validate_profile`), schemas `InstagramPostSchema` e `InstagramProfileSchema`, e helpers puros `extract_instagram_username` e `instagram_profile_url` (recusando rotas reservadas do Instagram e caracteres inválidos).
+  - `FakeApifyClient` + `ApifyActorCall` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing`, com respostas enfileiradas ou por actor, erros configuráveis e contrato verificado contra `ApifyClient`.
 
 ## [0.382.0] — 2026-11-29
 

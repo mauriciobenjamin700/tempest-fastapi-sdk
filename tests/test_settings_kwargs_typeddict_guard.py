@@ -61,14 +61,22 @@ from tempest_fastapi_sdk.genai import (
 )
 from tempest_fastapi_sdk.hostbridge.config import HostBridgeConfig
 from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
+from tempest_fastapi_sdk.integrations.messaging.zap import zap_http_client
 from tempest_fastapi_sdk.integrations.places.google_places import (
     google_places_http_client,
+)
+from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
+from tempest_fastapi_sdk.integrations.social.linkedin import (
+    LinkedInOAuthClient,
+    linkedin_http_client,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
 from tempest_fastapi_sdk.settings import (
     AnthropicKwargs,
+    ApifyHttpKwargs,
+    ApifySettings,
     BaseAppSettings,
     DatabaseKwargs,
     DatabaseSettings,
@@ -93,6 +101,9 @@ from tempest_fastapi_sdk.settings import (
     JWTSettings,
     KafkaKwargs,
     KafkaSettings,
+    LinkedInHTTPKwargs,
+    LinkedInOAuthKwargs,
+    LinkedInSettings,
     LocalStorageKwargs,
     LoggingKwargs,
     LogSettings,
@@ -114,6 +125,8 @@ from tempest_fastapi_sdk.settings import (
     UploadSettings,
     WebPushKwargs,
     WebPushSettings,
+    ZapHttpKwargs,
+    ZapSettings,
 )
 from tempest_fastapi_sdk.storage import (
     AsyncMinIOClient,
@@ -172,6 +185,18 @@ KWARGS_TARGETS: dict[
     (GooglePlacesSettings, "google_places_http_kwargs"): (
         GooglePlacesHTTPKwargs,
         (google_places_http_client,),
+    ),
+    (ApifySettings, "apify_http_kwargs"): (
+        ApifyHttpKwargs,
+        (apify_http_client,),
+    ),
+    (LinkedInSettings, "linkedin_oauth_kwargs"): (
+        LinkedInOAuthKwargs,
+        (LinkedInOAuthClient.__init__,),
+    ),
+    (LinkedInSettings, "linkedin_http_kwargs"): (
+        LinkedInHTTPKwargs,
+        (linkedin_http_client,),
     ),
     (KafkaSettings, "kafka_kwargs"): (KafkaKwargs, (_kafka_broker_init(),)),
     (OAuthSettings, "google_kwargs"): (
@@ -242,6 +267,10 @@ KWARGS_TARGETS: dict[
     (HostBridgeSettings, "remote_hostbridge_kwargs"): (
         RemoteHostBridgeKwargs,
         (RemoteHostBridge.__init__,),
+    ),
+    (ZapSettings, "zap_http_kwargs"): (
+        ZapHttpKwargs,
+        (zap_http_client,),
     ),
 }
 """Every ``(Mixin, method_name)`` mapped to ``(TypedDict, target_callables)``."""
@@ -559,11 +588,18 @@ from tempest_fastapi_sdk.hostbridge.remote import RemoteHostBridge
 from tempest_fastapi_sdk.integrations.places.google_places import (
     google_places_http_client,
 )
+from tempest_fastapi_sdk.integrations.messaging.zap import zap_http_client
+from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
+from tempest_fastapi_sdk.integrations.social.linkedin import (
+    LinkedInOAuthClient,
+    linkedin_http_client,
+)
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
 from tempest_fastapi_sdk.queue import MessageBroker
 from tempest_fastapi_sdk.settings import (
+    ApifySettings,
     DatabaseSettings,
     EmailSettings,
     FirebaseSettings,
@@ -573,6 +609,7 @@ from tempest_fastapi_sdk.settings import (
     HostedGenAISettings,
     JWTSettings,
     KafkaSettings,
+    LinkedInSettings,
     LogSettings,
     MercadoPagoSettings,
     OAuthSettings,
@@ -583,6 +620,7 @@ from tempest_fastapi_sdk.settings import (
     StorageSettings,
     UploadSettings,
     WebPushSettings,
+    ZapSettings,
 )
 from tempest_fastapi_sdk.storage import (
     AsyncMinIOClient,
@@ -615,6 +653,9 @@ def check_all(
     hb_s: HostBridgeSettings,
     gd_s: GoogleDriveSettings,
     gp_s: GooglePlacesSettings,
+    apify_s: ApifySettings,
+    zap_s: ZapSettings,
+    li_s: LinkedInSettings,
     creds: dict[str, StorageBucketCredential],
 ) -> None:
     configure_logging(**log_s.logging_kwargs())
@@ -648,6 +689,10 @@ def check_all(
     RemoteHostBridge(**hb_s.remote_hostbridge_kwargs())
     GoogleDriveUploadStorage.from_service_account(**gd_s.google_drive_kwargs())
     google_places_http_client(**gp_s.google_places_http_kwargs())
+    apify_http_client(**apify_s.apify_http_kwargs())
+    zap_http_client(**zap_s.zap_http_kwargs())
+    LinkedInOAuthClient(**li_s.linkedin_oauth_kwargs())
+    linkedin_http_client(**li_s.linkedin_http_kwargs("tok"))
 """
     valid_output = _run_mypy(valid_probe)
     assert "error:" not in valid_output, f"Unexpected mypy error:\n{valid_output}"
