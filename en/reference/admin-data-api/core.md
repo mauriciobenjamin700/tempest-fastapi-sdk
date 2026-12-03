@@ -1,6 +1,6 @@
 # API Reference: `tempest_fastapi_sdk.core`
 
-Core cross-cutting primitives: logging, context, configuration.
+Core cross-cutting primitives: logging, layer timing observability, context, redaction, and configuration.
 
 The API reference is generated from the SDK's English docstrings via
 [`mkdocstrings`](https://mkdocstrings.github.io/), so it reads the same in every

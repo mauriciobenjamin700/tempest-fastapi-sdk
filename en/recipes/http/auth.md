@@ -27,6 +27,9 @@ tokens = JWTUtils(
 )
 ```
 
+!!! note "Legacy `passlib` / `bcrypt < 5` hashes"
+    By default (`truncate_legacy_bcrypt=True`), `PasswordUtils.verify` truncates the password to the first 72 UTF-8 bytes before calling `bcrypt.checkpw`, keeping legacy hashes produced by `passlib` or `bcrypt < 5` from passwords over 72 bytes working under `bcrypt >= 5.0.0`. `PasswordUtils.hash` still refuses passwords over 72 bytes with `ValueError`. To reject verification attempts over 72 bytes on greenfield services with no legacy hashes, use `PasswordUtils(rounds=12, truncate_legacy_bcrypt=False)`.
+
 ## Signup
 
 Reuse the `UserService.create` defined in the tutorial — it already hashes the password.

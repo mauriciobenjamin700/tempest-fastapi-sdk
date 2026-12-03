@@ -5,6 +5,269 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.383.0] — 2026-12-03
+
+### Added
+
+- **Observabilidade e timing por camada (`tempest_fastapi_sdk.core.timing`, `JSONFormatter`, `AccessLogMiddleware`)**:
+  - `@timed(layer, op=None, *, threshold_ms=0.0, level=logging.INFO, error_level=logging.ERROR, logger_name=DEFAULT_TIMING_LOGGER)`: decorator para funções/métodos síncronos e assíncronos que preserva o tipo estático exato, mede `duration_ms` com `time.perf_counter()`, emite log estruturado com `layer`, `op`, `duration_ms` e `outcome` (`"ok"` ou `"error"`, mais `error` em falha — sempre logando falhas mesmo abaixo de `threshold_ms`), acumula no `ContextVar` por requisição e abre span OpenTelemetry filho (`"<layer>.<op>"` com `tempest.layer` e `tempest.op`) quando `[otel]` está instalado (no-op sem `[otel]`).
+  - `@instrument_layer(layer, *, threshold_ms=0.0, level=logging.INFO, error_level=logging.ERROR, logger_name=DEFAULT_TIMING_LOGGER, include_sync=False, exclude=())`: decorator de classe preservando `type[T] -> type[T]` para subclasses de `BaseController`, `BaseService`, `BaseRepository` e classes comuns; instrumenta métodos públicos (incluindo CRUDs herdados, com `op="<Subclasse>.<método>"`, sem mutar classes base), pula privados/dunders/`@property`/geradores, preserva `@classmethod`/`@staticmethod` e nunca envolve duas vezes métodos já decorados com `@timed`.
+  - Acumulador por requisição via `ContextVar`: `layer_timings_ctx`, `start_layer_timings()`, `record_layer_timing()`, `get_layer_timings()` e `clear_layer_timings()` (todos reexportados em `tempest_fastapi_sdk.core` e na raiz `tempest_fastapi_sdk`).
+  - `JSONFormatter`: quando `[otel]` está carregado (`opentelemetry.trace` em `sys.modules`) e existe um span ativo gravando válido, anexa automaticamente `trace_id` (32 chars hex) e `span_id` (16 chars hex) em minúsculas; omite ambos com zero overhead fora de span ou sem `[otel]`.
+  - `AccessLogMiddleware(..., include_layer_timings=False)` (opt-in; padrão `False`): com `True`, vincula o acumulador por requisição, garante reset no `finally` mesmo em exceção não tratada (500), e anexa `layers: {"<layer>_ms": <rounded_ms>, ...}` em `extra` quando ao menos uma camada foi medida (omitindo `layers` quando vazio).
+  - Docs: receita bilíngue `docs/recipes/layer-observability.md` + `.en.md` e referência em `docs/reference/admin-data-api/core.md`.
+- **`DEPRECATED_ENV_ALIASES` lido direto, `DEPRECATED_ENV_CONVERTERS` e modo estrito `ENV_ALIASES_STRICT` (#915)**:
+  - `DeprecatedEnvAliasesSettingsSource` (`tempest_fastapi_sdk.settings` e raiz), inserida por `BaseAppSettings.settings_customise_sources` (e mantida no caminho `ENV=test` de `EnvironmentSettings` sem ler `.env`): qualquer `DEPRECATED_ENV_ALIASES` declarado em qualquer classe da MRO passa a popular o campo canônico a partir do ambiente do processo e do `.env` sem precisar de `validation_alias=AliasChoices(...)`, emitindo `DeprecationWarning` no ponto da chamada e log estruturado no logger `tempest_fastapi_sdk.settings` (sem imprimir valores).
+  - `DEPRECATED_ENV_CONVERTERS: ClassVar[Mapping[str, EnvAliasConverter]]` para migrações não-1:1 (`EnvAliasConverter = Callable[[Mapping[str, str]], str | None]`): recebe visão somente leitura do ambiente mesclado (processo vence `.env`), rastreia os nomes legados lidos para avisos/logs/tabela de migração, recusa conflitos contra a variável canônica (ou aliases 1:1) com `SettingsError` sem vazar valores, e aceita valores iguais na janela de rollout.
+  - Modo estrito via `ENV_ALIASES_STRICT` (`ENV_ALIASES_STRICT_VAR`; valores verdadeiros case-insensitive `1`/`true`/`yes`/`on`/`t`/`y`): qualquer alias ou conversor acionado derruba o boot com `SettingsError` exibindo a tabela `OLD -> NEW`.
+  - `StorageSettings` migrou os 8 pares `MINIO_*` → `STORAGE_*` para o novo mecanismo, removendo os `AliasChoices` e os `# type: ignore[pydantic-alias]`.
+  - Docs: receita bilíngue `docs/recipes/env-migration.md` (+ `.en.md`) e referência em `docs/reference/admin-data-api/settings.md`.
+- **`BaseModel` em mixins: chave inteira e timestamp UTC sem fuso para schema
+  existente (#908)**:
+  - `UUIDPrimaryKeyMixin`, `IntegerPrimaryKeyMixin` (`SERIAL` no PostgreSQL,
+    `INTEGER` no SQLite), `ActiveFlagMixin` (`is_active`), `TimestampMixin`
+    (`UtcDateTime`) e `NaiveTimestampMixin` (`NaiveUtcDateTime`), compostos
+    sobre qualquer `DeclarativeBase`. O `BaseModel` passa a ser
+    `UUIDPrimaryKeyMixin + ActiveFlagMixin + TimestampMixin` e o DDL dele não
+    muda (teste de regressão contra o DDL capturado na `main`).
+  - `NaiveUtcDateTime`: `TIMESTAMP WITHOUT TIME ZONE` que grava valor UTC com
+    fuso sem o fuso, lê sem fuso e recusa offset diferente de UTC com
+    `ValueError`. O default de servidor do `NaiveTimestampMixin` é
+    `timezone('utc', now())` no PostgreSQL (UTC mesmo com a sessão em outro
+    `TimeZone`) e `CURRENT_TIMESTAMP` no SQLite. O hook `render_enum_types`
+    escreve o tipo como `sa.TIMESTAMP(timezone=False)`.
+  - Schemas: `PrimaryKeySchemaMixin[IdT]`, `ActiveFlagSchemaMixin`,
+    `TimestampSchemaMixin` e `BaseResponseSchema[IdT]` genérico no tipo do
+    `id`; sem subscript continua `id: UUID`, com o mesmo exemplo no OpenAPI
+    (com `[int]` o exemplo vira `1`).
+  - Receita "Adotar num schema existente" em `docs/recipes/database/`.
+- **`BaseRepository` aceita model fora do `BaseModel` e chave de tipo
+  genérico (#909)**:
+  - O construtor troca o `issubclass(model, BaseModel)` por uma checagem
+    estrutural: qualquer classe mapeada com `id` e `created_at` serve, e o
+    `TypeError` diz o que falta (`missing: created_at`). O `TypeVar` do model
+    passa a ser limitado por `RepositoryModelProtocol` (só `__mapper__`).
+  - Terceiro parâmetro genérico `PrimaryKeyT` (default `UUID`):
+    `BaseRepository[Model, Response, int]` tipa `get_by_id`, `resolve`,
+    `delete`, `delete_batch`, `exists_excluding`, `soft_delete`, `restore` e
+    `bulk_upsert(returning_ids=True)`. mypy `--strict` e pyright recusam
+    `get_by_id(uuid4())` num repository `int` e `get_by_id(1)` no default.
+  - `soft_delete`/`restore` num model sem `is_active` levantam `TypeError`
+    explicando o motivo, antes de ir ao banco. `add_audited`,
+    `update_audited` e `delete_audited` continuam exigindo `BaseModel`: num
+    repository com `audit_model=...`, model de fora levanta `TypeError`
+    dizendo isso; sem `audit_model=`, o erro continua sendo o
+    `RuntimeError("BaseRepository was created without an audit_model; ...")`
+    de antes. `record_event` funciona com qualquer model.
+- **`BaseService`, `BaseController`, `TenantScopedRepository` e
+  `StoredFileServiceMixin` com chave genérica `PrimaryKeyT` (#930)**:
+  - `BaseService[Repo, Resp, Update, PrimaryKeyT]` e
+    `BaseController[Service, Resp, Update, PrimaryKeyT]` recebem o quarto
+    parâmetro genérico `PrimaryKeyT` (default `UUID`), tipando `get_by_id`,
+    `update` e `delete`. Os bounds `RepositoryT` e `ServiceT` declaram todos
+    os parâmetros como `Any` para não travar chaves não-`UUID` via default
+    PEP 696. Declarações sem o novo parâmetro seguem compatíveis com `UUID`.
+  - `TenantScopedRepository[Model, Resp, TenantPrimaryKeyT]` relaxa o bound do
+    model para `RepositoryModelProtocol`, encaminha o terceiro parâmetro ao
+    `BaseRepository` e tipa `delete` e `delete_batch` com ele (`tenant_id`
+    continua `UUID`).
+  - `StoredFileServiceMixin[Model, PrimaryKeyT]` relaxa o bound do model para
+    `RepositoryModelProtocol` e tipa o `ref` de `set_file` e `clear_file` como
+    `PrimaryKeyT | ModelType` (default `UUID`).
+  - Receita "Adotar num schema existente" em `docs/recipes/database/`
+    estendida até `BaseService`, `BaseController`, `TenantScopedRepository` e
+    `StoredFileServiceMixin`.
+- **`dialect_insert` público e `bulk_upsert` com `RETURNING` de linhas, `set_`
+  com expressão e sem commit (#913)**:
+  - `tempest_fastapi_sdk.db.dialect_insert(session_or_bind, model)` devolve o
+    `insert` do PostgreSQL ou do SQLite conforme o dialeto (sessão, conexão
+    ou engine, sync ou async); outro dialeto levanta `NotImplementedError`.
+    Tipos `DialectInsert` e `SessionOrBind`. O `WebhookInbox` passa a usá-lo.
+  - `bulk_upsert(..., returning="rows" | "ids" | "count")`: `"rows"` devolve
+    as instâncias inseridas ou atualizadas (com `populate_existing`, e
+    recarregadas com um `SELECT ... IN` depois do commit). `returning=None`
+    (padrão) mantém o comportamento de `returning_ids`.
+  - `bulk_upsert(set_=...)`: mapeamento com expressão SQL ou função que
+    recebe `excluded` (tipo `UpsertSet`), no lugar de `update_columns`.
+  - `bulk_upsert(commit=False)`: só faz flush, como `autocommit=False`, e o
+    upsert entra na transação de quem chama.
+  - Medido em PostgreSQL 16 e SQLite: `tests/db/test_dialect_insert.py`.
+
+- **`before_send` do Sentry que redige segredo pelo valor (#914)**:
+  `make_sentry_before_send(policy=None)` devolve um callback para
+  `sentry_sdk.init(before_send=...)` que passa toda string do evento por uma
+  `RedactionPolicy` (JWT, `Bearer`, e-mail, rota de capacidade e o novo
+  `SECRET_KEY_PATTERN` — `sk_...`/`rk_...` da RevenueCat e da Stripe — mais as
+  chaves sensíveis), escrevendo `[Filtered]` (`SENTRY_FILTERED`), sem limite
+  de profundidade, alterando o evento no lugar e devolvendo o mesmo objeto. A
+  chave `_meta` do topo fica de fora (`SENTRY_META_KEY`). Medido com o
+  `sentry-sdk` 2.0.0 e 3.0.2 sem opção além do DSN: o header `Authorization`
+  do `scope` do ASGI nas variáveis do frame saía com o JWT inteiro; com o
+  callback sai `b'Bearer [Filtered]'`. O callback é genérico no tipo do
+  evento (`SentryBeforeSend`), e mypy `--strict` e basedpyright aceitam
+  `sentry_sdk.init(before_send=make_sentry_before_send())` nas duas versões.
+  Nenhuma dependência nova em runtime; `sentry-sdk>=2.0.0` entra só no grupo
+  `dev`, para o teste ponta a ponta.
+- **`RedactionPolicy.redact_in_place(value)`**: redação que mantém a forma —
+  dict, lista e set alterados no lugar, sem limite de profundidade (pilha
+  explícita, proteção de ciclo), tupla/named tuple/`frozenset` reconstruídos
+  no mesmo tipo, `bytes`/`bytearray` redigidos como bytes, e qualquer outro
+  objeto intocado. `redact_value` continua como era.
+- **`SECRET_KEY_PATTERN`** em `tempest_fastapi_sdk.core.redaction`. Fora de
+  `DEFAULT_REDACT_PATTERNS`, então a redação de log não muda; entra por
+  `extra_patterns`.
+- Docs: receita `docs/recipes/sentry.md` (+ `.en.md`).
+
+- **`envelope_builder` nos handlers de erro (#910)**: `register_exception_handlers(..., envelope_builder=...)` (e as quatro factories `make_*_exception_handler`) recebe uma função `(ErrorEnvelopeContext) -> Mapping[str, object]` que monta o corpo de toda resposta de erro — `AppException`, todo `HTTPException` (404 de rota inexistente e 405 incluídos), o 500 não tratado e o 422 quando o handler dele está ligado. Status e headers são preservados; o retorno passa por `jsonable_encoder`. Sem o parâmetro, o corpo não muda.
+  - `ErrorEnvelopeContext` (dataclass congelada: `status_code`, `code`, `detail` já localizado, `details`, `field`, `request`, `request_id`, `exception`) e o tipo `ErrorEnvelopeBuilder`.
+  - Com builder, `HTTPException` 4xx passa por ele mesmo sem `envelope_client_errors=True`. Builder que levanta é logado e a resposta cai no envelope do SDK com o mesmo status.
+- **`locale_resolver` nos handlers de erro (#911)**: `register_exception_handlers(..., locale_resolver=...)` (e as factories `make_app_exception_handler`, `make_http_exception_handler` e `make_validation_exception_handler`) aceita uma função `(request) -> str | None` consultada antes do `Accept-Language`. Tag que o catálogo suporta vence o header; `None`, string vazia ou tag sem tradução cai na negociação de sempre. Sem o parâmetro, nada muda.
+  - `make_locale_resolver(...)` lê `?lang=`, `request.state.locale` e `request.state.user.locale`, nesta ordem, com cada nome configurável e `catalog=` para pular fonte não suportada. Tipo `LocaleResolver` exportado.
+  - `MessageCatalog.supports(locale)`; o catálogo agora aceita `_` como separador (`en_US` = `en-US`) também no construtor, em `merge` e em `resolve`.
+- **Filtros de busca e `bounding_box` no `NominatimBackend` + grade espacial (`tempest_fastapi_sdk.geo`, #898)**:
+  - `GeocodeResult.bounding_box: BoundingBox | None = None`: retrocompatível com backends que não devolvem bbox; `NominatimBackend._to_result` parseia `entry["boundingbox"]` (`[south, north, west, east]`) em `BoundingBox` tolerando ausência ou formato inválido sem falhar o geocode.
+  - `NominatimBackend` aceita `country_codes: Sequence[str] | str | None = None` (normalizado em minúsculas separadas por vírgula como `countrycodes`) e `feature_type: str | None = None` (enviado como `featureType`, ex.: `"settlement"`), no construtor e como overrides keyword-only em `geocode(...)` mantendo compatibilidade com `GeocodingBackend` e `FakeGeocodingBackend`.
+  - Grade espacial pura em `tempest_fastapi_sdk.geo.grid` (zero dependências externas, aritmética `Decimal` sem drift binário): `GridCellSchema` (`frozen=True`, hashable, `latitude` em `[-90, 90]`, `longitude` em `[-180, 180]`, `allow_inf_nan=False`, `to_coordinate()`), `DEFAULT_GRID_DECIMAL_PLACES = 2` (~1,11 km por passo), `round_to_grid` (`ROUND_HALF_UP`), `cell_for`, `generate_grid` (sudoeste → nordeste, recusa bbox invertido) e `neighbor_cells` (vizinhança 3×3 respeitando limites WGS84). Re-exportados em `tempest_fastapi_sdk.geo` e na raiz `tempest_fastapi_sdk`.
+  - Receita bilíngue atualizada em `docs/recipes/geo.md` + `docs/recipes/geo.en.md` e referência em `docs/reference/web-ui-utils/geo.md`.
+- **`make_zap_inbox_router`: webhook do zap-api ligado ao `ZapInbox` com resposta em background (#897)**:
+  - `make_zap_inbox_router(*, session_factory, message_model, delivery_model,
+    client_dependency, secret=None, verify=None, on_reply=None,
+    should_reply=is_replyable, accepted_servers=DEFAULT_ACCEPTED_SERVERS,
+    path="/webhooks/zap", tags=None, include_in_schema=False,
+    docs_locale=None) -> APIRouter` em
+    `tempest_fastapi_sdk.integrations.messaging.zap`: verifica o HMAC (mesma
+    regra fail-closed de `make_zap_webhook_router` — `ValueError` com `secret`
+    e `verify` juntos, nenhum dos dois ou `secret` vazio; `ValueError` também
+    para `session_factory` com parâmetro obrigatório, como
+    `get_session(request: Request)`, que a sessão de background não teria como
+    chamar), roda
+    `ZapInbox.claim` em `message.received` e `ZapInbox.track` nos quatro
+    eventos de status sobre a sessão do request (`scope="function"`), e
+    responde `200` com `ZapWebhookResponseSchema`; evento não modelado
+    responde `status="ignored"`.
+  - Quando `on_reply` é passado e `should_reply(outcome, message)` devolve
+    `True`, agenda `on_reply(message, inbox)` em `BackgroundTasks` com um
+    `ZapInbox` novo sobre uma **sessão própria**, aberta depois que a sessão do
+    request já fechou (respeitando `dependency_overrides`). Exceção dentro de
+    `on_reply` é registrada com `logger.exception` e
+    `extra={"message_id": ...}` e não vira `500`.
+  - Apelidos `ZapClientDependency`, `ZapInboxReplyHandler` e
+    `ZapShouldReplyPredicate`; `RouteDocs` `zap.receive_zap_inbox` em `pt-BR` e
+    `en-US`. `make_zap_webhook_router` não muda.
+- **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
+  - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
+    extra: usa o `httpx` da instalação base):
+    - Constantes (`LINKEDIN_BASE_URL`, `LINKEDIN_API_VERSION="202505"`,
+      `LINKEDIN_RESTLI_PROTOCOL_VERSION="2.0.0"`, `LINKEDIN_AUTH_URL`,
+      `LINKEDIN_TOKEN_URL`, `LINKEDIN_PERSONAL_SCOPES`,
+      `LINKEDIN_ORGANIZATION_SCOPES`) e fábrica `linkedin_http_client(...)` com
+      `Authorization: Bearer`, `LinkedIn-Version`, `X-Restli-Protocol-Version:
+      2.0.0` e validação de `YYYYMM`, token, URL e timeout.
+    - `LinkedInOAuthClient` com perfis de escopo separados (padrão estritamente
+      pessoal em `authorization_url`), `exchange_code` via `POST
+      /oauth/v2/accessToken` e `get_userinfo` via `GET /v2/userinfo` com
+      `LinkedInUserInfoSchema.person_urn`.
+    - `LinkedInClient` assíncrono: `publish_post` (`POST /rest/posts` para
+      `urn:li:person:...` e `urn:li:organization:...`, suportando texto,
+      `LinkedInArticleContentSchema` e `media_urn` mutuamente exclusivos e
+      lendo `x-restli-id`), `upload_image` em dois passos (`POST
+      /rest/images?action=initializeUpload` + `PUT` binário) e `delete_post`
+      com percent-encoding do URN (`:` → `%3A`).
+    - Enums `LinkedInVisibilityEnum`, `LinkedInFeedDistributionEnum`,
+      `LinkedInLifecycleStateEnum` e schemas `LinkedInArticleContentSchema`,
+      `LinkedInMediaUploadSchema`, `LinkedInPostCreateSchema`,
+      `LinkedInPostResultSchema`, `LinkedInTokenSchema` e
+      `LinkedInUserInfoSchema`.
+  - `LinkedInSettings`, `LinkedInOAuthKwargs` e `LinkedInHTTPKwargs` em
+    `tempest_fastapi_sdk.settings` com kill-switch `LINKEDIN_ENABLED`
+    (`disabled_integrations()` → `"linkedin"`), validação `YYYYMM` de
+    `LINKEDIN_API_VERSION` e `production_violations()`.
+  - Hierarquia de exceções tipadas em `tempest_fastapi_sdk.exceptions`:
+    `LinkedInApiException` (`502`, `LINKEDIN_API_ERROR`, qualquer outro status
+    não-2xx do LinkedIn), `LinkedInUnauthorizedException` (`502`,
+    `LINKEDIN_UNAUTHORIZED`, quando o LinkedIn responde 401),
+    `LinkedInForbiddenException` (`502`, `LINKEDIN_FORBIDDEN`, quando o
+    LinkedIn responde 403) e `LinkedInRateLimitException` (`503`,
+    `LINKEDIN_RATE_LIMITED`, quando o LinkedIn responde 429, com
+    `retry_after` lido do header `Retry-After`). O status do LinkedIn fica em
+    `details["status"]`; `status_code` é o da resposta do seu serviço.
+    Traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
+  - `FakeLinkedInClient`, `PublishedLinkedInPost` e `UploadedLinkedInImage` em
+    `tempest_fastapi_sdk.testing.fakes`, com contrato validado contra
+    `LinkedInClient` em `tests/testing/test_fakes_contract.py`.
+  - Verificado offline via `httpx.MockTransport` (sem chamadas a conta real do
+    LinkedIn).
+- **`FakeZapClient` e helpers de webhook assinado para testes do zap-api (#896)**:
+  - `FakeZapClient` e `ZapSentText` em `tempest_fastapi_sdk.testing.fakes` (re-exportados também em `tempest_fastapi_sdk.testing`): subclasse de `ZapClient` (e `_Steerable`, com `fail_next` e `calls`) que implementa `send_text` com deduplicação por `idempotency_key` (`deduped=True` e mesmo `id` em reenvios), `status=` configurável (padrão `QUEUED`, suportando `FAILED` ou modo sem persistência via `persistent=False`/`status=None` com `id=None, status=None`), registro estruturado em `sent` (`sent_to(to)`), e `get_message_media(message_id)` sobre mapa em memória (`media=` / `set_media`) levantando `httpx.HTTPStatusError` 404 quando ausente.
+  - `sign_zap_webhook(body, secret) -> str` (HMAC-SHA256 com `ZAP_WEBHOOK_SIGNATURE_PREFIX`), `make_zap_inbound(...) -> ZapInboundMessage` e `make_zap_status(...) -> ZapStatusCallback` com parâmetros nomeados e tipados explícitos para testes de `ZapInbox` e rotas de webhook sem gateway.
+  - Contrato em `tests/testing/test_fakes_contract.py` (`METHOD_SEAMS`) fixando `FakeZapClient` contra `ZapClient` em `send_text` e `get_message_media`.
+- **`ZapSettings` e `zap_http_client` para o gateway zap-api (#894)**:
+  - `ZapSettings(BaseAppSettings)` e `ZapHttpKwargs` em
+    `tempest_fastapi_sdk.settings` (re-exportando `ZapSettings` também na raiz):
+    `ZAP_ENABLED` (default `True`, kill-switch integrado a
+    `disabled_integrations()` devolvendo `"zap"`), `ZAP_BASE_URL`,
+    `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (default `10.0`),
+    property `zap_webhook_secret -> str | None`, `zap_http_kwargs() ->
+    ZapHttpKwargs` e `production_violations()` cooperativo recusando
+    `ZAP_BASE_URL` ou `ZAP_API_KEY` vazios quando `ZAP_ENABLED=True`.
+  - `ZAP_API_KEY_HEADER` (`"x-api-key"`) e `zap_http_client(base_url, api_key,
+    *, timeout=10.0, retry_policy=None, extra_headers=None, transport=None) ->
+    HTTPClient` em `tempest_fastapi_sdk.integrations.messaging.zap`, recusando
+    `base_url` ou `api_key` vazios e `timeout` não positivo com `ValueError`.
+- **Helpers de resposta, filtro de respondíveis e schemas padrão no `ZapInbox` (#895)**:
+  - `REPLYABLE_OUTCOMES` (`frozenset({ZapInboundOutcomeEnum.STORED, ZapInboundOutcomeEnum.MEDIA_LOST})`)
+    e `is_replyable(outcome, message, *, require_text=True)` em
+    `tempest_fastapi_sdk.integrations.messaging.zap`: exige outcome respondível,
+    `chat_key` preenchido (recusa `@lid` não resolvido) e texto não vazio quando
+    `require_text=True`.
+  - `ZapInbox.send_reply(chat_key, message_id, text, *, key_prefix="reply_")`:
+    envia citando `reply_to=message_id` com `idempotency_key=f"{key_prefix}{message_id}"`
+    e recusa JID cru contendo `"@"` ou identificadores vazios com `ValueError`
+    antes de chamar o gateway.
+  - `ZapInbox.get_message_media(message_id) -> bytes`: delega para
+    `self.client.get_message_media(message_id)`.
+  - `ZapInboundMessageResponseSchema(BaseResponseSchema)` (espelho de
+    `ZapInboundMessageMixin`, com `text: RawTextField | None`),
+    `ZapDeliveryResponseSchema(BaseResponseSchema)` (espelho de
+    `ZapDeliveryMixin`), `ZapWebhookOutcome` (`ZapInboundOutcomeEnum |
+    ZapStatusOutcomeEnum | Literal["ignored"]`) e
+    `ZapWebhookResponseSchema(BaseSchema)` (`status: ZapWebhookOutcome`,
+    `event: str | None = None`).
+- **Busca de POIs na Overpass API e protocolo `PlacesBackend` (`tempest_fastapi_sdk.geo`, #899)**:
+  - `PlaceSchema`: schema normalizado de pontos de interesse comum entre fontes (`source`, `external_id`, `name`, `coordinate`, `address`, `categories`, `phone`, `website_uri`, `rating`, `neighborhood`, `city`, `state`, `postal_code`, `raw_data`).
+  - `PlacesBackend` e `BoundingBoxPlacesBackend`: protocolos `@runtime_checkable` para desacoplar serviços do provedor de POIs.
+  - `OverpassPlacesBackend`: cliente assíncrono para a Overpass API (`search_nearby` por raio `around:`, `search_bbox` por retângulo `BoundingBox` e `fetch_tags` por `osm_id`), com suporte a `async with` / `aclose()`, exigência de `user_agent` identificável (rejeita vazio e agentes genéricos como `python-httpx` e `curl`), validação estrita contra injeção em Overpass QL (`amenity_types` em `^[a-z0-9_]+$` e `osm_id` em `node|way|relation/<id>`) e retry com backoff exponencial em `429`/`502`/`503`/`504` via `RetryPolicy` ou `HTTPClient`.
+  - `parse_overpass_places`: parser puro de payloads `[out:json]` da Overpass (suporte a `out center;` em `way`/`relation`, montagem de endereço `addr:*`, fallback `contact:phone`/`contact:website`, categorias de `shop`/`amenity`, descarte de elementos sem `name`).
+  - Constantes `DEFAULT_OVERPASS_URL`, `DEFAULT_OVERPASS_AMENITY_TYPES` e `DEFAULT_OVERPASS_RETRY_STATUSES`.
+  - `FakePlacesBackend` em `tempest_fastapi_sdk.testing.fakes` (filtragem espacial por Haversine e `BoundingBox.contains`, `add_place`, `add_tags`, `nearby_queries`, `bbox_queries`, `tag_queries` e `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
+  - Receita bilíngue `docs/recipes/places.md` + `docs/recipes/places.en.md` e referência em `docs/reference/web-ui-utils/geo.md` e `testing-fakes.md`.
+- **Cliente assíncrono Google Places API (New) v1 sobre `PlacesBackend` (`tempest_fastapi_sdk.integrations.places.google_places`, #902)**:
+  - `GooglePlacesSettings` (`GOOGLE_PLACES_ENABLED`, `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_BASE_URL`, `GOOGLE_PLACES_TIMEOUT`) em `tempest_fastapi_sdk.settings.google_places`, integrado a `production_violations()` e `disabled_integrations()` (`"google_places"`), com `google_places_http_kwargs() -> GooglePlacesHTTPKwargs` (`TypedDict` coberto em `test_settings_kwargs_typeddict_guard.py`).
+  - `google_places_http_client(api_key, *, base_url=..., timeout=10.0, retry_policy=None, extra_headers=None, transport=None) -> HTTPClient` com `X-Goog-Api-Key` (`GOOGLE_PLACES_API_KEY_HEADER`) nos headers default e validação de `api_key`, `base_url` e `timeout`.
+  - `GooglePlacesClient` satisfazendo `PlacesBackend`: `search_nearby` (`POST /v1/places:searchNearby` com `locationRestriction.circle`, `maxResultCount` 1–20, `includedTypes` opcional e `X-Goog-FieldMask` enxuto por padrão via `DEFAULT_NEARBY_FIELD_MASK`), `get_place_details` (`GET /v1/places/{place_id}`, `404 -> None`, `DEFAULT_DETAILS_FIELD_MASK`), `get_place_website` (`X-Goog-FieldMask: websiteUri`, `404 -> None`) e validação de `place_id` contra path traversal (`/`, `\`, `..`) com `quote(..., safe="")`.
+  - Parsers puros `parse_google_places` e `parse_google_place` normalizando payloads do Google Places para `PlaceSchema` (`source="google_places"`, `coordinate` agora opcional em `PlaceSchema` para suportar `get_place_details` sem `location`).
+  - Exceção tipada `GooglePlacesException` (`502`, `GOOGLE_PLACES_ERROR`) em `tempest_fastapi_sdk.exceptions.integration` com traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
+  - Receita bilíngue atualizada em `docs/recipes/places.md` + `.en.md`, `docs/recipes/settings.md` + `.en.md` e referência em `docs/reference/integrations-payments/integrations-places-google-places.md` (+ `.en.md`), `admin-data-api/settings.md` e `admin-data-api/exceptions.md`.
+- **Integração Apify REST API v2 e scraping de Instagram** (`tempest_fastapi_sdk.integrations.scraping.apify`):
+  - `ApifySettings` + `ApifyHttpKwargs` em `tempest_fastapi_sdk.settings` (e raiz), com `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT`, kill-switch em `disabled_integrations()`, validação em `ENV=production` e `apify_http_kwargs()`.
+  - `apify_http_client(api_token, *, base_url=..., timeout=120.0, retry_policy=None, transport=None)` autenticando exclusivamente via `Authorization: Bearer <token>` (nunca em query string), recusando token/URL vazios ou timeout não positivo e desativando `retry_on_read_timeout` por padrão.
+  - `ApifyRequestException` (`502`, código `APIFY_REQUEST_FAILED`) com traduções `pt-BR` e `en-US` em `default_message_catalog()`.
+  - `ApifyClient.run_actor_sync_items(actor_id, run_input, *, timeout=None)` e `normalize_actor_id`: executa `POST /acts/{actor_id}/run-sync-get-dataset-items`, normaliza `owner/actor` para `owner~actor`, bloqueia path traversal com `ValueError` e levanta `ApifyRequestException` em erros HTTP, transporte ou payload inválido.
+  - `InstagramApifyScraper` (`scrape_profile_posts`, `validate_profile`), schemas `InstagramPostSchema` e `InstagramProfileSchema`, e helpers puros `extract_instagram_username` e `instagram_profile_url` (recusando rotas reservadas do Instagram e caracteres inválidos).
+  - `FakeApifyClient` + `ApifyActorCall` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing`, com respostas enfileiradas ou por actor, erros configuráveis e contrato verificado contra `ApifyClient`.
+- **Cliente assíncrono endurecido para `gosom/google-maps-scraper` (`tempest_fastapi_sdk.integrations.places.gmaps_scraper`, #903)**:
+  - `GmapsScraperSettings` (opt-in com `GMAPS_SCRAPER_ENABLED=False`, validação de `GMAPS_SCRAPER_URL` em produção quando habilitado, `GMAPS_SCRAPER_MAX_TIME_SECONDS >= 180` e timeouts positivos) e `GmapsScraperHTTPKwargs` (`gmaps_scraper_http_kwargs()` registrado em `tests/test_settings_kwargs_typeddict_guard.py`), re-exportados em `tempest_fastapi_sdk.settings` e na raiz.
+  - `GmapsScraperJobError` (`502`, `GMAPS_SCRAPER_JOB_ERROR`, traduções `pt-BR` e `en-US` em `exceptions/i18n.py`) para jobs com status `failed`, resposta incompleta ou estouro de `wait_seconds`.
+  - `gmaps_scraper_http_client`, `GmapsScraperClient` (implementa `PlacesBackend` via `search_nearby`; `build_job` fixa `fast_mode=True` e `email=False` na assinatura sem aceitar `fast_mode`/`proxies` e converte `max_time_seconds >= 180` para nanossegundos do Go; `scrape` faz `POST` → polling → download CSV → `DELETE` garantido no `finally` com validação de `job_id` contra path traversal e log de erro de limpeza sem mascarar a exceção original) e `parse_gmaps_csv` (dedup por `place_id`, descarte de linhas inválidas, `review_rating` zerado → `None`, normalização dos 27 estados BR para UF e telefones BR para `+55 DD ...`, tolerância a `complete_address` malformado, `source="gmaps_scraper"`).
+  - `FakeGmapsScraperClient` em `tempest_fastapi_sdk.testing.fakes` e `tempest_fastapi_sdk.testing` (`scrape`, `search_nearby`, `build_job`, `add_place`, `add_csv`, `fail_next`), coberto em `tests/testing/test_fakes_contract.py`.
+  - Receita bilíngue `docs/recipes/gmaps-scraper.md` + `docs/recipes/gmaps-scraper.en.md` com `Dockerfile` e `docker-compose.yaml` endurecidos, além das atualizações em `docs/reference/`, `docs/recipes/index.md`, `docs/recipes/fakes.md`, `docs/recipes/settings.md` e `mkdocs.yml`.
+
+### Fixed
+
+- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#912)**:
+  - No `bcrypt >= 5.0.0` (exigido pelo extra `[auth]`), `bcrypt.checkpw` levanta `ValueError` acima de 72 bytes em vez de truncar como `passlib` e `bcrypt < 5` faziam, o que fazia `PasswordUtils.verify` devolver `False` silenciosamente para contas legadas com frases-senha longas.
+  - `PasswordUtils.verify` agora trunca `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` por padrão (`truncate_legacy_bcrypt: bool = True`, exposto também como atributo da instância), permitindo opt-out explícito via `PasswordUtils(truncate_legacy_bcrypt=False)` para serviços novos sem hashes legados. `PasswordUtils.hash` continua recusando entradas acima de 72 bytes com `ValueError`.
+
 ## [0.382.0] — 2026-11-29
 
 ### Added

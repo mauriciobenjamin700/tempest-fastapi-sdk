@@ -12,10 +12,10 @@ que roda:
    não veio do gateway, montada por uma linha.
 2. **Os enums** — despachar por tipo de evento, de mídia e de endereço sem
    comparar com string solta.
-3. **A camada de serviço** — `model` → `repository` → `service` →
-   `controller` → `router` sobre o `ZapInbox` do SDK, que guarda cada
-   mensagem **uma vez**, nunca regride um status e registra cada envio uma
-   vez; você só escreve a resposta.
+3. **O router com `ZapInbox`** — `make_zap_inbox_router` liga as duas tabelas
+   (`ZapInboundMessageMixin` / `ZapDeliveryMixin`) ao `ZapInbox`, guarda cada
+   mensagem **uma vez**, nunca regride um status e dispara `on_reply` em
+   `BackgroundTasks` com uma **sessão própria independente**.
 4. **O teste** — entregas assinadas como o gateway assina, sem gateway de pé.
 
 ## Registrar o webhook no gateway
@@ -111,7 +111,7 @@ Os parâmetros que a rota aceita:
 ???+ "A mesma rota, escrita à mão"
 
     Quando você precisa do envelope — ou quando a rota mora dentro do seu
-    serviço, com controller e dependências próprias (passo 3) —, a rota manual
+    serviço, com controller e dependências próprias —, a rota manual
     é exatamente esta:
 
     ```python title="zap_manual.py" hl_lines="9 14"
@@ -166,16 +166,17 @@ mesmo com o hex certo.
     ela não reconhece — responde `200` com o nome do evento e registra em
     `debug` (veja o passo 2).
 
-Para ver funcionando sem o gateway, assine o corpo como ele assina
+Para ver funcionando sem o gateway, assine o corpo com `sign_zap_webhook`
 (HMAC-SHA256 do corpo cru, em hex, com prefixo `sha256=`) e mande pelo
 `TestClient`. O corpo é o exemplo de entrada do README do gateway:
 
 ```python title="simular.py"
-import hashlib
-import hmac
-
 from fastapi.testclient import TestClient
 
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZAP_WEBHOOK_SIGNATURE_HEADER,
+)
+from tempest_fastapi_sdk.testing.fakes import sign_zap_webhook
 from zap_minimo import app
 
 SECRET: str = "meu-segredo"
@@ -186,25 +187,11 @@ BODY: bytes = (
     '"timestamp":"2026-04-21T18:30:00.000Z"}'
 ).encode()
 
-
-def sign(body: bytes) -> str:
-    """Assina o corpo como o gateway assina.
-
-    Args:
-        body (bytes): Os bytes exatos que vão no ``POST``.
-
-    Returns:
-        str: O valor do header ``x-zap-signature``.
-    """
-    digest: str = hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
-    return f"sha256={digest}"
-
-
 client: TestClient = TestClient(app)
 signed = client.post(
     "/webhooks/zap",
     content=BODY,
-    headers={"x-zap-signature": sign(BODY)},
+    headers={ZAP_WEBHOOK_SIGNATURE_HEADER: sign_zap_webhook(BODY, SECRET)},
 )
 print(signed.status_code, signed.json())
 unsigned = client.post("/webhooks/zap", content=BODY)
@@ -321,13 +308,15 @@ async def receive_zap(
 Mandando uma entrega de cada tipo, assinadas como no passo 1:
 
 ```python title="simular_despacho.py"
-import hashlib
-import hmac
 import json
 from typing import Any
 
 from fastapi.testclient import TestClient
 
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZAP_WEBHOOK_SIGNATURE_HEADER,
+)
+from tempest_fastapi_sdk.testing.fakes import sign_zap_webhook
 from zap_despacho import app
 
 SECRET: str = "meu-segredo"
@@ -383,27 +372,13 @@ DELIVERIES: list[dict[str, Any]] = [
     {"event": "message.edited", "messageId": "M1", "timestamp": WHEN},
 ]
 
-
-def sign(body: bytes) -> str:
-    """Assina o corpo como o gateway assina.
-
-    Args:
-        body (bytes): Os bytes exatos que vão no ``POST``.
-
-    Returns:
-        str: O valor do header ``x-zap-signature``.
-    """
-    digest: str = hmac.new(SECRET.encode(), body, hashlib.sha256).hexdigest()
-    return f"sha256={digest}"
-
-
 client: TestClient = TestClient(app)
 for delivery in DELIVERIES:
     body: bytes = json.dumps(delivery).encode()
     response = client.post(
         "/webhooks/zap",
         content=body,
-        headers={"x-zap-signature": sign(body)},
+        headers={ZAP_WEBHOOK_SIGNATURE_HEADER: sign_zap_webhook(body, SECRET)},
     )
     print(f"{delivery['event']:<17} {response.status_code} {response.json()}")
 ```
@@ -469,42 +444,32 @@ declara como `string`, e um tipo de envio que ele ganhar depois não pode
 transformar o status de uma mensagem numa entrega `event=None`. Compare com
 o enum mesmo assim — `callback.kind == ZapOutboundKindEnum.REACTION`.
 
-## Passo 3 — A camada de serviço
+## Passo 3 — `ZapInbox` pronto com `make_zap_inbox_router`
 
-Até aqui a regra mora na rota. Num serviço de verdade ela vai para camadas, e
-a maior parte dela **já vem pronta**: guardar cada mensagem uma vez, nunca
-regredir um status e registrar cada envio uma vez por chave são as mesmas
-para todo consumidor do gateway, então o SDK as entrega em `ZapInbox`. O que
-sobra para você é a regra que é só sua — a quem responder, e o quê.
+Até aqui a regra mora na rota. Num serviço de verdade, guardar cada mensagem uma
+vez, nunca regredir um status e registrar cada envio uma vez por chave são as
+mesmas regras para todo consumidor do gateway — o SDK entrega tudo isso em
+`ZapInbox` e conecta o fluxo inteiro numa fábrica só:
+[`make_zap_inbox_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap-router.md#tempest_fastapi_sdk.integrations.messaging.zap.router.make_zap_inbox_router).
 
-| Camada | Trabalho aqui |
+| Peça | Trabalho aqui |
 | --- | --- |
-| **model** | duas tabelas, cada uma com um mixin: `ZapInboundMessageMixin` (`UNIQUE` em `message_id`) e `ZapDeliveryMixin` (`UNIQUE` em `outbound_id`) |
-| **repository** | `BaseRepository` do SDK, um por tabela |
-| **service** | `ZapInbox` faz `claim`, `track` e `send_text`; o seu serviço decide a resposta |
-| **controller** | escolher o método pelo corpo que a entrega trouxe |
-| **router** | receber o `POST`, verificar pela dependência e delegar — uma linha |
+| **models** | duas tabelas, cada uma com um mixin: `ZapInboundMessageMixin` (`UNIQUE` em `message_id`) e `ZapDeliveryMixin` (`UNIQUE` em `outbound_id`) |
+| **`make_zap_inbox_router`** | verifica o HMAC, chama `inbox.claim` em `message.received` e `inbox.track` em `message.{sent,delivered,read,failed}`, responde `200` com `ZapWebhookResponseSchema` e agenda `on_reply` em `BackgroundTasks` com uma **sessão nova independente** |
+| **`on_reply` / `should_reply`** | a regra que é só sua — quando responder (default `is_replyable`) e qual mensagem enviar via `inbox.send_reply` |
 
-O arquivo abaixo tem todas, em ordem, para caber num exemplo que roda. O
-`fake_gateway` faz o papel do gateway através de um `httpx.MockTransport`:
-aceita o `send-text` com uma linha de outbox por `idempotency-key`
-(respondendo `deduped=True` quando a chave repete, como o gateway real).
+O arquivo abaixo é completo e tipado. A rota responde `200` assim que o `claim`
+commita na sessão do request (que fecha em `scope="function"` antes da resposta
+sair), e o `on_reply` roda em seguida sobre um `ZapInbox` ligado a uma sessão
+recém-aberta e fechada ao fim da task:
 
 ```python title="zap_servico.py"
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Literal
 
-import httpx
-from fastapi import APIRouter, Depends, FastAPI, Request
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import FastAPI, Request
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseRepository,
-    HTTPClient,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapClient,
     ZapDeliveryMixin,
@@ -512,37 +477,12 @@ from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapInboundMessageMixin,
     ZapInboundOutcomeEnum,
     ZapInbox,
-    ZapStatusOutcomeEnum,
-    ZapWebhookDelivery,
-    make_zap_webhook_dependency,
+    is_replyable,
+    make_zap_inbox_router,
+    zap_http_client,
 )
-from tempest_fastapi_sdk.schemas import BaseSchema
-
-OUTBOX: dict[str, str] = {}
-
-
-def fake_gateway(request: httpx.Request) -> httpx.Response:
-    """Faz o papel do gateway: uma linha de outbox por ``idempotency-key``.
-
-    Args:
-        request (httpx.Request): A chamada que o ``ZapClient`` fez.
-
-    Returns:
-        httpx.Response: O ``202`` que o gateway responderia — com
-        ``deduped=True`` quando a chave já foi usada.
-    """
-    key: str = request.headers["idempotency-key"]
-    deduped: bool = key in OUTBOX
-    if not deduped:
-        OUTBOX[key] = f"out-{len(OUTBOX) + 1}"
-    print(f"  gateway: send-text key={key} id={OUTBOX[key]} deduped={deduped}")
-    return httpx.Response(
-        202, json={"id": OUTBOX[key], "status": "queued", "deduped": deduped}
-    )
-
 
 db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
-verify_zap = make_zap_webhook_dependency(secret="meu-segredo")
 
 
 class ZapMessageModel(ZapInboundMessageMixin, BaseModel):
@@ -555,90 +495,6 @@ class ZapDeliveryModel(ZapDeliveryMixin, BaseModel):
     """O último status conhecido de uma mensagem enviada."""
 
     __tablename__ = "zap_deliveries"
-
-
-Outcome = ZapInboundOutcomeEnum | ZapStatusOutcomeEnum | Literal["ignored"]
-
-
-class ZapWebhookResponseSchema(BaseSchema):
-    """Corpo da resposta ao gateway.
-
-    Attributes:
-        outcome (Outcome): O que aconteceu com a entrega.
-    """
-
-    outcome: Outcome
-
-
-class ZapBotService:
-    """A regra que é só sua: a quem responder, e o quê."""
-
-    def __init__(self, inbox: ZapInbox[ZapMessageModel, ZapDeliveryModel]) -> None:
-        """Guarda o inbox.
-
-        Args:
-            inbox (ZapInbox[ZapMessageModel, ZapDeliveryModel]): Guarda,
-                status e envio.
-        """
-        self.inbox: ZapInbox[ZapMessageModel, ZapDeliveryModel] = inbox
-
-    async def receive(self, message: ZapInboundMessage) -> ZapInboundOutcomeEnum:
-        """Guarda a mensagem e responde a quem escreveu.
-
-        A resposta sai em ``stored`` **e** em ``duplicate``: se o envio
-        falhou antes do ``202`` (rede, gateway fora), a reentrega o
-        completa; se o ``202`` chegou, a mesma ``idempotency_key`` faz o
-        gateway devolver a linha original em vez de mandar duas vezes. Se
-        essa linha já falhou no worker do gateway, ``send_text`` levanta
-        ``ZapSendFailedException`` e a rota responde ``502``: a mesma
-        chave não manda de novo.
-
-        Args:
-            message (ZapInboundMessage): A mensagem já validada.
-
-        Returns:
-            ZapInboundOutcomeEnum: O que o inbox fez com ela.
-        """
-        outcome: ZapInboundOutcomeEnum = await self.inbox.claim(message)
-        replyable: bool = outcome in (
-            ZapInboundOutcomeEnum.STORED,
-            ZapInboundOutcomeEnum.DUPLICATE,
-        )
-        if replyable and message.chat_key is not None:
-            await self.inbox.send_text(
-                message.chat_key,
-                "Recebemos, obrigado!",
-                idempotency_key=f"reply-{message.message_id}",
-            )
-        return outcome
-
-
-class ZapWebhookController:
-    """Liga a entrega do gateway ao método certo."""
-
-    def __init__(self, service: ZapBotService) -> None:
-        """Guarda o serviço.
-
-        Args:
-            service (ZapBotService): A regra de negócio.
-        """
-        self.service: ZapBotService = service
-
-    async def handle(self, delivery: ZapWebhookDelivery) -> ZapWebhookResponseSchema:
-        """Despacha pelo corpo que a entrega trouxe.
-
-        Args:
-            delivery (ZapWebhookDelivery): A entrega verificada.
-
-        Returns:
-            ZapWebhookResponseSchema: O que aconteceu, sempre com ``200``.
-        """
-        outcome: Outcome = "ignored"
-        if delivery.inbound is not None:
-            outcome = await self.service.receive(delivery.inbound)
-        elif delivery.status is not None:
-            outcome = await self.service.inbox.track(delivery.status)
-        return ZapWebhookResponseSchema(outcome=outcome)
 
 
 def get_zap_client(request: Request) -> ZapClient:
@@ -654,60 +510,38 @@ def get_zap_client(request: Request) -> ZapClient:
     return client
 
 
-def get_zap_bot_service(
-    session: AsyncSession = Depends(db.session_dependency),
-    client: ZapClient = Depends(get_zap_client),
-) -> ZapBotService:
-    """Monta o serviço sobre a sessão do request.
+def allow_captionless(
+    outcome: ZapInboundOutcomeEnum, message: ZapInboundMessage
+) -> bool:
+    """Aceita mensagens recém-guardadas, incluindo mídia sem legenda.
 
     Args:
-        session (AsyncSession): A sessão do request.
-        client (ZapClient): O cliente do gateway.
+        outcome (ZapInboundOutcomeEnum): Desfecho do ``claim``.
+        message (ZapInboundMessage): A mensagem já validada.
 
     Returns:
-        ZapBotService: O serviço pronto.
+        bool: ``True`` quando pode agendar ``on_reply``.
     """
-    return ZapBotService(
-        ZapInbox(
-            BaseRepository(session, model=ZapMessageModel),
-            BaseRepository(session, model=ZapDeliveryModel),
-            client,
+    return is_replyable(outcome, message, require_text=False)
+
+
+async def on_reply(
+    message: ZapInboundMessage,
+    inbox: ZapInbox[ZapMessageModel, ZapDeliveryModel],
+) -> None:
+    """Responde em background sobre a sessão independente aberta pelo router.
+
+    Args:
+        message (ZapInboundMessage): A mensagem recém-guardada.
+        inbox (ZapInbox[ZapMessageModel, ZapDeliveryModel]): Inbox ligada à
+            sessão de background.
+    """
+    if message.chat_key is not None:
+        await inbox.send_reply(
+            message.chat_key,
+            message.message_id,
+            "Recebemos, obrigado!",
         )
-    )
-
-
-def get_zap_webhook_controller(
-    service: ZapBotService = Depends(get_zap_bot_service),
-) -> ZapWebhookController:
-    """Monta o controller sobre o serviço.
-
-    Args:
-        service (ZapBotService): O serviço do request.
-
-    Returns:
-        ZapWebhookController: O controller pronto.
-    """
-    return ZapWebhookController(service)
-
-
-router: APIRouter = APIRouter(prefix="/webhooks", tags=["webhooks"])
-
-
-@router.post("/zap", include_in_schema=False)
-async def receive_zap(
-    delivery: ZapWebhookDelivery = Depends(verify_zap),
-    controller: ZapWebhookController = Depends(get_zap_webhook_controller),
-) -> ZapWebhookResponseSchema:
-    """Recebe as entregas do gateway, de entrada e de status.
-
-    Args:
-        delivery (ZapWebhookDelivery): A entrega verificada.
-        controller (ZapWebhookController): O controller do request.
-
-    Returns:
-        ZapWebhookResponseSchema: O que aconteceu com a entrega.
-    """
-    return await controller.handle(delivery)
 
 
 @asynccontextmanager
@@ -721,10 +555,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         None: Enquanto o serviço está de pé.
     """
     await db.create_tables()
-    async with HTTPClient(
-        base_url="http://127.0.0.1:3000",
-        default_headers={"x-api-key": "<sua chave>"},
-        transport=httpx.MockTransport(fake_gateway),
+    async with zap_http_client(
+        "http://127.0.0.1:3000",
+        "<sua chave>",
     ) as http:
         app.state.zap = ZapClient(http)
         yield
@@ -732,7 +565,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app: FastAPI = FastAPI(lifespan=lifespan)
-app.include_router(router)
+app.include_router(
+    make_zap_inbox_router(
+        session_factory=db.session_dependency,
+        message_model=ZapMessageModel,
+        delivery_model=ZapDeliveryModel,
+        client_dependency=get_zap_client,
+        secret="meu-segredo",
+        on_reply=on_reply,
+        should_reply=allow_captionless,
+    )
+)
 ```
 
 !!! note "`create_tables()` aqui é atalho de demonstração"
@@ -742,64 +585,114 @@ app.include_router(router)
     tabela que já existe. Veja
     [Migrations »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/migrations.md#3-sincronize-o-schema-no-lifespan).
 
-Rodando uma sequência de entregas contra ele:
+Rodando uma sequência de entregas contra ele com `FakeZapClient`:
 
 ```python title="rodar_servico.py"
 from fastapi.testclient import TestClient
 
-from test_zap_servico import inbound, post, status
-from zap_servico import app
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    AcceptedResponseStatus,
+    ZapInboundMediaTypeEnum,
+)
+from tempest_fastapi_sdk.testing.fakes import (
+    FakeZapClient,
+    make_zap_inbound,
+    make_zap_status,
+)
+from test_zap_servico import post
+from zap_servico import app, get_zap_client
 
-USER: str = "5511999999999@s.whatsapp.net"
+fake_zap: FakeZapClient = FakeZapClient()
+app.dependency_overrides[get_zap_client] = lambda: fake_zap
 
 with TestClient(app) as client:
     for label, payload in [
-        ("texto", inbound("A1", USER, chatKey="5511999999999", text="Oi")),
-        ("mesma entrega", inbound("A1", USER, chatKey="5511999999999", text="Oi")),
+        ("texto", make_zap_inbound(message_id="A1", text="Oi")),
+        ("mesma entrega", make_zap_inbound(message_id="A1", text="Oi")),
         (
             "áudio",
-            inbound(
-                "A2",
-                USER,
-                chatKey="5511999999999",
-                mediaType="audio",
-                mediaUrl="/message/A2/media",
+            make_zap_inbound(
+                message_id="A2",
+                text=None,
+                media_type=ZapInboundMediaTypeEnum.AUDIO,
+                media_url="/message/A2/media",
             ),
         ),
-        ("áudio perdido", inbound("A3", USER, mediaType="audio")),
-        ("grupo", inbound("A4", "120363000000000000@g.us", text="bom dia")),
-        ("delivered", status("out-1", "delivered")),
-        ("sent atrasado", status("out-1", "sent")),
-        ("read", status("out-1", "read")),
+        (
+            "áudio perdido",
+            make_zap_inbound(
+                message_id="A3",
+                chat_key=None,
+                text=None,
+                media_type=ZapInboundMediaTypeEnum.AUDIO,
+            ),
+        ),
+        (
+            "grupo",
+            make_zap_inbound(
+                message_id="A4",
+                from_="120363000000000000@g.us",
+                chat_key=None,
+                text="bom dia",
+            ),
+        ),
+        ("delivered", make_zap_status(id="out-1", status=AcceptedResponseStatus.DELIVERED)),
+        ("sent atrasado", make_zap_status(id="out-1", status=AcceptedResponseStatus.SENT)),
+        ("read", make_zap_status(id="out-1", status=AcceptedResponseStatus.READ)),
         ("evento novo", {"event": "message.edited", "messageId": "A1"}),
     ]:
         response = post(client, payload)
         print(f"{label:<14} {response.status_code} {response.json()}")
+print("enviadas:", [item.idempotency_key for item in fake_zap.sent])
 ```
 
 ```console
 $ python rodar_servico.py
-  gateway: send-text key=reply-A1 id=out-1 deduped=False
-texto          200 {'outcome': 'stored'}
-  gateway: send-text key=reply-A1 id=out-1 deduped=True
-mesma entrega  200 {'outcome': 'duplicate'}
-  gateway: send-text key=reply-A2 id=out-2 deduped=False
-áudio          200 {'outcome': 'stored'}
-áudio perdido  200 {'outcome': 'media-lost'}
-grupo          200 {'outcome': 'skipped'}
-delivered      200 {'outcome': 'applied'}
-sent atrasado  200 {'outcome': 'stale'}
-read           200 {'outcome': 'applied'}
-evento novo    200 {'outcome': 'ignored'}
+texto          200 {'status': 'stored', 'event': 'message.received'}
+mesma entrega  200 {'status': 'duplicate', 'event': 'message.received'}
+áudio          200 {'status': 'stored', 'event': 'message.received'}
+áudio perdido  200 {'status': 'media-lost', 'event': 'message.received'}
+grupo          200 {'status': 'skipped', 'event': 'message.received'}
+delivered      200 {'status': 'applied', 'event': 'message.delivered'}
+sent atrasado  200 {'status': 'stale', 'event': 'message.sent'}
+read           200 {'status': 'applied', 'event': 'message.read'}
+evento novo    200 {'status': 'ignored', 'event': 'message.edited'}
+enviadas: ['reply_A1', 'reply_A2']
 ```
 
-`rodar_servico.py` reaproveita os ajudantes `inbound`, `status` e `post` do
-teste do passo 4. A segunda entrega também sai no log, como `WARNING` do
-`BaseRepository` (`IntegrityError on ZapMessageModel.add: unique violation;
-table=zap_messages; columns=message_id; ...`) — é o claim funcionando, não um
-erro.
+`rodar_servico.py` usa `FakeZapClient`, `make_zap_inbound` e `make_zap_status`
+do SDK junto com o `post` do passo 4. A segunda entrega também sai no log, como
+`WARNING` do `BaseRepository` (`IntegrityError on ZapMessageModel.add: unique
+violation; table=zap_messages; columns=message_id; ...`) — é o claim
+funcionando, não um erro.
 
 Agora cada peça.
+
+### O que o `make_zap_inbox_router` garante em background
+
+- **Sessão independente para `on_reply`.** A dependência de sessão do request é
+  registrada via `session_provider_for(session_factory)` com `scope="function"`,
+  então fecha assim que `receive_zap_inbox` devolve o `200`. A task em
+  `BackgroundTasks` invoca o mesmo provider (respeitando `dependency_overrides`
+  nos testes) para abrir uma sessão nova, cria um `ZapInbox` novo sobre ela e
+  fecha a sessão no `finally`.
+- **Exceção isolada com `message_id`.** O `200` já foi enviado ao gateway quando
+  `on_reply` executa; qualquer exceção levantada ali é capturada e registrada
+  com `logger.exception(..., extra={"message_id": message.message_id})` sem
+  derrubar o servidor ASGI.
+- **`session_factory` sem parâmetro obrigatório.** A sessão de background é
+  aberta fora do resolvedor do FastAPI, com `session_factory()` sem
+  argumentos. Por isso `make_zap_inbox_router` **recusa na construção**, com
+  `ValueError` nomeando o parâmetro, uma fábrica como
+  `get_session(request: Request)` (a mensagem diz `requires 'request'` e sugere
+  `db.session_dependency`). Parâmetro com default e
+  `*args`/`**kwargs` passam.
+- **Fora do OpenAPI por padrão.** `include_in_schema` vem `False` para manter o
+  webhook fora da documentação pública (passe `include_in_schema=True` e
+  `docs_locale="pt-BR"` para expor). Use `make_zap_webhook_router` quando não
+  precisar de banco nem `ZapInbox`, ou monte uma rota manual com
+  `Depends(make_zap_webhook_dependency(...))` quando quiser um controller
+  próprio no meio.
 
 ### O que o `ZapInbox` faz por você
 
@@ -818,10 +711,11 @@ rotas suas.
 `ZapJidServerEnum.USER` e `ZapJidServerEnum.LID`; grupo, broadcast e canal voltam
 `skipped` sem gravar. Passe outro `frozenset` para aceitar mais.
 
-**`claim`: mídia só pelo gateway.** O gateway baixa a mídia quando a mensagem
-chega, e o WhatsApp não a serve de novo depois. `claim` não baixa nada: grava
-o `media_type`, e quem precisar dos bytes chama
-`client.get_message_media(message_id)`. Quando `media_type` vem preenchido e
+**`claim` e `get_message_media`: mídia só pelo gateway.** O gateway baixa a
+mídia quando a mensagem chega, e o WhatsApp não a serve de novo depois.
+`claim` não baixa nada: grava o `media_type`, e quem precisar dos bytes chama
+`inbox.get_message_media(message_id)` (atalho sobre
+`client.get_message_media(message_id)`). Quando `media_type` vem preenchido e
 `media_url` vem `None`, o download falhou ou passou de `MEDIA_MAX_BYTES`: a
 linha é gravada e `claim` devolve `media-lost`.
 
@@ -863,203 +757,208 @@ sem gravar nada.
     em qualquer banco, e o texto longo no PostgreSQL — o SQLite ignora o
     tamanho declarado e guarda tudo, então o teste em memória não mostra.
 
-### O seu serviço: a resposta
+### O seu serviço: a resposta e os schemas padrão
 
-`ZapBotService.receive` chama `claim` e responde nos dois caminhos,
-`stored` **e** `duplicate`. Se respondesse só no `stored`, um envio que
-falhasse depois do insert nunca seria refeito: a reentrega cairia em
-`duplicate`. Com `idempotency_key=f"reply-{message_id}"`, na reentrega o
-gateway devolve a linha original com `deduped=True` em vez de mandar duas
-vezes (a segunda linha `gateway:` da saída acima).
+`is_replyable(outcome, message, *, require_text=True)` decide se a mensagem
+pode receber resposta: exige `outcome` em `REPLYABLE_OUTCOMES` (`stored` ou
+`media-lost`), `message.chat_key` preenchido e, por padrão, `message.text` não
+vazio. Passe `require_text=False` para responder também a mídia sem legenda
+(áudio, imagem). `send_reply(chat_key, message_id, text, *, key_prefix="reply_")`
+cita o `message_id` (`reply_to=message_id`), monta
+`idempotency_key=f"{key_prefix}{message_id}"` e recusa JID cru contendo `"@"`
+(`@lid`, `@s.whatsapp.net`) com `ValueError` antes de chamar o gateway.
 
 **`chatKey`, não `from`.** `from_` é o endereço cru, e a mesma pessoa pode
 chegar por um número e depois por um LID — agrupar por `from_` parte uma
 conversa em duas. `chat_key` são os dígitos do número, já resolvidos pelo
-gateway a partir do LID; é também o `to` que o `send_text` aceita. Vem `None`
-para LID que o gateway não conseguiu mapear — aí `claim` guarda, mas não há
-para quem responder.
+gateway a partir do LID; é também o `to` que `send_text` e `send_reply`
+aceitam. Vem `None` para LID que o gateway não conseguiu mapear — aí `claim`
+guarda e `is_replyable` devolve `False`.
 
-### O controller: escolher o caminho, nada mais
+**Schemas de resposta prontos.** Além de `ZapWebhookResponseSchema` (`status:
+ZapWebhookOutcome`, `event: str | None = None`), o pacote entrega
+`ZapInboundMessageResponseSchema` (espelho de `ZapInboundMessageMixin`) e
+`ZapDeliveryResponseSchema` (espelho de `ZapDeliveryMixin`), prontos para
+`model_validate(row)` em rotas de listagem ou consulta.
 
-`ZapWebhookController.handle` olha qual corpo a entrega trouxe e chama
-`receive` ou `inbox.track`. Não abre sessão, não decide regra, não conhece o
-gateway. Se amanhã o mesmo evento precisar disparar duas coisas (guardar e
-notificar outro serviço), é aqui que as duas chamadas se juntam.
+### Onde cada pedaço mora no seu serviço
 
-### As dependências e o router
-
-`get_zap_bot_service` monta o `ZapInbox` sobre a sessão do request
-(`db.session_dependency`) e sobre o `ZapClient` que o `lifespan` abriu e
-guardou em `app.state`; `get_zap_webhook_controller` monta o controller sobre
-o serviço. O router recebe os dois por `Depends` e fica com uma linha só,
-`return await controller.handle(delivery)`.
+O arquivo único é para o exemplo rodar. No layout de serviço Tempest, os
+models vão para `src/db/models/zap.py`, `get_zap_client` para
+`src/api/dependencies/services.py`, o handler `on_reply` para
+`src/services/zap_bot.py` e o `make_zap_inbox_router(...)` é montado direto no
+`src/server.py` (ou em `src/api/routers/webhooks.py`). Quando a rota precisar de
+um controller próprio com mais passos síncronos, continue usando
+`Depends(make_zap_webhook_dependency(...))` sobre o mesmo `ZapInbox`.
 
 !!! note "Por que o `ZapClient` nasce no `lifespan`"
     Um `HTTPClient` fechado não reabre. Criado no nível do módulo, ele
     sobrevive a um `lifespan` só: o segundo `TestClient(app)` da suíte acha o
     cliente fechado e falha com `RuntimeError: Cannot send a request, as the
-    client has been closed`. Criado dentro do `lifespan`, cada subida da
-    aplicação ganha o seu.
-
-### Onde cada pedaço mora no seu serviço
-
-O arquivo único é para o exemplo rodar. No layout de serviço Tempest, cada
-classe vai para a camada dela:
-
-```text
-src/
-├── api/
-│   ├── dependencies/
-│   │   ├── controllers.py   # get_zap_webhook_controller
-│   │   └── services.py      # get_zap_client, get_zap_bot_service
-│   └── routers/
-│       └── webhooks.py      # router + receive_zap
-├── controllers/
-│   └── zap_webhook.py       # ZapWebhookController
-├── services/
-│   └── zap_bot.py           # ZapBotService (sobre o ZapInbox do SDK)
-├── schemas/
-│   └── zap.py               # ZapWebhookResponseSchema
-└── db/
-    └── models/
-        └── zap.py           # ZapMessageModel, ZapDeliveryModel
-```
-
-`verify_zap` vai junto das outras dependências de autenticação
-(`api/dependencies/auth.py`), lendo o secret do settings.
+    client has been closed`. Criado dentro do `lifespan` com
+    `zap_http_client(**settings.zap_http_kwargs())` sobre `ZapSettings`, cada
+    subida da aplicação ganha o seu.
 
 ## Passo 4 — Testando sem o gateway
 
-Assine o corpo como o gateway assina e mande pelo `TestClient`. A fixture
-abre o `TestClient` como context manager para o `lifespan` rodar — sem isso
-nem o `create_tables` nem o `ZapClient` rodam, e a primeira entrega falha com
-`AttributeError: 'State' object has no attribute 'zap'`.
+Use `FakeZapClient`, `sign_zap_webhook`, `make_zap_inbound` e `make_zap_status`
+de `tempest_fastapi_sdk.testing.fakes` (re-exportados também em
+`tempest_fastapi_sdk.testing`) no lugar de montar `httpx.MockTransport`, HMAC e
+dicionários na mão. `FakeZapClient` é subclasse de `ZapClient`, deduplica por
+`idempotency_key`, registra cada envio em `sent` e serve mídia de `media`. A
+fixture abre o `TestClient` como context manager para o `lifespan` rodar e
+sobrescreve `get_zap_client` por teste.
 
 ```python title="test_zap_servico.py"
-import hashlib
-import hmac
 import json
 from collections.abc import Iterator
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from zap_servico import app
+from tempest_fastapi_sdk.integrations.messaging.zap import (
+    ZAP_WEBHOOK_SIGNATURE_HEADER,
+    AcceptedResponseStatus,
+    ZapInboundMediaTypeEnum,
+    ZapInboundMessage,
+    ZapStatusCallback,
+)
+from tempest_fastapi_sdk.testing.fakes import (
+    FakeZapClient,
+    make_zap_inbound,
+    make_zap_status,
+    sign_zap_webhook,
+)
+from zap_servico import app, get_zap_client
 
 SECRET: str = "meu-segredo"
-WHEN: str = "2026-04-21T18:30:00.000Z"
 
 
-def inbound(message_id: str, sender: str, **fields: Any) -> dict[str, Any]:
-    """Monta o corpo de um ``message.received`` como o gateway manda.
-
-    Args:
-        message_id (str): O ``messageId``.
-        sender (str): O JID cru em ``from``.
-        **fields (Any): Campos a mais (``text``, ``chatKey``, ``mediaType``…).
-
-    Returns:
-        dict[str, Any]: O corpo pronto para assinar.
-    """
-    return {
-        "event": "message.received",
-        "messageId": message_id,
-        "from": sender,
-        "timestamp": WHEN,
-        **fields,
-    }
-
-
-def status(outbound_id: str, value: str) -> dict[str, Any]:
-    """Monta o corpo de um callback de status como o gateway manda.
-
-    Args:
-        outbound_id (str): O ``id`` que o ``202`` do envio devolveu.
-        value (str): ``sent``, ``delivered``, ``read`` ou ``failed``.
-
-    Returns:
-        dict[str, Any]: O corpo pronto para assinar.
-    """
-    return {
-        "event": f"message.{value}",
-        "id": outbound_id,
-        "consumer": "bot",
-        "to": "5511999999999",
-        "kind": "text",
-        "status": value,
-        "timestamp": WHEN,
-    }
-
-
-def post(client: TestClient, payload: dict[str, Any], secret: str = SECRET) -> Any:
+def post(
+    client: TestClient,
+    payload: ZapInboundMessage | ZapStatusCallback | dict[str, Any],
+    secret: str = SECRET,
+) -> httpx.Response:
     """Assina e entrega um corpo, como o worker de callbacks do gateway.
 
     Args:
         client (TestClient): O cliente da aplicação.
-        payload (dict[str, Any]): O corpo.
+        payload (ZapInboundMessage | ZapStatusCallback | dict[str, Any]): O corpo.
         secret (str): O secret usado na assinatura.
 
     Returns:
-        Any: A resposta da rota.
+        httpx.Response: A resposta da rota.
     """
-    body: bytes = json.dumps(payload).encode()
-    digest: str = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+    body: bytes = (
+        payload.model_dump_json(by_alias=True).encode()
+        if isinstance(payload, (ZapInboundMessage, ZapStatusCallback))
+        else json.dumps(payload).encode()
+    )
     return client.post(
         "/webhooks/zap",
         content=body,
-        headers={"x-zap-signature": f"sha256={digest}"},
+        headers={ZAP_WEBHOOK_SIGNATURE_HEADER: sign_zap_webhook(body, secret)},
     )
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    """Sobe a aplicação com o lifespan (tabelas + cliente do gateway).
+def fake_zap() -> FakeZapClient:
+    """Fornece um cliente falso limpo por teste.
+
+    Returns:
+        FakeZapClient: O cliente em memória.
+    """
+    return FakeZapClient()
+
+
+@pytest.fixture
+def client(fake_zap: FakeZapClient) -> Iterator[TestClient]:
+    """Sobe a aplicação com o lifespan e injeta o ``FakeZapClient``.
+
+    Args:
+        fake_zap (FakeZapClient): Cliente em memória para este teste.
 
     Yields:
         TestClient: O cliente da aplicação.
     """
-    with TestClient(app) as test_client:
-        yield test_client
+    app.dependency_overrides[get_zap_client] = lambda: fake_zap
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
 
 
 def test_wrong_secret_is_401(client: TestClient) -> None:
     """Entrega assinada com outro secret não entra."""
-    response = post(client, inbound("A1", "5511999999999@s.whatsapp.net"), "outro")
+    response = post(client, make_zap_inbound(message_id="A1"), "outro")
     assert response.status_code == 401
 
 
-def test_message_is_stored_once(client: TestClient) -> None:
-    """A reentrega do gateway vira ``duplicate``, não uma segunda linha."""
-    payload = inbound(
-        "A2", "5511999999999@s.whatsapp.net", chatKey="5511999999999", text="Oi"
-    )
-    assert post(client, payload).json() == {"outcome": "stored"}
-    assert post(client, payload).json() == {"outcome": "duplicate"}
+def test_message_is_stored_once(
+    client: TestClient, fake_zap: FakeZapClient
+) -> None:
+    """A reentrega vira ``duplicate`` e só envia uma resposta."""
+    payload = make_zap_inbound(message_id="A2", text="Oi")
+    assert post(client, payload).json() == {
+        "status": "stored",
+        "event": "message.received",
+    }
+    assert post(client, payload).json() == {
+        "status": "duplicate",
+        "event": "message.received",
+    }
+    assert len(fake_zap.sent) == 1
+    assert fake_zap.sent[0].idempotency_key == "reply_A2"
 
 
-def test_group_is_skipped(client: TestClient) -> None:
+def test_group_is_skipped(client: TestClient, fake_zap: FakeZapClient) -> None:
     """Mensagem de grupo não é guardada nem respondida."""
-    payload = inbound("A3", "120363000000000000@g.us", text="bom dia")
-    assert post(client, payload).json() == {"outcome": "skipped"}
+    payload = make_zap_inbound(
+        message_id="A3",
+        from_="120363000000000000@g.us",
+        chat_key=None,
+        text="bom dia",
+    )
+    assert post(client, payload).json() == {
+        "status": "skipped",
+        "event": "message.received",
+    }
+    assert fake_zap.sent == []
 
 
 def test_lost_media(client: TestClient) -> None:
     """``mediaType`` sem ``mediaUrl`` é mídia perdida."""
-    payload = inbound("A4", "5511999999999@s.whatsapp.net", mediaType="audio")
-    assert post(client, payload).json() == {"outcome": "media-lost"}
+    payload = make_zap_inbound(
+        message_id="A4",
+        text=None,
+        media_type=ZapInboundMediaTypeEnum.AUDIO,
+    )
+    assert post(client, payload).json() == {
+        "status": "media-lost",
+        "event": "message.received",
+    }
 
 
 def test_late_status_is_stale(client: TestClient) -> None:
     """Um ``delivered`` depois do ``read`` não regride o status."""
-    assert post(client, status("out-9", "read")).json() == {"outcome": "applied"}
-    assert post(client, status("out-9", "delivered")).json() == {"outcome": "stale"}
+    assert post(
+        client, make_zap_status(id="out-9", status=AcceptedResponseStatus.READ)
+    ).json() == {"status": "applied", "event": "message.read"}
+    assert post(
+        client, make_zap_status(id="out-9", status=AcceptedResponseStatus.DELIVERED)
+    ).json() == {"status": "stale", "event": "message.delivered"}
 
 
 def test_unknown_event_is_200(client: TestClient) -> None:
     """Evento que o SDK não modela responde ``200``, para não gerar retry."""
-    payload = {"event": "message.edited", "messageId": "A2"}
-    assert post(client, payload).json() == {"outcome": "ignored"}
+    payload: dict[str, Any] = {"event": "message.edited", "messageId": "A2"}
+    assert post(client, payload).json() == {
+        "status": "ignored",
+        "event": "message.edited",
+    }
 ```
 
 ```console
@@ -1070,14 +969,14 @@ test_zap_servico.py::test_group_is_skipped PASSED
 test_zap_servico.py::test_lost_media PASSED
 test_zap_servico.py::test_late_status_is_stale PASSED
 test_zap_servico.py::test_unknown_event_is_200 PASSED
-============================== 6 passed in 0.66s ===============================
 ```
 
 !!! check "Assinatura cruzada com o gateway"
-    O `hmac` da biblioteca padrão produz o mesmo header que o `signPayload`
+    `sign_zap_webhook` produz exatamente o mesmo header que o `signPayload`
     do gateway (`src/utils/signature.ts`): a suíte do SDK fixa duas
     assinaturas geradas pelo **próprio** gateway e confere que elas passam
-    (`tests/integrations/messaging/zap/test_webhooks.py`).
+    (`tests/testing/test_fake_zap.py` e
+    `tests/integrations/messaging/zap/test_webhooks.py`).
 
 ## Recapitulando
 
@@ -1092,13 +991,22 @@ test_zap_servico.py::test_unknown_event_is_200 PASSED
 - Filtre por `from_server`: grupo, story de status e canal também chegam.
 - `ZapInbox` + `ZapInboundMessageMixin` / `ZapDeliveryMixin` trazem a
   idempotência por `UNIQUE` em `message_id` (entrada) e `outbound_id`
-  (status e envio); a resposta a quem escreveu usa `idempotency_key`
-  derivada de `message_id`.
+  (status e envio); `is_replyable` filtra respondíveis (`REPLYABLE_OUTCOMES`)
+  e `send_reply` cita `message_id` com `idempotency_key=f"{key_prefix}{message_id}"`
+  recusando JID cru com `@`.
+- `ZapInboundMessageResponseSchema`, `ZapDeliveryResponseSchema` e
+  `ZapWebhookResponseSchema` (`ZapWebhookOutcome`) entregam os schemas padrão
+  para rotas de consulta e webhook.
 - Agrupe e responda por `chat_key`; `None` é grupo ou LID sem número.
-- Mídia só por `get_message_media`, e `media_url: None` com `media_type`
+- Mídia só por `inbox.get_message_media`, e `media_url: None` com `media_type`
   significa perdida.
 - `ZapInbox.track` aplica `is_forward_transition` antes de gravar qualquer
   status, e cria a linha do callback que chega antes do envio.
-- Router → controller → service → repository: a rota fica com uma linha, e a
-  regra fica testável sem HTTP.
+- `make_zap_inbox_router` junta `make_zap_webhook_dependency`, `ZapInbox.claim`,
+  `ZapInbox.track` e `on_reply` em `BackgroundTasks` sobre uma sessão própria
+  independente da sessão do request (fechada em `scope="function"`), logando
+  falhas em background com `message_id` sem retornar `500`.
+- Em testes, use `FakeZapClient`, `sign_zap_webhook`, `make_zap_inbound` e
+  `make_zap_status` de `tempest_fastapi_sdk.testing.fakes` para exercitar
+  `ZapInbox` e rotas de webhook sem gateway nem `httpx.MockTransport`.
 

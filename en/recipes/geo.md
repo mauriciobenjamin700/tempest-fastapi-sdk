@@ -71,10 +71,7 @@ The defaults are tunable per call:
 from tempest_fastapi_sdk.geo import Coordinate, TravelModeEnum, estimate_travel
 
 destination = Coordinate(latitude=-7.9899, longitude=-34.8386)
-
 origin = Coordinate(latitude=-8.0476, longitude=-34.8770)
-
-
 estimate_travel(
     origin,
     destination,
@@ -542,25 +539,30 @@ def to_response(page: dict[str, Any]) -> BasePaginationSchema[EventNearbyRespons
 
 ## Geocoding (address <-> coordinate)
 
-`NominatimBackend` resolves address → coordinate (and reverse) via
-OpenStreetMap Nominatim, for free. Injected `httpx` client, like OSRM:
+Use `NominatimBackend` to resolve address <-> coordinate via OpenStreetMap
+Nominatim with no paid key, optional `country_codes` (`countrycodes`) and
+`feature_type` (`featureType`) filters on the constructor or per call, and
+`hit.bounding_box` parsed from the response:
 
 ```python
 import asyncio
-
 import httpx
-
 from tempest_fastapi_sdk.geo import Coordinate, NominatimBackend
 
 
 async def main() -> None:
     """Run this example."""
     async with httpx.AsyncClient() as client:
-        geocoder = NominatimBackend(http_client=client, user_agent="my-app/1.0")
-        hit = await geocoder.geocode("Av. Paulista, 1578, São Paulo")
+        geocoder = NominatimBackend(
+            http_client=client, user_agent="my-app/1.0",
+            country_codes=["BR"], feature_type="settlement",
+        )
+        hit = await geocoder.geocode("Teresina")
         if hit:
-            print(hit.coordinate, hit.display_name)
+            print(hit.coordinate, hit.display_name, hit.bounding_box)
+        other = await geocoder.geocode("Lisboa", country_codes="pt", feature_type="")
         place = await geocoder.reverse(Coordinate(latitude=-23.561, longitude=-46.656))
+        print(other, place)
 
 
 asyncio.run(main())
@@ -787,13 +789,9 @@ import httpx
 from tempest_fastapi_sdk.geo import Coordinate, OSRMBackend
 
 store_a = Coordinate(latitude=-8.0476, longitude=-34.8770)
-a = store_a
-
 store_b = Coordinate(latitude=-7.9899, longitude=-34.8386)
-b = store_b
-
+a, b = store_a, store_b
 client = httpx.AsyncClient()
-
 destinations = [
     Coordinate(latitude=-7.9899, longitude=-34.8386),
     Coordinate(latitude=-8.0631, longitude=-34.8711),
@@ -807,8 +805,6 @@ def draw_on_map(line: list[Coordinate]) -> None:
 
 origin = Coordinate(latitude=-8.0476, longitude=-34.8770)
 origins = [origin]
-
-
 backend = OSRMBackend(http_client=client)
 
 
@@ -942,30 +938,14 @@ from tempest_fastapi_sdk.geo import (
 
 point = Coordinate(latitude=-8.0476, longitude=-34.8770)
 center = point
-
 delivery_zone = bounding_box(point, radius_km=5)
-
 zone_polygon = [
-    Coordinate(
-        latitude=delivery_zone.min_latitude,
-        longitude=delivery_zone.min_longitude,
-    ),
-    Coordinate(
-        latitude=delivery_zone.min_latitude,
-        longitude=delivery_zone.max_longitude,
-    ),
-    Coordinate(
-        latitude=delivery_zone.max_latitude,
-        longitude=delivery_zone.max_longitude,
-    ),
-    Coordinate(
-        latitude=delivery_zone.max_latitude,
-        longitude=delivery_zone.min_longitude,
-    ),
+    Coordinate(latitude=delivery_zone.min_latitude, longitude=delivery_zone.min_longitude),
+    Coordinate(latitude=delivery_zone.min_latitude, longitude=delivery_zone.max_longitude),
+    Coordinate(latitude=delivery_zone.max_latitude, longitude=delivery_zone.max_longitude),
+    Coordinate(latitude=delivery_zone.max_latitude, longitude=delivery_zone.min_longitude),
 ]
-
 gps_points = [point, Coordinate(latitude=-7.9899, longitude=-34.8386)]
-
 
 target = destination_point(center, bearing_degrees=90.0, distance_km=2.0)  # 2 km east
 heading = initial_bearing(center, target)  # ~90.0
@@ -974,6 +954,38 @@ in_polygon = point_in_polygon(point, zone_polygon)  # geofence: the ring
 area = polygon_area_km2(zone_polygon)
 travelled = path_length_km(gps_points)
 ```
+
+## Spatial grid (Grid Tiling)
+
+Use `generate_grid`, `cell_for`, `neighbor_cells` and `round_to_grid` to partition a `BoundingBox` into deterministic `Decimal` cells (zero binary float drift, zero external dependencies) — handy for tile sweeps, spatial caching and `set`/`dict` deduplication:
+
+```python
+from tempest_fastapi_sdk.geo import (
+    DEFAULT_GRID_DECIMAL_PLACES, BoundingBox, Coordinate, GridCellSchema,
+    cell_for, generate_grid, neighbor_cells, round_to_grid,
+)
+
+coord = Coordinate(latitude=-23.5505, longitude=-46.6333)
+cell: GridCellSchema = cell_for(coord)
+bbox = BoundingBox(min_latitude=-23.56, max_latitude=-23.54, min_longitude=-46.65, max_longitude=-46.63)
+grid: list[GridCellSchema] = generate_grid(bbox, decimal_places=DEFAULT_GRID_DECIMAL_PLACES)
+neighbors: list[GridCellSchema] = neighbor_cells(cell)
+print(round_to_grid(-23.555))
+print(cell, cell.to_coordinate())
+print(len(grid), len(neighbors), len(set(grid) | set(neighbors)))
+```
+
+Measured output:
+
+```text
+-23.56
+latitude=Decimal('-23.55') longitude=Decimal('-46.63') latitude=-23.55 longitude=-46.63
+9 9 12
+```
+
+- `DEFAULT_GRID_DECIMAL_PLACES = 2` (~1.11 km per step); `round_to_grid` uses `ROUND_HALF_UP` and normalizes `-0.00` to `0.00`.
+- `GridCellSchema` is immutable (`frozen=True`), hashable and converts to `Coordinate` via `.to_coordinate()`.
+- `generate_grid` sweeps southwest → northeast and rejects inverted `bbox` or `decimal_places < 0` with `ValueError`; `neighbor_cells` returns the 3×3 neighborhood omitting offsets outside `[-90, 90]` / `[-180, 180]`.
 
 ## Brazil: UF centroid, CEP and address → coordinate
 
@@ -985,8 +997,6 @@ import httpx
 from tempest_fastapi_sdk.geo import NominatimBackend, cep_to_coordinate, uf_centroid
 
 geocoder = NominatimBackend(http_client=httpx.AsyncClient())
-
-
 pin = uf_centroid("SP")  # approximate state centre, offline
 
 
@@ -1222,7 +1232,8 @@ Piece by piece:
 - `bounding_box` / `within_radius` / `nearest` — offline proximity; `key=` for your own objects.
 - `GeoPointMixin` + `GeoRepositoryMixin.nearby` — radius search in the DB (PostGIS via `PostGISRepositoryMixin`, without `extra_filters` or `paginate_nearby`).
 - `GeoRepositoryMixin.paginate_nearby` — radius, sort, `COUNT` and page in SQL, no PostGIS; each item is `NearbyMatch(row, distance_km)`.
-- `NominatimBackend` — address<->coordinate geocoding, free, injected `httpx`.
+- `NominatimBackend` — address<->coordinate geocoding with `bounding_box`, `country_codes` and `feature_type`, free, injected `httpx`.
+- `GridCellSchema` / `round_to_grid` / `cell_for` / `generate_grid` / `neighbor_cells` — pure `Decimal` spatial grid tiling (`DEFAULT_GRID_DECIMAL_PLACES = 2`), no float drift.
 - `OSRMBackend.matrix` / `route(with_geometry=True)` — N×M matrix and route line; `encode_polyline`/`decode_polyline`.
 - `OSRMBackend.route_through` / `estimate_route_through` — route through stops in one call, one `leg` per stretch, offline fallback and point cap (`DEFAULT_OSRM_MAX_POINTS`).
 - `destination_point` / `initial_bearing` / `point_in_polygon` / `polygon_area_km2` / `path_length_km` — offline geometry.

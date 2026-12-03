@@ -81,6 +81,13 @@ Tabela de decisão:
 !!! danger "O teto conta bytes, não caracteres"
     `AUTH_PASSWORD_MAX_BYTES` existe porque bcrypt **recusa** entrada acima de 72 bytes: `hashpw` levanta `ValueError`, e sem esse teto o erro subia como **500** no signup / reset / troca de senha. Bytes é a unidade que o hash vê, e 72 bytes chegam bem antes de 72 caracteres em texto não-ASCII — um emoji custa 4 bytes, uma letra acentuada 2, então `"🔒" * 19` (19 caracteres) já passa do limite e responde **422**. Só aumente o valor se você trocar o hasher por um sem esse limite.
 
+!!! note "Compatibilidade com hashes legados do `passlib` / `bcrypt < 5`"
+    O extra `[auth]` exige `bcrypt >= 5.0.0`, onde tanto `hashpw` quanto `checkpw` levantam `ValueError` acima de 72 bytes UTF-8 — ao contrário do `passlib` e do `bcrypt < 5` (medido em `bcrypt 4.3.0`), que truncavam silenciosamente nos primeiros 72 bytes UTF-8.
+
+    Por isso, `PasswordUtils.verify` trunca a entrada nos primeiros 72 bytes UTF-8 antes de chamar `bcrypt.checkpw` por padrão (`truncate_legacy_bcrypt=True`). Hashes antigos criados a partir de frases-senha longas continuam verificando no login sem enfraquecer a segurança, porque o bcrypt nunca usou os bytes além do 72º. Já `PasswordUtils.hash` **nunca** trunca — senhas novas continuam sujeitas ao teto de 72 bytes (`AUTH_PASSWORD_MAX_BYTES`).
+
+    Se o seu serviço nasceu já no `bcrypt >= 5.0.0` (sem hashes legados) e você prefere recusar qualquer tentativa acima de 72 bytes com `False`, passe `PasswordUtils(truncate_legacy_bcrypt=False)` no `UserAuthService(..., passwords=...)`.
+
 !!! info "Cada violação tem o seu `message_key` (v0.305.0+)"
     O `code` da resposta continua `VALIDATION_ERROR`, mas o `message_key` diz
     qual regra caiu, e o catálogo default traduz cada uma:

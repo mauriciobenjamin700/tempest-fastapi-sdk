@@ -81,6 +81,13 @@ Decision table:
 !!! danger "The ceiling counts bytes, not characters"
     `AUTH_PASSWORD_MAX_BYTES` exists because bcrypt **refuses** input over 72 bytes: `hashpw` raises `ValueError`, and without the ceiling that surfaced as a **500** on signup / reset / password change. Bytes is the unit the hash sees, and 72 bytes arrive well before 72 characters on non-ASCII text — an emoji costs 4 bytes, an accented letter 2, so `"🔒" * 19` (19 characters) is already over the limit and answers **422**. Only raise the value if you swap the hasher for one without the limit.
 
+!!! note "Compatibility with legacy `passlib` / `bcrypt < 5` hashes"
+    The `[auth]` extra requires `bcrypt >= 5.0.0`, where both `hashpw` and `checkpw` raise `ValueError` past 72 UTF-8 bytes — unlike `passlib` and `bcrypt < 5` (measured on `bcrypt 4.3.0`), which silently truncated inputs to the first 72 UTF-8 bytes.
+
+    To keep existing accounts working during a migration, `PasswordUtils.verify` truncates the UTF-8 bytes to 72 bytes before calling `bcrypt.checkpw` by default (`truncate_legacy_bcrypt=True`). Legacy hashes created from long passphrases continue to verify on login without weakening security, because bcrypt never mixed bytes beyond the 72nd into the stored hash. `PasswordUtils.hash` **never** truncates — new passwords still enforce the 72-byte ceiling (`AUTH_PASSWORD_MAX_BYTES`).
+
+    On a greenfield service with no legacy hashes that prefers rejecting any attempt over 72 bytes with `False`, pass `PasswordUtils(truncate_legacy_bcrypt=False)` to `UserAuthService(..., passwords=...)`.
+
 !!! info "Each violation has its own `message_key` (v0.305.0+)"
     The response `code` stays `VALIDATION_ERROR`, but the `message_key` names
     the rule that failed, and the default catalog translates each one:

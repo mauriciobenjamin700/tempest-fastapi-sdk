@@ -45,6 +45,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [7. Pagination](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/pagination.md) | Use to paginate by offset ("page 3 of 12") or by cursor (large tables) and restrict sortable columns and page size. |
 | [8. Alembic migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/migrations.md) | Use to bootstrap Alembic, generate and apply revisions, block drift in CI and migrate constraints from the old convention. |
 | [9. Detect slow queries](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/slow-queries.md) | Use to log queries above a threshold with `SlowQueryLogger`. |
+| [Adopt an existing schema](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/existing-schema.md) | Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps and tables without `is_active`, composing `BaseModel`'s mixins. |
 
 ## Recap
 

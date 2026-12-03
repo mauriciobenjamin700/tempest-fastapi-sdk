@@ -621,7 +621,10 @@ Saída (capturada rodando o exemplo, Python 3.11):
 O filtro vai em **todo handler** que `configure_logging` instala — stdout e
 os seis arquivos —, e não no logger: filtro de logger não roda para registro
 propagado de logger filho, filtro de handler roda. Handler que você
-pendura por conta própria (Sentry, syslog) recebe o mesmo filtro assim:
+pendura por conta própria (syslog, um sink seu) recebe o mesmo filtro assim.
+O evento do Sentry é outro caminho — a exceção que a integração captura não
+passa por handler de log nenhum —, e quem o redige é o `before_send` da
+[receita do Sentry](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/sentry.md).
 
 ```python
 import logging

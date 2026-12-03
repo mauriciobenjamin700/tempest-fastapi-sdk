@@ -27,6 +27,9 @@ tokens = JWTUtils(
 )
 ```
 
+!!! note "Hashes legados do `passlib` / `bcrypt < 5`"
+    Por padrão (`truncate_legacy_bcrypt=True`), `PasswordUtils.verify` trunca a senha nos primeiros 72 bytes UTF-8 antes de chamar `bcrypt.checkpw`, mantendo compatíveis hashes antigos gerados por `passlib` ou `bcrypt < 5` com senhas acima de 72 bytes no `bcrypt >= 5.0.0`. `PasswordUtils.hash` continua recusando senhas acima de 72 bytes com `ValueError`. Para recusar tentativas acima de 72 bytes também na verificação em projetos sem hashes legados, use `PasswordUtils(rounds=12, truncate_legacy_bcrypt=False)`.
+
 ## Signup
 
 Reutilize o `UserService.create` definido no tutorial — ele já faz hash da senha.

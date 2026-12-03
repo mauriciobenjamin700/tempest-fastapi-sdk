@@ -7,10 +7,13 @@ zap-api, o gateway de WhatsApp da casa: cliente, schemas e receiver de webhook.
 ---
 
 O cliente e os schemas são gerados de `vendor/zap-openapi.yaml` por
-`scripts/regen_zap.py`. O receiver de webhook (`webhooks.py`) é escrito à
-mão, portado do código do gateway. As duas metades resolvem de forma lazy,
-então importar o namespace não constrói nenhum modelo.
+`scripts/regen_zap.py`. A fábrica de `HTTPClient` (`http_client.py`) e o
+receiver de webhook (`webhooks.py`) são escritos à mão. As duas metades
+resolvem de forma lazy, então importar o namespace não constrói nenhum
+modelo.
 
+- [`tempest_fastapi_sdk.integrations.messaging.zap.http_client.ZAP_API_KEY_HEADER`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap/#tempest_fastapi_sdk.integrations.messaging.zap.http_client.ZAP_API_KEY_HEADER)
+- [`tempest_fastapi_sdk.integrations.messaging.zap.http_client.zap_http_client`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap/#tempest_fastapi_sdk.integrations.messaging.zap.http_client.zap_http_client)
 - [`tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap/#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient)
 - [`tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.health`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap/#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.health)
 - [`tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.check_number`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap/#tempest_fastapi_sdk.integrations.messaging.zap.client.ZapClient.check_number)
