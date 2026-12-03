@@ -1,5 +1,5 @@
 ---
-description: "Use para medir tempo por camada (controller, service, repository); contém @timed, @instrument_layer, trace_id/span_id no JSONFormatter e resumo layers no AccessLogMiddleware."
+description: "Use para medir tempo por camada (controller, service, repository); contém @timed, @instrument_layer, trace_id/span_id no JSONFormatter e resumo layers opt-in no AccessLogMiddleware."
 ---
 
 # Observabilidade por camada
@@ -9,11 +9,13 @@ total. Você ainda não sabe se o tempo ficou no controller, na regra de negóci
 do service ou nas queries do repository. Esta receita mostra como medir cada
 camada com `@timed` e `@instrument_layer`, correlacionar cada linha JSON com
 `trace_id` e `span_id`, e receber o resumo `layers` direto na linha do
-`AccessLogMiddleware`.
+`AccessLogMiddleware` — opt-in, com `include_layer_timings=True` (o padrão é
+`False`).
 
 !!! info "Instalação"
     Nenhum extra obrigatório. `@timed`, `@instrument_layer`, o resumo `layers`
-    no `AccessLogMiddleware` e o `JSONFormatter` funcionam só com o pacote base.
+    no `AccessLogMiddleware` (com `include_layer_timings=True`) e o
+    `JSONFormatter` funcionam só com o pacote base.
     Se o extra `[otel]` estiver instalado (`uv add "tempest-fastapi-sdk[otel]"`),
     cada chamada cronometrada abre automaticamente um span filho no OpenTelemetry
     e o `JSONFormatter` anexa `trace_id` e `span_id` em hex minúsculo.
@@ -286,6 +288,7 @@ Veja todas as assinaturas na referência de
   evitando envolvimento duplo.
 - `JSONFormatter` injeta `trace_id` (32 hex) e `span_id` (16 hex) quando há um
   span OpenTelemetry ativo gravando e omite ambos sem custo quando não há.
-- `AccessLogMiddleware` inclui `layers: {"<layer>_ms": ...}` quando alguma
+- `AccessLogMiddleware(include_layer_timings=True)` — opt-in, o padrão é
+  `False` — inclui `layers: {"<layer>_ms": ...}` quando alguma
   camada foi medida na requisição (em respostas 200 e em exceções 500), e omite
   a chave quando nenhuma rodou.

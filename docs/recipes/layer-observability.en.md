@@ -1,5 +1,5 @@
 ---
-description: "Use to measure time per layer (controller, service, repository); covers @timed, @instrument_layer, trace_id/span_id in JSONFormatter, and layers summary in AccessLogMiddleware."
+description: "Use to measure time per layer (controller, service, repository); covers @timed, @instrument_layer, trace_id/span_id in JSONFormatter, and the opt-in layers summary in AccessLogMiddleware."
 ---
 
 # Layer observability
@@ -10,11 +10,13 @@ controller, the service business rules, or the repository queries. This recipe
 shows how to measure each architectural layer with `@timed` and
 `@instrument_layer`, correlate every JSON log line with `trace_id` and
 `span_id`, and emit a per-layer `layers` summary directly on the
-`AccessLogMiddleware` record.
+`AccessLogMiddleware` record — opt-in, with `include_layer_timings=True` (the
+default is `False`).
 
 !!! info "Installation"
     No extra is required. `@timed`, `@instrument_layer`, the `layers` summary in
-    `AccessLogMiddleware`, and `JSONFormatter` all ship in the base package.
+    `AccessLogMiddleware` (with `include_layer_timings=True`), and
+    `JSONFormatter` all ship in the base package.
     When the `[otel]` extra is installed (`uv add "tempest-fastapi-sdk[otel]"`),
     every timed call automatically opens a child OpenTelemetry span and
     `JSONFormatter` attaches lowercase hex `trace_id` and `span_id`.
@@ -288,6 +290,7 @@ reference.
 - `JSONFormatter` attaches `trace_id` (32 hex chars) and `span_id` (16 hex
   chars) whenever a valid recording OpenTelemetry span is active, and omits
   both with zero overhead otherwise.
-- `AccessLogMiddleware` emits `layers: {"<layer>_ms": ...}` whenever at least
+- `AccessLogMiddleware(include_layer_timings=True)` — opt-in, the default is
+  `False` — emits `layers: {"<layer>_ms": ...}` whenever at least
   one layer was timed during the request (both on 200s and on 500s), and omits
   the key when none ran.

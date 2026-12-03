@@ -198,7 +198,8 @@ TLS implícito resolvido a partir de `SMTP_USE_TLS`/`SMTP_USE_SSL`. A coluna
 Use para achar o mixin que modela uma variável e o extra que o cliente
 correspondente pede.
 
-Os 30 mixins de `tempest_fastapi_sdk.settings`, contados do `__all__`.
+Os 34 mixins de `tempest_fastapi_sdk.settings`: os nomes do `__all__` que
+terminam em `Settings`, menos o `BaseAppSettings`.
 O mixin em si não exige extra — todos importam com a instalação base;
 a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 
@@ -219,7 +220,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `HostedGenAISettings` | `[genai-hosted]` | `GENAI_PROVIDER`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY` (16) | `anthropic_kwargs()` → `AnthropicKwargs`, `openai_kwargs()` → `OpenAIKwargs`, `openai_speech_kwargs()` → `OpenAISpeechKwargs`, `deepseek_kwargs()` → `DeepSeekKwargs`, `gemini_kwargs()` → `GeminiKwargs`, `hosted_kwargs()` → `HostedGenAIKwargs` |
 | `JWTSettings` | `[auth]` | `JWT_SECRET`, `JWT_ALGORITHM`, `JWT_ACCESS_TTL_SECONDS` (5) | `jwt_kwargs()` → `JWTKwargs` |
 | `KafkaSettings` | `[queue-kafka]` | `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_SECURITY_PROTOCOL` (10) | `kafka_kwargs()` → `KafkaKwargs` |
-| `LinkedInSettings` | `[http]` | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
+| `LinkedInSettings` | — | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
 | `LogSettings` | — | `LOG_LEVEL`, `LOG_JSON`, `LOG_DIR`, `LOG_REDACT` (8) | `logging_kwargs()` → `LoggingKwargs` |
 | `MercadoPagoSettings` | `[http]` | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` (3) | `mercado_pago_kwargs()` → `HTTPClientKwargs` |
 | `MinIOSettings` | `[minio]` | nome antigo de `StorageSettings`; compor emite `DeprecationWarning` (20) | — |
@@ -237,7 +238,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `UploadSettings` | `[upload]` | `UPLOAD_DIR`, `UPLOAD_MAX_SIZE_BYTES`, `UPLOAD_ALLOWED_EXTENSIONS` (4) | `upload_kwargs()` → `UploadKwargs` |
 | `WebPushSettings` | `[webpush]` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (4) | `webpush_kwargs()` → `WebPushKwargs` |
 | `WebSocketSettings` | `[websocket]` | `WS_HEARTBEAT_SECONDS`, `WS_MAX_CONNECTIONS_PER_USER` (4) | — |
-| `ZapSettings` | `[http]` | `ZAP_ENABLED`, `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (5) | `zap_http_kwargs()` → `ZapHttpKwargs` |
+| `ZapSettings` | — | `ZAP_ENABLED`, `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (5) | `zap_http_kwargs()` → `ZapHttpKwargs` |
 
 Todos importam de `tempest_fastapi_sdk.settings` e também da raiz
 (`from tempest_fastapi_sdk import JWTSettings`). O nome do campo é o

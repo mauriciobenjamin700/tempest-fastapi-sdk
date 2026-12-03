@@ -9,8 +9,8 @@ por OAuth 2.0, publicar posts de texto, artigo ou imagem na Posts API
 versionada do LinkedIn (`/rest/posts` e `/rest/images`), apagar posts e testar
 todo o fluxo offline com `FakeLinkedInClient`.
 
-A integração usa apenas `httpx` (extra `[http]`), sem dependência externa
-adicional.
+Nada exige extra: a integração usa apenas `httpx`, que já vem na instalação
+base do SDK.
 
 !!! info "Escopo do que foi verificado"
     O formato das rotas, headers (`LinkedIn-Version`,

@@ -227,9 +227,12 @@ The public endpoint at `https://overpass-api.de/api/interpreter` enforces usage
 policies that `OverpassPlacesBackend` guards by default:
 
 !!! warning "Public instance usage policy"
-    - **Explicit `User-Agent` required:** public Overpass returns HTTP `406`
-      for blank or generic agents like `python-httpx` and `curl`. The
-      constructor rejects them with `ValueError` up front.
+    - **Explicit `User-Agent` required:** measured on 2026-12-03 with one
+      `POST` per agent to `overpass-api.de/api/interpreter`, public Overpass
+      answered HTTP `406` with no `User-Agent`, with `curl/8.0` and with
+      `python-httpx/0.28.1`, and `200` for an agent that identifies the
+      application. The constructor rejects blank, whitespace-only, `curl` and
+      `python-httpx` agents with `ValueError` up front.
     - **Rate limiting and transient overload (`429`, `502`, `503`, `504`):**
       by default the backend retries up to 3 times with exponential backoff via
       `RetryPolicy`. Supply a custom `RetryPolicy` or inject a configured

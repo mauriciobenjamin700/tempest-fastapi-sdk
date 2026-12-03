@@ -54,9 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `get_by_id(uuid4())` num repository `int` e `get_by_id(1)` no default.
   - `soft_delete`/`restore` num model sem `is_active` levantam `TypeError`
     explicando o motivo, antes de ir ao banco. `add_audited`,
-    `update_audited` e `delete_audited` continuam exigindo `BaseModel` e
-    agora dizem isso com `TypeError`; `record_event` funciona com qualquer
-    model.
+    `update_audited` e `delete_audited` continuam exigindo `BaseModel`: num
+    repository com `audit_model=...`, model de fora levanta `TypeError`
+    dizendo isso; sem `audit_model=`, o erro continua sendo o
+    `RuntimeError("BaseRepository was created without an audit_model; ...")`
+    de antes. `record_event` funciona com qualquer model.
 - **`BaseService`, `BaseController`, `TenantScopedRepository` e
   `StoredFileServiceMixin` com chave genérica `PrimaryKeyT` (#930)**:
   - `BaseService[Repo, Resp, Update, PrimaryKeyT]` e
@@ -154,7 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `en-US`. `make_zap_webhook_router` não muda.
 - **Cliente LinkedIn Posts API, Images API e OAuth 2.0 (#901)**:
   - Nova integração `tempest_fastapi_sdk.integrations.social.linkedin` (sem
-    dependência nova além do extra `[http]`):
+    extra: usa o `httpx` da instalação base):
     - Constantes (`LINKEDIN_BASE_URL`, `LINKEDIN_API_VERSION="202505"`,
       `LINKEDIN_RESTLI_PROTOCOL_VERSION="2.0.0"`, `LINKEDIN_AUTH_URL`,
       `LINKEDIN_TOKEN_URL`, `LINKEDIN_PERSONAL_SCOPES`,
@@ -181,11 +183,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (`disabled_integrations()` → `"linkedin"`), validação `YYYYMM` de
     `LINKEDIN_API_VERSION` e `production_violations()`.
   - Hierarquia de exceções tipadas em `tempest_fastapi_sdk.exceptions`:
-    `LinkedInApiException` (`LINKEDIN_API_ERROR`),
-    `LinkedInUnauthorizedException` (`LINKEDIN_UNAUTHORIZED`, 401),
-    `LinkedInForbiddenException` (`LINKEDIN_FORBIDDEN`, 403) e
-    `LinkedInRateLimitException` (`LINKEDIN_RATE_LIMITED`, 429 com
-    `retry_after`), com traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
+    `LinkedInApiException` (`502`, `LINKEDIN_API_ERROR`, qualquer outro status
+    não-2xx do LinkedIn), `LinkedInUnauthorizedException` (`502`,
+    `LINKEDIN_UNAUTHORIZED`, quando o LinkedIn responde 401),
+    `LinkedInForbiddenException` (`502`, `LINKEDIN_FORBIDDEN`, quando o
+    LinkedIn responde 403) e `LinkedInRateLimitException` (`503`,
+    `LINKEDIN_RATE_LIMITED`, quando o LinkedIn responde 429, com
+    `retry_after` lido do header `Retry-After`). O status do LinkedIn fica em
+    `details["status"]`; `status_code` é o da resposta do seu serviço.
+    Traduções `pt-BR` e `en-US` em `exceptions/i18n.py`.
   - `FakeLinkedInClient`, `PublishedLinkedInPost` e `UploadedLinkedInImage` em
     `tempest_fastapi_sdk.testing.fakes`, com contrato validado contra
     `LinkedInClient` em `tests/testing/test_fakes_contract.py`.

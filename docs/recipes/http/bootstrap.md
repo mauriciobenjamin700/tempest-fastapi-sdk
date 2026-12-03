@@ -582,7 +582,7 @@ def create_app() -> FastAPI:
     ...
 ```
 
-`make_locale_resolver()` lê, nesta ordem: `?lang=`, `request.state.locale` e `request.state.user.locale` (a coluna do `LocaleColumnMixin`). Cada nome é configurável (`query_param=`, `state_attr=`, `user_attr=`, `user_locale_attr=`) e `None` desliga a fonte. Nenhuma resposta → `Accept-Language` → `default_locale`, como antes. Vale para os três handlers que localizam: `AppException`, `HTTPException` 4xx (com `envelope_client_errors=True`) e o 422.
+`make_locale_resolver()` lê, nesta ordem: `?lang=`, `request.state.locale` e `request.state.user.locale` (a coluna do `LocaleColumnMixin`). Cada nome é configurável (`query_param=`, `state_attr=`, `user_attr=`, `user_locale_attr=`). `None` em `query_param=`, `state_attr=` ou `user_attr=` desliga aquela fonte; `user_locale_attr=` é `str` e não aceita `None` (passar levanta `TypeError` na primeira requisição) — para ignorar o usuário, use `user_attr=None`. Nenhuma resposta → `Accept-Language` → `default_locale`, como antes. Vale para os três handlers que localizam: `AppException`, `HTTPException` 4xx (com `envelope_client_errors=True`) e o 422.
 
 ```python
 # Usuário com locale "en-US" gravado, aparelho em português:

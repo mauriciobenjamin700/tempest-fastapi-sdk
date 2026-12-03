@@ -41,16 +41,29 @@ catálogos locais (por exemplo em pipelines em lote ou jobs de descoberta) e
 quer manter o resto do serviço isolado atrás de `PlacesBackend`.
 
 Evite expor o sidecar diretamente na rede pública ou usá-lo no caminho síncrono
-de uma requisição HTTP de usuário: cada job leva segundos a minutos e o
-sidecar exige `max_time >= 180s`. Para consultas rápidas e gratuitas sobre
+de uma requisição HTTP de usuário: cada job leva segundos a minutos e o SDK
+exige `max_time >= 180s` (o mínimo que, segundo a documentação do gosom, o
+sidecar aceita). Para consultas rápidas e gratuitas sobre
 dados abertos, prefira [`OverpassPlacesBackend`](places.md).
 
 ## Hardening do sidecar (Dockerfile e Docker Compose)
 
 O sidecar `gosom/google-maps-scraper` acessa a internet para consultar o Google
-Maps, mas o container **não** precisa de root, filesystem gravável, porta
-exposta no host, telemetria, navegadores Playwright nem egress para serviços de
-descoberta de IP.
+Maps. Segundo a documentação do gosom (não medido aqui), o container roda sem
+root, sem filesystem gravável, sem porta exposta no host, sem telemetria, sem
+baixar navegadores Playwright e sem egress para serviços de descoberta de IP —
+é isso que a configuração abaixo retira dele.
+
+!!! note "O que foi e o que não foi medido"
+    Nenhum container subiu para escrever esta receita. O comportamento do
+    sidecar — que ele funcione sem root e com `read_only: true`, o efeito de
+    `DISABLE_TELEMETRY` e de `SCRAPEMATE_SKIP_PLAYWRIGHT_BROWSER_INSTALL`, os
+    hosts de descoberta de IP que ele consulta, a API sem autenticação e a
+    recusa de `max_time` abaixo de 3 minutos — vem da documentação do gosom.
+    O que o SDK garante (`build_job`, o `DELETE` no `finally`, a validação de
+    `job_id` e de `max_time_seconds`) é coberto por
+    `tests/integrations/places/test_gmaps_scraper.py`. Antes de produção, suba
+    o Compose abaixo e confira um job ponta a ponta.
 
 ### Dockerfile endurecido
 
@@ -75,7 +88,9 @@ USER 10001:10001
 Mantenha o serviço sob `profiles: ["gmaps"]` para que ele só suba quando o
 operador ativar o perfil explicitamente (`docker compose --profile gmaps up`),
 sem bloco `ports:` (acessível apenas pela rede interna do Compose) e com
-`extra_hosts` anulando os endpoints de descoberta de IP externo.
+`extra_hosts` apontando para `127.0.0.1` os endpoints de descoberta de IP
+externo que, segundo a documentação do gosom (não medido aqui), o scraper
+consulta.
 
 ```yaml
 services:
@@ -115,9 +130,10 @@ services:
 ```
 
 !!! warning "Sem `ports:` no Compose"
-    O `gosom/google-maps-scraper` não implementa autenticação na API `/api/v1/jobs`.
-    Publicar a porta `8080` no host permite que qualquer cliente na rede submeta
-    jobs arbitrários. Deixe o sidecar acessível apenas pelo nome interno do
+    Segundo a documentação do gosom (não medido aqui), o
+    `gosom/google-maps-scraper` não implementa autenticação na API
+    `/api/v1/jobs`. Nesse caso, publicar a porta `8080` no host permite que
+    qualquer cliente na rede submeta jobs arbitrários. Deixe o sidecar acessível apenas pelo nome interno do
     serviço (`http://gmaps-scraper:8080`) na rede privada do Compose.
 
 ## Configuração com `GmapsScraperSettings`
@@ -291,9 +307,12 @@ async def testar_servico_offline() -> list[PlaceSchema]:
 - **`job_id` contra path traversal**: qualquer `id` retornado pelo sidecar
   contendo `..`, `/`, `\`, `?`, `#`, `%` ou espaços é recusado com `ValueError`
   antes de montar o caminho HTTP.
-- **`max_time` mínimo de 180 s**: o `gosom/google-maps-scraper` rejeita valores
-  abaixo de 3 minutos; tanto `GmapsScraperSettings` quanto `build_job`
-  validam `>= 180` antes de chamar o sidecar.
+- **`max_time` mínimo de 180 s**: segundo a documentação do gosom (não
+  medido aqui), o `gosom/google-maps-scraper` rejeita valores abaixo de 3
+  minutos. O SDK recusa antes de chamar o sidecar: `build_job` levanta
+  `ValueError("max_time_seconds must be >= 180")` e `GmapsScraperSettings`
+  recusa `GMAPS_SCRAPER_MAX_TIME_SECONDS` menor que `180` com
+  `ValidationError`.
 
 ## Recap
 

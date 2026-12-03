@@ -9,8 +9,8 @@ over OAuth 2.0, publish text, article or image posts through LinkedIn's
 versioned Posts API (`/rest/posts` and `/rest/images`), delete posts, and test
 publishing flows offline with `FakeLinkedInClient`.
 
-The integration depends only on `httpx` (the `[http]` extra), adding no new
-third-party dependency.
+No extra is needed: the integration depends only on `httpx`, which is already
+in the SDK's base install.
 
 !!! info "Verification scope"
     Endpoint paths, headers (`LinkedIn-Version`,
