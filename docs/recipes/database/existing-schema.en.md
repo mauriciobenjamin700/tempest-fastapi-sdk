@@ -209,9 +209,12 @@ async def find_order(session: AsyncSession) -> OrderModel:
   map `is_active`, before touching the database.
 - **The audit trail still requires `BaseModel`.** `add_audited`,
   `update_audited` and `delete_audited` read `__audit_redact__` and
-  `__secret_columns__`, which only `BaseModel` declares; on a foreign model
-  they raise `TypeError` and point to `record_event`, which stores no
-  snapshot and works with any model.
+  `__secret_columns__`, which only `BaseModel` declares. On a foreign model,
+  in a repository built with `audit_model=...`, they raise `TypeError` and
+  point to `record_event`, which stores no snapshot and works with any
+  model. Without `audit_model=`, the first error is the usual one, whatever
+  the model: `RuntimeError("BaseRepository was created without an
+  audit_model; ...")`.
 
 ## The service, controller and tenant repository
 

@@ -42,16 +42,30 @@ enrichment (such as background discovery jobs) while keeping domain code
 isolated behind `PlacesBackend`.
 
 Do not expose the sidecar on a public port or call it synchronously in a
-user-facing request: jobs take seconds to minutes and require
-`max_time >= 180s`. For fast, free lookups over open map data, prefer
+user-facing request: jobs take seconds to minutes and the SDK requires
+`max_time >= 180s` (the minimum the sidecar is expected to accept — not
+measured here). For fast, free lookups over open map data, prefer
 [`OverpassPlacesBackend`](places.md).
 
 ## Hardening the sidecar (Dockerfile and Docker Compose)
 
-The `gosom/google-maps-scraper` sidecar needs outbound access to Google Maps,
-but the container does **not** need root privileges, a writable root
-filesystem, a host-exposed port, telemetry, Playwright browser downloads, or
-access to external IP-echo services.
+The `gosom/google-maps-scraper` sidecar needs outbound access to Google Maps.
+The container is expected (not measured here) to run
+without root privileges, a writable root filesystem, a host-exposed port,
+telemetry, Playwright browser downloads, or access to external IP-echo
+services — which is what the configuration below takes away from it.
+
+!!! note "What was and was not measured"
+    No container was started to write this recipe. The sidecar's behavior —
+    that it runs without root and with `read_only: true`, the effect of
+    `DISABLE_TELEMETRY` and `SCRAPEMATE_SKIP_PLAYWRIGHT_BROWSER_INSTALL`, the
+    IP-echo hosts it calls, the unauthenticated API and the refusal of a
+    `max_time` below 3 minutes — was not verified; it is the expectation behind
+    the configuration below. What the
+    SDK guarantees (`build_job`, the `DELETE` in `finally`, the `job_id` and
+    `max_time_seconds` validation) is covered by
+    `tests/integrations/places/test_gmaps_scraper.py`. Before production,
+    start the Compose service below and check one job end to end.
 
 ### Hardened Dockerfile
 
@@ -75,8 +89,9 @@ USER 10001:10001
 
 Keep the service under `profiles: ["gmaps"]` so it only starts when explicitly
 requested (`docker compose --profile gmaps up`), omit `ports:` so it is
-reachable only on the internal Compose network, and null-route IP-echo hosts
-through `extra_hosts`.
+reachable only on the internal Compose network, and point at `127.0.0.1`,
+through `extra_hosts`, the IP-echo hosts the scraper is expected to call (not
+measured here).
 
 ```yaml
 services:
@@ -116,9 +131,10 @@ services:
 ```
 
 !!! warning "No `ports:` block in Compose"
-    `gosom/google-maps-scraper` ships no authentication on `/api/v1/jobs`.
-    Publishing port `8080` on the host lets any reachable client submit
-    arbitrary scraping jobs. Keep the sidecar reachable only through its
+    Not measured here: `gosom/google-maps-scraper` is expected to ship no
+    authentication on `/api/v1/jobs`. In
+    that case, publishing port `8080` on the host lets any reachable client
+    submit arbitrary scraping jobs. Keep the sidecar reachable only through its
     internal service URL (`http://gmaps-scraper:8080`) on the private Compose
     network.
 
@@ -293,9 +309,12 @@ async def test_service_offline() -> list[PlaceSchema]:
 - **Path-traversal guard on `job_id`**: any `id` returned by the sidecar
   containing `..`, `/`, `\`, `?`, `#`, `%`, or whitespace is rejected with
   `ValueError` before any follow-up path is built.
-- **180-second `max_time` floor**: `gosom/google-maps-scraper` rejects values
-  below 3 minutes; both `GmapsScraperSettings` and `build_job` enforce `>= 180`
-  up front.
+- **180-second `max_time` floor**: `gosom/google-maps-scraper` is expected
+  (not measured here) to reject values below 3 minutes.
+  The SDK refuses before calling the sidecar: `build_job` raises
+  `ValueError("max_time_seconds must be >= 180")` and `GmapsScraperSettings`
+  rejects a `GMAPS_SCRAPER_MAX_TIME_SECONDS` below `180` with
+  `ValidationError`.
 
 ## Recap
 

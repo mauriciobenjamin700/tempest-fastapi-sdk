@@ -208,9 +208,12 @@ async def find_order(session: AsyncSession) -> OrderModel:
   mapeia `is_active`, antes de tocar no banco.
 - **Trilha de auditoria continua exigindo `BaseModel`.** `add_audited`,
   `update_audited` e `delete_audited` leem `__audit_redact__` e
-  `__secret_columns__`, que só o `BaseModel` declara; num model de fora
-  eles levantam `TypeError` e apontam para `record_event`, que não grava
-  snapshot e funciona com qualquer model.
+  `__secret_columns__`, que só o `BaseModel` declara. Num model de fora,
+  num repository criado com `audit_model=...`, eles levantam `TypeError` e
+  apontam para `record_event`, que não grava snapshot e funciona com
+  qualquer model. Sem `audit_model=`, o primeiro erro é o de sempre,
+  independente do model: `RuntimeError("BaseRepository was created without
+  an audit_model; ...")`.
 
 ## O service, o controller e o tenant
 

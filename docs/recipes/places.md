@@ -233,9 +233,12 @@ A instância pública em `https://overpass-api.de/api/interpreter` impõe regras
 de uso estritas que o `OverpassPlacesBackend` trata por padrão:
 
 !!! warning "Política de uso da instância pública"
-    - **Header `User-Agent` obrigatório:** a Overpass pública responde HTTP
-      `406` para agentes vazios ou genéricos como `python-httpx` e `curl`. O
-      construtor recusa esses valores com `ValueError` imediatamente.
+    - **Header `User-Agent` obrigatório:** medido em 2026-12-03 com um
+      `POST` por agente em `overpass-api.de/api/interpreter`, a Overpass
+      pública respondeu HTTP `406` sem `User-Agent`, com `curl/8.0` e com
+      `python-httpx/0.28.1`, e `200` para um agente que identifica a
+      aplicação. O construtor recusa agente vazio, só espaços, `curl` e
+      `python-httpx` com `ValueError` imediatamente.
     - **Rate limit e sobrecarga (`429`, `502`, `503`, `504`):** por padrão o
       backend faz 3 tentativas com backoff exponencial via `RetryPolicy`. Você
       pode passar um `RetryPolicy` próprio ou injetar um `HTTPClient` já

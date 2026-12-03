@@ -565,7 +565,7 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[Multi-tenant »](multi-tenant.md)** | `TenantScopedRepository` — isolamento por `tenant_id` em toda query |
 | **[n8n (automação de workflows) »](n8n.md)** | disparar o Webhook node com `HTTPClient` + Header Auth (resposta imediata ou Respond to Webhook, URL de teste vs produção), HTTP Request node chamando rota protegida por `make_token_dependency`, e outbox + `WebhookInbox`; executado contra n8n 2.43.7 |
 | **[Observabilidade (tracing) »](observability.md)** | `setup_tracing` (OpenTelemetry), `SlowQueryLogger` |
-| **[Observabilidade por camada »](layer-observability.md)** | `@timed` (sync/async, `threshold_ms`, spans OTel opcionais), `@instrument_layer` (classes `BaseController`/`BaseService`/`BaseRepository` sem double-wrap), `trace_id`/`span_id` no `JSONFormatter`, resumo `layers` no `AccessLogMiddleware` |
+| **[Observabilidade por camada »](layer-observability.md)** | `@timed` (sync/async, `threshold_ms`, spans OTel opcionais), `@instrument_layer` (classes `BaseController`/`BaseService`/`BaseRepository` sem double-wrap), `trace_id`/`span_id` no `JSONFormatter`, resumo `layers` no `AccessLogMiddleware` (opt-in: `include_layer_timings=True`) |
 | **[OpenPix (assinaturas e planos) »](openpix-subscriptions.md)** | `SubscriptionPayload`, `RECURRENT` vs `PIX_RECURRING` (Pix Automático), ciclo de vida e parcelas, o plano que mora no seu banco |
 | **[OpenPix (Pix via Woovi) »](openpix.md)** | Arquitetura em camadas, abrir cobrança, webhook verificado + conferência pela API, reconciliação, estorno, `OpenPixEnvironmentEnum`, `to_cents` |
 | **[Outbox transacional »](outbox.md)** | `BaseOutboxModel`, `OutboxRelay`, `save_with_outbox` — eventos confiáveis |

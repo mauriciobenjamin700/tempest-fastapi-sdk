@@ -210,6 +210,9 @@ def _emit_timing_record(
 def _record_span_error(trace_mod: Any, span: Any, exc: BaseException) -> None:
     """Attach exception details and error status to an active OpenTelemetry span.
 
+    The span is opened with ``record_exception=False``, so this is the only
+    place the ``exception`` event is written: one event per failure, not two.
+
     Args:
         trace_mod (Any): The ``opentelemetry.trace`` module.
         span (Any): Active span object.
@@ -313,6 +316,7 @@ def timed(
                 with tracer.start_as_current_span(
                     span_name,
                     attributes=span_attrs,
+                    record_exception=False,
                 ) as span:
                     try:
                         return await func(*args, **kwargs)
@@ -369,6 +373,7 @@ def timed(
             with tracer.start_as_current_span(
                 span_name,
                 attributes=span_attrs,
+                record_exception=False,
             ) as span:
                 try:
                     return func(*args, **kwargs)

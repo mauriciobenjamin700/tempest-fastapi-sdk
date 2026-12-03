@@ -5514,9 +5514,12 @@ produção monta só as colunas que tem:
   model serem analisadas (medido: importar `tempest_fastapi_sdk.db` antes de
   `db.repository` bastava). Por isso as duas colunas são checadas em
   runtime e o protocolo fica só com `__mapper__`.
-- `soft_delete`/`restore` sem `is_active` e as escritas auditadas com
-  snapshot fora do `BaseModel` levantam `TypeError` com o motivo.
-- Fora de escopo: `BaseService`/`BaseController` continuam com `id: UUID`.
+- `soft_delete`/`restore` sem `is_active` levantam `TypeError` com o motivo;
+  as escritas auditadas com snapshot fora do `BaseModel` também, quando o
+  repository tem `audit_model=` (sem ele, o `RuntimeError` de sempre vem
+  antes).
+- Fora de escopo aqui: `BaseService`/`BaseController` ficaram com
+  `id: UUID`; a chave genérica chegou neles no #930 (seção abaixo).
 - Testes: `tests/db/test_repository_foreign_model.py` (CRUD, `paginate`,
   `cursor_paginate`, `bulk_upsert`, e mypy sobre um módulo consumidor).
 

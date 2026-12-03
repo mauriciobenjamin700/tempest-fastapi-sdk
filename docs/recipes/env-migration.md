@@ -53,11 +53,18 @@ if __name__ == "__main__":
     main()
 ```
 
-Rodando o exemplo acima:
+Rodando o exemplo acima, a saída padrão (stdout) é:
 
 ```text
 https://api.example.com
 Environment variable 'APP_PUBLIC_URL' is deprecated; migrate to 'PUBLIC_BASE_URL'.
+```
+
+E, no stderr, a linha do logger `tempest_fastapi_sdk.settings` (o exemplo
+não configura `logging`, então sai só a mensagem, sem nível nem data):
+
+```text
+Deprecated environment variable APP_PUBLIC_URL used; migrate to PUBLIC_BASE_URL
 ```
 
 - **Lê do ambiente e do `.env`.** Variáveis do processo (`os.environ`) têm
@@ -166,13 +173,20 @@ if __name__ == "__main__":
     main()
 ```
 
-Saída medida:
+Saída padrão (stdout) medida:
 
 ```text
 604800
 redis://:p%40ss%2Fw%3Ao%3Fr%23d@redis.internal:6380/2
 Deprecated environment variable(s) 'ACCESS_TOKEN_EXPIRE_DAYS' converted to 'JWT_ACCESS_TTL_SECONDS'; migrate to 'JWT_ACCESS_TTL_SECONDS'.
 Deprecated environment variable(s) 'REDIS_HOST, REDIS_PORT, REDIS_DB, REDIS_PASSWORD' converted to 'REDIS_URL'; migrate to 'REDIS_URL'.
+```
+
+No stderr, uma linha do logger `tempest_fastapi_sdk.settings` por conversão:
+
+```text
+Deprecated environment variable(s) ACCESS_TOKEN_EXPIRE_DAYS converted to JWT_ACCESS_TTL_SECONDS; migrate to JWT_ACCESS_TTL_SECONDS
+Deprecated environment variable(s) REDIS_HOST, REDIS_PORT, REDIS_DB, REDIS_PASSWORD converted to REDIS_URL; migrate to REDIS_URL
 ```
 
 - **Escape de credenciais.** Use `urllib.parse.quote(password, safe="")` ao

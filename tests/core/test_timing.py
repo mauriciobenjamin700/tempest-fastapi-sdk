@@ -410,7 +410,32 @@ class TestTimedOpenTelemetry:
         spans = exporter.get_finished_spans()
         assert len(spans) == 1
         assert spans[0].status.status_code == otel_trace.StatusCode.ERROR
-        assert any(ev.name == "exception" for ev in spans[0].events)
+        assert [ev.name for ev in spans[0].events] == ["exception"]
+
+    async def test_async_error_records_exception_once(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Async exception yields one ``exception`` event and ERROR status on span."""
+        exporter = InMemorySpanExporter()
+        provider = TracerProvider()
+        provider.add_span_processor(SimpleSpanProcessor(exporter))
+        monkeypatch.setattr(otel_trace, "get_tracer", provider.get_tracer)
+
+        @timed("repository", "boom", logger_name=TEST_LOGGER)
+        async def boom() -> None:
+            raise ValueError("bad")
+
+        try:
+            with pytest.raises(ValueError):
+                await boom()
+        finally:
+            provider.shutdown()
+
+        spans = exporter.get_finished_spans()
+        assert len(spans) == 1
+        assert spans[0].status.status_code == otel_trace.StatusCode.ERROR
+        assert [ev.name for ev in spans[0].events] == ["exception"]
 
     async def test_no_op_when_opentelemetry_is_absent(
         self,
