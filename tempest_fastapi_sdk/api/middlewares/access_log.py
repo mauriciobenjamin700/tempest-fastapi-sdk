@@ -109,7 +109,7 @@ class AccessLogMiddleware:
         trusted_ip_header: str | None = None,
         request_id_header: str = "X-Request-ID",
         redact_capability_urls: bool = True,
-        include_layer_timings: bool = True,
+        include_layer_timings: bool = False,
     ) -> None:
         """Initialize.
 
@@ -163,7 +163,7 @@ class AccessLogMiddleware:
                 takeover for anyone who can read the log. Set ``False``
                 only when nothing that reads the log may not also redeem
                 those links.
-            include_layer_timings (bool): When ``True`` (default), bind a
+            include_layer_timings (bool): When ``True``, bind a
                 per-request layer timing accumulator around the downstream
                 app and attach ``layers: {"<layer>_ms": <ms>, ...}`` to the
                 access log record whenever at least one
@@ -171,7 +171,9 @@ class AccessLogMiddleware:
                 :func:`~tempest_fastapi_sdk.core.timing.instrument_layer`
                 call ran during the request. Omitted when no timings were
                 recorded so uninstrumented endpoints keep the exact same
-                access log payload.
+                access log payload. Default ``False``: opt in to get the
+                summary; ``timed`` and ``instrument_layer`` still log their
+                own lines either way.
         """
         self.app: ASGIApp = app
         self.logger: logging.Logger = logging.getLogger(logger_name)

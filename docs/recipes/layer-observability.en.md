@@ -95,7 +95,7 @@ async def charge_gateway(order_id: str) -> str:
     Even when a fast individual call stays below `threshold_ms` and skips
     emitting its own `tempest.timing` line, its duration is still added to the
     active request accumulator. The `layers` summary on `AccessLogMiddleware`
-    still reflects the true time spent in each layer.
+    (with `include_layer_timings=True`) still reflects the true time spent in each layer.
 
 ## Instrument whole classes with `@instrument_layer`
 
@@ -169,7 +169,7 @@ async def get_order(order_id: str) -> dict[str, object]:
     return await controller.show(order_id)
 
 
-app.add_middleware(AccessLogMiddleware)
+app.add_middleware(AccessLogMiddleware, include_layer_timings=True)
 app.add_middleware(RequestIDMiddleware)
 
 with TestClient(app) as client:
@@ -195,8 +195,8 @@ What `@instrument_layer` guarantees at runtime and under static type checkers:
 
 ## Per-request `layers` summary in `AccessLogMiddleware`
 
-`AccessLogMiddleware` binds a per-request `ContextVar` accumulator
-(`include_layer_timings=True` by default) and resets it in `finally`, even on
+With `include_layer_timings=True`, `AccessLogMiddleware` binds a per-request
+`ContextVar` accumulator and resets it in `finally`, even on
 unhandled exceptions (500). Whenever at least one layer was timed during the
 request, the access log line gains a `layers` mapping:
 
@@ -205,8 +205,10 @@ request, the access log line gains a `layers` mapping:
 ```
 
 Routes where no `@timed` or `@instrument_layer` ran **omit** `layers`, keeping
-existing access-log payloads and tests unchanged. Pass
-`include_layer_timings=False` to disable the accumulator on the middleware.
+existing access-log payloads and tests unchanged. The default is
+`include_layer_timings=False`: without the opt-in, `@timed` and
+`@instrument_layer` still emit their own `tempest.timing` lines, but the access
+log line carries no `layers`.
 
 ## OpenTelemetry correlation (`trace_id` and `span_id`)
 

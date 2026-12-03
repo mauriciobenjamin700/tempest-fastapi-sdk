@@ -376,7 +376,9 @@ class TestAccessLogLayerTimings:
         async def list_items() -> dict[str, str]:
             return {"item": await svc.load()}
 
-        app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+        app.add_middleware(
+            AccessLogMiddleware, logger_name=LOGGER_NAME, include_layer_timings=True
+        )
 
         with (
             caplog.at_level(logging.INFO, logger=LOGGER_NAME),
@@ -406,7 +408,9 @@ class TestAccessLogLayerTimings:
             await failing_op()
             return {"status": "unreachable"}
 
-        app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+        app.add_middleware(
+            AccessLogMiddleware, logger_name=LOGGER_NAME, include_layer_timings=True
+        )
         client = TestClient(app, raise_server_exceptions=True)
 
         with (
@@ -422,6 +426,33 @@ class TestAccessLogLayerTimings:
         assert "service_ms" in record.layers
         assert record.layers["service_ms"] >= 0.0
         assert get_layer_timings() is None
+
+    def test_layer_summary_is_off_by_default(
+        self,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """Without ``include_layer_timings=True`` a timed route logs no ``layers``.
+
+        Args:
+            caplog (pytest.LogCaptureFixture): pytest's log capture fixture.
+        """
+        app: FastAPI = FastAPI()
+
+        @app.get("/timed")
+        @timed("controller", "ping", logger_name="tempest.timing.access.test")
+        async def ping() -> dict[str, str]:
+            return {"status": "ok"}
+
+        app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+
+        with (
+            caplog.at_level(logging.INFO, logger=LOGGER_NAME),
+            TestClient(app) as client,
+        ):
+            assert client.get("/timed").status_code == 200
+
+        record = next(r for r in caplog.records if r.name == LOGGER_NAME)
+        assert not hasattr(record, "layers")
 
     def test_include_layer_timings_false_disables_summary(
         self,
@@ -465,11 +496,15 @@ class TestAccessLogLayerTimings:
             return {"ok": "yes"}
 
         if access_first:
-            app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+            app.add_middleware(
+                AccessLogMiddleware, logger_name=LOGGER_NAME, include_layer_timings=True
+            )
             app.add_middleware(RequestIDMiddleware)
         else:
             app.add_middleware(RequestIDMiddleware)
-            app.add_middleware(AccessLogMiddleware, logger_name=LOGGER_NAME)
+            app.add_middleware(
+                AccessLogMiddleware, logger_name=LOGGER_NAME, include_layer_timings=True
+            )
 
         with (
             caplog.at_level(logging.INFO, logger=LOGGER_NAME),

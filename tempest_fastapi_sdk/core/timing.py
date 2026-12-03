@@ -98,8 +98,8 @@ def get_layer_timings() -> dict[str, float] | None:
 def record_layer_timing(layer: str, duration_ms: float) -> None:
     """Add ``duration_ms`` to ``layer`` in the active request accumulator.
 
-    Does nothing when no accumulator is bound (outside a request or when
-    ``AccessLogMiddleware`` has ``include_layer_timings=False``).
+    Does nothing when no accumulator is bound (outside a request, or when
+    ``AccessLogMiddleware`` was not built with ``include_layer_timings=True``).
 
     Args:
         layer (str): Architectural layer name (e.g. ``"controller"``,
