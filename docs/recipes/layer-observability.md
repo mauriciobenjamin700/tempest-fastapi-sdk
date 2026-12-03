@@ -93,7 +93,8 @@ async def charge_gateway(order_id: str) -> str:
 !!! tip "O acumulador por requisição continua preciso com `threshold_ms`"
     Mesmo quando uma chamada individual fica abaixo de `threshold_ms` e não
     emite linha própria em `tempest.timing`, a duração dela ainda entra no
-    acumulador da requisição. O campo `layers` do `AccessLogMiddleware` continua
+    acumulador da requisição. O campo `layers` do `AccessLogMiddleware` (com
+    `include_layer_timings=True`) continua
     refletindo o tempo total real gasto em cada camada.
 
 ## Instrumentar classes inteiras com `@instrument_layer`
@@ -168,7 +169,7 @@ async def get_order(order_id: str) -> dict[str, object]:
     return await controller.show(order_id)
 
 
-app.add_middleware(AccessLogMiddleware)
+app.add_middleware(AccessLogMiddleware, include_layer_timings=True)
 app.add_middleware(RequestIDMiddleware)
 
 with TestClient(app) as client:
@@ -194,8 +195,8 @@ O que `@instrument_layer` garante em runtime e em checagem estática:
 
 ## Resumo `layers` no `AccessLogMiddleware`
 
-`AccessLogMiddleware` liga um acumulador por requisição via `ContextVar`
-(`include_layer_timings=True` por padrão) e garante o reset no `finally`, mesmo
+Com `include_layer_timings=True`, o `AccessLogMiddleware` liga um acumulador
+por requisição via `ContextVar` e garante o reset no `finally`, mesmo
 em exceções não tratadas (500). Quando pelo menos uma camada foi medida na
 requisição, a linha do access log ganha a chave `layers`:
 
@@ -204,8 +205,10 @@ requisição, a linha do access log ganha a chave `layers`:
 ```
 
 Rotas sem nenhum `@timed` ou `@instrument_layer` **omitem** a chave `layers`,
-mantendo compatibilidade total com consumidores e testes existentes. Para
-desligar a agregação no middleware, passe `include_layer_timings=False`.
+mantendo compatibilidade total com consumidores e testes existentes. O padrão é
+`include_layer_timings=False`: sem o opt-in, `@timed` e `@instrument_layer`
+continuam emitindo as próprias linhas em `tempest.timing`, mas a linha do access
+log não ganha `layers`.
 
 ## Correlação com OpenTelemetry (`trace_id` e `span_id`)
 
