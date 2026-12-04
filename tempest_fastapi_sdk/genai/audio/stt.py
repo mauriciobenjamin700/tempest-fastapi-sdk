@@ -31,7 +31,11 @@ from tempest_fastapi_sdk.genai.audio.decoding import (
     load_audio,
 )
 from tempest_fastapi_sdk.genai.audio.language import LanguageEnum, whisper_language
-from tempest_fastapi_sdk.genai.audio.schemas import Transcription, TranscriptionSegment
+from tempest_fastapi_sdk.genai.audio.schemas import (
+    Transcription,
+    TranscriptionSegment,
+    TranscriptionWord,
+)
 from tempest_fastapi_sdk.utils._lifecycle import ModelLifecycle
 
 if TYPE_CHECKING:
@@ -350,6 +354,7 @@ class SpeechToText:
         *,
         language: LanguageEnum | str | None = None,
         with_segments: bool = True,
+        with_words: bool = False,
         beam_size: int | None = None,
         vad_filter: bool | None = None,
         on_progress: Callable[[float, float], None] | None = None,
@@ -370,6 +375,13 @@ class SpeechToText:
                 (``LanguageEnum.PT_BR``), a raw Whisper code (``"pt"``), or
                 ``None`` to auto-detect.
             with_segments (bool): Include per-span timestamps.
+            with_words (bool): Include per-word timestamps and confidence:
+                faster-whisper runs with ``word_timestamps=True`` (an extra
+                alignment pass over each segment) and ``words`` is filled
+                from each segment's words, ``word`` stripped of the leading
+                space faster-whisper attaches, ``probability`` as
+                faster-whisper reports it. ``False`` (the default) does not
+                send ``word_timestamps`` and returns ``words=[]``.
             beam_size (int | None): Override the instance beam width for
                 this call; ``None`` uses the configured default.
             vad_filter (bool | None): Override the instance VAD setting for
@@ -421,6 +433,8 @@ class SpeechToText:
             hints["temperature"] = temperature
         if hotwords is not None:
             hints["hotwords"] = hotwords
+        if with_words:
+            hints["word_timestamps"] = True
         async with self._semaphore:
             result = await asyncio.to_thread(
                 self._transcribe_sync,
@@ -491,8 +505,10 @@ class SpeechToText:
             on_progress (Callable[[float, float], None] | None): Progress
                 callback, run on this thread.
             hints (dict[str, Any]): ``initial_prompt`` / ``temperature`` /
-                ``hotwords``, holding only the keys the caller set, so an
-                unset one keeps faster-whisper's default.
+                ``hotwords`` / ``word_timestamps``, holding only the keys
+                the caller set, so an unset one keeps faster-whisper's
+                default. ``word_timestamps`` also turns on collecting
+                ``words``.
 
         Returns:
             Transcription: The assembled transcript.
@@ -510,6 +526,8 @@ class SpeechToText:
         segments_iter, info = engine.transcribe(samples, **options)
         duration = float(getattr(info, "duration", 0.0) or 0.0)
         segments: list[TranscriptionSegment] = []
+        words: list[TranscriptionWord] = []
+        with_words = bool(hints.get("word_timestamps"))
         texts: list[str] = []
         for segment in segments_iter:
             texts.append(segment.text)
@@ -521,6 +539,16 @@ class SpeechToText:
                         text=segment.text,
                     ),
                 )
+            if with_words:
+                words.extend(
+                    TranscriptionWord(
+                        word=str(word.word).strip(),
+                        start=float(word.start),
+                        end=float(word.end),
+                        probability=float(word.probability),
+                    )
+                    for word in getattr(segment, "words", None) or []
+                )
             if on_progress is not None:
                 on_progress(float(segment.end), duration)
         return Transcription(
@@ -531,6 +559,7 @@ class SpeechToText:
             ),
             duration=duration,
             segments=segments,
+            words=words,
         )
 
 

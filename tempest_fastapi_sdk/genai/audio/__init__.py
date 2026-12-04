@@ -109,6 +109,9 @@ from tempest_fastapi_sdk.genai.audio.schemas import (
 from tempest_fastapi_sdk.genai.audio.schemas import (
     TranscriptionSegment as TranscriptionSegment,
 )
+from tempest_fastapi_sdk.genai.audio.schemas import (
+    TranscriptionWord as TranscriptionWord,
+)
 from tempest_fastapi_sdk.genai.audio.speaker_count import (
     DEFAULT_AFFINITY_PERCENTILE as DEFAULT_AFFINITY_PERCENTILE,
 )
@@ -197,6 +200,7 @@ __all__: list[str] = [
     "TextToSpeech",
     "Transcription",
     "TranscriptionSegment",
+    "TranscriptionWord",
     "VoiceEmbedder",
     "VoiceMatch",
     "VoiceProfileSchema",
