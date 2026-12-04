@@ -905,6 +905,14 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `make_genai_router` aceita `prompt` no form. Limite medido no
   faster-whisper 1.2.1: últimos 223 tokens do prompt. Receita: "Dar
   vocabulário ao Whisper" em `docs/recipes/genai.md`.
+- **Palavras na transcrição (0.385.0)** — `TranscriptionWord` e
+  `Transcription.words`; `with_words=True` no `OpenAICompatSpeech`
+  (`timestamp_granularities[]` repetido: `word` + `segment`) e no
+  `SpeechToText` (`word_timestamps=True` do faster-whisper). `probability`
+  `None` quando o servidor não manda; `word` sem espaço em volta nos dois.
+  `OllamaSpeech` e o protocolo `SpeechTranscriber` não ganharam o
+  parâmetro. Receita: "Palavras com tempo e confiança" em
+  `docs/recipes/genai-hosted/speech.md`.
 - **Resultado estruturado completo e provedor pelo id do modelo
   (v0.332.0 (2026-10-27), extra `[genai-hosted]`)** — `complete_structured` nos dois
   geradores hospedados devolve `StructuredCompletion` (saída, texto,

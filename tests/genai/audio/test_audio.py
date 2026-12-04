@@ -89,11 +89,26 @@ class TestResolvers:
         assert resolve_compute_type("int8_float16", "cuda") == "int8_float16"
 
 
+class _FakeWord:
+    def __init__(self, word: str, start: float, end: float, probability: float) -> None:
+        self.word = word
+        self.start = start
+        self.end = end
+        self.probability = probability
+
+
 class _FakeSegment:
-    def __init__(self, start: float, end: float, text: str) -> None:
+    def __init__(
+        self,
+        start: float,
+        end: float,
+        text: str,
+        words: list[_FakeWord] | None = None,
+    ) -> None:
         self.start = start
         self.end = end
         self.text = text
+        self.words = words
 
 
 class _FakeInfo:
@@ -110,7 +125,12 @@ class _FakeWhisperModel:
 
     def transcribe(self, source: object, **kwargs: object) -> tuple[object, object]:
         self.calls.append(kwargs)
-        return iter([_FakeSegment(0.0, 1.0, "olá ")]), _FakeInfo()
+        words = (
+            [_FakeWord(" olá", 0.0, 0.6, 0.97), _FakeWord(" de", 0.6, 1.0, 0.42)]
+            if kwargs.get("word_timestamps")
+            else None
+        )
+        return iter([_FakeSegment(0.0, 1.0, "olá ", words)]), _FakeInfo()
 
 
 @pytest.fixture
@@ -190,6 +210,32 @@ class TestSpeechToText:
         assert "temperature" not in call
         assert "hotwords" not in call
 
+    async def test_with_words_asks_for_word_timestamps_and_strips(self) -> None:
+        stt = SpeechToText(device="cpu")
+        stt._model = _FakeWhisperModel()
+        result = await stt.transcribe("clip.wav", with_words=True)
+        assert stt._model.calls[0]["word_timestamps"] is True
+        assert [(w.word, w.start, w.end, w.probability) for w in result.words] == [
+            ("olá", 0.0, 0.6, 0.97),
+            ("de", 0.6, 1.0, 0.42),
+        ]
+
+    async def test_without_words_word_timestamps_is_not_sent(self) -> None:
+        stt = SpeechToText(device="cpu")
+        stt._model = _FakeWhisperModel()
+        result = await stt.transcribe("clip.wav")
+        assert "word_timestamps" not in stt._model.calls[0]
+        assert result.words == []
+
+    async def test_with_words_reaches_the_batched_pipeline(self) -> None:
+        stt = SpeechToText(device="cpu", batch_size=4)
+        pipeline = _FakeWhisperModel()
+        stt._model = _FakeWhisperModel()
+        stt._pipeline = pipeline
+        result = await stt.transcribe("clip.wav", with_words=True)
+        assert pipeline.calls[0]["word_timestamps"] is True
+        assert len(result.words) == 2
+
     async def test_prompt_reaches_the_batched_pipeline(self) -> None:
         stt = SpeechToText(device="cpu", batch_size=4)
         pipeline = _FakeWhisperModel()
@@ -206,7 +252,7 @@ class TestSpeechToText:
             faster_whisper.BatchedInferencePipeline,
         ):
             parameters = inspect.signature(engine.transcribe).parameters
-            for name in ("initial_prompt", "temperature", "hotwords"):
+            for name in ("initial_prompt", "temperature", "hotwords", "word_timestamps"):
                 assert name in parameters
 
     async def test_condition_on_previous_text_is_forwarded_when_off(self) -> None:

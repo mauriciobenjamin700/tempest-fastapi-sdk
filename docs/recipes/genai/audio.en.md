@@ -248,6 +248,18 @@ asyncio.run(main())
     two copies of the model (fixed in v0.235.0). Keep sharing one
     instance across requests: that is what saves the load.
 
+### Words with timing and confidence: `with_words`
+
+Use it for a pronunciation score or word-by-word captions.
+`await stt.transcribe("lesson.wav", language="pt", with_words=True)` runs
+faster-whisper with `word_timestamps=True` (one more alignment pass per
+segment, so it costs time) and fills `result.words`: `TranscriptionWord`
+with `word`, `start`, `end` and `probability` (0 to 1). The space
+faster-whisper 1.2.1 puts in front of each word is stripped (`" dia,"`
+becomes `"dia,"`), as in `OpenAICompatSpeech`; punctuation stays attached.
+Without `with_words` nothing changes and `words=[]`. Field and wire details
+in [Hosted speech](../genai-hosted/speech.md#words-with-timing-and-confidence-with_words).
+
 ## Generate voice (TTS)
 
 `TextToSpeech` synthesizes with **Coqui TTS** (WAV). Same discipline

@@ -85,6 +85,38 @@ def _field(body: bytes, name: str) -> str | None:
     return body[start:end].decode()
 
 
+def _fields(body: bytes, name: str) -> list[str]:
+    """Read every value of a form field that may repeat in a multipart body.
+
+    Args:
+        body (bytes): The raw multipart request body.
+        name (str): The field name.
+
+    Returns:
+        list[str]: The values in the order they were sent, empty when absent.
+    """
+    marker = f'name="{name}"\r\n\r\n'.encode()
+    values: list[str] = []
+    start = body.find(marker)
+    while start >= 0:
+        start += len(marker)
+        end = body.find(b"\r\n", start)
+        values.append(body[start:end].decode())
+        start = body.find(marker, end)
+    return values
+
+
+WORDS_BODY: dict[str, Any] = {
+    **VERBOSE,
+    "words": [
+        {"word": "Olá,", "start": 0.0, "end": 0.6, "probability": 0.97},
+        {"word": " tudo", "start": 1.5, "end": 2.0, "probability": 0.42},
+        {"word": "bem?", "start": 2.0, "end": 3.5},
+    ],
+}
+"""A ``verbose_json`` body with ``words``; the last one has no probability."""
+
+
 def _error(status: int, message: str, code: str) -> httpx.Response:
     """Build an OpenAI-shaped error response.
 
@@ -255,6 +287,92 @@ class TestParsing:
 
         with pytest.raises(ValueError, match="not a JSON object"):
             await _speech(handler).transcribe(AUDIO)
+
+
+class TestWords:
+    async def test_with_words_repeats_the_granularity_field(self) -> None:
+        seen: list[bytes] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.content)
+            return httpx.Response(200, json=WORDS_BODY)
+
+        await _speech(handler).transcribe(AUDIO, with_words=True)
+        assert _fields(seen[0], "timestamp_granularities[]") == ["word", "segment"]
+        assert _field(seen[0], "response_format") == "verbose_json"
+
+    async def test_with_words_without_segments_asks_only_for_words(self) -> None:
+        seen: list[bytes] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.content)
+            return httpx.Response(200, json=WORDS_BODY)
+
+        result = await _speech(handler).transcribe(
+            AUDIO,
+            with_words=True,
+            with_segments=False,
+        )
+        assert _fields(seen[0], "timestamp_granularities[]") == ["word"]
+        assert result.segments == []
+        assert len(result.words) == 3
+
+    async def test_without_words_the_field_is_absent_and_words_empty(self) -> None:
+        seen: list[bytes] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(request.content)
+            return httpx.Response(200, json=WORDS_BODY)
+
+        result = await _speech(handler).transcribe(AUDIO)
+        assert b"timestamp_granularities" not in seen[0]
+        assert result.words == []
+
+    async def test_words_are_parsed_with_and_without_probability(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json=WORDS_BODY)
+
+        result = await _speech(handler).transcribe(AUDIO, with_words=True)
+        assert [(w.word, w.start, w.end, w.probability) for w in result.words] == [
+            ("Olá,", 0.0, 0.6, 0.97),
+            ("tudo", 1.5, 2.0, 0.42),
+            ("bem?", 2.0, 3.5, None),
+        ]
+        assert len(result.segments) == 2
+
+    async def test_invalid_word_items_are_skipped(self) -> None:
+        body: dict[str, Any] = {
+            **VERBOSE,
+            "words": [
+                "solta",
+                None,
+                {"word": "ok", "start": 0.1, "end": 0.4, "probability": "alta"},
+                {"word": "sim", "start": 0.5, "end": 0.9, "probability": True},
+            ],
+        }
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json=body)
+
+        result = await _speech(handler).transcribe(AUDIO, with_words=True)
+        assert [(w.word, w.probability) for w in result.words] == [
+            ("ok", None),
+            ("sim", None),
+        ]
+
+    async def test_words_that_are_not_a_list_read_as_empty(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json={**VERBOSE, "words": {"word": "x"}})
+
+        result = await _speech(handler).transcribe(AUDIO, with_words=True)
+        assert result.words == []
+
+    async def test_response_without_words_reads_as_empty(self) -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json=VERBOSE)
+
+        result = await _speech(handler).transcribe(AUDIO, with_words=True)
+        assert result.words == []
 
 
 class TestInput:

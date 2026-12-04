@@ -5,6 +5,23 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Palavras com tempo e confiança na transcrição**: schema
+  `TranscriptionWord` (`word`, `start`, `end`, `probability: float | None`)
+  em `tempest_fastapi_sdk.genai.audio` e `Transcription.words` (lista vazia
+  por padrão). `OpenAICompatSpeech.transcribe(..., with_words=True)` manda o
+  campo repetido `timestamp_granularities[]` (`word`, mais `segment` enquanto
+  `with_segments=True`, para a OpenAI não omitir os segments) e lê o `words`
+  do `verbose_json`; `probability` é `None` quando o servidor não manda (a
+  OpenAI não manda; o `tempest-ai` manda). `SpeechToText.transcribe(...,
+  with_words=True)` roda o faster-whisper com `word_timestamps=True`. Nos
+  dois backends `word` sai sem o espaço em volta (o faster-whisper 1.2.1
+  entrega `" dia,"`). `with_words=False`, o default, deixa o pedido igual
+  ao de antes e `words=[]`.
+
 ## [0.384.0] — 2026-12-04
 
 ### Added

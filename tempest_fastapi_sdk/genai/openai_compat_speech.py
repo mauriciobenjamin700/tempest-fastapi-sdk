@@ -6,8 +6,8 @@ transcribes and synthesizes without running Whisper or a TTS model in its own
 process. It satisfies
 :class:`~tempest_fastapi_sdk.genai.audio.SpeechTranscriber` and
 :class:`~tempest_fastapi_sdk.genai.audio.SpeechSynthesizer`, and takes the
-same ``language`` / ``with_segments`` / ``prompt`` / ``temperature``
-keywords as the local
+same ``language`` / ``with_segments`` / ``with_words`` / ``prompt`` /
+``temperature`` keywords as the local
 :class:`~tempest_fastapi_sdk.genai.audio.SpeechToText`, so swapping one for
 the other changes the line that builds the backend and nothing else.
 
@@ -22,8 +22,10 @@ The request is the multipart form of the ``CreateTranscriptionRequest``
 schema of the official OpenAPI document
 (https://github.com/openai/openai-openapi): ``file``, ``model``, the optional
 ``language`` (ISO-639-1), ``prompt`` and ``temperature`` (each sent only
-when given) and ``response_format=verbose_json``, the format
-that carries ``duration`` and ``segments``. The tests drive an
+when given), ``response_format=verbose_json``, the format
+that carries ``duration`` and ``segments``, and — only with
+``with_words=True`` — the repeated ``timestamp_granularities[]`` field that
+adds ``words``. The tests drive an
 ``httpx.MockTransport``, so what they pin is the request built here and the
 response read here, not any live server.
 
@@ -59,6 +61,7 @@ from tempest_fastapi_sdk.genai.audio.pcm import PCMAligner
 from tempest_fastapi_sdk.genai.audio.schemas import (
     Transcription,
     TranscriptionSegment,
+    TranscriptionWord,
 )
 from tempest_fastapi_sdk.genai.hosted import hosted_error
 from tempest_fastapi_sdk.genai.openai_compat import DEFAULT_OPENAI_URL
@@ -94,6 +97,14 @@ STREAM_RESPONSE_FORMAT: str = "pcm"
 
 STREAM_FORMAT: str = "audio"
 """``stream_format`` asking the server to stream the audio bytes as made."""
+
+TIMESTAMP_GRANULARITIES_FIELD: str = "timestamp_granularities[]"
+"""The multipart field naming which timestamps the response carries.
+
+``CreateTranscriptionRequest`` declares it an array, sent as one repeated
+form field per value (``word``, ``segment``); it only applies to
+``verbose_json``.
+"""
 
 _INPUT_ERROR_STATUSES: frozenset[int] = frozenset({400, 422})
 """Statuses where the server refused the input itself."""
@@ -149,6 +160,42 @@ def _server_code(response: httpx.Response) -> str | None:
         return str(error["code"])
     code = body.get("code")
     return str(code) if code else None
+
+
+def _parse_words(raw: object) -> list[TranscriptionWord]:
+    """Read the ``words`` array of a ``verbose_json`` body.
+
+    Tolerant like the segment parse: an item that is not an object is
+    skipped, a missing ``start``/``end`` reads as ``0.0`` and a missing or
+    non-numeric ``probability`` as ``None``.
+
+    Args:
+        raw (object): The ``words`` value of the response, any type.
+
+    Returns:
+        list[TranscriptionWord]: The words, in the order sent.
+    """
+    if not isinstance(raw, list):
+        return []
+    words: list[TranscriptionWord] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        probability = item.get("probability")
+        words.append(
+            TranscriptionWord(
+                word=str(item.get("word") or "").strip(),
+                start=float(item.get("start") or 0.0),
+                end=float(item.get("end") or 0.0),
+                probability=(
+                    float(probability)
+                    if isinstance(probability, int | float)
+                    and not isinstance(probability, bool)
+                    else None
+                ),
+            ),
+        )
+    return words
 
 
 async def _read_clip(clip: str | Path | bytes) -> bytes:
@@ -345,6 +392,7 @@ class OpenAICompatSpeech:
         *,
         language: LanguageEnum | str | None = None,
         with_segments: bool = True,
+        with_words: bool = False,
         prompt: str | None = None,
         temperature: float | None = None,
     ) -> Transcription:
@@ -359,8 +407,20 @@ class OpenAICompatSpeech:
                 ISO-639-1 code, or ``None`` to let the server detect it
                 (the field is then not sent).
             with_segments (bool): Keep the per-span timestamps. ``False``
-                returns ``segments=[]``; the request is the same either way,
-                so ``duration`` and ``language`` are still filled.
+                returns ``segments=[]``; ``duration`` and ``language`` are
+                still filled. Without ``with_words`` the request is the same
+                either way.
+            with_words (bool): Ask for per-word timestamps. ``True`` sends
+                ``timestamp_granularities[]=word`` — plus
+                ``timestamp_granularities[]=segment`` when ``with_segments``
+                holds, since OpenAI answers only the granularities named and
+                would otherwise leave ``segments`` out — and fills ``words``
+                from the response's ``words``. ``probability`` is read when
+                the server sends it (``tempest-ai`` does) and ``None``
+                otherwise; ``word`` is stripped of surrounding whitespace.
+                ``False`` (the default) sends no granularity field and
+                returns ``words=[]``. A server that cannot time words may
+                refuse the field (``ValidationException``).
             prompt (str | None): Sent as the ``prompt`` form field: text the
                 model reads as preceding the audio, the way to hand it the
                 vocabulary of the domain (city names, product names).
@@ -401,7 +461,7 @@ class OpenAICompatSpeech:
             content = await asyncio.to_thread(path.read_bytes)
             filename = path.name
         code = whisper_language(language)
-        form: dict[str, str] = {
+        form: dict[str, str | list[str]] = {
             "model": self.model,
             "response_format": TRANSCRIPTION_RESPONSE_FORMAT,
         }
@@ -411,6 +471,10 @@ class OpenAICompatSpeech:
             form["prompt"] = prompt
         if temperature is not None:
             form["temperature"] = str(temperature)
+        if with_words:
+            form[TIMESTAMP_GRANULARITIES_FIELD] = (
+                ["word", "segment"] if with_segments else ["word"]
+            )
         async with genai_span("transcribe", self.model):
             response = await self._http().post(
                 f"{self.base_url}/audio/transcriptions",
@@ -442,6 +506,7 @@ class OpenAICompatSpeech:
             language=str(data.get("language") or code or ""),
             duration=float(data.get("duration") or 0.0),
             segments=segments if with_segments else [],
+            words=_parse_words(data.get("words")) if with_words else [],
         )
 
     async def synthesize(

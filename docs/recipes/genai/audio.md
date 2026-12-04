@@ -246,6 +246,18 @@ asyncio.run(main())
     compartilhando uma instância entre requisições: é o que economiza o
     carregamento.
 
+### Palavras com tempo e confiança: `with_words`
+
+Use para nota de pronúncia ou legenda palavra a palavra.
+`await stt.transcribe("aula.wav", language="pt", with_words=True)` roda o
+faster-whisper com `word_timestamps=True` (um alinhamento a mais por
+trecho, então custa tempo) e preenche `result.words`: `TranscriptionWord`
+com `word`, `start`, `end` e `probability` (0 a 1). O espaço que o
+faster-whisper 1.2.1 põe na frente de cada palavra sai (`" dia,"` vira
+`"dia,"`), igual ao `OpenAICompatSpeech`; a pontuação fica colada. Sem
+`with_words` nada muda e `words=[]`. Detalhes do campo e do wire em
+[Voz hospedada](../genai-hosted/speech.md#palavras-com-tempo-e-confianca-with_words).
+
 ## Gerar voz (TTS)
 
 `TextToSpeech` sintetiza com **Coqui TTS** (WAV). Mesma disciplina

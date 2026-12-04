@@ -21,6 +21,32 @@ class TranscriptionSegment(BaseSchema):
     text: str
 
 
+class TranscriptionWord(BaseSchema):
+    """One recognized word, with its timing and, when known, its confidence.
+
+    faster-whisper 1.2.1 hands each word back with a leading space and the
+    punctuation glued on (``" dia,"``, ``" bem?"``); the SDK strips the
+    surrounding whitespace, so the word is the same whichever backend
+    produced it. The spacing of the full transcript stays in
+    :attr:`Transcription.text`.
+
+    Attributes:
+        word (str): The word as recognized, punctuation included,
+            surrounding whitespace stripped.
+        start (float): Word start in seconds.
+        end (float): Word end in seconds.
+        probability (float | None): The recognizer's confidence in the
+            word, ``0..1``. ``None`` when the source does not report it —
+            the OpenAI wire defines no such field, so a server that sends
+            none yields ``None``, never a made-up ``0.0``.
+    """
+
+    word: str
+    start: float
+    end: float
+    probability: float | None = None
+
+
 class Transcription(BaseSchema):
     """The result of transcribing an audio file.
 
@@ -32,6 +58,9 @@ class Transcription(BaseSchema):
         duration (float): Audio duration in seconds.
         segments (list[TranscriptionSegment]): Per-span breakdown with
             timestamps (empty when segment output is disabled).
+        words (list[TranscriptionWord]): Per-word breakdown with timestamps
+            and confidence. Empty unless the caller asked for words
+            (``with_words=True``).
     """
 
     text: str
@@ -39,6 +68,7 @@ class Transcription(BaseSchema):
     language_probability: float = 0.0
     duration: float = 0.0
     segments: list[TranscriptionSegment] = Field(default_factory=list)
+    words: list[TranscriptionWord] = Field(default_factory=list)
 
 
 class SpeakerTurn(BaseSchema):
@@ -198,4 +228,5 @@ __all__: list[str] = [
     "SpeakerTurn",
     "Transcription",
     "TranscriptionSegment",
+    "TranscriptionWord",
 ]
