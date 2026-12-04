@@ -252,7 +252,12 @@ class TestSpeechToText:
             faster_whisper.BatchedInferencePipeline,
         ):
             parameters = inspect.signature(engine.transcribe).parameters
-            for name in ("initial_prompt", "temperature", "hotwords", "word_timestamps"):
+            for name in (
+                "initial_prompt",
+                "temperature",
+                "hotwords",
+                "word_timestamps",
+            ):
                 assert name in parameters
 
     async def test_condition_on_previous_text_is_forwarded_when_off(self) -> None:
