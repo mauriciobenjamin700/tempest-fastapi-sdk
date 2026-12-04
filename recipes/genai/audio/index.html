@@ -5199,6 +5199,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#palavras-com-tempo-e-confianca-with_words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Palavras com tempo e confiança: with_words
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -12729,6 +12740,16 @@ duas cópias do modelo (corrigido na v0.235.0). Continue
 compartilhando uma instância entre requisições: é o que economiza o
 carregamento.</p>
 </div>
+<h3 id="palavras-com-tempo-e-confianca-with_words">Palavras com tempo e confiança: <code>with_words</code><a class="headerlink" href="#palavras-com-tempo-e-confianca-with_words" title="Permanent link">&para;</a></h3>
+<p>Use para nota de pronúncia ou legenda palavra a palavra.
+<code>await stt.transcribe("aula.wav", language="pt", with_words=True)</code> roda o
+faster-whisper com <code>word_timestamps=True</code> (um alinhamento a mais por
+trecho, então custa tempo) e preenche <code>result.words</code>: <code>TranscriptionWord</code>
+com <code>word</code>, <code>start</code>, <code>end</code> e <code>probability</code> (0 a 1). O espaço que o
+faster-whisper 1.2.1 põe na frente de cada palavra sai (<code>" dia,"</code> vira
+<code>"dia,"</code>), igual ao <code>OpenAICompatSpeech</code>; a pontuação fica colada. Sem
+<code>with_words</code> nada muda e <code>words=[]</code>. Detalhes do campo e do wire em
+<a href="../../genai-hosted/speech/#palavras-com-tempo-e-confianca-with_words">Voz hospedada</a>.</p>
 <h2 id="gerar-voz-tts">Gerar voz (TTS)<a class="headerlink" href="#gerar-voz-tts" title="Permanent link">&para;</a></h2>
 <p><code>TextToSpeech</code> sintetiza com <strong>Coqui TTS</strong> (WAV). Mesma disciplina
 (lazy + thread + semáforo).</p>

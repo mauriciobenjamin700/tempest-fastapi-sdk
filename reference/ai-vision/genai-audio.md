@@ -84,6 +84,7 @@
 - [`tempest_fastapi_sdk.genai.audio.TextToSpeech.unload_if_idle`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/genai-audio/#tempest_fastapi_sdk.genai.audio.TextToSpeech.unload_if_idle)
 - [`tempest_fastapi_sdk.genai.audio.Transcription`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/genai-audio/#tempest_fastapi_sdk.genai.audio.Transcription)
 - [`tempest_fastapi_sdk.genai.audio.TranscriptionSegment`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/genai-audio/#tempest_fastapi_sdk.genai.audio.TranscriptionSegment)
+- [`tempest_fastapi_sdk.genai.audio.TranscriptionWord`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/genai-audio/#tempest_fastapi_sdk.genai.audio.TranscriptionWord)
 - [`tempest_fastapi_sdk.genai.audio.VoiceEmbedder`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/genai-audio/#tempest_fastapi_sdk.genai.audio.VoiceEmbedder)
 - [`tempest_fastapi_sdk.genai.audio.VoiceEmbedder.dimensions`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/genai-audio/#tempest_fastapi_sdk.genai.audio.VoiceEmbedder.dimensions)
 - [`tempest_fastapi_sdk.genai.audio.VoiceEmbedder.is_loaded`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/genai-audio/#tempest_fastapi_sdk.genai.audio.VoiceEmbedder.is_loaded)

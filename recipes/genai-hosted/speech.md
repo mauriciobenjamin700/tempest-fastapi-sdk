@@ -94,12 +94,72 @@ Pedaço por pedaço:
 !!! tip "Troca direta pelo `SpeechToText`"
 
     `OpenAICompatSpeech.transcribe` aceita os mesmos `language`,
-    `with_segments`, `prompt` e `temperature` do `SpeechToText` (o
+    `with_segments`, `with_words`, `prompt` e `temperature` do
+    `SpeechToText` (o
     `hotwords` é só do local) e cumpre o protocolo
     `SpeechTranscriber`. Código que faz
     `await transcriber.transcribe(audio, language="pt", with_segments=False)`
     não muda; e `make_genai_router(speech_to_text=speech)` serve o
     `/transcribe` com ele.
+
+### Palavras com tempo e confiança: `with_words`
+
+Use quando precisa saber **qual** palavra o modelo ouviu mal — nota de
+pronúncia, legenda palavra a palavra, destacar trecho duvidoso. Com
+`with_words=True` a resposta traz `words`, cada uma com início, fim e a
+confiança do Whisper:
+
+```python
+from tempest_fastapi_sdk.genai import OpenAICompatSpeech
+from tempest_fastapi_sdk.genai.audio import Transcription, TranscriptionWord
+
+
+async def palavras_duvidosas(
+    speech: OpenAICompatSpeech,
+    audio: bytes,
+    limiar: float = 0.5,
+) -> list[TranscriptionWord]:
+    """Devolve as palavras que o modelo reconheceu com pouca confiança.
+
+    Args:
+        speech (OpenAICompatSpeech): O backend de transcrição.
+        audio (bytes): A gravação.
+        limiar (float): Confiança abaixo da qual a palavra é duvidosa.
+
+    Returns:
+        list[TranscriptionWord]: As palavras abaixo do limiar.
+    """
+    result: Transcription = await speech.transcribe(
+        audio,
+        language="pt",
+        with_words=True,
+    )
+    return [
+        palavra
+        for palavra in result.words
+        if palavra.probability is not None and palavra.probability < limiar
+    ]
+```
+
+- O pedido ganha o campo `timestamp_granularities[]` **repetido**: `word`
+  e, enquanto `with_segments=True`, também `segment` — a OpenAI devolve só
+  as granularidades pedidas, e sem o `segment` o `segments` viria vazio.
+  `with_words=False` (o default) não manda o campo: o pedido é o mesmo de
+  antes e `words=[]`.
+- `probability` (0 a 1) é extensão do `tempest-ai`, fora do wire da
+  OpenAI. Servidor que não manda deixa `probability=None`, nunca um `0.0`
+  inventado — por isso o filtro acima confere `is not None`.
+- `word` chega sem espaço em volta e com a pontuação colada (`"dia,"`,
+  `"bem?"`). O faster-whisper 1.2.1 entrega cada palavra com um espaço na
+  frente (`" dia,"`, medido com o modelo `small`); o `tempest-ai` tira esse
+  espaço antes de responder e o SDK faz o mesmo com o que vier, então a
+  palavra é igual venha de onde vier. O espaçamento do texto inteiro
+  continua em `result.text`.
+- Item de `words` que não é objeto é ignorado, como em `segments`.
+  Servidor que não sabe marcar palavra pode recusar o campo — chega como
+  `ValidationException` (422 no seu cliente).
+- O `SpeechToText` local aceita o mesmo `with_words`
+  ([Palavras com tempo e confiança](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/genai/audio.md#palavras-com-tempo-e-confianca-with_words)).
 
 Os erros do servidor viram exceções que o `register_exception_handlers`
 já sabe responder:

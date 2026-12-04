@@ -6919,6 +6919,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#words-with-timing-and-confidence-with_words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Words with timing and confidence: with_words
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -12733,6 +12744,16 @@ definition, so two of them arriving on a cold instance used to build
 two copies of the model (fixed in v0.235.0). Keep sharing one
 instance across requests: that is what saves the load.</p>
 </div>
+<h3 id="words-with-timing-and-confidence-with_words">Words with timing and confidence: <code>with_words</code><a class="headerlink" href="#words-with-timing-and-confidence-with_words" title="Permanent link">&para;</a></h3>
+<p>Use it for a pronunciation score or word-by-word captions.
+<code>await stt.transcribe("lesson.wav", language="pt", with_words=True)</code> runs
+faster-whisper with <code>word_timestamps=True</code> (one more alignment pass per
+segment, so it costs time) and fills <code>result.words</code>: <code>TranscriptionWord</code>
+with <code>word</code>, <code>start</code>, <code>end</code> and <code>probability</code> (0 to 1). The space
+faster-whisper 1.2.1 puts in front of each word is stripped (<code>" dia,"</code>
+becomes <code>"dia,"</code>), as in <code>OpenAICompatSpeech</code>; punctuation stays attached.
+Without <code>with_words</code> nothing changes and <code>words=[]</code>. Field and wire details
+in <a href="../../genai-hosted/speech/#words-with-timing-and-confidence-with_words">Hosted speech</a>.</p>
 <h2 id="generate-voice-tts">Generate voice (TTS)<a class="headerlink" href="#generate-voice-tts" title="Permanent link">&para;</a></h2>
 <p><code>TextToSpeech</code> synthesizes with <strong>Coqui TTS</strong> (WAV). Same discipline
 (lazy + thread + semaphore).</p>

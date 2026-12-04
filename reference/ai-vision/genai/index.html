@@ -42627,9 +42627,10 @@ error is read when the stream opens.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">language</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LanguageEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.genai.audio.language.LanguageEnum&lt;/code&gt;)" href="../genai-audio/#tempest_fastapi_sdk.genai.audio.LanguageEnum">LanguageEnum</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">with_segments</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">prompt</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">temperature</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Transcription&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.genai.audio.schemas.Transcription&lt;/code&gt;)" href="../genai-audio/#tempest_fastapi_sdk.genai.audio.Transcription">Transcription</a></span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">with_words</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">prompt</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">temperature</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Transcription&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.genai.audio.schemas.Transcription&lt;/code&gt;)" href="../genai-audio/#tempest_fastapi_sdk.genai.audio.Transcription">Transcription</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -42695,12 +42696,39 @@ ISO-639-1 code, or <code>None</code> to let the server detect it
             <td>
               <div class="doc-md-description">
                 <p>Keep the per-span timestamps. <code>False</code>
-returns <code>segments=[]</code>; the request is the same either way,
-so <code>duration</code> and <code>language</code> are still filled.</p>
+returns <code>segments=[]</code>; <code>duration</code> and <code>language</code> are
+still filled. Without <code>with_words</code> the request is the same
+either way.</p>
               </div>
             </td>
             <td>
                   <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>with_words</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Ask for per-word timestamps. <code>True</code> sends
+<code>timestamp_granularities[]=word</code> — plus
+<code>timestamp_granularities[]=segment</code> when <code>with_segments</code>
+holds, since OpenAI answers only the granularities named and
+would otherwise leave <code>segments</code> out — and fills <code>words</code>
+from the response's <code>words</code>. <code>probability</code> is read when
+the server sends it (<code>tempest-ai</code> does) and <code>None</code>
+otherwise; <code>word</code> is stripped of surrounding whitespace.
+<code>False</code> (the default) sends no granularity field and
+returns <code>words=[]</code>. A server that cannot time words may
+refuse the field (<code>ValidationException</code>).</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
             </td>
           </tr>
           <tr class="doc-section-item">
