@@ -203,6 +203,7 @@ configuration needs.
 
 | Mixin | Extra | Main variables (total) | `*_kwargs()` → `TypedDict` |
 | --- | --- | --- | --- |
+| `AlertSettings` | — | `ALERT_ENABLED`, `ALERT_EMAILS`, `ALERT_WINDOW_SECONDS`, `ALERT_APP_MIN_SEVERITY` (6) | `alert_kwargs()` → `AlertKwargs`, `email_alert_kwargs()` → `EmailAlertKwargs` |
 | `ApifySettings` | — | `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT` (4) | `apify_http_kwargs()` → `ApifyHttpKwargs` |
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |

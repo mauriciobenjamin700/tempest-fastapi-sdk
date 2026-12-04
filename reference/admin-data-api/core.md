@@ -35,6 +35,9 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 - [`tempest_fastapi_sdk.core.sentry.SentryBeforeSend`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.sentry.SentryBeforeSend)
 - [`tempest_fastapi_sdk.core.sentry.SENTRY_FILTERED`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.sentry.SENTRY_FILTERED)
 - [`tempest_fastapi_sdk.core.sentry.SENTRY_META_KEY`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.sentry.SENTRY_META_KEY)
+- [`tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_MAX_PER_WINDOW`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_MAX_PER_WINDOW)
+- [`tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_SUBJECT_PREFIX`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_SUBJECT_PREFIX)
+- [`tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_WINDOW_SECONDS`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_WINDOW_SECONDS)
 - [`tempest_fastapi_sdk.core.context.clear_request_id`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.context.clear_request_id)
 - [`tempest_fastapi_sdk.core.context.get_request_id`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.context.get_request_id)
 - [`tempest_fastapi_sdk.core.context.request_id_ctx`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.context.request_id_ctx)
@@ -59,4 +62,5 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 - [`tempest_fastapi_sdk.core.timing.record_layer_timing`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.timing.record_layer_timing)
 - [`tempest_fastapi_sdk.core.timing.get_layer_timings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.timing.get_layer_timings)
 - [`tempest_fastapi_sdk.core.timing.clear_layer_timings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/core/#tempest_fastapi_sdk.core.timing.clear_layer_timings)
+
 

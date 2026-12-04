@@ -5617,6 +5617,7 @@ come back here to plug in each capability as you need it.
 | **[Comments + ratings »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/reviews.md)** | `ReviewService`, `make_reviews_router`, 0–5 star scores with aggregation, threaded comments |
 | **[Complete service (settings, auth, upload, test) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/full-service.md)** | a minimal runnable project: settings composed from the mixins, `sync_schema_async()` in the lifespan, `UserAuthService` + `make_auth_router` (signup / login / `/auth/me`), an upload guarded by `current_user_dependency()` and an end-to-end test |
 | **[Computer vision (ONNX) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/vision.md)** | `Detector` / `Classifier` / `Segmenter` + prediction schemas |
+| **[Critical-failure alerts »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/alerts.md)** | `AlertNotifier` (one e-mail per defect per window, global ceiling, optional Redis), `make_server_error_alert` in `on_server_error`, `AppErrorService(notifier=)` from `fatal` up, recipients from `.env` or the active admins, redacted body |
 | **[Data subject export and erasure (LGPD) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/subject-data.md)** | `SubjectGraph` (the tables a subject's `DELETE` reaches by cascade, derived from `MetaData`), `export` without secret columns, `violations` + `assert_subject_graph_valid` as a CI guard, `SubjectObjectStorage` (per-subject prefix, direct upload with `presign_put` + bounded `read`, batch `delete_all`) |
 | **[Database »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database.md)** | `BaseModel`, `AsyncDatabaseManager`, `BaseRepository` (CRUD + filters + bulk), offset/cursor pagination, mixins, `AlembicHelper`, `SlowQueryLogger` |
 | **[Downloads »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md)** | `DownloadUtils` — `file_response`, `stream`, `build_content_disposition`, path-traversal safe |
@@ -15863,6 +15864,20 @@ GET /api/app-errors?code=PLAN_ACTIVATION_FAILED&app_version=1.4.2
     In practice: build the range from `datetime.now(UTC).date()`, not from
     `datetime.now().date()`. The two disagree for three hours a day in BRT,
     and those are the hours where "today" comes back empty.
+
+## Severity and admin alerts
+
+Every report has a `severity` — `info`, `warning`, `error` (the default, for
+an app that does not send the field yet) or `fatal` — and the listing filters
+by it (`?severity=fatal`). Pass an `AlertNotifier` to `AppErrorService` and a
+report at `ALERT_APP_MIN_SEVERITY` (default `fatal`) or above becomes an
+e-mail to the admins, scheduled without the response waiting for SMTP. The walkthrough is in
+[Critical-failure alerts](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/alerts.md#app-alert-on-a-crash).
+
+!!! note "Migration"
+    The `severity` column (`String(20)`, nullable, indexed,
+    `server_default='error'`) is new: generate the migration with Alembic.
+    Existing rows get `error` from the `server_default`.
 
 ## The request ceiling
 
@@ -28638,6 +28653,326 @@ Pillow import), leaving only Pillow's own guard inside the decoder.
 - Load the model **once**; use `async_predict` in FastAPI.
 - Take `[0]` of the return and map it: `to_detection_schemas`, `to_classification_schema`, `to_segmentation_schemas`.
 - The schemas (`DetectionSchema`/`ClassificationSchema`/`SegmentationSchema`) serialize straight into the response; the pixel mask stays out of JSON.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/alerts.md
+
+# Critical-failure alerts: the admin knows before the user complains
+
+The API answered `500` at three in the morning. The log has the traceback,
+but nobody reads logs at three in the morning. You find out the next day,
+from support.
+
+This recipe makes the `500` (and the crash the app reports) reach whoever
+needs to know by e-mail, **once per defect**, without flooding the inbox in
+the middle of an incident.
+
+## What you will build
+
+Three pieces, each replaceable:
+
+| Piece | What it does |
+| --- | --- |
+| `AlertNotifier` | Decides whether the alert goes out: one per defect per window, a per-window ceiling for each source (API, app), never raises. |
+| `EmailAlertChannel` | Delivers plain text through any mailer with `send(to, subject, body)` — `EmailUtils` works as is. |
+| `static_recipients` / `admin_recipients` | Say who: the `.env` list or the active admins of the user table. |
+
+```python
+from tempest_fastapi_sdk.alerts import (
+    AlertNotifier,
+    EmailAlertChannel,
+    admin_recipients,
+    make_server_error_alert,
+    static_recipients,
+)
+```
+
+No new extra: the channel uses `EmailUtils`, which comes from the `[email]`
+extra you already install to send e-mail.
+
+## Configuration
+
+Add `AlertSettings` to your settings:
+
+```python
+from tempest_fastapi_sdk.settings import AlertSettings, BaseAppSettings, EmailSettings
+
+
+class Settings(AlertSettings, EmailSettings, BaseAppSettings):
+    pass
+```
+
+```dotenv
+ALERT_ENABLED=true
+ALERT_EMAILS=["ops@example.com", "oncall@example.com"]
+ALERT_WINDOW_SECONDS=900
+ALERT_MAX_PER_WINDOW=20
+ALERT_SUBJECT_PREFIX=[ALERT]
+ALERT_APP_MIN_SEVERITY=fatal
+```
+
+| Variable | Default | What it controls |
+| --- | --- | --- |
+| `ALERT_ENABLED` | `false` | Turns everything on. On with no recipient (empty `ALERT_EMAILS` and no `admin_recipients`), the alert is dropped with a `WARNING` on the `tempest_fastapi_sdk.alerts` logger — nothing more. Off, every call is a no-op and `disabled_integrations()` lists `"alerts"`. |
+| `ALERT_EMAILS` | `[]` | Fixed recipients. |
+| `ALERT_WINDOW_SECONDS` | `900` | After one alert, the same defect stays silent this long. |
+| `ALERT_MAX_PER_WINDOW` | `20` | Ceiling of e-mails per window across every defect of one source (API and app count separately). |
+| `ALERT_SUBJECT_PREFIX` | `[ALERT]` | Start of every subject, for mail filters. |
+| `ALERT_APP_MIN_SEVERITY` | `fatal` | Lowest app-report severity that alerts. |
+
+!!! warning "`ALERT_EMAILS` is a JSON list"
+    Same shape as `CORS_ORIGINS`. `ALERT_EMAILS=ops@example.com,oncall@example.com`
+    does **not** become two entries: pydantic-settings refuses the value at
+    boot with `SettingsError: error parsing value for field "ALERT_EMAILS"`.
+
+## API: alert on every 5xx
+
+`register_exception_handlers` already has the `on_server_error` hook, which
+runs **after** the response went out. `make_server_error_alert` is the ready
+callback:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import EmailUtils, register_exception_handlers
+from tempest_fastapi_sdk.alerts import (
+    AlertNotifier,
+    EmailAlertChannel,
+    make_server_error_alert,
+    static_recipients,
+)
+from tempest_fastapi_sdk.settings import AlertSettings, BaseAppSettings, EmailSettings
+
+
+class Settings(AlertSettings, EmailSettings, BaseAppSettings):
+    pass
+
+
+settings = Settings()
+mailer = EmailUtils(**settings.email_kwargs())
+notifier = AlertNotifier(
+    EmailAlertChannel(mailer, **settings.email_alert_kwargs()),
+    static_recipients(settings.ALERT_EMAILS),
+    **settings.alert_kwargs(),
+    environment="production",
+)
+
+app = FastAPI()
+register_exception_handlers(app, on_server_error=make_server_error_alert(notifier))
+```
+
+Three `GET /orders/1`, `/orders/2`, `/orders/3` raising the same
+`RuntimeError` produce **one** e-mail. This is the one that went out,
+captured with `FakeEmailUtils` (the traceback is shortened here and the
+paths, absolute in the real e-mail, abbreviated):
+
+```text
+Subject: [ALERT] [production] 500 GET /orders/{order_id}: RuntimeError
+
+500 GET /orders/{order_id}: RuntimeError
+
+pricing failed for [REDACTED] token=[REDACTED]
+
+source: api_server_error
+environment: production
+occurred_at: 2026-12-04T15:53:46.830313+00:00
+status: 500
+method: GET
+route: /orders/{order_id}
+exception: RuntimeError
+request_id: 715fc7fe-a9f7-4dd4-9873-de773cb32751
+fingerprint: cae7186ca235925a
+
+traceback (innermost last):
+  ...
+  .../fastapi/routing.py:381 in run_endpoint_function
+  .../orders.py:17 in read_order
+```
+
+The original message was `pricing failed for ana@example.com token=s3cr3t`.
+
+### Only the 500, not the maintenance 503
+
+By default every 5xx the handlers report alerts, a deliberate
+`HTTPException(503)` included. To keep it to unexpected errors:
+
+```python
+from tempest_fastapi_sdk.alerts import AlertNotifier, make_server_error_alert
+from tempest_fastapi_sdk.api.handlers import ServerErrorCallback
+
+
+def only_500(notifier: AlertNotifier) -> ServerErrorCallback:
+    return make_server_error_alert(notifier, statuses={500})
+```
+
+## App: alert on a crash
+
+`AppErrorService` takes the same notifier. A report now has a `severity`
+field (`info`, `warning`, `error`, `fatal`; default `error`), and only what is
+at `ALERT_APP_MIN_SEVERITY` or above becomes an e-mail:
+
+```python
+from collections.abc import Callable
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.alerts import AlertNotifier
+from tempest_fastapi_sdk.app_errors import (
+    AppErrorService,
+    AppErrorSeverityEnum,
+    make_app_error_model,
+)
+
+AppErrorModel = make_app_error_model()
+
+
+def make_service_factory(
+    notifier: AlertNotifier, minimum: AppErrorSeverityEnum
+) -> Callable[[AsyncSession], AppErrorService]:
+    def service_factory(session: AsyncSession) -> AppErrorService:
+        return AppErrorService(
+            BaseRepository(session, model=AppErrorModel),
+            notifier=notifier,
+            alert_min_severity=minimum,
+        )
+
+    return service_factory
+```
+
+The app sends the severity in the `POST` body:
+
+```json
+{"code": "CHECKOUT_CRASH", "message": "NullPointerException at Cart.total", "severity": "fatal", "platform": "android", "app_version": "2.1.0"}
+```
+
+The service schedules the e-mail with `AlertNotifier.dispatch` and answers
+without waiting for SMTP: the app that just crashed is not left hanging on
+the send. The subject reads `[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH`,
+and the body carries the `report_id` so you can open the full report in the
+listing.
+
+!!! warning "The severity comes from the client"
+    The `POST` is public. Anyone can send `fatal` — which is why every app
+    alert goes through deduplication and the window ceiling, and an attacker
+    cannot get past `ALERT_MAX_PER_WINDOW` e-mails per window. The ceiling is
+    counted **per source**: forged reports with varied `code`s spend the
+    app's quota, not the API's, and the next real `500` still goes out (test:
+    `test_app_flood_cannot_silence_an_api_alert`).
+
+!!! note "Migration"
+    The table gained a `severity` column (`String(20)`, nullable, indexed,
+    `server_default='error'`). Generate the migration with Alembic; existing
+    rows get `error` from the `server_default` itself.
+
+## Who receives the e-mail
+
+`static_recipients(settings.ALERT_EMAILS)` is the fixed list: blank entries
+go away and repeats collapse into one.
+
+`admin_recipients` reads the active admins (`is_admin` and `is_active`) of
+your user table at every delivery — a newly promoted admin starts receiving
+without a restart:
+
+```python
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.alerts import AlertRecipientsProvider, admin_recipients
+
+
+def recipients(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    user_model: type[BaseUserModel],
+    emails: list[str],
+) -> AlertRecipientsProvider:
+    return admin_recipients(sessionmaker, user_model, extra=emails)
+```
+
+The query runs in its own session, once per e-mail sent (not per error),
+because the alert runs after the response, when the request's session is
+already closed — or rolled back.
+
+## Deduplication and the ceiling
+
+The *fingerprint* decides what "the same defect" is:
+
+| Source | Fingerprint |
+| --- | --- |
+| API | exception type + method + route **template** (`/orders/{order_id}`, never `/orders/42`) |
+| App | platform + `code` + `app_version` |
+
+Inside `ALERT_WINDOW_SECONDS`, only the first occurrence of each fingerprint
+becomes an e-mail. The rest are counted, and the next e-mail of the same
+fingerprint says how many there were:
+
+```text
+suppressed: 3 earlier occurrence(s) of this fingerprint were not e-mailed
+```
+
+On top of that, `ALERT_MAX_PER_WINDOW` caps the window's total **per
+source**: an incident that brings down a hundred different routes sends
+twenty e-mails, not a hundred — and a flood from one source does not silence
+the other.
+
+### Several workers: Redis
+
+The default counter lives in the **process** memory. With four uvicorn
+workers, each one sends its own first occurrence. To count together, pass
+Redis:
+
+```python
+import redis.asyncio as redis
+
+from tempest_fastapi_sdk.alerts import AlertChannel, AlertNotifier, static_recipients
+
+
+def shared_notifier(channel: AlertChannel, url: str) -> AlertNotifier:
+    return AlertNotifier(
+        channel,
+        static_recipients(["ops@example.com"]),
+        backend=redis.Redis.from_url(url),
+    )
+```
+
+If Redis goes down, the notifier counts in the process memory instead and
+logs `alert throttle backend failed; counting in memory`: it neither drops
+the alert nor sends one e-mail per error — and Redis being down is exactly
+when every request fails.
+
+## What the e-mail never carries
+
+No headers, no query string, no request body, no IP, no `user_id`, no
+`device_id`, no source line, no traceback local. The exception message goes
+through `redact_database_errors` and the default `RedactionPolicy` (e-mail,
+`Bearer`, JWT, `token=`/`password=`…), and the route is the template, not the
+path with the id.
+
+The suite proves it with a real request: `tests/alerts/test_server_errors.py`
+sends `Authorization: Bearer headersecret`, `?api_key=querysecret` and a
+message holding an e-mail, a `token=` and a JWT, and checks that none reaches
+the e-mail.
+
+## Nothing here breaks the response
+
+An SMTP, Redis or recipient-query failure is logged on
+`tempest_fastapi_sdk.alerts` and swallowed. The client still gets the same
+`500` with the same envelope — tested with the fake mailer set to refuse the
+send.
+
+## Recap
+
+- `AlertSettings` + `alert_kwargs()` / `email_alert_kwargs()` build the
+  notifier; `ALERT_EMAILS` is a JSON list.
+- `make_server_error_alert(notifier)` goes in `on_server_error=`;
+  `statuses=` filters.
+- `AppErrorService(..., notifier=, alert_min_severity=)` alerts on app
+  crashes from `fatal` up; the `severity` column needs a migration.
+- One e-mail per defect per window, a per-source ceiling, Redis for several
+  workers.
+- Recipients from `.env` or from the database's active admins.
 
 
 ---
@@ -80634,6 +80969,7 @@ configuration needs.
 
 | Mixin | Extra | Main variables (total) | `*_kwargs()` → `TypedDict` |
 | --- | --- | --- | --- |
+| `AlertSettings` | — | `ALERT_ENABLED`, `ALERT_EMAILS`, `ALERT_WINDOW_SECONDS`, `ALERT_APP_MIN_SEVERITY` (6) | `alert_kwargs()` → `AlertKwargs`, `email_alert_kwargs()` → `EmailAlertKwargs` |
 | `ApifySettings` | — | `APIFY_ENABLED`, `APIFY_API_TOKEN`, `APIFY_BASE_URL`, `APIFY_TIMEOUT` (4) | `apify_http_kwargs()` → `ApifyHttpKwargs` |
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
@@ -103529,6 +103865,48 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.384.0] — 2026-12-04
+
+### Added
+
+- **Alertas de falha crítica por e-mail (`tempest_fastapi_sdk.alerts`, #939)**:
+  `AlertNotifier` deduplica por fingerprint (uma entrega por janela, default
+  15 min) e aplica um teto por janela para cada origem (default 20; API e app contam
+  separado, então relatos forjados no `POST` público não calam o alerta de um
+  5xx real), conta as
+  ocorrências suprimidas e as informa no próximo e-mail do mesmo defeito, e
+  nunca levanta exceção. Contadores em memória por processo ou num Redis
+  (`backend=`), com fallback para memória quando o Redis falha.
+  `EmailAlertChannel` envia texto puro por qualquer `AdminMailer`
+  (`EmailUtils` serve como está). Destinatários por `static_recipients`
+  (`ALERT_EMAILS`) ou `admin_recipients` (usuários `is_admin` e `is_active`).
+  `make_server_error_alert(notifier, statuses=)` é o `on_server_error` de
+  `register_exception_handlers`: alerta todo 5xx por padrão, com o template
+  da rota no lugar do caminho. O e-mail não leva headers, query, corpo, IP,
+  `user_id` nem `device_id`.
+- **`AlertSettings`**: `ALERT_ENABLED`, `ALERT_EMAILS` (lista JSON),
+  `ALERT_WINDOW_SECONDS`, `ALERT_MAX_PER_WINDOW`, `ALERT_SUBJECT_PREFIX`,
+  `ALERT_APP_MIN_SEVERITY`; `alert_kwargs()` → `AlertKwargs`,
+  `email_alert_kwargs()` → `EmailAlertKwargs`.
+- **`AppErrorSeverityEnum`** (`info`/`warning`/`error`/`fatal`): campo
+  `severity` em `AppErrorReportSchema` (default `error`),
+  `AppErrorResponseSchema` e `AppErrorFilterSchema`; coluna `severity` em
+  `BaseAppErrorModel`. `AppErrorService(notifier=, alert_min_severity=)`
+  alerta os relatos a partir da gravidade configurada, sem a resposta
+  esperar o SMTP.
+
+### Changed
+
+- `AdminMailer` agora é definido em `tempest_fastapi_sdk.alerts`;
+  `tempest_fastapi_sdk.wallet.AdminMailer` continua exportado e é o mesmo
+  objeto.
+
+### Migration
+
+- A tabela de relatos do app ganhou a coluna `severity` (`String(20)`,
+  nullable, indexada, `server_default='error'`). Gere a migração com o
+  Alembic; as linhas existentes recebem `error` pelo `server_default`.
 
 ## [0.383.0] — 2026-12-03
 

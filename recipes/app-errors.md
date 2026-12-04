@@ -247,6 +247,20 @@ GET /api/app-errors?code=PLAN_ACTIVATION_FAILED&app_version=1.4.2
     duas divergem por três horas todo dia, e é nelas que "hoje" devolve
     vazio.
 
+## Gravidade e aviso aos admins
+
+Cada relato tem `severity` — `info`, `warning`, `error` (o default, para o
+app que ainda não manda o campo) ou `fatal` — e a listagem filtra por ela
+(`?severity=fatal`). Passe um `AlertNotifier` ao `AppErrorService` e o relato
+a partir de `ALERT_APP_MIN_SEVERITY` (default `fatal`) vira e-mail para os
+admins, agendado sem a resposta esperar o SMTP. O passo a passo está em
+[Alertas de falha crítica](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/alerts.md#app-alerta-no-crash).
+
+!!! note "Migração"
+    A coluna `severity` (`String(20)`, nullable, indexada,
+    `server_default='error'`) é nova: gere a migração com o Alembic. As linhas
+    que já existem recebem `error` pelo `server_default`.
+
 ## O teto de requisições
 
 O `POST` é público. Ele precisa de teto, e o teto **não mora neste módulo**:
