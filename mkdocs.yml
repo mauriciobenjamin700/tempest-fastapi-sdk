@@ -175,6 +175,7 @@ plugins:
                 - Integrated example (Pix checkout): integrated.md
               - "Complete service (settings, auth, upload, test)": recipes/full-service.md
               - Computer vision (ONNX): recipes/vision.md
+              - Critical-failure alerts: recipes/alerts.md
               - "Data subject export and erasure (LGPD)": recipes/subject-data.md
               - Database:
                   - "Index": recipes/database.md
@@ -379,6 +380,7 @@ plugins:
                   - "storage": reference/documents-files/storage.md
               - "Integrations and payments":
                   - "Index": reference/integrations-payments.md
+                  - "alerts": reference/integrations-payments/alerts.md
                   - "app_errors": reference/integrations-payments/app-errors.md
                   - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
                   - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md
@@ -664,6 +666,7 @@ nav:
       - "Agentes de IA (ferramentas)": recipes/agents-tools.md
       - "Agentes de IA (prompts)": recipes/agents-prompts.md
       - "Agentes de IA (testes)": recipes/agents-testing.md
+      - "Alertas de falha crítica": recipes/alerts.md
       - "Apify (actors e scraping de Instagram)": recipes/apify.md
       - "Arquivo no serviço (mixin)": recipes/stored-files.md
       - "Artefatos versionados (modelos)": recipes/artifact-registry.md
@@ -929,6 +932,7 @@ nav:
           - "vision": reference/ai-vision/vision.md
       - "Integrações e pagamentos":
           - "Índice": reference/integrations-payments.md
+          - "alerts": reference/integrations-payments/alerts.md
           - "app_errors": reference/integrations-payments/app-errors.md
           - "integrations.messaging.zap": reference/integrations-payments/integrations-messaging-zap.md
           - "integrations.messaging.zap.inbox": reference/integrations-payments/integrations-messaging-zap-inbox.md

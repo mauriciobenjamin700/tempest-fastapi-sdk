@@ -1,0 +1,287 @@
+"""Turn a failed request or a client crash report into an :class:`AlertSchema`.
+
+What goes in is decided here, and so is what stays out. Never in an
+alert: request headers, query string, body, client address, ``user_id``,
+device identifier, source lines and frame locals. The exception message is
+passed through :func:`~tempest_fastapi_sdk.redact_database_errors` and a
+:class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy`, the same two
+steps the SDK's 500 log uses.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import traceback as traceback_module
+from collections.abc import Callable, Collection
+from enum import Enum
+from typing import TYPE_CHECKING, Final
+
+from tempest_fastapi_sdk.alerts.schemas import AlertSchema, AlertSourceEnum
+from tempest_fastapi_sdk.api.redaction import redact_database_errors
+from tempest_fastapi_sdk.core.context import get_request_id
+from tempest_fastapi_sdk.core.redaction import RedactionPolicy
+from tempest_fastapi_sdk.db.integrity import dotted_type_name
+
+if TYPE_CHECKING:
+    from starlette.requests import Request
+
+    from tempest_fastapi_sdk.alerts.notifier import AlertNotifier
+    from tempest_fastapi_sdk.api.handlers import ServerErrorCallback
+    from tempest_fastapi_sdk.app_errors.schemas import AppErrorResponseSchema
+
+ALERT_SUMMARY_MAX_LENGTH: Final[int] = 2000
+"""Longest summary an alert carries; a stack trace sent as message is cut."""
+
+ALERT_TRACEBACK_MAX_FRAMES: Final[int] = 20
+"""Frames kept from the innermost end of a traceback."""
+
+UNMATCHED_ROUTE: Final[str] = "<unmatched>"
+"""Route label when the request matched no route (a middleware failed)."""
+
+_DEFAULT_POLICY: Final[RedactionPolicy] = RedactionPolicy()
+
+
+def fingerprint_of(*parts: str) -> str:
+    """Hash ``parts`` into a short, stable deduplication key.
+
+    Args:
+        *parts (str): What identifies "the same failure".
+
+    Returns:
+        str: The first 16 hex digits of the parts' SHA-256.
+    """
+    return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:16]
+
+
+def _label(value: object) -> str:
+    """Write an enum member or a plain value as text.
+
+    ``BaseSchema`` stores enum fields by value (``use_enum_values``), and a
+    schema built by hand may still hold the member; both read the same.
+
+    Args:
+        value (object): An enum member or a value.
+
+    Returns:
+        str: The member's value, or ``str(value)``.
+    """
+    return str(value.value) if isinstance(value, Enum) else str(value)
+
+
+def _cut(text: str, limit: int = ALERT_SUMMARY_MAX_LENGTH) -> str:
+    """Shorten ``text`` to ``limit`` characters, marking the cut.
+
+    Args:
+        text (str): The text.
+        limit (int): Maximum length.
+
+    Returns:
+        str: ``text``, or its head followed by ``...[truncated]``.
+    """
+    if len(text) <= limit:
+        return text
+    return f"{text[:limit]}...[truncated]"
+
+
+def status_of(exc: Exception) -> int:
+    """Read the HTTP status an exception was answered with.
+
+    Args:
+        exc (Exception): What the 5xx handler received.
+
+    Returns:
+        int: ``exc.status_code`` when it is an ``int`` (``HTTPException``,
+        ``AppException``), otherwise ``500``.
+    """
+    status = getattr(exc, "status_code", None)
+    return status if isinstance(status, int) else 500
+
+
+def route_of(request: Request) -> str:
+    """Return the matched route's **template**, never the concrete path.
+
+    ``/users/{user_id}`` rather than ``/users/42``: the concrete path holds
+    identifiers (and sometimes a token), and it would split one defect
+    into one fingerprint per id.
+
+    Args:
+        request (Request): The failed request.
+
+    Returns:
+        str: The template, or :data:`UNMATCHED_ROUTE`.
+    """
+    route = request.scope.get("route")
+    path = getattr(route, "path", None)
+    return path if isinstance(path, str) and path else UNMATCHED_ROUTE
+
+
+def frames_of(exc: BaseException, limit: int = ALERT_TRACEBACK_MAX_FRAMES) -> list[str]:
+    """Summarize a traceback as ``file:line in function`` frames.
+
+    Args:
+        exc (BaseException): The exception.
+        limit (int): Frames kept, counted from the innermost.
+
+    Returns:
+        list[str]: The frames, innermost last. No source line, no locals.
+    """
+    extracted = traceback_module.extract_tb(exc.__traceback__)
+    return [
+        f"{frame.filename}:{frame.lineno} in {frame.name}"
+        for frame in extracted[-limit:]
+    ]
+
+
+def server_error_alert(
+    request: Request,
+    exc: Exception,
+    *,
+    policy: RedactionPolicy | None = None,
+    redact_exception: Callable[[BaseException], BaseException] = (
+        redact_database_errors
+    ),
+) -> AlertSchema:
+    """Build the alert for a ``5xx`` the API answered.
+
+    The fingerprint is exception type + method + route template, so the
+    same bug on the same route deduplicates, while the same exception on a
+    different route is a different alert.
+
+    Args:
+        request (Request): The failed request.
+        exc (Exception): What the handler received.
+        policy (RedactionPolicy | None): Scrubs the message; ``None`` uses
+            the SDK defaults (e-mail, bearer, JWT, ``key=value`` secrets).
+        redact_exception (Callable[[BaseException], BaseException]):
+            Replaces a database error's text before it is read. Defaults to
+            :func:`~tempest_fastapi_sdk.redact_database_errors`.
+
+    Returns:
+        AlertSchema: The alert.
+    """
+    scrub = policy if policy is not None else _DEFAULT_POLICY
+    status = status_of(exc)
+    route = route_of(request)
+    method = request.method
+    kind = dotted_type_name(exc)
+    message = scrub.redact_text(str(redact_exception(exc)))
+    details: dict[str, str] = {
+        "status": str(status),
+        "method": method,
+        "route": route,
+        "exception": kind,
+    }
+    request_id = get_request_id()
+    if request_id:
+        details["request_id"] = request_id
+    return AlertSchema(
+        source=AlertSourceEnum.API_SERVER_ERROR,
+        fingerprint=fingerprint_of("api", kind, method, route),
+        title=f"{status} {method} {route}: {kind}",
+        summary=_cut(message or kind),
+        details=details,
+        traceback=frames_of(exc),
+    )
+
+
+def make_server_error_alert(
+    notifier: AlertNotifier,
+    *,
+    statuses: Collection[int] | None = None,
+    policy: RedactionPolicy | None = None,
+    redact_exception: Callable[[BaseException], BaseException] = (
+        redact_database_errors
+    ),
+) -> ServerErrorCallback:
+    """Build the ``on_server_error`` callback that alerts on a ``5xx``.
+
+    Pass the result to
+    :func:`~tempest_fastapi_sdk.register_exception_handlers` as
+    ``on_server_error``. It runs after the response was sent, and a
+    failure inside it is logged, never raised — the client's ``500`` is
+    already on the wire.
+
+    Args:
+        notifier (AlertNotifier): Deduplicates and delivers.
+        statuses (Collection[int] | None): Statuses that alert; ``None``
+            (default) alerts on every ``5xx`` the handlers report.
+        policy (RedactionPolicy | None): Scrubs the message.
+        redact_exception (Callable[[BaseException], BaseException]):
+            Replaces a database error's text before it is read.
+
+    Returns:
+        ServerErrorCallback: The callback.
+    """
+    allowed = frozenset(statuses) if statuses is not None else None
+
+    async def _on_server_error(request: Request, exc: Exception) -> None:
+        """Alert on ``exc`` unless its status is filtered out.
+
+        Args:
+            request (Request): The failed request.
+            exc (Exception): What the handler received.
+        """
+        if allowed is not None and status_of(exc) not in allowed:
+            return
+        alert = server_error_alert(
+            request, exc, policy=policy, redact_exception=redact_exception
+        )
+        await notifier.notify(alert)
+
+    return _on_server_error
+
+
+def app_error_alert(
+    report: AppErrorResponseSchema,
+    *,
+    policy: RedactionPolicy | None = None,
+) -> AlertSchema:
+    """Build the alert for a crash report the client application sent.
+
+    The fingerprint is platform + code + app version: one defect in one
+    build. ``user_id`` and ``device_id`` stay out — the report's id is in
+    the alert, and the admin listing has the rest behind its own gate.
+
+    Args:
+        report (AppErrorResponseSchema): The stored report.
+        policy (RedactionPolicy | None): Scrubs the message.
+
+    Returns:
+        AlertSchema: The alert.
+    """
+    scrub = policy if policy is not None else _DEFAULT_POLICY
+    platform = _label(report.platform)
+    version = report.app_version or "-"
+    severity = _label(report.severity) if report.severity is not None else "-"
+    details: dict[str, str] = {
+        "report_id": str(report.id),
+        "code": report.code,
+        "severity": severity,
+        "platform": platform,
+        "app_version": version,
+    }
+    if report.os_version:
+        details["os_version"] = report.os_version
+    if report.device_model:
+        details["device_model"] = report.device_model
+    return AlertSchema(
+        source=AlertSourceEnum.APP_ERROR,
+        fingerprint=fingerprint_of("app", platform, report.code, version),
+        title=f"App {severity} on {platform} {version}: {report.code}",
+        summary=_cut(scrub.redact_text(report.message)),
+        details=details,
+    )
+
+
+__all__: list[str] = [
+    "ALERT_SUMMARY_MAX_LENGTH",
+    "ALERT_TRACEBACK_MAX_FRAMES",
+    "UNMATCHED_ROUTE",
+    "app_error_alert",
+    "fingerprint_of",
+    "frames_of",
+    "make_server_error_alert",
+    "route_of",
+    "server_error_alert",
+    "status_of",
+]

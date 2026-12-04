@@ -1,5 +1,17 @@
 """Core cross-cutting primitives: logging, context, configuration."""
 
+from tempest_fastapi_sdk.core.alerting import (
+    DEFAULT_ALERT_MAX_PER_WINDOW as DEFAULT_ALERT_MAX_PER_WINDOW,
+)
+from tempest_fastapi_sdk.core.alerting import (
+    DEFAULT_ALERT_SUBJECT_PREFIX as DEFAULT_ALERT_SUBJECT_PREFIX,
+)
+from tempest_fastapi_sdk.core.alerting import (
+    DEFAULT_ALERT_WINDOW_SECONDS as DEFAULT_ALERT_WINDOW_SECONDS,
+)
+from tempest_fastapi_sdk.core.alerting import (
+    AppErrorSeverityEnum as AppErrorSeverityEnum,
+)
 from tempest_fastapi_sdk.core.context import (
     clear_request_id as clear_request_id,
 )
@@ -156,6 +168,9 @@ __all__: list[str] = [
     "CAPABILITY_PATH_PATTERN",
     "CAPABILITY_PATH_SEGMENTS",
     "CAPABILITY_QUERY_PATTERN",
+    "DEFAULT_ALERT_MAX_PER_WINDOW",
+    "DEFAULT_ALERT_SUBJECT_PREFIX",
+    "DEFAULT_ALERT_WINDOW_SECONDS",
     "DEFAULT_DOCS_LOCALE",
     "DEFAULT_LOG_BACKUP_COUNT",
     "DEFAULT_LOG_MAX_BYTES",
@@ -171,6 +186,7 @@ __all__: list[str] = [
     "SENTRY_FILTERED",
     "SENTRY_META_KEY",
     "SUPPORTED_DOCS_LOCALES",
+    "AppErrorSeverityEnum",
     "BaseIntEnum",
     "BaseStrEnum",
     "DocsLocale",

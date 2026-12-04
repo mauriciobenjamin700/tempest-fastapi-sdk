@@ -15,6 +15,7 @@ Erros que o app cliente reporta de volta ao serviço: schema, model e router.
 ::: tempest_fastapi_sdk.app_errors.service.AppErrorService
 ::: tempest_fastapi_sdk.app_errors.router.make_app_error_router
 ::: tempest_fastapi_sdk.app_errors.schemas.AppPlatformEnum
+::: tempest_fastapi_sdk.core.alerting.AppErrorSeverityEnum
 ::: tempest_fastapi_sdk.app_errors.schemas.AppErrorReportSchema
 ::: tempest_fastapi_sdk.app_errors.schemas.AppErrorCreateSchema
 ::: tempest_fastapi_sdk.app_errors.schemas.AppErrorResponseSchema

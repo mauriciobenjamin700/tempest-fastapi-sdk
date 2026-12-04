@@ -60,6 +60,9 @@ from tempest_fastapi_sdk.app_errors.schemas import (
 from tempest_fastapi_sdk.app_errors.schemas import (
     AppErrorResponseSchema as AppErrorResponseSchema,
 )
+from tempest_fastapi_sdk.app_errors.schemas import (
+    AppErrorSeverityEnum as AppErrorSeverityEnum,
+)
 from tempest_fastapi_sdk.app_errors.schemas import AppPlatformEnum as AppPlatformEnum
 from tempest_fastapi_sdk.app_errors.service import (
     AppErrorService as AppErrorService,
@@ -77,6 +80,7 @@ __all__: list[str] = [
     "AppErrorReportSchema",
     "AppErrorResponseSchema",
     "AppErrorService",
+    "AppErrorSeverityEnum",
     "AppPlatformEnum",
     "BaseAppErrorModel",
     "make_app_error_model",

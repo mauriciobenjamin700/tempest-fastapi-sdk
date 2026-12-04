@@ -10,6 +10,9 @@ pylance, basedpyright) without requiring a project-level
 complaint from any IDE.
 """
 
+from tempest_fastapi_sdk.settings.alerts import AlertKwargs as AlertKwargs
+from tempest_fastapi_sdk.settings.alerts import AlertSettings as AlertSettings
+from tempest_fastapi_sdk.settings.alerts import EmailAlertKwargs as EmailAlertKwargs
 from tempest_fastapi_sdk.settings.apify import ApifyHttpKwargs as ApifyHttpKwargs
 from tempest_fastapi_sdk.settings.apify import ApifySettings as ApifySettings
 from tempest_fastapi_sdk.settings.base import (
@@ -144,6 +147,8 @@ from tempest_fastapi_sdk.settings.zap import ZapSettings as ZapSettings
 __all__: list[str] = [
     "ENV_ALIASES_STRICT_VAR",
     "SPOOFABLE_IP_HEADERS",
+    "AlertKwargs",
+    "AlertSettings",
     "AnthropicKwargs",
     "ApifyHttpKwargs",
     "ApifySettings",
@@ -156,6 +161,7 @@ __all__: list[str] = [
     "DatabaseSettings",
     "DeepSeekKwargs",
     "DeprecatedEnvAliasesSettingsSource",
+    "EmailAlertKwargs",
     "EmailKwargs",
     "EmailSettings",
     "EnvAliasConverter",

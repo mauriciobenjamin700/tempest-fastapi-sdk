@@ -20,7 +20,10 @@ from tempest_fastapi_sdk.app_errors.constants import (
     APP_ERROR_CODE_MAX_LENGTH,
     APP_ERROR_TEXT_FIELD_MAX_LENGTH,
 )
-from tempest_fastapi_sdk.app_errors.schemas import AppPlatformEnum
+from tempest_fastapi_sdk.app_errors.schemas import (
+    AppErrorSeverityEnum,
+    AppPlatformEnum,
+)
 from tempest_fastapi_sdk.db.model import BaseModel
 
 
@@ -35,6 +38,10 @@ class BaseAppErrorModel(BaseModel):
         code (str): The error code the app emits — a stable identifier,
             indexed because grouping by it is the first thing anyone does.
         message (str): The message or stack trace.
+        severity (str | None): An :class:`AppErrorSeverityEnum` value,
+            indexed so the listing can isolate the crashes. Nullable with a
+            ``server_default`` of ``"error"``: adding the column to a table
+            that already has rows fills them in the migration itself.
         platform (str): An :class:`AppPlatformEnum` value, indexed so the
             listing can isolate one platform.
         os_version (str | None): The device's operating system version.
@@ -61,6 +68,14 @@ class BaseAppErrorModel(BaseModel):
         Text,
         nullable=False,
         doc="The message or stack trace of the error.",
+    )
+    severity: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True,
+        default=AppErrorSeverityEnum.ERROR.value,
+        server_default=AppErrorSeverityEnum.ERROR.value,
+        index=True,
+        doc="An AppErrorSeverityEnum value.",
     )
     platform: Mapped[str] = mapped_column(
         String(20),

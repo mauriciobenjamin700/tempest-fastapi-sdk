@@ -250,6 +250,20 @@ GET /api/app-errors?code=PLAN_ACTIVATION_FAILED&app_version=1.4.2
     `datetime.now().date()`. The two disagree for three hours a day in BRT,
     and those are the hours where "today" comes back empty.
 
+## Severity and admin alerts
+
+Every report has a `severity` — `info`, `warning`, `error` (the default, for
+an app that does not send the field yet) or `fatal` — and the listing filters
+by it (`?severity=fatal`). Pass an `AlertNotifier` to `AppErrorService` and a
+report at `ALERT_APP_MIN_SEVERITY` (default `fatal`) or above becomes an
+e-mail to the admins, sent after the `201`. The walkthrough is in
+[Critical-failure alerts](alerts.md#app-alert-on-a-crash).
+
+!!! note "Migration"
+    The `severity` column (`String(20)`, nullable, indexed,
+    `server_default='error'`) is new: generate the migration with Alembic.
+    Existing rows get `error` from the `server_default`.
+
 ## The request ceiling
 
 The `POST` is public. It needs a ceiling, and the ceiling does **not** live

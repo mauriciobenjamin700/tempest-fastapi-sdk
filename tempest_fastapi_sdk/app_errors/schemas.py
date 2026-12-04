@@ -16,6 +16,9 @@ from uuid import UUID
 from pydantic import Field
 
 from tempest_fastapi_sdk import BaseSchema, BaseStrEnum
+from tempest_fastapi_sdk.core.alerting import (
+    AppErrorSeverityEnum as AppErrorSeverityEnum,
+)
 
 
 class AppPlatformEnum(BaseStrEnum):
@@ -91,6 +94,9 @@ class AppErrorReportSchema(AppErrorDeviceSchema):
     Attributes:
         code (str): The error code the app emits.
         message (str): The message or stack trace.
+        severity (AppErrorSeverityEnum): How bad the client says it is.
+            Defaults to ``ERROR``, so an app that predates the field keeps
+            working.
     """
 
     code: str = Field(
@@ -102,6 +108,11 @@ class AppErrorReportSchema(AppErrorDeviceSchema):
         min_length=1,
         description="Mensagem ou stack trace associado ao erro.",
         examples=["TypeError: null is not an object (evaluating 'user.id')"],
+    )
+    severity: AppErrorSeverityEnum = Field(
+        default=AppErrorSeverityEnum.ERROR,
+        description="Gravidade informada pelo aplicativo.",
+        examples=["fatal"],
     )
 
 
@@ -133,6 +144,8 @@ class AppErrorResponseSchema(AppErrorDeviceSchema):
         code (str): The error code.
         message (str): The message or stack trace, already truncated if it
             was over the limit.
+        severity (AppErrorSeverityEnum | None): How bad the client said
+            it was; ``None`` only for a row written without it.
         user_id (UUID | None): The associated user, when there was one.
         created_at (datetime): When the report was stored.
     """
@@ -140,6 +153,9 @@ class AppErrorResponseSchema(AppErrorDeviceSchema):
     id: UUID = Field(description="Identificador do relato.")
     code: str = Field(description="Código do erro emitido pelo aplicativo.")
     message: str = Field(description="Mensagem ou stack trace do erro.")
+    severity: AppErrorSeverityEnum | None = Field(
+        default=None, description="Gravidade informada pelo aplicativo."
+    )
     user_id: UUID | None = Field(
         default=None, description="Usuário associado ao relato, se houver."
     )
@@ -162,6 +178,7 @@ class AppErrorFilterSchema(BaseSchema):
         code (str | None): Filters by exact code.
         platform (AppPlatformEnum | None): Filters by platform.
         app_version (str | None): Filters by application version.
+        severity (AppErrorSeverityEnum | None): Filters by severity.
         user_id (UUID | None): Filters by one user's reports.
         start_date (date | None): Start of the creation range, inclusive.
             Read as a **UTC** day, because that is the boundary the filter
@@ -180,6 +197,9 @@ class AppErrorFilterSchema(BaseSchema):
     )
     app_version: str | None = Field(
         default=None, description="Filtra pela versão do aplicativo."
+    )
+    severity: AppErrorSeverityEnum | None = Field(
+        default=None, description="Filtra pela gravidade."
     )
     user_id: UUID | None = Field(
         default=None, description="Filtra pelos relatos de um usuário."
@@ -206,6 +226,8 @@ class AppErrorFilterSchema(BaseSchema):
             filters["platform"] = self.platform
         if self.app_version:
             filters["app_version"] = self.app_version
+        if self.severity is not None:
+            filters["severity"] = self.severity
         if self.user_id is not None:
             filters["user_id"] = self.user_id
         return filters
@@ -217,5 +239,6 @@ __all__: list[str] = [
     "AppErrorFilterSchema",
     "AppErrorReportSchema",
     "AppErrorResponseSchema",
+    "AppErrorSeverityEnum",
     "AppPlatformEnum",
 ]

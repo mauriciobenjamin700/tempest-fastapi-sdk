@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import and_
 
+from tempest_fastapi_sdk.alerts.builders import app_error_alert
 from tempest_fastapi_sdk.app_errors.constants import (
     APP_ERROR_CODE_MAX_LENGTH,
     APP_ERROR_DEVICE_TEXT_FIELDS,
@@ -25,10 +26,12 @@ from tempest_fastapi_sdk.app_errors.schemas import (
     AppErrorFilterSchema,
     AppErrorReportSchema,
     AppErrorResponseSchema,
+    AppErrorSeverityEnum,
 )
 from tempest_fastapi_sdk.schemas.pagination import BasePaginationSchema
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.alerts.notifier import AlertNotifier
     from tempest_fastapi_sdk.db.repository import BaseRepository
 
 
@@ -38,16 +41,35 @@ class AppErrorService:
     Attributes:
         repository (BaseRepository[Any]): Repository for the concrete
             app-error table.
+        notifier (AlertNotifier | None): Alerts the admins about reports
+            at or above :attr:`alert_min_severity`; ``None`` alerts nobody.
+        alert_min_severity (AppErrorSeverityEnum): The lowest severity that
+            alerts.
     """
 
-    def __init__(self, repository: BaseRepository[Any]) -> None:
+    def __init__(
+        self,
+        repository: BaseRepository[Any],
+        *,
+        notifier: AlertNotifier | None = None,
+        alert_min_severity: AppErrorSeverityEnum = AppErrorSeverityEnum.FATAL,
+    ) -> None:
         """Initialize the service.
 
         Args:
             repository (BaseRepository[Any]): Repository for the concrete
                 app-error table.
+            notifier (AlertNotifier | None): Alerts the admins about a
+                stored report at or above ``alert_min_severity``. The alert
+                is scheduled with :meth:`AlertNotifier.dispatch`, so the
+                client gets its ``201`` without waiting for the e-mail.
+            alert_min_severity (AppErrorSeverityEnum): The lowest severity
+                that alerts (``ALERT_APP_MIN_SEVERITY``). Defaults to
+                ``FATAL``.
         """
         self.repository: BaseRepository[Any] = repository
+        self.notifier: AlertNotifier | None = notifier
+        self.alert_min_severity: AppErrorSeverityEnum = alert_min_severity
 
     @staticmethod
     def truncate(value: str | None, limit: int) -> str | None:
@@ -89,6 +111,10 @@ class AppErrorService:
 
         Returns:
             AppErrorResponseSchema: The persisted report.
+
+        The alert, when a notifier is set, is built from the **stored**
+        report — truncated, and after the row has its id — and never
+        carries ``user_id``.
         """
         payload = data.model_dump()
         payload["code"] = self.truncate(payload["code"], APP_ERROR_CODE_MAX_LENGTH)
@@ -103,7 +129,12 @@ class AppErrorService:
         create = AppErrorCreateSchema(**payload, user_id=user_id)
         model = self.repository.model(**create.model_dump())
         persisted = await self.repository.add(model)
-        return AppErrorResponseSchema.model_validate(persisted)
+        response = AppErrorResponseSchema.model_validate(persisted)
+        if self.notifier is not None and AppErrorSeverityEnum(data.severity).at_least(
+            AppErrorSeverityEnum(self.alert_min_severity)
+        ):
+            self.notifier.dispatch(app_error_alert(response))
+        return response
 
     async def list_errors(
         self,

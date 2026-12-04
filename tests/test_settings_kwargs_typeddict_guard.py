@@ -49,6 +49,7 @@ from tempest_fastapi_sdk import (
     GoogleOAuthClient,
 )
 from tempest_fastapi_sdk import settings as settings_module
+from tempest_fastapi_sdk.alerts import AlertNotifier, EmailAlertChannel
 from tempest_fastapi_sdk.auth import FirebaseAuth
 from tempest_fastapi_sdk.cache.redis_manager import AsyncRedisManager
 from tempest_fastapi_sdk.core.logging import configure_logging
@@ -77,6 +78,8 @@ from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )
 from tempest_fastapi_sdk.settings import (
+    AlertKwargs,
+    AlertSettings,
     AnthropicKwargs,
     ApifyHttpKwargs,
     ApifySettings,
@@ -84,6 +87,7 @@ from tempest_fastapi_sdk.settings import (
     DatabaseKwargs,
     DatabaseSettings,
     DeepSeekKwargs,
+    EmailAlertKwargs,
     EmailKwargs,
     EmailSettings,
     FirebaseKwargs,
@@ -194,6 +198,11 @@ KWARGS_TARGETS: dict[
     (GooglePlacesSettings, "google_places_http_kwargs"): (
         GooglePlacesHTTPKwargs,
         (google_places_http_client,),
+    ),
+    (AlertSettings, "alert_kwargs"): (AlertKwargs, (AlertNotifier.__init__,)),
+    (AlertSettings, "email_alert_kwargs"): (
+        EmailAlertKwargs,
+        (EmailAlertChannel.__init__,),
     ),
     (ApifySettings, "apify_http_kwargs"): (
         ApifyHttpKwargs,
@@ -601,6 +610,11 @@ from tempest_fastapi_sdk.integrations.places.gmaps_scraper import (
 from tempest_fastapi_sdk.integrations.places.google_places import (
     google_places_http_client,
 )
+from tempest_fastapi_sdk.alerts import (
+    AlertNotifier,
+    EmailAlertChannel,
+    static_recipients,
+)
 from tempest_fastapi_sdk.integrations.scraping.apify import apify_http_client
 from tempest_fastapi_sdk.integrations.social.linkedin import (
     LinkedInOAuthClient,
@@ -611,6 +625,7 @@ from tempest_fastapi_sdk.integrations.storage.google_drive import (
 )
 from tempest_fastapi_sdk.queue import MessageBroker
 from tempest_fastapi_sdk.settings import (
+    AlertSettings,
     ApifySettings,
     DatabaseSettings,
     EmailSettings,
@@ -670,6 +685,7 @@ def check_all(
     apify_s: ApifySettings,
     zap_s: ZapSettings,
     li_s: LinkedInSettings,
+    alert_s: AlertSettings,
     creds: dict[str, StorageBucketCredential],
 ) -> None:
     configure_logging(**log_s.logging_kwargs())
@@ -709,6 +725,14 @@ def check_all(
     zap_http_client(**zap_s.zap_http_kwargs())
     LinkedInOAuthClient(**li_s.linkedin_oauth_kwargs())
     linkedin_http_client(**li_s.linkedin_http_kwargs("tok"))
+    AlertNotifier(
+        EmailAlertChannel(
+            EmailUtils(**email_s.email_kwargs()),
+            **alert_s.email_alert_kwargs(),
+        ),
+        static_recipients(alert_s.ALERT_EMAILS),
+        **alert_s.alert_kwargs(),
+    )
 """
     valid_output = _run_mypy(valid_probe)
     assert "error:" not in valid_output, f"Unexpected mypy error:\n{valid_output}"
