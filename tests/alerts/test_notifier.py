@@ -142,6 +142,20 @@ class TestDeduplication:
 
         assert len(mailer.outbox) == 3
 
+    async def test_app_flood_cannot_silence_an_api_alert(self) -> None:
+        """The public app endpoint has its own ceiling, not the API's."""
+        mailer = FakeEmailUtils()
+        notifier = _notifier(mailer, max_per_window=3)
+
+        for index in range(10):
+            await notifier.notify(
+                _alert(f"app-{index}", source=AlertSourceEnum.APP_ERROR)
+            )
+        delivered = await notifier.notify(_alert("api-500"))
+
+        assert delivered is True
+        assert len(mailer.outbox) == 4
+
     async def test_two_notifiers_share_a_redis_backend(self) -> None:
         """Two workers over one Redis deliver the fingerprint once."""
         fake_aioredis = pytest.importorskip("fakeredis.aioredis")

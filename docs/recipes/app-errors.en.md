@@ -256,7 +256,7 @@ Every report has a `severity` — `info`, `warning`, `error` (the default, for
 an app that does not send the field yet) or `fatal` — and the listing filters
 by it (`?severity=fatal`). Pass an `AlertNotifier` to `AppErrorService` and a
 report at `ALERT_APP_MIN_SEVERITY` (default `fatal`) or above becomes an
-e-mail to the admins, sent after the `201`. The walkthrough is in
+e-mail to the admins, scheduled without the response waiting for SMTP. The walkthrough is in
 [Critical-failure alerts](alerts.md#app-alert-on-a-crash).
 
 !!! note "Migration"

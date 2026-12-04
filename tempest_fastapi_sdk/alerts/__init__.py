@@ -3,7 +3,7 @@
 Three pieces, each replaceable:
 
 * :class:`AlertNotifier` decides whether an alert goes out — one delivery
-  per fingerprint per window, a global ceiling per window, never raising.
+  per fingerprint per window, a per-source ceiling per window, never raising.
 * :class:`EmailAlertChannel` delivers it as plain text through any
   :class:`AdminMailer` (``EmailUtils`` as is). Another
   :class:`AlertChannel` (push, chat webhook) plugs in the same place.

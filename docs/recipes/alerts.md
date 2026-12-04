@@ -17,7 +17,7 @@ Três peças, cada uma trocável:
 
 | Peça | O que faz |
 | --- | --- |
-| `AlertNotifier` | Decide se o alerta sai: um por defeito por janela, teto global por janela, nunca levanta exceção. |
+| `AlertNotifier` | Decide se o alerta sai: um por defeito por janela, teto por janela para cada origem (API, app), nunca levanta exceção. |
 | `EmailAlertChannel` | Entrega em texto puro por qualquer mailer com `send(to, subject, body)` — o `EmailUtils` serve como está. |
 | `static_recipients` / `admin_recipients` | Dizem para quem: a lista do `.env` ou os admins ativos da tabela de usuários. |
 
@@ -57,10 +57,10 @@ ALERT_APP_MIN_SEVERITY=fatal
 
 | Variável | Default | O que controla |
 | --- | --- | --- |
-| `ALERT_ENABLED` | `false` | Liga tudo. Desligado, toda chamada é no-op e `disabled_integrations()` lista `"alerts"`. |
+| `ALERT_ENABLED` | `false` | Liga tudo. Ligado sem destinatário (`ALERT_EMAILS` vazio e sem `admin_recipients`), o alerta é descartado com um `WARNING` no log `tempest_fastapi_sdk.alerts` — nada mais. Desligado, toda chamada é no-op e `disabled_integrations()` lista `"alerts"`. |
 | `ALERT_EMAILS` | `[]` | Destinatários fixos. |
 | `ALERT_WINDOW_SECONDS` | `900` | Depois de um alerta, o mesmo defeito fica quieto por esse tempo. |
-| `ALERT_MAX_PER_WINDOW` | `20` | Teto de e-mails por janela somando todos os defeitos. |
+| `ALERT_MAX_PER_WINDOW` | `20` | Teto de e-mails por janela somando todos os defeitos de uma origem (API e app contam separado). |
 | `ALERT_SUBJECT_PREFIX` | `[ALERT]` | Começo de todo assunto, para filtro de e-mail. |
 | `ALERT_APP_MIN_SEVERITY` | `fatal` | Menor gravidade de relato do app que alerta. |
 
@@ -189,15 +189,18 @@ O app manda a gravidade no corpo do `POST`:
 {"code": "CHECKOUT_CRASH", "message": "NullPointerException at Cart.total", "severity": "fatal", "platform": "android", "app_version": "2.1.0"}
 ```
 
-O e-mail sai **depois** do `201`: o serviço agenda com
-`AlertNotifier.dispatch`, então o app que acabou de quebrar não espera SMTP.
+O serviço agenda o e-mail com `AlertNotifier.dispatch` e responde sem
+esperar o SMTP: o app que acabou de quebrar não fica pendurado no envio.
 O assunto fica `[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH`, e o corpo
 leva o `report_id` para você abrir o relato completo na listagem.
 
 !!! warning "A gravidade vem do cliente"
     O `POST` é público. Quem quiser pode mandar `fatal` — por isso todo alerta
-    do app passa pela deduplicação e pelo teto global, e um atacante não
-    passa de `ALERT_MAX_PER_WINDOW` e-mails por janela.
+    do app passa pela deduplicação e pelo teto da janela, e um atacante não
+    passa de `ALERT_MAX_PER_WINDOW` e-mails por janela. O teto é contado **por
+    origem**: relatos forjados com `code` variado gastam a cota do app, não a
+    da API, e o próximo `500` real continua saindo (teste:
+    `test_app_flood_cannot_silence_an_api_alert`).
 
 !!! note "Migração"
     A tabela ganhou a coluna `severity` (`String(20)`, nullable, indexada,
@@ -249,8 +252,9 @@ fingerprint diz quantas foram:
 suppressed: 3 earlier occurrence(s) of this fingerprint were not e-mailed
 ```
 
-Por cima disso, `ALERT_MAX_PER_WINDOW` limita o total da janela: um incidente
-que derruba cem rotas diferentes manda vinte e-mails, não cem.
+Por cima disso, `ALERT_MAX_PER_WINDOW` limita o total da janela **por
+origem**: um incidente que derruba cem rotas diferentes manda vinte e-mails,
+não cem — e a enxurrada de uma origem não cala a outra.
 
 ### Vários workers: Redis
 
@@ -304,5 +308,5 @@ recusar o envio.
   filtra.
 - `AppErrorService(..., notifier=, alert_min_severity=)` alerta crash do app a
   partir de `fatal`; a coluna `severity` pede migração.
-- Um e-mail por defeito por janela, teto global, Redis para vários workers.
+- Um e-mail por defeito por janela, teto por origem, Redis para vários workers.
 - Destinatários do `.env` ou dos admins ativos do banco.

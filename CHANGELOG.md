@@ -11,7 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Alertas de falha crítica por e-mail (`tempest_fastapi_sdk.alerts`, #939)**:
   `AlertNotifier` deduplica por fingerprint (uma entrega por janela, default
-  15 min) e aplica um teto global por janela (default 20), conta as
+  15 min) e aplica um teto por janela para cada origem (default 20; API e app contam
+  separado, então relatos forjados no `POST` público não calam o alerta de um
+  5xx real), conta as
   ocorrências suprimidas e as informa no próximo e-mail do mesmo defeito, e
   nunca levanta exceção. Contadores em memória por processo ou num Redis
   (`backend=`), com fallback para memória quando o Redis falha.
@@ -30,7 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `severity` em `AppErrorReportSchema` (default `error`),
   `AppErrorResponseSchema` e `AppErrorFilterSchema`; coluna `severity` em
   `BaseAppErrorModel`. `AppErrorService(notifier=, alert_min_severity=)`
-  alerta os relatos a partir da gravidade configurada, depois do `201`.
+  alerta os relatos a partir da gravidade configurada, sem a resposta
+  esperar o SMTP.
 
 ### Changed
 

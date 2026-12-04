@@ -6,6 +6,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Final
 
+from tempest_fastapi_sdk.alerts.schemas import AlertSourceEnum
 from tempest_fastapi_sdk.core.alerting import (
     DEFAULT_ALERT_MAX_PER_WINDOW,
     DEFAULT_ALERT_WINDOW_SECONDS,
@@ -35,9 +36,13 @@ class AlertNotifier:
       ``window_seconds`` is delivered; the rest are counted and reported
       as :attr:`AlertSchema.suppressed` on the next delivery of the same
       fingerprint.
-    * **Global** — at most ``max_per_window`` deliveries per window across
-      every fingerprint, so an incident that fails a hundred different
-      routes sends twenty e-mails, not a hundred.
+    * **Per source** — at most ``max_per_window`` deliveries per window
+      across every fingerprint of the same :class:`AlertSourceEnum`, so an
+      incident that fails a hundred different routes sends twenty e-mails,
+      not a hundred. The ceiling is counted **per source** on purpose: the
+      app-error endpoint is public, and a shared ceiling would let anyone
+      posting ``fatal`` reports with varied codes spend the window and
+      silence the next real API ``5xx``.
 
     The counters live in ``backend``. The default is an in-memory store,
     which counts **per process**: with several workers each one delivers
@@ -55,7 +60,7 @@ class AlertNotifier:
     Attributes:
         enabled (bool): When ``False`` every call is a no-op.
         window_seconds (int): Silence window per fingerprint.
-        max_per_window (int): Global delivery ceiling per window.
+        max_per_window (int): Delivery ceiling per window, per source.
         environment (str | None): Stamped on alerts that carry none.
     """
 
@@ -80,7 +85,7 @@ class AlertNotifier:
             enabled (bool): Master switch (``ALERT_ENABLED``).
             window_seconds (int): Silence window per fingerprint
                 (``ALERT_WINDOW_SECONDS``). Must be ``> 0``.
-            max_per_window (int): Global ceiling per window
+            max_per_window (int): Ceiling per window, per source
                 (``ALERT_MAX_PER_WINDOW``). Must be ``>= 1``.
             environment (str | None): Stamped on alerts without one.
             backend (ThrottleBackend | None): Shared counter store;
@@ -108,13 +113,15 @@ class AlertNotifier:
         self._pending: set[asyncio.Task[bool]] = set()
 
     async def _admit_on(
-        self, backend: ThrottleBackend, fingerprint: str
+        self, backend: ThrottleBackend, fingerprint: str, source: str
     ) -> tuple[bool, int]:
         """Run the two counters against ``backend``.
 
         Args:
             backend (ThrottleBackend): The store to count in.
             fingerprint (str): The alert's deduplication key.
+            source (str): The alert's source value; each source has its
+                own ceiling.
 
         Returns:
             tuple[bool, int]: Whether to deliver, and how many occurrences
@@ -122,7 +129,7 @@ class AlertNotifier:
         """
         own_key = f"{self._namespace}:fp:{fingerprint}"
         held_key = f"{self._namespace}:held:{fingerprint}"
-        global_key = f"{self._namespace}:global"
+        global_key = f"{self._namespace}:ceiling:{source}"
         held_ttl = max(self.window_seconds * 2, SUPPRESSED_COUNT_TTL_SECONDS)
 
         seen = await backend.incr(own_key)
@@ -147,17 +154,18 @@ class AlertNotifier:
             await backend.delete(held_key)
         return True, held
 
-    async def _admit(self, fingerprint: str) -> tuple[bool, int]:
+    async def _admit(self, fingerprint: str, source: str) -> tuple[bool, int]:
         """Count ``fingerprint``, falling back to memory when the store fails.
 
         Args:
             fingerprint (str): The alert's deduplication key.
+            source (str): The alert's source value.
 
         Returns:
             tuple[bool, int]: Whether to deliver, and the held-back count.
         """
         try:
-            return await self._admit_on(self._backend, fingerprint)
+            return await self._admit_on(self._backend, fingerprint, source)
         except Exception:
             if self._backend is self._fallback:
                 raise
@@ -165,7 +173,7 @@ class AlertNotifier:
                 "alert throttle backend failed; counting in memory",
                 exc_info=True,
             )
-            return await self._admit_on(self._fallback, fingerprint)
+            return await self._admit_on(self._fallback, fingerprint, source)
 
     async def notify(self, alert: AlertSchema) -> bool:
         """Deliver ``alert`` if deduplication admits it.
@@ -180,7 +188,9 @@ class AlertNotifier:
         if not self.enabled:
             return False
         try:
-            admitted, held = await self._admit(alert.fingerprint)
+            admitted, held = await self._admit(
+                alert.fingerprint, AlertSourceEnum(alert.source).value
+            )
             if not admitted:
                 return False
             recipients = list(await self._recipients())
