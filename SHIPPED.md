@@ -1559,7 +1559,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   store, o que perderia justamente os relatos do incidente em curso. Receita:
   `docs/recipes/app-errors.md`.
 - **Alertas de falha crítica (#939)** — `alerts`: `AlertNotifier`
-  (uma entrega por fingerprint por janela + teto global por janela, contagem
+  (uma entrega por fingerprint por janela + teto por janela **por origem** —
+  relato forjado no `POST` público não cala o alerta de 5xx, contagem
   dos suprimidos no próximo e-mail, `backend=` Redis com fallback em memória
   quando ele cai, nunca levanta), `EmailAlertChannel` (texto puro pelo
   `AdminMailer`, que saiu do `wallet` e é o mesmo objeto), `AlertChannel` /

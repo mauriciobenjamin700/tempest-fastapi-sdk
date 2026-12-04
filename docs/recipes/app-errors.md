@@ -257,7 +257,7 @@ Cada relato tem `severity` — `info`, `warning`, `error` (o default, para o
 app que ainda não manda o campo) ou `fatal` — e a listagem filtra por ela
 (`?severity=fatal`). Passe um `AlertNotifier` ao `AppErrorService` e o relato
 a partir de `ALERT_APP_MIN_SEVERITY` (default `fatal`) vira e-mail para os
-admins, enviado depois do `201`. O passo a passo está em
+admins, agendado sem a resposta esperar o SMTP. O passo a passo está em
 [Alertas de falha crítica](alerts.md#app-alerta-no-crash).
 
 !!! note "Migração"

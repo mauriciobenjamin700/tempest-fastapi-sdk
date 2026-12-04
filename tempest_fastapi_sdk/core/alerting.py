@@ -15,7 +15,7 @@ DEFAULT_ALERT_WINDOW_SECONDS: Final[int] = 900
 """How long one fingerprint stays silenced after a delivery: 15 minutes."""
 
 DEFAULT_ALERT_MAX_PER_WINDOW: Final[int] = 20
-"""Deliveries allowed across every fingerprint inside one window."""
+"""Deliveries allowed per source (API, app) across its fingerprints in one window."""
 
 DEFAULT_ALERT_SUBJECT_PREFIX: Final[str] = "[ALERT]"
 """What every alert subject starts with, so a mail filter can route it."""

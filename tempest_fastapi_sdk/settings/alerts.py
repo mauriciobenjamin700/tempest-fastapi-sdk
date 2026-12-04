@@ -64,7 +64,7 @@ class AlertSettings(BaseAppSettings):
         ALERT_WINDOW_SECONDS (int): Silence window per fingerprint.
             Default: ``900`` (15 minutes).
         ALERT_MAX_PER_WINDOW (int): Deliveries allowed per window across
-            every fingerprint. Default: ``20``.
+            every fingerprint of one source (API, app). Default: ``20``.
         ALERT_SUBJECT_PREFIX (str): Prepended to every subject.
             Default: ``"[ALERT]"``.
         ALERT_APP_MIN_SEVERITY (AppErrorSeverityEnum): Lowest app-report
@@ -102,8 +102,11 @@ class AlertSettings(BaseAppSettings):
     ALERT_MAX_PER_WINDOW: int = Field(
         default=DEFAULT_ALERT_MAX_PER_WINDOW,
         ge=1,
-        title="Alerts per window, across every failure",
-        description="Global ceiling so an incident cannot flood the inbox.",
+        title="Alerts per window, per source",
+        description=(
+            "Ceiling per window for each source (API, app), so an incident "
+            "cannot flood the inbox and an app flood cannot silence the API."
+        ),
         examples=[20, 50],
     )
     ALERT_SUBJECT_PREFIX: str = Field(

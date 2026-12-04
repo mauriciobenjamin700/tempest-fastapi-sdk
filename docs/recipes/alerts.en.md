@@ -18,7 +18,7 @@ Three pieces, each replaceable:
 
 | Piece | What it does |
 | --- | --- |
-| `AlertNotifier` | Decides whether the alert goes out: one per defect per window, a global ceiling per window, never raises. |
+| `AlertNotifier` | Decides whether the alert goes out: one per defect per window, a per-window ceiling for each source (API, app), never raises. |
 | `EmailAlertChannel` | Delivers plain text through any mailer with `send(to, subject, body)` — `EmailUtils` works as is. |
 | `static_recipients` / `admin_recipients` | Say who: the `.env` list or the active admins of the user table. |
 
@@ -58,10 +58,10 @@ ALERT_APP_MIN_SEVERITY=fatal
 
 | Variable | Default | What it controls |
 | --- | --- | --- |
-| `ALERT_ENABLED` | `false` | Turns everything on. Off, every call is a no-op and `disabled_integrations()` lists `"alerts"`. |
+| `ALERT_ENABLED` | `false` | Turns everything on. On with no recipient (empty `ALERT_EMAILS` and no `admin_recipients`), the alert is dropped with a `WARNING` on the `tempest_fastapi_sdk.alerts` logger — nothing more. Off, every call is a no-op and `disabled_integrations()` lists `"alerts"`. |
 | `ALERT_EMAILS` | `[]` | Fixed recipients. |
 | `ALERT_WINDOW_SECONDS` | `900` | After one alert, the same defect stays silent this long. |
-| `ALERT_MAX_PER_WINDOW` | `20` | Ceiling of e-mails per window across every defect. |
+| `ALERT_MAX_PER_WINDOW` | `20` | Ceiling of e-mails per window across every defect of one source (API and app count separately). |
 | `ALERT_SUBJECT_PREFIX` | `[ALERT]` | Start of every subject, for mail filters. |
 | `ALERT_APP_MIN_SEVERITY` | `fatal` | Lowest app-report severity that alerts. |
 
@@ -191,16 +191,19 @@ The app sends the severity in the `POST` body:
 {"code": "CHECKOUT_CRASH", "message": "NullPointerException at Cart.total", "severity": "fatal", "platform": "android", "app_version": "2.1.0"}
 ```
 
-The e-mail goes out **after** the `201`: the service schedules it with
-`AlertNotifier.dispatch`, so the app that just crashed does not wait for
-SMTP. The subject reads `[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH`,
+The service schedules the e-mail with `AlertNotifier.dispatch` and answers
+without waiting for SMTP: the app that just crashed is not left hanging on
+the send. The subject reads `[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH`,
 and the body carries the `report_id` so you can open the full report in the
 listing.
 
 !!! warning "The severity comes from the client"
     The `POST` is public. Anyone can send `fatal` — which is why every app
-    alert goes through deduplication and the global ceiling, and an attacker
-    cannot get past `ALERT_MAX_PER_WINDOW` e-mails per window.
+    alert goes through deduplication and the window ceiling, and an attacker
+    cannot get past `ALERT_MAX_PER_WINDOW` e-mails per window. The ceiling is
+    counted **per source**: forged reports with varied `code`s spend the
+    app's quota, not the API's, and the next real `500` still goes out (test:
+    `test_app_flood_cannot_silence_an_api_alert`).
 
 !!! note "Migration"
     The table gained a `severity` column (`String(20)`, nullable, indexed,
@@ -252,9 +255,10 @@ fingerprint says how many there were:
 suppressed: 3 earlier occurrence(s) of this fingerprint were not e-mailed
 ```
 
-On top of that, `ALERT_MAX_PER_WINDOW` caps the window's total: an incident
-that brings down a hundred different routes sends twenty e-mails, not a
-hundred.
+On top of that, `ALERT_MAX_PER_WINDOW` caps the window's total **per
+source**: an incident that brings down a hundred different routes sends
+twenty e-mails, not a hundred — and a flood from one source does not silence
+the other.
 
 ### Several workers: Redis
 
@@ -309,6 +313,6 @@ send.
   `statuses=` filters.
 - `AppErrorService(..., notifier=, alert_min_severity=)` alerts on app
   crashes from `fatal` up; the `severity` column needs a migration.
-- One e-mail per defect per window, a global ceiling, Redis for several
+- One e-mail per defect per window, a per-source ceiling, Redis for several
   workers.
 - Recipients from `.env` or from the database's active admins.
