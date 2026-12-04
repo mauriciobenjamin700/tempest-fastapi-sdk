@@ -1558,6 +1558,22 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `FailOpenRateLimitStore` — medido: o middleware nu **propaga** a falha da
   store, o que perderia justamente os relatos do incidente em curso. Receita:
   `docs/recipes/app-errors.md`.
+- **Alertas de falha crítica (#939)** — `alerts`: `AlertNotifier`
+  (uma entrega por fingerprint por janela + teto global por janela, contagem
+  dos suprimidos no próximo e-mail, `backend=` Redis com fallback em memória
+  quando ele cai, nunca levanta), `EmailAlertChannel` (texto puro pelo
+  `AdminMailer`, que saiu do `wallet` e é o mesmo objeto), `AlertChannel` /
+  `AlertRecipientsProvider` (Protocol), `static_recipients` e
+  `admin_recipients` (admins ativos, sessão própria, uma consulta por e-mail),
+  `make_server_error_alert` (o `on_server_error` pronto; fingerprint =
+  exceção + método + template da rota), `app_error_alert` e
+  `AppErrorService(notifier=, alert_min_severity=)` com o novo
+  `AppErrorSeverityEnum` persistido (`server_default='error'`).
+  `AlertSettings` (`ALERT_*`). O e-mail nunca leva header, query, corpo, IP,
+  `user_id` nem `device_id`; a mensagem passa por `redact_database_errors` +
+  `RedactionPolicy`. Testes: `tests/alerts/`,
+  `tests/app_errors/test_app_error_alerts.py`. Receita:
+  `docs/recipes/alerts.md`.
 - **Overlay da spec da OpenPix (v0.259.0)** — `scripts/openpix_overlay.py`.
   `vendor/openpix-openapi.json` continua byte a byte o documento do provedor,
   então refresh upstream é diff só do que **eles** mudaram; tudo que a gente

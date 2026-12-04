@@ -5,6 +5,45 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Alertas de falha crítica por e-mail (`tempest_fastapi_sdk.alerts`, #939)**:
+  `AlertNotifier` deduplica por fingerprint (uma entrega por janela, default
+  15 min) e aplica um teto global por janela (default 20), conta as
+  ocorrências suprimidas e as informa no próximo e-mail do mesmo defeito, e
+  nunca levanta exceção. Contadores em memória por processo ou num Redis
+  (`backend=`), com fallback para memória quando o Redis falha.
+  `EmailAlertChannel` envia texto puro por qualquer `AdminMailer`
+  (`EmailUtils` serve como está). Destinatários por `static_recipients`
+  (`ALERT_EMAILS`) ou `admin_recipients` (usuários `is_admin` e `is_active`).
+  `make_server_error_alert(notifier, statuses=)` é o `on_server_error` de
+  `register_exception_handlers`: alerta todo 5xx por padrão, com o template
+  da rota no lugar do caminho. O e-mail não leva headers, query, corpo, IP,
+  `user_id` nem `device_id`.
+- **`AlertSettings`**: `ALERT_ENABLED`, `ALERT_EMAILS` (lista JSON),
+  `ALERT_WINDOW_SECONDS`, `ALERT_MAX_PER_WINDOW`, `ALERT_SUBJECT_PREFIX`,
+  `ALERT_APP_MIN_SEVERITY`; `alert_kwargs()` → `AlertKwargs`,
+  `email_alert_kwargs()` → `EmailAlertKwargs`.
+- **`AppErrorSeverityEnum`** (`info`/`warning`/`error`/`fatal`): campo
+  `severity` em `AppErrorReportSchema` (default `error`),
+  `AppErrorResponseSchema` e `AppErrorFilterSchema`; coluna `severity` em
+  `BaseAppErrorModel`. `AppErrorService(notifier=, alert_min_severity=)`
+  alerta os relatos a partir da gravidade configurada, depois do `201`.
+
+### Changed
+
+- `AdminMailer` agora é definido em `tempest_fastapi_sdk.alerts`;
+  `tempest_fastapi_sdk.wallet.AdminMailer` continua exportado e é o mesmo
+  objeto.
+
+### Migration
+
+- A tabela de relatos do app ganhou a coluna `severity` (`String(20)`,
+  nullable, indexada, `server_default='error'`). Gere a migração com o
+  Alembic; as linhas existentes recebem `error` pelo `server_default`.
+
 ## [0.383.0] — 2026-12-03
 
 ### Added

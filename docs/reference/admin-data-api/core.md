@@ -35,6 +35,10 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 ::: tempest_fastapi_sdk.core.sentry.SENTRY_FILTERED
 ::: tempest_fastapi_sdk.core.sentry.SENTRY_META_KEY
 
+::: tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_MAX_PER_WINDOW
+::: tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_SUBJECT_PREFIX
+::: tempest_fastapi_sdk.core.alerting.DEFAULT_ALERT_WINDOW_SECONDS
+
 ::: tempest_fastapi_sdk.core.context.clear_request_id
 ::: tempest_fastapi_sdk.core.context.get_request_id
 ::: tempest_fastapi_sdk.core.context.request_id_ctx

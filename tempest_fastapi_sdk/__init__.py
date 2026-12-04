@@ -1887,6 +1887,12 @@ if TYPE_CHECKING:
         ENV_ALIASES_STRICT_VAR as ENV_ALIASES_STRICT_VAR,
     )
     from tempest_fastapi_sdk.settings import (
+        AlertKwargs as AlertKwargs,
+    )
+    from tempest_fastapi_sdk.settings import (
+        AlertSettings as AlertSettings,
+    )
+    from tempest_fastapi_sdk.settings import (
         ApifyHttpKwargs as ApifyHttpKwargs,
     )
     from tempest_fastapi_sdk.settings import (
@@ -1909,6 +1915,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings import (
         DeprecatedEnvAliasesSettingsSource as DeprecatedEnvAliasesSettingsSource,
+    )
+    from tempest_fastapi_sdk.settings import (
+        EmailAlertKwargs as EmailAlertKwargs,
     )
     from tempest_fastapi_sdk.settings import (
         EmailSettings as EmailSettings,
@@ -3300,6 +3309,9 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "make_session_user_dependency": "tempest_fastapi_sdk.sessions",
     "redirect_to": "tempest_fastapi_sdk.sessions",
     "redirect_to_login": "tempest_fastapi_sdk.sessions",
+    "AlertKwargs": "tempest_fastapi_sdk.settings",
+    "AlertSettings": "tempest_fastapi_sdk.settings",
+    "EmailAlertKwargs": "tempest_fastapi_sdk.settings",
     "ApifyHttpKwargs": "tempest_fastapi_sdk.settings",
     "ApifySettings": "tempest_fastapi_sdk.settings",
     "AppSettingsMeta": "tempest_fastapi_sdk.settings",
@@ -3779,6 +3791,8 @@ __all__: list[str] = [
     "AdminSurfacePolicy",
     "AdminTheme",
     "AlembicHelper",
+    "AlertKwargs",
+    "AlertSettings",
     "AllowedImageMediaTypes",
     "AmbiguousBaseRevisionError",
     "ApifyHttpKwargs",
@@ -3875,6 +3889,7 @@ __all__: list[str] = [
     "DropEnumCheckOp",
     "DropEnumTypeOp",
     "DroppedFilterWarning",
+    "EmailAlertKwargs",
     "EmailAttachment",
     "EmailChangeConfirmSchema",
     "EmailChangeRequestSchema",

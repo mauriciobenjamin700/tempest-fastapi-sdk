@@ -19,10 +19,11 @@ it, and nothing in the service observes that.
 from __future__ import annotations
 
 import logging
-from collections.abc import Awaitable, Sequence
-from typing import TYPE_CHECKING, Any, Final, Protocol
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Any, Final
 from uuid import UUID
 
+from tempest_fastapi_sdk.alerts.protocols import AdminMailer as AdminMailer
 from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
     IntegrationDisabledException,
@@ -47,28 +48,6 @@ MANUAL_PAYOUT_PROVIDER: Final[str] = "manual"
 
 MANUAL_REVIEW_STATUS: Final[str] = "manual_review"
 """The ``provider_status`` every manual payout answers with."""
-
-
-class AdminMailer(Protocol):
-    """What :class:`ManualPayoutProvider` needs from a mailer.
-
-    :class:`~tempest_fastapi_sdk.EmailUtils` satisfies it as is, and so does
-    :class:`~tempest_fastapi_sdk.testing.fakes.FakeEmailUtils`. Parameters
-    are positional-only so an implementation may name them anything.
-    """
-
-    def send(self, to: list[str], subject: str, body: str, /) -> Awaitable[None]:
-        """Send one plain-text message.
-
-        Args:
-            to (list[str]): Recipients.
-            subject (str): Subject line.
-            body (str): Plain-text body.
-
-        Returns:
-            Awaitable[None]: Completes once the message is handed over.
-        """
-        ...
 
 
 def format_brl(cents: int) -> str:
