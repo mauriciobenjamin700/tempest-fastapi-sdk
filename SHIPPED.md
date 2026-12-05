@@ -365,7 +365,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
 - **Observability** — structured logging + per-level files +
   `/logs` endpoint, metrics (CPU/RAM/GPU/Disk), Prometheus
   `/metrics` endpoint + `PrometheusMiddleware`, request-id
-  middleware with contextvar propagation, typed `HTTPClient`
+  middleware with contextvar propagation (both pure ASGI since #948, as is
+  `GracefulShutdownMiddleware.wrap`), typed `HTTPClient`
   (httpx wrapper with retry/backoff/circuit-breaker /
   `X-Request-ID` propagation; outbound name configurable via
   `request_id_header=` since v0.341.0), `async_retry` (v0.280.0 — applies a
@@ -498,6 +499,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   and 7, a client one hour ahead or behind got a free request past an
   exhausted limit; `redis.replicate_commands()` keeps Redis 4.0.14 working.
   `MemoryQuotaStore(clock=)` makes refill deterministic in tests.
+  **Pure ASGI + bounded memory store (#948, #949):** `RateLimitMiddleware`,
+  `CSRFMiddleware` and `SessionMiddleware` no longer inherit from
+  `BaseHTTPMiddleware` (the route runs in the caller's task, the body is not
+  relayed); `MemoryRateLimitStore` sweeps keys whose window emptied every
+  1000 hits and takes `max_entries=` (evicts the least recently hit key).
 - **Pagination** — offset + cursor.
 - **Settings mixins** — every `*Settings` carries
   `title`/`description`/`examples` on every field.
