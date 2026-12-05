@@ -142,6 +142,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
+  do fail-open é um só** (#982):
+  - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede
+    já estava na `main`: com 3000 chaves de janela de 1 ms, depois da janela
+    e de mais 1000 hits (um ciclo de varredura), restava 1 chave;
+  - `window_seconds=float("nan")` passava (`nan <= 0` é falso) e a request
+    que batia no limite respondia `500` com `ValueError: cannot convert
+    float NaN to integer`; `inf` também passava. `RateLimitMiddleware`,
+    `make_rate_limit_dependency` e `RateLimitRule` (inclusive o `burst`)
+    agora validam com `math.isfinite` e levantam `ValueError` na
+    construção, também para `max_requests` não finito;
+  - em fail-open, o `FailOpenRateLimitStore` devolvia
+    `remaining=max_requests` e o `RedisRateLimitStore(fail_open=True)`
+    `max_requests - 1`. Os dois agora devolvem `max_requests - 1`, o que um
+    store saudável responde ao primeiro hit de uma janela vazia e o que o
+    fail-open do `RedisQuotaStore` já devolvia.
+
 - **`IdempotencyMiddleware`: `Link` repetido no replay, chave sem colisão e
   lock que não some com requisição esperando** (#981):
   - a perda de `Set-Cookie` repetido descrita na issue já não reproduzia na
