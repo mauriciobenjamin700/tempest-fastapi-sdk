@@ -186,6 +186,9 @@ Marcação em **duas fases**: a primeira entrega marca `in_flight` e roda; suces
 !!! warning "Entrega concorrente é rejeitada, não ackada"
     Se outro worker está com a claim, a cópia levanta `ConcurrentDeliveryError` e o broker rejeita. Ackar seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.
 
+!!! note "`MemoryDedupStore` em teste e em réplica única"
+    Message id é único por construção, então quase nenhuma marca é lida duas vezes. A cada 1000 operações o `MemoryDedupStore` descarta toda marca expirada, e a tabela fica nas marcas ainda dentro do TTL. `MemoryDedupStore(max_entries=50_000)` põe teto rígido: com a tabela cheia, sai primeiro o que expirou e depois a marca gravada há mais tempo — uma redelivery dessa mensagem é tratada como nova e roda o handler de novo.
+
 ## Tracing e request id atravessando a fila
 
 A requisição abre um trace, publica um evento e responde 201 — e o consumidor que cobra o cartão, escreve no ledger e manda o e-mail aparecia como **três traces órfãos**, sem pai e sem relação entre si.
