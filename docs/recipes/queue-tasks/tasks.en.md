@@ -87,7 +87,7 @@ async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
 ```
 
 !!! note "Tests without a broker"
-    `TaskQueue.memory()` uses TaskIQ's in-memory broker: `enqueue()` runs the task **immediately, in-process**. No worker, no connection. `run()` always works, even without `connect()`.
+    `TaskQueue.memory()` uses TaskIQ's in-memory broker: the task runs in this process, with no worker and no connection, but **after** `enqueue()` returns — the broker schedules it on the event loop. In a test, await `wait_result()` on the handle before asserting on side effects. `run()` awaits the function inline and always works, even without `connect()`.
 
 ## Enqueue by name — `enqueue_by_name`
 

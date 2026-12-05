@@ -214,6 +214,10 @@ def truncate_messages(
     If the most recent turn is such a tool result, its whole group (the call
     plus every result) is what is always kept.
 
+    Each message is tokenized once, so the cost is linear in the history:
+    the running total drops by a group's cost as the group is dropped,
+    instead of re-encoding what is left after every drop.
+
     Args:
         messages (list[dict[str, Any]]): The full chat history.
         max_tokens (int): The token budget to fit within.
@@ -230,24 +234,21 @@ def truncate_messages(
     system = [m for m in messages if keep_system and m.get("role") == "system"]
     rest = [m for m in messages if not (keep_system and m.get("role") == "system")]
 
-    def total(msgs: list[dict[str, Any]]) -> int:
-        """Return the token count of ``msgs`` under the outer settings.
-
-        Args:
-            msgs (list[dict[str, Any]]): The messages to measure.
-
-        Returns:
-            int: Total tokens, including the per-message overhead.
-        """
-        return count_message_tokens(
-            msgs,
-            tokenizer,
-            per_message_overhead=per_message_overhead,
-        )
-
     groups = _tool_call_groups(rest)
-    while len(groups) > 1 and total(system + _flatten(groups)) > max_tokens:
-        groups.pop(0)
+    costs = [
+        count_message_tokens(
+            group, tokenizer, per_message_overhead=per_message_overhead
+        )
+        for group in groups
+    ]
+    remaining = count_message_tokens(
+        system, tokenizer, per_message_overhead=per_message_overhead
+    ) + sum(costs)
+    first = 0
+    while len(groups) - first > 1 and remaining > max_tokens:
+        remaining -= costs[first]
+        first += 1
+    groups = groups[first:]
     return system + _flatten(groups)
 
 
