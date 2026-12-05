@@ -328,7 +328,7 @@ class UserService(BaseService[UserRepository, UserResponse]):
             {
                 "name": data.name,
                 "email": data.email,
-                "password_hash": password_utils.hash(data.password),
+                "password_hash": await password_utils.hash_async(data.password),
             },
         )
         created = await self.repository.add(instance)

@@ -307,6 +307,6 @@ class PasswordResetService:
         if payload.get("typ") != "password_reset":
             raise InvalidTokenException()
         user = await self.repo.get_by_id(UUID(payload["sub"]))
-        user.password_hash = passwords.hash(new_password)
+        user.password_hash = await passwords.hash_async(new_password)
         await self.repo.update(user)
 ```

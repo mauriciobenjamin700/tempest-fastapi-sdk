@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 from uuid import UUID
@@ -415,9 +416,9 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
         if user is None:
             if self._password_utils is None:
                 self._password_utils = PasswordUtils()
-            self._password_utils.dummy_verify(password)
+            await self._password_utils.dummy_verify_async(password)
             raise AdminAuthError("Invalid credentials")
-        if not user.check_password(password):
+        if not await asyncio.to_thread(user.check_password, password):
             raise AdminAuthError("Invalid credentials")
         if not user.is_active:
             raise AdminAuthError("Account disabled")

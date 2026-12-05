@@ -5,6 +5,32 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Variantes async do bcrypt em `PasswordUtils` (#950)**: `hash_async`,
+  `verify_async` e `dummy_verify_async` rodam `hash`/`verify`/`dummy_verify`
+  em `asyncio.to_thread`, com o mesmo retorno e as mesmas exceções; um
+  `PasswordUtils` subclasseado que sobrescreve `hash`/`verify` continua
+  valendo, porque as variantes chamam esses métodos.
+
+### Fixed
+
+- **O login não trava mais o event loop (#950)**: `UserAuthService` (login,
+  signup, troca/reset de senha, troca de e-mail, recuperação, reauth,
+  `mfa_disable`), `SessionAuth.authenticate`, o login do `/admin`
+  (`UserModelAuthBackend.authenticate`), o hash dos campos de senha no
+  create/edit do admin e o CLI `tempest user` chamavam o bcrypt direto na
+  coroutine — ~150 ms por chamada com `rounds=12`, durante os quais nenhuma
+  outra request do worker andava. Agora rodam em thread. Medido com
+  `UserAuthService.login`, `rounds=12`, 100 logins com 4 em voo, SQLite em
+  memória, máquina de 24 núcleos compartilhada: 6,3–6,6 logins/s antes (a
+  vazão do serial) contra 19,6–25,3 logins/s depois; a maior pausa de um
+  heartbeat de 5 ms no loop caiu de ~605 ms para 6–24 ms. E-mail
+  desconhecido continua pagando o mesmo bcrypt que senha errada (medianas
+  seriais entre 151 e 162 ms, nunca mais de 2 ms uma da outra).
+
 ## [0.385.0] — 2026-12-04
 
 ### Added

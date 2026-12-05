@@ -34,6 +34,13 @@ tokens = JWTUtils(
 !!! note "Legacy `passlib` / `bcrypt < 5` hashes"
     By default (`truncate_legacy_bcrypt=True`), `PasswordUtils.verify` truncates the password to the first 72 UTF-8 bytes before calling `bcrypt.checkpw`, keeping legacy hashes produced by `passlib` or `bcrypt < 5` from passwords over 72 bytes working under `bcrypt >= 5.0.0`. `PasswordUtils.hash` still refuses passwords over 72 bytes with `ValueError`. To reject verification attempts over 72 bytes on greenfield services with no legacy hashes, use `PasswordUtils(rounds=12, truncate_legacy_bcrypt=False)`.
 
+!!! warning "Inside `async def`, use `hash_async` / `verify_async` / `dummy_verify_async`"
+    bcrypt is pure CPU: at `rounds=12`, each `hash` or `verify` keeps the thread busy for ~150 ms. Called straight from a coroutine, it freezes the worker's whole event loop for that time — no other request moves. `hash_async`, `verify_async` and `dummy_verify_async` run the same call in `asyncio.to_thread`; `bcrypt` releases the GIL while it hashes, so the loop keeps serving and several logins proceed in parallel. Return values and exceptions match the sync versions, and a `PasswordUtils` subclass that overrides `hash`/`verify` still applies, because the variants call those methods.
+
+    Measured with `UserAuthService.login`, `rounds=12`, 100 logins with 4 in flight, in-memory SQLite, on a shared 24-core machine: **6.3–6.6 logins/s** with bcrypt on the loop (the same throughput as serial) versus **19.6–25.3 logins/s** with the async variants; the longest pause seen by a 5 ms heartbeat on the loop dropped from ~605 ms to 6–24 ms. `UserAuthService`, `SessionAuth`, the `/admin` login and the `tempest user` CLI already use the async variants.
+
+    `dummy_verify_async` keeps the timing defence: an unknown email pays the same bcrypt as a wrong password (median of 10 serial logins each, over four runs: both branches between 151 and 162 ms, never more than 2 ms apart).
+
 ## Signup
 
 Reuse the `UserService.create` defined in the tutorial — it already hashes the password.
@@ -80,7 +87,7 @@ class AuthService:
 
     async def login(self, data: LoginSchema) -> TokenResponseSchema:
         user = await self.repo.get_or_none({"email": data.email})
-        if user is None or not self.passwords.verify(
+        if user is None or not await self.passwords.verify_async(
             data.password, user.password_hash
         ):
             # Same error for both cases — don't leak which one failed.
