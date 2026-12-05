@@ -45,6 +45,7 @@ def _app(
     *,
     on_server_error: ServerErrorCallback | Literal["record"] | None = "record",
     logger: logging.Logger | None = None,
+    reraise_server_exceptions: bool = False,
 ) -> tuple[FastAPI, list[tuple[str, str]]]:
     """Build an app whose routes fail in each of the four ways.
 
@@ -53,6 +54,8 @@ def _app(
             The callback to register. ``"record"`` installs one that
             appends to the returned list; ``None`` registers none.
         logger (logging.Logger | None): Passed straight through to
+            :func:`register_exception_handlers`.
+        reraise_server_exceptions (bool): Passed straight through to
             :func:`register_exception_handlers`.
 
     Returns:
@@ -75,6 +78,7 @@ def _app(
         app,
         on_server_error=notify if on_server_error == "record" else on_server_error,
         logger=logger,
+        reraise_server_exceptions=reraise_server_exceptions,
     )
 
     @app.get("/unhandled")
@@ -160,7 +164,7 @@ class TestAFailingCallbackCannotMakeThingsWorse:
         async def bad(request: Request, exc: Exception) -> None:
             raise ValueError("the notifier broke")
 
-        app, _ = _app(on_server_error=bad)
+        app, _ = _app(on_server_error=bad, reraise_server_exceptions=True)
         with (
             TestClient(app, raise_server_exceptions=True) as client,
             pytest.raises(RuntimeError, match="kaboom"),
