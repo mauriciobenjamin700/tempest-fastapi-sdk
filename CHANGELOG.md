@@ -216,6 +216,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   então `except ValueError` existente continua pegando; `hash_async` herda o
   comportamento.
 
+- **`JWTUtils.encode(ttl=timedelta(0))` respeita o zero** (#968): o código
+  usava `ttl or self.default_ttl`, e `timedelta(0)` é falsy, então o token
+  saía com o TTL padrão (1 h). Agora só `None` cai no default; com zero,
+  `exp == iat` e o `decode` responde `TOKEN_EXPIRED`.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added
