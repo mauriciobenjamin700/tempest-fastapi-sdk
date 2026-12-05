@@ -1,13 +1,15 @@
 """Start the containers a scenario needs, on ports of their own.
 
-Every container is named ``tfs-bench-<service>`` and removed at the end, so
-a run never touches a database or broker that belongs to something else on
-the machine. Ports are picked free at start.
+Every container is named ``tfs-bench-<service>-<pid>`` and removed at the
+end, so a run never touches a database or broker that belongs to something
+else on the machine, nor one of a run going on in parallel. Ports are picked
+free at start.
 """
 
 from __future__ import annotations
 
 import contextlib
+import os
 import subprocess
 import time
 from collections.abc import Generator, Iterable
@@ -50,8 +52,7 @@ def _start(service: ServiceName) -> tuple[str, dict[str, str]]:
     Returns:
         tuple[str, dict[str, str]]: Container name and env vars.
     """
-    name = f"tfs-bench-{service}"
-    _docker("rm", "-f", name, check=False)
+    name = f"tfs-bench-{service}-{os.getpid()}"
     port = free_port()
     if service == "postgres":
         _docker(
