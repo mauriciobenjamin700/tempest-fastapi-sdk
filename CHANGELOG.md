@@ -292,6 +292,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   agora respondem o mesmo `401 UNAUTHORIZED` do header vazio, e o cookie
   vazio cai na query.
 
+- **Guard de produção do `CORSSettings` recusa `CORS_ORIGIN_REGEX` frouxa**
+  (#965): com `CORS_ALLOW_CREDENTIALS=true`, além das origens `.invalid`, o
+  regex é testado contra `https://evil.com`, um subdomínio dele e sósias de
+  cada origem de `CORS_ORIGINS` (sufixo anexado, prefixo colado ao domínio,
+  TLD trocado). Medido com `CORS_ORIGINS=["https://app.example.com"]`:
+  `https://.*\.com`, `https://app\.example\.com.*`, `https://.*example\.com`
+  e `https://app\.example\.[a-z]+` davam `[]` e agora geram violação que nomeia
+  a origem aceita; o Starlette devolvia essas origens com
+  `Access-Control-Allow-Credentials: true`. Âncora final (`$`) não é exigida:
+  o `CORSMiddleware` aplica o regex com `fullmatch` no starlette 1.6.0 (piso
+  de `fastapi>=0.165.0`) e no 1.10.0, e `https://([a-z]+\.)?example\.com`, com
+  ou sem `$`, recusa os mesmos sósias e continua sem violação.
+
+- **`.env` não expande `${…}` entre aspas simples** (#966): o
+  `BaseAppSettings` relê o `.env` com a regra do shell — valor entre aspas
+  simples fica literal, aspas duplas e valor sem aspas continuam expandindo
+  pelo python-dotenv. Medido com python-dotenv 0.21.0 (piso do
+  `pydantic-settings>=2.15.0`) e 1.2.3: `DB_PASSWORD='pa${ss}word'` carregava
+  `paword` e agora carrega `pa${ss}word`; `API_KEY="k${1}x"` continua `kx`; um
+  `REF="${DB_PASSWORD}"` recebe o valor literal. Variável de ambiente real
+  nunca foi expandida e não muda. `env_file` FIFO não pode ser relido e fica
+  com o resultado do python-dotenv; `settings_customise_sources` próprio sem
+  `super()` não ganha a regra.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added
