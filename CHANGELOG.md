@@ -26,6 +26,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`RequestIDMiddleware`, `PrometheusMiddleware` e
+  `GracefulShutdownMiddleware` em ASGI puro** (#948): os dois primeiros
+  deixam de herdar de `BaseHTTPMiddleware` (que roda a app numa task filha e
+  reconstrói a resposta a cada request) e passam a envolver o `send`. Mesmos
+  parâmetros de construtor, mesmos headers e mesmas séries. Mudanças
+  observáveis, cada uma fixada em `tests/api/test_asgi_observability.py`: o
+  `RequestIDMiddleware` mantém o request id no context var enquanto a
+  resposta sai, então o wrapper de `send` de um middleware externo o enxerga
+  (antes via `None`); o `http_request_duration_seconds` do
+  `PrometheusMiddleware` passa a cobrir o corpo streamado inteiro (antes
+  parava quando os headers ficavam prontos); lifespan e websocket passam
+  direto pelos dois. `isinstance(m, BaseHTTPMiddleware)` e subclasse que
+  sobrescreve `dispatch` deixam de funcionar nessas duas classes; nenhuma
+  doc, teste ou template fazia isso.
+
 - **`BaseRepository.add`/`add_all` sem `SELECT` por linha** (#952): o
   `session.refresh` depois do commit saiu de `add`, `add_all`,
   `save_with_outbox` e `add_audited`. O contrato continua — a instância volta
@@ -65,6 +80,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rodada e o RSS para em **+62 MiB** depois da primeira (a memória liberada é
   reaproveitada pelo processo, não devolvida ao sistema).
 
+
+
+- **`GracefulShutdownMiddleware.wrap`** (#948): registra a drenagem como
+  camada ASGI pura, `app.add_middleware(shutdown.wrap)`. A request conta
+  como em voo até o último chunk do corpo sair, inclusive em resposta
+  streamada; websocket e lifespan não são contados nem recusados. O
+  `dispatch` continua aceito para a fiação antiga com `BaseHTTPMiddleware`,
+  que libera a contagem quando os headers ficam prontos. A receita
+  `deploy-safety` passa a usar `wrap` (medido de novo com uvicorn: `503` +
+  `Retry-After` depois do `SIGUSR1`, request em voo termina com `200`).
+
+- **`BaseRepository.reload_after_insert`** (`ClassVar[bool]`, default
+  `False`): ligado na subclasse, `add`/`add_all`/`save_with_outbox`/
+  `add_audited` releem toda linha inserida — um `SELECT` por lote em vez de
+  um por linha — para tabelas com trigger que reescreve coluna.
+- **`paginate` conta sem `ORDER BY`** (#952): a subquery do `COUNT(*)` não
+  carrega mais a ordenação, que fazia o banco ordenar todas as linhas só para
+  contá-las. Num `EXPLAIN ANALYZE` sobre 10 000 linhas no PostgreSQL 16 a
+  contagem foi de 5,9 ms (com `Sort`) para 0,8 ms. A ordenação fica quando a
+  query recebida já tem `LIMIT`, `OFFSET` ou `FETCH`.
 
 ### Fixed
 

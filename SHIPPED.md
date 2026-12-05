@@ -365,7 +365,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
 - **Observability** — structured logging + per-level files +
   `/logs` endpoint, metrics (CPU/RAM/GPU/Disk), Prometheus
   `/metrics` endpoint + `PrometheusMiddleware`, request-id
-  middleware with contextvar propagation, typed `HTTPClient`
+  middleware with contextvar propagation (both pure ASGI since #948, as is
+  `GracefulShutdownMiddleware.wrap`), typed `HTTPClient`
   (httpx wrapper with retry/backoff/circuit-breaker /
   `X-Request-ID` propagation; outbound name configurable via
   `request_id_header=` since v0.341.0), `async_retry` (v0.280.0 — applies a
