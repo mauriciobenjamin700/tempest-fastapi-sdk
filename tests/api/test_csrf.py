@@ -160,3 +160,40 @@ class TestTokenDependencySetsCookie:
         ) as c:
             response = await c.get("/page")
         assert "secure" not in response.headers["set-cookie"].lower()
+
+
+class TestEmptyCookie:
+    """An empty ``csrf_token=`` cookie counts as absent (#983)."""
+
+    async def test_dependency_mints_a_new_token(self) -> None:
+        app = _build_app()
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://t"
+        ) as c:
+            response = await c.get("/page", headers={"Cookie": "csrf_token="})
+        token = response.json()["csrf"]
+        assert token
+        assert response.cookies[CSRF_COOKIE_NAME] == token
+
+    async def test_the_renewed_cookie_authorizes_the_next_post(self) -> None:
+        app = _build_app()
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="https://t"
+        ) as c:
+            page = await c.get("/page", headers={"Cookie": "csrf_token="})
+            submitted = await c.post(
+                "/submit", headers={CSRF_HEADER_NAME: page.json()["csrf"]}
+            )
+        assert submitted.status_code == 200
+
+    async def test_middleware_treats_empty_cookie_as_missing(self) -> None:
+        app = _build_app()
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://t"
+        ) as c:
+            response = await c.post(
+                "/submit",
+                headers={"Cookie": "csrf_token=", CSRF_HEADER_NAME: ""},
+            )
+        assert response.status_code == 403
+        assert response.json()["detail"] == "CSRF token missing."

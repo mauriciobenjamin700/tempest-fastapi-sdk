@@ -142,6 +142,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Cookie `csrf_token` vazio é renovado** (#983): `make_csrf_token_dependency`
+  reaproveitava o cookie `csrf_token=` e devolvia `""` sem `Set-Cookie`; o
+  `CSRFMiddleware` recusa token vazio como ausente, então todo `POST`
+  seguinte respondia `403` até o cliente apagar o cookie à mão. Agora o
+  cookie vazio conta como ausente: a dependency gera token novo e emite
+  `Set-Cookie`, e o `POST` seguinte com esse token responde `200`. O
+  middleware já tratava vazio como ausente (`403` "CSRF token missing.") e
+  continua igual.
+
 - **Docstring de `TOTPHelper.generate_secret` diz o tamanho real** (#986):
   dizia 16 caracteres/80 bits; o método gera 32 caracteres base32, 160 bits
   (medido com `pyotp` 2.10.0, o piso: 1000 chamadas, todas com 32). O

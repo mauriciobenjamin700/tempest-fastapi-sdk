@@ -376,8 +376,8 @@ mismatched, the answer is `403` in the SDK's canonical envelope. `GET`/`HEAD`/
     `exclude_paths` matches by prefix (`startswith`).
 
 To issue the token, mount `make_csrf_token_dependency()` on the route that
-renders the page — it **writes the cookie** when absent and returns the value
-for the template. Both halves are required: double-submit compares cookie
+renders the page — it **writes the cookie** when absent (or empty,
+`csrf_token=`) and returns the value for the template. Both halves are required: double-submit compares cookie
 against header, so a dependency that only returned the value left the cookie
 missing and the next `POST` — the very one the page was rendered to make — was
 rejected with a 403.

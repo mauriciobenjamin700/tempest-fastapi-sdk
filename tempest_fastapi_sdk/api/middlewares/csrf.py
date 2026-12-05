@@ -76,6 +76,11 @@ def make_csrf_token_dependency(
     both halves, and a dependency that only returned the value left the
     cookie missing, so every later ``POST`` answered ``403``.
 
+    An empty cookie (``csrf_token=``) counts as absent, as it does in
+    :class:`CSRFMiddleware`: a fresh token is minted and set. Reusing it
+    returned ``""`` without a ``Set-Cookie``, and the client stayed locked
+    out with ``403`` until the cookie was deleted by hand (#983).
+
     The cookie is deliberately **not** ``HttpOnly``: a browser client has
     to read it to echo the value in the ``X-CSRF-Token`` header, which is
     the whole double-submit mechanism. That is safe as long as the value
@@ -96,7 +101,7 @@ def make_csrf_token_dependency(
     """
 
     def _ensure_token(request: Request, response: Response) -> str:
-        """Return the existing CSRF token, minting and setting one if absent.
+        """Return the cookie's CSRF token, minting one when absent or empty.
 
         Notes:
             The token is also stashed on ``request.state.csrf_token`` so a
@@ -105,7 +110,7 @@ def make_csrf_token_dependency(
             the cookie over itself.
         """
         token = request.cookies.get(cookie_name)
-        if token is None:
+        if not token:
             token = generate_csrf_token()
             response.set_cookie(
                 cookie_name,

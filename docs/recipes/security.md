@@ -373,7 +373,8 @@ divergindo, a resposta é `403` no envelope canônico do SDK. `GET`/`HEAD`/
     já é a assinatura. O match de `exclude_paths` é por prefixo (`startswith`).
 
 Pra emitir o token, monte `make_csrf_token_dependency()` na rota que renderiza a
-página — ela **grava o cookie** quando falta e devolve o valor pro template. As
+página — ela **grava o cookie** quando falta (ou chega vazio, `csrf_token=`) e
+devolve o valor pro template. As
 duas metades são necessárias: o double-submit compara cookie e header, então uma
 dependency que só devolvesse o valor deixaria o cookie ausente e o `POST`
 seguinte — justamente aquele pra que a página foi renderizada — cairia com 403.
