@@ -142,6 +142,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`IdempotencyMiddleware`: `Link` repetido no replay, chave sem colisão e
+  lock que não some com requisição esperando** (#981):
+  - a perda de `Set-Cookie` repetido descrita na issue já não reproduzia na
+    `main` (a primeira resposta sai com os dois cookies, e o replay não
+    reemite cookie, de propósito); um teste fixa isso. Mas o replay ainda
+    montava os headers num `dict` e entregava só o último `Link` de dois;
+    agora repassa a lista de pares e sai com os dois;
+  - a chave `principal:método:path:chave` colidia com `:` nas partes (path
+    `/a:b` + chave `c` × path `/a` + chave `b:c` dava `422
+    IDEMPOTENCY_KEY_REUSED` ao mesmo chamador). Cada parte agora escapa `%`
+    e `:` antes da junção. Parte sem `:` nem `%` gera a mesma chave de antes,
+    então entrada já gravada continua sendo achada; entrada antiga cujas
+    partes tinham `:` ou `%` não é mais achada e o retry dela, dentro do
+    TTL, roda o handler uma vez;
+  - `_release_lock` apagava o lock assim que o dono soltava, com uma
+    requisição acordada mas ainda sem rodar; uma terceira criava lock novo
+    e rodava junto. Agora o lock conta quem o pegou e só sai quando ninguém
+    o segura nem espera.
+
 - **`HoneypotBanMiddleware` não bane mais `"unknown"`** (#980): sem peer de
   transporte (socket Unix) e sem header confiável, todo cliente resolve para
   a mesma chave `"unknown"`, e uma sonda dela bania todos por `ban_seconds`
