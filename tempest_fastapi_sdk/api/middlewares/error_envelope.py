@@ -6,9 +6,11 @@ import weakref
 from collections.abc import Awaitable, Callable
 from typing import Final
 
-from starlette.requests import Request
+from starlette.requests import ClientDisconnect, Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from tempest_fastapi_sdk.api.middlewares.body_size import _BODY_REJECTED_SCOPE_KEY
 
 ErrorEnvelopeHandler = Callable[[Request, Exception], Awaitable[Response]]
 """Async ``(request, exc) -> Response`` that renders the 500 envelope."""
@@ -148,6 +150,13 @@ class ErrorEnvelopeMiddleware:
     measured, a broken stream was logged but never reached
     ``on_server_error``.
 
+    A ``ClientDisconnect`` raised after
+    :class:`~tempest_fastapi_sdk.BodySizeLimitMiddleware` already answered
+    ``413`` is passed through untouched — no handler, no log, no
+    ``on_server_error`` — for that middleware to drop: the request was
+    answered, and the disconnect is how the middleware ended the body
+    (#973).
+
     :func:`~tempest_fastapi_sdk.register_exception_handlers` installs this
     layer itself, as the innermost user middleware, so its position does
     not depend on the order of the ``add_middleware`` / ``apply_cors``
@@ -209,6 +218,10 @@ class ErrorEnvelopeMiddleware:
         try:
             await self.app(scope, receive, _send)
         except Exception as exc:
+            if isinstance(exc, ClientDisconnect) and scope.get(
+                _BODY_REJECTED_SCOPE_KEY
+            ):
+                raise
             response = await self.handler(Request(scope, receive), exc)
             if started:
                 if response.background is not None:

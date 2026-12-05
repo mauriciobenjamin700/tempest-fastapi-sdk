@@ -10,8 +10,22 @@ or if the streamed body grows past it.
 
 from __future__ import annotations
 
+from typing import Final
+
 from fastapi.responses import JSONResponse
+from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+_BODY_REJECTED_SCOPE_KEY: Final[str] = "tempest.body_size_rejected"
+"""Scope key set once :class:`BodySizeLimitMiddleware` answered the ``413``.
+
+The streaming guard answers and then reports ``http.disconnect``, so a
+handler reading the body raises ``ClientDisconnect``. That exception is the
+middleware's own doing, not a server error:
+:class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware`, which sits inside
+this middleware, reads the key to let it through without logging it or
+calling ``on_server_error``, and this middleware then drops it (#973).
+"""
 
 
 class BodySizeLimitMiddleware:
@@ -59,17 +73,12 @@ class BodySizeLimitMiddleware:
     async def _reject(self, send: Send) -> None:
         """Emit a 413 ``Payload Too Large`` response.
 
-        The ``body`` local below exists only to document the exact bytes this
-        middleware answers with; ``JSONResponse`` renders its own, so it is
-        discarded rather than sent.
+        The body is ``{"detail": "Request body too large.", "code":
+        "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": <max_bytes>}}``.
 
         Args:
             send (Send): The ASGI send callable.
         """
-        body = (
-            b'{"detail":"Request body too large.",'
-            b'"code":"REQUEST_BODY_TOO_LARGE","details":{}}'
-        )
         response = JSONResponse(
             status_code=413,
             content={
@@ -78,7 +87,6 @@ class BodySizeLimitMiddleware:
                 "details": {"max_bytes": self.max_bytes},
             },
         )
-        del body
         await response({"type": "http"}, self._noop_receive, send)
 
     @staticmethod
@@ -120,6 +128,16 @@ class BodySizeLimitMiddleware:
         that response stands. Nothing oversized was processed there either
         way, since the bytes were counted and discarded rather than consumed.
 
+        A handler that does read the body gets ``ClientDisconnect`` from that
+        ``http.disconnect``. Once the 413 went out, that exception is ours,
+        not the application's: it is dropped here instead of reaching the
+        ASGI server, which logged it as an unhandled exception with a
+        traceback on every oversized upload (#973). The scope is marked
+        under ``"tempest.body_size_rejected"`` so
+        :class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware` lets it through
+        without logging it either. Any other exception, or a
+        ``ClientDisconnect`` before the 413, propagates as before.
+
         Args:
             scope (Scope): The ASGI scope.
             receive (Receive): The upstream receive callable.
@@ -159,6 +177,7 @@ class BodySizeLimitMiddleware:
             if seen > self.max_bytes and not answered:
                 if not response_started:
                     answered = True
+                    scope[_BODY_REJECTED_SCOPE_KEY] = True
                     await self._reject(send)
                 return {"type": "http.disconnect"}
             return message
@@ -171,7 +190,11 @@ class BodySizeLimitMiddleware:
                 response_started = True
             await send(message)
 
-        await self.app(scope, _guarded_receive, _guarded_send)
+        try:
+            await self.app(scope, _guarded_receive, _guarded_send)
+        except ClientDisconnect:
+            if not answered:
+                raise
 
 
 __all__: list[str] = [

@@ -1087,6 +1087,24 @@ conseguir filtrar por elas.
     externo, que escreve a linha depois que a app retornou, não acha nada lá.
     Ler as duas cobre as duas.
 
+    O `500` de uma exceção que escapou é o caso que nenhuma das duas cobria
+    sozinha (#964): sem `register_exception_handlers`, quem responde é o
+    `ServerErrorMiddleware` do Starlette, por fora de todo middleware, então
+    não passava header nenhum pelo `send` do access log — e, por fora do
+    `RequestIDMiddleware`, a linha saía sem `request_id` e o cliente recebia o
+    `500` sem `x-request-id`. Agora o `RequestIDMiddleware` guarda o id em
+    `scope["tempest.request_id"]`, que o access log lê como terceira fonte, e,
+    quando a app está na configuração padrão do Starlette (sem `debug`, sem
+    handler próprio para `500`/`Exception`), ele mesmo envia o mesmo
+    `Internal Server Error` em texto puro, já com o header, e relança. Medido
+    com `/boom` levantando `RuntimeError`, nas duas ordens, com e sem
+    `register_exception_handlers`: as oito combinações (com e sem
+    `X-Request-ID` na entrada) saem com o mesmo id no header e na linha. Com
+    `debug=True` ou um handler de `Exception` seu, a resposta continua vindo
+    do `ServerErrorMiddleware` e sai sem o header — a linha mantém o id; para
+    o header, use `register_exception_handlers`, que envia o envelope de
+    dentro da pilha.
+
     Até a v0.276.0 isto era um `!!! danger` dizendo para registrar na ordem
     certa. Aviso sobre passo mecânico com uma resposta certa é código não
     escrito — a regra do repositório pegou o próprio SDK.

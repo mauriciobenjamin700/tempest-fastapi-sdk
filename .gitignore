@@ -37,3 +37,6 @@ site/
 # published tarball. tests/test_sdist_payload.py is the guard.
 .playwright-mcp/
 /*.png
+
+# benchmark output (scripts/bench)
+/bench-results/
