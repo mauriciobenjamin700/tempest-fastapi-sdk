@@ -114,6 +114,49 @@ A semântica de janela deslizante é idêntica nos dois stores; só muda onde os
     `Depends(cache.client_dependency)`, ou o `SSEBroker` montado no lifespan.
     Os dois precisam do extra `[cache]` (o pacote `redis`).
 
+### Quanto o store em memória guarda
+
+O `MemoryRateLimitStore` varre as chaves cuja janela esvaziou a cada 1000
+hits — a mesma varredura amortizada do `MemoryQuotaStore`. Só sai a chave cujo
+último hit já caiu da janela, então ela volta exatamente como uma chave nunca
+vista: ninguém ganha capacidade com a varredura. Antes disso, chave que não
+voltava (um IP de varredura, um bot) ficava na memória pela vida do processo.
+
+Medido (Python 3.12, cinco rodadas de 100 000 IPs distintos com janela de 1 s,
+cada uma seguida de 2000 hits numa chave quente): antes, o store terminava com
+500 001 chaves e o RSS subia **+435 MiB**, 87 MiB por rodada; agora termina
+cada rodada com 1 chave e o RSS fica em **+62 MiB** depois da primeira — a
+memória liberada volta para o alocador do processo e é reaproveitada pela
+rodada seguinte, não para o sistema operacional. O pouco que ainda cresce
+(~1 MiB por rodada) são os timestamps da chave quente, que continuam dentro
+da janela de 60 s.
+
+A varredura não cobre uma enxurrada de chaves distintas que ainda estão dentro
+da janela. Para isso existe `max_entries`:
+
+```python
+# src/api/app.py
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import MemoryRateLimitStore, RateLimitMiddleware
+
+
+def create_app() -> FastAPI:
+    app = FastAPI()
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests=60,
+        window_seconds=60.0,
+        store=MemoryRateLimitStore(max_entries=100_000),
+    )
+    return app
+```
+
+Com o store cheio, um hit de chave nova despeja a chave que está há mais tempo
+sem hit, e o próximo hit dela recomeça com a janela vazia. É a troca explícita:
+memória com teto, ao custo de esquecer o cliente mais antigo durante a
+enxurrada. `None` (default) não põe teto.
+
 ### Rajada tolerada: token bucket
 
 A janela deslizante responde uma pergunta só: *essa chave passou de N
@@ -288,9 +331,9 @@ a mais apertada.
 
 !!! info "Por que o middleware não levanta a exceção"
     Seria a saída óbvia — levantar `TooManyRequestsException` e deixar o
-    handler registrado formatar. Não funciona: `BaseHTTPMiddleware` adicionado
-    por `add_middleware` fica **fora** do `ExceptionMiddleware` do Starlette,
-    então exceção levantada no `dispatch` não encontra handler e vira 500. Por
+    handler registrado formatar. Não funciona: middleware adicionado por
+    `add_middleware` fica **fora** do `ExceptionMiddleware` do Starlette,
+    então exceção levantada nele não encontra handler e vira 500. Por
     isso o middleware monta a resposta ele mesmo, lendo o `code` default da
     própria exceção para os dois não divergirem.
 

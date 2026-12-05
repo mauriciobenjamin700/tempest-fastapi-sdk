@@ -5,6 +5,41 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`MemoryRateLimitStore(max_entries=)`** (#949): teto opcional de chaves
+  rastreadas ao mesmo tempo. Com o store cheio, um hit de chave nova despeja a
+  chave que está há mais tempo sem hit, e o próximo hit dela recomeça com a
+  janela vazia. `None` (default) não põe teto.
+
+### Fixed
+
+- **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
+  cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
+  que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de
+  100 000 IPs distintos com janela de 1 s, cada uma seguida de 2000 hits numa
+  chave quente): antes 500 001 chaves e **+435 MiB** de RSS; agora 1 chave por
+  rodada e o RSS para em **+62 MiB** depois da primeira (a memória liberada é
+  reaproveitada pelo processo, não devolvida ao sistema).
+
+### Changed
+
+- **`RateLimitMiddleware`, `CSRFMiddleware` e `SessionMiddleware` são ASGI
+  puro** (#948): não herdam mais de `BaseHTTPMiddleware`, então a rota roda na
+  task de quem chamou e o corpo passa sem stream em memória. Parâmetros,
+  headers (`RateLimit-*`, `Retry-After`), status 429/403, envelopes e
+  propagação de exceção continuam iguais; lifespan e WebSocket passam direto.
+  O método `dispatch` deixou de existir nas três classes (nenhuma doc o
+  oferecia como ponto de extensão). Medido in-process (Python 3.12, Starlette
+  1.10.0, chamada ASGI direta de `GET /ping` no FastAPI, N=100 000, mediana de
+  3 execuções, máquina compartilhada): `RateLimitMiddleware` abaixo do limite
+  passou de 117,9 µs/req (FastAPI puro: 24,1) para 35,2 µs/req (puro: 23,9);
+  `CSRFMiddleware` num `POST` que passa, de 136,0 para 33,3 µs/req. Um
+  `StreamingResponse` de 256 MiB atrás do `SessionMiddleware` foi de 157,8 ms
+  para 3,4 ms (sem middleware: 4,0 e 3,2 ms).
+
 ## [0.385.0] — 2026-12-04
 
 ### Added
