@@ -717,6 +717,12 @@ A falha continua visível no log em vez de ser engolida.
 O único efeito de uma queda do store no caminho de escrita é que o ban não é
 gravado: o request ofensor é recusado do mesmo jeito.
 
+O mesmo vale quando o IP não resolve — sem peer de transporte (socket Unix) e
+sem `trusted_ip_header` presente, o resolvedor devolve `"unknown"` para todo
+cliente. A sonda é recusada com `403`, mas nenhum ban é gravado nem consultado
+para essa chave: banir `"unknown"` recusaria todo cliente sem IP resolvido por
+`ban_seconds`.
+
 !!! danger "O IP tem que vir de um header que só o edge escreve"
     Atrás de Nginx, `X-Forwarded-For` é **acrescentado** ao que o cliente
     mandou, então a entrada mais à esquerda é escolhida pelo atacante. Uma

@@ -142,10 +142,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`HoneypotBanMiddleware` não bane mais `"unknown"`** (#980): sem peer de
+  transporte (socket Unix) e sem header confiável, todo cliente resolve para
+  a mesma chave `"unknown"`, e uma sonda dela bania todos por `ban_seconds`
+  (24 h por padrão). Agora a sonda continua recusada com `403`, mas nenhum ban
+  é gravado nem consultado para essa chave: a request honesta seguinte, ainda
+  sem IP, recebe `200`, inclusive quando um ban de `"unknown"` gravado por
+  versão anterior ainda está no store. O log diz `refused unresolved` em vez
+  de `banned`.
+
 - **`%3F` no path não engana mais o `HoneypotBanMiddleware`** (#979): o
   middleware montava `path?query` com o `scope["path"]` já decodificado e
   cortava no primeiro `?`, então `%3F` virava fronteira. Com rota catch-all,
-  `GET /a%3F/.env` era servido com `200` sem ban, e `GET /foo%3F-d+x` banía
+  `GET /a%3F/.env` era servido com `200` sem ban, e `GET /foo%3F-d+x` bania
   um IP inocente pela regra de query do PHP-CGI. Agora os `patterns=` casam
   contra o path e os `query_patterns=` contra a query string, cada um no seu
   lado: as duas requests dão `403` com ban e `200` sem ban. Padrão próprio

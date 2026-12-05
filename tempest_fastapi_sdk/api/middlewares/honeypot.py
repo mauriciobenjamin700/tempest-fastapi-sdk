@@ -36,6 +36,14 @@ from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
 logger = logging.getLogger(__name__)
 
+_UNRESOLVED_IP: str = "unknown"
+"""What :func:`~tempest_fastapi_sdk.utils.client_ip.get_client_ip_from_scope`
+returns when neither a trusted header nor the transport peer names the client.
+
+It is one key shared by every unresolved client, so banning it would refuse
+all of them for ``ban_seconds`` on the strength of one probe.
+"""
+
 _HONEYPOT_SOURCES: tuple[str, ...] = (
     r"(?:^|/)\.env(\b|[./~])",
     r"(?:^|/)\.git(?:/|$)",
@@ -339,6 +347,12 @@ class HoneypotBanMiddleware:
     which reads one edge-set header and otherwise falls back to the
     transport peer.
 
+    When the IP cannot be resolved (no transport peer, as behind a Unix
+    socket, and no trusted header) the resolver answers ``"unknown"`` for
+    every such client. A probe from it is still refused, but no ban is
+    written and no ban is looked up: a ban on that shared key would refuse
+    every unresolved client for ``ban_seconds``.
+
     The path patterns are matched against the decoded ``scope["path"]`` and
     the query patterns against the raw query string, separately, so an
     encoded ``%3F`` in the path cannot move part of it into the "query".
@@ -548,22 +562,25 @@ class HoneypotBanMiddleware:
             scope,
             trusted_header=self._trusted_ip_header,
         )
+        resolved: bool = ip != _UNRESOLVED_IP
 
-        if await self._is_banned(ip):
+        if resolved and await self._is_banned(ip):
             await self._refuse(send)
             return
 
         if self.matches_request(path, query):
-            await self._ban(ip, target)
+            if resolved:
+                await self._ban(ip, target)
             logger.warning(
-                "honeypot: banned ip=%s target=%s method=%s",
+                "honeypot: %s ip=%s target=%s method=%s",
+                "banned" if resolved else "refused unresolved",
                 ip,
                 target,
                 scope.get("method", ""),
                 extra={
                     "client_ip": ip,
                     "http_target": target,
-                    "ban_seconds": self.ban_seconds,
+                    "ban_seconds": self.ban_seconds if resolved else 0,
                 },
             )
             await self._refuse(send)
