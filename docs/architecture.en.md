@@ -237,10 +237,12 @@ print(response.json()["details"]["request_id"] == response.headers["x-request-id
 True
 ```
 
+!!! tip "The 500 is not re-raised (since #955)"
+    After sending the envelope the layer does **not** re-raise: the handler already logged it and called `on_server_error`. Re-raising, as Starlette's `ServerErrorMiddleware` does, made uvicorn log the same traceback again (`Exception in ASGI application`) and **close the keep-alive connection**, because the app raised after its response started. Measured on 2026-12-05 (uvicorn + uvloop + httptools, 1 worker, `oha -z 5s -c 64` against a route that always raises, shared machine): before 680 req/s with 65% success, 916 requests failing with `connection closed before message completed` and 2194 uvicorn tracebacks; after 1184 req/s, 100% success and no uvicorn traceback. For a `TestClient` with the default `raise_server_exceptions=True` to raise the exception in a test, register with `register_exception_handlers(app, reraise_server_exceptions=True)`.
+
 !!! note "What stays the same"
     - The layer **does not decide CORS**. An origin outside the allow-list still gets no header, on the 500 too.
-    - After sending the envelope the exception is **re-raised**, as Starlette already did: the ASGI server still logs it, and a `TestClient` with the default `raise_server_exceptions=True` still raises it in your test.
-    - A failure after the response started (a stream that breaks mid-body) is re-raised with no second response, because the status is already on the wire. It is logged and reaches `on_server_error` once, like a plain 500.
+    - A failure after the response started (a stream that breaks mid-body) is re-raised with no second response, because the status is already on the wire and only the exception makes the server drop the connection. It is logged and reaches `on_server_error` once, like a plain 500.
     - `register_exception_handlers` must run **before** the application starts; after that the stack is built and it raises `RuntimeError`.
 
 ## Where to go next
