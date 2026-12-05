@@ -13,7 +13,8 @@ uv run python -m scripts.bench.report bench-results/<ts>/results.json
 
 Needs `oha` on `PATH` (or `OHA=/path/to/oha`) and Docker for the scenarios
 that use Postgres, Redis or RabbitMQ (containers `tfs-bench-*`, removed at the
-end). Results land in `bench-results/<UTC stamp>/` (`results.json` +
+end; set `BENCH_NAMESPACE=<ns>` to name them `tfs-bench-<ns>-*` when two runs
+share the machine). Results land in `bench-results/<UTC stamp>/` (`results.json` +
 `REPORT.md`), ignored by git.
 
 ## Modes

@@ -1,13 +1,16 @@
 """Start the containers a scenario needs, on ports of their own.
 
-Every container is named ``tfs-bench-<service>`` and removed at the end, so
-a run never touches a database or broker that belongs to something else on
-the machine. Ports are picked free at start.
+Every container is named ``tfs-bench-<service>`` (``tfs-bench-<ns>-<service>``
+when ``BENCH_NAMESPACE`` is set, so two runs on one machine do not remove
+each other's containers) and removed at the end, so a run never touches a
+database or broker that belongs to something else on the machine. Ports are
+picked free at start.
 """
 
 from __future__ import annotations
 
 import contextlib
+import os
 import subprocess
 import time
 from collections.abc import Generator, Iterable
@@ -50,7 +53,8 @@ def _start(service: ServiceName) -> tuple[str, dict[str, str]]:
     Returns:
         tuple[str, dict[str, str]]: Container name and env vars.
     """
-    name = f"tfs-bench-{service}"
+    namespace = os.environ.get("BENCH_NAMESPACE", "")
+    name = f"tfs-bench-{namespace}-{service}" if namespace else f"tfs-bench-{service}"
     _docker("rm", "-f", name, check=False)
     port = free_port()
     if service == "postgres":
@@ -85,6 +89,11 @@ def _start(service: ServiceName) -> tuple[str, dict[str, str]]:
 def _ready(service: ServiceName, name: str) -> bool:
     """Return whether the service inside the container answers.
 
+    RabbitMQ is only probed once its log says the server started: a
+    ``rabbitmq-diagnostics`` call that lands before the node wrote its
+    Erlang cookie creates the cookie itself, owned by the wrong user, and
+    the node then exits with ``Error when reading .erlang.cookie: eacces``.
+
     Args:
         service (ServiceName): Which one.
         name (str): Container name.
@@ -92,6 +101,10 @@ def _ready(service: ServiceName, name: str) -> bool:
     Returns:
         bool: Ready or not.
     """
+    if service == "rabbitmq":
+        logs = subprocess.run(["docker", "logs", name], capture_output=True, text=True)
+        if "Server startup complete" not in logs.stdout + logs.stderr:
+            return False
     probes: dict[ServiceName, list[str]] = {
         "postgres": ["pg_isready", "-U", "postgres", "-d", "bench", "-h", "127.0.0.1"],
         "redis": ["redis-cli", "ping"],
