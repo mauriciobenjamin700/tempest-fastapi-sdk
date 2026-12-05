@@ -122,6 +122,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   call_next)` desses dois middlewares (não documentado) precisa passar para
   `__call__(scope, receive, send)`.
 
+- **`type` e `token_type` lidos como tipo do token por padrão** (#972): o
+  default de `legacy_claims` passa de `()` para `DEFAULT_LEGACY_TYPE_CLAIMS`
+  (`("type", "token_type")`, novo em `tempest_fastapi_sdk`) em
+  `token_type_allowed`, `make_bearer_token_dependency`,
+  `make_jwt_user_dependency`, `make_mfa_required_dependency`,
+  `UserAuthService.current_user_dependency` / `sse_router` e
+  `make_auth_router(token_legacy_claims=...)`; o resolvedor de bearer do
+  websocket herda pelo default de `token_type_allowed`. Com o `strict=False`
+  de sempre, um refresh token `{"type": "refresh"}` de serviço migrado
+  passava como access (HTTP 200) por todo o TTL do refresh; agora responde
+  401. `{"type": "access"}` continua 200, `typ` continua lido antes, e todo
+  token que o SDK minta carrega `typ`, então nada muda para ele. **Efeito
+  para quem migra:** access token próprio com `type`/`token_type` de valor
+  diferente de `"access"` passa a ser recusado — passe `legacy_claims=()`
+  (leitura antiga) ou inclua o valor em `accepted_typ`; quem já passava
+  `legacy_claims` explícito não é afetado, porque o valor explícito
+  substitui o default.
+
 ### Fixed
 
 - **Upload em streaming acima do limite não loga mais erro de servidor**
@@ -242,6 +260,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   heartbeat de 5 ms no loop caiu de ~605 ms para 6–24 ms. E-mail
   desconhecido continua pagando o mesmo bcrypt que senha errada (medianas
   seriais entre 151 e 162 ms, nunca mais de 2 ms uma da outra).
+
+- **`PasswordUtils.hash` responde 422, não 500, acima de 72 bytes** (#967):
+  a senha é medida em bytes UTF-8 antes do bcrypt e levanta
+  `PasswordTooLongException` (nova em `tempest_fastapi_sdk`), a mesma
+  resposta que o `UserAuthService` dá para `PASSWORD_TOO_LONG`: status 422,
+  code `VALIDATION_ERROR`, chave `PASSWORD_TOO_LONG` e
+  `details={"max_bytes": 72, "length_bytes": n}`. Antes o `ValueError` do
+  bcrypt escapava e virava 500 para quem chamava `hash` fora do serviço
+  (seed, admin, CLI, fluxo próprio). A exceção herda também de `ValueError`,
+  então `except ValueError` existente continua pegando; `hash_async` herda o
+  comportamento.
+
+- **`JWTUtils.encode(ttl=timedelta(0))` respeita o zero** (#968): o código
+  usava `ttl or self.default_ttl`, e `timedelta(0)` é falsy, então o token
+  saía com o TTL padrão (1 h). Agora só `None` cai no default; com zero,
+  `exp == iat` e o `decode` responde `TOKEN_EXPIRED`.
+
+- **401 das dependências de bearer com `WWW-Authenticate`** (#970): sem
+  token, `WWW-Authenticate: Bearer`; token malformado, expirado, de tipo
+  recusado ou cujo subject o `user_loader` recusou,
+  `Bearer error="invalid_token"` (RFC 6750 §3). Vale para
+  `make_bearer_token_dependency`, `make_jwt_user_dependency` e
+  `make_mfa_required_dependency`; o 403 `MFA_REQUIRED` não leva o header.
+  Antes nenhum 401 carregava o desafio.
+
+- **Token vazio no cookie ou na query conta como ausente** (#971): valor
+  vazio ou só espaço em qualquer fonte deixa a busca header → cookie →
+  query seguir. `Cookie: access_token=` e `?access_token=` respondiam
+  `401 INVALID_TOKEN` e um cookie vazio escondia o token válido da query;
+  agora respondem o mesmo `401 UNAUTHORIZED` do header vazio, e o cookie
+  vazio cai na query.
 
 ## [0.385.0] — 2026-12-04
 

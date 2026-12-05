@@ -104,6 +104,7 @@ from tempest_fastapi_sdk.utils.token_types import (
     AMR_CLAIM,
     AMR_EXTERNAL,
     AMR_OTP,
+    DEFAULT_LEGACY_TYPE_CLAIMS,
     MFA_TOKEN_TYPE,
     PASSWORD_AMR,
     REFRESH_TOKEN_TYPE,
@@ -2974,7 +2975,7 @@ class UserAuthService:
         cookie_name: str | None = None,
         query_param: str | None = None,
         strict: bool = False,
-        legacy_claims: Collection[str] = (),
+        legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
         require_active: bool = True,
         inactive_exception: GuardException | None = None,
         unauthorized_message: str = MISSING_TOKEN_MESSAGE,
@@ -3034,15 +3035,18 @@ class UserAuthService:
             strict (bool): Refuse a token that carries no recognizable
                 type marker. ``False`` (default) accepts it, which is
                 the compatibility window for sessions minted before the
-                ``typ`` claim existed. A service whose legacy tokens
-                declared their type under a claim of their own has no
-                ``typ`` and no SDK fallback marker on any of them, so
-                under the default each of its refresh tokens authorizes
-                any route for the length of its TTL — that service wants
-                ``strict=True``.
-            legacy_claims (Collection[str]): Extra claim names to read
-                the token type from when ``typ`` is absent, in order.
-                Pair with ``strict=True``. See
+                ``typ`` claim existed. Legacy tokens typed under ``type``
+                or ``token_type`` are classified by the default
+                ``legacy_claims``. A service whose legacy tokens use
+                another claim name has no ``typ`` and no SDK fallback
+                marker on any of them, so under the default each of its
+                refresh tokens authorizes any route for the length of its
+                TTL — that service wants ``strict=True`` plus
+                ``legacy_claims``.
+            legacy_claims (Collection[str]): Claim names to read the token
+                type from when ``typ`` is absent, in order. Defaults to
+                :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+                (``type``, ``token_type``); ``()`` reads none. See
                 :func:`~tempest_fastapi_sdk.token_type_allowed`.
             require_active (bool): Refuse a token whose account is no
                 longer active (default ``True``). ``login`` already
@@ -3178,7 +3182,7 @@ class UserAuthService:
         *,
         session_dependency: Callable[..., Any] | None = None,
         strict: bool = False,
-        legacy_claims: Collection[str] = (),
+        legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
         allow_access_token_query: bool = False,
         access_token_param: str = "access_token",
         channel_for: Callable[[Any], str] | None = None,

@@ -22,6 +22,7 @@ A hierarquia `AppException`, as exceções por domínio e os handlers que as vir
 ::: tempest_fastapi_sdk.exceptions.validation.ValidationException
 ::: tempest_fastapi_sdk.exceptions.validation.OrderByNotAllowedException
 ::: tempest_fastapi_sdk.exceptions.validation.PageSizeTooLargeException
+::: tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException
 ::: tempest_fastapi_sdk.exceptions.validation.PushEndpointNotPublicException
 ::: tempest_fastapi_sdk.exceptions.validation.UnknownFilterKeyException
 ::: tempest_fastapi_sdk.exceptions.validation.InvalidFilterValueException

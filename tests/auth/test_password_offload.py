@@ -31,6 +31,7 @@ from tempest_fastapi_sdk import (
     BaseModel,
     BaseUserModel,
     MemorySessionStore,
+    PasswordTooLongException,
     PasswordUtils,
     SessionAuth,
     SessionSettings,
@@ -273,8 +274,10 @@ class TestAsyncVariantsMatchTheSyncOnes:
         assert await passwords.dummy_verify_async(PASSWORD) is False
 
     async def test_hash_async_keeps_the_72_byte_refusal(self) -> None:
-        with pytest.raises(ValueError):
+        with pytest.raises(PasswordTooLongException) as info:
             await PasswordUtils(rounds=4).hash_async("x" * 73)
+        assert info.value.status_code == 422
+        assert info.value.details == {"max_bytes": 72, "length_bytes": 73}
 
 
 async def _seed_without_gate(
