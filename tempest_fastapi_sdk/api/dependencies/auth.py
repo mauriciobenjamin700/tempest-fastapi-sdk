@@ -29,7 +29,12 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.jwt import JWTUtils
 
 _BEARER_CHALLENGE: str = "Bearer"
-"""``WWW-Authenticate`` of a ``401`` that found no token (RFC 6750 §3)."""
+"""``WWW-Authenticate`` of a ``401`` that found no token (RFC 6750 §3).
+
+RFC 9110 §15.5.2 requires the header on every ``401``; without it a generic
+HTTP client, proxy or API tool cannot discover that the resource wants a
+bearer token. The exception handler copies ``exc.headers`` to the response,
+so each refusal passes it as ``headers=``."""
 
 _INVALID_TOKEN_CHALLENGE: str = 'Bearer error="invalid_token"'
 """``WWW-Authenticate`` of a ``401`` whose token was refused (RFC 6750 §3.1).
@@ -37,28 +42,6 @@ _INVALID_TOKEN_CHALLENGE: str = 'Bearer error="invalid_token"'
 Sent for a token that is malformed, badly signed, expired, of a type the
 route does not accept, or whose subject the loader declined: RFC 6750 files
 all of them under ``invalid_token``."""
-
-
-def _with_challenge(
-    exc: UnauthorizedException, challenge: str
-) -> UnauthorizedException:
-    """Attach a ``WWW-Authenticate`` challenge to a ``401``.
-
-    RFC 9110 §15.5.2 requires the header on every ``401``; without it a
-    generic HTTP client, proxy or API tool cannot discover that the
-    resource wants a bearer token. The exception handler copies
-    ``exc.headers`` to the response, so setting it here is enough. Headers
-    the exception already carries are kept.
-
-    Args:
-        exc (UnauthorizedException): The refusal about to be raised.
-        challenge (str): The header value.
-
-    Returns:
-        UnauthorizedException: ``exc`` itself, for ``raise _with_challenge(...)``.
-    """
-    exc.headers = {**(exc.headers or {}), "WWW-Authenticate": challenge}
-    return exc
 
 
 def _present(value: str | None) -> str | None:
@@ -351,8 +334,9 @@ def make_bearer_token_dependency(
         if raw_token is None:
             if soft:
                 return None
-            raise _with_challenge(
-                UnauthorizedException(message=error_message), _BEARER_CHALLENGE
+            raise UnauthorizedException(
+                message=error_message,
+                headers={"WWW-Authenticate": _BEARER_CHALLENGE},
             )
         resolved = _resolve_tokens(tokens, request)
         if soft:
@@ -368,7 +352,10 @@ def make_bearer_token_dependency(
         try:
             payload = resolved.decode(raw_token)
         except UnauthorizedException as exc:
-            _with_challenge(exc, _INVALID_TOKEN_CHALLENGE)
+            exc.headers = {
+                **(exc.headers or {}),
+                "WWW-Authenticate": _INVALID_TOKEN_CHALLENGE,
+            }
             raise
         if not token_type_allowed(
             payload,
@@ -376,9 +363,9 @@ def make_bearer_token_dependency(
             strict=strict,
             legacy_claims=legacy_claims,
         ):
-            raise _with_challenge(
-                UnauthorizedException(message=error_message),
-                _INVALID_TOKEN_CHALLENGE,
+            raise UnauthorizedException(
+                message=error_message,
+                headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
             )
         return payload
 
@@ -537,9 +524,9 @@ def make_jwt_user_dependency(
         one, so it gets the same answer.
         """
         if user is None and not soft:
-            raise _with_challenge(
-                UnauthorizedException(message=error_message),
-                _INVALID_TOKEN_CHALLENGE,
+            raise UnauthorizedException(
+                message=error_message,
+                headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
             )
         return user
 
@@ -554,9 +541,9 @@ def make_jwt_user_dependency(
             if subject is None:
                 if soft:
                     return None
-                raise _with_challenge(
-                    UnauthorizedException(message=error_message),
-                    _INVALID_TOKEN_CHALLENGE,
+                raise UnauthorizedException(
+                    message=error_message,
+                    headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
                 )
             return _resolved(await user_loader(subject))
 
@@ -574,9 +561,9 @@ def make_jwt_user_dependency(
             if subject is None:
                 if soft:
                     return None
-                raise _with_challenge(
-                    UnauthorizedException(message=error_message),
-                    _INVALID_TOKEN_CHALLENGE,
+                raise UnauthorizedException(
+                    message=error_message,
+                    headers={"WWW-Authenticate": _INVALID_TOKEN_CHALLENGE},
                 )
             return _resolved(await user_loader(subject, session))
 
@@ -666,9 +653,9 @@ def make_mfa_required_dependency(
         payload: dict[str, Any] | None = Depends(decode_bearer),
     ) -> dict[str, Any]:
         if payload is None:
-            raise _with_challenge(
-                UnauthorizedException(message=unauthorized_message),
-                _BEARER_CHALLENGE,
+            raise UnauthorizedException(
+                message=unauthorized_message,
+                headers={"WWW-Authenticate": _BEARER_CHALLENGE},
             )
         amr = token_amr(payload)
         if amr is None or accepted.isdisjoint(amr):
@@ -733,9 +720,9 @@ def make_role_dependency(
         payload: dict[str, Any] | None = Depends(decode_bearer),
     ) -> None:
         if payload is None:
-            raise _with_challenge(
-                UnauthorizedException(message=unauthorized_message),
-                _BEARER_CHALLENGE,
+            raise UnauthorizedException(
+                message=unauthorized_message,
+                headers={"WWW-Authenticate": _BEARER_CHALLENGE},
             )
         raw = payload.get(roles_claim, [])
         if isinstance(raw, str):
