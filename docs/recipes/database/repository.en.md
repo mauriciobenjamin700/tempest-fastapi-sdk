@@ -320,6 +320,25 @@ asyncio.run(main())
     it to `update` — it persists mutations on something already loaded in
     the session.
 
+!!! note "`add` / `add_all` do not re-read what the flush already brought back"
+    The instance comes back with its `id`, timestamps and `server_default`
+    values loaded, without one `SELECT` per row: the flush already returns
+    those values, and only a column left unloaded is re-read — in a single
+    `SELECT ... WHERE pk IN (...)` for the whole batch. If the table has a
+    **trigger** that rewrites a column the ORM sent a value for, the flush
+    never learns about it; set `reload_after_insert` on the subclass to
+    re-read every inserted row (still one `SELECT` per batch):
+
+    ```python
+    from tempest_fastapi_sdk import BaseRepository
+
+    from src.db.models import UserModel
+
+
+    class UserRepository(BaseRepository[UserModel]):
+        reload_after_insert = True
+    ```
+
 !!! tip "`resolve` and `exists_excluding` — two helpers you'll reach for constantly"
     **`resolve(id_or_instance)`** settles the old dilemma: your method
     takes `UUID | UserModel` and you don't want to write
@@ -453,7 +472,7 @@ The four moments:
 | Signal | Fires when | Typical use |
 |--------|------------|-------------|
 | `PRE_SAVE` | before the `INSERT`/`UPDATE` commits | cross-cutting validation; **raising here vetoes the write** (rollback + re-raise) |
-| `POST_SAVE` | after commit + refresh | reindex, cache-bust, domain event |
+| `POST_SAVE` | after the commit, with database-generated values already loaded | reindex, cache-bust, domain event |
 | `PRE_DELETE` | before a single-row delete | clean up external dependencies |
 | `POST_DELETE` | after the delete commits | notify that the row is gone |
 

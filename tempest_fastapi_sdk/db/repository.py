@@ -34,7 +34,13 @@ from sqlalchemy import (
 )
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstanceState, Mapper, selectinload
+from sqlalchemy.orm import (
+    ColumnProperty,
+    InstanceState,
+    Mapper,
+    RelationshipProperty,
+    selectinload,
+)
 from sqlalchemy.sql.base import ReadOnlyColumnCollection
 from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
@@ -141,6 +147,19 @@ statement does.
 
 REQUIRED_REPOSITORY_COLUMNS: tuple[str, ...] = ("id", "created_at")
 """Mapped attributes the :class:`BaseRepository` constructor requires."""
+
+_RELOAD_BATCH_SIZE: int = 500
+"""Most primary keys one reload ``SELECT ... WHERE pk IN (...)`` binds.
+
+Keeps the statement under SQLite's bound-parameter limit (999 before
+3.32) while still turning a 100-row :meth:`BaseRepository.add_all` into
+one statement.
+"""
+
+_EAGER_RELATIONSHIP_LOADERS: frozenset[str] = frozenset(
+    {"joined", "selectin", "subquery", "immediate"},
+)
+"""Relationship ``lazy=`` strategies a ``session.refresh`` loads eagerly."""
 
 DEFAULT_SYNC_WATERMARK_LAG: timedelta = timedelta(seconds=5)
 """How far :meth:`BaseRepository.changes_since` sets its mark behind "now".
@@ -421,11 +440,21 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             on ``page_size`` (and the cursor ``limit``). ``None`` — the
             default, because internal callers such as the admin export
             page by the thousand — applies no ceiling.
+        reload_after_insert (ClassVar[bool]): Whether :meth:`add`,
+            :meth:`add_all`, :meth:`save_with_outbox` and
+            :meth:`add_audited` re-read every inserted row after the
+            commit. ``False`` — the default — re-reads only rows the flush
+            left with an unloaded column, which under
+            :class:`AsyncDatabaseManager` sessions is none. Set it on a
+            subclass whose table has a trigger that rewrites a column the
+            ORM sent a value for: the flush cannot know about that write,
+            so without the re-read the instance keeps the value it sent.
     """
 
     orderable_columns: ClassVar[frozenset[str] | None] = None
     searchable_columns: ClassVar[frozenset[str] | None] = None
     max_page_size: ClassVar[int | None] = None
+    reload_after_insert: ClassVar[bool] = False
 
     def __init__(
         self,
@@ -1217,6 +1246,86 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         """
         return rows
 
+    @staticmethod
+    def _needs_reload(model: object) -> bool:
+        """Tell whether ``model`` still lacks a value a refresh would load.
+
+        After the flush the ORM already holds every value it sent (Python
+        ``default``s included) and every server-generated value it
+        fetched back — the autoincrement key and, under SQLAlchemy's
+        default ``eager_defaults="auto"``, ``server_default``/``Computed``
+        columns read through ``RETURNING`` where the dialect has it. What
+        is left unloaded is what the database produced without telling
+        the ORM, or everything when the session expires on commit
+        (``expire_on_commit=True``). Deferred columns and lazily loaded
+        relationships are not counted, because ``session.refresh``
+        leaves them unloaded too.
+
+        Args:
+            model (object): A persisted mapped instance.
+
+        Returns:
+            bool: ``True`` when a non-deferred column or an eagerly
+            loaded relationship is unloaded.
+        """
+        state = cast("InstanceState[object]", inspect(model))
+        mapper = state.mapper
+        for key in state.unloaded:
+            prop = mapper.attrs[key]
+            if isinstance(prop, ColumnProperty) and not prop.deferred:
+                return True
+            if (
+                isinstance(prop, RelationshipProperty)
+                and prop.lazy in _EAGER_RELATIONSHIP_LOADERS
+            ):
+                return True
+        return False
+
+    async def _load_server_values(self, models: Sequence[ModelType]) -> None:
+        """Load the server-generated values the insert left unloaded.
+
+        Replaces a ``session.refresh`` per row, which cost one ``SELECT``
+        for every instance even when the flush had already loaded all of
+        them. Instances that :meth:`_needs_reload` clears cost nothing —
+        the common case under :class:`AsyncDatabaseManager`, whose
+        sessions keep values on commit — unless :attr:`reload_after_insert`
+        is set. The rest are re-read with one
+        ``SELECT ... WHERE pk IN (...)`` per mapped class and
+        :data:`_RELOAD_BATCH_SIZE` keys, with ``populate_existing`` so the
+        rows overwrite the identity-mapped instances in place, exactly
+        as a refresh would. The keys come from each instance's identity
+        key, which survives the expiry, so collecting them costs no lazy
+        load. A lone instance, or a class with a composite primary key,
+        falls back to ``session.refresh``.
+
+        Args:
+            models (Sequence[ModelType]): The instances just inserted.
+        """
+        stale: dict[type[ModelType], list[ModelType]] = {}
+        for model in models:
+            if self.reload_after_insert or self._needs_reload(model):
+                stale.setdefault(type(model), []).append(model)
+        for cls, group in stale.items():
+            mapper = cast("InstanceState[ModelType]", inspect(group[0])).mapper
+            if len(group) == 1 or len(mapper.primary_key) != 1:
+                for model in group:
+                    await self.session.refresh(model)
+                continue
+            pk_column = mapper.primary_key[0]
+            for start in range(0, len(group), _RELOAD_BATCH_SIZE):
+                keys: list[object] = []
+                for model in group[start : start + _RELOAD_BATCH_SIZE]:
+                    state = cast("InstanceState[ModelType]", inspect(model))
+                    if state.identity is not None:
+                        keys.append(state.identity[0])
+                statement = (
+                    select(cls)
+                    .where(pk_column.in_(keys))
+                    .execution_options(populate_existing=True)
+                )
+                result = await self.session.execute(statement)
+                result.unique().scalars().all()
+
     def _upsert_conflict_where(self) -> ColumnElement[bool] | None:
         """Return the condition an existing row must meet to be upserted over.
 
@@ -1776,6 +1885,41 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         result = await self.session.execute(query)
         return list(result.unique().scalars().all())
 
+    @staticmethod
+    def _count_query(query: Select[Any]) -> Select[tuple[int]]:
+        """Build the ``COUNT(*)`` statement that totals ``query``'s rows.
+
+        The ``ORDER BY`` is dropped before ``query`` becomes the counted
+        subquery: ordering cannot change how many rows a statement
+        returns, and keeping it makes the database sort every matching
+        row only to count them (SQLite plans a ``TEMP B-TREE`` for an
+        unindexed column). Dropping it also sidesteps PostgreSQL's
+        ``SELECT DISTINCT`` rule that every ``ORDER BY`` expression
+        appear in the select list. A ``DISTINCT ON`` statement keeps one
+        row per group with or without the ordering, so its count is
+        unchanged too.
+
+        The ordering stays when ``query`` carries a ``LIMIT``,
+        ``OFFSET`` or ``FETCH``: ``FETCH ... WITH TIES`` returns a number
+        of rows that depends on the order, and keeping the ordering in
+        all three keeps the counted set exactly the one the caller
+        built. SQLAlchemy exposes no public accessor for those clauses,
+        hence the read of the ``Select`` private attributes.
+
+        Args:
+            query (Select[Any]): The filtered statement to count.
+
+        Returns:
+            Select[tuple[int]]: ``SELECT count(*) FROM (<query>)``.
+        """
+        if (
+            query._limit_clause is None
+            and query._offset_clause is None
+            and query._fetch_clause is None
+        ):
+            query = query.order_by(None)
+        return select(func.count()).select_from(query.subquery())
+
     async def paginate(
         self,
         filters: dict[str, Any] | None = None,
@@ -1834,14 +1978,13 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             query = self._apply_filters(query, filters)
 
         query = self._apply_where(query, where)
+        count_query = self._count_query(query)
 
         if order_by is None:
             query = query.order_by(self._created_at_column.desc())
         else:
             column = self._resolve_order_column(order_by)
             query = query.order_by(column if ascending else column.desc())
-
-        count_query = select(func.count()).select_from(query.subquery())
 
         total_result = await self.session.execute(count_query)
         total = total_result.scalar() or 0
@@ -2099,8 +2242,11 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             model (ModelType): The instance to insert.
 
         Returns:
-            ModelType: The same instance after ``refresh`` so the
-            ``id`` and timestamp columns are populated.
+            ModelType: The same instance with the ``id``, the timestamp
+            columns and every other database-generated value loaded.
+            Values the flush already brought back are not re-read; only
+            what is still unloaded costs a ``SELECT`` (see
+            :meth:`_load_server_values`).
 
         Raises:
             ConflictException: On integrity violations (unique
@@ -2111,7 +2257,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             await self._emit_signal(RepositorySignalEnum.PRE_SAVE, model)
             self.session.add(model)
             await self._commit()
-            await self.session.refresh(model)
+            await self._load_server_values([model])
             await self._emit_signal(RepositorySignalEnum.POST_SAVE, model)
             return model
         except IntegrityError as exc:
@@ -2135,8 +2281,11 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             models (list[ModelType]): The instances to insert.
 
         Returns:
-            list[ModelType]: The same list after every instance is
-            refreshed.
+            list[ModelType]: The same list, every instance with its
+            database-generated values loaded. Instances the flush left
+            complete cost no ``SELECT``; the rest are re-read together,
+            one ``SELECT`` per mapped class and batch of keys, instead of
+            one per row (see :meth:`_load_server_values`).
 
         Raises:
             ConflictException: On integrity violations.
@@ -2148,8 +2297,8 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 await self._emit_signal(RepositorySignalEnum.PRE_SAVE, model)
             self.session.add_all(models)
             await self._commit()
+            await self._load_server_values(models)
             for model in models:
-                await self.session.refresh(model)
                 await self._emit_signal(RepositorySignalEnum.POST_SAVE, model)
             return models
         except IntegrityError as exc:
@@ -2198,7 +2347,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             self.session.add(model)
             self.session.add(event)
             await self._commit()
-            await self.session.refresh(model)
+            await self._load_server_values([model])
             return model
         except IntegrityError as exc:
             await self._rollback_after_failure()
@@ -2297,7 +2446,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             )
             self.session.add(entry)
             await self._commit()
-            await self.session.refresh(model)
+            await self._load_server_values([model])
             return model
         except IntegrityError as exc:
             await self._rollback_after_failure()

@@ -5,6 +5,37 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **`BaseRepository.add`/`add_all` sem `SELECT` por linha** (#952): o
+  `session.refresh` depois do commit saiu de `add`, `add_all`,
+  `save_with_outbox` e `add_audited`. O contrato continua — a instância volta
+  com `id`, timestamps e valores do servidor carregados — mas só o que o flush
+  deixou descarregado é relido, num único `SELECT ... WHERE pk IN (...)` por
+  classe e lote de 500 chaves. Com a sessão do `AsyncDatabaseManager`
+  (`expire_on_commit=False`) um `add_all` de 100 linhas foi de 101 statements
+  para 1 no PostgreSQL 16 (asyncpg) e de 103 para 2 no SQLite (aiosqlite),
+  p50 de 92,5 ms para 7,3 ms e de 71,1 ms para 7,3 ms (N=60 lotes por banco,
+  máquina compartilhada); sessão com `expire_on_commit=True` relê o lote em 1
+  `SELECT`. Mudança observável: coluna que um **trigger** reescreve depois de
+  o ORM mandar valor não é mais relida (medido no SQLite com trigger
+  `AFTER INSERT` e no PostgreSQL com `BEFORE INSERT`: antes a instância via
+  `'trigger'`, agora vê o valor Python que mandou).
+
+### Added
+
+- **`BaseRepository.reload_after_insert`** (`ClassVar[bool]`, default
+  `False`): ligado na subclasse, `add`/`add_all`/`save_with_outbox`/
+  `add_audited` releem toda linha inserida — um `SELECT` por lote em vez de
+  um por linha — para tabelas com trigger que reescreve coluna.
+- **`paginate` conta sem `ORDER BY`** (#952): a subquery do `COUNT(*)` não
+  carrega mais a ordenação, que fazia o banco ordenar todas as linhas só para
+  contá-las. Num `EXPLAIN ANALYZE` sobre 10 000 linhas no PostgreSQL 16 a
+  contagem foi de 5,9 ms (com `Sort`) para 0,8 ms. A ordenação fica quando a
+  query recebida já tem `LIMIT`, `OFFSET` ou `FETCH`.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added
