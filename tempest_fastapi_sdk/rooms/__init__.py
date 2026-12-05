@@ -32,10 +32,16 @@ from tempest_fastapi_sdk.rooms.errors import ServerFullError as ServerFullError
 from tempest_fastapi_sdk.rooms.errors import UnauthorizedError as UnauthorizedError
 from tempest_fastapi_sdk.rooms.registry import BROADCAST_SLOT as BROADCAST_SLOT
 from tempest_fastapi_sdk.rooms.registry import (
+    DEFAULT_SEND_TIMEOUT_SECONDS as DEFAULT_SEND_TIMEOUT_SECONDS,
+)
+from tempest_fastapi_sdk.rooms.registry import (
     REPLACED_CLOSE_CODE as REPLACED_CLOSE_CODE,
 )
 from tempest_fastapi_sdk.rooms.registry import (
     ROOM_CODE_ALPHABET as ROOM_CODE_ALPHABET,
+)
+from tempest_fastapi_sdk.rooms.registry import (
+    SLOW_CONSUMER_CLOSE_CODE as SLOW_CONSUMER_CLOSE_CODE,
 )
 from tempest_fastapi_sdk.rooms.registry import IdentityResolver as IdentityResolver
 from tempest_fastapi_sdk.rooms.registry import Room as Room
@@ -77,11 +83,13 @@ __all__: list[str] = [
     "BROADCAST_SLOT",
     "DEFAULT_GAME_ROOM_PATH",
     "DEFAULT_MAX_FRAME_BYTES",
+    "DEFAULT_SEND_TIMEOUT_SECONDS",
     "FRAME_BINARY",
     "FRAME_HEADER",
     "FRAME_JSON",
     "REPLACED_CLOSE_CODE",
     "ROOM_CODE_ALPHABET",
+    "SLOW_CONSUMER_CLOSE_CODE",
     "UNAUTHORIZED_CLOSE_CODE",
     "AlreadyInRoomError",
     "BadRequestError",

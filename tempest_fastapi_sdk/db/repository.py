@@ -5,9 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager
-from datetime import date, datetime, time, timedelta
-from decimal import Decimal
-from enum import Enum
+from datetime import date, datetime, timedelta
 from typing import (
     Any,
     ClassVar,
@@ -45,6 +43,7 @@ from sqlalchemy.sql.base import ReadOnlyColumnCollection
 from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
 
+from tempest_fastapi_sdk.db._coercion import coerce_to_column
 from tempest_fastapi_sdk.db.audit import (
     AuditRequestContext,
     BaseAuditLogModel,
@@ -81,8 +80,9 @@ from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 from tempest_fastapi_sdk.exceptions.validation import (
     OrderByNotAllowedException,
     PageSizeTooLargeException,
+    ValidationException,
 )
-from tempest_fastapi_sdk.utils.datetime import to_utc, utcnow
+from tempest_fastapi_sdk.utils.datetime import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -180,39 +180,6 @@ passes a larger ``watermark_lag``.
 """
 
 
-def _wants_timezone(column_type: Any) -> bool:
-    """Return whether a column type stores an aware ``datetime``.
-
-    ``TIMESTAMP`` answers through its own ``timezone`` flag, but a
-    ``TypeDecorator`` — :class:`~tempest_fastapi_sdk.UtcDateTime`, or a
-    project's own — carries the flag on the type it wraps, so reading
-    the attribute off the outer type alone answers ``False`` for a
-    column that is in fact aware. The wrapped type is read through
-    ``impl_instance``, not ``impl``: the latter is the *class* on a
-    decorator that declares ``impl = TIMESTAMP``, and a class has no
-    ``timezone`` flag to find.
-
-    Args:
-        column_type (Any): The column's SQLAlchemy type.
-
-    Returns:
-        bool: ``True`` when values of this column carry a timezone.
-    """
-    seen: set[int] = set()
-    current = column_type
-    while current is not None and id(current) not in seen:
-        seen.add(id(current))
-        flag = getattr(current, "timezone", None)
-        if flag is not None:
-            return bool(flag)
-        current = getattr(current, "impl_instance", None) or getattr(
-            current,
-            "impl",
-            None,
-        )
-    return False
-
-
 def _coerce_cursor_value(column: Any, value: Any) -> Any:
     """Rehydrate a decoded cursor value into the column's Python type.
 
@@ -231,18 +198,18 @@ def _coerce_cursor_value(column: Any, value: Any) -> Any:
     ``bindparam(type_=column.type)`` does not help either: the SQLAlchemy
     type marks the parameter, it does not parse the value, and asyncpg
     then rejects a ``str`` where it expects a ``datetime``. The
-    conversion has to happen in Python, here.
-
-    Only strings are converted, and only when the column's Python type
-    is something else — a text column keeps its value untouched, and so
-    does an ``int`` or ``bool`` that survived the JSON round-trip as
-    itself. A column type that declines to name a Python type (custom
-    ``TypeDecorator``) is left alone rather than guessed at.
+    conversion has to happen in Python, here; the table lives in
+    :func:`~tempest_fastapi_sdk.db._coercion.coerce_to_column`, shared
+    with the filter engine.
 
     Naive/aware for ``datetime`` follows the column: a ``timezone=True``
     column gets a UTC-aware value (PostgreSQL ``timestamptz`` rejects
     naive input under a non-UTC session), a naive column gets the offset
     stripped after normalizing to UTC.
+
+    The cursor comes from the client, so a value that does not convert —
+    or a JSON list / object where a scalar belongs — is a 422 on the
+    ``cursor`` input, not a server error (#946).
 
     Args:
         column (Any): The mapped column the value is compared against.
@@ -253,44 +220,16 @@ def _coerce_cursor_value(column: Any, value: Any) -> Any:
         unchanged when no conversion applies.
 
     Raises:
-        ValueError: When the string does not parse into the column's
-            Python type — a tampered or truncated cursor.
+        ValidationException: When the value is not a scalar, or a string
+            does not parse into the column's Python type — a tampered or
+            truncated cursor.
     """
-    if not isinstance(value, str):
-        return value
-
+    if isinstance(value, (list, dict)):
+        raise ValidationException(message="Invalid cursor", field="cursor")
     try:
-        python_type = column.type.python_type
-    except (AttributeError, NotImplementedError):
-        return value
-
-    if python_type is str or isinstance(value, python_type):
-        return value
-
-    try:
-        if python_type is datetime:
-            parsed = datetime.fromisoformat(value)
-            if _wants_timezone(column.type):
-                return to_utc(parsed)
-            return to_utc(parsed).replace(tzinfo=None)
-        if python_type is date:
-            return date.fromisoformat(value)
-        if python_type is time:
-            return time.fromisoformat(value)
-        if python_type is UUID:
-            return UUID(value)
-        if python_type is Decimal:
-            return Decimal(value)
-        if python_type is bool:
-            return value.lower() in {"true", "1", "t", "yes"}
-        if isinstance(python_type, type) and issubclass(python_type, Enum):
-            return python_type(value)
-        if python_type in {int, float}:
-            return python_type(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError("Invalid cursor value") from exc
-
-    return value
+        return coerce_to_column(column, value)
+    except ValueError as exc:
+        raise ValidationException(message="Invalid cursor", field="cursor") from exc
 
 
 class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
@@ -1136,6 +1075,52 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             column: Any = getattr(self.model, order_by)
             return column
         raise OrderByNotAllowedException(order_by, allowed=allowed)
+
+    def _resolve_cursor_order_column(self, order_by: str) -> Any:
+        """Resolve ``order_by`` for :meth:`cursor_paginate`, refusing nullable.
+
+        The keyset is ``col < :last OR (col = :last AND id < :last_id)``,
+        and no comparison with ``NULL`` is true. Ordered by a nullable
+        column, every row holding ``NULL`` falls out of every page after
+        the first, and a page that ends on one encodes ``"value": null``,
+        so the next page comes back empty and the walk stops early.
+        Measured on SQLite through a real endpoint, five rows with
+        ``price`` ``30, 20, NULL, 10, NULL`` walked at ``limit=2`` returned
+        three (#947). The cursor therefore accepts only ``NOT NULL``
+        columns; :meth:`paginate` (offset) is unaffected and keeps them.
+
+        Args:
+            order_by (str): The column name requested by the caller.
+
+        Returns:
+            Any: The ``QueryableAttribute`` to order by.
+
+        Raises:
+            OrderByNotAllowedException: When ``order_by`` is refused by
+                :meth:`_resolve_order_column`, or names a nullable column.
+                For the latter ``details["reason"]`` is ``"nullable"`` and
+                ``details["allowed"]``, when a set is declared, lists only
+                its non-nullable members.
+        """
+        column = self._resolve_order_column(order_by)
+        columns = self.model.__mapper__.columns
+        if not columns[order_by].nullable:
+            return column
+        allowed = self._orderable_columns
+        cursor_allowed = (
+            None
+            if allowed is None
+            else [
+                name
+                for name in allowed
+                if name in columns and not columns[name].nullable
+            ]
+        )
+        raise OrderByNotAllowedException(
+            order_by,
+            allowed=cursor_allowed,
+            reason="nullable",
+        )
 
     def _check_page_size(self, page_size: int) -> None:
         """Refuse a page size above this repository's ceiling.
@@ -2036,7 +2021,11 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             cursor (str | None): Opaque cursor from the previous page;
                 ``None`` requests the first page.
             limit (int): Maximum items to return in this page.
-            order_by (str): Column to sort by. Must exist on the model.
+            order_by (str): Column to sort by. Must be a mapped,
+                ``NOT NULL`` column: the keyset comparison skips ``NULL``,
+                so a nullable column is refused with
+                ``OrderByNotAllowedException`` (``details["reason"]`` is
+                ``"nullable"``). ``created_at`` and ``id`` qualify.
             ascending (bool): Whether to sort ascending. Defaults to
                 ``False``.
             query (Select[Any] | None): A pre-built ``Select`` to
@@ -2053,12 +2042,16 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
 
         Raises:
             OrderByNotAllowedException: When ``order_by`` is not a mapped
-                column on the model, or is outside ``orderable_columns`` —
-                it comes from a query parameter, so a bad value is a 422
-                and not a server error.
+                column on the model, is outside ``orderable_columns``, or
+                is nullable — it comes from a query parameter, so a bad
+                value is a 422 and not a server error.
             PageSizeTooLargeException: When ``max_page_size`` is set and
                 ``limit`` exceeds it.
-            ValueError: When ``cursor`` is malformed.
+            ValidationException: When ``cursor`` is malformed — not
+                base64 JSON, missing ``value`` / ``id``, or carrying a
+                value that does not convert into the column's type. The
+                cursor comes from the client, so this is a 422 with
+                ``field="cursor"``, not a server error.
         """
         from tempest_fastapi_sdk.schemas.pagination import (
             decode_cursor,
@@ -2066,7 +2059,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         )
 
         self._check_page_size(limit)
-        column = self._resolve_order_column(order_by)
+        column = self._resolve_cursor_order_column(order_by)
 
         if query is None:
             query = select(self.model)
@@ -2074,12 +2067,17 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             query = self._apply_filters(query, filters)
 
         if cursor is not None:
-            payload = decode_cursor(cursor)
-            last_value = _coerce_cursor_value(column, payload.get("value"))
             try:
-                last_id = _coerce_cursor_value(self._id_column, payload.get("id"))
+                payload = decode_cursor(cursor)
             except ValueError as exc:
-                raise ValueError("Invalid cursor id") from exc
+                raise ValidationException(
+                    message="Invalid cursor",
+                    field="cursor",
+                ) from exc
+            if payload.get("value") is None or payload.get("id") is None:
+                raise ValidationException(message="Invalid cursor", field="cursor")
+            last_value = _coerce_cursor_value(column, payload["value"])
+            last_id = _coerce_cursor_value(self._id_column, payload["id"])
             if ascending:
                 query = query.where(
                     (column > last_value)
@@ -2205,8 +2203,9 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 set.
             PageSizeTooLargeException: When ``max_page_size`` is set and
                 ``limit`` exceeds it.
-            ValueError: When ``cursor`` is malformed, or
-                ``watermark_lag`` is negative.
+            ValidationException: When ``cursor`` is malformed (422,
+                ``field="cursor"``).
+            ValueError: When ``watermark_lag`` is negative.
         """
         if watermark_lag < timedelta(0):
             raise ValueError(

@@ -60,6 +60,9 @@ from tempest_fastapi_sdk.db.connection import (
     enable_sqlite_savepoints as enable_sqlite_savepoints,
 )
 from tempest_fastapi_sdk.db.connection import (
+    enable_sqlite_unicode_case as enable_sqlite_unicode_case,
+)
+from tempest_fastapi_sdk.db.connection import (
     enable_sqlite_wal as enable_sqlite_wal,
 )
 from tempest_fastapi_sdk.db.connection import (
@@ -409,6 +412,7 @@ __all__: list[str] = [
     "drop_enum_types_on_downgrade",
     "enable_sqlite_foreign_keys",
     "enable_sqlite_savepoints",
+    "enable_sqlite_unicode_case",
     "enable_sqlite_wal",
     "enum_column",
     "enum_type_name",

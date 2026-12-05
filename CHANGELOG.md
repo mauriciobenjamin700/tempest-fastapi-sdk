@@ -140,6 +140,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `legacy_claims` explícito não é afetado, porque o valor explícito
   substitui o default.
 
+- **`RoomRegistry(send_timeout=)`** (#969): toda escrita da sala para um
+  jogador tem limite (padrão `5.0` s, `DEFAULT_SEND_TIMEOUT_SECONDS`, o mesmo
+  do `WebSocketHub`); `None` espera sem limite. O jogador que estoura é
+  fechado com `SLOW_CONSUMER_CLOSE_CODE` (`1013`) e sai da sala na hora, sem
+  janela de reconexão (`player_left` e, se era o anfitrião, `host_changed`);
+  relay que essa conexão ainda mande responde `not_in_room`. Medido em
+  loopback por TCP, 400 frames de 64 KiB com um jogador que não lê: antes, o
+  relay travou depois de cerca de 50 frames e os jogadores saudáveis ficaram
+  26,7 s sem receber nada numa janela de 30 s; agora uma chamada espera 5,0 s
+  e os 400 frames chegam. A mensagem de controle de um broadcast é
+  serializada uma vez para a sala (os dois peers embarcados ganharam
+  `send_text`; peer próprio sem ele continua recebendo o `dict` em
+  `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
+  escrita ainda tem dados, em vez de esperar um flush que não vem.
+
+- **`cursor_paginate` recusa `order_by` em coluna anulável** (#947): o keyset
+  `col < :last OR (col = :last AND id < :last_id)` nunca casa `NULL`, então o
+  passeio perdia linhas — `price` `30, 20, NULL, 10, NULL` em páginas de 2
+  devolvia 3 das 5 no SQLite e 500 no PostgreSQL. Agora é 422
+  `ORDER_BY_NOT_ALLOWED` com `details["reason"] == "nullable"` (e
+  `details["allowed"]` só com as colunas não nulas, quando declaradas).
+  `OrderByNotAllowedException` ganha o keyword `reason`. `created_at` e `id`
+  continuam aceitos; o `paginate` por offset não muda.
+
 ### Fixed
 
 - **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
@@ -346,6 +370,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `401 INVALID_TOKEN` e um cookie vazio escondia o token válido da query;
   agora respondem o mesmo `401 UNAUTHORIZED` do header vazio, e o cookie
   vazio cai na query.
+
+- **Guard de produção do `CORSSettings` recusa `CORS_ORIGIN_REGEX` frouxa**
+  (#965): com `CORS_ALLOW_CREDENTIALS=true`, além das origens `.invalid`, o
+  regex é testado contra `https://evil.com`, um subdomínio dele e sósias de
+  cada origem de `CORS_ORIGINS` (sufixo anexado, prefixo colado ao domínio,
+  TLD trocado). Medido com `CORS_ORIGINS=["https://app.example.com"]`:
+  `https://.*\.com`, `https://app\.example\.com.*`, `https://.*example\.com`
+  e `https://app\.example\.[a-z]+` davam `[]` e agora geram violação que nomeia
+  a origem aceita; o Starlette devolvia essas origens com
+  `Access-Control-Allow-Credentials: true`. Âncora final (`$`) não é exigida:
+  o `CORSMiddleware` aplica o regex com `fullmatch` no starlette 1.6.0 (piso
+  de `fastapi>=0.165.0`) e no 1.10.0, e `https://([a-z]+\.)?example\.com`, com
+  ou sem `$`, recusa os mesmos sósias e continua sem violação.
+
+- **`.env` não expande `${…}` entre aspas simples** (#966): o
+  `BaseAppSettings` relê o `.env` com a regra do shell — valor entre aspas
+  simples fica literal, aspas duplas e valor sem aspas continuam expandindo
+  pelo python-dotenv. Medido com python-dotenv 0.21.0 (piso do
+  `pydantic-settings>=2.15.0`) e 1.2.3: `DB_PASSWORD='pa${ss}word'` carregava
+  `paword` e agora carrega `pa${ss}word`; `API_KEY="k${1}x"` continua `kx`; um
+  `REF="${DB_PASSWORD}"` recebe o valor literal. Variável de ambiente real
+  nunca foi expandida e não muda. `env_file` FIFO não pode ser relido e fica
+  com o resultado do python-dotenv; `settings_customise_sources` próprio sem
+  `super()` não ganha a regra.
+
+- **`build_pagination_link_header` não codifica mais duas vezes o query da
+  `base_url`** (#943). Os pares eram guardados ainda percent-encoded e
+  passavam de novo pelo `urlencode`: com `str(request.url)`, `?q=a%20b`
+  virava `q=a%2520b` no link `next` e a página 2 buscava `"a%20b"`. Agora o
+  query é decodificado com `parse_qsl(keep_blank_values=True)` antes de
+  recodificar — `q=a%20b`, `q=a+b` e `name=Jo%C3%A3o` voltam como `"a b"`,
+  `"a b"` e `"João"` no `parse_qs` do link. A ordem dos parâmetros e as
+  chaves repetidas (`?tag=a&tag=b`, que antes perdia o `a`) são mantidas, e
+  `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
+  Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
+  `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
+
+- **Valor de filtro é convertido pelo tipo da coluna** (#944): cada valor de
+  comparação (escalar, membro de `in`, ponta de `between`) passa pelo
+  `python_type` da coluna antes do statement. `{"price": "30"}` acha a linha
+  nos dois backends — antes o PostgreSQL recusava com `operator does not
+  exist: integer = character varying` (500) — e `{"price": "abc"}` vira 422
+  `INVALID_FILTER_VALUE` em vez de `[]` no SQLite e 500 no PostgreSQL. Medido
+  em SQLite em memória e `postgres:17-alpine`. A conversão é a mesma tabela
+  que o cursor já usava, agora com `bool` estrito e enum por valor ou nome.
+
+- **Filtro sem diferenciar maiúscula dobra acento no SQLite** (#945): todo
+  engine SQLite do `AsyncDatabaseManager` e do `create_test_engine` registra
+  `lower`/`upper` com Unicode (`deterministic=True`) no `connect`, ao lado do
+  WAL e das foreign keys. `{"name__icontains": "CAFÉ"}` e `{"name": "AÇÃO"}`
+  devolvem no SQLite o mesmo que no PostgreSQL. A função também é pública,
+  `enable_sqlite_unicode_case`, para quem monta o próprio engine. `like` puro
+  não usa `lower` e segue dobrando só ASCII no SQLite.
+
+- **Cursor inválido em `cursor_paginate` é 422** (#946): base64 que não
+  decodifica, JSON sem `value`/`id` ou valor que não converte levantava
+  `ValueError` e virava 500; agora é
+  `ValidationException(message="Invalid cursor", field="cursor")`.
+  `decode_cursor` chamado direto continua levantando `ValueError`.
 
 ## [0.385.0] — 2026-12-04
 

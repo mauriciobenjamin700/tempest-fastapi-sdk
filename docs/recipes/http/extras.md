@@ -11,7 +11,7 @@ Parte da receita [Camada HTTP](../http.md).
 ## Headers Link de paginação
 
 
-`build_pagination_link_header` emite um header `Link` RFC 8288 com os rels `first` / `prev` / `next` / `last` — combine-o com (ou use no lugar de) o wrapper de corpo `BasePaginationSchema` para clientes REST que esperam headers no estilo GitHub. Os query parameters existentes na URL base são preservados.
+`build_pagination_link_header` emite um header `Link` RFC 8288 com os rels `first` / `prev` / `next` / `last` — combine-o com (ou use no lugar de) o wrapper de corpo `BasePaginationSchema` para clientes REST que esperam headers no estilo GitHub. Os query parameters existentes na URL base são preservados na ordem, com chaves repetidas, e decodificados antes de recodificar: passar `str(request.url)`, que já chega percent-encoded, não codifica o valor duas vezes (`?q=a%20b` segue como `q=a+b`, que o servidor lê como `"a b"`). Um `page` / `page_size` que já esteja na URL é trocado, não duplicado.
 
 ```python
 from fastapi import APIRouter, Depends, Request, Response

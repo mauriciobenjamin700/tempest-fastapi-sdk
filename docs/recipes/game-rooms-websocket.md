@@ -337,6 +337,34 @@ lugar é liberado (`player_left`) e o `resume` responde `resume_rejected`.
 Se a conexão antiga ainda estiver aberta (o servidor não percebeu a queda),
 ela é fechada com `4409`.
 
+## Jogador que parou de ler
+
+Um envio espera a janela TCP do destinatário. Um celular que congelou sem
+fechar a conexão para de ler, o buffer do socket enche e a escrita seguinte
+fica parada até ele voltar a ler, o que pode nunca acontecer. O
+`RoomRegistry` escreve para todos os jogadores ao mesmo tempo e limita cada
+escrita a `send_timeout` (padrão `5.0` segundos, o mesmo do
+`WebSocketHub`). Quem estoura é fechado com `SLOW_CONSUMER_CLOSE_CODE`
+(`1013`, *Try Again Later*) e **sai da sala na hora**, sem janela de
+reconexão: os outros recebem `player_left` e, se era o anfitrião,
+`host_changed`. Uma mensagem que essa conexão ainda mande responde
+`not_in_room`.
+
+```python
+from tempest_fastapi_sdk.rooms import RoomRegistry
+
+registry: RoomRegistry = RoomRegistry(send_timeout=2.0)
+```
+
+Medido em loopback por TCP (Python 3.12.7): anfitrião mandando 400 frames
+binários de 64 KiB para a sala, com dois jogadores lendo e um que não lê
+nada. Sem o limite, depois de cerca de 50 frames (o buffer do jogador
+parado cheio), o relay travou e os dois jogadores saudáveis não receberam
+mais nada pelos 26,7 s restantes da janela de 30 s. Com o padrão, uma única
+chamada esperou 5,0 s, o jogador parado saiu da sala e os 400 frames
+chegaram aos outros dois. `send_timeout=None` volta a esperar pelo tempo que
+a escrita levar.
+
 ## Latência
 
 O servidor acrescenta muito pouco à latência da rede. Medido em loopback
@@ -368,6 +396,8 @@ Pela internet, o RTT real vem da rede (dezenas de ms no 4G), não do servidor.
 - Versão, limite de jogadores, sala em partida, limite de taxa e de tamanho
   e heartbeat são do servidor, com recusas de `code` estável.
 - Quem cai volta no mesmo slot com `resume` dentro da janela de reconexão.
+- Quem para de ler sai da sala depois de `send_timeout` (padrão 5 s), fechado
+  com `1013`, sem segurar quem enviou.
 - Com `identity_resolver`, a sala exige conta; sem ele, todo mundo é
   convidado.
 - Tudo vive num processo: uma réplica (ou sticky por sala) para o servidor
