@@ -124,6 +124,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Valor de filtro é convertido pelo tipo da coluna** (#944): cada valor de
+  comparação (escalar, membro de `in`, ponta de `between`) passa pelo
+  `python_type` da coluna antes do statement. `{"price": "30"}` acha a linha
+  nos dois backends — antes o PostgreSQL recusava com `operator does not
+  exist: integer = character varying` (500) — e `{"price": "abc"}` vira 422
+  `INVALID_FILTER_VALUE` em vez de `[]` no SQLite e 500 no PostgreSQL. Medido
+  em SQLite em memória e `postgres:17-alpine`. A conversão é a mesma tabela
+  que o cursor já usava, agora com `bool` estrito e enum por valor ou nome.
+
 - **Filtro sem diferenciar maiúscula dobra acento no SQLite** (#945): todo
   engine SQLite do `AsyncDatabaseManager` e do `create_test_engine` registra
   `lower`/`upper` com Unicode (`deterministic=True`) no `connect`, ao lado do
