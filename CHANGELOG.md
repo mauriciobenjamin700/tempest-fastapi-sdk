@@ -157,6 +157,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **O 500 do `register_exception_handlers` não apaga mais o evento
+  `exception` do span OTel** (#994): o `ErrorEnvelopeMiddleware` respondia a
+  exceção antes de ela chegar ao middleware do `FastAPIInstrumentor`, e o span
+  da requisição terminava `ERROR` sem o evento `exception` (tipo, mensagem,
+  stacktrace). Agora a camada chama `record_exception` e põe o status `ERROR`
+  no span corrente antes de mandar o envelope. Medido com
+  `opentelemetry-instrumentation-fastapi` 0.66b2 e `InMemorySpanExporter`
+  numa rota que levanta `RuntimeError("kaboom")`: sem handlers, um evento;
+  com handlers, de nenhum para um; com `reraise_server_exceptions=True`, de
+  nenhum para um — o instrumentor não duplica porque o span já terminou
+  quando o envelope saiu inteiro, então a mudança do #955 não alterava o
+  quadro. Stream que quebra no meio do corpo não ganha evento extra (fica
+  igual a sem handlers). O `opentelemetry.trace` é procurado em
+  `sys.modules`, sem import: sem OpenTelemetry nada muda.
+
 - **Alerta por e-mail com `\r` no título não some mais** (#992): o
   `EmailAlertChannel.subject` só trocava `\n`, e um título com `\r` — o
   `code` de um relato de crash vem do `POST` público — fazia o `EmailMessage`

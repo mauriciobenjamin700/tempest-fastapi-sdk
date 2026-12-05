@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import weakref
 from collections.abc import Awaitable, Callable
 from typing import Final
@@ -101,6 +102,41 @@ def _skip_enveloped(handler: ErrorEnvelopeHandler) -> ErrorEnvelopeHandler:
     return _guarded
 
 
+def _record_on_current_span(exc: Exception) -> None:
+    """Record ``exc`` on the active OpenTelemetry span, when there is one.
+
+    Without :func:`~tempest_fastapi_sdk.register_exception_handlers` the
+    exception reaches the ``FastAPIInstrumentor`` middleware, which adds an
+    ``exception`` event (type, message, stacktrace) to the request span and
+    sets it to ``ERROR``. With them, :class:`ErrorEnvelopeMiddleware`
+    answers first and the instrumentor never sees it: the span still ends
+    ``ERROR`` (from the 500 status) but without the event (#994). This puts
+    back what the instrumentor would have written, with the same status
+    description, ``"<ExceptionType>: <message>"``.
+
+    ``opentelemetry.trace`` is looked up in :data:`sys.modules` instead of
+    imported: a process without OpenTelemetry, or one that never imported
+    it, has no span to record on and pays one dictionary lookup. A span
+    that is not recording (no SDK configured, sampled out) is left alone.
+
+    Args:
+        exc (Exception): The exception the envelope answers.
+    """
+    trace_mod = sys.modules.get("opentelemetry.trace")
+    if trace_mod is None:
+        return
+    span = trace_mod.get_current_span()
+    if not span.is_recording():
+        return
+    span.record_exception(exc)
+    span.set_status(
+        trace_mod.Status(
+            trace_mod.StatusCode.ERROR,
+            description=f"{type(exc).__name__}: {exc}",
+        )
+    )
+
+
 class ErrorEnvelopeMiddleware:
     """Answer an unhandled exception from inside the user middleware stack.
 
@@ -149,6 +185,12 @@ class ErrorEnvelopeMiddleware:
     client take a partial body as complete. Before this,
     measured, a broken stream was logged but never reached
     ``on_server_error``.
+
+    Before sending the envelope the exception is recorded on the active
+    OpenTelemetry span (``record_exception`` + ``ERROR`` status), because
+    the instrumentor's own middleware never sees it (#994). Not when the
+    response already started: that exception is re-raised and reaches the
+    instrumentor, which records it itself.
 
     A ``ClientDisconnect`` raised after
     :class:`~tempest_fastapi_sdk.BodySizeLimitMiddleware` already answered
@@ -228,6 +270,7 @@ class ErrorEnvelopeMiddleware:
                     await response.background()
                 _mark_enveloped(exc)
                 raise
+            _record_on_current_span(exc)
             await response(scope, receive, send)
             if self.reraise:
                 _mark_enveloped(exc)
