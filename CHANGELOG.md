@@ -157,6 +157,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Guard dos links de e-mail do `AuthSettings` lê o host como o browser**
+  (#991): `https://127.1/`, `https://2130706433/`, `https://0177.0.0.1/` e
+  `https://0x7f.1/` passavam por `production_violations()`, e o Chromium 156
+  resolve os quatro para `127.0.0.1`. O host agora cai em `socket.inet_aton`
+  quando o `ipaddress` não o reconhece, e um IPv6 mapeado
+  (`::ffff:127.0.0.1`) é desembrulhado. `017.0.0.1` continua aceito: é octal,
+  `15.0.0.1`, no Chromium e no `inet_aton`. Um template que o `urlsplit` não
+  parseia (`https://[::1`) virava `ValueError` e escondia as outras violações;
+  agora entra na lista como `e-mailed link is not a parseable URL`. A mesma
+  leitura vale para `StorageSettings.is_private_endpoint`, que tratava
+  `10.1:9000` como host público. A docstring do `AuthSettings` corrige o
+  default de `AUTH_PASSWORD_MIN_LENGTH` (`8`, não `12`) e lista os campos que
+  faltavam.
+
 - **`SessionSettings` ganhou regra de produção** (#990): com
   `EnvironmentSettings` e `ENV=production`, `SESSION_COOKIE_SECURE=false`
   (o id de sessão trafega em HTTP claro) e `SESSION_COOKIE_HTTPONLY=false`

@@ -38,6 +38,7 @@ import binascii
 import ipaddress
 import logging
 import re
+import socket
 import ssl
 import warnings
 from collections.abc import Mapping
@@ -303,6 +304,53 @@ def is_reserved_domain(domain: str) -> bool:
     ) or name.endswith(_PLACEHOLDER_EMAIL_SUFFIXES)
 
 
+_IPV4_SHORTHAND_PATTERN: re.Pattern[str] = re.compile(r"[0-9a-fx.]+")
+"""Characters an IPv4 shorthand (``127.1``, ``2130706433``, ``0x7f.1``) uses.
+
+Gate in front of ``socket.inet_aton``, which on glibc also accepts trailing
+garbage after a valid address (``"127.0.0.1 x"``) that a browser reads as
+a host name instead.
+"""
+
+
+def _parse_ip_host(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """Read a URL host as the IP address a browser or resolver would use.
+
+    ``ipaddress.ip_address`` only accepts the dotted-quad form, but
+    ``getaddrinfo`` and the WHATWG URL parser also take the shorthand
+    IPv4 forms: ``127.1``, ``2130706433``, ``0177.0.0.1`` (octal) and
+    ``0x7f.1`` (hex) all reach ``127.0.0.1``. Those fall back to
+    ``socket.inet_aton``, which parses the same forms (measured against
+    Chromium 156's ``new URL(...).hostname`` for each of them; note that
+    ``017.0.0.1`` is octal ``15.0.0.1``, not loopback, in both). One
+    trailing dot is dropped first, and an IPv4-mapped IPv6 address
+    (``::ffff:127.0.0.1``) is unwrapped to its IPv4 address.
+
+    Args:
+        host (str): The host part of a URL or endpoint, without brackets
+            or port.
+
+    Returns:
+        ipaddress.IPv4Address | ipaddress.IPv6Address | None: The address,
+        or ``None`` when ``host`` is a name rather than an IP.
+    """
+    candidate: str = host.strip().lower().removesuffix(".")
+    address: ipaddress.IPv4Address | ipaddress.IPv6Address
+    try:
+        address = ipaddress.ip_address(candidate)
+    except ValueError:
+        if not _IPV4_SHORTHAND_PATTERN.fullmatch(candidate):
+            return None
+        try:
+            packed: bytes = socket.inet_aton(candidate)
+        except OSError:
+            return None
+        address = ipaddress.IPv4Address(packed)
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    return address
+
+
 def email_link_violation(field: str, template: str) -> str | None:
     """Judge one e-mail link template for a production deployment.
 
@@ -310,9 +358,13 @@ def email_link_violation(field: str, template: str) -> str | None:
     travels in the URL, so two things are refused: a scheme other than
     ``https`` (``http://`` exposes the token on the wire), and a host
     nobody else can reach — empty, ``localhost``, a loopback or
-    unspecified IP (``127.0.0.1``, ``::1``, ``0.0.0.0``), or a reserved
-    name (:func:`is_reserved_domain`). The ``{token}`` placeholder is
-    replaced before parsing.
+    unspecified IP (``127.0.0.1``, ``::1``, ``0.0.0.0``, and the shorthand
+    forms :func:`_parse_ip_host` reads, such as ``127.1`` or
+    ``2130706433``), or a reserved name (:func:`is_reserved_domain`). The
+    ``{token}`` placeholder is replaced before parsing. A template
+    ``urlsplit`` cannot parse (``https://[::1``) is reported as a
+    violation instead of raising, so it does not hide the other entries
+    of the boot error.
 
     Args:
         field (str): The settings field name, used in the message.
@@ -322,15 +374,16 @@ def email_link_violation(field: str, template: str) -> str | None:
         str | None: A ``"FIELD: reason"`` entry naming the field and never
         the value, or ``None`` when the template is acceptable.
     """
-    parts = urlsplit(template.strip().replace("{token}", "token"))
-    host: str = (parts.hostname or "").lower()
+    try:
+        parts = urlsplit(template.strip().replace("{token}", "token"))
+        raw_host: str | None = parts.hostname
+    except ValueError:
+        return f"{field}: e-mailed link is not a parseable URL"
+    host: str = (raw_host or "").lower()
     unreachable = not host or is_reserved_domain(host)
     if not unreachable:
-        try:
-            address = ipaddress.ip_address(host)
-        except ValueError:
-            pass
-        else:
+        address = _parse_ip_host(host)
+        if address is not None:
             unreachable = address.is_loopback or address.is_unspecified
     if unreachable:
         return f"{field}: e-mailed link points at a local or reserved host"
@@ -2552,7 +2605,7 @@ class AuthSettings(BaseAppSettings):
         AUTH_EMAIL_FOOTER_TEXT (str): Extra line in the email footer
             (company, address). Empty by default.
         AUTH_PASSWORD_MIN_LENGTH (int): Minimum accepted password length.
-            Default: ``12``.
+            Default: ``8``.
         AUTH_PASSWORD_MAX_BYTES (int): Maximum accepted password length in
             UTF-8 bytes. Default: ``72`` (the bcrypt limit).
         AUTH_PASSWORD_REQUIRE_COMPLEXITY (bool): Require character-class
@@ -2629,6 +2682,58 @@ class AuthSettings(BaseAppSettings):
         AUTH_OAUTH_ALLOW_ACCOUNT_CREATION (bool | None): Whether the
             callback may create a user row. Default: ``None``
             (inherits ``AUTH_SIGNUP_ENABLED``).
+        AUTH_REVEAL_INACTIVE_ACCOUNT (bool): Answer the right password on
+            a deactivated account with ``403`` ``ACCOUNT_INACTIVE`` instead
+            of the wrong-password ``401``. Default: ``False``.
+        AUTH_SEND_EMAILS_IN_BACKGROUND (bool): Send the auth e-mails from
+            the request's ``BackgroundTasks`` instead of inline.
+            Default: ``False``.
+        AUTH_DEFAULT_LOCALE (str): Last-resort language of the bundled
+            e-mails and pages (``pt-BR`` or ``en-US``). Default: ``"pt-BR"``.
+        AUTH_STAMP_LOCALE_IN_LINK (bool): Stamp the resolved locale onto
+            the e-mailed links. Default: ``True``.
+        AUTH_EMAIL_CHANGE_TTL_SECONDS (int): How long an e-mail change
+            token stays valid. Default: ``3600``.
+        AUTH_EMAIL_VERIFICATION_TTL_SECONDS (int): How long an e-mail
+            verification token stays valid. Default: ``86400``.
+        AUTH_EMAIL_CHANGE_URL_TEMPLATE (str): Front-end e-mail change
+            confirmation URL; ``{token}`` is substituted.
+            Default: ``"http://localhost:3000/confirm-email?token={token}"``.
+        AUTH_EMAIL_VERIFICATION_URL_TEMPLATE (str): Front-end e-mail
+            verification URL; ``{token}`` is substituted.
+            Default: ``"http://localhost:3000/verify-email?token={token}"``.
+        AUTH_EMAIL_CHANGE_TEMPLATE (str): E-mail change confirmation
+            e-mail template. Default: ``"email_change.html"``.
+        AUTH_EMAIL_VERIFICATION_TEMPLATE (str): E-mail verification
+            e-mail template. Default: ``"email_verification.html"``.
+        AUTH_EMAIL_CHANGED_NOTICE_TEMPLATE (str): Security notice sent to
+            the old address. Default: ``"email_changed_notice.html"``.
+        AUTH_EMAIL_CHANGE_NOTIFY_OLD (bool): Send that notice after a
+            confirmed change. Default: ``True``.
+        AUTH_EMAIL_RECOVERY_ENABLED (bool): Mount the unauthenticated
+            ``POST /auth/email-recovery/request``. Default: ``False``.
+        AUTH_EMAIL_CHANGE_SUCCESS_TEMPLATE (str): Backend e-mail change
+            success page. Default: ``"email_change_success.html"``.
+        AUTH_EMAIL_CHANGE_ERROR_TEMPLATE (str): Backend e-mail change
+            error page. Default: ``"email_change_error.html"``.
+        AUTH_EMAIL_VERIFICATION_SUCCESS_TEMPLATE (str): Backend e-mail
+            verification success page.
+            Default: ``"email_verification_success.html"``.
+        AUTH_EMAIL_VERIFICATION_ERROR_TEMPLATE (str): Backend e-mail
+            verification error page.
+            Default: ``"email_verification_error.html"``.
+        AUTH_TOKEN_DELIVERY (str): How the token pair is delivered
+            (``bearer``, ``cookie`` or ``both``). Default: ``"bearer"``.
+        AUTH_COOKIE_SECURE (bool): ``Secure`` flag on the auth cookies.
+            Default: ``True``.
+        AUTH_COOKIE_SAMESITE (str): ``SameSite`` policy of the auth
+            cookies (``lax``/``strict``/``none``). Default: ``"lax"``.
+        AUTH_COOKIE_DOMAIN (str | None): Explicit cookie ``Domain``;
+            ``None`` binds to the issuing host. Default: ``None``.
+        AUTH_ACCESS_COOKIE_NAME (str): Cookie carrying the access token.
+            Default: ``"access_token"``.
+        AUTH_REFRESH_COOKIE_NAME (str): Cookie carrying the refresh token.
+            Default: ``"refresh_token"``.
     """
 
     AUTH_SIGNUP_ENABLED: bool = Field(
@@ -4470,8 +4575,10 @@ class StorageSettings(BaseAppSettings):
         Private means a single-label hostname (a Docker service name such
         as ``bucket``, or ``localhost``), or an IP in
         :data:`_PRIVATE_STORAGE_NETWORKS` (RFC 1918, loopback, link-local,
-        IPv6 ULA). A scheme and a path, if present, are ignored; an IPv6
-        address may come bracketed (``[fd00::1]:9000``).
+        IPv6 ULA), including the shorthand IPv4 forms
+        :func:`_parse_ip_host` reads (``10.1``, ``127.1``). A scheme and a
+        path, if present, are ignored; an IPv6 address may come bracketed
+        (``[fd00::1]:9000``).
 
         Args:
             endpoint (str): The endpoint, as ``STORAGE_ENDPOINT`` holds it.
@@ -4487,9 +4594,8 @@ class StorageSettings(BaseAppSettings):
             host = value.split(":", 1)[0]
         else:
             host = value
-        try:
-            address = ipaddress.ip_address(host)
-        except ValueError:
+        address = _parse_ip_host(host)
+        if address is None:
             return bool(host) and "." not in host
         return any(address in network for network in _PRIVATE_STORAGE_NETWORKS)
 
