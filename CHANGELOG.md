@@ -124,6 +124,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **O `500` de exceção não tratada mantém o `request_id`** (#964): com
+  `AccessLogMiddleware` por fora do `RequestIDMiddleware` e sem
+  `register_exception_handlers`, a linha do access log saía sem `request_id`,
+  e nas duas ordens o cliente recebia o `500` sem `x-request-id` — quem
+  responde é o `ServerErrorMiddleware` do Starlette, por fora de todo
+  middleware. O `RequestIDMiddleware` agora guarda o id em
+  `scope["tempest.request_id"]` (terceira fonte do access log) e, com a app na
+  configuração padrão do Starlette (sem `debug`, sem handler de
+  `500`/`Exception`), envia ele mesmo o `Internal Server Error` em texto puro
+  com o header e relança. Medido nas duas ordens, com e sem
+  `register_exception_handlers`, com e sem `X-Request-ID` na entrada: as oito
+  combinações saem com o mesmo id no header e na linha. Com `debug=True` ou
+  handler de `Exception` próprio, a linha mantém o id e a resposta continua
+  sem o header.
+
 - **O marcador de redação sai literal** (#963): `RedactionPolicy.replacement`
   e o `replacement=` de `redact_capability_url` eram passados ao `re.sub` como
   modelo de substituição. Com `replacement=r"\o/"` toda chamada de log que
