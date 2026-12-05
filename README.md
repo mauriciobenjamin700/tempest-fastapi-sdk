@@ -3237,7 +3237,7 @@ async def test_send_welcome_email() -> None:
     await send_welcome_email.run(to="a@b.com", name="Ana")
 ```
 
-`@tq.task` returns a typed `Task` with `enqueue()` (to a worker) and `run()` (inline, no broker). Periodic tasks live on the same object via `@tq.cron(...)` / `@tq.interval(...)`; `tq.broker` / `tq.scheduler` feed the standalone `taskiq worker` / `taskiq scheduler` CLIs (bind them to module-level names — the CLI resolves `module:attribute` with a plain `getattr`, so `src.tasks:tq.broker` raises `AttributeError`). `TaskQueue.memory()` runs tasks synchronously in-process for tests.
+`@tq.task` returns a typed `Task` with `enqueue()` (to a worker) and `run()` (inline, no broker). Periodic tasks live on the same object via `@tq.cron(...)` / `@tq.interval(...)`; `tq.broker` / `tq.scheduler` feed the standalone `taskiq worker` / `taskiq scheduler` CLIs (bind them to module-level names — the CLI resolves `module:attribute` with a plain `getattr`, so `src.tasks:tq.broker` raises `AttributeError`). `TaskQueue.memory()` runs tasks in-process for tests, scheduled on the event loop: await `wait_result()` on the handle `enqueue()` returns before asserting on side effects.
 
 ### Periodic tasks scheduler recipe
 

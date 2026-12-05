@@ -768,9 +768,9 @@ class TaskQueue:
         url: str = (settings.TASKIQ_BROKER_URL or "").strip()
         if not url:
             logger.warning(
-                "TASKIQ_BROKER_URL is empty; using the in-memory broker, whose"
-                " enqueue runs the task synchronously in this process instead"
-                " of handing it to a worker.",
+                "TASKIQ_BROKER_URL is empty; using the in-memory broker, which"
+                " runs enqueued tasks in this process instead of handing them"
+                " to a worker.",
             )
             return cls._with_settings_heartbeat(
                 cls.memory(resources=resources), settings
@@ -928,8 +928,12 @@ class TaskQueue:
     ) -> TaskQueue:
         """Build an in-memory task queue for tests.
 
-        ``enqueue`` runs the task **synchronously in-process**, so tests
-        need no worker and no broker connection. The in-memory broker
+        The task runs in this process, so tests need no worker and no
+        broker connection — but **not inside** ``enqueue``: the broker
+        schedules it on the running event loop, and ``enqueue`` returns
+        before the task body ran. Await ``wait_result()`` on the returned
+        handle (or call :meth:`Task.run`, which awaits the function inline)
+        before asserting on its side effects. The in-memory broker
         runs the client **and** worker lifecycle events on
         :meth:`connect`, so worker-scoped hooks fire here too — which is
         what makes them testable without a worker process.
