@@ -70,17 +70,21 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
-from starlette.types import ASGIApp
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._credentials import (
     DEFAULT_CREDENTIAL_HEADERS,
     credential_digest,
     normalize_credential_headers,
 )
-from tempest_fastapi_sdk.api.middlewares._streaming import is_unbounded_stream
+from tempest_fastapi_sdk.api.middlewares._streaming import (
+    RawHeaders,
+    capture_response,
+    is_unbounded_stream,
+    send_buffered,
+)
 
 
 class _RedisLike(Protocol):
@@ -216,6 +220,116 @@ class IdempotencyStore(Protocol):
         ...
 
 
+_SWEEP_EVERY: int = 1000
+"""Store operations between two sweeps of expired entries.
+
+The value :class:`~tempest_fastapi_sdk.api.middlewares.quota.MemoryQuotaStore`
+already uses: a sweep walks every entry, so running it once per thousand
+operations keeps its cost per operation a thousandth of the table size.
+"""
+
+
+class _ExpiringEntries[V]:
+    """A ``dict`` of values with an expiry each, swept as it is used.
+
+    Without the sweep an expired entry only leaves when the **same** key is
+    read again, and the keys these stores hold (client-chosen idempotency
+    keys, URLs with a query string) mostly never come back: a long-lived
+    process kept every one of them. Every :data:`_SWEEP_EVERY` reads or
+    writes, every expired entry is dropped.
+
+    With ``max_entries`` set, a write of a new key into a full table first
+    drops the expired entries and then, if still full, the entry written
+    longest ago (overwriting a key moves it to the back of that order).
+    """
+
+    __slots__ = ("_entries", "_max_entries", "_ops")
+
+    def __init__(self, *, max_entries: int | None) -> None:
+        """Initialize the empty table.
+
+        Args:
+            max_entries (int | None): The most entries kept at once, or
+                ``None`` for no bound beyond expiry.
+
+        Raises:
+            ValueError: When ``max_entries`` is not positive.
+        """
+        if max_entries is not None and max_entries < 1:
+            raise ValueError("max_entries must be positive")
+        self._entries: dict[str, tuple[float, V]] = {}
+        self._max_entries: int | None = max_entries
+        self._ops: int = 0
+
+    def __len__(self) -> int:
+        """Return how many entries are held, expired ones not yet swept included.
+
+        Returns:
+            int: The table size.
+        """
+        return len(self._entries)
+
+    def _tick(self, now: float) -> None:
+        """Count one operation and sweep when the count comes round.
+
+        Args:
+            now (float): The current monotonic time.
+        """
+        self._ops += 1
+        if self._ops >= _SWEEP_EVERY:
+            self._ops = 0
+            self.sweep(now)
+
+    def sweep(self, now: float) -> None:
+        """Drop every entry whose expiry is not after ``now``.
+
+        Args:
+            now (float): The current monotonic time.
+        """
+        expired = [
+            key for key, (expires_at, _) in self._entries.items() if expires_at <= now
+        ]
+        for key in expired:
+            del self._entries[key]
+
+    def get(self, key: str, now: float) -> V | None:
+        """Return the live value for ``key``, dropping it when expired.
+
+        Args:
+            key (str): The entry key.
+            now (float): The current monotonic time.
+
+        Returns:
+            V | None: The value, or ``None`` when absent or expired.
+        """
+        self._tick(now)
+        entry = self._entries.get(key)
+        if entry is None:
+            return None
+        expires_at, value = entry
+        if expires_at <= now:
+            del self._entries[key]
+            return None
+        return value
+
+    def set(self, key: str, value: V, expires_at: float, now: float) -> None:
+        """Store ``value`` under ``key`` until ``expires_at``.
+
+        Args:
+            key (str): The entry key.
+            value (V): The value to store.
+            expires_at (float): Monotonic time the entry stops being live.
+            now (float): The current monotonic time.
+        """
+        self._tick(now)
+        self._entries.pop(key, None)
+        if self._max_entries is not None and len(self._entries) >= self._max_entries:
+            self.sweep(now)
+            while len(self._entries) >= self._max_entries:
+                del self._entries[next(iter(self._entries))]
+        self._entries[key] = (expires_at, value)
+
+
 class MemoryIdempotencyStore:
     """In-process :class:`IdempotencyStore` with TTL eviction.
 
@@ -223,15 +337,30 @@ class MemoryIdempotencyStore:
     stored by the first. Suitable for dev, tests, and small
     services that haven't scaled out yet.
 
-    The eviction is best-effort: TTLs are checked on access; no
-    background thread cleans the dict. Memory grows linearly with
-    cached requests until they expire, so set a sensible TTL.
+    An expired entry is dropped when its key is read, and every 1000
+    reads or writes a sweep drops every other expired entry, so keys
+    that never come back do not accumulate. ``max_entries`` bounds the
+    table outright.
     """
 
-    def __init__(self) -> None:
-        """Initialize the in-memory store."""
-        self._store: dict[str, tuple[float, CachedResponse]] = {}
-        self._lock: asyncio.Lock = asyncio.Lock()
+    def __init__(self, *, max_entries: int | None = None) -> None:
+        """Initialize the in-memory store.
+
+        Args:
+            max_entries (int | None): The most entries kept at once.
+                ``None`` (default) bounds the table only by expiry. When
+                set, storing a new key in a full table drops the expired
+                entries and then, if still full, the entry stored longest
+                ago — a retry of that key afterwards is not recognized and
+                runs the handler again, so size it above the keys you
+                expect inside one ``ttl_seconds``.
+
+        Raises:
+            ValueError: When ``max_entries`` is not positive.
+        """
+        self._store: _ExpiringEntries[CachedResponse] = _ExpiringEntries(
+            max_entries=max_entries
+        )
 
     async def get(self, key: str) -> CachedResponse | None:
         """Return the cached response, evicting if expired.
@@ -242,15 +371,7 @@ class MemoryIdempotencyStore:
         Returns:
             CachedResponse | None: The stored response, or ``None`` on a miss.
         """
-        async with self._lock:
-            entry = self._store.get(key)
-            if entry is None:
-                return None
-            expires_at, response = entry
-            if expires_at < time.monotonic():
-                self._store.pop(key, None)
-                return None
-            return response
+        return self._store.get(key, time.monotonic())
 
     async def set(
         self,
@@ -266,8 +387,8 @@ class MemoryIdempotencyStore:
             response (CachedResponse): The response to remember for replays.
             ttl_seconds (int): How long the entry stays replayable.
         """
-        async with self._lock:
-            self._store[key] = (time.monotonic() + ttl_seconds, response)
+        now = time.monotonic()
+        self._store.set(key, response, now + ttl_seconds, now)
 
 
 class RedisIdempotencyStore:
@@ -355,7 +476,7 @@ class RedisIdempotencyStore:
         await self.client.set(self._key(key), payload, ex=ttl_seconds)
 
 
-class IdempotencyMiddleware(BaseHTTPMiddleware):
+class IdempotencyMiddleware:
     """ASGI middleware caching responses by ``Idempotency-Key``.
 
     Only mutating verbs (``POST`` / ``PUT`` / ``PATCH`` /
@@ -436,7 +557,7 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
         Raises:
             ValueError: When ``credential_headers`` is empty.
         """
-        super().__init__(app)
+        self.app: ASGIApp = app
         self.store: IdempotencyStore = store
         self.ttl_seconds: int = ttl_seconds
         self.header_name: str = header_name
@@ -503,78 +624,82 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
             if lock is not None and not lock.locked():
                 del self._locks[cache_key]
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        """Replay cached responses when the same key reappears.
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Replay the cached response when the same key reappears.
+
+        Pure ASGI: anything that is not an HTTP request with a mutating
+        method, an ``Idempotency-Key`` and (unless ``allow_anonymous``) a
+        caller identity goes to the wrapped app untouched, lifespan and
+        websocket scopes included.
 
         Args:
-            request (Request): The inbound request.
-            call_next (Callable[[Request], Awaitable[Response]]): The next
-                handler in the middleware chain.
-
-        Returns:
-            Response: The replayed response on a hit, otherwise the handler's
-                own.
+            scope (Scope): The ASGI connection scope.
+            receive (Receive): The ASGI ``receive`` callable.
+            send (Send): The ASGI ``send`` callable.
         """
-        if request.method not in _MUTATING_METHODS:
-            return await call_next(request)
+        if scope["type"] != "http" or scope["method"] not in _MUTATING_METHODS:
+            await self.app(scope, receive, send)
+            return
 
+        request = Request(scope, receive)
         key = request.headers.get(self.header_name)
         if not key:
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
         principal = self._principal(request)
         if not principal and not self.allow_anonymous:
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
-        cache_key = f"{principal}:{request.method}:{request.url.path}:{key}"
+        path = request.url.path
+        cache_key = f"{principal}:{request.method}:{path}:{key}"
+        body = await request.body()
         fingerprint = _request_fingerprint(
-            request.method,
-            request.url.path,
-            request.url.query,
-            await request.body(),
+            request.method, path, request.url.query, body
         )
         lock = await self._lock_for(cache_key)
         try:
             async with lock:
-                return await self._dispatch_locked(
-                    request, call_next, cache_key, fingerprint
+                await self._serve_locked(
+                    scope, _replay_body(body, receive), send, cache_key, fingerprint
                 )
         finally:
             await self._release_lock(cache_key)
 
-    async def _dispatch_locked(
+    async def _serve_locked(
         self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
+        scope: Scope,
+        receive: Receive,
+        send: Send,
         cache_key: str,
         fingerprint: str,
-    ) -> Response:
+    ) -> None:
         """Serve the cached response for ``cache_key`` or produce and store it.
 
         A hit whose stored fingerprint differs from ``fingerprint`` is not
         replayed: it is answered ``422``. That includes entries written
         before fingerprints existed, which carry an empty one.
 
+        A miss runs the wrapped app. A body that may never end
+        (:func:`~._streaming.is_unbounded_stream`) is streamed through and
+        not stored; any other is held, stored, and then sent with the
+        headers the handler set, duplicates included.
+
         Args:
-            request (Request): The inbound request.
-            call_next (Callable[[Request], Awaitable[Response]]): The next
-                handler in the middleware chain.
+            scope (Scope): The ASGI connection scope.
+            receive (Receive): A ``receive`` that yields the already-read
+                request body first.
+            send (Send): The ASGI ``send`` callable.
             cache_key (str): The caller-scoped cache key.
             fingerprint (str): Digest of this request, from
                 :func:`_request_fingerprint`.
-
-        Returns:
-            Response: The replayed response on a hit, a ``422`` when the key
-                was used for a different request, otherwise the handler's own.
         """
         cached = await self.store.get(cache_key)
         if cached is not None:
+            response: Response
             if not hmac.compare_digest(cached.fingerprint, fingerprint):
-                return JSONResponse(
+                response = JSONResponse(
                     status_code=422,
                     content={
                         "detail": (
@@ -585,51 +710,90 @@ class IdempotencyMiddleware(BaseHTTPMiddleware):
                         "details": {},
                     },
                 )
-            return Response(
-                content=cached.body,
-                status_code=cached.status_code,
-                headers=dict(cached.headers),
-                media_type=cached.media_type,
-            )
+            else:
+                response = Response(
+                    content=cached.body,
+                    status_code=cached.status_code,
+                    headers=dict(cached.headers),
+                    media_type=cached.media_type,
+                )
+            await response(scope, receive, send)
+            return
 
-        response = await call_next(request)
-        if is_unbounded_stream(response):
-            return response
-
-        body_chunks: list[bytes] = []
-        async for chunk in response.body_iterator:  # type: ignore[attr-defined]
-            if isinstance(chunk, str):
-                chunk = chunk.encode("utf-8")
-            body_chunks.append(chunk)
-        body = b"".join(body_chunks)
+        captured = await capture_response(
+            self.app,
+            scope,
+            receive,
+            send,
+            should_buffer=_is_bounded,
+        )
+        if captured is None:
+            return
 
         replayable_headers = [
             (name.decode("latin-1"), value.decode("latin-1"))
-            for name, value in response.raw_headers
+            for name, value in captured.headers
             if name.decode("latin-1").lower() not in _UNREPLAYABLE_HEADERS
         ]
-        cached_response = CachedResponse(
-            status_code=response.status_code,
-            headers=replayable_headers,
-            body=body,
-            media_type=response.media_type,
-            fingerprint=fingerprint,
-        )
-        if self.cache_server_errors or response.status_code < 500:
+        if self.cache_server_errors or captured.status < 500:
             await self.store.set(
                 cache_key,
-                cached_response,
+                CachedResponse(
+                    status_code=captured.status,
+                    headers=replayable_headers,
+                    body=captured.body,
+                    media_type=None,
+                    fingerprint=fingerprint,
+                ),
                 ttl_seconds=self.ttl_seconds,
             )
-        return Response(
-            content=body,
-            status_code=response.status_code,
-            headers={
-                name.decode("latin-1"): value.decode("latin-1")
-                for name, value in response.raw_headers
-            },
-            media_type=response.media_type,
-        )
+        await send_buffered(send, captured.status, captured.headers, captured.body)
+
+
+def _is_bounded(status: int, headers: RawHeaders) -> bool:
+    """Return whether a response is safe to hold back and store.
+
+    Args:
+        status (int): The response status (any status is stored; the
+            ``5xx`` policy is applied after the body is read).
+        headers (RawHeaders): The response's raw headers.
+
+    Returns:
+        bool: ``True`` unless the body may never end.
+    """
+    return not is_unbounded_stream(headers)
+
+
+def _replay_body(body: bytes, receive: Receive) -> Receive:
+    """Return a ``receive`` that yields ``body`` once, then defers to ``receive``.
+
+    The middleware reads the whole request body to fingerprint it, which
+    consumes it from the server's channel; the wrapped app reads it again
+    from here. Later calls (``http.disconnect``) go to the real channel.
+
+    Args:
+        body (bytes): The request body already read.
+        receive (Receive): The server's ``receive`` callable.
+
+    Returns:
+        Receive: The replaying ``receive``.
+    """
+    delivered = False
+
+    async def replay() -> Message:
+        """Yield the stored body on the first call, the real channel after.
+
+        Returns:
+            Message: An ``http.request`` with the whole body, then whatever
+            the server sends.
+        """
+        nonlocal delivered
+        if delivered:
+            return await receive()
+        delivered = True
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    return replay
 
 
 __all__: list[str] = [

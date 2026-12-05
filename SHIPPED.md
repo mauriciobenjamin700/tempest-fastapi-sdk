@@ -464,7 +464,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `IdempotencyMiddleware` (memory + Redis stores),
   `ResponseCacheMiddleware` (v0.159.0 — ETag/conditional-GET always on +
   opt-in server-side cache via `ResponseCacheStore`/`Memory`/`Redis`; respects
-  `no-store`/`private`/`Set-Cookie`, `vary=` key),
+  `no-store`/`private`/`Set-Cookie`, `vary=` key; both pure ASGI since #948,
+  and the memory stores — with `MemoryDedupStore` — sweep expired keys every
+  1000 operations and take `max_entries=` since #949),
   `BodySizeLimitMiddleware`, `AccessLogMiddleware` (v0.275.0 — one
   structured line per request, pure ASGI so the exception path stays
   intact; `redact` for secrets in the URL, prefix `exempt_paths` for SSE,
@@ -497,6 +499,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   and 7, a client one hour ahead or behind got a free request past an
   exhausted limit; `redis.replicate_commands()` keeps Redis 4.0.14 working.
   `MemoryQuotaStore(clock=)` makes refill deterministic in tests.
+  **Pure ASGI + bounded memory store (#948, #949):** `RateLimitMiddleware`,
+  `CSRFMiddleware` and `SessionMiddleware` no longer inherit from
+  `BaseHTTPMiddleware` (the route runs in the caller's task, the body is not
+  relayed); `MemoryRateLimitStore` sweeps keys whose window emptied every
+  1000 hits and takes `max_entries=` (evicts the least recently hit key).
 - **Pagination** — offset + cursor.
 - **Settings mixins** — every `*Settings` carries
   `title`/`description`/`examples` on every field.

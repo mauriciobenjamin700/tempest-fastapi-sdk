@@ -93,6 +93,9 @@ app.add_middleware(
 !!! note "Estado process-local, volátil"
     O `MemoryIdempotencyStore` vive na memória do processo: cada réplica tem o seu próprio dict e ele é zerado em todo restart / redeploy. Chaves gravadas antes de reiniciar deixam de deduplicar depois. Use apenas em dev / single-replica; para persistência entre reinícios e entre réplicas, use o `RedisIdempotencyStore`.
 
+!!! tip "Chave expirada sai mesmo que ninguém a leia de novo"
+    A chave do `Idempotency-Key` é escolhida pelo cliente e quase nunca volta, então esperar a próxima leitura dela para descartar a entrada vencida deixava o dict crescer sem teto. A cada 1000 leituras ou escritas o store varre e descarta toda entrada expirada. Para um teto rígido, passe `MemoryIdempotencyStore(max_entries=10_000)`: gravar uma chave nova com a tabela cheia descarta primeiro as expiradas e, se ainda faltar espaço, a entrada gravada há mais tempo — um retry dessa chave depois disso roda o handler de novo, então dimensione acima das chaves que chegam dentro de um `ttl_seconds`.
+
 ## Setup produção (multi-réplica via Redis)
 
 !!! info "Instalação"

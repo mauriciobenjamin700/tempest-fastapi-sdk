@@ -93,6 +93,9 @@ app.add_middleware(
 !!! note "Process-local, volatile state"
     `MemoryIdempotencyStore` lives in process memory: each replica has its own dict and it is wiped on every restart / redeploy. Keys stored before a restart stop deduplicating afterwards. Use it only in dev / single-replica; for persistence across restarts and across replicas, use `RedisIdempotencyStore`.
 
+!!! tip "An expired key leaves even if nobody reads it again"
+    The `Idempotency-Key` value is chosen by the client and almost never comes back, so waiting for its next read to drop the expired entry let the dict grow without bound. Every 1000 reads or writes the store sweeps and drops every expired entry. For a hard ceiling, pass `MemoryIdempotencyStore(max_entries=10_000)`: storing a new key in a full table drops the expired entries first and then, if still full, the entry stored longest ago — a retry of that key afterwards runs the handler again, so size it above the keys that arrive inside one `ttl_seconds`.
+
 ## Production setup (multi-replica via Redis)
 
 !!! info "Installation"
