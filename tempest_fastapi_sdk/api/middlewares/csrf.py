@@ -27,14 +27,13 @@ from __future__ import annotations
 
 import hmac
 import secrets
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from typing import Literal
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
-from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.responses import Response
-from starlette.types import ASGIApp
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 CSRF_COOKIE_NAME: str = "csrf_token"
 """Default cookie holding the CSRF token."""
@@ -121,7 +120,7 @@ def make_csrf_token_dependency(
     return _ensure_token
 
 
-class CSRFMiddleware(BaseHTTPMiddleware):
+class CSRFMiddleware:
     """Double-submit cookie CSRF guard.
 
     On unsafe methods (``POST`` / ``PUT`` / ``PATCH`` / ``DELETE``)
@@ -138,6 +137,18 @@ class CSRFMiddleware(BaseHTTPMiddleware):
     authentication is signature-based.
 
     Safe methods (``GET`` / ``HEAD`` / ``OPTIONS``) always pass.
+
+    It is a plain ASGI middleware: a passing request goes to the wrapped
+    app with the original ``receive`` and ``send``, so the response
+    streams through untouched. Lifespan and WebSocket connections pass
+    straight through.
+
+    Attributes:
+        app (ASGIApp): The wrapped ASGI app.
+        cookie_name (str): Name of the CSRF cookie.
+        header_name (str): Name of the CSRF header.
+        exclude_paths (tuple[str, ...]): Path prefixes that bypass the
+            check.
     """
 
     def __init__(
@@ -157,7 +168,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             exclude_paths (tuple[str, ...]): Path prefixes that
                 bypass the check (e.g. ``("/api/", "/webhooks/")``).
         """
-        super().__init__(app)
+        self.app: ASGIApp = app
         self.cookie_name: str = cookie_name
         self.header_name: str = header_name
         self.exclude_paths: tuple[str, ...] = exclude_paths
@@ -166,33 +177,31 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         """Return ``True`` when ``path`` matches an exclusion prefix."""
         return any(path.startswith(prefix) for prefix in self.exclude_paths)
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Enforce the double-submit check on unsafe methods.
 
         Args:
-            request (Request): The inbound request.
-            call_next (Callable[[Request], Awaitable[Response]]): The next
-                handler in the middleware chain.
-
-        Returns:
-            Response: The downstream response, after this middleware ran.
+            scope (Scope): The ASGI connection scope.
+            receive (Receive): The ASGI ``receive`` callable.
+            send (Send): The ASGI ``send`` callable.
         """
-        if request.method not in _UNSAFE_METHODS:
-            return await call_next(request)
+        if scope["type"] != "http" or scope["method"] not in _UNSAFE_METHODS:
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope, receive)
         if self._is_excluded(request.url.path):
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
         cookie_token = request.cookies.get(self.cookie_name)
         header_token = request.headers.get(self.header_name)
         if not cookie_token or not header_token:
-            return self._reject("CSRF token missing.")
+            await self._reject("CSRF token missing.")(scope, receive, send)
+            return
         if not hmac.compare_digest(cookie_token, header_token):
-            return self._reject("CSRF token mismatch.")
-        return await call_next(request)
+            await self._reject("CSRF token mismatch.")(scope, receive, send)
+            return
+        await self.app(scope, receive, send)
 
     def _reject(self, message: str) -> JSONResponse:
         """Emit a 403 with the SDK envelope."""
