@@ -172,6 +172,13 @@ stripe-regen: ## Regenerate Stripe's event enum from vendor/stripe-api-facts.yam
 stripe-fetch: ## Refresh vendor/stripe-api-facts.yaml from Stripe's published spec (network)
 	uv run python scripts/regen_stripe.py --fetch
 
+.PHONY: bench bench-quick
+bench: ## Full SDK benchmark (long; needs oha + docker). ARGS="--areas http" narrows it
+	uv run --locked --extra postgres python -m scripts.bench.run $(ARGS)
+
+bench-quick: ## Smoke pass of the benchmark harness (minutes)
+	uv run --locked --extra postgres python -m scripts.bench.run --quick $(ARGS)
+
 smoke: build ## Install the freshly built wheel in a clean venv and import the top-level surface
 	@rm -rf /tmp/$(PACKAGE)-smoke
 	uv venv --python $(PYTHON_VERSION) /tmp/$(PACKAGE)-smoke
