@@ -137,6 +137,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   de `fastapi>=0.165.0`) e no 1.10.0, e `https://([a-z]+\.)?example\.com`, com
   ou sem `$`, recusa os mesmos sósias e continua sem violação.
 
+- **`.env` não expande `${…}` entre aspas simples** (#966): o
+  `BaseAppSettings` relê o `.env` com a regra do shell — valor entre aspas
+  simples fica literal, aspas duplas e valor sem aspas continuam expandindo
+  pelo python-dotenv. Medido com python-dotenv 0.21.0 (piso do
+  `pydantic-settings>=2.15.0`) e 1.2.3: `DB_PASSWORD='pa${ss}word'` carregava
+  `paword` e agora carrega `pa${ss}word`; `API_KEY="k${1}x"` continua `kx`; um
+  `REF="${DB_PASSWORD}"` recebe o valor literal. Variável de ambiente real
+  nunca foi expandida e não muda. `env_file` FIFO não pode ser relido e fica
+  com o resultado do python-dotenv; `settings_customise_sources` próprio sem
+  `super()` não ganha a regra.
+
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
   cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
   que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de
