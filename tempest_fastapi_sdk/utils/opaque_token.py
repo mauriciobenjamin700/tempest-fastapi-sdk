@@ -18,8 +18,9 @@ Example:
 """
 
 import hashlib
-import hmac
 import secrets
+
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 _DEFAULT_NBYTES: int = 32
 
@@ -61,7 +62,7 @@ def verify_opaque_token(plaintext: str, token_hash: str) -> bool:
     Returns:
         bool: ``True`` when the hashes match, ``False`` otherwise.
     """
-    return hmac.compare_digest(hash_opaque_token(plaintext), token_hash)
+    return constant_time_equal(hash_opaque_token(plaintext), token_hash)
 
 
 __all__: list[str] = [

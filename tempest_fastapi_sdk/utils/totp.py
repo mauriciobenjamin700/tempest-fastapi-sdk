@@ -29,10 +29,11 @@ every future code. Show it once, never log it and never store the image.
 from __future__ import annotations
 
 import base64
-import hmac
 import io
 import time
 from typing import TYPE_CHECKING, Final, Literal
+
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 if TYPE_CHECKING:
     import segno
@@ -186,8 +187,9 @@ class TOTPHelper:
 
         Returns:
             bool: ``True`` when the code is valid for the current
-            window, ``False`` otherwise (also when ``code`` is
-            non-numeric or wrong length).
+            window, ``False`` otherwise (also when ``code`` is not six
+            ASCII digits: ``str.isdigit`` alone accepts ``"١٢٣٤٥٦"`` or
+            ``"12345²"``).
 
         Raises:
             ImportError: When the ``[mfa]`` extra is not installed.
@@ -212,7 +214,7 @@ class TOTPHelper:
         Returns:
             int | None: The step whose code equals ``code``, or ``None``
             when no step in the window produces it (also when ``code`` is
-            non-numeric or the wrong length). Steps are scanned oldest
+            not six ASCII digits). Steps are scanned oldest
             first, the order ``pyotp`` itself uses, so two steps that
             happen to render the same 6 digits resolve to the older one.
 
@@ -227,12 +229,12 @@ class TOTPHelper:
                 "Install with `pip install tempest-fastapi-sdk[mfa]`."
             ) from exc
         cleaned = code.strip().replace(" ", "").replace("-", "")
-        if not cleaned.isdigit() or len(cleaned) != 6:
+        if not (cleaned.isascii() and cleaned.isdigit()) or len(cleaned) != 6:
             return None
         totp = pyotp.TOTP(secret)
         current = int(time.time()) // totp.interval
         for step in range(current - window, current + window + 1):
-            if hmac.compare_digest(cleaned, totp.generate_otp(step)):
+            if constant_time_equal(cleaned, totp.generate_otp(step)):
                 return step
         return None
 

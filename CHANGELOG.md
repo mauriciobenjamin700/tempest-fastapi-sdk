@@ -142,6 +142,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Código TOTP e hash opaco não ASCII devolvem inválido, não `TypeError`**
+  (#984): `TOTPHelper.verify`/`matching_step` validavam o código com
+  `str.isdigit()`, que aceita `"١٢٣٤٥٦"` e `"12345²"`, e a comparação
+  seguinte levantava `TypeError` — endpoint de MFA virava `500` com input do
+  cliente. Agora exigem seis dígitos ASCII e devolvem `False`/`None`.
+  `verify_opaque_token("abc", "é" * 64)` levantava `TypeError`; agora
+  devolve `False`.
+
 - **Comparação de segredo com texto não ASCII responde 401/403, não 500**
   (#977): `hmac.compare_digest` levanta `TypeError` com `str` não ASCII, e o
   Starlette decodifica header e cookie como latin-1, então um byte acima de
