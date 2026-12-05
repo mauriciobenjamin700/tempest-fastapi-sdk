@@ -157,6 +157,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Alerta por e-mail com `\r` no título não some mais** (#992): o
+  `EmailAlertChannel.subject` só trocava `\n`, e um título com `\r` — o
+  `code` de um relato de crash vem do `POST` público — fazia o `EmailMessage`
+  recusar o `Subject` com `ValueError: Header values may not contain linefeed
+  or carriage return characters`; o `AlertNotifier` logava
+  `alert ... could not be delivered` em `ERROR` e o e-mail não saía, então um
+  cliente conseguia suprimir o próprio alerta. Agora toda sequência de espaço
+  em branco do assunto vira um espaço só: `E\r\nBcc: x@evil.test` sai
+  `E Bcc: x@evil.test`, numa linha, e o prefixo `"[ALERTA]\n"` deixa de gerar
+  espaço duplo.
+
 - **Segredo com `]` não vaza mais o resto na redação** (#989): o valor de
   `chave=valor` / `chave: valor` parava no primeiro `]` (ou `}`), então
   `RedactionPolicy().redact_text("password=ab]cdef")` saía
