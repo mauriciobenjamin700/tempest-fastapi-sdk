@@ -158,9 +158,9 @@ def main() -> None:
     parser.add_argument("--areas", default="", help="comma-separated areas")
     parser.add_argument("--only", default="", help="comma-separated names")
     parser.add_argument("--modes", default="http,inproc,soak,ops")
-    parser.add_argument("--steps", default="100,1000,10000,max")
-    parser.add_argument("--workers", default="1,4,12")
-    parser.add_argument("--duration", type=float, default=15.0)
+    parser.add_argument("--steps", default="")
+    parser.add_argument("--workers", default="")
+    parser.add_argument("--duration", type=float, default=0.0)
     parser.add_argument("--max-connections", type=int, default=64)
     parser.add_argument("--inproc-requests", type=int, default=1_000_000)
     parser.add_argument("--soak", default=",".join(DEFAULT_SOAK))
@@ -170,8 +170,10 @@ def main() -> None:
     parser.add_argument("--out", default="")
     args = parser.parse_args()
     if args.quick:
-        args.steps, args.workers, args.duration = "100,max", "1", 3.0
         args.inproc_requests, args.soak_requests = 20_000, 20_000
+    args.steps = args.steps or ("100,max" if args.quick else "100,1000,10000,max")
+    args.workers = args.workers or ("1" if args.quick else "1,4,12")
+    args.duration = args.duration or (3.0 if args.quick else 15.0)
     modes = set(args.modes.split(","))
     steps = _parse_steps(args.steps)
     worker_counts = [int(w) for w in args.workers.split(",")]
