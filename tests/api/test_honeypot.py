@@ -346,3 +346,52 @@ class TestSdkStorageDownloads:
         assert zip_response.content == b"zip-bytes"
         assert sql_response.status_code == 200
         assert after.status_code == 200
+
+
+def build_catch_all_app(store: BanStore) -> FastAPI:
+    """Build a guarded app whose catch-all route serves any path.
+
+    Args:
+        store (BanStore): Where bans are kept.
+
+    Returns:
+        FastAPI: The configured application.
+    """
+    app: FastAPI = FastAPI()
+
+    @app.get("/{rest:path}")
+    def anything(rest: str) -> dict[str, str]:
+        return {"rest": rest}
+
+    app.add_middleware(HoneypotBanMiddleware, store=store)
+    return app
+
+
+class TestEncodedQuestionMarkInPath:
+    """A ``%3F`` decodes to ``?`` in ``scope["path"]`` and must stay path (#979)."""
+
+    def test_encoded_question_mark_does_not_hide_the_probe(self) -> None:
+        """``/a%3F/.env`` is a ``.env`` probe, not path ``/a`` plus a query."""
+        store = MemoryBanStore()
+        with TestClient(build_catch_all_app(store)) as client:
+            assert client.get("/a%3F/.env").status_code == 403
+            assert client.get("/api/users").status_code == 403
+        assert list(store._bans) == ["testclient"]
+
+    def test_encoded_question_mark_is_not_read_as_a_query(self) -> None:
+        """``/foo%3F-d+x`` has no query, so the PHP-CGI query rule cannot fire."""
+        store = MemoryBanStore()
+        with TestClient(build_catch_all_app(store)) as client:
+            assert client.get("/foo%3F-d+x").status_code == 200
+        assert store._bans == {}
+
+    def test_matches_request_keeps_the_two_parts_apart(self) -> None:
+        """A ``?`` inside the decoded path is part of the path."""
+        middleware = HoneypotBanMiddleware(
+            app=lambda scope, receive, send: None,  # type: ignore[arg-type,return-value]
+            store=MemoryBanStore(),
+        )
+        assert middleware.matches_request("/a?/.env")
+        assert not middleware.matches_request("/foo?-d+x")
+        assert middleware.matches_request("/cgi-bin/php", "-d+allow_url_include=1")
+

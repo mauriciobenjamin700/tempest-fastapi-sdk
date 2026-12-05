@@ -707,6 +707,11 @@ NAT), so the list stays clear of what an honest client requests:
 Until 0.334.1 `patterns=` was matched against `path?query`. A custom pattern
 that targets the query moves to `query_patterns=`.
 
+The two sides are matched separately: `patterns=` against the already-decoded
+path and `query_patterns=` against the raw query string. A `%3F` in the path
+stays path — `GET /a%3F/.env` is refused and banned, and `GET /foo%3F-d+x` is
+not read as the query `-d+x`.
+
 ### It fails open, by default
 
 Every call into the store is guarded. A store that raises is logged at `WARNING`

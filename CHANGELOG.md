@@ -142,6 +142,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`%3F` no path não engana mais o `HoneypotBanMiddleware`** (#979): o
+  middleware montava `path?query` com o `scope["path"]` já decodificado e
+  cortava no primeiro `?`, então `%3F` virava fronteira. Com rota catch-all,
+  `GET /a%3F/.env` era servido com `200` sem ban, e `GET /foo%3F-d+x` banía
+  um IP inocente pela regra de query do PHP-CGI. Agora os `patterns=` casam
+  contra o path e os `query_patterns=` contra a query string, cada um no seu
+  lado: as duas requests dão `403` com ban e `200` sem ban. Padrão próprio
+  não muda de lugar. Novo `matches_request(path, query)`; `matches(target)`
+  continua aceitando o alvo cru.
+
 - **Upload em streaming acima do limite não loga mais erro de servidor**
   (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
   `http.disconnect` à app, e o handler que lia o corpo recebia
