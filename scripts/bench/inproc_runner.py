@@ -235,16 +235,32 @@ def _percentile(values: array[int], q: float) -> float:
     return ordered[min(len(ordered) - 1, int(q * len(ordered)))] / 1000
 
 
+MIN_BUDGETED_REQUESTS: int = 20_000
+"""Floor for a budget-shrunk in-process run: under it the RSS slope is noise."""
+
+
 async def run_inproc(
-    scenario: Scenario, *, requests: int, concurrency: int = 1, chunks: int = 10
+    scenario: Scenario,
+    *,
+    requests: int,
+    concurrency: int = 1,
+    chunks: int = 10,
+    budget_s: float | None = None,
 ) -> InprocResult:
     """Call the app ``requests`` times and measure.
+
+    With ``budget_s``, the warm-up calls estimate the cost of one call and
+    ``requests`` shrinks to what fits the budget, never under
+    :data:`MIN_BUDGETED_REQUESTS`: a database scenario at milliseconds per
+    call would otherwise take most of an hour for a million requests. The
+    result reports the count actually made.
 
     Args:
         scenario (Scenario): What to call.
         requests (int): Total calls (split across ``chunks``).
         concurrency (int): Calls in flight at once within a chunk.
         chunks (int): RSS is sampled after each one.
+        budget_s (float | None): Wall-clock budget for the measured calls.
 
     Returns:
         InprocResult: The run.
@@ -258,8 +274,13 @@ async def run_inproc(
     latencies: array[int] = array("q")
     statuses: dict[str, int] = {}
     rss_chunks: list[float] = []
-    for _ in range(min(2000, requests)):
+    warmup = min(2000, requests)
+    warm_start = time.perf_counter()
+    for _ in range(warmup):
         await _call(app, scope, body)
+    per_call = (time.perf_counter() - warm_start) / warmup
+    if budget_s is not None and per_call * requests > budget_s:
+        requests = max(MIN_BUDGETED_REQUESTS, int(budget_s / per_call))
     gc.collect()
     per_chunk = max(1, requests // chunks)
     start = time.perf_counter()

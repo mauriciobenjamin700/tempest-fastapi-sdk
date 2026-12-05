@@ -163,6 +163,9 @@ def main() -> None:
     parser.add_argument("--duration", type=float, default=0.0)
     parser.add_argument("--max-connections", type=int, default=64)
     parser.add_argument("--inproc-requests", type=int, default=1_000_000)
+    parser.add_argument(
+        "--inproc-budget", type=float, default=120.0, help="seconds per scenario"
+    )
     parser.add_argument("--soak", default=",".join(DEFAULT_SOAK))
     parser.add_argument("--soak-requests", type=int, default=2_000_000)
     parser.add_argument("--soak-workers", type=int, default=4)
@@ -218,6 +221,8 @@ def main() -> None:
                             scenario.name,
                             "--requests",
                             str(args.inproc_requests),
+                            "--budget",
+                            str(args.inproc_budget),
                         ],
                         env,
                     )

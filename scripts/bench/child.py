@@ -33,12 +33,18 @@ def main() -> None:
     parser.add_argument("name")
     parser.add_argument("--requests", type=int, default=1_000_000)
     parser.add_argument("--concurrency", type=int, default=1)
+    parser.add_argument("--budget", type=float, default=0.0)
     parser.add_argument("--quick", action="store_true")
     args = parser.parse_args()
     if args.kind == "inproc":
         scenario = next(s for s in ALL_SCENARIOS if s.name == args.name)
         result = asyncio.run(
-            run_inproc(scenario, requests=args.requests, concurrency=args.concurrency)
+            run_inproc(
+                scenario,
+                requests=args.requests,
+                concurrency=args.concurrency,
+                budget_s=args.budget or None,
+            )
         )
         payload: object = dataclasses.asdict(result)
     else:
