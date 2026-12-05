@@ -7,9 +7,9 @@ To add an area: write ``scripts/bench/scenarios/<area>.py`` with a
 from __future__ import annotations
 
 from scripts.bench.scenario import Scenario
-from scripts.bench.scenarios import http_base
+from scripts.bench.scenarios import http_base, realtime
 
-ALL_SCENARIOS: list[Scenario] = [*http_base.SCENARIOS]
+ALL_SCENARIOS: list[Scenario] = [*http_base.SCENARIOS, *realtime.SCENARIOS]
 """In report order."""
 
 __all__: list[str] = ["ALL_SCENARIOS"]
