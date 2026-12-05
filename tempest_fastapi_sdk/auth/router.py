@@ -39,7 +39,6 @@ token models and the email rendering pipeline.
 
 from __future__ import annotations
 
-import hmac
 import importlib
 import logging
 from collections.abc import AsyncIterator, Callable, Collection, Mapping
@@ -131,6 +130,7 @@ from tempest_fastapi_sdk.exceptions import (
     UnauthorizedException,
     ValidationException,
 )
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 from tempest_fastapi_sdk.utils._signature import accepts_keyword
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip
 from tempest_fastapi_sdk.utils.throttle import (
@@ -2458,7 +2458,7 @@ def make_auth_router(
             if (
                 not state
                 or not presented
-                or not hmac.compare_digest(presented, f"{provider}:{state}")
+                or not constant_time_equal(presented, f"{provider}:{state}")
             ):
                 raise OAuthStateMismatchException(
                     details={"provider": provider},

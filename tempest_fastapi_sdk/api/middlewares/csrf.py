@@ -25,7 +25,6 @@ endpoints only.
 
 from __future__ import annotations
 
-import hmac
 import secrets
 from collections.abc import Callable
 from typing import Literal
@@ -34,6 +33,8 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 CSRF_COOKIE_NAME: str = "csrf_token"
 """Default cookie holding the CSRF token."""
@@ -198,7 +199,7 @@ class CSRFMiddleware:
         if not cookie_token or not header_token:
             await self._reject("CSRF token missing.")(scope, receive, send)
             return
-        if not hmac.compare_digest(cookie_token, header_token):
+        if not constant_time_equal(cookie_token, header_token):
             await self._reject("CSRF token mismatch.")(scope, receive, send)
             return
         await self.app(scope, receive, send)

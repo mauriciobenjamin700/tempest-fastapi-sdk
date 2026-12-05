@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hmac
 from collections.abc import Callable, Collection, Coroutine, Iterable
 from typing import TYPE_CHECKING, Any, cast
 
@@ -17,6 +16,7 @@ from tempest_fastapi_sdk.exceptions.unauthorized import (
     MISSING_TOKEN_MESSAGE,
     UnauthorizedException,
 )
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 from tempest_fastapi_sdk.utils.token_types import (
     ACCESS_TOKEN_TYPE,
     DEFAULT_LEGACY_TYPE_CLAIMS,
@@ -144,7 +144,7 @@ def make_token_dependency(
         if not secret:
             return
         response.headers["Cache-Control"] = "no-store"
-        if not hmac.compare_digest(token, secret):
+        if not constant_time_equal(token, secret):
             raise UnauthorizedException(message=error_message)
 
     _require_token.__doc__ = (
@@ -211,7 +211,7 @@ async def require_x_token(
     )
     if not secret:
         return
-    if not hmac.compare_digest(token, secret):
+    if not constant_time_equal(token, secret):
         raise UnauthorizedException(message=error_message)
 
 

@@ -142,6 +142,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Comparação de segredo com texto não ASCII responde 401/403, não 500**
+  (#977): `hmac.compare_digest` levanta `TypeError` com `str` não ASCII, e o
+  Starlette decodifica header e cookie como latin-1, então um byte acima de
+  `0x7f` enviado pelo cliente virava `500`. Medido na `main`: `POST` no
+  `CSRFMiddleware` com `X-CSRF-Token: \xe9` → `500`, agora `403`;
+  `X-Token: caf\xe9` no `make_token_dependency` → `500`, agora `401`;
+  `require_x_token("s", "é")` levantava `TypeError`, agora
+  `UnauthorizedException`. Com um segredo acentuado, toda requisição dava
+  `500`; agora o token certo passa quando chega com os bytes latin-1 do
+  segredo (é o que o Starlette decodifica de volta para o mesmo texto), e os
+  mesmos caracteres enviados em UTF-8 respondem `401`. As outras comparações
+  com um lado vindo do cliente passam pelo mesmo helper. Medido que devolvem
+  `False` com valor não ASCII em vez de levantar: `WebhookSignatureVerifier.verify`,
+  `verify_signature` da Stripe, da RevenueCat e do Mercado Pago,
+  `FormCSRF.verify` e o cookie do `FlashMiddleware`. Trocadas pelo helper sem
+  teste próprio: o CSRF do login e dos formulários do admin, o `state` do
+  OAuth no `make_auth_router` e o `resume_token` das salas.
+
 - **Upload em streaming acima do limite não loga mais erro de servidor**
   (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
   `http.disconnect` à app, e o handler que lia o corpo recebia
