@@ -42,6 +42,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`cursor_paginate` recusa `order_by` em coluna anulável** (#947): o keyset
+  `col < :last OR (col = :last AND id < :last_id)` nunca casa `NULL`, então o
+  passeio perdia linhas — `price` `30, 20, NULL, 10, NULL` em páginas de 2
+  devolvia 3 das 5 no SQLite e 500 no PostgreSQL. Agora é 422
+  `ORDER_BY_NOT_ALLOWED` com `details["reason"] == "nullable"` (e
+  `details["allowed"]` só com as colunas não nulas, quando declaradas).
+  `OrderByNotAllowedException` ganha o keyword `reason`. `created_at` e `id`
+  continuam aceitos; o `paginate` por offset não muda.
+
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
   `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
   vez de relançar a exceção depois da resposta como o `ServerErrorMiddleware`
@@ -140,6 +149,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   devolvem no SQLite o mesmo que no PostgreSQL. A função também é pública,
   `enable_sqlite_unicode_case`, para quem monta o próprio engine. `like` puro
   não usa `lower` e segue dobrando só ASCII no SQLite.
+
+- **Cursor inválido em `cursor_paginate` é 422** (#946): base64 que não
+  decodifica, JSON sem `value`/`id` ou valor que não converte levantava
+  `ValueError` e virava 500; agora é
+  `ValidationException(message="Invalid cursor", field="cursor")`.
+  `decode_cursor` chamado direto continua levantando `ValueError`.
 
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
   cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
