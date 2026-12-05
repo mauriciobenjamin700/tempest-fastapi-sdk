@@ -124,6 +124,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **O marcador de redação sai literal** (#963): `RedactionPolicy.replacement`
+  e o `replacement=` de `redact_capability_url` eram passados ao `re.sub` como
+  modelo de substituição. Com `replacement=r"\o/"` toda chamada de log que
+  passava pelo `RedactionFilter` levantava `re.error: bad escape \o`;
+  `"x\\ny"` virava quebra de linha nos padrões e ficava literal no par
+  `chave=valor`; e `r"\g<0>"` devolvia o próprio e-mail em vez de escondê-lo.
+  Agora o marcador é escrito como texto nos dois caminhos e a segunda passada
+  continua idempotente (medido com `\o/`, `x\ny`, `\g<0>`, `\` e `\1`).
+
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
   cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
   que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de
