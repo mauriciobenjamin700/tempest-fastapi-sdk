@@ -318,6 +318,25 @@ asyncio.run(main())
     para o `update` — ele persiste mutações de algo já carregado na
     sessão.
 
+!!! note "`add` / `add_all` não releem o que o flush já trouxe"
+    A instância volta com `id`, timestamps e `server_default` carregados,
+    sem um `SELECT` por linha: o flush já devolve esses valores, e só a
+    coluna que ficou descarregada é relida — num único
+    `SELECT ... WHERE pk IN (...)` para o lote inteiro. Se a tabela tem um
+    **trigger** que reescreve uma coluna para a qual o ORM mandou valor, o
+    flush não fica sabendo; ligue `reload_after_insert` na subclasse para
+    reler toda linha inserida (ainda um `SELECT` por lote):
+
+    ```python
+    from tempest_fastapi_sdk import BaseRepository
+
+    from src.db.models import UserModel
+
+
+    class UserRepository(BaseRepository[UserModel]):
+        reload_after_insert = True
+    ```
+
 !!! tip "`resolve` e `exists_excluding` — dois ajudantes que você vai usar sempre"
     **`resolve(id_ou_instância)`** resolve o velho dilema: seu método
     recebe `UUID | UserModel` e você não quer escrever
@@ -453,7 +472,7 @@ Os quatro momentos:
 | Signal | Quando dispara | Uso típico |
 |--------|----------------|------------|
 | `PRE_SAVE` | antes do `INSERT`/`UPDATE` commitar | validação transversal; **levantar aqui veta a escrita** (rollback + re-raise) |
-| `POST_SAVE` | depois de commitar + refresh | reindex, cache-bust, evento de domínio |
+| `POST_SAVE` | depois do commit, com os valores gerados pelo banco já carregados | reindex, cache-bust, evento de domínio |
 | `PRE_DELETE` | antes do delete de linha única | limpar dependências externas |
 | `POST_DELETE` | depois de o delete commitar | notificar que o registro sumiu |
 
