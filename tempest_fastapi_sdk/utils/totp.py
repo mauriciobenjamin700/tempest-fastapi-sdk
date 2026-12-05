@@ -112,7 +112,11 @@ class TOTPHelper:
         self.issuer: str = issuer
 
     def generate_secret(self) -> str:
-        """Return a fresh URL-safe base32 secret (16 chars, 80 bits).
+        """Return a fresh base32 secret: 32 characters, 160 bits.
+
+        160 bits is the HMAC-SHA1 output size, the key length RFC 4226 §4
+        recommends. The length is passed to ``pyotp.random_base32``
+        explicitly, so a change of its default does not change it.
 
         Returns:
             str: Base32-encoded TOTP secret ready to feed
@@ -130,7 +134,7 @@ class TOTPHelper:
                 "TOTPHelper requires the [mfa] extra. "
                 "Install with `pip install tempest-fastapi-sdk[mfa]`."
             ) from exc
-        return str(pyotp.random_base32())
+        return str(pyotp.random_base32(length=32))
 
     def provisioning_uri(self, secret: str, account_name: str) -> str:
         """Build the ``otpauth://`` URI for ``account_name``.

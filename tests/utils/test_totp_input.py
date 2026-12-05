@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+
 import pytest
 
 from tempest_fastapi_sdk import TOTPHelper, verify_opaque_token
@@ -32,3 +34,16 @@ class TestNonAsciiInput:
     def test_non_ascii_opaque_hash_is_refused(self) -> None:
         assert verify_opaque_token("abc", "é" * 64) is False
 
+
+class TestGenerateSecret:
+    """The secret is the size the docstring says (#986)."""
+
+    def test_secret_is_32_chars_160_bits(self) -> None:
+        secret = TOTPHelper(issuer="X").generate_secret()
+        assert len(secret) == 32
+        assert len(base64.b32decode(secret)) * 8 == 160
+
+    def test_docstring_states_the_measured_size(self) -> None:
+        doc = TOTPHelper.generate_secret.__doc__ or ""
+        assert "32 characters, 160 bits" in doc
+        assert "16 chars" not in doc

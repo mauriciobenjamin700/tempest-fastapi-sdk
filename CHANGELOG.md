@@ -142,6 +142,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Docstring de `TOTPHelper.generate_secret` diz o tamanho real** (#986):
+  dizia 16 caracteres/80 bits; o método gera 32 caracteres base32, 160 bits
+  (medido com `pyotp` 2.10.0, o piso: 1000 chamadas, todas com 32). O
+  tamanho passa a ser pedido explicitamente (`random_base32(length=32)`), e
+  um teste fixa o tamanho e a frase da docstring.
+
 - **Código TOTP e hash opaco não ASCII devolvem inválido, não `TypeError`**
   (#984): `TOTPHelper.verify`/`matching_step` validavam o código com
   `str.isdigit()`, que aceita `"١٢٣٤٥٦"` e `"12345²"`, e a comparação
