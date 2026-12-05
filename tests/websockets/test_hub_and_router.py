@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -50,10 +51,18 @@ class _FakeWebSocket:
         self.closed_with: int | None = None
         self.dead: bool = False
 
+        self.frames: list[str] = []
+
     async def send_json(self, payload: dict[str, Any]) -> None:
         if self.dead:
             raise RuntimeError("peer gone")
         self.sent.append(payload)
+
+    async def send_text(self, text: str) -> None:
+        if self.dead:
+            raise RuntimeError("peer gone")
+        self.frames.append(text)
+        self.sent.append(json.loads(text))
 
     async def close(self, code: int = 1000) -> None:
         self.closed_with = code
