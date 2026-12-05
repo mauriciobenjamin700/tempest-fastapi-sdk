@@ -124,10 +124,8 @@ def make_session_dependency(
     * **With** ``session_auth`` the dependency reads the cookie and
       resolves it itself (sliding the TTL like the middleware does), so
       no middleware is needed. Only the routes that declare the
-      dependency pay for the lookup, and a streaming route elsewhere in
-      the app is not wrapped by a ``BaseHTTPMiddleware``. When the
-      middleware did run for the request, its result is reused instead
-      of resolving twice.
+      dependency pay for the lookup. When the middleware did run for the
+      request, its result is reused instead of resolving twice.
 
     ``session_auth`` may also be a :data:`SessionAuthFactory` — a callable
     taking the request — for a service whose ``SessionAuth`` only exists

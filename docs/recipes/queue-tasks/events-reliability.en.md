@@ -186,6 +186,9 @@ def wire_dedup(mq: MessageBroker, redis: object) -> None:
 !!! warning "A concurrent delivery is rejected, not acknowledged"
     If another worker holds the claim, this copy raises `ConcurrentDeliveryError` and the broker rejects it. Acknowledging would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.
 
+!!! note "`MemoryDedupStore` in tests and on a single replica"
+    Message ids are unique by design, so almost no mark is read twice. Every 1000 operations `MemoryDedupStore` drops every expired mark, keeping the table at the marks still inside their TTL. `MemoryDedupStore(max_entries=50_000)` sets a hard ceiling: with the table full, expired marks go first and then the mark written longest ago — a redelivery of that message is treated as new and runs the handler again.
+
 ## Tracing and request id across the queue
 
 The request opens a trace, publishes an event and answers 201 — and the consumer that charges the card, writes the ledger and sends the mail showed up as **three orphan traces**, with no parent and no relation to each other.

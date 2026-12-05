@@ -7,7 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`GracefulShutdownMiddleware.wrap`** (#948): registra a drenagem como
+  camada ASGI pura, `app.add_middleware(shutdown.wrap)`. A request conta
+  como em voo até o último chunk do corpo sair, inclusive em resposta
+  streamada; websocket e lifespan não são contados nem recusados. O
+  `dispatch` continua aceito para a fiação antiga com `BaseHTTPMiddleware`,
+  que libera a contagem quando os headers ficam prontos. A receita
+  `deploy-safety` passa a usar `wrap` (medido de novo com uvicorn: `503` +
+  `Retry-After` depois do `SIGUSR1`, request em voo termina com `200`).
+
+- **`BaseRepository.reload_after_insert`** (`ClassVar[bool]`, default
+  `False`): ligado na subclasse, `add`/`add_all`/`save_with_outbox`/
+  `add_audited` releem toda linha inserida — um `SELECT` por lote em vez de
+  um por linha — para tabelas com trigger que reescreve coluna.
+
+- **`paginate` conta sem `ORDER BY`** (#952): a subquery do `COUNT(*)` não
+  carrega mais a ordenação, que fazia o banco ordenar todas as linhas só para
+  contá-las. Num `EXPLAIN ANALYZE` sobre 10 000 linhas no PostgreSQL 16 a
+  contagem foi de 5,9 ms (com `Sort`) para 0,8 ms. A ordenação fica quando a
+  query recebida já tem `LIMIT`, `OFFSET` ou `FETCH`.
+
+- **`MemoryRateLimitStore(max_entries=)`** (#949): teto opcional de chaves
+  rastreadas ao mesmo tempo. Com o store cheio, um hit de chave nova despeja a
+  chave que está há mais tempo sem hit, e o próximo hit dela recomeça com a
+  janela vazia. `None` (default) não põe teto.
+
 ### Changed
+
+- **`RequestIDMiddleware`, `PrometheusMiddleware` e
+  `GracefulShutdownMiddleware` em ASGI puro** (#948): os dois primeiros
+  deixam de herdar de `BaseHTTPMiddleware` (que roda a app numa task filha e
+  reconstrói a resposta a cada request) e passam a envolver o `send`. Mesmos
+  parâmetros de construtor, mesmos headers e mesmas séries. Mudanças
+  observáveis, cada uma fixada em `tests/api/test_asgi_observability.py`: o
+  `RequestIDMiddleware` mantém o request id no context var enquanto a
+  resposta sai, então o wrapper de `send` de um middleware externo o enxerga
+  (antes via `None`); o `http_request_duration_seconds` do
+  `PrometheusMiddleware` passa a cobrir o corpo streamado inteiro (antes
+  parava quando os headers ficavam prontos); lifespan e websocket passam
+  direto pelos dois. `isinstance(m, BaseHTTPMiddleware)` e subclasse que
+  sobrescreve `dispatch` deixam de funcionar nessas duas classes; nenhuma
+  doc, teste ou template fazia isso.
 
 - **`BaseRepository.add`/`add_all` sem `SELECT` por linha** (#952): o
   `session.refresh` depois do commit saiu de `add`, `add_all`,
@@ -24,19 +66,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `AFTER INSERT` e no PostgreSQL com `BEFORE INSERT`: antes a instância via
   `'trigger'`, agora vê o valor Python que mandou).
 
-### Added
+- **`RateLimitMiddleware`, `CSRFMiddleware` e `SessionMiddleware` são ASGI
+  puro** (#948): não herdam mais de `BaseHTTPMiddleware`, então a rota roda na
+  task de quem chamou e o corpo passa sem stream em memória. Parâmetros,
+  headers (`RateLimit-*`, `Retry-After`), status 429/403, envelopes e
+  propagação de exceção continuam iguais; lifespan e WebSocket passam direto.
+  O método `dispatch` deixou de existir nas três classes (nenhuma doc o
+  oferecia como ponto de extensão). Medido in-process (Python 3.12, Starlette
+  1.10.0, chamada ASGI direta de `GET /ping` no FastAPI, N=100 000, mediana de
+  3 execuções, máquina compartilhada): `RateLimitMiddleware` abaixo do limite
+  passou de 117,9 µs/req (FastAPI puro: 24,1) para 35,2 µs/req (puro: 23,9);
+  `CSRFMiddleware` num `POST` que passa, de 136,0 para 33,3 µs/req. Um
+  `StreamingResponse` de 256 MiB atrás do `SessionMiddleware` foi de 157,8 ms
+  para 3,4 ms (sem middleware: 4,0 e 3,2 ms).
 
-- **`BaseRepository.reload_after_insert`** (`ClassVar[bool]`, default
-  `False`): ligado na subclasse, `add`/`add_all`/`save_with_outbox`/
-  `add_audited` releem toda linha inserida — um `SELECT` por lote em vez de
-  um por linha — para tabelas com trigger que reescreve coluna.
-- **`paginate` conta sem `ORDER BY`** (#952): a subquery do `COUNT(*)` não
-  carrega mais a ordenação, que fazia o banco ordenar todas as linhas só para
-  contá-las. Num `EXPLAIN ANALYZE` sobre 10 000 linhas no PostgreSQL 16 a
-  contagem foi de 5,9 ms (com `Sort`) para 0,8 ms. A ordenação fica quando a
-  query recebida já tem `LIMIT`, `OFFSET` ou `FETCH`.
+- **`ResponseCacheMiddleware` e `IdempotencyMiddleware` são ASGI puro**
+  (#948). Saíram de `BaseHTTPMiddleware`, que criava uma task e um stream
+  de memória por requisição mesmo quando o corpo nem era lido; agora o
+  middleware envolve o `send` e decide no `http.response.start` se segura o
+  corpo (resposta com `Content-Length` e media type que termina) ou deixa
+  passar (SSE, sem `Content-Length`, `trailers`). ETag/`304`,
+  `Cache-Control`/`Vary`, chave de cache, replay (status, headers, corpo),
+  `422` de chave reutilizada, serialização de requisição concorrente,
+  stream sem buffer, exceção chegando ao `500` e lifespan/websocket
+  passando direto seguem iguais. Medido in-process (FastAPI 0.165.0,
+  Starlette 1.10.0, Python 3.12, N=100 000 por cenário, menor de 3 rodadas
+  numa máquina de 24 núcleos com load average 40–58): cache hit em memória
+  90,5 → 32,4 µs/req; miss com ETag sem store 279,9 → 96,8; replay
+  idempotente 95,4 → 44,3; `POST` com o middleware de idempotência e sem
+  `Idempotency-Key` 301,4 → 63,3 (o mesmo `POST` sem middleware: 49,0).
+  **Quebra para subclasse:** quem sobrescrevia `dispatch(request,
+  call_next)` desses dois middlewares (não documentado) precisa passar para
+  `__call__(scope, receive, send)`.
 
 ### Fixed
+
+- **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
+  cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
+  que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de
+  100 000 IPs distintos com janela de 1 s, cada uma seguida de 2000 hits numa
+  chave quente): antes 500 001 chaves e **+435 MiB** de RSS; agora 1 chave por
+  rodada e o RSS para em **+62 MiB** depois da primeira (a memória liberada é
+  reaproveitada pelo processo, não devolvida ao sistema).
+
+- **`truncate_messages` é linear no histórico** (#953): cada mensagem é
+  tokenizada uma vez e o total cai pelo custo do grupo descartado, em vez de
+  re-tokenizar o que sobra a cada descarte. Medido com tokenizer de
+  `split()` e orçamento de 2000 tokens: 1000 turnos passam de 499 510
+  chamadas a `encode` para 1000, e 5000 turnos de 12 501 510 para 5000
+  (22,6 s → 7,7 ms numa máquina compartilhada). O corte escolhido é o mesmo.
+
+- **`TaskQueue.memory` não promete mais `enqueue` síncrono** (#954): a
+  docstring, o aviso de `from_settings` sem `TASKIQ_BROKER_URL`, o README e a
+  receita de tasks diziam que `enqueue` rodava a tarefa na hora; o broker
+  in-memory agenda no event loop e `enqueue` volta antes do corpo rodar. A
+  prosa agora manda aguardar `wait_result()` antes de conferir efeitos, e um
+  teste fixa esse comportamento.
+
+- **`IdempotencyMiddleware` entregava só um `Set-Cookie`** quando o handler
+  definia vários: a resposta era reconstruída de `dict(raw_headers)`.
+  Agora os headers do handler chegam ao cliente como saíram, duplicados
+  incluídos (o replay continua sem `Set-Cookie`).
+
+- **`MemoryIdempotencyStore`, `MemoryResponseCacheStore` e
+  `MemoryDedupStore` expulsam chave expirada** (#949). Antes uma entrada
+  vencida só saía quando a mesma chave era lida de novo, e chave que não
+  volta (idempotency key, query string, message id) ficava para sempre:
+  20 000 chaves expiradas mais 5 vivas ficavam 20 005 entradas. Agora, a cada 1000
+  operações, uma varredura descarta toda entrada expirada (o padrão do
+  `MemoryQuotaStore`); medido, as mesmas 20 000 expiradas mais 5 vivas
+  terminam em 5. Novo `max_entries: int | None = None` keyword-only nos
+  três: com a tabela cheia, gravar uma chave nova descarta primeiro as
+  expiradas e depois a gravada há mais tempo.
 
 - **`WebSocketHub`: um cliente que para de ler não trava mais a entrega
   para os outros (#951)**. `send_to`, `send_many` e `broadcast` escreviam
@@ -57,6 +158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   removido do registry e a chamada devolvia `0`); e o hub chama
   `ws.send_text`, então um fake de teste com só `send_json` precisa ganhar
   `send_text`.
+
 - **`SSEBroker` com `overflow="block"`: um stream que não drena não trava
   mais o `publish`/`broadcast` dos outros**. Medido com 1 stream parado + 20
   drenando e `max_queue=4`: antes o 5º `publish` ficou preso mais de 10 s;
@@ -65,19 +167,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   políticas de descarte): o broker enche os streams em paralelo e o que
   estoura sai do canal e é encerrado, com a fila descartada contada em
   `dropped_events`.
-
-- **`truncate_messages` é linear no histórico** (#953): cada mensagem é
-  tokenizada uma vez e o total cai pelo custo do grupo descartado, em vez de
-  re-tokenizar o que sobra a cada descarte. Medido com tokenizer de
-  `split()` e orçamento de 2000 tokens: 1000 turnos passam de 499 510
-  chamadas a `encode` para 1000, e 5000 turnos de 12 501 510 para 5000
-  (22,6 s → 7,7 ms numa máquina compartilhada). O corte escolhido é o mesmo.
-- **`TaskQueue.memory` não promete mais `enqueue` síncrono** (#954): a
-  docstring, o aviso de `from_settings` sem `TASKIQ_BROKER_URL`, o README e a
-  receita de tasks diziam que `enqueue` rodava a tarefa na hora; o broker
-  in-memory agenda no event loop e `enqueue` volta antes do corpo rodar. A
-  prosa agora manda aguardar `wait_result()` antes de conferir efeitos, e um
-  teste fixa esse comportamento.
 
 ## [0.385.0] — 2026-12-04
 

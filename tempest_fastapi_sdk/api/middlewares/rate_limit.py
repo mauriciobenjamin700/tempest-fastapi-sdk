@@ -32,13 +32,14 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.datastructures import MutableHeaders
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
-from starlette.types import ASGIApp
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
 from tempest_fastapi_sdk.api.middlewares.quota import (
+    _GC_EVERY,
     _SERVER_NOW_LUA,
     MemoryQuotaStore,
     QuotaStore,
@@ -164,12 +165,70 @@ class MemoryRateLimitStore:
     process (dev, or one reverse-proxy worker). For multi-replica
     deployments use :class:`RedisRateLimitStore` so every worker shares
     the same counters.
+
+    Keys whose window has emptied are swept every :data:`_GC_EVERY` hits,
+    the same amortized sweep
+    :class:`~tempest_fastapi_sdk.api.middlewares.quota.MemoryQuotaStore`
+    runs. Each key records the instant its last hit falls out of the
+    window; only keys past that instant are dropped, so a swept key is
+    indistinguishable from one never seen and no client gains capacity
+    from the sweep. Without it, a key that never came back (one IP of a
+    scan, one bot) stayed in memory for the life of the process.
+
+    ``max_entries`` additionally caps how many keys are tracked at once,
+    for the case the sweep cannot cover: a flood of distinct keys that
+    are all still inside their window.
     """
 
-    def __init__(self) -> None:
-        """Initialize an empty store."""
+    def __init__(self, *, max_entries: int | None = None) -> None:
+        """Initialize an empty store.
+
+        Args:
+            max_entries (int | None): Most keys tracked at once. When a
+                hit for a new key finds the store full, the key that went
+                the longest without a hit is evicted, and its next hit
+                starts from an empty window — under a flood of distinct
+                keys, the cap trades exactness for the oldest clients
+                for bounded memory. ``None`` (default) means no cap:
+                memory is bounded only by the keys still inside their
+                window.
+
+        Raises:
+            ValueError: If ``max_entries`` is less than 1.
+        """
+        if max_entries is not None and max_entries < 1:
+            raise ValueError("max_entries must be >= 1")
+        self._max_entries: int | None = max_entries
         self._buckets: dict[str, deque[float]] = {}
+        self._expires_at: dict[str, float] = {}
         self._lock: asyncio.Lock = asyncio.Lock()
+        self._ops: int = 0
+
+    def _sweep(self, now: float) -> None:
+        """Drop every key whose window has emptied by ``now``.
+
+        Args:
+            now (float): Current monotonic time.
+        """
+        expired = [key for key, at in self._expires_at.items() if at <= now]
+        for key in expired:
+            del self._expires_at[key]
+            del self._buckets[key]
+
+    def _make_room(self) -> None:
+        """Evict the least recently hit key when the store is full.
+
+        Keys are kept in hit order when ``max_entries`` is set, so the
+        first key is the one idle the longest. With one window length
+        that is also the key whose window empties first, which is why
+        eviction does not scan for expired keys: the scan would cost
+        ``O(max_entries)`` on every new key during a flood.
+        """
+        if self._max_entries is None or len(self._buckets) < self._max_entries:
+            return
+        oldest = next(iter(self._buckets))
+        del self._buckets[oldest]
+        del self._expires_at[oldest]
 
     async def hit(
         self,
@@ -189,7 +248,20 @@ class MemoryRateLimitStore:
         """
         now = time.monotonic()
         async with self._lock:
-            bucket = self._buckets.setdefault(key, deque())
+            self._ops += 1
+            if self._ops % _GC_EVERY == 0:
+                self._sweep(now)
+            if self._max_entries is None:
+                bucket = self._buckets.get(key)
+            else:
+                bucket = self._buckets.pop(key, None)
+                if bucket is not None:
+                    self._buckets[key] = bucket
+            if bucket is None:
+                self._make_room()
+                bucket = deque()
+                self._buckets[key] = bucket
+                self._expires_at[key] = now
             cutoff = now - window_seconds
             while bucket and bucket[0] < cutoff:
                 bucket.popleft()
@@ -201,6 +273,7 @@ class MemoryRateLimitStore:
                     retry_after=retry_after,
                 )
             bucket.append(now)
+            self._expires_at[key] = now + window_seconds
             return RateLimitResult(
                 allowed=True,
                 remaining=max_requests - len(bucket),
@@ -599,7 +672,7 @@ def key_by_jwt_subject(
     )
 
 
-class RateLimitMiddleware(BaseHTTPMiddleware):
+class RateLimitMiddleware:
     """Rate limiter with pluggable store, key and limit policy.
 
     Each unique key (by default the client IP) is allowed at most
@@ -630,7 +703,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     ``X-Forwarded-For``, which is spoofable). See
     :func:`tempest_fastapi_sdk.utils.get_client_ip`.
 
+    It is a plain ASGI middleware: the headers are added to the
+    ``http.response.start`` message as it passes, so the body streams
+    through untouched and no task or in-memory stream is created per
+    request. Lifespan and WebSocket connections pass straight through.
+
     Attributes:
+        app (ASGIApp): The wrapped ASGI app.
         max_requests (int): Maximum requests inside the window.
         window_seconds (float): Length of the sliding window.
     """
@@ -720,7 +799,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 select different counter backends, so honoring one would
                 silently ignore the other).
         """
-        super().__init__(app)
+        self.app: ASGIApp = app
         if max_requests < 1:
             raise ValueError("max_requests must be >= 1")
         if window_seconds <= 0:
@@ -750,24 +829,21 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._error_message: str = error_message
         self._error_code: str = error_code
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Any],
-    ) -> Response:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Apply the rate limit before forwarding to the route handler.
 
         Args:
-            request (Request): The inbound request.
-            call_next (Callable): Next handler in the middleware chain.
-
-        Returns:
-            Response: The downstream response, or a 429 when the limit
-            is exceeded.
+            scope (Scope): The ASGI connection scope.
+            receive (Receive): The ASGI ``receive`` callable.
+            send (Send): The ASGI ``send`` callable.
         """
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope, receive)
         if self._exempt.matches(request.url.path):
-            exempt_response: Response = await call_next(request)
-            return exempt_response
+            await self.app(scope, receive, send)
+            return
 
         key = self._key_func(request)
         if self._policy is not None:
@@ -798,7 +874,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         )
 
         if not allowed:
-            return JSONResponse(
+            response = JSONResponse(
                 status_code=429,
                 content={
                     "detail": self._error_message,
@@ -810,10 +886,24 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 },
                 headers=headers,
             )
+            await response(scope, receive, send)
+            return
 
-        response: Response = await call_next(request)
-        response.headers.update(headers)
-        return response
+        if not headers:
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            """Stamp the limit headers on the response start message.
+
+            Args:
+                message (Message): The ASGI message sent downstream.
+            """
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message).update(headers)
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
 
 __all__: list[str] = [

@@ -114,6 +114,49 @@ The sliding-window semantics are identical across both stores; only where the co
     `Depends(cache.client_dependency)`, or the `SSEBroker` built in the lifespan.
     Both need the `[cache]` extra (the `redis` package).
 
+### How much the in-memory store keeps
+
+`MemoryRateLimitStore` sweeps the keys whose window has emptied every 1000
+hits — the same amortized sweep `MemoryQuotaStore` runs. Only a key whose last
+hit already fell out of the window is dropped, so it comes back exactly like a
+key never seen: no client gains capacity from the sweep. Before, a key that
+never came back (one IP of a scan, one bot) stayed in memory for the life of
+the process.
+
+Measured (Python 3.12, five rounds of 100,000 distinct IPs with a 1 s window,
+each followed by 2000 hits on one hot key): before, the store ended with
+500,001 keys and RSS grew **+435 MiB**, 87 MiB per round; now it ends each
+round with 1 key and RSS stays at **+62 MiB** after the first — the freed
+memory goes back to the process allocator and is reused by the next round,
+not to the operating system. What still grows (~1 MiB per round) is the hot
+key's timestamps, which are still inside its 60 s window.
+
+The sweep does not cover a flood of distinct keys that are all still inside
+their window. That is what `max_entries` is for:
+
+```python
+# src/api/app.py
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import MemoryRateLimitStore, RateLimitMiddleware
+
+
+def create_app() -> FastAPI:
+    app = FastAPI()
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests=60,
+        window_seconds=60.0,
+        store=MemoryRateLimitStore(max_entries=100_000),
+    )
+    return app
+```
+
+With the store full, a hit for a new key evicts the key that went the longest
+without a hit, and that key's next hit starts from an empty window. That is
+the explicit trade: capped memory, at the cost of forgetting the oldest client
+during the flood. `None` (default) sets no cap.
+
 ### Tolerating bursts: the token bucket
 
 A sliding window answers one question: *did this key exceed N requests in the
@@ -287,10 +330,10 @@ number as `Retry-After`) and the `limit` of the rule that rejected the request
 
 !!! info "Why the middleware does not raise the exception"
     That would be the obvious route -- raise `TooManyRequestsException` and let
-    the registered handler format it. It does not work: a `BaseHTTPMiddleware`
-    added through `add_middleware` sits **outside** Starlette's
-    `ExceptionMiddleware`, so an exception raised in `dispatch` finds no handler
-    and turns into a 500. The middleware therefore builds the response itself,
+    the registered handler format it. It does not work: a middleware added
+    through `add_middleware` sits **outside** Starlette's
+    `ExceptionMiddleware`, so an exception raised in it finds no handler and
+    turns into a 500. The middleware therefore builds the response itself,
     reading the default `code` off that same exception so the two cannot drift.
 
 ### `RateLimit-*` headers

@@ -1,9 +1,10 @@
-"""Middleware that drains a body must not drain one that never ends.
+"""Middleware that buffers a body must not buffer one that never ends.
 
-Both guards here fail on the code that shipped through 0.285.0: with the
-``is_unbounded_stream`` check removed, every ``hangs_without_the_guard``
-test blocks until ``asyncio.wait_for`` cancels it, which is the production
-symptom (the proxy's read timeout, then ``504``) reproduced in-process.
+The ``hangs_without_the_guard`` tests fail on the code that shipped through
+0.285.0: with the ``is_unbounded_stream`` check removed, the response start
+never reaches the client and ``asyncio.wait_for`` cancels the wait, which is
+the production symptom (the proxy's read timeout, then ``504``) reproduced
+in-process.
 
 The counterpart tests matter as much: a guard that skips *everything* would
 also make the hang tests pass, so each middleware is additionally asserted
@@ -13,18 +14,14 @@ to still do its job on a materialized body.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator, Awaitable, Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
 
 import pytest
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
-from starlette.testclient import TestClient
-from starlette.types import Message
+from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._streaming import (
+    capture_response,
     is_unbounded_stream,
     response_media_type,
 )
@@ -36,191 +33,182 @@ from tempest_fastapi_sdk.api.middlewares.response_cache import (
     MemoryResponseCacheStore,
     ResponseCacheMiddleware,
 )
-from tempest_fastapi_sdk.sse import sse_response
 
 
-def _scope(path: str, method: str, headers: list[tuple[bytes, bytes]]) -> Request:
-    """Build a bare ASGI request for a middleware called directly.
+def _scope(
+    path: str, method: str, headers: list[tuple[bytes, bytes]] | None = None
+) -> Scope:
+    """Build a bare HTTP scope for a middleware called directly.
 
     Args:
         path (str): The request path.
         method (str): The HTTP method.
-        headers (list[tuple[bytes, bytes]]): Raw header pairs.
+        headers (list[tuple[bytes, bytes]] | None): Raw header pairs.
 
     Returns:
-        Request: A request usable as ``dispatch``'s first argument. Its
-        receive channel yields one empty body, which is what the
-        idempotency middleware reads to fingerprint the request.
+        Scope: The ASGI scope.
     """
+    return {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "method": method,
+        "path": path,
+        "raw_path": path.encode(),
+        "root_path": "",
+        "query_string": b"",
+        "headers": headers or [],
+        "scheme": "http",
+        "server": ("test", 80),
+        "client": ("1.2.3.4", 1234),
+    }
 
-    async def _receive() -> Message:
-        """Deliver an empty request body.
 
-        Returns:
-            Message: The single ``http.request`` message.
-        """
-        return {"type": "http.request", "body": b"", "more_body": False}
+async def _receive() -> Message:
+    """Deliver an empty request body.
 
-    return Request(
+    Returns:
+        Message: The single ``http.request`` message.
+    """
+    return {"type": "http.request", "body": b"", "more_body": False}
+
+
+async def _sse_app(scope: Scope, receive: Receive, send: Send) -> None:
+    """Answer with an SSE tick and then block, the way a live stream does.
+
+    Args:
+        scope (Scope): The ASGI scope.
+        receive (Receive): The ASGI receive callable.
+        send (Send): The ASGI send callable.
+    """
+    await send(
         {
-            "type": "http",
-            "method": method,
-            "path": path,
-            "raw_path": path.encode(),
-            "query_string": b"",
-            "headers": headers,
-            "scheme": "http",
-            "server": ("test", 80),
-            "client": ("1.2.3.4", 1234),
-        },
-        _receive,
+            "type": "http.response.start",
+            "status": 200,
+            "headers": [(b"content-type", b"text/event-stream; charset=utf-8")],
+        }
     )
-
-
-async def _never_ends() -> AsyncIterator[bytes]:
-    """Yield an SSE tick and then block, the way a live stream does.
-
-    Yields:
-        bytes: One SSE frame, then nothing until cancelled.
-    """
-    yield b"data: tick\n\n"
+    await send(
+        {"type": "http.response.body", "body": b"data: tick\n\n", "more_body": True}
+    )
     await asyncio.Event().wait()
 
 
-def _as_middleware_sees_it(response: Response) -> Response:
-    """Return ``response`` shaped the way ``BaseHTTPMiddleware`` hands it over.
+def _json_app(calls: list[int]) -> ASGIApp:
+    """Return an app that answers a materialized JSON body and counts calls.
 
     Args:
-        response (Response): A response built by a handler.
+        calls (list[int]): Appended to on every call.
 
     Returns:
-        Response: The same object when it already streams, otherwise one
-        wrapped so that reading it goes through ``body_iterator``.
+        ASGIApp: The app.
     """
-    from starlette.middleware.base import _StreamingResponse
 
-    if hasattr(response, "body_iterator"):
-        return response
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        calls.append(1)
+        await JSONResponse({"ok": True})(scope, receive, send)
 
-    async def _one() -> AsyncIterator[bytes]:
-        yield response.body
-
-    return _StreamingResponse(
-        content=_one(),
-        status_code=response.status_code,
-        headers=dict(response.headers),
-    )
+    return app
 
 
-def _streaming_call_next() -> Callable[[Request], Awaitable[Response]]:
-    """Return a ``call_next`` that answers with a never-ending SSE response.
+async def _first_messages(
+    middleware: Callable[[Scope, Receive, Send], Awaitable[None]],
+    scope: Scope,
+    count: int,
+) -> list[Message]:
+    """Run ``middleware`` until ``count`` messages reach the client.
+
+    Args:
+        middleware (Callable[[Scope, Receive, Send], Awaitable[None]]): The
+            ASGI callable under test.
+        scope (Scope): The request scope.
+        count (int): How many sent messages to wait for.
 
     Returns:
-        Callable[[Request], Awaitable[Response]]: The handler stand-in.
+        list[Message]: The messages the client received.
+
+    Raises:
+        TimeoutError: When fewer than ``count`` arrive within two seconds.
     """
+    sent: list[Message] = []
+    enough = asyncio.Event()
 
-    async def call_next(_: Request) -> Response:
-        return _as_middleware_sees_it(sse_response(_never_ends()))
+    async def send(message: Message) -> None:
+        sent.append(message)
+        if len(sent) >= count:
+            enough.set()
 
-    return call_next
+    async def run() -> None:
+        await middleware(scope, _receive, send)
+
+    task: asyncio.Task[None] = asyncio.create_task(run())
+    try:
+        await asyncio.wait_for(enough.wait(), timeout=2.0)
+    finally:
+        task.cancel()
+        with pytest.raises((asyncio.CancelledError, Exception)):
+            await task
+    return sent
 
 
-def _json_call_next() -> Callable[[Request], Awaitable[Response]]:
-    """Return a ``call_next`` that answers with a materialized JSON body.
+async def _run(
+    middleware: Callable[[Scope, Receive, Send], Awaitable[None]], scope: Scope
+) -> list[Message]:
+    """Run ``middleware`` to completion and return what the client received.
+
+    Args:
+        middleware (Callable[[Scope, Receive, Send], Awaitable[None]]): The
+            ASGI callable under test.
+        scope (Scope): The request scope.
 
     Returns:
-        Callable[[Request], Awaitable[Response]]: The handler stand-in.
+        list[Message]: The sent messages.
     """
+    sent: list[Message] = []
 
-    async def call_next(_: Request) -> Response:
-        return _as_middleware_sees_it(JSONResponse({"ok": True}))
+    async def send(message: Message) -> None:
+        sent.append(message)
 
-    return call_next
+    await asyncio.wait_for(middleware(scope, _receive, send), timeout=2.0)
+    return sent
+
+
+def _headers(message: Message) -> dict[bytes, bytes]:
+    """Return a start message's headers as a dict.
+
+    Args:
+        message (Message): An ``http.response.start`` message.
+
+    Returns:
+        dict[bytes, bytes]: The headers, last value winning.
+    """
+    return dict(message["headers"])
 
 
 class TestUnboundedStreamDetection:
-    """The predicate reads the header, because the attribute is empty here."""
+    """The predicate reads the raw headers of the start message."""
 
-    def test_media_type_attribute_is_empty_on_the_middleware_path(self) -> None:
-        """``response.media_type`` cannot be the discriminator.
+    def test_sse_is_unbounded(self) -> None:
+        """An SSE body is never safe to buffer."""
+        headers = [(b"content-type", b"text/event-stream; charset=utf-8")]
+        assert is_unbounded_stream(headers) is True
+        assert response_media_type(headers) == "text/event-stream"
 
-        This is the guard for the fix that looks right and does nothing:
-        ``BaseHTTPMiddleware`` rebuilds the response, so an SSE body reaches
-        ``dispatch`` with ``media_type=None`` and the ``Content-Type`` header
-        intact.
-        """
-        seen: list[tuple[str | None, str]] = []
-
-        class Probe:
-            async def __call__(self, request: Request) -> Response:
-                response = _as_middleware_sees_it(sse_response(_never_ends()))
-                seen.append(
-                    (response.media_type, response.headers.get("content-type", ""))
-                )
-                return response
-
-        async def _run() -> None:
-            await Probe()(_scope("/sse", "GET", []))
-
-        asyncio.run(_run())
-        media_type, content_type = seen[0]
-        assert media_type == "text/event-stream"
-        assert content_type.startswith("text/event-stream")
-
-    def test_real_asgi_path_strips_media_type(self) -> None:
-        """Through a real middleware stack the attribute is ``None``."""
-        observed: list[tuple[str | None, str]] = []
-
-        from starlette.middleware.base import BaseHTTPMiddleware
-
-        class Probe(BaseHTTPMiddleware):
-            async def dispatch(
-                self,
-                request: Request,
-                call_next: Callable[[Request], Awaitable[Response]],
-            ) -> Response:
-                response = await call_next(request)
-                observed.append(
-                    (response.media_type, response.headers.get("content-type", ""))
-                )
-                return response
-
-        async def _bounded_sse(request: Any) -> Response:
-            async def _two() -> AsyncIterator[bytes]:
-                yield b"data: one\n\n"
-
-            return sse_response(_two())
-
-        app = Starlette(routes=[Route("/sse", _bounded_sse)])
-        app.add_middleware(Probe)
-        TestClient(app).get("/sse")
-
-        media_type, content_type = observed[0]
-        assert media_type is None
-        assert response_media_type_from(content_type) == "text/event-stream"
-
-    def test_sse_response_is_unbounded(self) -> None:
-        """An SSE body is never safe to drain."""
-        response = _as_middleware_sees_it(sse_response(_never_ends()))
-        assert is_unbounded_stream(response) is True
-        assert response_media_type(response) == "text/event-stream"
+    def test_sse_with_a_length_is_still_unbounded(self) -> None:
+        """The media type alone disqualifies, whatever the length says."""
+        headers = [
+            (b"content-type", b"text/event-stream"),
+            (b"content-length", b"12"),
+        ]
+        assert is_unbounded_stream(headers) is True
 
     def test_materialized_json_is_bounded(self) -> None:
-        """A body with a declared length is safe to drain."""
-        response = _as_middleware_sees_it(JSONResponse({"ok": True}))
-        assert is_unbounded_stream(response) is False
+        """A body with a declared length is safe to buffer."""
+        headers = list(JSONResponse({"ok": True}).raw_headers)
+        assert is_unbounded_stream(headers) is False
 
-
-def response_media_type_from(content_type: str) -> str:
-    """Return the media type of a raw ``Content-Type`` value.
-
-    Args:
-        content_type (str): The header value.
-
-    Returns:
-        str: The lowercased media type without parameters.
-    """
-    return content_type.split(";", 1)[0].strip().lower()
+    def test_missing_length_is_unbounded(self) -> None:
+        """No ``Content-Length`` means nothing bounds the body."""
+        assert is_unbounded_stream([(b"content-type", b"application/json")]) is True
 
 
 class TestResponseCacheStreamPassthrough:
@@ -228,32 +216,27 @@ class TestResponseCacheStreamPassthrough:
 
     @pytest.mark.asyncio
     async def test_hangs_without_the_guard(self) -> None:
-        """The SSE response comes back promptly and is not cached."""
-        middleware = ResponseCacheMiddleware(
-            app=None,  # type: ignore[arg-type]
-            store=MemoryResponseCacheStore(),
-        )
-        response = await asyncio.wait_for(
-            middleware.dispatch(
-                _scope("/api/sse/stream", "GET", []), _streaming_call_next()
-            ),
-            timeout=2.0,
-        )
-        assert response.headers.get("etag") is None
-        assert response.headers.get("x-cache") is None
+        """The SSE start and first frame reach the client, uncached."""
+        middleware = ResponseCacheMiddleware(_sse_app, store=MemoryResponseCacheStore())
+        sent = await _first_messages(middleware, _scope("/api/sse/stream", "GET"), 2)
+        assert sent[0]["type"] == "http.response.start"
+        assert b"etag" not in _headers(sent[0])
+        assert b"x-cache" not in _headers(sent[0])
+        assert sent[1]["body"] == b"data: tick\n\n"
 
     @pytest.mark.asyncio
     async def test_still_caches_a_materialized_body(self) -> None:
         """The guard must not disable caching for ordinary responses."""
+        calls: list[int] = []
         middleware = ResponseCacheMiddleware(
-            app=None,  # type: ignore[arg-type]
-            store=MemoryResponseCacheStore(),
+            _json_app(calls), store=MemoryResponseCacheStore()
         )
-        response = await asyncio.wait_for(
-            middleware.dispatch(_scope("/api/items", "GET", []), _json_call_next()),
-            timeout=2.0,
-        )
-        assert response.headers.get("etag") is not None
+        first = await _run(middleware, _scope("/api/items", "GET"))
+        second = await _run(middleware, _scope("/api/items", "GET"))
+        assert _headers(first[0])[b"x-cache"] == b"MISS"
+        assert _headers(second[0])[b"x-cache"] == b"HIT"
+        assert _headers(first[0])[b"etag"] == _headers(second[0])[b"etag"]
+        assert calls == [1]
 
 
 class TestIdempotencyStreamPassthrough:
@@ -263,43 +246,162 @@ class TestIdempotencyStreamPassthrough:
     async def test_hangs_without_the_guard(self) -> None:
         """A streamed POST with an idempotency key is passed straight through."""
         middleware = IdempotencyMiddleware(
-            app=None,  # type: ignore[arg-type]
-            store=MemoryIdempotencyStore(),
-            allow_anonymous=True,
+            _sse_app, store=MemoryIdempotencyStore(), allow_anonymous=True
         )
-        request = _scope(
-            "/api/genai/generate/stream",
-            "POST",
-            [(b"idempotency-key", b"abc-123")],
+        scope = _scope(
+            "/api/genai/generate/stream", "POST", [(b"idempotency-key", b"abc-123")]
         )
-        response = await asyncio.wait_for(
-            middleware.dispatch(request, _streaming_call_next()), timeout=2.0
-        )
-        assert response_media_type(response) == "text/event-stream"
+        sent = await _first_messages(middleware, scope, 2)
+        assert response_media_type(sent[0]["headers"]) == "text/event-stream"
 
     @pytest.mark.asyncio
     async def test_still_replays_a_materialized_body(self) -> None:
         """The guard must not disable replay for ordinary responses."""
-        store = MemoryIdempotencyStore()
+        calls: list[int] = []
         middleware = IdempotencyMiddleware(
-            app=None,  # type: ignore[arg-type]
-            store=store,
-            allow_anonymous=True,
+            _json_app(calls), store=MemoryIdempotencyStore(), allow_anonymous=True
         )
-        request = _scope("/api/orders", "POST", [(b"idempotency-key", b"key-1")])
-        first = await asyncio.wait_for(
-            middleware.dispatch(request, _json_call_next()), timeout=2.0
-        )
-        assert first.status_code == 200
+        headers = [(b"idempotency-key", b"key-1")]
+        first = await _run(middleware, _scope("/api/orders", "POST", headers))
+        replayed = await _run(middleware, _scope("/api/orders", "POST", headers))
+        assert first[0]["status"] == replayed[0]["status"] == 200
+        assert first[1]["body"] == replayed[1]["body"] == b'{"ok":true}'
+        assert calls == [1]
 
-        async def _must_not_run(_: Request) -> Response:
-            raise AssertionError("handler ran again on an idempotent replay")
 
-        replayed = await asyncio.wait_for(
-            middleware.dispatch(
-                _scope("/api/orders", "POST", [(b"idempotency-key", b"key-1")]),
-                _must_not_run,
-            ),
-            timeout=2.0,
+class TestCaptureResponse:
+    """The ``send`` wrapper both middlewares buffer through."""
+
+    @pytest.mark.asyncio
+    async def test_pathsend_releases_the_held_start(self) -> None:
+        """A non-body message while holding sends the start, then itself."""
+
+        async def app(scope: Scope, receive: Receive, send: Send) -> None:
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 200,
+                    "headers": [(b"content-length", b"3")],
+                }
+            )
+            await send({"type": "http.response.pathsend", "path": "/x"})
+
+        sent: list[Message] = []
+
+        async def send(message: Message) -> None:
+            sent.append(message)
+
+        captured = await capture_response(
+            app, _scope("/", "GET"), _receive, send, should_buffer=lambda s, h: True
         )
-        assert replayed.status_code == 200
+        assert captured is None
+        assert [m["type"] for m in sent] == [
+            "http.response.start",
+            "http.response.pathsend",
+        ]
+
+    @pytest.mark.asyncio
+    async def test_trailers_are_never_held(self) -> None:
+        """A response announcing trailers passes straight through."""
+
+        async def app(scope: Scope, receive: Receive, send: Send) -> None:
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 200,
+                    "headers": [(b"content-length", b"1")],
+                    "trailers": True,
+                }
+            )
+            await send({"type": "http.response.body", "body": b"x"})
+
+        sent: list[Message] = []
+
+        async def send(message: Message) -> None:
+            sent.append(message)
+
+        captured = await capture_response(
+            app, _scope("/", "GET"), _receive, send, should_buffer=lambda s, h: True
+        )
+        assert captured is None
+        assert len(sent) == 2
+
+    @pytest.mark.asyncio
+    async def test_unfinished_body_is_released_unfinished(self) -> None:
+        """An app returning mid-body gets what it sent forwarded, still open."""
+
+        async def app(scope: Scope, receive: Receive, send: Send) -> None:
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 200,
+                    "headers": [(b"content-length", b"4")],
+                }
+            )
+            await send({"type": "http.response.body", "body": b"ab", "more_body": True})
+
+        sent: list[Message] = []
+
+        async def send(message: Message) -> None:
+            sent.append(message)
+
+        captured = await capture_response(
+            app, _scope("/", "GET"), _receive, send, should_buffer=lambda s, h: True
+        )
+        assert captured is None
+        assert sent[1] == {
+            "type": "http.response.body",
+            "body": b"ab",
+            "more_body": True,
+        }
+
+    @pytest.mark.asyncio
+    async def test_exception_while_holding_sends_nothing(self) -> None:
+        """An error after a held start propagates with nothing sent."""
+
+        async def app(scope: Scope, receive: Receive, send: Send) -> None:
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": 200,
+                    "headers": [(b"content-length", b"4")],
+                }
+            )
+            raise RuntimeError("boom")
+
+        sent: list[Message] = []
+
+        async def send(message: Message) -> None:
+            sent.append(message)
+
+        with pytest.raises(RuntimeError, match="boom"):
+            await capture_response(
+                app, _scope("/", "GET"), _receive, send, should_buffer=lambda s, h: True
+            )
+        assert sent == []
+
+
+class TestNonHttpScopesPassThrough:
+    """Lifespan and websocket scopes reach the app untouched."""
+
+    @pytest.mark.parametrize("scope_type", ["lifespan", "websocket"])
+    @pytest.mark.asyncio
+    async def test_scope_reaches_the_app(self, scope_type: str) -> None:
+        """Both middlewares hand a non-HTTP scope straight to the app."""
+        seen: list[str] = []
+
+        async def app(scope: Scope, receive: Receive, send: Send) -> None:
+            seen.append(scope["type"])
+
+        scope: Scope = {"type": scope_type, "path": "/ws", "headers": []}
+
+        async def send(message: Message) -> None:
+            raise AssertionError("nothing should be sent")
+
+        await ResponseCacheMiddleware(app, store=MemoryResponseCacheStore())(
+            scope, _receive, send
+        )
+        await IdempotencyMiddleware(
+            app, store=MemoryIdempotencyStore(), allow_anonymous=True
+        )(scope, _receive, send)
+        assert seen == [scope_type, scope_type]

@@ -14,7 +14,9 @@ severed — a 502 the client sees as a flaky API.
    they finish (or a timeout), so shutdown can wait them out instead of
    severing them.
 
-You hold the instance and wire its :meth:`dispatch` into the app. Under
+You hold the instance and wire :meth:`wrap` into the app as a pure ASGI
+layer (:meth:`dispatch` still serves the older ``BaseHTTPMiddleware``
+wiring, at its per-request cost). Under
 uvicorn, **where** you call :meth:`begin_drain` decides whether the 503
 ever goes out. On ``SIGTERM`` uvicorn closes its listener at once, waits
 for in-flight requests itself (bounded by ``--timeout-graceful-shutdown``)
@@ -26,7 +28,6 @@ hook (``kill -USR1 1 && sleep 15``)::
     import signal
 
     from fastapi import FastAPI
-    from starlette.middleware.base import BaseHTTPMiddleware
 
     from tempest_fastapi_sdk.api.middlewares.graceful import (
         GracefulShutdownMiddleware,
@@ -35,7 +36,7 @@ hook (``kill -USR1 1 && sleep 15``)::
     shutdown = GracefulShutdownMiddleware(drain_timeout=25.0)
 
     app = FastAPI()
-    app.add_middleware(BaseHTTPMiddleware, dispatch=shutdown.dispatch)
+    app.add_middleware(shutdown.wrap)
     shutdown.install_signal_handlers((signal.SIGUSR1,))
 
 Set the orchestrator's grace period above the pre-stop ``sleep`` plus
@@ -57,6 +58,7 @@ import signal
 from typing import TYPE_CHECKING, Any
 
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
 
@@ -72,12 +74,11 @@ logger = logging.getLogger("tempest_fastapi_sdk.api.graceful")
 class GracefulShutdownMiddleware:
     """Track in-flight requests and reject new ones with 503 while draining.
 
-    Wire :meth:`dispatch` via
-    ``app.add_middleware(BaseHTTPMiddleware, dispatch=shutdown.dispatch)``
-    and call :meth:`begin_drain` while the server still accepts
-    connections — under uvicorn that means before ``SIGTERM``, since the
-    lifespan shutdown runs after the listener closed and in-flight
-    requests finished (see the module docstring).
+    Wire :meth:`wrap` via ``app.add_middleware(shutdown.wrap)`` and call
+    :meth:`begin_drain` while the server still accepts connections —
+    under uvicorn that means before ``SIGTERM``, since the lifespan
+    shutdown runs after the listener closed and in-flight requests
+    finished (see the module docstring).
 
     Attributes:
         drain_timeout (float): Seconds :meth:`wait_drained` waits for
@@ -138,6 +139,67 @@ class GracefulShutdownMiddleware:
         """
         return self._draining
 
+    def _refusal(self) -> JSONResponse:
+        """Build the ``503`` served to a new request while draining.
+
+        Returns:
+            JSONResponse: The refusal, with ``Retry-After`` and
+            ``Connection: close``.
+        """
+        return JSONResponse(
+            {"detail": "Server is shutting down."},
+            status_code=503,
+            headers={
+                "Retry-After": str(self.retry_after),
+                "Connection": "close",
+            },
+        )
+
+    def _enter(self) -> None:
+        """Count one more request as in flight."""
+        self._in_flight += 1
+        self._idle.clear()
+
+    def _leave(self) -> None:
+        """Count one request as finished, waking :meth:`wait_drained` at zero."""
+        self._in_flight -= 1
+        if self._in_flight == 0:
+            self._idle.set()
+
+    def wrap(self, app: ASGIApp, /) -> ASGIApp:
+        """Wrap ``app`` in a pure ASGI layer driven by this instance.
+
+        Pass the bound method straight to Starlette:
+        ``app.add_middleware(shutdown.wrap)``. Starlette calls it with the
+        downstream app when it builds the stack, so the instance you hold
+        stays the one that counts requests and flips into draining.
+
+        A request counts as in flight until its last body chunk is sent,
+        streamed responses included. Lifespan and websocket scopes pass
+        through uncounted and are never refused.
+
+        Args:
+            app (ASGIApp): The downstream ASGI application.
+
+        Returns:
+            ASGIApp: The wrapped application.
+        """
+
+        async def _graceful(scope: Scope, receive: Receive, send: Send) -> None:
+            if scope["type"] != "http":
+                await app(scope, receive, send)
+                return
+            if self._draining and not self._exempt.matches(scope.get("path", "")):
+                await self._refusal()(scope, receive, send)
+                return
+            self._enter()
+            try:
+                await app(scope, receive, send)
+            finally:
+                self._leave()
+
+        return _graceful
+
     async def dispatch(
         self,
         request: Request,
@@ -145,8 +207,12 @@ class GracefulShutdownMiddleware:
     ) -> Response:
         """Starlette ``BaseHTTPMiddleware`` dispatch hook.
 
-        Serves ``503`` for new non-exempt requests once draining;
-        otherwise counts the request as in-flight while it runs.
+        Kept for apps wired with
+        ``app.add_middleware(BaseHTTPMiddleware, dispatch=shutdown.dispatch)``;
+        :meth:`wrap` does the same job as pure ASGI without the per-request
+        cost of ``BaseHTTPMiddleware``. Serves ``503`` for new non-exempt
+        requests once draining; otherwise counts the request as in-flight
+        until the response headers are ready.
 
         Args:
             request (Request): The incoming request.
@@ -158,22 +224,12 @@ class GracefulShutdownMiddleware:
             draining.
         """
         if self._draining and not self._exempt.matches(request.url.path):
-            return JSONResponse(
-                {"detail": "Server is shutting down."},
-                status_code=503,
-                headers={
-                    "Retry-After": str(self.retry_after),
-                    "Connection": "close",
-                },
-            )
-        self._in_flight += 1
-        self._idle.clear()
+            return self._refusal()
+        self._enter()
         try:
             return await call_next(request)
         finally:
-            self._in_flight -= 1
-            if self._in_flight == 0:
-                self._idle.set()
+            self._leave()
 
     def begin_drain(self) -> None:
         """Flip into draining mode (idempotent).
