@@ -10,6 +10,7 @@ value literal, double quotes and unquoted values keep interpolating.
 from __future__ import annotations
 
 import os
+import sys
 import threading
 from pathlib import Path
 
@@ -172,3 +173,21 @@ def test_fifo_env_file_is_read_once(project_dir: Path) -> None:
         ("from-fifo", "paword"),
         ("", ""),
     }
+
+
+@pytest.mark.parametrize("module", ["dotenv.parser", "pydantic_settings.sources.utils"])
+def test_missing_private_helper_warns_and_keeps_dotenv_result(
+    project_dir: Path, monkeypatch: pytest.MonkeyPatch, module: str
+) -> None:
+    """A library release that moves a private helper degrades, not crashes.
+
+    The re-read imports ``dotenv.parser.parse_stream`` and
+    ``pydantic_settings.sources.utils.parse_env_vars`` lazily, so a missing
+    one leaves python-dotenv's expansion in place with a ``RuntimeWarning``
+    instead of breaking settings construction.
+    """
+    (project_dir / ".env").write_text("DB_PASSWORD='pa${ss}word'\n")
+    monkeypatch.setitem(sys.modules, module, None)
+    with pytest.warns(RuntimeWarning, match="single-quoted"):
+        settings: Probe = Probe()
+    assert settings.DB_PASSWORD == "paword"

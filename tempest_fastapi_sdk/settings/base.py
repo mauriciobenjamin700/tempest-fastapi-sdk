@@ -6,12 +6,12 @@ import io
 import os
 import re
 import uuid
+import warnings
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, ClassVar
 
 from dotenv import dotenv_values
-from dotenv.parser import parse_stream
 from pydantic._internal._model_construction import ModelMetaclass
 from pydantic_settings import (
     BaseSettings,
@@ -19,7 +19,6 @@ from pydantic_settings import (
     PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
-from pydantic_settings.sources.utils import parse_env_vars
 
 from tempest_fastapi_sdk.settings.env_aliases import (
     ENV_ALIASES_STRICT_VAR as ENV_ALIASES_STRICT_VAR,
@@ -72,6 +71,8 @@ def _read_dotenv_shell_quoted(
         returns them, or ``None`` when no single-quoted value contains
         ``${`` and python-dotenv's own result is already right.
     """
+    from dotenv.parser import parse_stream
+
     text: str = path.read_text(encoding=encoding or "utf8")
     placeholder: str = f"\x00{uuid.uuid4().hex}\x00"
     pieces: list[str] = []
@@ -119,11 +120,30 @@ def _shell_quoted_dotenv_vars(
         source (DotEnvSettingsSource): The ``.env`` source pydantic-settings
             built.
 
+    The reader relies on two private helpers,
+    ``dotenv.parser.parse_stream`` and
+    ``pydantic_settings.sources.utils.parse_env_vars``, imported here and
+    not at module level: a release of either library that moves them makes
+    this re-read warn and step aside, leaving python-dotenv's expansion in
+    place, instead of breaking ``import tempest_fastapi_sdk``.
+
     Returns:
         Mapping[str, str | None] | None: The corrected ``env_vars``, or
-        ``None`` when nothing differs (no single-quoted ``${``) or a FIFO
-        prevents the re-read.
+        ``None`` when nothing differs (no single-quoted ``${``), a FIFO
+        prevents the re-read, or the private helpers are unavailable.
     """
+    try:
+        from dotenv.parser import parse_stream  # noqa: F401
+        from pydantic_settings.sources.utils import parse_env_vars
+    except ImportError as error:
+        warnings.warn(
+            "tempest_fastapi_sdk could not keep single-quoted ${...} literal "
+            f"in .env files ({error}); values are expanded as python-dotenv "
+            "does.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return None
     env_files = source.env_file
     if env_files is None:
         return None
