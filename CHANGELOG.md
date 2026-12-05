@@ -60,6 +60,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   contagem foi de 5,9 ms (com `Sort`) para 0,8 ms. A ordenação fica quando a
   query recebida já tem `LIMIT`, `OFFSET` ou `FETCH`.
 
+### Fixed
+
+- **`truncate_messages` é linear no histórico** (#953): cada mensagem é
+  tokenizada uma vez e o total cai pelo custo do grupo descartado, em vez de
+  re-tokenizar o que sobra a cada descarte. Medido com tokenizer de
+  `split()` e orçamento de 2000 tokens: 1000 turnos passam de 499 510
+  chamadas a `encode` para 1000, e 5000 turnos de 12 501 510 para 5000
+  (22,6 s → 7,7 ms numa máquina compartilhada). O corte escolhido é o mesmo.
+- **`TaskQueue.memory` não promete mais `enqueue` síncrono** (#954): a
+  docstring, o aviso de `from_settings` sem `TASKIQ_BROKER_URL`, o README e a
+  receita de tasks diziam que `enqueue` rodava a tarefa na hora; o broker
+  in-memory agenda no event loop e `enqueue` volta antes do corpo rodar. A
+  prosa agora manda aguardar `wait_result()` antes de conferir efeitos, e um
+  teste fixa esse comportamento.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added
