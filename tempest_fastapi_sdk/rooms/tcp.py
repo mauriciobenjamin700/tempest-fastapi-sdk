@@ -129,6 +129,14 @@ class TCPRoomPeer:
         payload = json.dumps(message, separators=(",", ":")).encode()
         await self._write(encode_frame(FRAME_JSON, payload))
 
+    async def send_text(self, text: str, /) -> None:
+        """Send one control message already encoded as JSON text.
+
+        Args:
+            text (str): The JSON text.
+        """
+        await self._write(encode_frame(FRAME_JSON, text.encode()))
+
     async def send_bytes(self, data: bytes, /) -> None:
         """Send one binary relay frame.
 
@@ -142,15 +150,27 @@ class TCPRoomPeer:
 
         Sends ``{"type": "close", "code": code, "reason": reason}`` as a JSON
         frame, because a raw stream has no close code of its own, and then
-        closes; a write failure is ignored, the stream closes anyway.
+        closes; a write failure is ignored, the stream closes anyway. When
+        the write buffer still holds data (the client stopped reading, or
+        the caller cancelled the wait for the goodbye), the stream is
+        aborted instead: the goodbye could only arrive after that data, and
+        a graceful close would wait for the buffer to drain.
 
         Args:
             code (int): Close code, sent in a ``{"type": "close"}`` message.
             reason (str): Short reason.
         """
-        with contextlib.suppress(Exception):
-            await self.send_json({"type": "close", "code": code, "reason": reason})
-        self.writer.close()
+        if self.writer.transport.get_write_buffer_size():
+            self.writer.transport.abort()
+            return
+        try:
+            with contextlib.suppress(Exception):
+                await self.send_json({"type": "close", "code": code, "reason": reason})
+        finally:
+            if self.writer.transport.get_write_buffer_size():
+                self.writer.transport.abort()
+            else:
+                self.writer.close()
 
 
 async def serve_game_rooms_tcp(

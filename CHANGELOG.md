@@ -42,6 +42,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`RoomRegistry(send_timeout=)`** (#969): toda escrita da sala para um
+  jogador tem limite (padrão `5.0` s, `DEFAULT_SEND_TIMEOUT_SECONDS`, o mesmo
+  do `WebSocketHub`); `None` espera sem limite. O jogador que estoura é
+  fechado com `SLOW_CONSUMER_CLOSE_CODE` (`1013`) e sai da sala na hora, sem
+  janela de reconexão (`player_left` e, se era o anfitrião, `host_changed`);
+  relay que essa conexão ainda mande responde `not_in_room`. Medido em
+  loopback por TCP, 400 frames de 64 KiB com um jogador que não lê: antes, o
+  relay travou depois de cerca de 50 frames e os jogadores saudáveis ficaram
+  26,7 s sem receber nada numa janela de 30 s; agora uma chamada espera 5,0 s
+  e os 400 frames chegam. A mensagem de controle de um broadcast é
+  serializada uma vez para a sala (os dois peers embarcados ganharam
+  `send_text`; peer próprio sem ele continua recebendo o `dict` em
+  `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
+  escrita ainda tem dados, em vez de esperar um flush que não vem.
+
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
   `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
   vez de relançar a exceção depois da resposta como o `ServerErrorMiddleware`
