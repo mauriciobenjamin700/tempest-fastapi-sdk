@@ -5409,6 +5409,22 @@ Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
 `docs/reference/integrations-payments/integrations-places-google-places.md` (+
 `.en.md`).
 
+## Variantes async do bcrypt e login sem travar o event loop (#950)
+
+- `PasswordUtils.hash_async` / `verify_async` / `dummy_verify_async` em
+  `tempest_fastapi_sdk/utils/password.py`: a chamada síncrona em
+  `asyncio.to_thread` (o `bcrypt` solta o GIL).
+- Todo caminho async do SDK que fazia bcrypt usa thread: `UserAuthService`
+  (13 chamadas), `SessionAuth.authenticate`,
+  `UserModelAuthBackend.authenticate` (inclusive `user.check_password`), o
+  `apply_password_fields` do create/edit do admin e o `set_password` do CLI
+  `tempest user`.
+- Teste determinístico (heartbeat no loop abre a trava do bcrypt; no loop,
+  a trava estoura): `tests/auth/test_password_offload.py`. Docs:
+  `docs/recipes/http/auth.md` (+ `.en.md`) e os exemplos de `README.md`,
+  tutorial, arquitetura, segurança e reset de senha passam a usar as
+  variantes async.
+
 ## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
 
 Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legados produzidos por `passlib` / `bcrypt < 5` a partir de senhas com mais de 72 bytes UTF-8:

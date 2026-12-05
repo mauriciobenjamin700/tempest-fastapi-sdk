@@ -9,6 +9,7 @@ but the standard library and works either way.
 
 from __future__ import annotations
 
+import asyncio
 import secrets
 import string
 from dataclasses import dataclass
@@ -335,6 +336,63 @@ class PasswordUtils:
             self._dummy_hash = self.hash(secrets.token_urlsafe(16))
         self.verify(plain, self._dummy_hash)
         return False
+
+    async def hash_async(self, plain: str) -> str:
+        """Run :meth:`hash` in a worker thread, off the event loop.
+
+        bcrypt is pure CPU: at ``rounds=12`` one call keeps the thread
+        busy for a large fraction of a second, and calling :meth:`hash`
+        straight from a coroutine stalls every other request on that
+        worker for the whole time. ``bcrypt`` releases the GIL while it
+        hashes, so moving the call to :func:`asyncio.to_thread` lets the
+        loop keep serving and lets several hashes run in parallel on the
+        default executor.
+
+        Args:
+            plain (str): The plaintext password.
+
+        Returns:
+            str: The bcrypt hash, exactly as :meth:`hash` returns it.
+
+        Raises:
+            ValueError: When ``plain`` exceeds 72 UTF-8 bytes.
+        """
+        return await asyncio.to_thread(self.hash, plain)
+
+    async def verify_async(self, plain: str, hashed: str) -> bool:
+        """Run :meth:`verify` in a worker thread, off the event loop.
+
+        Same contract as :meth:`verify` (malformed hashes return
+        ``False``, legacy truncation follows
+        :attr:`truncate_legacy_bcrypt`); only where the CPU is spent
+        changes. Use it from every ``async def`` that checks a password.
+
+        Args:
+            plain (str): The plaintext password to verify.
+            hashed (str): The previously stored bcrypt hash.
+
+        Returns:
+            bool: ``True`` if the password matches.
+        """
+        return await asyncio.to_thread(self.verify, plain, hashed)
+
+    async def dummy_verify_async(self, plain: str) -> bool:
+        """Run :meth:`dummy_verify` in a worker thread, off the event loop.
+
+        The timing defence is unchanged: the unknown-account branch still
+        pays one full bcrypt check against the throwaway hash, on the same
+        executor a real :meth:`verify_async` uses, so both branches cost
+        the same wall-clock time. Two concurrent first calls may each
+        build a throwaway hash; the last one written is cached, and both
+        still spend the full cost.
+
+        Args:
+            plain (str): The submitted plaintext password.
+
+        Returns:
+            bool: Always ``False``.
+        """
+        return await asyncio.to_thread(self.dummy_verify, plain)
 
 
 DEFAULT_GENERATED_PASSWORD_LENGTH: int = 24

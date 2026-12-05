@@ -883,7 +883,7 @@ class UserService(BaseService[UserRepository, UserResponseSchema]):
         instance = self.repository.map_to_model(
             {
                 **data.to_dict(exclude=["password"]),
-                "password_hash": self.passwords.hash(data.password),
+                "password_hash": await self.passwords.hash_async(data.password),
             },
         )
         instance = await self.repository.add(instance)
@@ -1367,7 +1367,7 @@ class AuthService:
 
     async def login(self, data: LoginSchema) -> TokenResponseSchema:
         user = await self.repo.get_or_none({"email": data.email})
-        if user is None or not self.passwords.verify(
+        if user is None or not await self.passwords.verify_async(
             data.password, user.password_hash
         ):
             # Same error for both cases — don't leak which one failed.
@@ -1807,7 +1807,7 @@ class PasswordResetService:
         if payload.get("typ") != "password_reset":
             raise InvalidTokenException()
         user = await self.repo.get_by_id(UUID(payload["sub"]))
-        user.password_hash = passwords.hash(new_password)
+        user.password_hash = await passwords.hash_async(new_password)
         await self.repo.update(user)
 ```
 
@@ -2701,7 +2701,7 @@ class UserService(BaseService[UserRepository, UserResponse]):
             {
                 "name": data.name,
                 "email": data.email,
-                "password_hash": password_utils.hash(data.password),
+                "password_hash": await password_utils.hash_async(data.password),
             },
         )
         created = await self.repository.add(instance)
@@ -4065,7 +4065,7 @@ async def login(email: str, password: str) -> User:
     await throttle.reserve(key)  # spend 1 attempt before verifying; 429 if over budget
 
     user = await users_repo.get_or_none({"email": email})
-    if user is None or not password_utils.verify(password, user.hashed_password):
+    if user is None or not await password_utils.verify_async(password, user.hashed_password):
         raise UnauthorizedException(message="Invalid credentials.")
 
     await throttle.reset(key)  # success clears the counter
