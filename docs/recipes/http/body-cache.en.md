@@ -41,6 +41,18 @@ The response is the SDK's canonical envelope:
 `{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
 with HTTP 413.
 
+In the streaming case (and with a lying `Content-Length`, which falls into the
+same count), the middleware answers `413` and hands `http.disconnect` to the
+app, so a handler that reads the body (`await request.body()`) gets
+`ClientDisconnect`. Since #973 that exception is not a server error: the
+middleware drops it, and the `ErrorEnvelopeMiddleware` from
+`register_exception_handlers` lets it through with no log and no
+`on_server_error`. Measured with uvicorn and a 25-byte `chunked` upload against
+`max_bytes=10`: before, `ERROR: Exception in ASGI application` with a traceback
+(no handlers) or `Unhandled exception during POST /echo` (with handlers); now
+only the `413`. A `ClientDisconnect` that did not come from the `413` still
+surfaces as before.
+
 !!! info "`exclude_paths` matches by prefix"
     The match is `startswith`, so the more specific the prefix the better —
     `("/api/files",)` exempts everything under `/api/files`. Use it for the
