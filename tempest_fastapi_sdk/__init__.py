@@ -2193,6 +2193,9 @@ if TYPE_CHECKING:
         DEFAULT_JPEG_QUALITY as DEFAULT_JPEG_QUALITY,
     )
     from tempest_fastapi_sdk.utils import (
+        DEFAULT_LEGACY_TYPE_CLAIMS as DEFAULT_LEGACY_TYPE_CLAIMS,
+    )
+    from tempest_fastapi_sdk.utils import (
         DEFAULT_MAX_IMAGE_PIXELS as DEFAULT_MAX_IMAGE_PIXELS,
     )
     from tempest_fastapi_sdk.utils import (
@@ -3404,6 +3407,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "AMR_HARDWARE_KEY": "tempest_fastapi_sdk.utils",
     "AMR_OTP": "tempest_fastapi_sdk.utils",
     "AMR_PASSWORD": "tempest_fastapi_sdk.utils",
+    "DEFAULT_LEGACY_TYPE_CLAIMS": "tempest_fastapi_sdk.utils",
     "CENT": "tempest_fastapi_sdk.utils",
     "CEP": "tempest_fastapi_sdk.utils",
     "CEP_PATTERN": "tempest_fastapi_sdk.utils",
@@ -3700,6 +3704,7 @@ __all__: list[str] = [
     "DEFAULT_HONEYPOT_QUERY_PATTERNS",
     "DEFAULT_JPEG_QUALITY",
     "DEFAULT_LATENCY_BUCKETS",
+    "DEFAULT_LEGACY_TYPE_CLAIMS",
     "DEFAULT_LOCALE",
     "DEFAULT_LOG_BACKUP_COUNT",
     "DEFAULT_LOG_MAX_BYTES",

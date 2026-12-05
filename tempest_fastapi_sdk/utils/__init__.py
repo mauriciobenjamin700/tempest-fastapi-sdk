@@ -470,6 +470,9 @@ if TYPE_CHECKING:
         AMR_PASSWORD as AMR_PASSWORD,
     )
     from tempest_fastapi_sdk.utils.token_types import (
+        DEFAULT_LEGACY_TYPE_CLAIMS as DEFAULT_LEGACY_TYPE_CLAIMS,
+    )
+    from tempest_fastapi_sdk.utils.token_types import (
         MFA_AMR as MFA_AMR,
     )
     from tempest_fastapi_sdk.utils.token_types import (
@@ -715,6 +718,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "AMR_HARDWARE_KEY": "tempest_fastapi_sdk.utils.token_types",
     "AMR_OTP": "tempest_fastapi_sdk.utils.token_types",
     "AMR_PASSWORD": "tempest_fastapi_sdk.utils.token_types",
+    "DEFAULT_LEGACY_TYPE_CLAIMS": "tempest_fastapi_sdk.utils.token_types",
     "MFA_AMR": "tempest_fastapi_sdk.utils.token_types",
     "MFA_AMR_METHODS": "tempest_fastapi_sdk.utils.token_types",
     "MFA_TOKEN_TYPE": "tempest_fastapi_sdk.utils.token_types",
@@ -807,6 +811,7 @@ __all__: list[str] = [
     "CPF_PATTERN",
     "DEFAULT_GENERATED_PASSWORD_LENGTH",
     "DEFAULT_JPEG_QUALITY",
+    "DEFAULT_LEGACY_TYPE_CLAIMS",
     "DEFAULT_MAX_IMAGE_PIXELS",
     "DEFAULT_WEBP_QUALITY",
     "DOCX_MEDIA_TYPE",

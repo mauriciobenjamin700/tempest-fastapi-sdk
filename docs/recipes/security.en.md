@@ -143,26 +143,43 @@ require_refresh = make_bearer_token_dependency(
 
 !!! warning "If **your** service already spelled the type under another claim"
     The default above is safe for tokens this SDK minted, and a hole for tokens
-    you minted. A service that separated access from refresh with a claim of
-    its own (`type`, `token_type`) has no `typ` on any legacy token and none of
-    the SDK's own markers either — so every one of them lands on "accept", and
-    a refresh token authorizes API calls for as long as the refresh TTL lasts.
+    you minted with a type claim of your own: with no `typ` and none of the
+    SDK's two markers, the token lands on "accept", and a refresh token
+    authorizes API calls for as long as the refresh TTL lasts.
 
-    Two keyword-only arguments close it:
+    The two most common names, `type` and `token_type`, are read **by
+    default** (`DEFAULT_LEGACY_TYPE_CLAIMS`), always after `typ`:
 
     ```python
     from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, token_type_allowed
 
-    legacy = {"sub": "u1", "type": "refresh"}
+    token_type_allowed({"sub": "u1", "type": "refresh"}, [ACCESS_TOKEN_TYPE])
+    # False — `type` is read, and refresh is not access
+
+    token_type_allowed(
+        {"sub": "u1", "type": "refresh"},
+        [ACCESS_TOKEN_TYPE],
+        legacy_claims=(),
+    )
+    # True  — an explicit `legacy_claims` replaces the default; `()` reads none
+    ```
+
+    A claim under **another** name stays invisible. For that one, the two
+    keyword-only arguments close the hole:
+
+    ```python
+    from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, token_type_allowed
+
+    legacy = {"sub": "u1", "kind": "refresh"}
 
     token_type_allowed(legacy, [ACCESS_TOKEN_TYPE])
-    # True  — the SDK does not know the `type` claim, and undeclared means accept
+    # True  — the SDK does not know the `kind` claim, and undeclared means accept
 
     token_type_allowed(
         legacy,
         [ACCESS_TOKEN_TYPE],
         strict=True,
-        legacy_claims=("type",),
+        legacy_claims=("kind",),
     )
     # False — reads the type from your claim, and refuses what stays untyped
     ```
@@ -172,10 +189,7 @@ require_refresh = make_bearer_token_dependency(
     stays unclassified, but does **not** switch off the SDK's legacy markers:
     `refresh: True` is still a refresh token, strict or not.
 
-    **The factories forward both as of v0.274.0.** Before that, the only way
-    to reach strict mode was to not use the factories — the consumer
-    reimplemented the whole check to get at a parameter that already existed.
-    Now all three doors accept it:
+    The factories forward both:
 
     ```python
     from tempest_fastapi_sdk import JWTUtils, make_bearer_token_dependency
@@ -184,23 +198,50 @@ require_refresh = make_bearer_token_dependency(
     claims_dependency = make_bearer_token_dependency(
         tokens,
         strict=True,
-        legacy_claims=("type",),
+        legacy_claims=("kind",),
     )
     ```
 
     The same pair works on `make_jwt_user_dependency`, on
+    `make_mfa_required_dependency`, on
     `UserAuthService.current_user_dependency` and — as `token_strict=` /
     `token_legacy_claims=` — on `make_auth_router`, which is what guards
     `/auth/me`, `/auth/password-change` and the rest of the bundled flow's
-    authenticated routes. Measured, with a legacy refresh token
-    (`{"type": "refresh"}`) presented as a bearer:
+    authenticated routes. Measured with `make_bearer_token_dependency`, the
+    token presented as a bearer:
 
     ```text
-    default (strict=False)                -> HTTP 200
-    strict=True                           -> HTTP 401
-    strict=True, legacy_claims=('type',)  -> HTTP 401
-    the legacy access token, same options -> HTTP 200
+    {"type": "refresh"}, default                       -> HTTP 401
+    {"type": "refresh"}, legacy_claims=()              -> HTTP 200
+    {"type": "access"},  default                       -> HTTP 200
+    {"kind": "refresh"}, default                       -> HTTP 200
+    {"kind": "refresh"}, strict=True                   -> HTTP 401
+    {"kind": "refresh"}, strict=True, legacy=("kind",) -> HTTP 401
+    {"kind": "access"},  strict=True, legacy=("kind",) -> HTTP 200
     ```
+
+    !!! note "Changed: `type` and `token_type` read by default"
+        Until the previous release the `legacy_claims` default was `()`, and
+        `{"type": "refresh"}` passed as an access token (HTTP 200). If **your**
+        access tokens carry `type`/`token_type` with a value other than
+        `"access"`, they are now refused: pass `legacy_claims=()` (or add the
+        value to `accepted_typ`) to keep the old reading.
+
+!!! info "`WWW-Authenticate` on the 401"
+    Every 401 from the bearer dependencies (`make_bearer_token_dependency`,
+    `make_jwt_user_dependency`, `make_mfa_required_dependency`) carries the
+    RFC 6750 §3 challenge. Measured with the three dependencies mounted under
+    `register_exception_handlers`:
+
+    ```text
+    no token                    -> 401 UNAUTHORIZED  WWW-Authenticate: Bearer
+    malformed token             -> 401 INVALID_TOKEN WWW-Authenticate: Bearer error="invalid_token"
+    expired token               -> 401 TOKEN_EXPIRED WWW-Authenticate: Bearer error="invalid_token"
+    ```
+
+    A type refused by `accepted_typ` and a subject declined by the
+    `user_loader` also answer with `error="invalid_token"`. The 403
+    `MFA_REQUIRED` (valid token without a second factor) carries no header.
 
 ## Opaque single-use tokens
 

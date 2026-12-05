@@ -122,6 +122,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   call_next)` desses dois middlewares (não documentado) precisa passar para
   `__call__(scope, receive, send)`.
 
+- **`type` e `token_type` lidos como tipo do token por padrão** (#972): o
+  default de `legacy_claims` passa de `()` para `DEFAULT_LEGACY_TYPE_CLAIMS`
+  (`("type", "token_type")`, novo em `tempest_fastapi_sdk`) em
+  `token_type_allowed`, `make_bearer_token_dependency`,
+  `make_jwt_user_dependency`, `make_mfa_required_dependency`,
+  `UserAuthService.current_user_dependency` / `sse_router` e
+  `make_auth_router(token_legacy_claims=...)`; o resolvedor de bearer do
+  websocket herda pelo default de `token_type_allowed`. Com o `strict=False`
+  de sempre, um refresh token `{"type": "refresh"}` de serviço migrado
+  passava como access (HTTP 200) por todo o TTL do refresh; agora responde
+  401. `{"type": "access"}` continua 200, `typ` continua lido antes, e todo
+  token que o SDK minta carrega `typ`, então nada muda para ele. **Efeito
+  para quem migra:** access token próprio com `type`/`token_type` de valor
+  diferente de `"access"` passa a ser recusado — passe `legacy_claims=()`
+  (leitura antiga) ou inclua o valor em `accepted_typ`; quem já passava
+  `legacy_claims` explícito não é afetado, porque o valor explícito
+  substitui o default.
+
 ### Fixed
 
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves

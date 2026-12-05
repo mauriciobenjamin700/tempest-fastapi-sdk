@@ -19,6 +19,7 @@ from tempest_fastapi_sdk.exceptions.unauthorized import (
 )
 from tempest_fastapi_sdk.utils.token_types import (
     ACCESS_TOKEN_TYPE,
+    DEFAULT_LEGACY_TYPE_CLAIMS,
     MFA_AMR_METHODS,
     token_amr,
     token_type_allowed,
@@ -240,7 +241,7 @@ def make_bearer_token_dependency(
     query_param: str | None = None,
     accepted_typ: Collection[str] = (ACCESS_TOKEN_TYPE,),
     strict: bool = False,
-    legacy_claims: Collection[str] = (),
+    legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
     error_message: str = MISSING_TOKEN_MESSAGE,
 ) -> Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]:
     """Build a FastAPI dependency that decodes a JWT from header/cookie/query.
@@ -309,16 +310,19 @@ def make_bearer_token_dependency(
             recognizable type marker. ``False`` (default) accepts it —
             the compatibility window that keeps sessions minted before
             the ``typ`` claim existed from being logged out on upgrade.
-            ``True`` refuses it. **A service whose legacy tokens
-            declared their type under a claim of their own (``type``,
-            ``token_type``) has neither ``typ`` nor an SDK fallback
-            marker on any of them**, so under the default every one of
-            those refresh tokens authorizes any route for the length of
-            its TTL. Such a service wants ``strict=True`` plus
-            ``legacy_claims``, and until v0.274.0 could only get there
-            by not using this factory.
-        legacy_claims (Collection[str]): Extra claim names to read the
-            token type from when ``typ`` is absent, in order. Pair with
+            ``True`` refuses it. A legacy token that declared its type
+            under ``type`` or ``token_type`` is classified by the default
+            ``legacy_claims``, so ``{"type": "refresh"}`` is refused here
+            under either value. **A service whose legacy tokens use
+            another claim name** has neither ``typ`` nor an SDK fallback
+            marker on any of them, so under the default every one of those
+            refresh tokens authorizes any route for the length of its TTL;
+            such a service wants ``strict=True`` plus ``legacy_claims``.
+        legacy_claims (Collection[str]): Claim names to read the token
+            type from when ``typ`` is absent, in order. Defaults to
+            :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+            (``type``, then ``token_type``); an explicit value replaces
+            it, and ``()`` reads none. Pair a custom name with
             ``strict=True``: the claims classify the old tokens, and
             strict refuses whatever stays unclassified. See
             :func:`~tempest_fastapi_sdk.token_type_allowed`.
@@ -395,7 +399,7 @@ def make_jwt_user_dependency(
     query_param: str | None = None,
     accepted_typ: Collection[str] = (ACCESS_TOKEN_TYPE,),
     strict: bool = False,
-    legacy_claims: Collection[str] = (),
+    legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
     subject_claim: str = "sub",
     error_message: str = MISSING_TOKEN_MESSAGE,
     session_dependency: Callable[..., Any] | None = None,
@@ -470,16 +474,19 @@ def make_jwt_user_dependency(
             recognizable type marker. ``False`` (default) accepts it —
             the compatibility window that keeps sessions minted before
             the ``typ`` claim existed from being logged out on upgrade.
-            ``True`` refuses it. **A service whose legacy tokens
-            declared their type under a claim of their own (``type``,
-            ``token_type``) has neither ``typ`` nor an SDK fallback
-            marker on any of them**, so under the default every one of
-            those refresh tokens authorizes any route for the length of
-            its TTL. Such a service wants ``strict=True`` plus
-            ``legacy_claims``, and until v0.274.0 could only get there
-            by not using this factory.
-        legacy_claims (Collection[str]): Extra claim names to read the
-            token type from when ``typ`` is absent, in order. Pair with
+            ``True`` refuses it. A legacy token that declared its type
+            under ``type`` or ``token_type`` is classified by the default
+            ``legacy_claims``, so ``{"type": "refresh"}`` is refused here
+            under either value. **A service whose legacy tokens use
+            another claim name** has neither ``typ`` nor an SDK fallback
+            marker on any of them, so under the default every one of those
+            refresh tokens authorizes any route for the length of its TTL;
+            such a service wants ``strict=True`` plus ``legacy_claims``.
+        legacy_claims (Collection[str]): Claim names to read the token
+            type from when ``typ`` is absent, in order. Defaults to
+            :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+            (``type``, then ``token_type``); an explicit value replaces
+            it, and ``()`` reads none. Pair a custom name with
             ``strict=True``: the claims classify the old tokens, and
             strict refuses whatever stays unclassified. See
             :func:`~tempest_fastapi_sdk.token_type_allowed`.
@@ -586,7 +593,7 @@ def make_mfa_required_dependency(
     bearer_scheme: HTTPBearer | None = None,
     cookie_name: str | None = None,
     strict: bool = False,
-    legacy_claims: Collection[str] = (),
+    legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
     unauthorized_message: str = MISSING_TOKEN_MESSAGE,
     forbidden_message: str = MFARequiredException.message,
 ) -> Callable[..., Coroutine[Any, Any, dict[str, Any]]]:
