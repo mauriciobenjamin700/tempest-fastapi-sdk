@@ -35,16 +35,14 @@ browser or CDN in the path stores a personalized response either.
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import time
 from collections.abc import Awaitable, Callable
 from typing import Protocol, runtime_checkable
 
-from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
-from starlette.types import ASGIApp
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._credentials import (
     DEFAULT_CREDENTIAL_HEADERS,
@@ -52,8 +50,17 @@ from tempest_fastapi_sdk.api.middlewares._credentials import (
     normalize_credential_headers,
 )
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
-from tempest_fastapi_sdk.api.middlewares._streaming import is_unbounded_stream
-from tempest_fastapi_sdk.api.middlewares.idempotency import CachedResponse
+from tempest_fastapi_sdk.api.middlewares._streaming import (
+    RawHeaders,
+    capture_response,
+    header_value,
+    is_unbounded_stream,
+    send_buffered,
+)
+from tempest_fastapi_sdk.api.middlewares.idempotency import (
+    CachedResponse,
+    _ExpiringEntries,
+)
 from tempest_fastapi_sdk.utils._http_cache import etag_matches
 
 _ETAG_HEADER = "etag"
@@ -108,12 +115,30 @@ class MemoryResponseCacheStore:
 
     Fine for a single process / tests; use :class:`RedisResponseCacheStore` to
     share a cache across workers.
+
+    An expired entry is dropped when its key is read, and every 1000 reads
+    or writes a sweep drops every other expired entry — a cache keyed on
+    the query string otherwise keeps every URL it ever saw.
+    ``max_entries`` bounds the table outright.
     """
 
-    def __init__(self) -> None:
-        """Initialize the empty store."""
-        self._entries: dict[str, tuple[float, CachedResponse]] = {}
-        self._lock = asyncio.Lock()
+    def __init__(self, *, max_entries: int | None = None) -> None:
+        """Initialize the empty store.
+
+        Args:
+            max_entries (int | None): The most responses kept at once.
+                ``None`` (default) bounds the table only by expiry. When
+                set, storing a new key in a full table drops the expired
+                entries and then, if still full, the entry stored longest
+                ago; that URL is a miss on its next request and is stored
+                again.
+
+        Raises:
+            ValueError: When ``max_entries`` is not positive.
+        """
+        self._entries: _ExpiringEntries[CachedResponse] = _ExpiringEntries(
+            max_entries=max_entries
+        )
 
     async def get(self, key: str) -> CachedResponse | None:
         """Return the live cached response for ``key`` (expired entries drop).
@@ -125,15 +150,7 @@ class MemoryResponseCacheStore:
         Returns:
             CachedResponse | None: The stored response, or ``None`` on a miss.
         """
-        async with self._lock:
-            entry = self._entries.get(key)
-            if entry is None:
-                return None
-            expires_at, response = entry
-            if expires_at <= time.monotonic():
-                del self._entries[key]
-                return None
-            return response
+        return self._entries.get(key, time.monotonic())
 
     async def set(
         self,
@@ -150,8 +167,8 @@ class MemoryResponseCacheStore:
             response (CachedResponse): The response to store.
             ttl_seconds (int): How long the entry stays fresh.
         """
-        async with self._lock:
-            self._entries[key] = (time.monotonic() + ttl_seconds, response)
+        now = time.monotonic()
+        self._entries.set(key, response, now + ttl_seconds, now)
 
 
 @runtime_checkable
@@ -264,7 +281,7 @@ class RedisResponseCacheStore:
         await self._client.set(self._key(key), payload, ex=ttl_seconds)
 
 
-class ResponseCacheMiddleware(BaseHTTPMiddleware):
+class ResponseCacheMiddleware:
     """Add ETag / conditional-GET and optional server-side response caching.
 
     Example:
@@ -347,9 +364,9 @@ class ResponseCacheMiddleware(BaseHTTPMiddleware):
             ValueError: When ``ttl_seconds`` is not positive, or when
                 ``credential_headers`` is empty.
         """
-        super().__init__(app)
         if ttl_seconds <= 0:
             raise ValueError("ttl_seconds must be positive")
+        self.app: ASGIApp = app
         self._store = store
         self._ttl = ttl_seconds
         resolved_max_age = ttl_seconds if max_age is None else max_age
@@ -412,28 +429,45 @@ class ResponseCacheMiddleware(BaseHTTPMiddleware):
         headers = self._decorate({}, etag)
         return Response(status_code=304, headers=headers)
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        """Serve from cache / ``304`` when possible, else cache the response.
+    def _should_buffer(self, status: int, headers: RawHeaders) -> bool:
+        """Return whether a downstream response is to be hashed and stored.
 
         Args:
-            request (Request): The inbound request.
-            call_next (Callable[[Request], Awaitable[Response]]): The next
-                handler in the middleware chain.
+            status (int): The response status.
+            headers (RawHeaders): The response's raw headers.
 
         Returns:
-            Response: A ``304`` when the ETag matches, the cached body on a
-                hit, otherwise the handler's own response.
+            bool: ``True`` for a cacheable status whose response does not
+            opt out of caching and whose body is known to end.
         """
-        if request.method not in self._methods or self._exempt.matches(
-            request.url.path
+        if status not in self._cacheable_status or _skip_caching(headers):
+            return False
+        return not is_unbounded_stream(headers)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Serve from cache / ``304`` when possible, else cache the response.
+
+        Pure ASGI: a scope that is not HTTP (lifespan, websocket), a method
+        outside ``methods``, an exempt path and a request ``cacheable``
+        refuses go to the wrapped app untouched. Otherwise a store hit is
+        answered without running the app, and a miss runs it and — for a
+        cacheable, bounded response — holds the body to compute its ETag,
+        store it, and answer ``304`` or the body.
+
+        Args:
+            scope (Scope): The ASGI connection scope.
+            receive (Receive): The ASGI ``receive`` callable.
+            send (Send): The ASGI ``send`` callable.
+        """
+        if scope["type"] != "http" or scope["method"] not in self._methods:
+            await self.app(scope, receive, send)
+            return
+        request = Request(scope, receive)
+        if self._exempt.matches(request.url.path) or (
+            self._cacheable is not None and not self._cacheable(request)
         ):
-            return await call_next(request)
-        if self._cacheable is not None and not self._cacheable(request):
-            return await call_next(request)
+            await self.app(scope, receive, send)
+            return
 
         credentials = self._credentials(request)
         share_store = credentials is None or self._cache_credentialed
@@ -448,83 +482,74 @@ class ResponseCacheMiddleware(BaseHTTPMiddleware):
                 etag = dict(cached.headers).get(
                     _ETAG_HEADER, _compute_etag(cached.body)
                 )
+                response: Response
                 if if_none_match and etag_matches(if_none_match, etag):
-                    return self._not_modified(etag)
-                headers = self._decorate(dict(cached.headers), etag)
-                headers["x-cache"] = "HIT"
-                return Response(
-                    content=cached.body,
-                    status_code=cached.status_code,
-                    headers=headers,
-                    media_type=cached.media_type,
-                )
+                    response = self._not_modified(etag)
+                else:
+                    headers = self._decorate(dict(cached.headers), etag)
+                    headers["x-cache"] = "HIT"
+                    response = Response(
+                        content=cached.body,
+                        status_code=cached.status_code,
+                        headers=headers,
+                        media_type=cached.media_type,
+                    )
+                await response(scope, receive, send)
+                return
 
-        response = await call_next(request)
-        if response.status_code not in self._cacheable_status or _skip_caching(
-            response
-        ):
-            return response
-        if is_unbounded_stream(response):
-            return response
+        captured = await capture_response(
+            self.app,
+            scope,
+            receive,
+            send,
+            should_buffer=self._should_buffer,
+        )
+        if captured is None:
+            return
 
-        body = await _drain(response)
-        etag = _compute_etag(body)
+        etag = _compute_etag(captured.body)
         headers = self._decorate(
-            {k.decode("latin-1"): v.decode("latin-1") for k, v in response.raw_headers},
+            {k.decode("latin-1"): v.decode("latin-1") for k, v in captured.headers},
             etag,
         )
 
         if store is not None:
             stored = CachedResponse(
-                status_code=response.status_code,
+                status_code=captured.status,
                 headers=list(headers.items()),
-                body=body,
-                media_type=response.media_type,
+                body=captured.body,
+                media_type=None,
             )
             await store.set(key, stored, ttl_seconds=self._ttl)
 
         if if_none_match and etag_matches(if_none_match, etag):
-            return self._not_modified(etag)
+            await self._not_modified(etag)(scope, receive, send)
+            return
 
         if store is not None:
             headers["x-cache"] = "MISS"
-        return Response(
-            content=body,
-            status_code=response.status_code,
-            headers=headers,
-            media_type=response.media_type,
+        await send_buffered(
+            send,
+            captured.status,
+            [(k.encode("latin-1"), v.encode("latin-1")) for k, v in headers.items()],
+            captured.body,
         )
 
 
-def _skip_caching(response: Response) -> bool:
-    """Return whether ``response`` opts out of caching.
+def _skip_caching(headers: RawHeaders) -> bool:
+    """Return whether a response opts out of caching.
 
     Args:
-        response (Response): The downstream response.
+        headers (RawHeaders): The downstream response's raw headers.
 
     Returns:
         bool: ``True`` when it sets a cookie or declares ``no-store`` /
         ``private`` — such responses are personalized and must not be cached.
     """
-    cache_control = response.headers.get("cache-control", "").lower()
+    cache_control = (header_value(headers, b"cache-control") or "").lower()
     if "no-store" in cache_control or "private" in cache_control:
         return True
-    return "set-cookie" in response.headers
-
-
-async def _drain(response: Response) -> bytes:
-    """Concatenate a streamed response body into bytes.
-
-    Args:
-        response (Response): A response whose ``body_iterator`` is unread.
-
-    Returns:
-        bytes: The full body.
-    """
-    chunks: list[bytes] = []
-    async for chunk in response.body_iterator:  # type: ignore[attr-defined]
-        chunks.append(chunk.encode("utf-8") if isinstance(chunk, str) else chunk)
-    return b"".join(chunks)
+    return header_value(headers, b"set-cookie") is not None
 
 
 __all__: list[str] = [

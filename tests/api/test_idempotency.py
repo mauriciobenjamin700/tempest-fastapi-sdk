@@ -604,8 +604,8 @@ class TestRequestFingerprint:
         ) as c:
             headers = {IDEMPOTENCY_HEADER: "k1", "Authorization": "Bearer alice"}
             await c.post("/charge", headers=headers)
-            [(cache_key, (expires, cached))] = store._store.items()
-            store._store[cache_key] = (
+            [(cache_key, (expires, cached))] = store._store._entries.items()
+            store._store._entries[cache_key] = (
                 expires,
                 CachedResponse(
                     status_code=cached.status_code,

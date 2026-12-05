@@ -5,6 +5,46 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **`ResponseCacheMiddleware` e `IdempotencyMiddleware` são ASGI puro**
+  (#948). Saíram de `BaseHTTPMiddleware`, que criava uma task e um stream
+  de memória por requisição mesmo quando o corpo nem era lido; agora o
+  middleware envolve o `send` e decide no `http.response.start` se segura o
+  corpo (resposta com `Content-Length` e media type que termina) ou deixa
+  passar (SSE, sem `Content-Length`, `trailers`). ETag/`304`,
+  `Cache-Control`/`Vary`, chave de cache, replay (status, headers, corpo),
+  `422` de chave reutilizada, serialização de requisição concorrente,
+  stream sem buffer, exceção chegando ao `500` e lifespan/websocket
+  passando direto seguem iguais. Medido in-process (FastAPI 0.165.0,
+  Starlette 1.10.0, Python 3.12, N=100 000 por cenário, menor de 3 rodadas
+  numa máquina de 24 núcleos com load average 40–58): cache hit em memória
+  90,5 → 32,4 µs/req; miss com ETag sem store 279,9 → 96,8; replay
+  idempotente 95,4 → 44,3; `POST` com o middleware de idempotência e sem
+  `Idempotency-Key` 301,4 → 63,3 (o mesmo `POST` sem middleware: 49,0).
+  **Quebra para subclasse:** quem sobrescrevia `dispatch(request,
+  call_next)` desses dois middlewares (não documentado) precisa passar para
+  `__call__(scope, receive, send)`.
+
+### Fixed
+
+- **`IdempotencyMiddleware` entregava só um `Set-Cookie`** quando o handler
+  definia vários: a resposta era reconstruída de `dict(raw_headers)`.
+  Agora os headers do handler chegam ao cliente como saíram, duplicados
+  incluídos (o replay continua sem `Set-Cookie`).
+- **`MemoryIdempotencyStore`, `MemoryResponseCacheStore` e
+  `MemoryDedupStore` expulsam chave expirada** (#949). Antes uma entrada
+  vencida só saía quando a mesma chave era lida de novo, e chave que não
+  volta (idempotency key, query string, message id) ficava para sempre:
+  20 000 chaves expiradas mais 5 vivas ficavam 20 005 entradas. Agora, a cada 1000
+  operações, uma varredura descarta toda entrada expirada (o padrão do
+  `MemoryQuotaStore`); medido, as mesmas 20 000 expiradas mais 5 vivas
+  terminam em 5. Novo `max_entries: int | None = None` keyword-only nos
+  três: com a tabela cheia, gravar uma chave nova descarta primeiro as
+  expiradas e depois a gravada há mais tempo.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added
