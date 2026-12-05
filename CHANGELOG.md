@@ -124,6 +124,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Filtro sem diferenciar maiúscula dobra acento no SQLite** (#945): todo
+  engine SQLite do `AsyncDatabaseManager` e do `create_test_engine` registra
+  `lower`/`upper` com Unicode (`deterministic=True`) no `connect`, ao lado do
+  WAL e das foreign keys. `{"name__icontains": "CAFÉ"}` e `{"name": "AÇÃO"}`
+  devolvem no SQLite o mesmo que no PostgreSQL. A função também é pública,
+  `enable_sqlite_unicode_case`, para quem monta o próprio engine. `like` puro
+  não usa `lower` e segue dobrando só ASCII no SQLite.
+
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
   cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
   que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de

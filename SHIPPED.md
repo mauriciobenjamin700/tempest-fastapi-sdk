@@ -242,7 +242,13 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   (`require_sqlite_foreign_keys_off`). Guards:
   `tests/db/test_sqlite_foreign_keys.py`,
   `tests/db/test_migrations_foreign_keys.py`,
-  `tests/test_engine_configuration_guard.py`. **Refused `COMMIT` (#411,
+  `tests/test_engine_configuration_guard.py`. **SQLite Unicode case
+  (#945):** the same `_configure_sqlite_engine` registers Unicode `lower` /
+  `upper` (`deterministic=True`) on every connection (public
+  `enable_sqlite_unicode_case`), so `icontains` / `iexact` / `ilike` / the
+  `name` shortcut fold accents on SQLite as on PostgreSQL; plain `like`
+  keeps SQLite's ASCII-only folding. Guard:
+  `tests/db/test_sqlite_unicode_case.py`. **Refused `COMMIT` (#411,
   v0.304.0):** `enable_sqlite_savepoints` also registers a pool `reset`
   listener that rolls back when the driver is still `in_transaction`, so a
   `COMMIT` refused with `database is locked` no longer returns the
