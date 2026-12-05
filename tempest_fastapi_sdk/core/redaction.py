@@ -192,7 +192,7 @@ def redact_capability_url(value: str, *, replacement: str = REDACTED) -> str:
         >>> redact_capability_url("expires=60&signature=deadbeef")
         'expires=60&signature=[REDACTED]'
     """
-    value = CAPABILITY_PATH_PATTERN.sub(replacement, value)
+    value = CAPABILITY_PATH_PATTERN.sub(lambda _match: replacement, value)
     return CAPABILITY_QUERY_PATTERN.sub(lambda match: match["key"] + replacement, value)
 
 
@@ -373,6 +373,25 @@ class RedactionPolicy:
             return match["key"] + match["sep"] + self.replacement
         return match[0]
 
+    def _replace_match(self, match: re.Match[str]) -> str:
+        """Return :attr:`replacement` verbatim for a pattern match.
+
+        Passed to ``re.sub`` as a function rather than handing it the
+        replacement string: a string is read as a substitution template, so
+        a backslash in it raised ``re.error`` (``\\o``), expanded into a
+        different marker (``\\n``) or echoed the secret back (``\\g<0>``),
+        and the marker no longer matched the one ``key=value`` pairs get
+        (#963).
+
+        Args:
+            match (re.Match[str]): A match of one of the policy's patterns.
+
+        Returns:
+            str: :attr:`replacement`, unchanged.
+        """
+        del match
+        return self.replacement
+
     def redact_text(self, text: str) -> str:
         """Redact sensitive ``key=value`` pairs and pattern matches.
 
@@ -387,7 +406,7 @@ class RedactionPolicy:
         if (self._fragments or self._exact) and ("=" in text or ":" in text):
             text = self._key_value.sub(self._replace_pair, text)
         for pattern in self._compiled:
-            text = pattern.sub(self.replacement, text)
+            text = pattern.sub(self._replace_match, text)
         return text
 
     @overload

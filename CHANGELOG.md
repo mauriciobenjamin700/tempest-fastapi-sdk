@@ -42,21 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`RoomRegistry(send_timeout=)`** (#969): toda escrita da sala para um
-  jogador tem limite (padrão `5.0` s, `DEFAULT_SEND_TIMEOUT_SECONDS`, o mesmo
-  do `WebSocketHub`); `None` espera sem limite. O jogador que estoura é
-  fechado com `SLOW_CONSUMER_CLOSE_CODE` (`1013`) e sai da sala na hora, sem
-  janela de reconexão (`player_left` e, se era o anfitrião, `host_changed`);
-  relay que essa conexão ainda mande responde `not_in_room`. Medido em
-  loopback por TCP, 400 frames de 64 KiB com um jogador que não lê: antes, o
-  relay travou depois de cerca de 50 frames e os jogadores saudáveis ficaram
-  26,7 s sem receber nada numa janela de 30 s; agora uma chamada espera 5,0 s
-  e os 400 frames chegam. A mensagem de controle de um broadcast é
-  serializada uma vez para a sala (os dois peers embarcados ganharam
-  `send_text`; peer próprio sem ele continua recebendo o `dict` em
-  `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
-  escrita ainda tem dados, em vez de esperar um flush que não vem.
-
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
   `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
   vez de relançar a exceção depois da resposta como o `ServerErrorMiddleware`
@@ -137,19 +122,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   call_next)` desses dois middlewares (não documentado) precisa passar para
   `__call__(scope, receive, send)`.
 
+- **`type` e `token_type` lidos como tipo do token por padrão** (#972): o
+  default de `legacy_claims` passa de `()` para `DEFAULT_LEGACY_TYPE_CLAIMS`
+  (`("type", "token_type")`, novo em `tempest_fastapi_sdk`) em
+  `token_type_allowed`, `make_bearer_token_dependency`,
+  `make_jwt_user_dependency`, `make_mfa_required_dependency`,
+  `UserAuthService.current_user_dependency` / `sse_router` e
+  `make_auth_router(token_legacy_claims=...)`; o resolvedor de bearer do
+  websocket herda pelo default de `token_type_allowed`. Com o `strict=False`
+  de sempre, um refresh token `{"type": "refresh"}` de serviço migrado
+  passava como access (HTTP 200) por todo o TTL do refresh; agora responde
+  401. `{"type": "access"}` continua 200, `typ` continua lido antes, e todo
+  token que o SDK minta carrega `typ`, então nada muda para ele. **Efeito
+  para quem migra:** access token próprio com `type`/`token_type` de valor
+  diferente de `"access"` passa a ser recusado — passe `legacy_claims=()`
+  (leitura antiga) ou inclua o valor em `accepted_typ`; quem já passava
+  `legacy_claims` explícito não é afetado, porque o valor explícito
+  substitui o default.
+
+- **`RoomRegistry(send_timeout=)`** (#969): toda escrita da sala para um
+  jogador tem limite (padrão `5.0` s, `DEFAULT_SEND_TIMEOUT_SECONDS`, o mesmo
+  do `WebSocketHub`); `None` espera sem limite. O jogador que estoura é
+  fechado com `SLOW_CONSUMER_CLOSE_CODE` (`1013`) e sai da sala na hora, sem
+  janela de reconexão (`player_left` e, se era o anfitrião, `host_changed`);
+  relay que essa conexão ainda mande responde `not_in_room`. Medido em
+  loopback por TCP, 400 frames de 64 KiB com um jogador que não lê: antes, o
+  relay travou depois de cerca de 50 frames e os jogadores saudáveis ficaram
+  26,7 s sem receber nada numa janela de 30 s; agora uma chamada espera 5,0 s
+  e os 400 frames chegam. A mensagem de controle de um broadcast é
+  serializada uma vez para a sala (os dois peers embarcados ganharam
+  `send_text`; peer próprio sem ele continua recebendo o `dict` em
+  `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
+  escrita ainda tem dados, em vez de esperar um flush que não vem.
+
 ### Fixed
 
-- **`build_pagination_link_header` não codifica mais duas vezes o query da
-  `base_url`** (#943). Os pares eram guardados ainda percent-encoded e
-  passavam de novo pelo `urlencode`: com `str(request.url)`, `?q=a%20b`
-  virava `q=a%2520b` no link `next` e a página 2 buscava `"a%20b"`. Agora o
-  query é decodificado com `parse_qsl(keep_blank_values=True)` antes de
-  recodificar — `q=a%20b`, `q=a+b` e `name=Jo%C3%A3o` voltam como `"a b"`,
-  `"a b"` e `"João"` no `parse_qs` do link. A ordem dos parâmetros e as
-  chaves repetidas (`?tag=a&tag=b`, que antes perdia o `a`) são mantidas, e
-  `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
-  Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
-  `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
+- **Upload em streaming acima do limite não loga mais erro de servidor**
+  (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
+  `http.disconnect` à app, e o handler que lia o corpo recebia
+  `ClientDisconnect`, que subia como exceção não tratada — com uvicorn,
+  `ERROR: Exception in ASGI application` com traceback; com
+  `register_exception_handlers`, `Unhandled exception during POST /echo` e
+  `on_server_error` disparado. Um cliente gerava um erro de servidor por
+  requisição. Agora o middleware descarta o `ClientDisconnect` que nasce
+  depois do próprio `413`, e o `ErrorEnvelopeMiddleware` o deixa passar sem
+  log. O cliente continua recebendo o `413`. Medido com corpo `chunked` e com
+  `Content-Length` mentiroso, com e sem `register_exception_handlers`. O
+  literal `body` morto em `_reject`, que documentava `"details":{}` em vez do
+  `max_bytes` real, saiu.
+
+- **O `500` de exceção não tratada mantém o `request_id`** (#964): com
+  `AccessLogMiddleware` por fora do `RequestIDMiddleware` e sem
+  `register_exception_handlers`, a linha do access log saía sem `request_id`,
+  e nas duas ordens o cliente recebia o `500` sem `x-request-id` — quem
+  responde é o `ServerErrorMiddleware` do Starlette, por fora de todo
+  middleware. O `RequestIDMiddleware` agora guarda o id em
+  `scope["tempest.request_id"]` (terceira fonte do access log) e, com a app na
+  configuração padrão do Starlette (sem `debug`, sem handler de
+  `500`/`Exception`), envia ele mesmo o `Internal Server Error` em texto puro
+  com o header e relança. Medido nas duas ordens, com e sem
+  `register_exception_handlers`, com e sem `X-Request-ID` na entrada: as oito
+  combinações saem com o mesmo id no header e na linha. Com `debug=True` ou
+  handler de `Exception` próprio, a linha mantém o id e a resposta continua
+  sem o header.
+
+- **O marcador de redação sai literal** (#963): `RedactionPolicy.replacement`
+  e o `replacement=` de `redact_capability_url` eram passados ao `re.sub` como
+  modelo de substituição. Com `replacement=r"\o/"` toda chamada de log que
+  passava pelo `RedactionFilter` levantava `re.error: bad escape \o`;
+  `"x\\ny"` virava quebra de linha nos padrões e ficava literal no par
+  `chave=valor`; e `r"\g<0>"` devolvia o próprio e-mail em vez de escondê-lo.
+  Agora o marcador é escrito como texto nos dois caminhos e a segunda passada
+  continua idempotente (medido com `\o/`, `x\ny`, `\g<0>`, `\` e `\1`).
 
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
   cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
@@ -231,6 +275,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   heartbeat de 5 ms no loop caiu de ~605 ms para 6–24 ms. E-mail
   desconhecido continua pagando o mesmo bcrypt que senha errada (medianas
   seriais entre 151 e 162 ms, nunca mais de 2 ms uma da outra).
+
+- **`PasswordUtils.hash` responde 422, não 500, acima de 72 bytes** (#967):
+  a senha é medida em bytes UTF-8 antes do bcrypt e levanta
+  `PasswordTooLongException` (nova em `tempest_fastapi_sdk`), a mesma
+  resposta que o `UserAuthService` dá para `PASSWORD_TOO_LONG`: status 422,
+  code `VALIDATION_ERROR`, chave `PASSWORD_TOO_LONG` e
+  `details={"max_bytes": 72, "length_bytes": n}`. Antes o `ValueError` do
+  bcrypt escapava e virava 500 para quem chamava `hash` fora do serviço
+  (seed, admin, CLI, fluxo próprio). A exceção herda também de `ValueError`,
+  então `except ValueError` existente continua pegando; `hash_async` herda o
+  comportamento.
+
+- **`JWTUtils.encode(ttl=timedelta(0))` respeita o zero** (#968): o código
+  usava `ttl or self.default_ttl`, e `timedelta(0)` é falsy, então o token
+  saía com o TTL padrão (1 h). Agora só `None` cai no default; com zero,
+  `exp == iat` e o `decode` responde `TOKEN_EXPIRED`.
+
+- **401 das dependências de bearer com `WWW-Authenticate`** (#970): sem
+  token, `WWW-Authenticate: Bearer`; token malformado, expirado, de tipo
+  recusado ou cujo subject o `user_loader` recusou,
+  `Bearer error="invalid_token"` (RFC 6750 §3). Vale para
+  `make_bearer_token_dependency`, `make_jwt_user_dependency` e
+  `make_mfa_required_dependency`; o 403 `MFA_REQUIRED` não leva o header.
+  Antes nenhum 401 carregava o desafio.
+
+- **Token vazio no cookie ou na query conta como ausente** (#971): valor
+  vazio ou só espaço em qualquer fonte deixa a busca header → cookie →
+  query seguir. `Cookie: access_token=` e `?access_token=` respondiam
+  `401 INVALID_TOKEN` e um cookie vazio escondia o token válido da query;
+  agora respondem o mesmo `401 UNAUTHORIZED` do header vazio, e o cookie
+  vazio cai na query.
+
+- **Guard de produção do `CORSSettings` recusa `CORS_ORIGIN_REGEX` frouxa**
+  (#965): com `CORS_ALLOW_CREDENTIALS=true`, além das origens `.invalid`, o
+  regex é testado contra `https://evil.com`, um subdomínio dele e sósias de
+  cada origem de `CORS_ORIGINS` (sufixo anexado, prefixo colado ao domínio,
+  TLD trocado). Medido com `CORS_ORIGINS=["https://app.example.com"]`:
+  `https://.*\.com`, `https://app\.example\.com.*`, `https://.*example\.com`
+  e `https://app\.example\.[a-z]+` davam `[]` e agora geram violação que nomeia
+  a origem aceita; o Starlette devolvia essas origens com
+  `Access-Control-Allow-Credentials: true`. Âncora final (`$`) não é exigida:
+  o `CORSMiddleware` aplica o regex com `fullmatch` no starlette 1.6.0 (piso
+  de `fastapi>=0.165.0`) e no 1.10.0, e `https://([a-z]+\.)?example\.com`, com
+  ou sem `$`, recusa os mesmos sósias e continua sem violação.
+
+- **`.env` não expande `${…}` entre aspas simples** (#966): o
+  `BaseAppSettings` relê o `.env` com a regra do shell — valor entre aspas
+  simples fica literal, aspas duplas e valor sem aspas continuam expandindo
+  pelo python-dotenv. Medido com python-dotenv 0.21.0 (piso do
+  `pydantic-settings>=2.15.0`) e 1.2.3: `DB_PASSWORD='pa${ss}word'` carregava
+  `paword` e agora carrega `pa${ss}word`; `API_KEY="k${1}x"` continua `kx`; um
+  `REF="${DB_PASSWORD}"` recebe o valor literal. Variável de ambiente real
+  nunca foi expandida e não muda. `env_file` FIFO não pode ser relido e fica
+  com o resultado do python-dotenv; `settings_customise_sources` próprio sem
+  `super()` não ganha a regra.
+
+- **`build_pagination_link_header` não codifica mais duas vezes o query da
+  `base_url`** (#943). Os pares eram guardados ainda percent-encoded e
+  passavam de novo pelo `urlencode`: com `str(request.url)`, `?q=a%20b`
+  virava `q=a%2520b` no link `next` e a página 2 buscava `"a%20b"`. Agora o
+  query é decodificado com `parse_qsl(keep_blank_values=True)` antes de
+  recodificar — `q=a%20b`, `q=a+b` e `name=Jo%C3%A3o` voltam como `"a b"`,
+  `"a b"` e `"João"` no `parse_qs` do link. A ordem dos parâmetros e as
+  chaves repetidas (`?tag=a&tag=b`, que antes perdia o `a`) são mantidas, e
+  `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
+  Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
+  `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
 
 ## [0.385.0] — 2026-12-04
 

@@ -36,12 +36,25 @@ leaking a session. Minted by the ``POST <prefix>/ticket`` route of
 :func:`~tempest_fastapi_sdk.make_sse_router`."""
 
 
+DEFAULT_LEGACY_TYPE_CLAIMS: tuple[str, ...] = ("type", "token_type")
+"""Claims read as the token type, in order, when ``typ`` is absent.
+
+The two spellings a service that typed its tokens before adopting the SDK
+most often used. Reading them by default is what makes a migrated
+``{"type": "refresh"}`` token count as a refresh token — refused where
+only access tokens are accepted — instead of reaching the untyped fallback
+that accepts it under the default ``strict=False``. Every SDK-minted token
+carries ``typ``, which is read first, so the default changes nothing for
+them. Pass ``legacy_claims=()`` to stop reading either claim, or your own
+tuple to read other names."""
+
+
 def token_type_allowed(
     payload: Mapping[str, Any],
     accepted: Collection[str],
     *,
     strict: bool = False,
-    legacy_claims: Collection[str] = (),
+    legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
 ) -> bool:
     """Return whether a decoded token's type is one of ``accepted``.
 
@@ -69,19 +82,34 @@ def token_type_allowed(
 
     That default is right for tokens **this SDK** minted and wrong for
     everyone else's. A service that already separated access from refresh
-    under a claim of its own — ``type``, ``token_type`` — has no ``typ`` on
-    any legacy token and no SDK fallback marker either, so every one of
-    them would reach ``return True`` and authorize any call site for the
-    length of the refresh TTL. ``legacy_claims`` names where else to read
-    the type from, and ``strict`` refuses what stays unclassified:
+    under a claim of its own has no ``typ`` on any legacy token and no SDK
+    fallback marker either, so every one of them would reach the untyped
+    fallback and authorize any call site for the length of the refresh
+    TTL. ``legacy_claims`` names where else to read the type from, and it
+    defaults to :data:`DEFAULT_LEGACY_TYPE_CLAIMS` — ``type``, then
+    ``token_type`` — so the two common spellings are classified without
+    any configuration:
 
         >>> token_type_allowed({"type": "refresh"}, [ACCESS_TOKEN_TYPE])
+        False
+        >>> token_type_allowed({"type": "access"}, [ACCESS_TOKEN_TYPE])
+        True
+        >>> token_type_allowed({"token_type": "refresh"}, [ACCESS_TOKEN_TYPE])
+        False
+
+    An explicit ``legacy_claims`` replaces the default rather than adding
+    to it; ``legacy_claims=()`` restores the earlier behaviour, where
+    those claims were ignored. A claim under another name still
+    reaches the untyped fallback, and ``strict`` refuses what stays
+    unclassified:
+
+        >>> token_type_allowed({"kind": "refresh"}, [ACCESS_TOKEN_TYPE])
         True
         >>> token_type_allowed(
-        ...     {"type": "refresh"},
+        ...     {"kind": "refresh"},
         ...     [ACCESS_TOKEN_TYPE],
         ...     strict=True,
-        ...     legacy_claims=("type",),
+        ...     legacy_claims=("kind",),
         ... )
         False
 
@@ -92,8 +120,9 @@ def token_type_allowed(
             instead of accepting it. Leaves the migration window closed at
             the cost of logging out sessions minted before ``typ``.
         legacy_claims (Collection[str]): Extra claim names to read the
-            type from, in order, when ``typ`` is absent. For the consumer
-            whose own tokens spell it differently.
+            type from, in order, when ``typ`` is absent. Defaults to
+            :data:`DEFAULT_LEGACY_TYPE_CLAIMS` (``type``, ``token_type``);
+            an explicit value replaces it, and ``()`` reads none.
 
     Returns:
         bool: ``True`` when the token may be used at this call site.
@@ -225,6 +254,7 @@ __all__: list[str] = [
     "AMR_HARDWARE_KEY",
     "AMR_OTP",
     "AMR_PASSWORD",
+    "DEFAULT_LEGACY_TYPE_CLAIMS",
     "MFA_AMR",
     "MFA_AMR_METHODS",
     "MFA_TOKEN_TYPE",

@@ -141,6 +141,7 @@ from tempest_fastapi_sdk.utils.token_types import (
     AMR_EMAIL_LINK,
     AMR_EXTERNAL,
     AMR_HARDWARE_KEY,
+    DEFAULT_LEGACY_TYPE_CLAIMS,
     MFA_AMR,
     MFA_AMR_METHODS,
     PASSWORD_AMR,
@@ -339,7 +340,7 @@ def make_auth_router(
     webauthn: WebAuthnService | None = None,
     oauth_clients: Mapping[str, OAuthClient] | None = None,
     token_strict: bool = False,
-    token_legacy_claims: Collection[str] = (),
+    token_legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
     mfa_throttle: AttemptThrottle | None = None,
     login_throttle: AttemptThrottle | Literal[False] | None = None,
     login_ip_throttle: AttemptThrottle | None = None,
@@ -461,15 +462,19 @@ def make_auth_router(
         token_strict (bool): Whether the router's authenticated routes
             refuse an access token carrying no recognizable type marker.
             ``False`` (default) accepts it — the compatibility window
-            for sessions minted before the ``typ`` claim existed. A
-            service whose legacy tokens declared their type under a
-            claim of their own has no ``typ`` and no SDK fallback marker
-            on any of them, so under the default each of its refresh
-            tokens authorizes ``/auth/me``, ``/auth/password-change``
-            and every other guarded route for the length of its TTL.
-        token_legacy_claims (Collection[str]): Extra claim names to read
-            the token type from when ``typ`` is absent, in order. Pair
-            with ``token_strict=True``: the claims classify the old
+            for sessions minted before the ``typ`` claim existed. Legacy
+            tokens typed under ``type`` or ``token_type`` are classified
+            by the default ``token_legacy_claims``. A service whose
+            legacy tokens use another claim name has no ``typ`` and no
+            SDK fallback marker on any of them, so under the default each
+            of its refresh tokens authorizes ``/auth/me``,
+            ``/auth/password-change`` and every other guarded route for
+            the length of its TTL.
+        token_legacy_claims (Collection[str]): Claim names to read the
+            token type from when ``typ`` is absent, in order. Defaults to
+            :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+            (``type``, ``token_type``); ``()`` reads none. Pair a custom
+            name with ``token_strict=True``: the claims classify the old
             tokens, strict refuses whatever stays unclassified. See
             :func:`~tempest_fastapi_sdk.token_type_allowed`.
         mfa_throttle (AttemptThrottle | None): Failure budget for

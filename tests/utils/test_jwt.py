@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+import jwt as pyjwt
 import pytest
 
 from tempest_fastapi_sdk import (
@@ -59,6 +60,19 @@ class TestExpiry:
     def test_per_call_ttl_overrides_default(self) -> None:
         utils = JWTUtils(secret="secret", default_ttl=timedelta(hours=1))
         token = utils.encode({"sub": "u"}, ttl=timedelta(seconds=-1))
+        with pytest.raises(ExpiredTokenException):
+            utils.decode(token)
+
+    def test_zero_ttl_is_honoured_not_replaced_by_default(self) -> None:
+        """``ttl=timedelta(0)`` is a real value, not "use the default" (#968).
+
+        ``timedelta(0)`` is falsy, and ``ttl or self.default_ttl`` turned it
+        into a token valid for the default hour.
+        """
+        utils = JWTUtils(secret="secret", default_ttl=timedelta(hours=1))
+        token = utils.encode({"sub": "zero"}, ttl=timedelta(0))
+        claims = pyjwt.decode(token, options={"verify_signature": False})
+        assert claims["exp"] == claims["iat"]
         with pytest.raises(ExpiredTokenException):
             utils.decode(token)
 

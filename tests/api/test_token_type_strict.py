@@ -104,28 +104,66 @@ class TestTheDefaultIsUnchanged:
         assert await _call(_app(), token) == 401
 
 
-class TestTheDefectStrictCloses:
-    """A foreign type claim is invisible to the permissive default."""
+class TestTheDefaultReadsTheCommonLegacyClaims:
+    """``type`` and ``token_type`` are read by default (#972).
 
-    async def test_a_foreign_refresh_token_is_accepted_by_default(self) -> None:
-        """This is the hole, asserted so the fix has something to close.
+    Before, ``{"type": "refresh"}`` was unclassifiable to the SDK, which
+    reads ``typ``, and the permissive default let it in as an access token
+    for the whole refresh TTL.
+    """
 
-        The token says ``{"type": "refresh"}`` — unmistakably a refresh
-        token to the service that minted it, and completely
-        unclassifiable to the SDK, which reads ``typ``.
-        """
+    @pytest.mark.parametrize("claim", ["type", "token_type"])
+    async def test_a_foreign_refresh_token_is_refused_by_default(
+        self, claim: str
+    ) -> None:
+        token = _tokens().encode({"sub": "u1", claim: "refresh"})
+        assert await _call(_app(), token) == 401
+
+    @pytest.mark.parametrize("claim", ["type", "token_type"])
+    async def test_a_foreign_access_token_still_passes(self, claim: str) -> None:
+        token = _tokens().encode({"sub": "u1", claim: ACCESS_TOKEN_TYPE})
+        assert await _call(_app(), token) == 200
+
+    async def test_typ_still_wins_over_the_legacy_claim(self) -> None:
+        token = _tokens().encode(
+            {"sub": "u1", "typ": ACCESS_TOKEN_TYPE, "type": "refresh"}
+        )
+        assert await _call(_app(), token) == 200
+
+    async def test_explicit_empty_legacy_claims_keeps_the_old_reading(
+        self,
+    ) -> None:
+        """A caller who passes ``legacy_claims`` keeps control of it."""
         token = _tokens().encode({"sub": "u1", "type": "refresh"})
+        assert await _call(_app(legacy_claims=()), token) == 200
+
+    async def test_explicit_legacy_claims_replaces_the_default(self) -> None:
+        token = _tokens().encode({"sub": "u1", "token_type": "refresh"})
+        assert await _call(_app(legacy_claims=("type",)), token) == 200
+
+
+class TestTheDefectStrictCloses:
+    """A type claim under any other name is invisible to the default."""
+
+    async def test_an_unknown_claim_name_is_accepted_by_default(self) -> None:
+        """The hole that remains, asserted so ``strict`` has something to close.
+
+        The token says ``{"kind": "refresh"}`` — a refresh token to the
+        service that minted it, and unclassifiable to the SDK, which reads
+        ``typ`` and then only ``type`` / ``token_type``.
+        """
+        token = _tokens().encode({"sub": "u1", "kind": "refresh"})
         assert await _call(_app(), token) == 200
 
     async def test_strict_refuses_it(self) -> None:
-        token = _tokens().encode({"sub": "u1", "type": "refresh"})
+        token = _tokens().encode({"sub": "u1", "kind": "refresh"})
         assert await _call(_app(strict=True), token) == 401
 
     async def test_legacy_claims_classifies_it(self) -> None:
         """With the claim named, the old token is read rather than guessed."""
-        refresh = _tokens().encode({"sub": "u1", "type": "refresh"})
-        access = _tokens().encode({"sub": "u1", "type": ACCESS_TOKEN_TYPE})
-        app = _app(strict=True, legacy_claims=("type",))
+        refresh = _tokens().encode({"sub": "u1", "kind": "refresh"})
+        access = _tokens().encode({"sub": "u1", "kind": ACCESS_TOKEN_TYPE})
+        app = _app(strict=True, legacy_claims=("kind",))
         assert await _call(app, refresh) == 401
         assert await _call(app, access) == 200
 
@@ -196,7 +234,7 @@ class TestTheUserFactoryForwardsToo:
             """
             return user
 
-        token = _tokens().encode({"sub": "u1", "type": "refresh"})
+        token = _tokens().encode({"sub": "u1", "kind": "refresh"})
         async with AsyncClient(
             transport=ASGITransport(app=app), base_url="http://t"
         ) as client:

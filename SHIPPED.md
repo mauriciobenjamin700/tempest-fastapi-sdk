@@ -66,7 +66,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   (`tests/auth/webauthn_authenticator.py`) — a mocked verifier would assert
   away exactly the properties worth testing. Recipe:
   `docs/recipes/webauthn.md`. **Token-type checks for foreign tokens
-  (v0.258.0):** `token_type_allowed(..., strict=True, legacy_claims=("type",))`.
+  (v0.258.0):** `token_type_allowed(..., strict=True, legacy_claims=("type",))`;
+  since #972 `legacy_claims` defaults to `("type", "token_type")`
+  (`DEFAULT_LEGACY_TYPE_CLAIMS`).
   The default — a payload without `typ` passes — is right for tokens this SDK
   minted and wrong for everyone else's: a service that already separated
   access from refresh under a claim of its own has no `typ` and none of the
@@ -5415,6 +5417,26 @@ Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
 `docs/reference/integrations-payments/integrations-places-google-places.md` (+
 `.en.md`).
 
+## Endurecimento de auth: 422 do hash, TTL zero, desafio do bearer, fontes vazias, claims legadas (#967, #968, #970, #971, #972)
+
+- `PasswordTooLongException(ValidationException, ValueError)` em
+  `tempest_fastapi_sdk/exceptions/validation.py`: `PasswordUtils.hash` /
+  `hash_async` a levantam acima de 72 bytes UTF-8 (422, chave
+  `PASSWORD_TOO_LONG`, `details={"max_bytes", "length_bytes"}`).
+- `JWTUtils.encode(ttl=timedelta(0))` emite `exp == iat`.
+- `WWW-Authenticate` em todo 401 de `make_bearer_token_dependency`,
+  `make_jwt_user_dependency` e `make_mfa_required_dependency` (`Bearer` sem
+  token, `Bearer error="invalid_token"` no recusado).
+- Valor vazio em header, cookie ou query conta como ausente na busca.
+- `DEFAULT_LEGACY_TYPE_CLAIMS = ("type", "token_type")` em
+  `tempest_fastapi_sdk/utils/token_types.py`, default de `legacy_claims` em
+  todo ponto que o aceita.
+- Testes: `tests/api/test_bearer_challenge.py`,
+  `tests/api/test_token_type_strict.py`, `tests/utils/test_token_types.py`,
+  `tests/utils/test_jwt.py`, `tests/utils/test_password.py`. Docs:
+  `docs/recipes/security.md`, `docs/recipes/http/auth.md`,
+  `docs/recipes/auth-flow/settings.md` (+ `.en.md`).
+
 ## Variantes async do bcrypt e login sem travar o event loop (#950)
 
 - `PasswordUtils.hash_async` / `verify_async` / `dummy_verify_async` em
@@ -5442,8 +5464,8 @@ Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legad
   que `bcrypt < 5` (medido em `bcrypt 4.3.0`) fazia — inclusive em cortes no
   meio de caracteres UTF-8 multibyte — e oferecendo opt-out explícito
   (`truncate_legacy_bcrypt=False`) para serviços sem hashes legados.
-- `PasswordUtils.hash` nunca trunca e continua levantando `ValueError` acima de
-  72 bytes UTF-8.
+- `PasswordUtils.hash` nunca trunca e recusa acima de 72 bytes UTF-8 (desde
+  #967 com `PasswordTooLongException`, que herda de `ValueError`).
 - Testes em `tests/utils/test_password.py` (`TestPasswordUtils`); docs
   bilíngues em `docs/recipes/auth-flow/settings.md` (+ `.en.md`) e
   `docs/recipes/http/auth.md` (+ `.en.md`).
