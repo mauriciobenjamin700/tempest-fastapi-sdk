@@ -211,14 +211,13 @@ antes do sinal. Ligue a drenagem a um sinal que o uvicorn **não** usa
 import signal
 
 from fastapi import FastAPI
-from starlette.middleware.base import BaseHTTPMiddleware
 
 from tempest_fastapi_sdk import GracefulShutdownMiddleware
 
 shutdown: GracefulShutdownMiddleware = GracefulShutdownMiddleware(drain_timeout=25.0)
 
 app: FastAPI = FastAPI()
-app.add_middleware(BaseHTTPMiddleware, dispatch=shutdown.dispatch)
+app.add_middleware(shutdown.wrap)
 shutdown.install_signal_handlers((signal.SIGUSR1,))
 
 
@@ -234,6 +233,14 @@ lifecycle:
     exec:
       command: ["sh", "-c", "kill -USR1 1 && sleep 15"]
 ```
+
+!!! info "`wrap` é ASGI puro; `dispatch` continua funcionando"
+    `app.add_middleware(shutdown.wrap)` registra a camada como ASGI puro: a
+    request conta como em voo até o último chunk do corpo sair, inclusive em
+    resposta streamada. A fiação antiga,
+    `app.add_middleware(BaseHTTPMiddleware, dispatch=shutdown.dispatch)`,
+    continua aceita, mas paga o custo por request do `BaseHTTPMiddleware` e
+    libera a contagem assim que os headers ficam prontos.
 
 Medido com o mesmo app, mandando `SIGUSR1` antes do `SIGTERM`:
 

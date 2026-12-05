@@ -363,9 +363,10 @@ def make_app_exception_handler(
 
     Notes:
         The request id is looked up in three places, in order: the
-        contextvar, which works for plain ASGI middlewares; the inbound
-        ``X-Request-ID`` header, needed because ``BaseHTTPMiddleware``
-        spawns a child task whose contextvars do not always reach the
+        contextvar, which :class:`~tempest_fastapi_sdk.RequestIDMiddleware`
+        binds; the inbound ``X-Request-ID`` header, for an app whose
+        correlation id comes from a third-party ``BaseHTTPMiddleware``,
+        which spawns a child task whose contextvars do not always reach the
         exception handler; and finally ``None``.
     """
 

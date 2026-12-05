@@ -4,12 +4,9 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Awaitable, Callable
 
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.requests import Request
-from starlette.responses import Response
-from starlette.types import ASGIApp
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.core.context import clear_request_id, set_request_id
 
@@ -24,7 +21,7 @@ IDs, and most OpenTelemetry trace identifiers.
 """
 
 
-class RequestIDMiddleware(BaseHTTPMiddleware):
+class RequestIDMiddleware:
     """Bind an ``X-Request-ID`` header to the request-scoped context.
 
     Reads the inbound header (or generates a fresh UUID v4 when
@@ -33,10 +30,26 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
     echoes the same value back on the response so callers can trace
     end-to-end across services.
 
+    Pure ASGI: the id stays bound in the same task for the whole
+    downstream call, streamed body included, and is stamped onto the
+    ``http.response.start`` message as it passes through ``send`` — so a
+    500 that :class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware` sends
+    carries it too, and an outer middleware's ``send`` wrapper sees the
+    context variable while the response goes out. Lifespan and websocket
+    scopes pass through untouched. Until 0.385.0 this was a
+    ``BaseHTTPMiddleware`` subclass, which ran the downstream app in a
+    child task and cost about four times the per-request time of a bare
+    FastAPI app.
+
     Args:
         app (ASGIApp): The wrapped ASGI application.
         header_name (str): The header to read/write. Defaults to
             ``"X-Request-ID"``.
+
+    Attributes:
+        app (ASGIApp): The wrapped ASGI application.
+        header_name (str): The header read from the request and written
+            on the response.
     """
 
     def __init__(
@@ -44,37 +57,59 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
         app: ASGIApp,
         header_name: str = "X-Request-ID",
     ) -> None:
-        super().__init__(app)
-        self.header_name: str = header_name
-
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
-        """Run the wrapped handler with a bound request ID.
+        """Initialize.
 
         Args:
-            request (Request): The inbound request.
-            call_next: The downstream ASGI handler.
+            app (ASGIApp): The wrapped ASGI application.
+            header_name (str): The header to read/write.
+        """
+        self.app: ASGIApp = app
+        self.header_name: str = header_name
+        self._header_key: bytes = header_name.lower().encode("latin-1")
+
+    def _resolve(self, scope: Scope) -> str:
+        """Pick the inbound id when it is safe, or mint a UUID v4.
+
+        Args:
+            scope (Scope): The HTTP scope of the request.
 
         Returns:
-            Response: The handler's response with the request ID
-            echoed in the configured header.
+            str: The id bound to this request.
         """
-        inbound = request.headers.get(self.header_name)
-        rid = (
-            inbound
-            if inbound is not None and _VALID_REQUEST_ID.fullmatch(inbound)
-            else str(uuid.uuid4())
-        )
+        for key, raw in scope.get("headers") or ():
+            if key == self._header_key:
+                inbound: str = raw.decode("latin-1")
+                if _VALID_REQUEST_ID.fullmatch(inbound):
+                    return inbound
+                break
+        return str(uuid.uuid4())
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Run the wrapped app with a bound request ID.
+
+        Args:
+            scope (Scope): The ASGI scope.
+            receive (Receive): The upstream receive callable.
+            send (Send): The upstream send callable.
+        """
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        rid = self._resolve(scope)
+        header_name = self.header_name
+
+        async def _send(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message.setdefault("headers", [])
+                MutableHeaders(scope=message)[header_name] = rid
+            await send(message)
+
         token = set_request_id(rid)
         try:
-            response = await call_next(request)
+            await self.app(scope, receive, _send)
         finally:
             clear_request_id(token)
-        response.headers[self.header_name] = rid
-        return response
 
 
 __all__: list[str] = [
