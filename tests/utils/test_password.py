@@ -21,13 +21,17 @@ import secrets
 
 import bcrypt
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from tempest_fastapi_sdk import (
     BaseUserModel,
+    PasswordTooLongException,
     PasswordUtils,
     UserAuthService,
     generate_password,
     make_user_token_model,
+    register_exception_handlers,
 )
 from tempest_fastapi_sdk.exceptions import ValidationException
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
@@ -148,10 +152,47 @@ class TestPasswordUtils:
         assert utils.verify(long_password, hashed) is False
 
     def test_hash_still_rejects_password_over_72_bytes(self) -> None:
-        """Keep refusing inputs over 72 UTF-8 bytes when creating new hashes."""
+        """Keep refusing inputs over 72 UTF-8 bytes when creating new hashes.
+
+        The refusal is the 422 ``PasswordTooLongException`` (#967), which
+        still subclasses ``ValueError`` so an ``except ValueError`` written
+        against the old bcrypt error keeps catching it.
+        """
         utils = PasswordUtils(rounds=4, truncate_legacy_bcrypt=True)
-        with pytest.raises(ValueError, match="72 bytes"):
+        with pytest.raises(PasswordTooLongException) as info:
             utils.hash("a" * 80)
+        assert isinstance(info.value, ValueError)
+        assert isinstance(info.value, ValidationException)
+        assert info.value.status_code == 422
+        assert info.value.message_key == "PASSWORD_TOO_LONG"
+        assert info.value.details == {"max_bytes": 72, "length_bytes": 80}
+
+    def test_hash_measures_the_limit_in_bytes(self) -> None:
+        """36 two-byte letters hash; 37 of them are 74 bytes and refuse."""
+        utils = PasswordUtils(rounds=4)
+        assert utils.verify("é" * 36, utils.hash("é" * 36))
+        with pytest.raises(PasswordTooLongException) as info:
+            utils.hash("é" * 37)
+        assert info.value.details == {"max_bytes": 72, "length_bytes": 74}
+
+    def test_hash_over_72_bytes_is_a_422_not_a_500(self) -> None:
+        """Under the SDK handlers the refusal answers like ``UserAuthService``.
+
+        Before #967 bcrypt's ``ValueError`` escaped ``hash`` and the route
+        answered 500 for user input.
+        """
+        app = FastAPI()
+        register_exception_handlers(app)
+
+        @app.post("/hash")
+        async def do_hash() -> dict[str, str]:
+            return {"hash": PasswordUtils(rounds=4).hash("a" * 73)}
+
+        response = TestClient(app, raise_server_exceptions=False).post("/hash")
+        assert response.status_code == 422
+        body = response.json()
+        assert body["code"] == "VALIDATION_ERROR"
+        assert body["details"] == {"max_bytes": 72, "length_bytes": 73}
 
     def test_dummy_verify_fails_at_the_instance_cost(self) -> None:
         """Spend one bcrypt check against a cached throwaway hash."""

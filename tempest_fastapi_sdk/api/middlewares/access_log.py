@@ -37,6 +37,11 @@ This module is those three details, solved once:
    order stop mattering. v0.275.0 shipped only the context variable and
    documented the ordering constraint as a warning; a warning about a
    mechanical step with one right answer is code that was not written.
+   An exception that escapes before any response started has neither when
+   this middleware sits outside: Starlette's ``ServerErrorMiddleware``
+   answers it from outside the whole stack. ``RequestIDMiddleware`` also
+   keeps the id in ``scope["tempest.request_id"]``, read here as the third
+   source (#964).
 """
 
 from __future__ import annotations
@@ -48,6 +53,7 @@ from collections.abc import Callable
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
+from tempest_fastapi_sdk.api.middlewares.request_id import _REQUEST_ID_SCOPE_KEY
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.redaction import redact_capability_url
 from tempest_fastapi_sdk.core.timing import (
@@ -248,7 +254,7 @@ class AccessLogMiddleware:
             fields["error"] = error
         if layers:
             fields["layers"] = layers
-        correlation = get_request_id() or request_id
+        correlation = get_request_id() or request_id or scope.get(_REQUEST_ID_SCOPE_KEY)
         if correlation is not None:
             fields["request_id"] = correlation
         level = logging.ERROR if status >= _SERVER_ERROR else self.level

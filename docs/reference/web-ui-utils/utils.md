@@ -188,6 +188,7 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.token_types.AMR_HARDWARE_KEY
 ::: tempest_fastapi_sdk.utils.token_types.AMR_OTP
 ::: tempest_fastapi_sdk.utils.token_types.AMR_PASSWORD
+::: tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS
 ::: tempest_fastapi_sdk.utils.token_types.MFA_AMR
 ::: tempest_fastapi_sdk.utils.token_types.MFA_AMR_METHODS
 ::: tempest_fastapi_sdk.utils.token_types.MFA_TOKEN_TYPE

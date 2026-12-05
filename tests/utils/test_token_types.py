@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from tempest_fastapi_sdk import (
     ACCESS_TOKEN_TYPE,
+    DEFAULT_LEGACY_TYPE_CLAIMS,
     MFA_TOKEN_TYPE,
     REFRESH_TOKEN_TYPE,
     token_type_allowed,
@@ -80,14 +81,29 @@ class TestStrictMode:
 class TestLegacyClaims:
     """The shape that shipped the hole: a refresh token with `type`, not `typ`."""
 
-    def test_foreign_claim_is_waved_through_by_default(self) -> None:
-        """The defect the issue reports, pinned as it behaves today.
+    def test_default_reads_type_and_token_type(self) -> None:
+        """`type` and `token_type` classify the token by default (#972).
 
-        Without `legacy_claims` the SDK cannot see the consumer's own type
-        marker, so a refresh token reaches an access-only call site and is
-        accepted — for as long as the refresh TTL lasts.
+        Before, neither was read unless named in `legacy_claims`, so a
+        refresh token reached an access-only call site and was accepted
+        for as long as the refresh TTL lasted.
         """
+        assert DEFAULT_LEGACY_TYPE_CLAIMS == ("type", "token_type")
+        for claim in DEFAULT_LEGACY_TYPE_CLAIMS:
+            refresh = {"sub": "u1", claim: REFRESH_TOKEN_TYPE}
+            access = {"sub": "u1", claim: ACCESS_TOKEN_TYPE}
+            assert token_type_allowed(refresh, (ACCESS_TOKEN_TYPE,)) is False
+            assert token_type_allowed(access, (ACCESS_TOKEN_TYPE,)) is True
+
+    def test_explicit_empty_tuple_ignores_the_legacy_claims(self) -> None:
         payload = {"sub": "u1", "type": REFRESH_TOKEN_TYPE}
+        assert (
+            token_type_allowed(payload, (ACCESS_TOKEN_TYPE,), legacy_claims=()) is True
+        )
+
+    def test_unknown_claim_name_is_waved_through_by_default(self) -> None:
+        """A name outside the default still reaches the untyped fallback."""
+        payload = {"sub": "u1", "kind": REFRESH_TOKEN_TYPE}
         assert token_type_allowed(payload, (ACCESS_TOKEN_TYPE,)) is True
 
     def test_foreign_claim_classifies_the_token(self) -> None:
