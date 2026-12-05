@@ -42,6 +42,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **O 500 não é mais relançado** (#955): `register_exception_handlers` e
+  `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
+  vez de relançar a exceção depois da resposta como o `ServerErrorMiddleware`
+  do Starlette. O handler já logava e chamava o `on_server_error`; relançar
+  fazia o uvicorn logar o mesmo traceback de novo e **fechar a conexão
+  keep-alive** de toda request que falhava. Medido (uvicorn + uvloop +
+  httptools, 1 worker, `oha -z 5s -c 64` numa rota que sempre levanta,
+  máquina compartilhada): 680 → 1184 req/s, sucesso de 65% → 100% (antes 916
+  requests caíam em `connection closed before message completed`), 2194 → 0
+  tracebacks do uvicorn. **Muda o teste**: um `TestClient` com o default
+  `raise_server_exceptions=True` (ou `httpx.ASGITransport`) recebe o `500`
+  em vez de a exceção; quem quer o contrato antigo passa
+  `register_exception_handlers(app, reraise_server_exceptions=True)` (ou
+  `ErrorEnvelopeMiddleware(..., reraise=True)`). Stream que quebra depois de
+  a resposta começar continua relançado, para o servidor derrubar a conexão
+  em vez de o cliente aceitar um corpo truncado.
+
 - **`RequestIDMiddleware`, `PrometheusMiddleware` e
   `GracefulShutdownMiddleware` em ASGI puro** (#948): os dois primeiros
   deixam de herdar de `BaseHTTPMiddleware` (que roda a app numa task filha e

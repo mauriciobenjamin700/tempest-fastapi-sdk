@@ -5670,3 +5670,14 @@ produção monta só as colunas que tem:
   tem `LIMIT`/`OFFSET`/`FETCH`.
 - Testes: `tests/db/test_repository_roundtrips.py`. Docs:
   `docs/recipes/database/repository.md` (+ `.en.md`).
+
+## O 500 não é relançado (`register_exception_handlers`, `ErrorEnvelopeMiddleware`, #955)
+
+- Depois do envelope de 500, a exceção não volta para o servidor ASGI: o
+  uvicorn não loga o traceback de novo nem fecha a conexão keep-alive.
+- `register_exception_handlers(..., reraise_server_exceptions=False)` e
+  `ErrorEnvelopeMiddleware(..., reraise=False)` (keyword-only) devolvem o
+  contrato do Starlette quando ligados, para o `TestClient` levantar.
+- Stream que quebra depois de a resposta começar continua relançado.
+- Testes: `tests/api/test_error_envelope.py` (`TestReraiseOptIn`). Docs:
+  `docs/architecture.md`, `docs/recipes/testing.md` (+ `.en.md`).

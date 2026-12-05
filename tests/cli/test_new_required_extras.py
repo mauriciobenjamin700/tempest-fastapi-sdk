@@ -169,6 +169,7 @@ _BOOT_SCRIPT = textwrap.dedent(
             assert client.get("/admin/login").status_code == 200
             response = admin_login_sync(client, "nobody@example.com", "wrong-pass")
             print("login", response.status_code)
+            assert response.status_code < 500, response.status_code
         else:
             assert client.get("/admin/login").status_code == 404
             print("no admin")
@@ -390,7 +391,7 @@ def test_harness_reproduces_each_missing_required_extra(
     blocked = _blocked_modules(pinned - {dropped}, project_deps)
     completed = _boot(project, tmp_path, blocked)
     assert completed.returncode != 0
-    assert message in completed.stderr
+    assert message in completed.stdout + completed.stderr
 
 
 def test_the_app_migrates_when_started_outside_the_project_root(

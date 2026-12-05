@@ -1029,6 +1029,7 @@ def register_exception_handlers(
     envelope_client_errors: bool = False,
     redact_exception: ExceptionRedactor | None = redact_database_errors,
     envelope_builder: ErrorEnvelopeBuilder | None = None,
+    reraise_server_exceptions: bool = False,
 ) -> None:
     """Register the SDK's exception handlers on a FastAPI app.
 
@@ -1139,6 +1140,17 @@ def register_exception_handlers(
             headers are kept. A builder that raises is logged and the SDK
             envelope is answered instead. ``None`` keeps the SDK envelope.
             The OpenAPI schema keeps describing the SDK envelope.
+        reraise_server_exceptions (bool): Re-raise an unhandled exception
+            after its 500 envelope was sent, as Starlette's
+            ``ServerErrorMiddleware`` does. Defaults to ``False``: the
+            handler already logged and reported it, and re-raising makes
+            the ASGI server log the traceback again and, under uvicorn,
+            close the keep-alive connection of every failing request. Turn
+            it on when a ``TestClient`` with the default
+            ``raise_server_exceptions=True`` should raise the exception in
+            a test. A stream that breaks after its response started is
+            re-raised either way, so the server drops the connection. See
+            :class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware`.
 
     Raises:
         RuntimeError: If ``app`` already built its middleware stack
@@ -1205,7 +1217,11 @@ def register_exception_handlers(
         entry for entry in app.user_middleware if entry.cls is not envelope_layer
     ]
     app.user_middleware.append(
-        Middleware(ErrorEnvelopeMiddleware, handler=unhandled_handler),
+        Middleware(
+            ErrorEnvelopeMiddleware,
+            handler=unhandled_handler,
+            reraise=reraise_server_exceptions,
+        ),
     )
     if envelope_validation_errors or envelope_client_errors:
         app.add_exception_handler(
