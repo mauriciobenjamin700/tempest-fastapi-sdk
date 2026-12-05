@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
@@ -21,6 +22,23 @@ The close handshake waits on the peer, and a peer that never answers holds
 it for as long as the server allows (about 20 s under uvicorn's
 ``ws="websockets"``). The close runs outside the hub lock and is abandoned
 after this bound, so one silent client cannot stall delivery to others.
+"""
+
+_DEFAULT_SEND_TIMEOUT_SECONDS: float = 5.0
+"""Default per-socket bound on one send in :class:`WebSocketHub`.
+
+A send waits on the peer's TCP window: a client that stops reading fills its
+socket buffer and the next write parks until it reads again, which may be
+never. Five seconds is far above what a frame takes on a connection that is
+draining, and short enough that a stalled peer is dropped before the caller
+notices a hang.
+"""
+
+_SLOW_CONSUMER_CLOSE_CODE: int = 1013
+"""Close code sent to a peer dropped for exceeding the send timeout.
+
+RFC 6455 ``1013`` (*Try Again Later*): the server is fine, the client fell
+behind, and reconnecting is the expected reaction.
 """
 
 
@@ -75,9 +93,19 @@ class WebSocketHub:
     The hub is safe to share across handlers in the same FastAPI
     app — all mutators take an ``asyncio.Lock`` so concurrent
     register/unregister calls do not corrupt the internal state.
+
+    Every delivery encodes each envelope to JSON once and writes the
+    sockets concurrently, each bounded by ``send_timeout``: a client
+    that stops reading is dropped (close code ``1013``) instead of
+    holding the frame back from everyone else.
     """
 
-    def __init__(self, *, max_per_user: int = 5) -> None:
+    def __init__(
+        self,
+        *,
+        max_per_user: int = 5,
+        send_timeout: float | None = _DEFAULT_SEND_TIMEOUT_SECONDS,
+    ) -> None:
         """Initialize the hub.
 
         Args:
@@ -86,7 +114,23 @@ class WebSocketHub:
                 oldest connection for that user is force-closed
                 with code ``4429`` and removed before the new one
                 is registered.
+            send_timeout (float | None): Seconds one socket may take to
+                accept one frame in :meth:`send_to`, :meth:`send_many`
+                and :meth:`broadcast`. Sockets are written concurrently,
+                so a client that stops reading delays a fan-out by at
+                most this bound (plus up to 1 s to attempt the close)
+                instead of parking it for every other recipient. A
+                socket that exceeds it is unregistered and closed with
+                code ``1013`` (*Try Again Later*). Defaults to ``5.0``.
+                ``None`` disables the bound and lets a stalled peer hold
+                the fan-out for as long as it does not read.
+
+        Raises:
+            ValueError: When ``send_timeout`` is not positive.
         """
+        if send_timeout is not None and send_timeout <= 0:
+            raise ValueError("send_timeout must be positive or None.")
+        self.send_timeout: float | None = send_timeout
         self._connections: dict[UUID, WebSocketConnection] = {}
         self._by_user: dict[UUID, list[UUID]] = {}
         self._by_topic: dict[str, set[UUID]] = {}
@@ -208,12 +252,19 @@ class WebSocketHub:
 
         Returns:
             int: Number of sockets that successfully received the
-            frame. Dead connections are evicted transparently and do
-            not count.
+            frame. Dead connections, and connections that do not take
+            the frame within ``send_timeout``, are evicted transparently
+            and do not count.
+
+        Raises:
+            TypeError: When ``envelope.data`` holds a value
+                ``json.dumps`` cannot encode. Raised before any socket
+                is written.
         """
+        text = self._encode(envelope)
         async with self._lock:
             targets = list(self._by_user.get(user_id, []))
-        return await self._fan_out(targets, envelope)
+        return await self._fan_out(targets, text)
 
     async def send_many(self, envelopes: dict[UUID, WSEnvelope]) -> int:
         """Deliver a **different** envelope to each user, concurrently.
@@ -227,8 +278,13 @@ class WebSocketHub:
 
         Here every user's sockets are dispatched in parallel via
         ``asyncio.gather``, so the wall-clock cost is the slowest
-        socket rather than the sum of all of them. Dead connections
-        are evicted transparently, exactly as in :meth:`send_to`.
+        socket rather than the sum of all of them, and that socket is
+        bounded by ``send_timeout``. Each envelope is JSON-encoded once,
+        however many sockets its user holds, and every envelope is
+        encoded before the first write, so an unencodable one fails the
+        call without delivering a partial set. Dead and stalled
+        connections are evicted transparently, exactly as in
+        :meth:`send_to`.
 
         Args:
             envelopes (dict[UUID, WSEnvelope]): Target user to the
@@ -237,20 +293,23 @@ class WebSocketHub:
 
         Returns:
             int: Total number of sockets that received their frame.
+
+        Raises:
+            TypeError: When any envelope's ``data`` holds a value
+                ``json.dumps`` cannot encode.
         """
         if not envelopes:
             return 0
+        encoded = {
+            user_id: self._encode(envelope) for user_id, envelope in envelopes.items()
+        }
         async with self._lock:
             batches = [
-                (list(self._by_user.get(user_id, [])), envelope)
-                for user_id, envelope in envelopes.items()
+                (list(self._by_user.get(user_id, [])), text)
+                for user_id, text in encoded.items()
             ]
         results = await asyncio.gather(
-            *(
-                self._fan_out(targets, envelope)
-                for targets, envelope in batches
-                if targets
-            ),
+            *(self._fan_out(targets, text) for targets, text in batches if targets),
         )
         return sum(results)
 
@@ -274,34 +333,101 @@ class WebSocketHub:
 
         Returns:
             int: Number of successful sends. See :meth:`send_to`.
+
+        Raises:
+            TypeError: When ``envelope.data`` holds a value
+                ``json.dumps`` cannot encode. Raised before any socket
+                is written.
         """
+        text = self._encode(envelope)
         async with self._lock:
             if topic is None:
                 targets = list(self._connections.keys())
             else:
                 targets = list(self._by_topic.get(topic, set()))
-        return await self._fan_out(targets, envelope)
+        return await self._fan_out(targets, text)
 
-    async def _fan_out(
-        self,
-        connection_ids: list[UUID],
-        envelope: WSEnvelope,
-    ) -> int:
-        """Deliver ``envelope`` to ``connection_ids``, evicting dead peers."""
-        if not connection_ids:
+    @staticmethod
+    def _encode(envelope: WSEnvelope) -> str:
+        """Encode ``envelope`` once into the text frame every socket gets.
+
+        Byte-for-byte what Starlette's ``WebSocket.send_json`` writes in its
+        default ``mode="text"`` (``json.dumps`` with compact separators and
+        ``ensure_ascii=False``, then ``send_text``), checked in Starlette
+        1.6.0, the floor ``fastapi>=0.165.0`` resolves, and 1.10.0. Encoding
+        here instead of per socket keeps the cost of a fan-out from growing
+        with the payload times the number of recipients.
+
+        Args:
+            envelope (WSEnvelope): Frame to encode.
+
+        Returns:
+            str: The JSON text of ``envelope.model_dump()``.
+        """
+        return json.dumps(
+            envelope.model_dump(),
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
+
+    async def _fan_out(self, connection_ids: list[UUID], text: str) -> int:
+        """Write ``text`` to ``connection_ids`` concurrently.
+
+        Every socket write runs in the same ``asyncio.gather``, so no task
+        outlives the call: a write that exceeds ``send_timeout`` is cancelled
+        by :func:`asyncio.timeout` and awaited before :meth:`_deliver`
+        returns, and cancelling the fan-out cancels every pending write.
+
+        Args:
+            connection_ids (list[UUID]): Targets resolved under the lock.
+            text (str): The encoded frame.
+
+        Returns:
+            int: How many sockets took the frame.
+        """
+        connections = [
+            connection
+            for connection_id in connection_ids
+            if (connection := self._connections.get(connection_id)) is not None
+        ]
+        if not connections:
             return 0
-        payload = envelope.model_dump()
-        delivered = 0
-        for connection_id in connection_ids:
-            connection = self._connections.get(connection_id)
-            if connection is None:
-                continue
-            try:
-                await connection.ws.send_json(payload)
-                delivered += 1
-            except Exception:
-                await self.unregister(connection_id)
-        return delivered
+        results = await asyncio.gather(
+            *(self._deliver(connection, text) for connection in connections),
+        )
+        return sum(results)
+
+    async def _deliver(self, connection: WebSocketConnection, text: str) -> bool:
+        """Write ``text`` to one socket, evicting it when the write fails.
+
+        A write that raises means the peer is gone: the connection is only
+        unregistered. A write that exceeds ``send_timeout`` means the peer is
+        alive but not reading: it is unregistered, then sent a ``1013`` close
+        bounded by ``_EVICT_CLOSE_TIMEOUT_SECONDS``, since the close frame
+        queues behind the same full buffer and may never leave.
+
+        Args:
+            connection (WebSocketConnection): The target.
+            text (str): The encoded frame.
+
+        Returns:
+            bool: Whether the socket took the frame.
+        """
+        try:
+            async with asyncio.timeout(self.send_timeout):
+                await connection.ws.send_text(text)
+        except TimeoutError:
+            await self.unregister(connection.connection_id)
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(
+                    connection.ws.close(code=_SLOW_CONSUMER_CLOSE_CODE),
+                    timeout=_EVICT_CLOSE_TIMEOUT_SECONDS,
+                )
+            return False
+        except Exception:
+            await self.unregister(connection.connection_id)
+            return False
+        return True
 
     def online_users(self) -> set[UUID]:
         """Return the set of users with at least one active connection.

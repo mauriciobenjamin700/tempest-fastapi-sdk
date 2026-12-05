@@ -241,7 +241,8 @@ asyncio.run(main())
     not fit, and the alternative was one `await hub.send_to(...)` per
     user, each waiting on the previous socket. `send_many` dispatches
     them all with `asyncio.gather`: the cost is the slowest socket, not
-    the sum of all of them.
+    the sum of all of them, and that socket is bounded by `send_timeout`
+    (see below).
 
 Subscription lifecycle is owned by the handler:
 
@@ -265,7 +266,38 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Dead sockets are detected at `send_to`/`broadcast` time (the `send_json` call fails) — the hub removes them from the registry automatically.
+### Dead clients and clients that stopped reading
+
+Dead sockets are detected at `send_to`/`send_many`/`broadcast` time (the write
+fails) — the hub removes them from the registry automatically.
+
+The tricky case is a **live client that stopped reading** (frozen tab, bad
+mobile network): its TCP buffer fills and the next write parks waiting. That is
+why the hub writes every socket **concurrently**, each bounded by
+`send_timeout` seconds. A socket that exceeds it leaves the registry and gets
+close code `1013` (*Try Again Later*); everyone else gets the frame as usual.
+
+```python
+from tempest_fastapi_sdk import WebSocketHub
+
+hub = WebSocketHub(max_per_user=5, send_timeout=5.0)
+```
+
+| `send_timeout` | Effect |
+| --- | --- |
+| `5.0` (default) | A stalled client delays delivery by at most 5 s (plus up to 1 s attempting the close). |
+| `None` | No bound: a stalled client holds delivery for everyone for as long as it does not read. |
+
+Measured with a real uvicorn, 1 stalled client registered first + 20 healthy,
+64 KiB frames: without the bound the 15th `broadcast` was stuck for over 15 s
+and 0/20 healthy clients got it; with the default all 80 broadcasts finished,
+20/20 got every one, and the one that hit the stall took 6.0 s (5 s bound +
+1 s close).
+
+The envelope is encoded to JSON **once** per call (the same text Starlette's
+`send_json` would send), not once per socket. So a `data` that `json.dumps`
+cannot encode (a bare `UUID`, for instance) raises `TypeError` before any
+write, instead of evicting every recipient.
 
 ---
 
@@ -452,6 +484,9 @@ WS_MAX_MESSAGE_BYTES=65536             # 64 KiB default — closes with 1009 whe
 - The automatic heartbeat is what tells a live connection from a half-open
   socket, which TCP alone will not report.
 - The hub offers four broadcast patterns, including per topic.
+- Every delivery writes the sockets concurrently, bounded by `send_timeout`
+  (default `5.0` s): a client that stopped reading is dropped instead of
+  stalling the others.
 - **Single-process by design**: the state lives in the process's memory, so a
   multi-replica deploy needs one more step — the recipe says which.
 
