@@ -221,6 +221,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   saía com o TTL padrão (1 h). Agora só `None` cai no default; com zero,
   `exp == iat` e o `decode` responde `TOKEN_EXPIRED`.
 
+- **401 das dependências de bearer com `WWW-Authenticate`** (#970): sem
+  token, `WWW-Authenticate: Bearer`; token malformado, expirado, de tipo
+  recusado ou cujo subject o `user_loader` recusou,
+  `Bearer error="invalid_token"` (RFC 6750 §3). Vale para
+  `make_bearer_token_dependency`, `make_jwt_user_dependency` e
+  `make_mfa_required_dependency`; o 403 `MFA_REQUIRED` não leva o header.
+  Antes nenhum 401 carregava o desafio.
+
+- **Token vazio no cookie ou na query conta como ausente** (#971): valor
+  vazio ou só espaço em qualquer fonte deixa a busca header → cookie →
+  query seguir. `Cookie: access_token=` e `?access_token=` respondiam
+  `401 INVALID_TOKEN` e um cookie vazio escondia o token válido da query;
+  agora respondem o mesmo `401 UNAUTHORIZED` do header vazio, e o cookie
+  vazio cai na query.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added

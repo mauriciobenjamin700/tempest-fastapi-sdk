@@ -136,7 +136,7 @@ async def login(
 
 Use `make_jwt_user_dependency` to wire the bearer scheme + JWT decode + user load in one call. The single seam is the `user_loader`, an async callable that maps the JWT subject claim to your domain `UserModel` — called as `user_loader(subject)` by default, or `user_loader(subject, session)` once you pass `session_dependency=` (recommended: the user then comes back attached to the request session and can be mutated without an `InvalidRequestError`).
 
-The token is looked up in **header → cookie → query string**, first hit wins: `Authorization: Bearer` always, plus the `cookie_name=` cookie and the `query_param=` query parameter when you enable them (both `None` by default). `subject_claim=` changes which claim is read (default `"sub"`) and `error_message=` the 401 text.
+The token is looked up in **header → cookie → query string**, first hit wins: `Authorization: Bearer` always, plus the `cookie_name=` cookie and the `query_param=` query parameter when you enable them (both `None` by default). An empty (or whitespace-only) value counts as absent in every source, so an empty `access_token=` cookie does not hide a valid query-string token; no token in any source answers 401 `UNAUTHORIZED` with `WWW-Authenticate: Bearer`, and a refused token answers `Bearer error="invalid_token"`. `subject_claim=` changes which claim is read (default `"sub"`) and `error_message=` the 401 text.
 
 !!! warning "Returning `None` from `user_loader` refuses the request (v0.252.0)"
     The loader is the natural place to refuse a user — deactivated account, a subject that no longer exists, a malformed id. With `soft=False` (the default), `None` becomes a **401**, the same answer an absent subject already got.

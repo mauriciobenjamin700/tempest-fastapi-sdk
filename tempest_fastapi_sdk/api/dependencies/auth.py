@@ -27,6 +27,58 @@ from tempest_fastapi_sdk.utils.token_types import (
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.jwt import JWTUtils
 
+_BEARER_CHALLENGE: str = "Bearer"
+"""``WWW-Authenticate`` of a ``401`` that found no token (RFC 6750 §3)."""
+
+_INVALID_TOKEN_CHALLENGE: str = 'Bearer error="invalid_token"'
+"""``WWW-Authenticate`` of a ``401`` whose token was refused (RFC 6750 §3.1).
+
+Sent for a token that is malformed, badly signed, expired, of a type the
+route does not accept, or whose subject the loader declined: RFC 6750 files
+all of them under ``invalid_token``."""
+
+
+def _with_challenge(
+    exc: UnauthorizedException, challenge: str
+) -> UnauthorizedException:
+    """Attach a ``WWW-Authenticate`` challenge to a ``401``.
+
+    RFC 9110 §15.5.2 requires the header on every ``401``; without it a
+    generic HTTP client, proxy or API tool cannot discover that the
+    resource wants a bearer token. The exception handler copies
+    ``exc.headers`` to the response, so setting it here is enough. Headers
+    the exception already carries are kept.
+
+    Args:
+        exc (UnauthorizedException): The refusal about to be raised.
+        challenge (str): The header value.
+
+    Returns:
+        UnauthorizedException: ``exc`` itself, for ``raise _with_challenge(...)``.
+    """
+    exc.headers = {**(exc.headers or {}), "WWW-Authenticate": challenge}
+    return exc
+
+
+def _present(value: str | None) -> str | None:
+    """Return a token source's value, or ``None`` when it holds no token.
+
+    An empty or whitespace-only value counts as absent, so the
+    header → cookie → query fallback moves on to the next source instead of
+    stopping on it: a browser that still sends an emptied ``access_token=``
+    cookie would otherwise hide the ticket in the query string, and answer
+    ``INVALID_TOKEN`` where an empty header answers ``UNAUTHORIZED``.
+
+    Args:
+        value (str | None): The raw value read from one source.
+
+    Returns:
+        str | None: The stripped value, or ``None``.
+    """
+    if value is None:
+        return None
+    return value.strip() or None
+
 
 def _resolve_tokens(
     tokens: JWTUtils | Callable[[Request], JWTUtils], request: Request
@@ -203,9 +255,19 @@ def make_bearer_token_dependency(
     2. The ``cookie_name`` cookie, when set.
     3. The ``query_param`` query-string value, when set.
 
+    An empty or whitespace-only value counts as absent in every source,
+    so an emptied ``access_token=`` cookie does not stop the lookup before
+    a valid query-string ticket. No token in any source answers ``401``
+    with code ``UNAUTHORIZED``.
+
     The header/cookie seam is what lets the same dependency serve both
     bearer clients and the cookie delivery mode of
     :func:`tempest_fastapi_sdk.make_auth_router`.
+
+    Every ``401`` carries the RFC 6750 §3 challenge: ``WWW-Authenticate:
+    Bearer`` when no token was found, ``Bearer error="invalid_token"``
+    when one was found and refused (malformed, badly signed, expired, or
+    of a type ``accepted_typ`` does not list).
 
     ``query_param`` exists for **cookieless** clients that cannot set an
     ``Authorization`` header — chiefly the browser ``EventSource`` used
@@ -275,17 +337,19 @@ def make_bearer_token_dependency(
         request: Request,
         credentials: HTTPAuthorizationCredentials | None = Depends(scheme),
     ) -> dict[str, Any] | None:
-        raw_token: str | None = (
+        raw_token: str | None = _present(
             credentials.credentials if credentials is not None else None
         )
         if raw_token is None and cookie_name is not None:
-            raw_token = request.cookies.get(cookie_name)
+            raw_token = _present(request.cookies.get(cookie_name))
         if raw_token is None and query_param is not None:
-            raw_token = request.query_params.get(query_param)
+            raw_token = _present(request.query_params.get(query_param))
         if raw_token is None:
             if soft:
                 return None
-            raise UnauthorizedException(message=error_message)
+            raise _with_challenge(
+                UnauthorizedException(message=error_message), _BEARER_CHALLENGE
+            )
         resolved = _resolve_tokens(tokens, request)
         if soft:
             payload = resolved.decode_or_none(raw_token)
@@ -297,14 +361,21 @@ def make_bearer_token_dependency(
             ):
                 return None
             return payload
-        payload = resolved.decode(raw_token)
+        try:
+            payload = resolved.decode(raw_token)
+        except UnauthorizedException as exc:
+            _with_challenge(exc, _INVALID_TOKEN_CHALLENGE)
+            raise
         if not token_type_allowed(
             payload,
             accepted_typ,
             strict=strict,
             legacy_claims=legacy_claims,
         ):
-            raise UnauthorizedException(message=error_message)
+            raise _with_challenge(
+                UnauthorizedException(message=error_message),
+                _INVALID_TOKEN_CHALLENGE,
+            )
         return payload
 
     _decode_bearer.__doc__ = (
@@ -459,7 +530,10 @@ def make_jwt_user_dependency(
         one, so it gets the same answer.
         """
         if user is None and not soft:
-            raise UnauthorizedException(message=error_message)
+            raise _with_challenge(
+                UnauthorizedException(message=error_message),
+                _INVALID_TOKEN_CHALLENGE,
+            )
         return user
 
     if session_dependency is None:
@@ -473,7 +547,10 @@ def make_jwt_user_dependency(
             if subject is None:
                 if soft:
                     return None
-                raise UnauthorizedException(message=error_message)
+                raise _with_challenge(
+                    UnauthorizedException(message=error_message),
+                    _INVALID_TOKEN_CHALLENGE,
+                )
             return _resolved(await user_loader(subject))
 
         dependency = _current_user_owns_session
@@ -490,7 +567,10 @@ def make_jwt_user_dependency(
             if subject is None:
                 if soft:
                     return None
-                raise UnauthorizedException(message=error_message)
+                raise _with_challenge(
+                    UnauthorizedException(message=error_message),
+                    _INVALID_TOKEN_CHALLENGE,
+                )
             return _resolved(await user_loader(subject, session))
 
         dependency = _current_user_shared_session
@@ -523,6 +603,11 @@ def make_mfa_required_dependency(
     refresh of a session whose origin was never recorded — is refused, so
     the rollout window never counts an unknown session as MFA. Those
     sessions get in again by running the two-step login.
+
+    A missing or refused token answers ``401`` with the same
+    ``WWW-Authenticate`` challenge as
+    :func:`make_bearer_token_dependency`; the ``403`` of a valid token
+    without a second factor carries none.
 
     Use it next to the dependency that loads the user, on the routes where
     a stolen password must not be enough::
@@ -574,7 +659,10 @@ def make_mfa_required_dependency(
         payload: dict[str, Any] | None = Depends(decode_bearer),
     ) -> dict[str, Any]:
         if payload is None:
-            raise UnauthorizedException(message=unauthorized_message)
+            raise _with_challenge(
+                UnauthorizedException(message=unauthorized_message),
+                _BEARER_CHALLENGE,
+            )
         amr = token_amr(payload)
         if amr is None or accepted.isdisjoint(amr):
             raise MFARequiredException(message=forbidden_message)
@@ -638,7 +726,10 @@ def make_role_dependency(
         payload: dict[str, Any] | None = Depends(decode_bearer),
     ) -> None:
         if payload is None:
-            raise UnauthorizedException(message=unauthorized_message)
+            raise _with_challenge(
+                UnauthorizedException(message=unauthorized_message),
+                _BEARER_CHALLENGE,
+            )
         raw = payload.get(roles_claim, [])
         if isinstance(raw, str):
             held: set[str] = {raw}
