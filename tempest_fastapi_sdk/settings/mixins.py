@@ -4848,6 +4848,61 @@ class SessionSettings(BaseAppSettings):
             return value.strip()
         return value
 
+    @model_validator(mode="after")
+    def _check_samesite_none_needs_secure(self) -> Self:
+        """Refuse ``SameSite=none`` on a cookie without ``Secure``, in any environment.
+
+        Browsers drop such a cookie on arrival: Chromium 156 stored the
+        ``SameSite=lax`` and the ``SameSite=none; Secure`` session cookies
+        and discarded the ``SameSite=none`` one without ``Secure``, so the
+        login appears to work and the next request has no session.
+        ``TestClient`` keeps the cookie anyway (httpx does not apply the
+        rule), which is why the mistake passes a test suite. It is not a
+        production-only rule because the cookie is lost in development
+        too.
+
+        Returns:
+            Self: The settings, unchanged.
+
+        Raises:
+            ValueError: When ``SESSION_COOKIE_SAMESITE="none"`` and
+                ``SESSION_COOKIE_SECURE=False``; the settings fail to load.
+        """
+        if self.SESSION_COOKIE_SAMESITE == "none" and not self.SESSION_COOKIE_SECURE:
+            raise ValueError(
+                "SESSION_COOKIE_SAMESITE=none requires SESSION_COOKIE_SECURE=true: "
+                "browsers drop a SameSite=None cookie without Secure"
+            )
+        return self
+
+    def production_violations(self) -> list[str]:
+        """Refuse a session cookie without ``Secure`` or ``HttpOnly`` in production.
+
+        * ``SESSION_COOKIE_SECURE=False`` lets the browser send the session
+          id over plain HTTP, where anyone on the path reads it;
+        * ``SESSION_COOKIE_HTTPONLY=False`` hands the session id to every
+          script on the page, so one XSS steals the session.
+
+        ``SameSite=none`` without ``Secure`` is refused at construction in
+        every environment (see ``_check_samesite_none_needs_secure``), so
+        it never reaches this list.
+
+        Returns:
+            list[str]: The parent's entries plus one per flag turned off.
+        """
+        violations: list[str] = super().production_violations()
+        if not self.SESSION_COOKIE_SECURE:
+            violations.append(
+                "SESSION_COOKIE_SECURE: off, so the session cookie travels over "
+                "plain HTTP"
+            )
+        if not self.SESSION_COOKIE_HTTPONLY:
+            violations.append(
+                "SESSION_COOKIE_HTTPONLY: off, so page scripts (and any XSS) can "
+                "read the session cookie"
+            )
+        return violations
+
     def session_cookie_kwargs(self) -> SessionCookieKwargs:
         """Map these settings onto ``Response.set_cookie`` keyword arguments.
 

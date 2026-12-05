@@ -157,6 +157,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`SessionSettings` ganhou regra de produção** (#990): com
+  `EnvironmentSettings` e `ENV=production`, `SESSION_COOKIE_SECURE=false`
+  (o id de sessão trafega em HTTP claro) e `SESSION_COOKIE_HTTPONLY=false`
+  (script da página lê o cookie) entram na lista do guard; até aqui
+  `production_violations()` devolvia `[]`. E `SESSION_COOKIE_SAMESITE=none`
+  sem `SESSION_COOKIE_SECURE=true` passa a derrubar a construção em **qualquer**
+  ambiente: medido no Chromium 156, o browser descarta esse cookie ao recebê-lo,
+  enquanto o `TestClient` o guarda, então o login parecia funcionar na suíte e
+  perdia a sessão no browser. Quem tinha essa combinação liga
+  `SESSION_COOKIE_SECURE=true` ou troca o `SameSite`.
+
 - **Upload em streaming acima do limite não loga mais erro de servidor**
   (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
   `http.disconnect` à app, e o handler que lia o corpo recebia
