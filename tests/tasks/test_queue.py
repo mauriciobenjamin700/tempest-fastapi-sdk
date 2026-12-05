@@ -117,3 +117,27 @@ class TestTaskQueue:
         from taskiq.scheduler.scheduler import TaskiqScheduler
 
         assert isinstance(tq.scheduler, TaskiqScheduler)
+
+
+class TestMemoryQueueTiming:
+    async def test_enqueue_returns_before_the_task_body_runs(self) -> None:
+        """The in-memory broker schedules the task; ``wait_result`` runs it.
+
+        The docstring of ``TaskQueue.memory`` and the tasks recipe tell
+        tests to await ``wait_result()`` before asserting; this pins why.
+        """
+        tq = TaskQueue.memory()
+        ran: list[int] = []
+
+        @tq.task
+        async def add(a: int, b: int) -> int:
+            ran.append(a + b)
+            return a + b
+
+        await tq.connect()
+        handle = await add.enqueue(1, 1)
+        assert ran == []
+        outcome = await handle.wait_result(timeout=2)
+        await tq.disconnect()
+        assert ran == [2]
+        assert outcome.return_value == 2

@@ -131,3 +131,52 @@ class TestTruncateKeepsToolCallsWithResults:
         history = self._history()[:4]
         result = truncate_messages(history, 0, _WordTokenizer(), per_message_overhead=0)
         assert [m["role"] for m in result] == ["assistant", "tool", "tool"]
+
+
+class _CountingTokenizer:
+    """Word tokenizer that counts how many times ``encode`` ran."""
+
+    def __init__(self) -> None:
+        """Start the counter at zero."""
+        self.calls: int = 0
+
+    def encode(self, text: str) -> list[str]:
+        """Split on whitespace and count the call.
+
+        Args:
+            text (str): Text to encode.
+
+        Returns:
+            list[str]: One token per word.
+        """
+        self.calls += 1
+        return text.split()
+
+
+class TestTruncateCost:
+    def test_each_message_is_encoded_once(self) -> None:
+        """Truncation stays linear: re-encoding after every drop was O(n²)."""
+        tokenizer = _CountingTokenizer()
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": "be brief"},
+            *({"role": "user", "content": "word " * 40} for _ in range(500)),
+        ]
+        kept = truncate_messages(messages, 2000, tokenizer)
+        assert tokenizer.calls == len(messages)
+        assert kept[0]["role"] == "system"
+        assert count_message_tokens(kept, _WordTokenizer()) <= 2000
+        assert len(kept) > 2
+
+    def test_same_result_as_dropping_one_by_one(self) -> None:
+        """The running total picks the same cut as recounting each time."""
+        messages: list[dict[str, Any]] = [
+            {"role": "user", "content": "word " * (i % 7 + 1)} for i in range(60)
+        ]
+        for budget in (1, 10, 50, 120, 400, 10_000):
+            expected = list(messages)
+            while (
+                len(expected) > 1
+                and count_message_tokens(expected, _WordTokenizer()) > budget
+            ):
+                expected.pop(0)
+            assert truncate_messages(messages, budget, _WordTokenizer()) == expected
