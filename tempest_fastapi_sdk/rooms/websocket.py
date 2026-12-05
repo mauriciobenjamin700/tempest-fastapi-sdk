@@ -66,6 +66,14 @@ class WebSocketRoomPeer:
         """
         await self.ws.send_text(json.dumps(message, separators=(",", ":")))
 
+    async def send_text(self, text: str, /) -> None:
+        """Send one control message already encoded as JSON text.
+
+        Args:
+            text (str): The JSON text.
+        """
+        await self.ws.send_text(text)
+
     async def send_bytes(self, data: bytes, /) -> None:
         """Send one binary relay frame.
 

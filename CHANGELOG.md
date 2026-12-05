@@ -140,6 +140,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `legacy_claims` explícito não é afetado, porque o valor explícito
   substitui o default.
 
+- **`RoomRegistry(send_timeout=)`** (#969): toda escrita da sala para um
+  jogador tem limite (padrão `5.0` s, `DEFAULT_SEND_TIMEOUT_SECONDS`, o mesmo
+  do `WebSocketHub`); `None` espera sem limite. O jogador que estoura é
+  fechado com `SLOW_CONSUMER_CLOSE_CODE` (`1013`) e sai da sala na hora, sem
+  janela de reconexão (`player_left` e, se era o anfitrião, `host_changed`);
+  relay que essa conexão ainda mande responde `not_in_room`. Medido em
+  loopback por TCP, 400 frames de 64 KiB com um jogador que não lê: antes, o
+  relay travou depois de cerca de 50 frames e os jogadores saudáveis ficaram
+  26,7 s sem receber nada numa janela de 30 s; agora uma chamada espera 5,0 s
+  e os 400 frames chegam. A mensagem de controle de um broadcast é
+  serializada uma vez para a sala (os dois peers embarcados ganharam
+  `send_text`; peer próprio sem ele continua recebendo o `dict` em
+  `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
+  escrita ainda tem dados, em vez de esperar um flush que não vem.
+
 ### Fixed
 
 - **Upload em streaming acima do limite não loga mais erro de servidor**
@@ -315,6 +330,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nunca foi expandida e não muda. `env_file` FIFO não pode ser relido e fica
   com o resultado do python-dotenv; `settings_customise_sources` próprio sem
   `super()` não ganha a regra.
+
+- **`build_pagination_link_header` não codifica mais duas vezes o query da
+  `base_url`** (#943). Os pares eram guardados ainda percent-encoded e
+  passavam de novo pelo `urlencode`: com `str(request.url)`, `?q=a%20b`
+  virava `q=a%2520b` no link `next` e a página 2 buscava `"a%20b"`. Agora o
+  query é decodificado com `parse_qsl(keep_blank_values=True)` antes de
+  recodificar — `q=a%20b`, `q=a+b` e `name=Jo%C3%A3o` voltam como `"a b"`,
+  `"a b"` e `"João"` no `parse_qs` do link. A ordem dos parâmetros e as
+  chaves repetidas (`?tag=a&tag=b`, que antes perdia o `a`) são mantidas, e
+  `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
+  Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
+  `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
 
 ## [0.385.0] — 2026-12-04
 

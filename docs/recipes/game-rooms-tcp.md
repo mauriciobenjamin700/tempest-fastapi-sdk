@@ -236,6 +236,15 @@ conexão assumiu o lugar: não tente o `resume` de novo).
   por WebSocket — medido: um jogador TCP que caiu retomou o slot pelo
   WebSocket.
 
+## Jogador que parou de ler
+
+O mesmo `send_timeout` do `RoomRegistry` vale para jogador TCP (veja
+[Jogador que parou de ler](game-rooms-websocket.md#jogador-que-parou-de-ler)).
+Como o stream cru não tem código de fechamento e o buffer cheio não deixa a
+despedida `{"type": "close", ...}` passar, a conexão é abortada: medido, o
+cliente parado lê os frames que já estavam no buffer dele e então recebe
+fim de stream.
+
 ## Recap
 
 - `serve_game_rooms_tcp(registry, ...)` serve o mesmo protocolo de salas em

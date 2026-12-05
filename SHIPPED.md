@@ -4869,6 +4869,12 @@ Testes: `tests/rooms/` (registry com peers falsos, WebSocket ponta a ponta,
 TCP real e um teste misto TCP + WebSocket sob uvicorn). Receitas:
 `game-rooms-websocket` e `game-rooms-tcp`.
 
+**Timeout por jogador (#969, 2026-12-05):** `RoomRegistry(send_timeout=5.0)`
+limita cada escrita a um jogador (`_delivery.py`); quem estoura é fechado com
+`SLOW_CONSUMER_CLOSE_CODE` (`1013`) e removido da sala, e o broadcast JSON é
+serializado uma vez (`send_text` nos dois peers). Testes:
+`tests/rooms/test_send_timeout.py`.
+
 ### Anexo de e-mail em memória e com tipo certo (#797, 2026-11-20)
 
 `utils/email.py`: `EmailAttachment` (frozen dataclass: `filename`, `content`,
