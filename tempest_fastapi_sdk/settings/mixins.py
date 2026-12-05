@@ -175,14 +175,96 @@ _PLACEHOLDER_EMAIL_SUFFIXES: tuple[str, ...] = (
 _CORS_PROBE_ORIGINS: tuple[str, ...] = (
     "https://tempest-cors-probe.invalid",
     "http://tempest-cors-probe.invalid",
+    "https://evil.com",
+    "https://tempest-cors-probe.evil.com",
 )
 """Origins no deployment trusts, used to test ``CORS_ORIGIN_REGEX``.
 
 ``.invalid`` is reserved by RFC 2606, so a regex that fully matches one of
 these accepts origins its author never listed (``.*``, ``https://.*``).
-Starlette's ``CORSMiddleware`` matches the regex with ``fullmatch`` and,
-with credentials allowed, echoes the matched ``Origin`` back.
+``https://evil.com`` and its subdomain catch a regex that pins the
+top-level domain but not the name (``https://.*\\.com``). Starlette's
+``CORSMiddleware`` matches the regex with ``fullmatch`` and, with
+credentials allowed, echoes the matched ``Origin`` back.
+:func:`_cors_regex_probe_origins` adds probes derived from
+``CORS_ORIGINS``.
 """
+
+_CORS_PROBE_SUFFIX: str = ".evil.net"
+"""Domain appended to a trusted host to build a look-alike probe origin.
+
+``https://app.example.com.evil.net`` is a host under ``evil.net``; a regex
+such as ``https://app\\.example\\.com.*`` accepts it.
+"""
+
+_CORS_PROBE_PREFIX: str = "evil"
+"""Label glued in front of a trusted domain to build a look-alike probe.
+
+``https://evilexample.com`` is a different registrable domain; a regex
+that forgets the dot (``https://.*example\\.com``) accepts it.
+"""
+
+_CORS_PROBE_TLD: str = "evil"
+"""Top-level label swapped into a trusted host to build a probe origin.
+
+``https://app.example.evil`` keeps the name and drops the owner's TLD;
+a regex such as ``https://app\\.example\\.[a-z]+`` accepts it.
+"""
+
+
+def _cors_regex_probe_origins(origins: list[str]) -> tuple[str, ...]:
+    """Build the untrusted origins ``CORS_ORIGIN_REGEX`` must reject.
+
+    Starts from :data:`_CORS_PROBE_ORIGINS` and, for each trusted
+    ``scheme://host[:port]`` origin in ``origins``, adds three look-alikes
+    a loose regex tends to accept:
+
+    * suffix appended — ``https://app.example.com.evil.net``;
+    * prefix glued to the last two labels —
+      ``https://evilexample.com``;
+    * top-level label swapped — ``https://app.example.evil``.
+
+    The last two need a host with at least two labels and skip IP
+    literals. The glued probe uses the last two labels as the
+    registrable domain, so an origin under a multi-label public suffix
+    (``app.example.co.uk``) gets ``evilco.uk`` rather than
+    ``evilexample.co.uk``. Entries that are not an origin (``"*"``,
+    ``"null"``, anything without scheme and host) contribute nothing.
+
+    Args:
+        origins (list[str]): The configured ``CORS_ORIGINS``.
+
+    Returns:
+        tuple[str, ...]: The static probes followed by the derived
+        ones, without duplicates.
+    """
+    probes: list[str] = list(_CORS_PROBE_ORIGINS)
+    for origin in origins:
+        parts = urlsplit(origin)
+        host: str | None = parts.hostname
+        try:
+            port_number: int | None = parts.port
+        except ValueError:
+            continue
+        if not parts.scheme or not host:
+            continue
+        port: str = f":{port_number}" if port_number is not None else ""
+        probes.append(f"{parts.scheme}://{host}{_CORS_PROBE_SUFFIX}{port}")
+        labels: list[str] = host.split(".")
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            is_ip: bool = False
+        else:
+            is_ip = True
+        if is_ip or len(labels) < 2:
+            continue
+        registrable: str = ".".join(labels[-2:])
+        probes.append(f"{parts.scheme}://{_CORS_PROBE_PREFIX}{registrable}{port}")
+        swapped: str = ".".join([*labels[:-1], _CORS_PROBE_TLD])
+        probes.append(f"{parts.scheme}://{swapped}{port}")
+    return tuple(dict.fromkeys(probes))
+
 
 AUTH_EMAIL_LINK_FIELDS: tuple[str, ...] = (
     "AUTH_ACTIVATION_URL_TEMPLATE",
@@ -1202,11 +1284,22 @@ class CORSSettings(BaseAppSettings):
         ``Access-Control-Allow-Credentials: true``. Any rule that accepts
         origins nobody listed therefore hands credentialed cross-origin
         reads to arbitrary sites: ``"*"`` in ``CORS_ORIGINS``, a
-        ``CORS_ORIGIN_REGEX`` that fully matches a reserved ``.invalid``
-        probe origin (:data:`_CORS_PROBE_ORIGINS`), and the ``"null"``
-        origin that sandboxed iframes and ``data:`` documents send. A
-        regex that does not compile is left to the middleware, which
-        raises on it.
+        ``CORS_ORIGIN_REGEX`` that fully matches an untrusted probe
+        origin (:func:`_cors_regex_probe_origins`: reserved ``.invalid``
+        hosts, ``https://evil.com`` and its subdomain, and look-alikes of
+        each listed origin with a suffix appended, a prefix glued or the
+        top-level label swapped), and the ``"null"`` origin that sandboxed
+        iframes and ``data:`` documents send. The entry names the probe
+        the regex accepted. A regex that does not compile is left to the
+        middleware, which raises on it.
+
+        No end anchor (``$``) is required: Starlette's ``CORSMiddleware``
+        applies the regex with ``re.Pattern.fullmatch`` (starlette 1.6.0,
+        the floor ``fastapi>=0.165.0`` admits, through 1.10.0), so
+        ``https://([a-z]+\\.)?example\\.com`` already rejects
+        ``https://example.com.evil.net``. What lets a look-alike through
+        is an open-ended tail such as ``.*``, which the probes catch with
+        or without the anchor.
 
         Returns:
             list[str]: The parent's entries plus one per offending rule.
@@ -1233,10 +1326,19 @@ class CORSSettings(BaseAppSettings):
                 pattern: re.Pattern[str] = re.compile(self.CORS_ORIGIN_REGEX)
             except re.error:
                 return violations
-            if any(pattern.fullmatch(origin) for origin in _CORS_PROBE_ORIGINS):
+            accepted: str | None = next(
+                (
+                    probe
+                    for probe in _cors_regex_probe_origins(self.CORS_ORIGINS)
+                    if pattern.fullmatch(probe)
+                ),
+                None,
+            )
+            if accepted is not None:
                 violations.append(
                     "CORS_ALLOW_CREDENTIALS: true with a CORS_ORIGIN_REGEX "
-                    "that accepts arbitrary origins (anchor it to your domains)"
+                    f"that accepts arbitrary origins such as {accepted} "
+                    "(anchor it to your domains)"
                 )
         return violations
 

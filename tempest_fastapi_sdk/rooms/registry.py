@@ -17,7 +17,6 @@ must reach the same replica (one replica, or sticky sessions by room code).
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 import re
 import secrets
@@ -27,9 +26,16 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, Protocol
 
+from tempest_fastapi_sdk.rooms._delivery import (
+    close_quietly,
+    encode_message,
+    send_frame,
+    send_message,
+)
 from tempest_fastapi_sdk.rooms.errors import (
     MessageNotAllowedError,
     NotHostError,
+    NotInRoomError,
     PlayerNotFoundError,
     ProtocolVersionError,
     RateLimitedError,
@@ -54,6 +60,17 @@ BROADCAST_SLOT: Final[int] = 0xFF
 
 REPLACED_CLOSE_CODE: Final[int] = 4409
 """Close code sent to a connection whose player resumed on another one."""
+
+SLOW_CONSUMER_CLOSE_CODE: Final[int] = 1013
+"""Close code sent to a player dropped for not reading within ``send_timeout``.
+
+RFC 6455 ``1013`` (*Try Again Later*), the same code
+:class:`~tempest_fastapi_sdk.websockets.WebSocketHub` uses: the server is
+fine, the client fell behind. The player has left the room by then.
+"""
+
+DEFAULT_SEND_TIMEOUT_SECONDS: Final[float] = 5.0
+"""Default bound on one write from a :class:`RoomRegistry` to one player."""
 
 RoomState = Literal["lobby", "playing"]
 """``lobby`` takes new players; ``playing`` refuses them by default."""
@@ -283,6 +300,7 @@ class RoomRegistry:
 
     Attributes:
         policy (RoomPolicy): The rules every room follows.
+        send_timeout (float | None): Bound on one write to one player.
     """
 
     def __init__(
@@ -291,6 +309,7 @@ class RoomRegistry:
         *,
         identity_resolver: IdentityResolver | None = None,
         clock: Callable[[], float] = time.monotonic,
+        send_timeout: float | None = DEFAULT_SEND_TIMEOUT_SECONDS,
     ) -> None:
         """Build an empty registry.
 
@@ -302,7 +321,21 @@ class RoomRegistry:
                 guests, each given a random player id.
             clock (Callable[[], float]): Monotonic time source for the rate
                 limit (tests).
+            send_timeout (float | None): Seconds one write to one player may
+                take. Every broadcast writes to the players concurrently,
+                each bounded by this, so a player who stopped reading costs
+                the sender at most ``send_timeout``; that player is then
+                closed with :data:`SLOW_CONSUMER_CLOSE_CODE` and removed from
+                the room at once (no grace window, ``player_left`` goes
+                out). ``None`` waits for as long as the write takes.
+                Defaults to ``5.0``.
+
+        Raises:
+            ValueError: When ``send_timeout`` is not positive.
         """
+        if send_timeout is not None and send_timeout <= 0:
+            raise ValueError("send_timeout must be positive or None.")
+        self.send_timeout: float | None = send_timeout
         self.policy: RoomPolicy = policy or RoomPolicy()
         self._identity_resolver: IdentityResolver | None = identity_resolver
         self._clock: Callable[[], float] = clock
@@ -521,7 +554,7 @@ class RoomRegistry:
                 old = None
                 joined = self._seat(room, peer, name=name, identity=identity)
         if old is not None:
-            await _close_quietly(old, REPLACED_CLOSE_CODE, "replaced")
+            await close_quietly(old, REPLACED_CLOSE_CODE, "replaced")
         if joined is None:
             assert seated is not None
             await self._emit(
@@ -582,7 +615,7 @@ class RoomRegistry:
                 raise ResumeRejectedError("no seat to resume")
             old = self._attach(member, peer)
         if old is not None:
-            await _close_quietly(old, REPLACED_CLOSE_CODE, "replaced")
+            await close_quietly(old, REPLACED_CLOSE_CODE, "replaced")
         await self._emit(
             room,
             {"type": "player_reconnected", "player": member.public()},
@@ -777,7 +810,10 @@ class RoomRegistry:
             MessageNotAllowedError: When an allow list is set and ``data`` is
                 not an object with an allowed ``type``.
             PlayerNotFoundError: When ``to`` is not in the room.
+            NotInRoomError: When the sender is no longer seated (removed for
+                not reading within ``send_timeout``).
         """
+        self._check_seated(room, member)
         allowed = self.policy.allowed_message_types
         if allowed is not None and not (
             isinstance(data, dict) and data.get("type") in allowed
@@ -795,7 +831,7 @@ class RoomRegistry:
         if target is None:
             raise PlayerNotFoundError(f"no player {to!r} in the room")
         if target.peer is not None:
-            await _send_quietly(target.peer, message)
+            await self._deliver_json(room, [target], message)
 
     async def relay_bytes(
         self, room: Room, member: RoomMember, slot: int, payload: bytes
@@ -811,27 +847,25 @@ class RoomRegistry:
         Raises:
             RateLimitedError: Over the rate limit.
             PlayerNotFoundError: When ``slot`` is empty.
+            NotInRoomError: When the sender is no longer seated (removed for
+                not reading within ``send_timeout``).
         """
+        self._check_seated(room, member)
         try:
             self._check_rate(member)
         except _DroppedError:
             return
         frame = bytes([member.slot]) + payload
         if slot == BROADCAST_SLOT:
-            targets = [
-                m.peer
-                for m in room.members.values()
-                if m is not member and m.peer is not None
-            ]
-            await asyncio.gather(
-                *(_send_bytes_quietly(peer, frame) for peer in targets)
-            )
-            return
-        target = room.by_slot(slot)
-        if target is None:
-            raise PlayerNotFoundError(f"slot {slot} is empty")
-        if target.peer is not None:
-            await _send_bytes_quietly(target.peer, frame)
+            targets = [m for m in room.members.values() if m is not member]
+        else:
+            target = room.by_slot(slot)
+            if target is None:
+                raise PlayerNotFoundError(f"slot {slot} is empty")
+            targets = [target]
+        await self._deliver(
+            room, targets, lambda peer: send_frame(peer, frame, self.send_timeout)
+        )
 
     async def _emit(
         self, room: Room, message: dict[str, Any], *, exclude: RoomMember | None = None
@@ -843,64 +877,99 @@ class RoomRegistry:
             message (dict[str, Any]): The message.
             exclude (RoomMember | None): A player to skip.
         """
-        targets = [
-            m.peer
-            for m in list(room.members.values())
-            if m is not exclude and m.peer is not None
+        await self._deliver_json(
+            room, [m for m in room.members.values() if m is not exclude], message
+        )
+
+    async def _deliver_json(
+        self, room: Room, members: list[RoomMember], message: dict[str, Any]
+    ) -> None:
+        """Write a control message to players, encoded once for all of them.
+
+        Args:
+            room (Room): The room.
+            members (list[RoomMember]): The recipients.
+            message (dict[str, Any]): The message.
+        """
+        text = encode_message(message)
+        await self._deliver(
+            room,
+            members,
+            lambda peer: send_message(peer, message, text, self.send_timeout),
+        )
+
+    async def _deliver(
+        self,
+        room: Room,
+        members: list[RoomMember],
+        send: Callable[[RoomPeer], Awaitable[bool]],
+    ) -> None:
+        """Write to players concurrently, then evict the ones that stalled.
+
+        A player whose write exceeded ``send_timeout`` leaves the room at
+        once, without a grace window: the connection is alive but not
+        reading, so a resume on it would stall again.
+
+        Args:
+            room (Room): The room.
+            members (list[RoomMember]): The recipients; dropped ones are
+                skipped.
+            send (Callable[[RoomPeer], Awaitable[bool]]): One bounded write;
+                ``False`` when it timed out.
+        """
+        targets = [(m, m.peer) for m in members if m.peer is not None]
+        delivered = await asyncio.gather(*(send(peer) for _, peer in targets))
+        stalled = [
+            target for target, ok in zip(targets, delivered, strict=True) if not ok
         ]
-        await asyncio.gather(*(_send_quietly(peer, message) for peer in targets))
+        if stalled:
+            await asyncio.gather(
+                *(self._evict(room, member, peer) for member, peer in stalled)
+            )
+
+    async def _evict(self, room: Room, member: RoomMember, peer: RoomPeer) -> None:
+        """Close a stalled connection and free its seat.
+
+        Args:
+            room (Room): The room.
+            member (RoomMember): The player.
+            peer (RoomPeer): The connection whose write timed out.
+        """
+        new_host: str | None = None
+        async with self._lock:
+            seated = member.peer is peer
+            if seated:
+                member.peer = None
+                new_host = self._remove(room, member)
+        await close_quietly(peer, SLOW_CONSUMER_CLOSE_CODE, "slow consumer")
+        if seated:
+            await self._announce_removal(room, member, new_host)
+
+    @staticmethod
+    def _check_seated(room: Room, member: RoomMember) -> None:
+        """Refuse a relay from a player no longer in the room.
+
+        Args:
+            room (Room): The room.
+            member (RoomMember): The sender.
+
+        Raises:
+            NotInRoomError: When the seat was removed.
+        """
+        if room.members.get(member.player_id) is not member:
+            raise NotInRoomError("you are no longer in the room")
 
 
 class _DroppedError(Exception):
     """A message over the rate limit, dropped without a reply."""
 
 
-async def _send_quietly(peer: RoomPeer, message: dict[str, Any]) -> None:
-    """Send a control message, ignoring a connection that already died.
-
-    A dead connection is noticed by its own read loop (or the heartbeat),
-    which reports the drop; failing here would let one dead player stop a
-    broadcast to the others.
-
-    Args:
-        peer (RoomPeer): The connection.
-        message (dict[str, Any]): The message.
-    """
-    try:
-        await peer.send_json(message)
-    except Exception:
-        logger.debug("room send failed", exc_info=True)
-
-
-async def _send_bytes_quietly(peer: RoomPeer, data: bytes) -> None:
-    """Send a binary frame, ignoring a connection that already died.
-
-    Args:
-        peer (RoomPeer): The connection.
-        data (bytes): The frame.
-    """
-    try:
-        await peer.send_bytes(data)
-    except Exception:
-        logger.debug("room send failed", exc_info=True)
-
-
-async def _close_quietly(peer: RoomPeer, code: int, reason: str) -> None:
-    """Close a replaced connection, ignoring one that already died.
-
-    Args:
-        peer (RoomPeer): The connection.
-        code (int): Close code.
-        reason (str): Short reason.
-    """
-    with contextlib.suppress(Exception):
-        await peer.close(code, reason)
-
-
 __all__: list[str] = [
     "BROADCAST_SLOT",
+    "DEFAULT_SEND_TIMEOUT_SECONDS",
     "REPLACED_CLOSE_CODE",
     "ROOM_CODE_ALPHABET",
+    "SLOW_CONSUMER_CLOSE_CODE",
     "IdentityResolver",
     "Room",
     "RoomIdentity",

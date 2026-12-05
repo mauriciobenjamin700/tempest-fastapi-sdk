@@ -232,6 +232,9 @@ from tempest_fastapi_sdk.exceptions.validation import (
     PageSizeTooLargeException as PageSizeTooLargeException,
 )
 from tempest_fastapi_sdk.exceptions.validation import (
+    PasswordTooLongException as PasswordTooLongException,
+)
+from tempest_fastapi_sdk.exceptions.validation import (
     PushEndpointNotPublicException as PushEndpointNotPublicException,
 )
 from tempest_fastapi_sdk.exceptions.validation import (
@@ -318,6 +321,7 @@ __all__: list[str] = [
     "OAuthTokenRejectedException",
     "OrderByNotAllowedException",
     "PageSizeTooLargeException",
+    "PasswordTooLongException",
     "PayoutRejectedException",
     "PayoutUncertainException",
     "PixRefundExceedsBalanceException",

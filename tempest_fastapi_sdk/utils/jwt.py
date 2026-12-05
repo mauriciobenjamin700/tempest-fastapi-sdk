@@ -80,16 +80,20 @@ class JWTUtils:
             payload (dict[str, Any]): Claims to include. Typically
                 contains a stable subject (``"sub": "<user-id>"``).
             ttl (timedelta | None): Override :attr:`default_ttl` for
-                this call (e.g. shorter for password-reset tokens).
+                this call (e.g. shorter for password-reset tokens). Only
+                ``None`` falls back to the default: ``timedelta(0)``
+                yields ``exp == iat``, a token :meth:`decode` already
+                refuses as expired.
 
         Returns:
             str: The compact-serialized JWT.
         """
+        resolved_ttl: timedelta = ttl if ttl is not None else self.default_ttl
         now = datetime.now(UTC)
         claims: dict[str, Any] = {
             **payload,
             "iat": int(now.timestamp()),
-            "exp": int((now + (ttl or self.default_ttl)).timestamp()),
+            "exp": int((now + resolved_ttl).timestamp()),
         }
         if self._issuer is not None:
             claims.setdefault("iss", self._issuer)
