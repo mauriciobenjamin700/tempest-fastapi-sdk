@@ -5626,3 +5626,17 @@ produção monta só as colunas que tem:
 - `core/logging.py`: `JSONFormatter` lê `sys.modules.get("opentelemetry.trace")` (zero import / zero overhead sem `[otel]`) e anexa `trace_id` (32 hex) e `span_id` (16 hex) em minúsculas quando há span ativo gravando válido.
 - `api/middlewares/access_log.py`: `AccessLogMiddleware(..., include_layer_timings=False)` (opt-in) com `True` vincula o acumulador por requisição, garante reset no `finally` (mesmo em 500 não tratado) e inclui `layers: {"<layer>_ms": <rounded_ms>, ...}` em `extra` somente quando ao menos uma camada foi medida.
 - Testes: `tests/core/test_timing.py`, `tests/core/test_logging.py` e `tests/api/test_access_log.py`. Docs: `docs/recipes/layer-observability.md` (+ `.en.md`) e `docs/reference/admin-data-api/core.md`.
+
+## Inserção sem round trip por linha e contagem sem `ORDER BY` (`BaseRepository`, #952)
+
+- `add`/`add_all`/`save_with_outbox`/`add_audited` não fazem mais
+  `session.refresh` por instância: só a coluna que o flush deixou
+  descarregada (ou tudo, com `expire_on_commit=True`) é relida, num
+  `SELECT ... WHERE pk IN (...)` por classe e lote de 500 chaves; chave
+  composta e instância única caem no `session.refresh`.
+- `reload_after_insert: ClassVar[bool] = False` relê toda linha inserida
+  (tabela com trigger que reescreve coluna).
+- `paginate` conta a subquery sem `ORDER BY`, exceto quando a query recebida
+  tem `LIMIT`/`OFFSET`/`FETCH`.
+- Testes: `tests/db/test_repository_roundtrips.py`. Docs:
+  `docs/recipes/database/repository.md` (+ `.en.md`).
