@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from urllib.parse import urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 
 def build_pagination_link_header(
@@ -24,7 +24,11 @@ def build_pagination_link_header(
     Args:
         base_url (str): Absolute or relative URL of the collection
             endpoint (e.g. ``"https://api.example.com/api/users"`` or
-            ``"/api/users"``). Existing query parameters are preserved.
+            ``"/api/users"``). Existing query parameters are preserved
+            in order, repeated keys included, and decoded before being
+            re-encoded so a percent-encoded value (``str(request.url)``)
+            is not encoded twice. An existing ``page_param`` /
+            ``size_param`` is replaced in place, never duplicated.
         page (int): Current page number (1-based).
         page_size (int): Page size. Field name matches
             :class:`BasePaginationFilterSchema.page_size` and the
@@ -47,24 +51,35 @@ def build_pagination_link_header(
         return ""
 
     parsed = urlparse(base_url)
-    existing_params: dict[str, str] = {}
-    if parsed.query:
-        for pair in parsed.query.split("&"):
-            if "=" in pair:
-                key, value = pair.split("=", 1)
-                existing_params[key] = value
-            else:
-                existing_params[pair] = ""
-
-    base_params: dict[str, str] = {**(extra_params or {}), **existing_params}
+    existing_pairs: list[tuple[str, str]] = parse_qsl(
+        parsed.query,
+        keep_blank_values=True,
+    )
+    existing_keys: set[str] = {key for key, _ in existing_pairs}
+    base_pairs: list[tuple[str, str]] = existing_pairs + [
+        (key, value)
+        for key, value in (extra_params or {}).items()
+        if key not in existing_keys
+    ]
 
     def _url_for(target_page: int) -> str:
-        params = {
-            **base_params,
+        overrides: dict[str, str] = {
             page_param: str(target_page),
             size_param: str(page_size),
         }
-        query = urlencode(params, doseq=True)
+        params: list[tuple[str, str]] = []
+        placed: set[str] = set()
+        for key, value in base_pairs:
+            if key in overrides:
+                if key not in placed:
+                    params.append((key, overrides[key]))
+                    placed.add(key)
+                continue
+            params.append((key, value))
+        params.extend(
+            (key, value) for key, value in overrides.items() if key not in placed
+        )
+        query = urlencode(params)
         return urlunparse(
             (
                 parsed.scheme,

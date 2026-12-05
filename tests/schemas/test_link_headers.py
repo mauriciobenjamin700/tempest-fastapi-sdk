@@ -113,3 +113,54 @@ class TestBuildPaginationLinkHeader:
         assert parsed.scheme == "https"
         assert parsed.netloc == "api.example.com"
         assert parsed.path == "/api/users"
+
+
+class TestExistingQueryIsNotEncodedTwice:
+    """The query already on ``base_url`` survives the round trip (#943)."""
+
+    def _next_query(self, base_url: str) -> dict[str, list[str]]:
+        """Return the parsed query of the ``next`` link for ``base_url``."""
+        header = build_pagination_link_header(
+            base_url,
+            page=1,
+            page_size=10,
+            pages=2,
+        )
+        return parse_qs(urlparse(header.split(">")[0][1:]).query)
+
+    def test_percent_encoded_space(self) -> None:
+        url = "https://api.example.com/items?q=a%20b"
+        assert self._next_query(url)["q"] == parse_qs(urlparse(url).query)["q"]
+
+    def test_plus_as_space(self) -> None:
+        url = "https://api.example.com/items?q=a+b"
+        assert self._next_query(url)["q"] == parse_qs(urlparse(url).query)["q"]
+
+    def test_percent_encoded_utf8(self) -> None:
+        url = "https://api.example.com/items?name=Jo%C3%A3o"
+        assert self._next_query(url)["name"] == ["João"]
+
+    def test_keeps_order_and_repeated_keys(self) -> None:
+        header = build_pagination_link_header(
+            "/items?tag=a&page=7&tag=b&page_size=3&flag",
+            page=1,
+            page_size=10,
+            pages=2,
+        )
+        next_query = urlparse(header.split(">")[0][1:]).query
+        assert next_query == "tag=a&page=2&tag=b&page_size=10&flag="
+
+    def test_replaces_repeated_page_params_once(self) -> None:
+        query = self._next_query("/items?page=4&page=5&page_size=1&page_size=2")
+        assert query == {"page": ["2"], "page_size": ["10"]}
+
+    def test_existing_value_wins_over_extra_params(self) -> None:
+        header = build_pagination_link_header(
+            "/items?sort=a%20b",
+            page=1,
+            page_size=10,
+            pages=2,
+            extra_params={"sort": "name", "dir": "asc"},
+        )
+        next_query = urlparse(header.split(">")[0][1:]).query
+        assert next_query == "sort=a+b&dir=asc&page=2&page_size=10"

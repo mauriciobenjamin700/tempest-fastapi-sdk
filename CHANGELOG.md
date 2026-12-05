@@ -124,6 +124,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`build_pagination_link_header` não codifica mais duas vezes o query da
+  `base_url`** (#943). Os pares eram guardados ainda percent-encoded e
+  passavam de novo pelo `urlencode`: com `str(request.url)`, `?q=a%20b`
+  virava `q=a%2520b` no link `next` e a página 2 buscava `"a%20b"`. Agora o
+  query é decodificado com `parse_qsl(keep_blank_values=True)` antes de
+  recodificar — `q=a%20b`, `q=a+b` e `name=Jo%C3%A3o` voltam como `"a b"`,
+  `"a b"` e `"João"` no `parse_qs` do link. A ordem dos parâmetros e as
+  chaves repetidas (`?tag=a&tag=b`, que antes perdia o `a`) são mantidas, e
+  `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
+  Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
+  `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
+
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
   cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
   que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de
