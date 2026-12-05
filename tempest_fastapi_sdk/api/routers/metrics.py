@@ -16,12 +16,11 @@ Requires the ``[prometheus]`` extra.
 from __future__ import annotations
 
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
-from fastapi import APIRouter, Depends, Request, Response, params
-from starlette.middleware.base import BaseHTTPMiddleware
-from starlette.types import ASGIApp
+from fastapi import APIRouter, Depends, Response, params
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.dependencies.auth import require_x_token
 
@@ -105,7 +104,7 @@ def make_prometheus_registry() -> CollectorRegistry:
     return CollectorRegistry()
 
 
-class PrometheusMiddleware(BaseHTTPMiddleware):
+class PrometheusMiddleware:
     """ASGI middleware tracking HTTP requests on three core metrics.
 
     Registered series:
@@ -127,6 +126,12 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
     ``"OTHER"`` for any other token.
     Neither label takes a value the client chooses freely, so the
     number of series is bounded by routes x methods x statuses.
+
+    Pure ASGI: the status is read off ``http.response.start`` through a
+    ``send`` wrapper, and the duration covers the whole downstream call,
+    streamed body included. Lifespan and websocket scopes pass through
+    unmeasured. Until 0.385.0 this was a ``BaseHTTPMiddleware``
+    subclass, whose timer stopped once the response headers were ready.
     """
 
     def __init__(
@@ -150,7 +155,7 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
             ImportError: When the ``[prometheus]`` extra is missing.
         """
         _require_prometheus()
-        super().__init__(app)
+        self.app: ASGIApp = app
         self.requests_total: Counter = Counter(
             "http_requests_total",
             "HTTP requests by method, route template, and response status.",
@@ -172,58 +177,64 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
         )
 
     @staticmethod
-    def _route_template(request: Request) -> str:
+    def _route_template(scope: Scope) -> str:
         """Pick the route template the request matched.
 
         Args:
-            request (Request): The inbound request.
+            scope (Scope): The HTTP scope, after the router filled it in.
 
         Returns:
             str: The matched route's template, or ``"<unmatched>"`` when
             no route matched.
         """
-        route = request.scope.get("route")
+        route = scope.get("route")
         if route is not None and hasattr(route, "path"):
             return str(route.path)
         return _UNMATCHED_ROUTE_LABEL
 
-    async def dispatch(
-        self,
-        request: Request,
-        call_next: Callable[[Request], Awaitable[Response]],
-    ) -> Response:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Wrap the request with counters, gauge, and latency timer.
 
-        Args:
-            request (Request): The inbound request.
-            call_next (Callable[[Request], Awaitable[Response]]): The next
-                handler in the middleware chain.
+        The status defaults to ``500`` when the downstream app raised
+        before sending ``http.response.start``; the exception still
+        propagates.
 
-        Returns:
-            Response: The downstream response, after this middleware ran.
+        Args:
+            scope (Scope): The ASGI scope.
+            receive (Receive): The upstream receive callable.
+            send (Send): The upstream send callable.
         """
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        raw_method: str = scope.get("method", "")
         method = (
-            request.method
-            if request.method in _KNOWN_HTTP_METHODS
-            else _OTHER_METHOD_LABEL
+            raw_method if raw_method in _KNOWN_HTTP_METHODS else _OTHER_METHOD_LABEL
         )
-        self.in_progress.labels(method=method).inc()
-        start = time.perf_counter()
         status_code = 500
+
+        async def _send(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = int(message["status"])
+            await send(message)
+
+        in_progress = self.in_progress.labels(method=method)
+        in_progress.inc()
+        start = time.perf_counter()
         try:
-            response = await call_next(request)
-            status_code = response.status_code
-            return response
+            await self.app(scope, receive, _send)
         finally:
             elapsed = time.perf_counter() - start
-            path = self._route_template(request)
+            path = self._route_template(scope)
             self.requests_total.labels(
                 method=method,
                 path=path,
                 status=str(status_code),
             ).inc()
             self.request_duration.labels(method=method, path=path).observe(elapsed)
-            self.in_progress.labels(method=method).dec()
+            in_progress.dec()
 
 
 def _as_route_dependency(dependency: Callable[..., Any] | params.Depends) -> Any:

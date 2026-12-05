@@ -1081,10 +1081,11 @@ conseguir filtrar por elas.
                                                             header:      presente
     ```
 
-    O `RequestIDMiddleware` é um `BaseHTTPMiddleware`: carimba o header
-    **depois** que a app retorna, então o wrapper de `send` de um middleware
-    interno já rodou; e limpa o context var ao desenrolar, então um externo
-    não acha nada lá. Ler as duas cobre as duas.
+    O `RequestIDMiddleware` carimba o header no próprio wrapper de `send`, ao
+    qual o `send` de um middleware interno só chega depois de ler a mensagem,
+    então o interno nunca o vê; e limpa o context var ao desenrolar, então um
+    externo, que escreve a linha depois que a app retornou, não acha nada lá.
+    Ler as duas cobre as duas.
 
     Até a v0.276.0 isto era um `!!! danger` dizendo para registrar na ordem
     certa. Aviso sobre passo mecânico com uma resposta certa é código não
