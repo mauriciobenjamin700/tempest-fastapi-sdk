@@ -212,7 +212,7 @@ configuration needs.
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` or `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |
-| `EmailSettings` | `[email]` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS` (9) | `email_kwargs()` → `EmailKwargs` |
+| `EmailSettings` | `[email]` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS` (10) | `email_kwargs()` → `EmailKwargs` |
 | `EnvironmentSettings` | — | `ENV` (1, required) | — |
 | `FirebaseSettings` | `[firebase]` | `FIREBASE_PROJECT_ID`, `FIREBASE_CREDENTIALS_PATH` (4) | `firebase_kwargs()` → `FirebaseKwargs` |
 | `GenAISettings` | `[genai]` | `GENAI_CACHE_DIR`, `GENAI_OFFLINE`, `GENAI_HF_TOKEN` (3) | — |

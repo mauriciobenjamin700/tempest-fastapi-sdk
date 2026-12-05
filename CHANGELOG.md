@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`EmailUtils(require_tls=True)` / `EMAIL_REQUIRE_TLS`** (#987): torna o
+  STARTTLS obrigatório. Contra um servidor SMTP de teste que não anuncia
+  `STARTTLS`, o default manda `AUTH PLAIN` com usuário e senha em texto
+  claro; com a flag, `send` e `send_many` levantam `EmailDeliveryException`
+  (`503`, `SMTPException: SMTP STARTTLS extension not supported by server.`
+  em `__cause__`) antes de qualquer `AUTH` ou `MAIL FROM`. Com `use_tls`
+  (465) não muda nada; com `use_tls` e `use_starttls` desligados é
+  `ValueError` na construção. Default `False`, para MailHog/Mailpit sem TLS
+  continuarem funcionando. `email_kwargs()` repassa a chave `require_tls`.
+
 - **`GracefulShutdownMiddleware.wrap`** (#948): registra a drenagem como
   camada ASGI pura, `app.add_middleware(shutdown.wrap)`. A request conta
   como em voo até o último chunk do corpo sair, inclusive em resposta
@@ -41,6 +51,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   valendo, porque as variantes chamam esses métodos.
 
 ### Changed
+
+- **Produção recusa SMTP com STARTTLS oportunístico** (#987): com
+  `ENV=production` e o e-mail ligado, `EmailSettings.production_violations()`
+  acusa `EMAIL_REQUIRE_TLS` quando nem `SMTP_USE_SSL` nem `EMAIL_REQUIRE_TLS`
+  estão ligados e o `SMTP_HOST` não é loopback (`localhost`, `127.0.0.1`,
+  `::1`). Quem roda na 587 (Gmail, SES, SendGrid) precisa acrescentar
+  `EMAIL_REQUIRE_TLS=true` ao `.env` de produção, ou o boot falha.
 
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
   `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
@@ -141,6 +158,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   substitui o default.
 
 ### Fixed
+
+- **`send` e `send_many` autenticam pela mesma regra** (#985): com
+  `username` e sem `password`, o `send` fazia login com senha vazia (regra do
+  `aiosmtplib`, lida no 5.1.2 — piso e lock) e o `send_many` não fazia login
+  nenhum. Os dois passam a montar a conexão pelo mesmo
+  `_connection_options()` e deixam o `aiosmtplib` logar no connect: login
+  sempre que há `username`, com `password or ""`.
+- **Nome de exibição não ASCII não exige mais `SMTPUTF8`** (#985):
+  `to`/`cc`/`bcc` na forma `"Bia Ção <bia@acme.com>"` iam crus para o
+  envelope, e contra um servidor sem `SMTPUTF8` o envio virava
+  `503 EMAIL_UNAVAILABLE`. O envelope (`RCPT TO`) leva agora só o endereço e
+  o nome vai no header em RFC 2047 (`To: Bia =?utf-8?b?w4fDo28=?=
+  <bia@acme.com>`). `SMTPUTF8` só é exigido quando o endereço é não ASCII. O
+  `from_addr` com nome não ASCII já passava antes — medido. No `send_many`,
+  a recusa de um destinatário reporta a string como foi passada.
 
 - **Upload em streaming acima do limite não loga mais erro de servidor**
   (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava

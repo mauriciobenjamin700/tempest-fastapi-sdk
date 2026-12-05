@@ -2309,6 +2309,17 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   the operation failing (host, connection, auth) raises. `5xx` (prune) and
   `4xx` (requeue) land in separate lists, and a refusal with no code is
   filed as transient. Each recipient gets their own message.
+  **Login, envelope and TLS (#985, #987):** both paths build the connection
+  from one `_connection_options()` and let aiosmtplib log in on connect
+  (whenever `username` is set, with `password or ""`). The envelope carries
+  bare addresses, so a non-ASCII display name goes RFC 2047 encoded in the
+  header and `SMTPUTF8` is needed only for a non-ASCII address.
+  `require_tls=True` (`EMAIL_REQUIRE_TLS`) forces STARTTLS and refuses
+  before `AUTH` when the server does not advertise it; the production guard
+  refuses a non-loopback host with neither `SMTP_USE_SSL` nor
+  `EMAIL_REQUIRE_TLS`. Tests: `tests/utils/test_email_transport.py`
+  (against `TinySMTP`, which now advertises chosen `EHLO` extensions and
+  records every command).
 - **WebPush** — `WebPushDispatcher` (`send`/`send_many`, 404/410
   pruning), subscription storage (`BaseWebPushSubscriptionModel` +
   `make_web_push_subscription_model`) + `WebPushSubscriptionService`
