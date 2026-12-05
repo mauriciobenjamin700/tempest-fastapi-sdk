@@ -124,6 +124,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Guard de produção do `CORSSettings` recusa `CORS_ORIGIN_REGEX` frouxa**
+  (#965): com `CORS_ALLOW_CREDENTIALS=true`, além das origens `.invalid`, o
+  regex é testado contra `https://evil.com`, um subdomínio dele e sósias de
+  cada origem de `CORS_ORIGINS` (sufixo anexado, prefixo colado ao domínio,
+  TLD trocado). Medido com `CORS_ORIGINS=["https://app.example.com"]`:
+  `https://.*\.com`, `https://app\.example\.com.*`, `https://.*example\.com`
+  e `https://app\.example\.[a-z]+` davam `[]` e agora geram violação que nomeia
+  a origem aceita; o Starlette devolvia essas origens com
+  `Access-Control-Allow-Credentials: true`. Âncora final (`$`) não é exigida:
+  o `CORSMiddleware` aplica o regex com `fullmatch` no starlette 1.6.0 (piso
+  de `fastapi>=0.165.0`) e no 1.10.0, e `https://([a-z]+\.)?example\.com`, com
+  ou sem `$`, recusa os mesmos sósias e continua sem violação.
+
 - **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
   cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
   que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de
