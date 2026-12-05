@@ -155,6 +155,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
   escrita ainda tem dados, em vez de esperar um flush que não vem.
 
+- **`cursor_paginate` recusa `order_by` em coluna anulável** (#947): o keyset
+  `col < :last OR (col = :last AND id < :last_id)` nunca casa `NULL`, então o
+  passeio perdia linhas — `price` `30, 20, NULL, 10, NULL` em páginas de 2
+  devolvia 3 das 5 no SQLite e 500 no PostgreSQL. Agora é 422
+  `ORDER_BY_NOT_ALLOWED` com `details["reason"] == "nullable"` (e
+  `details["allowed"]` só com as colunas não nulas, quando declaradas).
+  `OrderByNotAllowedException` ganha o keyword `reason`. `created_at` e `id`
+  continuam aceitos; o `paginate` por offset não muda.
+
 ### Fixed
 
 - **Upload em streaming acima do limite não loga mais erro de servidor**
@@ -342,6 +351,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
   Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
   `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
+
+- **Valor de filtro é convertido pelo tipo da coluna** (#944): cada valor de
+  comparação (escalar, membro de `in`, ponta de `between`) passa pelo
+  `python_type` da coluna antes do statement. `{"price": "30"}` acha a linha
+  nos dois backends — antes o PostgreSQL recusava com `operator does not
+  exist: integer = character varying` (500) — e `{"price": "abc"}` vira 422
+  `INVALID_FILTER_VALUE` em vez de `[]` no SQLite e 500 no PostgreSQL. Medido
+  em SQLite em memória e `postgres:17-alpine`. A conversão é a mesma tabela
+  que o cursor já usava, agora com `bool` estrito e enum por valor ou nome.
+
+- **Filtro sem diferenciar maiúscula dobra acento no SQLite** (#945): todo
+  engine SQLite do `AsyncDatabaseManager` e do `create_test_engine` registra
+  `lower`/`upper` com Unicode (`deterministic=True`) no `connect`, ao lado do
+  WAL e das foreign keys. `{"name__icontains": "CAFÉ"}` e `{"name": "AÇÃO"}`
+  devolvem no SQLite o mesmo que no PostgreSQL. A função também é pública,
+  `enable_sqlite_unicode_case`, para quem monta o próprio engine. `like` puro
+  não usa `lower` e segue dobrando só ASCII no SQLite.
+
+- **Cursor inválido em `cursor_paginate` é 422** (#946): base64 que não
+  decodifica, JSON sem `value`/`id` ou valor que não converte levantava
+  `ValueError` e virava 500; agora é
+  `ValidationException(message="Invalid cursor", field="cursor")`.
+  `decode_cursor` chamado direto continua levantando `ValueError`.
 
 ## [0.385.0] — 2026-12-04
 

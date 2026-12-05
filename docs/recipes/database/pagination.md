@@ -368,6 +368,29 @@ async def list_users(
     repetia `r02` e perdia `r05`. Coluna de texto continua intocada; um
     `TypeDecorator` que não declara `python_type` também.
 
+!!! warning "O cursor exige coluna `NOT NULL`"
+    O keyset é `col < :last OR (col = :last AND id < :last_id)`, e nenhuma
+    comparação com `NULL` é verdadeira. Ordenado por coluna anulável, o
+    passeio perdia linhas: `price` igual a `30, 20, NULL, 10, NULL` em
+    páginas de 2 devolvia 3 das 5 linhas no SQLite (medido por endpoint
+    FastAPI) e **500** no PostgreSQL. Por isso `cursor_paginate` recusa
+    coluna `nullable` com **422** `ORDER_BY_NOT_ALLOWED` e
+    `details["reason"] == "nullable"`; com `orderable_columns` declarado,
+    `details["allowed"]` lista só as colunas não nulas. `created_at` e `id`
+    servem. O `paginate` por offset continua aceitando coluna anulável.
+
+!!! info "Cursor inválido é 422, não 500"
+    O cursor vem do cliente. Base64 que não decodifica, JSON sem `value` /
+    `id`, ou valor que não converte para o tipo da coluna levanta
+    `ValidationException(message="Invalid cursor", field="cursor")`. Com
+    `register_exception_handlers`, a resposta medida é:
+
+    ```text
+    GET /items?cursor=!!!  ->  422 {"detail":"Invalid cursor","code":"VALIDATION_ERROR","details":{},"field":"cursor"}
+    ```
+
+    `decode_cursor`, chamado direto, continua levantando `ValueError`.
+
 !!! tip "Para sincronização offline-first, há um terceiro modo"
     `changes_since` + `SyncPaginationSchema` fazem paginação de delta
     (rows alteradas desde uma marca d'água). Veja

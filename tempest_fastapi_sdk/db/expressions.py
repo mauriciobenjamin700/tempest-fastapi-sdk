@@ -39,6 +39,7 @@ from sqlalchemy import SQLColumnExpression, and_, func, not_, or_
 from sqlalchemy.orm import QueryableAttribute
 from sqlalchemy.sql.elements import ColumnElement
 
+from tempest_fastapi_sdk.db._coercion import coerce_to_column
 from tempest_fastapi_sdk.exceptions.validation import (
     InvalidFilterValueException,
     UnknownFilterKeyException,
@@ -174,6 +175,39 @@ def resolve_filter_key(model: type[Any], field: str) -> tuple[Any, str | None]:
     return attribute, op
 
 
+def _typed(column: Any, value: Any, field: str) -> Any:
+    """Convert one filter value into the column's Python type.
+
+    A value that crossed the query string arrives as ``str``. SQLite
+    compares it against an ``INTEGER`` column without complaint and
+    matches nothing, so ``{"price": "abc"}`` answered ``[]``; asyncpg
+    types the bind parameter and PostgreSQL refused even ``{"price":
+    "30"}`` with ``operator does not exist: integer = character
+    varying``, which reached the client as a 500 (#944). Converting here,
+    before any statement is built, gives both backends the same rows and
+    turns a value that does not convert into a 422.
+
+    Args:
+        column (Any): The resolved model column.
+        value (Any): One comparison value (a single member of an ``in``
+            list, one bound of a ``between`` pair).
+        field (str): The full ``filters`` key, suffix included.
+
+    Returns:
+        Any: The value in the column's Python type, or unchanged when no
+        conversion applies (see
+        :func:`~tempest_fastapi_sdk.db._coercion.coerce_to_column`).
+
+    Raises:
+        InvalidFilterValueException: When a string does not spell a value
+            of the column's type.
+    """
+    try:
+        return coerce_to_column(column, value)
+    except ValueError as exc:
+        raise InvalidFilterValueException(field, value) from exc
+
+
 def _suffix_condition(column: Any, op: str, value: Any, field: str) -> Any:
     """Build the clause for a ``<column>__<op>`` suffix (non-``isnull``).
 
@@ -214,19 +248,24 @@ def _suffix_condition(column: Any, op: str, value: Any, field: str) -> Any:
 
     Raises:
         InvalidFilterValueException: When the value does not have the shape
-            the operator requires (``between`` without a two-item pair).
+            the operator requires (``between`` without a two-item pair), or
+            a string does not convert into the column's Python type.
     """
     op_func = COMPARISON_OPS.get(op)
     if op_func is not None:
-        return op_func(column, value)
+        return op_func(column, _typed(column, value, field))
     if op in ("in", "notin", "not_in"):
         members = _as_membership(value)
         if members is None:
             members = [value]
-        return column.in_(members) if op == "in" else column.notin_(members)
+        typed = [_typed(column, member, field) for member in members]
+        return column.in_(typed) if op == "in" else column.notin_(typed)
     if op == "between":
         if isinstance(value, (list, tuple)) and len(value) == 2:
-            return column.between(value[0], value[1])
+            return column.between(
+                _typed(column, value[0], field),
+                _typed(column, value[1], field),
+            )
         raise InvalidFilterValueException(field, value)
     if op == "iexact":
         return func.lower(column) == func.lower(value)
@@ -288,6 +327,17 @@ def build_filter_condition(
     ``update_returning`` to every row the filter did not name (measured on
     SQLite, #484). A shape error is refused before any statement is built.
 
+    Every comparison value — the scalar of ``gt`` / ``lt`` / equality,
+    each member of ``in``, each bound of ``between`` — is first converted
+    into the column's Python type: ``"30"`` becomes ``30`` for an
+    ``Integer``, an ISO string a ``datetime``, ``"true"`` a ``bool``, a
+    number a ``str`` for a text column. A string that does not convert
+    (``{"price": "abc"}``) raises :class:`InvalidFilterValueException`.
+    Unconverted, it answered ``[]`` on SQLite and 500 on PostgreSQL, which
+    refused even ``{"price": "30"}`` (measured on ``postgres:17-alpine``,
+    #944). The pattern operators (``like`` / ``ilike`` / ``iexact`` /
+    ``contains`` / ``startswith`` / ``endswith``) keep their value as is.
+
     ``None`` used to be dropped the same way, which was the wrong
     default in the worst direction: ``{"left_at": None}`` — the obvious
     spelling of "still a member" — silently matched **every** row, so
@@ -317,8 +367,8 @@ def build_filter_condition(
             ``__``) is not an SQL-expressible attribute of ``model``, or
             the suffix is not in :data:`FILTER_OPERATORS`.
         InvalidFilterValueException: When the value does not have the shape
-            the operator requires (``in`` without an iterable, ``between``
-            without a two-item pair).
+            the operator requires (``between`` without a two-item pair), or
+            a string does not convert into the column's Python type.
 
     Notes:
         ``isnull`` is handled first, because it legitimately carries a
@@ -353,15 +403,20 @@ def build_filter_condition(
     else:
         if value is None:
             return cast("ColumnElement[bool]", column.is_(None))
+        members = _as_membership(value)
         if field == "name" and isinstance(value, str):
             condition = column.ilike(f"%{escape_like(value)}%", escape="\\")
-        elif isinstance(value, bool):
-            condition = column.is_(value)
-        elif isinstance(value, date):
-            condition = func.date(column) == value
+        elif members is not None:
+            typed_members = [_typed(column, member, field) for member in members]
+            condition = column.in_(typed_members)
         else:
-            members = _as_membership(value)
-            condition = column.in_(members) if members is not None else column == value
+            typed = _typed(column, value, field)
+            if isinstance(typed, bool):
+                condition = column.is_(typed)
+            elif isinstance(typed, date):
+                condition = func.date(column) == typed
+            else:
+                condition = column == typed
     return cast("ColumnElement[bool]", condition)
 
 
