@@ -124,6 +124,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Upload em streaming acima do limite não loga mais erro de servidor**
+  (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
+  `http.disconnect` à app, e o handler que lia o corpo recebia
+  `ClientDisconnect`, que subia como exceção não tratada — com uvicorn,
+  `ERROR: Exception in ASGI application` com traceback; com
+  `register_exception_handlers`, `Unhandled exception during POST /echo` e
+  `on_server_error` disparado. Um cliente gerava um erro de servidor por
+  requisição. Agora o middleware descarta o `ClientDisconnect` que nasce
+  depois do próprio `413`, e o `ErrorEnvelopeMiddleware` o deixa passar sem
+  log. O cliente continua recebendo o `413`. Medido com corpo `chunked` e com
+  `Content-Length` mentiroso, com e sem `register_exception_handlers`. O
+  literal `body` morto em `_reject`, que documentava `"details":{}` em vez do
+  `max_bytes` real, saiu.
+
 - **O `500` de exceção não tratada mantém o `request_id`** (#964): com
   `AccessLogMiddleware` por fora do `RequestIDMiddleware` e sem
   `register_exception_handlers`, a linha do access log saía sem `request_id`,

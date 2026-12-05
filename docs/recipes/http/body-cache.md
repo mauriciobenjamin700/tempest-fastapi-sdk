@@ -39,6 +39,17 @@ A resposta é o envelope canônico do SDK:
 `{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
 com HTTP 413.
 
+No caso do streaming (e do `Content-Length` mentiroso, que cai na mesma
+contagem), o middleware responde `413` e entrega `http.disconnect` à app, então
+um handler que lê o corpo (`await request.body()`) recebe `ClientDisconnect`.
+Desde o #973 essa exceção não vira erro de servidor: o middleware a descarta,
+e o `ErrorEnvelopeMiddleware` de `register_exception_handlers` a deixa passar
+sem log e sem `on_server_error`. Medido com uvicorn e upload `chunked` de 25
+bytes contra `max_bytes=10`: antes, `ERROR: Exception in ASGI application` com
+traceback (sem handlers) ou `Unhandled exception during POST /echo` (com
+handlers); agora só o `413`. Um `ClientDisconnect` que não veio do `413`
+continua aparecendo como antes.
+
 !!! info "`exclude_paths` casa por prefixo"
     O match é `startswith`, então quanto mais específico o prefixo, melhor —
     `("/api/files",)` libera tudo abaixo de `/api/files`. Use pra rota que
