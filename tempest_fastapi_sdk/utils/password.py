@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
+from tempest_fastapi_sdk.exceptions.validation import PasswordTooLongException
 
 try:
     import bcrypt as _bcrypt
@@ -256,11 +257,16 @@ class PasswordUtils:
 
         bcrypt refuses inputs over **72 UTF-8 bytes** — note bytes, not
         characters, so an emoji costs four and an accented Latin letter
-        two. Validate the length before calling this from a request
-        handler, or the ``ValueError`` becomes an HTTP 500 instead of a
-        422; :class:`~tempest_fastapi_sdk.UserAuthService` does that via
-        ``AUTH_PASSWORD_MAX_BYTES``. This method never truncates, even
-        when :attr:`truncate_legacy_bcrypt` is ``True``.
+        two. The length is checked here, before bcrypt sees the input,
+        and a longer password raises
+        :class:`~tempest_fastapi_sdk.PasswordTooLongException`: under
+        :func:`~tempest_fastapi_sdk.register_exception_handlers` that is
+        the same ``422`` (catalog key ``PASSWORD_TOO_LONG``) that
+        :class:`~tempest_fastapi_sdk.UserAuthService` answers, not a
+        ``500``. The exception also subclasses :class:`ValueError`, the
+        type bcrypt raised before, so an existing ``except ValueError``
+        keeps catching it. This method never truncates, even when
+        :attr:`truncate_legacy_bcrypt` is ``True``.
 
         Args:
             plain (str): The plaintext password.
@@ -270,10 +276,17 @@ class PasswordUtils:
             persist in a database column.
 
         Raises:
-            ValueError: When ``plain`` exceeds 72 UTF-8 bytes.
+            PasswordTooLongException: When ``plain`` exceeds 72 UTF-8
+                bytes.
         """
+        encoded = plain.encode("utf-8")
+        if len(encoded) > _BCRYPT_MAX_BYTES:
+            raise PasswordTooLongException(
+                len(encoded),
+                max_bytes=_BCRYPT_MAX_BYTES,
+            )
         salt = _bcrypt.gensalt(rounds=self.rounds)
-        return _bcrypt.hashpw(plain.encode("utf-8"), salt).decode("utf-8")
+        return _bcrypt.hashpw(encoded, salt).decode("utf-8")
 
     def verify(self, plain: str, hashed: str) -> bool:
         """Verify a plaintext password against an existing hash.
@@ -355,7 +368,9 @@ class PasswordUtils:
             str: The bcrypt hash, exactly as :meth:`hash` returns it.
 
         Raises:
-            ValueError: When ``plain`` exceeds 72 UTF-8 bytes.
+            PasswordTooLongException: When ``plain`` exceeds 72 UTF-8
+                bytes, raised from the worker thread exactly as
+                :meth:`hash` raises it.
         """
         return await asyncio.to_thread(self.hash, plain)
 

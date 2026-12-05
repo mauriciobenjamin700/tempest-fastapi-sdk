@@ -5436,8 +5436,8 @@ Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legad
   que `bcrypt < 5` (medido em `bcrypt 4.3.0`) fazia — inclusive em cortes no
   meio de caracteres UTF-8 multibyte — e oferecendo opt-out explícito
   (`truncate_legacy_bcrypt=False`) para serviços sem hashes legados.
-- `PasswordUtils.hash` nunca trunca e continua levantando `ValueError` acima de
-  72 bytes UTF-8.
+- `PasswordUtils.hash` nunca trunca e recusa acima de 72 bytes UTF-8 (desde
+  #967 com `PasswordTooLongException`, que herda de `ValueError`).
 - Testes em `tests/utils/test_password.py` (`TestPasswordUtils`); docs
   bilíngues em `docs/recipes/auth-flow/settings.md` (+ `.en.md`) e
   `docs/recipes/http/auth.md` (+ `.en.md`).

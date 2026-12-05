@@ -1563,6 +1563,9 @@ if TYPE_CHECKING:
         PageSizeTooLargeException as PageSizeTooLargeException,
     )
     from tempest_fastapi_sdk.exceptions import (
+        PasswordTooLongException as PasswordTooLongException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         PresignedUrlUnsupportedException as PresignedUrlUnsupportedException,
     )
     from tempest_fastapi_sdk.exceptions import (
@@ -3204,6 +3207,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "NotFoundException": "tempest_fastapi_sdk.exceptions",
     "OrderByNotAllowedException": "tempest_fastapi_sdk.exceptions",
     "PageSizeTooLargeException": "tempest_fastapi_sdk.exceptions",
+    "PasswordTooLongException": "tempest_fastapi_sdk.exceptions",
     "PushEndpointNotPublicException": "tempest_fastapi_sdk.exceptions",
     "TooManyRequestsException": "tempest_fastapi_sdk.exceptions",
     "UnauthorizedException": "tempest_fastapi_sdk.exceptions",
@@ -4102,6 +4106,7 @@ __all__: list[str] = [
     "PasswordResetRequestSchema",
     "PasswordResetResponseSchema",
     "PasswordResetToken",
+    "PasswordTooLongException",
     "PasswordUtils",
     "PasswordViolationCodeEnum",
     "PayoutRejectedException",

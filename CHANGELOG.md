@@ -205,6 +205,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   desconhecido continua pagando o mesmo bcrypt que senha errada (medianas
   seriais entre 151 e 162 ms, nunca mais de 2 ms uma da outra).
 
+- **`PasswordUtils.hash` responde 422, não 500, acima de 72 bytes** (#967):
+  a senha é medida em bytes UTF-8 antes do bcrypt e levanta
+  `PasswordTooLongException` (nova em `tempest_fastapi_sdk`), a mesma
+  resposta que o `UserAuthService` dá para `PASSWORD_TOO_LONG`: status 422,
+  code `VALIDATION_ERROR`, chave `PASSWORD_TOO_LONG` e
+  `details={"max_bytes": 72, "length_bytes": n}`. Antes o `ValueError` do
+  bcrypt escapava e virava 500 para quem chamava `hash` fora do serviço
+  (seed, admin, CLI, fluxo próprio). A exceção herda também de `ValueError`,
+  então `except ValueError` existente continua pegando; `hash_async` herda o
+  comportamento.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added

@@ -104,6 +104,57 @@ class PageSizeTooLargeException(ValidationException):
         self.max_page_size: int = max_page_size
 
 
+class PasswordTooLongException(ValidationException, ValueError):  # noqa: N818
+    """Raised when a password is above bcrypt's 72-byte input limit.
+
+    :meth:`~tempest_fastapi_sdk.PasswordUtils.hash` raises it instead of
+    letting bcrypt's own ``ValueError`` escape, which reached the client
+    as a ``500`` whenever a caller hashed a password without running
+    :func:`~tempest_fastapi_sdk.check_password_policy` first (a seed
+    script, an admin action, a hand-written signup). The limit is in
+    UTF-8 **bytes**, so an accented letter costs two and an emoji four.
+
+    The response is the one :class:`~tempest_fastapi_sdk.UserAuthService`
+    already gives for the same violation: status ``422``, code
+    ``VALIDATION_ERROR``, catalog key ``PASSWORD_TOO_LONG`` and
+    ``details={"max_bytes": 72, "length_bytes": <n>}``.
+
+    Also subclasses :class:`ValueError`, the type ``hash`` raised before,
+    so an existing ``except ValueError`` around the call keeps catching it.
+
+    Attributes:
+        max_bytes (int): The limit that was crossed.
+        length_bytes (int): The password's length in UTF-8 bytes.
+    """
+
+    message: str = "password must be at most 72 bytes"
+    message_key: str | None = "PASSWORD_TOO_LONG"
+    details_example: ClassVar[dict[str, Any]] = {
+        "max_bytes": 72,
+        "length_bytes": 80,
+    }
+
+    def __init__(self, length_bytes: int, *, max_bytes: int = 72) -> None:
+        """Initialize the refusal with the measured length.
+
+        Args:
+            length_bytes (int): The password's length in UTF-8 bytes.
+            max_bytes (int): The limit that was crossed. Defaults to
+                bcrypt's ``72``.
+        """
+        details: dict[str, Any] = {
+            "max_bytes": max_bytes,
+            "length_bytes": length_bytes,
+        }
+        super().__init__(
+            message=f"password must be at most {max_bytes} bytes",
+            details=details,
+            message_params=details,
+        )
+        self.max_bytes: int = max_bytes
+        self.length_bytes: int = length_bytes
+
+
 class UnknownFilterKeyException(ValidationException):
     """Raised when a ``filters`` key names no column or no operator.
 
@@ -239,6 +290,7 @@ __all__: list[str] = [
     "InvalidFilterValueException",
     "OrderByNotAllowedException",
     "PageSizeTooLargeException",
+    "PasswordTooLongException",
     "UnknownFilterKeyException",
     "ValidationException",
 ]
