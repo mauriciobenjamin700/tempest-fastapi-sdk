@@ -365,7 +365,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
 - **Observability** — structured logging + per-level files +
   `/logs` endpoint, metrics (CPU/RAM/GPU/Disk), Prometheus
   `/metrics` endpoint + `PrometheusMiddleware`, request-id
-  middleware with contextvar propagation, typed `HTTPClient`
+  middleware with contextvar propagation (both pure ASGI since #948, as is
+  `GracefulShutdownMiddleware.wrap`), typed `HTTPClient`
   (httpx wrapper with retry/backoff/circuit-breaker /
   `X-Request-ID` propagation; outbound name configurable via
   `request_id_header=` since v0.341.0), `async_retry` (v0.280.0 — applies a
@@ -463,7 +464,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `IdempotencyMiddleware` (memory + Redis stores),
   `ResponseCacheMiddleware` (v0.159.0 — ETag/conditional-GET always on +
   opt-in server-side cache via `ResponseCacheStore`/`Memory`/`Redis`; respects
-  `no-store`/`private`/`Set-Cookie`, `vary=` key),
+  `no-store`/`private`/`Set-Cookie`, `vary=` key; both pure ASGI since #948,
+  and the memory stores — with `MemoryDedupStore` — sweep expired keys every
+  1000 operations and take `max_entries=` since #949),
   `BodySizeLimitMiddleware`, `AccessLogMiddleware` (v0.275.0 — one
   structured line per request, pure ASGI so the exception path stays
   intact; `redact` for secrets in the URL, prefix `exempt_paths` for SSE,
@@ -496,6 +499,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   and 7, a client one hour ahead or behind got a free request past an
   exhausted limit; `redis.replicate_commands()` keeps Redis 4.0.14 working.
   `MemoryQuotaStore(clock=)` makes refill deterministic in tests.
+  **Pure ASGI + bounded memory store (#948, #949):** `RateLimitMiddleware`,
+  `CSRFMiddleware` and `SessionMiddleware` no longer inherit from
+  `BaseHTTPMiddleware` (the route runs in the caller's task, the body is not
+  relayed); `MemoryRateLimitStore` sweeps keys whose window emptied every
+  1000 hits and takes `max_entries=` (evicts the least recently hit key).
 - **Pagination** — offset + cursor.
 - **Settings mixins** — every `*Settings` carries
   `title`/`description`/`examples` on every field.
@@ -1888,6 +1896,14 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   refresh, MFA pendente e ticket de stream fecham o handshake com `4401`. A
   receita deixou de mostrar o resolver escrito à mão, que devolvia o `sub` de
   qualquer token assinado com o mesmo segredo.
+- **Fan-out com teto por destinatário (`[Unreleased]`, #951)** —
+  `WebSocketHub(send_timeout=5.0)` escreve os sockets em paralelo e derruba
+  (close `1013`) quem não aceita o frame no prazo; o envelope vira JSON uma
+  vez por chamada. `SSEBroker(publish_timeout=5.0)` faz o mesmo em
+  `overflow="block"`, encerrando o stream que não drena. Testes:
+  `tests/websockets/test_hub_slow_consumer.py`,
+  `tests/sse/test_broker_slow_consumer.py`. Receitas: `websocket.md` (seção
+  "Cliente morto e cliente que parou de ler") e `sse.md`.
 - **`heartbeat` público, fora do router (v0.261.0)** — issue #225. A mecânica
   existia desde a v0.197.0 mas só dentro de `make_websocket_router`, que impõe
   bearer no handshake e registro num hub indexado por `user_id: UUID`.

@@ -232,10 +232,30 @@ class EventStream:
 
         Returns:
             int: Count of events lost to ``drop_oldest`` / ``drop_newest``
-            since the stream was created. Always ``0`` under ``"block"``
-            or an unbounded queue.
+            since the stream was created. Under ``"block"`` or an unbounded
+            queue it only counts the events still queued when
+            :class:`~tempest_fastapi_sdk.SSEBroker` drops the stream for
+            exceeding its ``publish_timeout``.
         """
         return self._dropped
+
+    def _abort(self) -> None:
+        """End the stream now, discarding whatever is still queued.
+
+        The way out for a stream whose consumer stopped reading under
+        ``"block"``: :meth:`close` would wait behind the full queue like any
+        other put. Clearing the queue frees the slot the close sentinel needs,
+        so the stream ends as soon as its consumer next reads. Synchronous, so
+        no other task can refill the queue between the clear and the put.
+        """
+        while True:
+            try:
+                item = self._queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
+            if item is not None:
+                self._dropped += 1
+        self._queue.put_nowait(None)
 
     async def _put(self, item: ServerSentEvent | None) -> None:
         """Enqueue ``item`` honoring ``max_queue`` and ``overflow``.

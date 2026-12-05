@@ -90,6 +90,9 @@ Só métodos seguros (`GET`/`HEAD`) e respostas de sucesso (`200` por padrão) s
 !!! tip "Chave de cache"
     A chave é `método|path|query` mais os headers listados em `vary=`. Passe `cacheable=<predicado>` pra excluir requisições específicas, ou `exempt_paths=(...)` pra pular paths exatos. O store espelha o do idempotency (memória ou Redis com client cru), então compõe com o mesmo Redis do serviço.
 
+!!! tip "Teto do `MemoryResponseCacheStore`"
+    Com a query string na chave, cada URL diferente vira uma entrada. A cada 1000 leituras ou escritas o store em memória descarta toda entrada expirada, e `MemoryResponseCacheStore(max_entries=5_000)` põe um teto rígido: gravar com a tabela cheia descarta as expiradas e, se ainda faltar espaço, a entrada gravada há mais tempo, que vira `MISS` no próximo pedido e é guardada de novo.
+
 ### Stream nunca é drenado (e `exempt_paths` é igualdade)
 
 Cachear significa **ler o corpo até o fim** para hashear e guardar. Num

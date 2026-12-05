@@ -92,6 +92,9 @@ Only safe methods (`GET`/`HEAD`) and successful responses (`200` by default) are
 !!! tip "Cache key"
     The key is `method|path|query` plus the headers listed in `vary=`. Pass `cacheable=<predicate>` to exclude specific requests, or `exempt_paths=(...)` to skip exact paths. The store mirrors the idempotency one (memory or Redis with a raw client), so it composes with the service's existing Redis.
 
+!!! tip "Bounding `MemoryResponseCacheStore`"
+    With the query string in the key, every distinct URL is an entry. Every 1000 reads or writes the in-memory store drops every expired entry, and `MemoryResponseCacheStore(max_entries=5_000)` sets a hard ceiling: a write into a full table drops the expired entries and then, if still full, the entry stored longest ago, which is a `MISS` on its next request and is stored again.
+
 ### A stream is never drained (and `exempt_paths` is equality)
 
 Caching means **reading the body to the end** to hash and store it. In a
