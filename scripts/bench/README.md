@@ -12,8 +12,8 @@ uv run python -m scripts.bench.report bench-results/<ts>/results.json
 ```
 
 Needs `oha` on `PATH` (or `OHA=/path/to/oha`) and Docker for the scenarios
-that use Postgres, Redis or RabbitMQ (containers `tfs-bench-*`, removed at the
-end). Results land in `bench-results/<UTC stamp>/` (`results.json` +
+that use Postgres, Redis or RabbitMQ (containers `tfs-bench-<service>-<pid>`,
+removed at the end, so parallel runs never remove each other's). Results land in `bench-results/<UTC stamp>/` (`results.json` +
 `REPORT.md`), ignored by git.
 
 ## Modes

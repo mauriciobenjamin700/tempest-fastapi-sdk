@@ -7,9 +7,16 @@ To add an area: write ``scripts/bench/suites/<area>.py`` with a
 from __future__ import annotations
 
 from scripts.bench.scenario import Suite
-from scripts.bench.suites import auth, realtime
+from scripts.bench.suites import ai, auth, queue, realtime, stores, tasks
 
-ALL_SUITES: list[Suite] = [*auth.SUITES, *realtime.SUITES]
+ALL_SUITES: list[Suite] = [
+    *auth.SUITES,
+    *realtime.SUITES,
+    *queue.SUITES,
+    *tasks.SUITES,
+    *stores.SUITES,
+    *ai.SUITES,
+]
 """In report order."""
 
 __all__: list[str] = ["ALL_SUITES"]

@@ -86,6 +86,11 @@ def _start(service: ServiceName) -> tuple[str, dict[str, str]]:
 def _ready(service: ServiceName, name: str) -> bool:
     """Return whether the service inside the container answers.
 
+    RabbitMQ is only probed once its log says the server started: a
+    ``rabbitmq-diagnostics`` call that lands before the node wrote its
+    Erlang cookie creates the cookie itself, owned by the wrong user, and
+    the node then exits with ``Error when reading .erlang.cookie: eacces``.
+
     Args:
         service (ServiceName): Which one.
         name (str): Container name.
@@ -93,6 +98,10 @@ def _ready(service: ServiceName, name: str) -> bool:
     Returns:
         bool: Ready or not.
     """
+    if service == "rabbitmq":
+        logs = subprocess.run(["docker", "logs", name], capture_output=True, text=True)
+        if "Server startup complete" not in logs.stdout + logs.stderr:
+            return False
     probes: dict[ServiceName, list[str]] = {
         "postgres": ["pg_isready", "-U", "postgres", "-d", "bench", "-h", "127.0.0.1"],
         "redis": ["redis-cli", "ping"],
