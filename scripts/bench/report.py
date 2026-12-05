@@ -8,7 +8,9 @@ fired, so a reader can disagree with the threshold:
 * p99 above 10x the p50 in a fixed-rate step (a tail, not a slowdown);
 * a scenario whose ceiling (max step) is under 70 % of its baseline's at the
   same worker count;
-* in-process RSS growing more than 64 KiB per 10 000 requests;
+* in-process RSS growing more than 64 KiB per 10 000 requests above its
+  baseline's slope (256 KiB absolute when it has no baseline): the
+  allocator alone moves plain FastAPI by ~150 KiB per 10k at 200k requests;
 * a soak run ending more than 25 % above where it started;
 * a suite operation with errors.
 """
@@ -25,6 +27,7 @@ RATE_FLOOR: float = 0.95
 TAIL_FACTOR: float = 10.0
 BASELINE_FLOOR: float = 0.70
 INPROC_GROWTH_KB: float = 64.0
+INPROC_ABSOLUTE_KB: float = 256.0
 SOAK_GROWTH: float = 0.25
 
 Row = Mapping[str, object]
@@ -126,12 +129,21 @@ def flags(
                     f"`{name}` w={workers}: "
                     f"ceiling {ratio:.0%} of `{base}` (< {BASELINE_FLOOR:.0%})"
                 )
-    for row in _rows(results, "inproc"):
-        growth = _f(row, "rss_growth_kb_per_10k")
-        if growth > INPROC_GROWTH_KB:
+    inproc = _rows(results, "inproc")
+    growths = {str(r["scenario"]): _f(r, "rss_growth_kb_per_10k") for r in inproc}
+    for name, growth in growths.items():
+        base = baselines.get(name)
+        reference = growths.get(base, float("nan")) if base else float("nan")
+        if reference == reference:
+            excess = growth - reference
+            if excess > INPROC_GROWTH_KB:
+                found.append(
+                    f"`{name}` in-process: RSS +{_fmt(growth)} KiB per 10k, "
+                    f"{_fmt(excess)} over `{base}`"
+                )
+        elif growth > INPROC_ABSOLUTE_KB:
             found.append(
-                f"`{row['scenario']}` in-process: "
-                f"RSS +{_fmt(growth)} KiB per 10k requests"
+                f"`{name}` in-process: RSS +{_fmt(growth)} KiB per 10k requests"
             )
     for row in _rows(results, "soak"):
         start, end = _f(row, "rss_start_mb"), _f(row, "rss_end_mb")
