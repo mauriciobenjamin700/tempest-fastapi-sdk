@@ -157,6 +157,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Segredo com `]` não vaza mais o resto na redação** (#989): o valor de
+  `chave=valor` / `chave: valor` parava no primeiro `]` (ou `}`), então
+  `RedactionPolicy().redact_text("password=ab]cdef")` saía
+  `password=[REDACTED]]cdef`, e no Sentry `make_sentry_before_send()` deixava
+  `password=[Filtered]]cdef`. Agora o valor vai até o delimitador real
+  (espaço, `"`, `'`, `,`, `;`, `&` ou fim) e sai `password=[REDACTED]` /
+  `password=[Filtered]`; um grupo `[...]` dentro do valor é uma unidade, então
+  `token=[REDACTED]` no Sentry vira `token=[Filtered]` em vez de
+  `token=[Filtered]]`. O `]` que fecha a estrutura continua fora
+  (`[token=abc]` → `[token=[REDACTED]]`), e por isso um segredo que **termina**
+  em `]`/`}` sem par deixa esse último caractere em claro. A segunda passada é
+  idempotente com `[REDACTED]`, `***`, `[secret]`, `<hidden>` e `[Filtered]`.
+
 - **Upload em streaming acima do limite não loga mais erro de servidor**
   (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
   `http.disconnect` à app, e o handler que lia o corpo recebia
