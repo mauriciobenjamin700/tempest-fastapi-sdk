@@ -241,7 +241,7 @@ asyncio.run(main())
     não serve e a alternativa era um `await hub.send_to(...)` por
     usuário, cada um esperando o socket anterior. O `send_many` despacha
     tudo com `asyncio.gather`: o custo é o socket mais lento, não a soma
-    de todos.
+    de todos, e esse socket tem teto de `send_timeout` (veja abaixo).
 
 Subscription lifecycle controlada pelo handler:
 
@@ -265,7 +265,37 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-Sockets mortos são detectados na hora do `send_to`/`broadcast` (a chamada `send_json` falha) — o hub remove automaticamente do registry.
+### Cliente morto e cliente que parou de ler
+
+Sockets mortos são detectados na hora do `send_to`/`send_many`/`broadcast` (a
+escrita falha) — o hub remove automaticamente do registry.
+
+O caso traiçoeiro é o cliente **vivo que parou de ler** (aba congelada, rede
+móvel ruim): o buffer TCP dele enche e a próxima escrita fica parada esperando.
+Por isso o hub escreve em todos os sockets **em paralelo**, cada um com teto de
+`send_timeout` segundos. Quem estoura sai do registry e recebe close `1013`
+(*Try Again Later*); os outros recebem o frame normalmente.
+
+```python
+from tempest_fastapi_sdk import WebSocketHub
+
+hub = WebSocketHub(max_per_user=5, send_timeout=5.0)
+```
+
+| `send_timeout` | Efeito |
+| --- | --- |
+| `5.0` (default) | Um cliente parado atrasa a entrega no máximo 5 s (mais até 1 s tentando o close). |
+| `None` | Sem teto: um cliente parado segura a entrega para todo mundo enquanto não ler. |
+
+Medido com uvicorn real, 1 cliente parado registrado primeiro + 20 saudáveis,
+frames de 64 KiB: sem o teto o 15º `broadcast` ficou preso mais de 15 s e 0/20
+saudáveis receberam; com o default os 80 broadcasts terminaram, 20/20 receberam
+todos, e o que travou levou 6,0 s (5 s do teto + 1 s do close).
+
+O envelope vira JSON **uma vez** por chamada (o mesmo texto que o
+`send_json` do Starlette mandaria), não uma vez por socket. Por isso um `data`
+que o `json.dumps` não serializa (um `UUID` cru, por exemplo) levanta
+`TypeError` antes de qualquer escrita, em vez de derrubar todo destinatário.
 
 ---
 
@@ -453,6 +483,8 @@ WS_MAX_MESSAGE_BYTES=65536             # 64 KiB default — fecha com 1009 ao es
 - O heartbeat automático é o que distingue conexão viva de socket meio-aberto,
   que TCP sozinho não denuncia.
 - O hub oferece quatro padrões de broadcast, incluindo por tópico.
+- Cada entrega escreve os sockets em paralelo com teto de `send_timeout`
+  (default `5.0` s): cliente que parou de ler é derrubado, não trava os outros.
 - **Single-process por design**: o estado vive na memória do processo, então
   deploy multi-réplica precisa de um passo a mais — a receita diz qual.
 

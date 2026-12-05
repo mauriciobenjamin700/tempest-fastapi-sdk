@@ -246,9 +246,9 @@ class SessionAuth:
         )
         user_obj = result.scalar_one_or_none()
         if user_obj is None:
-            self.passwords.dummy_verify(password)
+            await self.passwords.dummy_verify_async(password)
             raise UnauthorizedException(message="invalid email or password")
-        if not self.passwords.verify(password, user_obj.hashed_password):
+        if not await self.passwords.verify_async(password, user_obj.hashed_password):
             raise UnauthorizedException(message="invalid email or password")
         if not user_obj.is_active:
             raise UnauthorizedException(message="invalid email or password")

@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   chave que está há mais tempo sem hit, e o próximo hit dela recomeça com a
   janela vazia. `None` (default) não põe teto.
 
+- **Variantes async do bcrypt em `PasswordUtils` (#950)**: `hash_async`,
+  `verify_async` e `dummy_verify_async` rodam `hash`/`verify`/`dummy_verify`
+  em `asyncio.to_thread`, com o mesmo retorno e as mesmas exceções; um
+  `PasswordUtils` subclasseado que sobrescreve `hash`/`verify` continua
+  valendo, porque as variantes chamam esses métodos.
+
 ### Changed
 
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
@@ -155,6 +161,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   terminam em 5. Novo `max_entries: int | None = None` keyword-only nos
   três: com a tabela cheia, gravar uma chave nova descarta primeiro as
   expiradas e depois a gravada há mais tempo.
+
+- **`WebSocketHub`: um cliente que para de ler não trava mais a entrega
+  para os outros (#951)**. `send_to`, `send_many` e `broadcast` escreviam
+  socket por socket, sem teto: o buffer TCP do cliente parado enchia e a
+  chamada ficava presa. Medido com uvicorn real, 1 cliente parado + 20
+  saudáveis, frames de 64 KiB: antes, o 15º `broadcast` ficou preso mais de
+  15 s com 0/20 saudáveis recebendo; agora os 80 broadcasts terminam, 20/20
+  recebem todos, e o que pega o travado leva 6,0 s. Os sockets são escritos
+  em paralelo, cada um com teto de `send_timeout` (novo parâmetro
+  keyword-only do construtor, default `5.0`; `None` desliga); quem estoura
+  sai do registry e recebe close `1013`. O envelope vira JSON uma vez por
+  chamada (`send_text` com o mesmo texto que o `send_json` do Starlette
+  mandaria, conferido no 1.6.0 e no 1.10.0), não uma vez por socket: com
+  N=100 e 64 KiB, de 69–246 µs para 6–11 µs por socket (máquina
+  compartilhada, p50 de 20 rodadas, 3–4 execuções). Mudança de
+  comportamento: `data` que o `json.dumps` não serializa levanta
+  `TypeError` antes de qualquer escrita (antes, todo destinatário era
+  removido do registry e a chamada devolvia `0`); e o hub chama
+  `ws.send_text`, então um fake de teste com só `send_json` precisa ganhar
+  `send_text`.
+
+- **`SSEBroker` com `overflow="block"`: um stream que não drena não trava
+  mais o `publish`/`broadcast` dos outros**. Medido com 1 stream parado + 20
+  drenando e `max_queue=4`: antes o 5º `publish` ficou preso mais de 10 s;
+  agora os 20 terminam em 5,2 s e 20/20 recebem todos. Novo parâmetro
+  `publish_timeout` (default `5.0`, `None` desliga, ignorado pelas
+  políticas de descarte): o broker enche os streams em paralelo e o que
+  estoura sai do canal e é encerrado, com a fila descartada contada em
+  `dropped_events`.
+
+- **O login não trava mais o event loop (#950)**: `UserAuthService` (login,
+  signup, troca/reset de senha, troca de e-mail, recuperação, reauth,
+  `mfa_disable`), `SessionAuth.authenticate`, o login do `/admin`
+  (`UserModelAuthBackend.authenticate`), o hash dos campos de senha no
+  create/edit do admin e o CLI `tempest user` chamavam o bcrypt direto na
+  coroutine — ~150 ms por chamada com `rounds=12`, durante os quais nenhuma
+  outra request do worker andava. Agora rodam em thread. Medido com
+  `UserAuthService.login`, `rounds=12`, 100 logins com 4 em voo, SQLite em
+  memória, máquina de 24 núcleos compartilhada: 6,3–6,6 logins/s antes (a
+  vazão do serial) contra 19,6–25,3 logins/s depois; a maior pausa de um
+  heartbeat de 5 ms no loop caiu de ~605 ms para 6–24 ms. E-mail
+  desconhecido continua pagando o mesmo bcrypt que senha errada (medianas
+  seriais entre 151 e 162 ms, nunca mais de 2 ms uma da outra).
 
 ## [0.385.0] — 2026-12-04
 

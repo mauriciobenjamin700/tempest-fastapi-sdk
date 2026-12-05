@@ -740,7 +740,7 @@ async def _create_user(
                 is_active=True,
                 **(extra or {}),
             )
-            user.set_password(password)
+            await asyncio.to_thread(user.set_password, password)
             session.add(user)
             try:
                 await session.flush()
@@ -994,7 +994,7 @@ async def _set_user_password(
                     )
                     raise typer.Exit(1)
             else:
-                user.set_password(password)
+                await asyncio.to_thread(user.set_password, password)
             revoked = 0
             if refresh_token_model is not None:
                 revoked = await revoke_user_refresh_tokens(

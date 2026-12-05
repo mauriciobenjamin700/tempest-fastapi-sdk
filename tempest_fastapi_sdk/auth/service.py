@@ -591,7 +591,7 @@ class UserAuthService:
         """
         self._enforce_password_policy(new_password)
         user = await self.get_user(user_id, session)
-        user.hashed_password = self.passwords.hash(new_password)
+        user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
         if revoke_passkeys:
             await self.revoke_user_passkeys(session, user_id=user.id)
@@ -658,7 +658,7 @@ class UserAuthService:
         user = self.user_model(email=normalized, is_active=is_active)
         if is_admin:
             user.is_admin = True
-        user.hashed_password = self.passwords.hash(password)
+        user.hashed_password = await self.passwords.hash_async(password)
         if name is not None and hasattr(user, "name"):
             user.name = name
         for key, value in extra.items():
@@ -958,11 +958,11 @@ class UserAuthService:
         user_obj = user_result.scalar_one_or_none()
         user: BaseUserModel | None = user_obj
         if user is None:
-            self.passwords.dummy_verify(password)
+            await self.passwords.dummy_verify_async(password)
             raise self.exceptions.invalid_credentials(
                 message="invalid email or password"
             )
-        if not self.passwords.verify(password, user.hashed_password):
+        if not await self.passwords.verify_async(password, user.hashed_password):
             raise self.exceptions.invalid_credentials(
                 message="invalid email or password"
             )
@@ -1474,7 +1474,7 @@ class UserAuthService:
             is_active=True,
             email_verified_at=utcnow(),
         )
-        user.hashed_password = self.passwords.hash(password)
+        user.hashed_password = await self.passwords.hash_async(password)
         if hasattr(user, "name"):
             user.name = (profile.name or "").strip() or default_display_name(locale)
         session.add(user)
@@ -1734,7 +1734,7 @@ class UserAuthService:
             )
         if self.email_link_refused(user):
             await self._refuse_email_link(session)
-        user.hashed_password = self.passwords.hash(new_password)
+        user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
         if revoke_passkeys:
             await self.revoke_user_passkeys(session, user_id=user.id)
@@ -1833,11 +1833,13 @@ class UserAuthService:
             ValidationException: When ``new_password`` violates the
                 configured password policy.
         """
-        if not self.passwords.verify(current_password, user.hashed_password):
+        if not await self.passwords.verify_async(
+            current_password, user.hashed_password
+        ):
             raise UnauthorizedException(message="current password is incorrect")
         self._enforce_password_policy(new_password)
         user = await self._attach(session, user)
-        user.hashed_password = self.passwords.hash(new_password)
+        user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
         if revoke_sessions:
             await self.revoke_user_sessions(session, user_id=user.id)
@@ -1895,7 +1897,9 @@ class UserAuthService:
                 enumerate.
         """
         self.require_mail_delivery()
-        if not self.passwords.verify(current_password, user.hashed_password):
+        if not await self.passwords.verify_async(
+            current_password, user.hashed_password
+        ):
             raise UnauthorizedException(message="current password is incorrect")
         normalized = new_email.strip().lower()
         if normalized == user.email:
@@ -2205,7 +2209,7 @@ class UserAuthService:
             select(self.user_model).where(self.user_model.email == normalized_old),
         )
         user: BaseUserModel | None = result.scalar_one_or_none()
-        if user is None or not self.passwords.verify(
+        if user is None or not await self.passwords.verify_async(
             current_password, user.hashed_password
         ):
             return None
@@ -4581,7 +4585,9 @@ class UserAuthService:
             MfaThrottledException: When ``throttle`` has the account's
                 attempt budget spent. Raised before the code is checked.
         """
-        if not self.passwords.verify(current_password, user.hashed_password):
+        if not await self.passwords.verify_async(
+            current_password, user.hashed_password
+        ):
             raise UnauthorizedException(message="current password is incorrect")
         user = await self._attach(session, user)
         if not self.is_mfa_enrolled(user):
@@ -4637,7 +4643,7 @@ class UserAuthService:
             ValidationException: When MFA is not active in the
                 first place.
         """
-        if not self.passwords.verify(password, user.hashed_password):
+        if not await self.passwords.verify_async(password, user.hashed_password):
             raise UnauthorizedException(message="invalid password")
         if (
             not isinstance(user, MFAMixin)
@@ -4905,7 +4911,7 @@ class UserAuthService:
             raise UnauthorizedException(message="invalid MFA code")
         if throttle is not None:
             await throttle.reset(throttle_key)
-        user.hashed_password = self.passwords.hash(new_password)
+        user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
         if revoke_sessions:
             await self.revoke_user_sessions(session, user_id=user.id)

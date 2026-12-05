@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import csv
 import hashlib
@@ -4234,7 +4235,10 @@ def make_admin_router(
             instance = admin.model(**data)
             for name, linked in links.items():
                 setattr(instance, name, linked)
-            apply_password_fields(admin, instance, passwords)
+            if passwords:
+                await asyncio.to_thread(
+                    apply_password_fields, admin, instance, passwords
+                )
             _stamp_audit(instance, auth_backend.principal_id(principal), creating=True)
             try:
                 saved = await _write_in_scope(
@@ -5443,7 +5447,10 @@ def make_admin_router(
                 setattr(instance, key, value)
             for name, linked in links.items():
                 setattr(instance, name, linked)
-            apply_password_fields(admin, instance, passwords)
+            if passwords:
+                await asyncio.to_thread(
+                    apply_password_fields, admin, instance, passwords
+                )
             _stamp_audit(instance, auth_backend.principal_id(principal), creating=False)
             return await repository.update(instance)
 

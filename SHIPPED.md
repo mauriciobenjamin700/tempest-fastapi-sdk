@@ -1896,6 +1896,14 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   refresh, MFA pendente e ticket de stream fecham o handshake com `4401`. A
   receita deixou de mostrar o resolver escrito à mão, que devolvia o `sub` de
   qualquer token assinado com o mesmo segredo.
+- **Fan-out com teto por destinatário (`[Unreleased]`, #951)** —
+  `WebSocketHub(send_timeout=5.0)` escreve os sockets em paralelo e derruba
+  (close `1013`) quem não aceita o frame no prazo; o envelope vira JSON uma
+  vez por chamada. `SSEBroker(publish_timeout=5.0)` faz o mesmo em
+  `overflow="block"`, encerrando o stream que não drena. Testes:
+  `tests/websockets/test_hub_slow_consumer.py`,
+  `tests/sse/test_broker_slow_consumer.py`. Receitas: `websocket.md` (seção
+  "Cliente morto e cliente que parou de ler") e `sse.md`.
 - **`heartbeat` público, fora do router (v0.261.0)** — issue #225. A mecânica
   existia desde a v0.197.0 mas só dentro de `make_websocket_router`, que impõe
   bearer no handshake e registro num hub indexado por `user_id: UUID`.
@@ -5400,6 +5408,22 @@ Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
 `docs/recipes/settings.md` + `.en.md` e
 `docs/reference/integrations-payments/integrations-places-google-places.md` (+
 `.en.md`).
+
+## Variantes async do bcrypt e login sem travar o event loop (#950)
+
+- `PasswordUtils.hash_async` / `verify_async` / `dummy_verify_async` em
+  `tempest_fastapi_sdk/utils/password.py`: a chamada síncrona em
+  `asyncio.to_thread` (o `bcrypt` solta o GIL).
+- Todo caminho async do SDK que fazia bcrypt usa thread: `UserAuthService`
+  (13 chamadas), `SessionAuth.authenticate`,
+  `UserModelAuthBackend.authenticate` (inclusive `user.check_password`), o
+  `apply_password_fields` do create/edit do admin e o `set_password` do CLI
+  `tempest user`.
+- Teste determinístico (heartbeat no loop abre a trava do bcrypt; no loop,
+  a trava estoura): `tests/auth/test_password_offload.py`. Docs:
+  `docs/recipes/http/auth.md` (+ `.en.md`) e os exemplos de `README.md`,
+  tutorial, arquitetura, segurança e reset de senha passam a usar as
+  variantes async.
 
 ## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
 
