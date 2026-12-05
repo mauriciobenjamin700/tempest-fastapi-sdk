@@ -703,7 +703,7 @@ class UserService(BaseService[UserRepository, UserResponseSchema]):
         instance = self.repository.map_to_model(
             {
                 **data.to_dict(exclude=["password"]),
-                "password_hash": self.passwords.hash(data.password),
+                "password_hash": await self.passwords.hash_async(data.password),
             },
         )
         instance = await self.repository.add(instance)

@@ -117,15 +117,22 @@ class ErrorEnvelopeMiddleware:
     the allow-list still gets no header, because ``CORSMiddleware`` is
     still the one answering that question.
 
-    After sending the envelope the exception is **re-raised**, the same
-    contract ``ServerErrorMiddleware`` keeps: the ASGI server still logs
-    it, and a ``TestClient`` built with the default
-    ``raise_server_exceptions=True`` still raises it in the test. On the
-    way out ``ServerErrorMiddleware`` sees a response already started and
-    does not answer a second time. It still calls its handler, though, so
-    the exception is flagged first and the handler that
-    :func:`~tempest_fastapi_sdk.register_exception_handlers` leaves there
-    skips it: each 500 is logged and reported to ``on_server_error`` once.
+    After sending the envelope the exception is **not** re-raised by
+    default: the handler already logged it and reported it to
+    ``on_server_error``, so the request ends there. Re-raising (what
+    ``ServerErrorMiddleware`` does) makes the ASGI server log the same
+    traceback a second time and, under uvicorn, close the keep-alive
+    connection, because the app raised after its response started; in a
+    burst of 500s every failing request then costs a second traceback and
+    a new TCP (and TLS, behind a proxy) handshake. Pass
+    ``reraise=True`` for the old contract, e.g. so a ``TestClient`` built
+    with the default ``raise_server_exceptions=True`` raises the exception
+    in a test. When it re-raises, ``ServerErrorMiddleware`` sees a response
+    already started and does not answer a second time. It still calls its
+    handler, though, so the exception is flagged first and the handler
+    that :func:`~tempest_fastapi_sdk.register_exception_handlers` leaves
+    there skips it: each 500 is logged and reported to
+    ``on_server_error`` once.
 
     When the failure happens after the response already started (a
     stream that breaks mid-body), the status is already on the wire and a
@@ -134,7 +141,10 @@ class ErrorEnvelopeMiddleware:
     builds runs here — that is where
     :func:`~tempest_fastapi_sdk.register_exception_handlers` attaches
     ``on_server_error``, and a response that is never sent never runs its
-    background. The exception is then flagged and re-raised. Before this,
+    background. The exception is then flagged and re-raised **whatever**
+    ``reraise`` says: the body on the wire is truncated, and only an
+    exception makes the server drop the connection instead of letting the
+    client take a partial body as complete. Before this,
     measured, a broken stream was logged but never reached
     ``on_server_error``.
 
@@ -148,17 +158,27 @@ class ErrorEnvelopeMiddleware:
         handler (ErrorEnvelopeHandler): Renders the envelope for the
             exception; normally the callable built by
             :func:`~tempest_fastapi_sdk.make_unhandled_exception_handler`.
+        reraise (bool): Re-raise the exception after the envelope was
+            sent. Defaults to ``False``.
     """
 
-    def __init__(self, app: ASGIApp, handler: ErrorEnvelopeHandler) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        handler: ErrorEnvelopeHandler,
+        *,
+        reraise: bool = False,
+    ) -> None:
         """Wrap ``app`` with the envelope handler.
 
         Args:
             app (ASGIApp): The downstream ASGI application.
             handler (ErrorEnvelopeHandler): Renders the envelope.
+            reraise (bool): Re-raise after the envelope was sent.
         """
         self.app: ASGIApp = app
         self.handler: ErrorEnvelopeHandler = handler
+        self.reraise: bool = reraise
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Run the downstream app and envelope an exception it leaks.
@@ -169,10 +189,10 @@ class ErrorEnvelopeMiddleware:
             send (Send): The ASGI send channel.
 
         Raises:
-            Exception: The exception the downstream app raised, always,
-                after the envelope was sent — or, when the response had
-                already started, after the handler logged it and its
-                background task ran.
+            Exception: The exception the downstream app raised, after the
+                envelope was sent when ``reraise`` is on — and always when
+                the response had already started, after the handler logged
+                it and its background task ran.
         """
         if scope["type"] != "http":
             await self.app(scope, receive, send)
@@ -193,10 +213,12 @@ class ErrorEnvelopeMiddleware:
             if started:
                 if response.background is not None:
                     await response.background()
-            else:
-                await response(scope, receive, send)
-            _mark_enveloped(exc)
-            raise
+                _mark_enveloped(exc)
+                raise
+            await response(scope, receive, send)
+            if self.reraise:
+                _mark_enveloped(exc)
+                raise
 
 
 __all__: list[str] = [

@@ -30,6 +30,7 @@ from tempest_fastapi_sdk import (
     BaseModel,
     BaseUserModel,
     MFAMixin,
+    PasswordUtils,
     UserAuthService,
     make_auth_router,
     make_user_recovery_code_model,
@@ -373,12 +374,12 @@ class TestIpBudget:
         real = service.passwords
         checks: list[str] = []
 
-        class _CountingPasswords:
+        class _CountingPasswords(PasswordUtils):
             def verify(self, plain: str, hashed: str) -> bool:
                 checks.append(plain)
                 return real.verify(plain, hashed)
 
-        service.passwords = _CountingPasswords()  # type: ignore[assignment]
+        service.passwords = _CountingPasswords()
         factory = async_sessionmaker(session.bind, expire_on_commit=False)
         ip_throttle = AttemptThrottle(
             InMemoryThrottleBackend(), max_attempts=3, window_seconds=60

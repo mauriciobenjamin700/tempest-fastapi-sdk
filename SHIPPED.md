@@ -365,7 +365,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
 - **Observability** — structured logging + per-level files +
   `/logs` endpoint, metrics (CPU/RAM/GPU/Disk), Prometheus
   `/metrics` endpoint + `PrometheusMiddleware`, request-id
-  middleware with contextvar propagation, typed `HTTPClient`
+  middleware with contextvar propagation (both pure ASGI since #948, as is
+  `GracefulShutdownMiddleware.wrap`), typed `HTTPClient`
   (httpx wrapper with retry/backoff/circuit-breaker /
   `X-Request-ID` propagation; outbound name configurable via
   `request_id_header=` since v0.341.0), `async_retry` (v0.280.0 — applies a
@@ -463,7 +464,9 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `IdempotencyMiddleware` (memory + Redis stores),
   `ResponseCacheMiddleware` (v0.159.0 — ETag/conditional-GET always on +
   opt-in server-side cache via `ResponseCacheStore`/`Memory`/`Redis`; respects
-  `no-store`/`private`/`Set-Cookie`, `vary=` key),
+  `no-store`/`private`/`Set-Cookie`, `vary=` key; both pure ASGI since #948,
+  and the memory stores — with `MemoryDedupStore` — sweep expired keys every
+  1000 operations and take `max_entries=` since #949),
   `BodySizeLimitMiddleware`, `AccessLogMiddleware` (v0.275.0 — one
   structured line per request, pure ASGI so the exception path stays
   intact; `redact` for secrets in the URL, prefix `exempt_paths` for SSE,
@@ -496,6 +499,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   and 7, a client one hour ahead or behind got a free request past an
   exhausted limit; `redis.replicate_commands()` keeps Redis 4.0.14 working.
   `MemoryQuotaStore(clock=)` makes refill deterministic in tests.
+  **Pure ASGI + bounded memory store (#948, #949):** `RateLimitMiddleware`,
+  `CSRFMiddleware` and `SessionMiddleware` no longer inherit from
+  `BaseHTTPMiddleware` (the route runs in the caller's task, the body is not
+  relayed); `MemoryRateLimitStore` sweeps keys whose window emptied every
+  1000 hits and takes `max_entries=` (evicts the least recently hit key).
 - **Pagination** — offset + cursor.
 - **Settings mixins** — every `*Settings` carries
   `title`/`description`/`examples` on every field.
@@ -1888,6 +1896,14 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   refresh, MFA pendente e ticket de stream fecham o handshake com `4401`. A
   receita deixou de mostrar o resolver escrito à mão, que devolvia o `sub` de
   qualquer token assinado com o mesmo segredo.
+- **Fan-out com teto por destinatário (`[Unreleased]`, #951)** —
+  `WebSocketHub(send_timeout=5.0)` escreve os sockets em paralelo e derruba
+  (close `1013`) quem não aceita o frame no prazo; o envelope vira JSON uma
+  vez por chamada. `SSEBroker(publish_timeout=5.0)` faz o mesmo em
+  `overflow="block"`, encerrando o stream que não drena. Testes:
+  `tests/websockets/test_hub_slow_consumer.py`,
+  `tests/sse/test_broker_slow_consumer.py`. Receitas: `websocket.md` (seção
+  "Cliente morto e cliente que parou de ler") e `sse.md`.
 - **`heartbeat` público, fora do router (v0.261.0)** — issue #225. A mecânica
   existia desde a v0.197.0 mas só dentro de `make_websocket_router`, que impõe
   bearer no handshake e registro num hub indexado por `user_id: UUID`.
@@ -5393,6 +5409,22 @@ Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
 `docs/reference/integrations-payments/integrations-places-google-places.md` (+
 `.en.md`).
 
+## Variantes async do bcrypt e login sem travar o event loop (#950)
+
+- `PasswordUtils.hash_async` / `verify_async` / `dummy_verify_async` em
+  `tempest_fastapi_sdk/utils/password.py`: a chamada síncrona em
+  `asyncio.to_thread` (o `bcrypt` solta o GIL).
+- Todo caminho async do SDK que fazia bcrypt usa thread: `UserAuthService`
+  (13 chamadas), `SessionAuth.authenticate`,
+  `UserModelAuthBackend.authenticate` (inclusive `user.check_password`), o
+  `apply_password_fields` do create/edit do admin e o `set_password` do CLI
+  `tempest user`.
+- Teste determinístico (heartbeat no loop abre a trava do bcrypt; no loop,
+  a trava estoura): `tests/auth/test_password_offload.py`. Docs:
+  `docs/recipes/http/auth.md` (+ `.en.md`) e os exemplos de `README.md`,
+  tutorial, arquitetura, segurança e reset de senha passam a usar as
+  variantes async.
+
 ## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
 
 Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legados produzidos por `passlib` / `bcrypt < 5` a partir de senhas com mais de 72 bytes UTF-8:
@@ -5624,3 +5656,28 @@ produção monta só as colunas que tem:
 - `core/logging.py`: `JSONFormatter` lê `sys.modules.get("opentelemetry.trace")` (zero import / zero overhead sem `[otel]`) e anexa `trace_id` (32 hex) e `span_id` (16 hex) em minúsculas quando há span ativo gravando válido.
 - `api/middlewares/access_log.py`: `AccessLogMiddleware(..., include_layer_timings=False)` (opt-in) com `True` vincula o acumulador por requisição, garante reset no `finally` (mesmo em 500 não tratado) e inclui `layers: {"<layer>_ms": <rounded_ms>, ...}` em `extra` somente quando ao menos uma camada foi medida.
 - Testes: `tests/core/test_timing.py`, `tests/core/test_logging.py` e `tests/api/test_access_log.py`. Docs: `docs/recipes/layer-observability.md` (+ `.en.md`) e `docs/reference/admin-data-api/core.md`.
+
+## Inserção sem round trip por linha e contagem sem `ORDER BY` (`BaseRepository`, #952)
+
+- `add`/`add_all`/`save_with_outbox`/`add_audited` não fazem mais
+  `session.refresh` por instância: só a coluna que o flush deixou
+  descarregada (ou tudo, com `expire_on_commit=True`) é relida, num
+  `SELECT ... WHERE pk IN (...)` por classe e lote de 500 chaves; chave
+  composta e instância única caem no `session.refresh`.
+- `reload_after_insert: ClassVar[bool] = False` relê toda linha inserida
+  (tabela com trigger que reescreve coluna).
+- `paginate` conta a subquery sem `ORDER BY`, exceto quando a query recebida
+  tem `LIMIT`/`OFFSET`/`FETCH`.
+- Testes: `tests/db/test_repository_roundtrips.py`. Docs:
+  `docs/recipes/database/repository.md` (+ `.en.md`).
+
+## O 500 não é relançado (`register_exception_handlers`, `ErrorEnvelopeMiddleware`, #955)
+
+- Depois do envelope de 500, a exceção não volta para o servidor ASGI: o
+  uvicorn não loga o traceback de novo nem fecha a conexão keep-alive.
+- `register_exception_handlers(..., reraise_server_exceptions=False)` e
+  `ErrorEnvelopeMiddleware(..., reraise=False)` (keyword-only) devolvem o
+  contrato do Starlette quando ligados, para o `TestClient` levantar.
+- Stream que quebra depois de a resposta começar continua relançado.
+- Testes: `tests/api/test_error_envelope.py` (`TestReraiseOptIn`). Docs:
+  `docs/architecture.md`, `docs/recipes/testing.md` (+ `.en.md`).

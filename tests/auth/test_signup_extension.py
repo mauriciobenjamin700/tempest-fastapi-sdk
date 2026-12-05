@@ -292,14 +292,14 @@ class TestTheHookSharesTheInsertTransaction:
         )
 
         async with _client(app) as client:
-            with pytest.raises(ValueError, match="domain field rejected"):
-                await client.post(
-                    "/auth/signup",
-                    json={
-                        "email": "carla@example.com",
-                        "password": _PASSWORD,
-                    },
-                )
+            response = await client.post(
+                "/auth/signup",
+                json={
+                    "email": "carla@example.com",
+                    "password": _PASSWORD,
+                },
+            )
+        assert response.status_code == 500
 
         await session.rollback()
         found = (

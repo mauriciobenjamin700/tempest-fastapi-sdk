@@ -147,6 +147,15 @@ class DedupStore(Protocol):
         ...
 
 
+_SWEEP_EVERY: int = 1000
+"""Store operations between two sweeps of expired marks.
+
+The value :class:`~tempest_fastapi_sdk.api.middlewares.quota.MemoryQuotaStore`
+already uses: a sweep walks every mark, so running it once per thousand
+operations keeps its cost per operation a thousandth of the table size.
+"""
+
+
 @dataclass
 class MemoryDedupStore:
     """In-process :class:`DedupStore`, for one replica and for tests.
@@ -156,18 +165,83 @@ class MemoryDedupStore:
     claims, so a redelivery routed to the sibling runs the handler again.
     Use :class:`RedisDedupStore` for anything with more than one worker.
 
+    Message ids are unique by design, so almost no key is read twice: an
+    expired mark is dropped when its key is read, and every 1000 claims,
+    completions or releases a sweep drops every other expired mark, which
+    keeps the table at the marks still inside their TTL.
+
     Attributes:
         entries (MutableMapping[str, tuple[str, float]]): Key to
             ``(marker, expires_at)``.
+        max_entries (int | None): The most marks kept at once. ``None``
+            (default) bounds the table only by expiry. When set, writing a
+            new key into a full table drops the expired marks and then, if
+            still full, the mark written longest ago — a redelivery of that
+            message is then treated as new and runs the handler again, so
+            size it above the messages expected inside one TTL.
+
+    Raises:
+        ValueError: When ``max_entries`` is not positive.
     """
 
     entries: MutableMapping[str, tuple[str, float]] = field(default_factory=dict)
+    max_entries: int | None = field(default=None, kw_only=True)
+    _ops: int = field(default=0, init=False, repr=False, compare=False)
 
-    def _live(self, key: str) -> str | None:
+    def __post_init__(self) -> None:
+        """Validate ``max_entries``.
+
+        Raises:
+            ValueError: When ``max_entries`` is not positive.
+        """
+        if self.max_entries is not None and self.max_entries < 1:
+            raise ValueError("max_entries must be positive")
+
+    def _tick(self, now: float) -> None:
+        """Count one operation and sweep when the count comes round.
+
+        Args:
+            now (float): The current monotonic time.
+        """
+        self._ops += 1
+        if self._ops >= _SWEEP_EVERY:
+            self._ops = 0
+            self._sweep(now)
+
+    def _sweep(self, now: float) -> None:
+        """Drop every mark whose expiry is not after ``now``.
+
+        Args:
+            now (float): The current monotonic time.
+        """
+        expired = [
+            key for key, (_, expires_at) in self.entries.items() if expires_at <= now
+        ]
+        for key in expired:
+            del self.entries[key]
+
+    def _write(self, key: str, marker: str, expires_at: float, now: float) -> None:
+        """Store ``marker`` under ``key``, evicting when the table is full.
+
+        Args:
+            key (str): The message id.
+            marker (str): ``IN_FLIGHT`` or ``DONE``.
+            expires_at (float): Monotonic time the mark stops being live.
+            now (float): The current monotonic time.
+        """
+        self.entries.pop(key, None)
+        if self.max_entries is not None and len(self.entries) >= self.max_entries:
+            self._sweep(now)
+            while len(self.entries) >= self.max_entries:
+                del self.entries[next(iter(self.entries))]
+        self.entries[key] = (marker, expires_at)
+
+    def _live(self, key: str, now: float) -> str | None:
         """Return the marker for ``key`` when it has not expired.
 
         Args:
             key (str): The message id.
+            now (float): The current monotonic time.
 
         Returns:
             str | None: The marker, or ``None`` when absent or expired.
@@ -176,7 +250,7 @@ class MemoryDedupStore:
         if entry is None:
             return None
         marker, expires_at = entry
-        if expires_at <= time.monotonic():
+        if expires_at <= now:
             self.entries.pop(key, None)
             return None
         return marker
@@ -191,12 +265,14 @@ class MemoryDedupStore:
         Returns:
             DedupStateEnum: The prior state.
         """
-        marker = self._live(key)
+        now = time.monotonic()
+        self._tick(now)
+        marker = self._live(key, now)
         if marker == DONE:
             return DedupStateEnum.DONE
         if marker == IN_FLIGHT:
             return DedupStateEnum.IN_FLIGHT
-        self.entries[key] = (IN_FLIGHT, time.monotonic() + ttl_seconds)
+        self._write(key, IN_FLIGHT, now + ttl_seconds, now)
         return DedupStateEnum.NEW
 
     async def complete(self, key: str, *, ttl_seconds: int) -> None:
@@ -206,7 +282,9 @@ class MemoryDedupStore:
             key (str): The message id.
             ttl_seconds (int): How long to remember it.
         """
-        self.entries[key] = (DONE, time.monotonic() + ttl_seconds)
+        now = time.monotonic()
+        self._tick(now)
+        self._write(key, DONE, now + ttl_seconds, now)
 
     async def release(self, key: str) -> None:
         """Drop ``key``.
@@ -214,6 +292,7 @@ class MemoryDedupStore:
         Args:
             key (str): The message id.
         """
+        self._tick(time.monotonic())
         self.entries.pop(key, None)
 
 

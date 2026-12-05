@@ -126,11 +126,16 @@ empty. Measured on 2026-11-27 (httpx 0.28.1, FastAPI 0.165.0, Starlette
 
 | Shape | Lifespan entered? | `POST /auth/signup` |
 | --- | --- | --- |
-| `ASGITransport` alone | no | `client.post` **raises** `sqlite3.OperationalError: no such table: users` |
+| `ASGITransport` alone | no | `500` with `code` `INTERNAL_SERVER_ERROR`; the `sqlite3.OperationalError: no such table: users` goes to the log |
 | `lifespan_context` + `ASGITransport` | yes | `201` |
 
-The error comes out of `client.post`; it does not become a `500` response:
-`ASGITransport` re-raises the app's exception by default.
+The error becomes a `500` response, not an exception out of `client.post`:
+since #955 `register_exception_handlers` answers the envelope and does not
+re-raise (measured on 2026-12-05 with the `tempest new` app and a route that
+queries `users` without the lifespan). For the test to raise the cause out of
+`client.post`, register with
+`register_exception_handlers(app, reraise_server_exceptions=True)` —
+`ASGITransport` passes on an exception that escapes the app.
 
 !!! info "What about `asgi-lifespan`?"
     The `LifespanManager` from the `asgi-lifespan` package also opens the

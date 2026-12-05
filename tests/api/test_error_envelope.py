@@ -122,13 +122,15 @@ class TestUnhandledErrorInsideCors:
         request_id = response.headers["x-request-id"]
         assert response.json()["details"]["request_id"] == request_id
 
-    def test_default_test_client_still_raises(
+    def test_default_test_client_gets_the_envelope(
         self,
         build: Callable[[], FastAPI],
     ) -> None:
+        """The 500 is answered and not re-raised (#955)."""
         client = TestClient(build())
-        with pytest.raises(RuntimeError, match="boom"):
-            client.get("/boom", headers={"Origin": ALLOWED})
+        response = client.get("/boom", headers={"Origin": ALLOWED})
+        assert response.status_code == 500
+        assert response.headers["access-control-allow-origin"] == ALLOWED
 
     def test_failure_after_response_started_is_reraised(
         self,
@@ -137,6 +139,88 @@ class TestUnhandledErrorInsideCors:
         client = TestClient(build())
         with pytest.raises(RuntimeError, match="mid-stream"):
             client.get("/stream", headers={"Origin": ALLOWED})
+
+
+class TestReraiseOptIn:
+    """``reraise_server_exceptions`` restores Starlette's contract (#955)."""
+
+    @staticmethod
+    def _app(*, reraise: bool, calls: list[str]) -> FastAPI:
+        """Build an app counting ``on_server_error`` calls.
+
+        Args:
+            reraise (bool): Value for ``reraise_server_exceptions``.
+            calls (list[str]): Receives one entry per report.
+
+        Returns:
+            FastAPI: The app.
+        """
+
+        async def report(request: Request, exc: Exception) -> None:
+            calls.append(str(exc))
+
+        app = FastAPI()
+        register_exception_handlers(
+            app, on_server_error=report, reraise_server_exceptions=reraise
+        )
+        return _routes(app)
+
+    def test_opt_in_test_client_raises(self) -> None:
+        calls: list[str] = []
+        client = TestClient(self._app(reraise=True, calls=calls))
+        with pytest.raises(RuntimeError, match="boom"):
+            client.get("/boom")
+        assert calls == ["boom"]
+
+    def test_default_reports_once_and_returns(self) -> None:
+        calls: list[str] = []
+        client = TestClient(self._app(reraise=False, calls=calls))
+        assert client.get("/boom").status_code == 500
+        assert calls == ["boom"]
+
+    async def test_default_asgi_call_does_not_raise(self) -> None:
+        """The server sees a completed response, not an exception.
+
+        An exception escaping after ``http.response.start`` is what makes
+        uvicorn log the traceback again and close the keep-alive
+        connection.
+        """
+        calls: list[str] = []
+        app = self._app(reraise=False, calls=calls)
+        sent: list[Message] = []
+
+        async def receive() -> Message:
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        async def send(message: Message) -> None:
+            sent.append(message)
+
+        scope: Scope = {
+            "type": "http",
+            "asgi": {"version": "3.0"},
+            "http_version": "1.1",
+            "method": "GET",
+            "scheme": "http",
+            "path": "/boom",
+            "raw_path": b"/boom",
+            "query_string": b"",
+            "root_path": "",
+            "headers": [(b"host", b"test")],
+            "client": ("127.0.0.1", 1),
+            "server": ("127.0.0.1", 80),
+        }
+        await app(scope, receive, send)
+        assert sent[0]["status"] == 500
+        assert sent[-1].get("more_body", False) is False
+        assert calls == ["boom"]
+
+    def test_broken_stream_is_reraised_either_way(self) -> None:
+        """A truncated body must drop the connection, so it still raises."""
+        calls: list[str] = []
+        client = TestClient(self._app(reraise=False, calls=calls))
+        with pytest.raises(RuntimeError, match="mid-stream"):
+            client.get("/stream")
+        assert calls == ["mid-stream"]
 
 
 class TestRegistration:
@@ -256,7 +340,9 @@ class TestEachFailureIsHandledOnce:
 
         app = FastAPI()
         apply_cors(app, origins=[ALLOWED])
-        register_exception_handlers(app, on_server_error=record)
+        register_exception_handlers(
+            app, on_server_error=record, reraise_server_exceptions=True
+        )
         return _routes(app)
 
     def test_on_server_error_fires_once(self) -> None:
@@ -372,7 +458,9 @@ class TestAFrozenExceptionIsHandledOnce:
             calls.append(str(exc))
 
         app = FastAPI()
-        register_exception_handlers(app, on_server_error=record)
+        register_exception_handlers(
+            app, on_server_error=record, reraise_server_exceptions=True
+        )
 
         @app.get("/frozen")
         async def frozen() -> None:

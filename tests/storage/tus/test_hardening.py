@@ -478,7 +478,7 @@ def _owner_app(store: TusStore, value: object) -> FastAPI:
         return value
 
     app = FastAPI()
-    register_exception_handlers(app)
+    register_exception_handlers(app, reraise_server_exceptions=True)
     app.include_router(make_tus_router(store, current_user_id=caller))
     return app
 

@@ -415,8 +415,8 @@ lado a lado com o payload de cada um. ✅
 
 !!! note "O 429 do rate limiter também é esse envelope (v0.256.0)"
     O `RateLimitMiddleware` não levanta `TooManyRequestsException` — não
-    poderia: `BaseHTTPMiddleware` adicionado por `add_middleware` fica fora do
-    `ExceptionMiddleware` do Starlette, e exceção levantada no `dispatch` não
+    poderia: middleware adicionado por `add_middleware` fica fora do
+    `ExceptionMiddleware` do Starlette, e exceção levantada nele não
     encontraria handler nenhum (viraria 500). Ele **monta** o `JSONResponse` do
     429 com esse mesmo shape.
 

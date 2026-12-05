@@ -1080,10 +1080,11 @@ filter on them.
                                                      response header:  present
     ```
 
-    `RequestIDMiddleware` is a `BaseHTTPMiddleware`: it stamps the header
-    **after** the app returns, so an inner middleware's `send` wrapper has
-    already run; and it clears the context variable as it unwinds, so an outer
-    one finds nothing there. Reading both covers both.
+    `RequestIDMiddleware` stamps the header in its own `send` wrapper, which
+    an inner middleware's `send` reaches only after reading the message, so
+    the inner one never sees it; and it clears the context variable as it
+    unwinds, so an outer one, which writes the line after the app returned,
+    finds nothing there. Reading both covers both.
 
     Up to v0.276.0 this was a `!!! danger` telling you to register in the right
     order. A warning about a mechanical step with one right answer is code that

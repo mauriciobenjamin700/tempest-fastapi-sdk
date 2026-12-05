@@ -20,6 +20,7 @@ scale by passing a Redis client — no code change.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from typing import TYPE_CHECKING, Any, Final
@@ -33,12 +34,22 @@ from tempest_fastapi_sdk.sse.event_stream import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection
 
     from redis.asyncio import Redis
     from starlette.responses import StreamingResponse
 
 _LOGGER: logging.Logger = logging.getLogger(__name__)
+
+_DEFAULT_PUBLISH_TIMEOUT_SECONDS: Final[float] = 5.0
+"""Default bound on one stream's enqueue under ``overflow="block"``.
+
+Only ``"block"`` ever makes a publish wait: the drop policies and an
+unbounded queue enqueue without suspending. Under ``"block"`` a stream whose
+client stopped reading keeps its queue full, and without a bound every
+:meth:`SSEBroker.publish` on its channel, and every message the Redis
+:meth:`SSEBroker.run` loop dispatches, would wait on it.
+"""
 
 _DEFAULT_CHANNEL_PREFIX: Final[str] = "sse"
 """The ``channel_prefix`` :class:`SSEBroker` uses when none is given.
@@ -101,6 +112,7 @@ class SSEBroker:
         heartbeat_event: ServerSentEvent | Callable[[], ServerSentEvent] | None = None,
         max_queue: int = 1000,
         overflow: OverflowPolicy = "drop_oldest",
+        publish_timeout: float | None = _DEFAULT_PUBLISH_TIMEOUT_SECONDS,
     ) -> None:
         """Initialize the broker.
 
@@ -133,7 +145,26 @@ class SSEBroker:
                 ``1000``.
             overflow (OverflowPolicy): Overflow policy for those streams.
                 Defaults to ``"drop_oldest"``.
+            publish_timeout (float | None): Seconds one stream may hold a
+                fan-out under ``overflow="block"``, the only policy where an
+                enqueue waits. Streams are filled concurrently, so a client
+                that stopped reading delays :meth:`publish` and
+                :meth:`broadcast` by at most this bound instead of stopping
+                them for every subscriber. A stream that exceeds it is
+                unregistered and ended: its queued events are discarded
+                (counted in ``dropped_events``) and the stream ends once
+                the client reads again, which per the SSE spec makes an
+                ``EventSource`` reconnect (sending ``Last-Event-ID`` when
+                events carry an ``id``) rather than silently miss events.
+                Defaults to ``5.0``. ``None`` lets a stalled stream hold the
+                fan-out indefinitely. Ignored by the drop policies.
+
+        Raises:
+            ValueError: When ``publish_timeout`` is not positive.
         """
+        if publish_timeout is not None and publish_timeout <= 0:
+            raise ValueError("publish_timeout must be positive or None.")
+        self.publish_timeout: float | None = publish_timeout
         self._redis: Redis | None = redis
         self.channel_prefix: str = channel_prefix
         if redis is not None and channel_prefix == _DEFAULT_CHANNEL_PREFIX:
@@ -479,8 +510,7 @@ class SSEBroker:
             channel (str): The channel to fan out to.
             event (ServerSentEvent): The event to deliver.
         """
-        for stream in tuple(self._channels.get(channel, set())):
-            await stream.publish_event(event)
+        await self._deliver(tuple(self._channels.get(channel, set())), event)
 
     async def _emit_everywhere(self, event: ServerSentEvent) -> None:
         """Enqueue ``event`` on every local stream, once each.
@@ -491,8 +521,56 @@ class SSEBroker:
         streams: set[EventStream] = set()
         for channel_streams in tuple(self._channels.values()):
             streams.update(channel_streams)
-        for stream in streams:
-            await stream.publish_event(event)
+        await self._deliver(streams, event)
+
+    async def _deliver(
+        self,
+        streams: Collection[EventStream],
+        event: ServerSentEvent,
+    ) -> None:
+        """Enqueue ``event`` on ``streams``, bounding a stalled one.
+
+        Outside ``"block"`` (or with ``publish_timeout=None``) an enqueue
+        never waits on a consumer that is reading, so the streams are filled
+        in order. Under ``"block"`` they are filled concurrently in one
+        ``asyncio.gather``: every enqueue is awaited (or cancelled by its
+        timeout) before this returns, so no task outlives the publish.
+
+        Args:
+            streams (Collection[EventStream]): The target streams.
+            event (ServerSentEvent): The event to deliver.
+        """
+        if self.overflow != "block" or self.publish_timeout is None:
+            for stream in streams:
+                await stream.publish_event(event)
+            return
+        await asyncio.gather(
+            *(self._deliver_bounded(stream, event) for stream in streams),
+        )
+
+    async def _deliver_bounded(
+        self,
+        stream: EventStream,
+        event: ServerSentEvent,
+    ) -> None:
+        """Enqueue ``event`` on ``stream``, dropping the stream on timeout.
+
+        Args:
+            stream (EventStream): The target stream.
+            event (ServerSentEvent): The event to deliver.
+        """
+        try:
+            async with asyncio.timeout(self.publish_timeout):
+                await stream.publish_event(event)
+        except TimeoutError:
+            for channel in [c for c, s in self._channels.items() if stream in s]:
+                self.unregister(channel, stream)
+            stream._abort()
+            _LOGGER.warning(
+                "SSEBroker dropped a stream that did not drain within %.3g s "
+                "under overflow='block'.",
+                self.publish_timeout,
+            )
 
 
 __all__: list[str] = [

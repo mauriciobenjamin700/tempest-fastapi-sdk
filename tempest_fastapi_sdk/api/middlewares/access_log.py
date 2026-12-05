@@ -76,7 +76,8 @@ class AccessLogMiddleware:
     of writing them at all.
 
     The ``request_id`` field is resolved from two sources, because neither
-    alone survives every registration order. Measured on 2026-08-30:
+    alone survives every registration order. Measured on 2026-08-30, and
+    again on 2026-12-05 once ``RequestIDMiddleware`` became pure ASGI:
 
     ```text
     AccessLogMiddleware inside RequestIDMiddleware   context variable: set
@@ -85,11 +86,12 @@ class AccessLogMiddleware:
                                                      response header:  present
     ```
 
-    ``RequestIDMiddleware`` is a ``BaseHTTPMiddleware``: it stamps the header
-    onto the response *after* the downstream app returns, so an inner
-    middleware's ``send`` wrapper has already run. It also clears the context
-    variable as it unwinds, so an outer one finds nothing there. Reading both
-    covers both, and the line carries the id either way.
+    ``RequestIDMiddleware`` stamps the header in its own ``send`` wrapper,
+    which an inner middleware's ``send`` reaches only after reading the
+    message, so the inner one never sees it. It also clears the context
+    variable as it unwinds, so an outer one, which writes the line after the
+    downstream call returned, finds nothing there. Reading both covers both,
+    and the line carries the id either way.
 
     Attributes:
         app (ASGIApp): The wrapped ASGI application.

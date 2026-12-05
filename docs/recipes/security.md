@@ -76,7 +76,7 @@ async def login(email: str, password: str) -> User:
     await throttle.reserve(key)  # gasta 1 tentativa antes de verificar; 429 se estourou
 
     user = await users_repo.get_or_none({"email": email})
-    if user is None or not password_utils.verify(password, user.hashed_password):
+    if user is None or not await password_utils.verify_async(password, user.hashed_password):
         raise UnauthorizedException(message="Invalid credentials.")
 
     await throttle.reset(key)  # zera contagem no sucesso
