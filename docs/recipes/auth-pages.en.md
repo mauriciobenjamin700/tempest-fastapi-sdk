@@ -33,6 +33,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from pydantic import SecretStr
 
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
@@ -63,7 +64,9 @@ auth_service = UserAuthService(
     auth_settings=AuthSettings(
         AUTH_ACTIVATION_URL_TEMPLATE="http://localhost:8000/activate/{token}",
     ),
-    jwt_settings=JWTSettings(JWT_SECRET="change-me-to-32-or-more-characters"),
+    jwt_settings=JWTSettings(
+        JWT_SECRET=SecretStr("change-me-to-32-or-more-characters"),
+    ),
     email=None,
 )
 

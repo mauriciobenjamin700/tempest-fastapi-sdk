@@ -199,6 +199,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `::1`). Quem roda na 587 (Gmail, SES, SendGrid) precisa acrescentar
   `EMAIL_REQUIRE_TLS=true` ao `.env` de produção, ou o boot falha.
 
+- **Segredos dos settings viraram `SecretStr`** (#993): `repr()`, `str()` e
+  `model_dump()` do settings mostravam em claro 27 segredos (medido:
+  `"supersecret" in repr(StorageSettings(STORAGE_SECRET_KEY="supersecret"))`
+  era `True`, agora é `False`). Passam a `SecretStr`: `JWT_SECRET`,
+  `TOKEN_SECRET`, `VAPID_PRIVATE_KEY`, `FIREBASE_CREDENTIALS_JSON`,
+  `STORAGE_SECRET_KEY`, `STORAGE_LOCAL_SIGNING_SECRET`,
+  `OAUTH_GOOGLE_CLIENT_SECRET`, `OAUTH_GITHUB_CLIENT_SECRET`,
+  `GENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`,
+  `GOOGLE_API_KEY`, `OPENPIX_APP_ID`, `MERCADOPAGO_ACCESS_TOKEN`,
+  `MERCADOPAGO_WEBHOOK_SECRET`, `REVENUECAT_WEBHOOK_SECRET`,
+  `REVENUECAT_WEBHOOK_SIGNING_SECRET`, `REVENUECAT_API_KEY`, `ZAP_API_KEY`,
+  `ZAP_WEBHOOK_SECRET`, `APIFY_API_TOKEN`, `GOOGLE_PLACES_API_KEY`,
+  `GOOGLE_DRIVE_CREDENTIALS_JSON` e `LINKEDIN_CLIENT_SECRET`;
+  `GENAI_HF_TOKEN` vira `SecretStr | None` e `STORAGE_LOCAL_ENCRYPTION_KEYS`
+  vira `dict[str, SecretStr]`. O `MINIO_SECRET_KEY` depreciado devolve
+  `SecretStr` como o campo que lê. **Quebra para quem lê o campo direto**:
+  `settings.JWT_SECRET` agora é `SecretStr`, e passar isso a um parâmetro
+  `str` (`JWTUtils(secret=...)`, `make_token_dependency(...)`,
+  `make_admin_router(secret_key=...)`) precisa de `.get_secret_value()` —
+  mypy acusa `arg-type`; sem checker, `JWTUtils(secret=settings.JWT_SECRET)`
+  constrói e o primeiro `encode` levanta `TypeError: Expected a string or
+  bytes value` (medido com `JWTSettings()` default). Com `pydantic.mypy` e
+  `init_typed = true`, `Settings(JWT_SECRET="...")` também passa a pedir
+  `SecretStr("...")` (em runtime o `str` continua aceito). Os
+  `*_kwargs()` já entregam o texto puro e não mudam, e o ambiente/`.env`
+  continuam iguais. O `app.py` e o `dependencies/auth.py` que o `tempest new`
+  gera passam a chamar `.get_secret_value()`; serviço já gerado precisa da
+  mesma troca. `SMTP_PASSWORD` vira `SecretStr | None`. Novo guard,
+  `tests/test_settings_secret_type_guard.py`, recusa campo de segredo `str`
+  nos mixins. No mesmo tema: `LINKEDIN_API_VERSION` recusa dígito não-ASCII
+  (`２０２５０５` carregava e o `httpx` levantava `UnicodeEncodeError` ao
+  montar o header); `StorageSettings.is_private_endpoint("bucket:9000:1")`
+  devolve `False` (era `True`); e `MERCADOPAGO_BASE_URL=""` deixa de ser
+  violação de produção, porque o `mercado_pago_kwargs()` já caía no host
+  padrão para ele.
+
 ### Fixed
 
 - **`confirm_email_change` mantém `email_verified_at` quando a prova cai no
@@ -605,6 +641,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FormCSRF.verify` e o cookie do `FlashMiddleware`. Trocadas pelo helper sem
   teste próprio: o CSRF do login e dos formulários do admin, o `state` do
   OAuth no `make_auth_router` e o `resume_token` das salas.
+
+- **Guard dos links de e-mail do `AuthSettings` lê o host como o browser**
+  (#991): `https://127.1/`, `https://2130706433/`, `https://0177.0.0.1/` e
+  `https://0x7f.1/` passavam por `production_violations()`, e o Chromium 156
+  resolve os quatro para `127.0.0.1`. O host agora cai em `socket.inet_aton`
+  quando o `ipaddress` não o reconhece, e um IPv6 mapeado
+  (`::ffff:127.0.0.1`) é desembrulhado. `017.0.0.1` continua aceito: é octal,
+  `15.0.0.1`, no Chromium e no `inet_aton`. Um template que o `urlsplit` não
+  parseia (`https://[::1`) virava `ValueError` e escondia as outras violações;
+  agora entra na lista como `e-mailed link is not a parseable URL`. A mesma
+  leitura vale para `StorageSettings.is_private_endpoint`, que tratava
+  `10.1:9000` como host público. A docstring do `AuthSettings` corrige o
+  default de `AUTH_PASSWORD_MIN_LENGTH` (`8`, não `12`) e lista os campos que
+  faltavam.
+
+- **`SessionSettings` ganhou regra de produção** (#990): com
+  `EnvironmentSettings` e `ENV=production`, `SESSION_COOKIE_SECURE=false`
+  (o id de sessão trafega em HTTP claro) e `SESSION_COOKIE_HTTPONLY=false`
+  (script da página lê o cookie) entram na lista do guard; até aqui
+  `production_violations()` devolvia `[]`. E `SESSION_COOKIE_SAMESITE=none`
+  sem `SESSION_COOKIE_SECURE=true` passa a derrubar a construção em **qualquer**
+  ambiente: medido no Chromium 156, o browser descarta esse cookie ao recebê-lo,
+  enquanto o `TestClient` o guarda, então o login parecia funcionar na suíte e
+  perdia a sessão no browser. Quem tinha essa combinação liga
+  `SESSION_COOKIE_SECURE=true` ou troca o `SameSite`.
 
 ## [0.385.0] — 2026-12-04
 

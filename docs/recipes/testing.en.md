@@ -166,7 +166,7 @@ from src.db.models import UserModel, UserTokenModel
 from .resources import db
 
 require_token = make_token_dependency(
-    settings.TOKEN_SECRET,
+    settings.TOKEN_SECRET.get_secret_value(),
     allow_unauthenticated=settings.ENV != "production",
 )
 

@@ -283,6 +283,45 @@ They all import from `tempest_fastapi_sdk.settings` and from the root too
 environment variable name, with no prefix. The full field list, with defaults
 and descriptions, is in the [reference](../reference/top.md).
 
+## Secrets are `SecretStr`
+
+Every secret a mixin declares — key, secret, token, password, private key,
+API key — is a `pydantic.SecretStr`: `repr()`, `str()` and `model_dump()`
+show `**********`, so the settings object can go to a boot log, an error
+report or a debugger without leaking the value. The `*_kwargs()` hand the
+clear text to the client; code that reads the field directly calls
+`.get_secret_value()`:
+
+```python
+from pydantic import SecretStr
+
+from tempest_fastapi_sdk import BaseAppSettings, StorageSettings
+
+
+class Settings(StorageSettings, BaseAppSettings):
+    """The service settings."""
+
+
+settings = Settings(STORAGE_SECRET_KEY=SecretStr("supersecret"))
+print(repr(settings.STORAGE_SECRET_KEY))
+print(settings.STORAGE_SECRET_KEY.get_secret_value())
+print(settings.storage_kwargs()["secret_key"])
+```
+
+```text
+SecretStr('**********')
+supersecret
+supersecret
+```
+
+Up to 0.385.0, 27 of these fields were `str` and printed in clear text in
+`repr`. The list, and what changes for code that reads a field, is in the
+[CHANGELOG](../changelog.md). `SMTP_PASSWORD` is a `SecretStr | None` too.
+
+At the constructor pydantic converts a `str` on its own, but with the
+`pydantic.mypy` plugin and `init_typed = true` (what `tempest new`
+configures) mypy asks for `SecretStr("...")`, as in the example above.
+
 ## Refuse development values in production
 
 Use `EnvironmentSettings` so the boot fails when `ENV=production` still carries

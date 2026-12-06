@@ -98,11 +98,11 @@ def create_app() -> FastAPI:
     app.include_router(
         make_health_router(db=db, version=settings.VERSION),
     )
-    if settings.TOKEN_SECRET.strip():
+    if settings.TOKEN_SECRET.get_secret_value():
         app.include_router(
             make_logs_router(
                 log_dir=settings.LOG_DIR,
-                token_secret=settings.TOKEN_SECRET,
+                token_secret=settings.TOKEN_SECRET.get_secret_value(),
             ),
         )
 @@if admin@@
@@ -114,7 +114,7 @@ def create_app() -> FastAPI:
             admin_site,
             db=db,
             auth_backend=UserModelAuthBackend(user_model=UserModel),
-            secret_key=settings.JWT_SECRET,
+            secret_key=settings.JWT_SECRET.get_secret_value(),
             cookie_secure=not settings.SERVER_DEBUG,
             show_logs=True,
             log_dir=settings.LOG_DIR,

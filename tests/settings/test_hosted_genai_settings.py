@@ -52,7 +52,7 @@ class TestDefaults:
         assert settings.OPENAI_BASE_URL == DEFAULT_OPENAI_URL
         assert settings.DEEPSEEK_BASE_URL == DEFAULT_DEEPSEEK_URL
         assert settings.DEEPSEEK_MODEL == DEFAULT_DEEPSEEK_MODEL
-        assert settings.ANTHROPIC_API_KEY == ""
+        assert settings.ANTHROPIC_API_KEY.get_secret_value() == ""
         assert settings.OPENAI_MODEL == ""
 
     def test_composes(self) -> None:

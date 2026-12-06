@@ -358,7 +358,7 @@ class UserAuthService:
         self.email: EmailUtils | None = email
         self.passwords: PasswordUtils = passwords or PasswordUtils()
         self.jwt: JWTUtils = jwt or JWTUtils(
-            secret=jwt_settings.JWT_SECRET,
+            secret=jwt_settings.JWT_SECRET.get_secret_value(),
             algorithm=jwt_settings.JWT_ALGORITHM,
         )
         self.db: AsyncDatabaseManager | None = db

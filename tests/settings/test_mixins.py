@@ -85,7 +85,7 @@ class TestMixinDefaults:
 
     def test_jwt_settings_defaults(self) -> None:
         settings = JWTSettings()
-        assert len(settings.JWT_SECRET) >= 32
+        assert len(settings.JWT_SECRET.get_secret_value()) >= 32
         assert settings.JWT_ALGORITHM == "HS256"
 
     def test_cors_settings_defaults(self) -> None:
@@ -233,12 +233,12 @@ class TestMixinDefaults:
 
     def test_token_settings_defaults(self) -> None:
         settings = TokenSettings()
-        assert settings.TOKEN_SECRET == ""
+        assert settings.TOKEN_SECRET.get_secret_value() == ""
 
     def test_webpush_settings_defaults(self) -> None:
         settings = WebPushSettings()
         assert settings.VAPID_PUBLIC_KEY == ""
-        assert settings.VAPID_PRIVATE_KEY == ""
+        assert settings.VAPID_PRIVATE_KEY.get_secret_value() == ""
         assert settings.VAPID_SUBJECT.startswith("mailto:")
         assert settings.WEBPUSH_DEFAULT_TTL_SECONDS == 86_400
 
@@ -256,11 +256,11 @@ class TestComposition:
         assert s.DATABASE_URL.endswith("app.db")
         assert s.REDIS_URL.startswith("redis://")
         assert s.RABBITMQ_URL.startswith("amqp://")
-        assert s.JWT_SECRET
+        assert s.JWT_SECRET.get_secret_value()
         assert s.CORS_ORIGINS
         assert s.SMTP_HOST == "localhost"
         assert s.UPLOAD_DIR == "./var/uploads"
-        assert s.TOKEN_SECRET == ""
+        assert s.TOKEN_SECRET.get_secret_value() == ""
         assert s.VAPID_SUBJECT.startswith("mailto:")
         assert s.TASKIQ_BROKER_URL.startswith("amqp://")
 
@@ -274,7 +274,7 @@ class TestComposition:
             assert s.SERVER_HOST == "0.0.0.0"
             assert s.DATABASE_URL == "postgresql+asyncpg://x/y"
             assert s.SMTP_HOST == "smtp.gmail.com"
-            assert s.TOKEN_SECRET == "super-secret"
+            assert s.TOKEN_SECRET.get_secret_value() == "super-secret"
         finally:
             for key in ("SERVER_HOST", "DATABASE_URL", "SMTP_HOST", "TOKEN_SECRET"):
                 os.environ.pop(key, None)

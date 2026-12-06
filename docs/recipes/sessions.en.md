@@ -161,6 +161,31 @@ SESSION_ROTATE_ON_LOGIN=true           # anti-fixation
 
 `SESSION_COOKIE_SAMESITE` is `Literal["lax", "strict", "none"]` (alias `SessionCookieSameSite`). Any other value — `Strict`, `LAX`, `lax;` — fails `Settings()` construction with `literal_error`, at boot rather than on the first response. Surrounding whitespace (`lax `) is trimmed, as before.
 
+`SESSION_COOKIE_SAMESITE=none` requires `SESSION_COOKIE_SECURE=true` in **every**
+environment: the browser drops a `SameSite=None` cookie without `Secure` as
+soon as it arrives. Measured on Chromium 156 serving the three cookies over
+HTTP: it kept the `lax` one without `Secure` and the `none` one with `Secure`,
+and discarded the `none` one without `Secure`. `TestClient` keeps all three
+(httpx does not apply the rule), which is why the mistake passed a test suite
+and only showed up as "login does not keep the session". The combination now
+fails construction:
+
+```text
+Value error, SESSION_COOKIE_SAMESITE=none requires SESSION_COOKIE_SECURE=true: browsers drop a SameSite=None cookie without Secure
+```
+
+With `EnvironmentSettings` composed and `ENV=production`, `SESSION_COOKIE_SECURE=false`
+and `SESSION_COOKIE_HTTPONLY=false` join the production guard's list:
+
+```text
+1 validation error for Settings
+  Value error, ENV=production refuses development values:
+- SESSION_COOKIE_HTTPONLY: off, so page scripts (and any XSS) can read the session cookie
+- SESSION_COOKIE_SECURE: off, so the session cookie travels over plain HTTP [type=value_error]
+```
+
+In `development` and `test` both stay accepted, for local plain-HTTP runs.
+
 To write and delete the cookie, use the two mappers instead of repeating seven settings in `set_cookie` and three in `delete_cookie`:
 
 ```python

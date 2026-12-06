@@ -7,7 +7,7 @@ import warnings
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 from pydantic_settings import SettingsError
 
 from tempest_fastapi_sdk import (
@@ -24,7 +24,7 @@ from tempest_fastapi_sdk.settings.mixins import DEV_LOCAL_STORAGE_SIGNING_SECRET
 RENAMES: dict[str, tuple[str, object]] = {
     "ENDPOINT": ("s3.amazonaws.com", "s3.amazonaws.com"),
     "ACCESS_KEY": ("AKIAEXAMPLE", "AKIAEXAMPLE"),
-    "SECRET_KEY": ("secret-value", "secret-value"),
+    "SECRET_KEY": ("secret-value", SecretStr("secret-value")),
     "SECURE": ("true", True),
     "REGION": ("sa-east-1", "sa-east-1"),
     "DEFAULT_BUCKET": ("media", "media"),
@@ -213,7 +213,7 @@ class TestDeprecatedClass:
         assert settings.STORAGE_ENDPOINT == "minio.internal:9000"
         assert settings.MINIO_DEFAULT_BUCKET == "media"
         assert settings.MINIO_ACCESS_KEY == "minioadmin"
-        assert settings.MINIO_SECRET_KEY == "minioadmin"
+        assert settings.MINIO_SECRET_KEY.get_secret_value() == "minioadmin"
         assert settings.MINIO_SECURE is False
         assert settings.MINIO_REGION == "us-east-1"
         assert settings.MINIO_PUBLIC_ENDPOINT is None

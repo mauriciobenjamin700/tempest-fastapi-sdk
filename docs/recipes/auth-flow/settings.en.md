@@ -48,7 +48,7 @@ Controls the signing and lifetime of the tokens login returns. **It's the same `
 
 | Env var | Type | Default | What it does |
 |---------|------|---------|--------------|
-| `JWT_SECRET` | `str` (≥32 bytes) | `change-me-…-32` | HMAC secret that signs the JWT. **Must be overridden in production.** |
+| `JWT_SECRET` | `SecretStr` (≥32 bytes) | `change-me-…-32` | HMAC secret that signs the JWT. **Must be overridden in production.** |
 | `JWT_ALGORITHM` | `str` | `HS256` | JOSE algorithm. `HS256`/`HS512` (symmetric secret) or `RS256` (key pair). |
 | `JWT_ACCESS_TTL_SECONDS` | `int` (≥1) | `3600` | **Access token** lifetime (1 h). Short by design — renew via refresh. |
 | `JWT_REFRESH_TTL_SECONDS` | `int` (≥1) | `604800` | **Refresh token** lifetime (7 days). |
@@ -212,9 +212,9 @@ There's a whole section dedicated to this, explained step by step:
 | `AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL` | `bool` | `false` | `true` attaches a new identity to an existing account whose email matches — **only** when `email_verified is True` and the local account has `email_verified_at`. Off by default because this is the knob that turns a provider's word about an email into control of an account. |
 | `AUTH_OAUTH_ALLOW_ACCOUNT_CREATION` | `bool` or empty | empty | Whether the callback may create an account. Empty inherits `AUTH_SIGNUP_ENABLED`, so closing signup closes this door with it. |
 | `OAUTH_REDIRECT_BASE_URL` | `str` | `""` | Public origin of the service. The redirect URI is derived from it by `oauth_redirect_uri(provider)`. |
-| `OAUTH_GOOGLE_CLIENT_ID` / `OAUTH_GOOGLE_CLIENT_SECRET` | `str` | `""` | Credentials from the Google console. `google_kwargs()` builds the client. |
+| `OAUTH_GOOGLE_CLIENT_ID` / `OAUTH_GOOGLE_CLIENT_SECRET` | `str` / `SecretStr` | `""` | Credentials from the Google console. `google_kwargs()` builds the client. |
 | `OAUTH_GOOGLE_EXTRA_AUDIENCES` | `list[str]` | `[]` | **This** project's other client ids (Android, iOS). Without them every mobile login through `POST /auth/oauth/google/token` is refused as another application's token. |
-| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` | `str` | `""` | Credentials of the GitHub OAuth app. `github_kwargs()` builds the client. |
+| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` | `str` / `SecretStr` | `""` | Credentials of the GitHub OAuth app. `github_kwargs()` builds the client. |
 
 ## Group 11 — One link at a time (`AuthSettings`) *(v0.274.0+)*
 

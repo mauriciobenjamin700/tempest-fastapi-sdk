@@ -80,7 +80,7 @@ def resolve_webhook_secret(
     resolved = (
         secret
         if secret is not None
-        else ambient_settings(settings).MERCADOPAGO_WEBHOOK_SECRET
+        else ambient_settings(settings).MERCADOPAGO_WEBHOOK_SECRET.get_secret_value()
     )
     if not resolved and simulation_api is not None:
         resolved = simulation_api.webhook_secret

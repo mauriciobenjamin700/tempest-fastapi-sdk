@@ -7,7 +7,7 @@ from tempest_fastapi_sdk import make_token_dependency
 from src.core import settings
 
 require_token = make_token_dependency(
-    settings.TOKEN_SECRET,
+    settings.TOKEN_SECRET.get_secret_value(),
     allow_unauthenticated=settings.ENV != "production",
 )
 """Gate for routes that take the shared ``X-Token``.

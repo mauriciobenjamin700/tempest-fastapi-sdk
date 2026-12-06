@@ -70,6 +70,8 @@ Generate the migration as usual — `tempest db revision -m "webauthn credential
 ```python
 # src/core/settings.py
 
+from pydantic import SecretStr
+
 from tempest_fastapi_sdk import BaseAppSettings
 from tempest_fastapi_sdk.settings.mixins import (
     AuthSettings,
@@ -90,7 +92,7 @@ class Settings(
 
 
 settings = Settings(
-    JWT_SECRET="change-me-32-chars-minimum-secret",
+    JWT_SECRET=SecretStr("change-me-32-chars-minimum-secret"),
     AUTH_WEBAUTHN_ENABLED=True,
     AUTH_WEBAUTHN_RP_ID="example.com",
     AUTH_WEBAUTHN_RP_NAME="Acme",
