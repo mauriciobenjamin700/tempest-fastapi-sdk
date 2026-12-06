@@ -235,6 +235,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **O `repr` do `client_proxy` do `AsyncRedisManager` mascara a senha**
+  (#997). `repr(AsyncRedisManager("redis://:s3cret@cache.internal:6379/0").client_proxy)`
+  era `<redis client proxy redis://:s3cret@cache.internal:6379/0>`; agora é
+  `<redis client proxy redis://:***@cache.internal:6379/0>`, pelo mesmo
+  `mask_url_password` do `db_url_safe` (senha com `@` e `?password=` também
+  saem mascarados). Conferido no mesmo comando: o `repr`/`str` de
+  `AsyncRedisManager`, do client conectado, de `AsyncDatabaseManager` e do
+  engine, de `MessageBroker.rabbitmq` e do broker interno, de
+  `TaskQueue.rabbitmq`/`.redis` e do broker interno, de
+  `RedisSchedulerLock.from_url` e de `AsyncMinIOClient` não continham a
+  senha; o proxy era o único.
+
 - **`HTTPClient`: `ConnectTimeout` e conexão derrubada repetem e abrem o
   breaker, URL relativa sem barra, meia-abertura com sonda única** (#1001).
   Medido na `main` e no branch contra servidor local:
