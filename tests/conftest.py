@@ -12,6 +12,7 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
+from tests._logging_guard import restored_root_logging
 from tests._thread_guard import aiosqlite_threads, leaked_since
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +24,21 @@ Set at import, before any test module builds a settings class, and never
 inherited from the developer's shell. A test about the missing variable
 removes it with ``monkeypatch.delenv``.
 """
+
+
+@pytest.fixture(autouse=True)
+def _restore_root_logging() -> Iterator[None]:
+    """Undo whatever the test did to the root logger (#1020).
+
+    A scaffolded project configures root logging when it is imported, and
+    inside ``CliRunner.invoke`` its stream handler points at a stream that
+    closes when ``invoke`` returns. See :mod:`tests._logging_guard`.
+
+    Yields:
+        None: Control to the test.
+    """
+    with restored_root_logging():
+        yield
 
 
 @pytest.fixture(autouse=True)
