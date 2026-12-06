@@ -443,6 +443,7 @@ plugins:
             - Roadmap: roadmap.md
             - Migration guide:
                 - "Index": migration.md
+                - "Migration 0.38x": migration/0-38x.md
                 - "Migration 0.37x": migration/0-37x.md
                 - "Migration 0.36x": migration/0-36x.md
                 - "Migration 0.34x–0.35x": migration/0-34x-0-35x.md
@@ -991,6 +992,7 @@ nav:
   - Roadmap: roadmap.md
   - Guia de migração:
       - "Índice": migration.md
+      - "Migração 0.38x": migration/0-38x.md
       - "Migração 0.37x": migration/0-37x.md
       - "Migração 0.36x": migration/0-36x.md
       - "Migração 0.34x–0.35x": migration/0-34x-0-35x.md

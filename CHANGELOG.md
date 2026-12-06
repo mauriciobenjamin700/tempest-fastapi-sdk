@@ -60,27 +60,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   claro; com a flag, `send` e `send_many` levantam `EmailDeliveryException`
   (`503`, `SMTPException: SMTP STARTTLS extension not supported by server.`
   em `__cause__`) antes de qualquer `AUTH` ou `MAIL FROM`. Com `use_tls`
-  (465) não muda nada; com `use_tls` e `use_starttls` desligados é
-  `ValueError` na construção. Default `False`, para MailHog/Mailpit sem TLS
+  (465) não muda nada. `require_tls=True` com `use_tls` e `use_starttls`
+  desligados é `ValueError` na construção (`EmailUtils: require_tls=True
+  needs use_tls=True (port 465) or use_starttls=True (port 587); both are
+  off`); com `require_tls=False`, a mesma combinação continua construindo,
+  como antes. Default `False`, para MailHog/Mailpit sem TLS
   continuarem funcionando. `email_kwargs()` repassa a chave `require_tls`.
 
-- **Header de dependency chega à `Response` própria da rota** (#978): o
-  `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
-  que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota
-  devolve dados. Medido na `main`: rota que devolve `JSONResponse` ou
-  `StreamingResponse` saía **sem** `Cache-Control`, e um cache na frente da
-  app podia guardar a resposta protegida por segredo. O mesmo valia para o
-  `RateLimit-*` do `make_rate_limit_dependency` e o `Set-Cookie` do
-  `make_csrf_token_dependency`. Nenhuma dependency vê a resposta que o
-  endpoint monta, então a correção é o novo **`DependencyHeadersMiddleware`**
-  (ASGI puro): as três dependencies registram a sub-resposta no scope, e o
-  middleware acrescenta no `http.response.start` todo header dela que a
-  mensagem ainda não tem. Com ele, `JSONResponse` e `StreamingResponse`
-  saem com `no-store`, o `401` de token errado também, e rota que devolve
-  dados continua com um `no-store` só. `carry_dependency_headers(request,
-  response)` dá o mesmo a uma dependency do consumidor. **Sem o middleware
-  instalado nada muda**: a rota que devolve `Response` própria continua
-  sem esses headers.
+- **`DependencyHeadersMiddleware` e `carry_dependency_headers`** (#978):
+  middleware ASGI puro que acrescenta à resposta da rota os headers que as
+  dependencies escreveram na `Response` injetada pelo FastAPI, quando a rota
+  devolve uma `Response` própria; `carry_dependency_headers(connection,
+  response)` faz uma dependency do consumidor participar. O defeito que eles
+  corrigem está em **Fixed**.
 
 - **`MessageBroker.on(topology)` aceita a `RetryTopology`** (#1029): assina a
   fila principal, registra a cadeia e o `connect()` a declara e liga antes dos
@@ -88,9 +80,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `declare_retry_topology()` para o `dead_letter()` saber qual é a
   `dead_exchange`. Medido no RabbitMQ 4 num vhost sem a cadeia declarada,
   `max_attempts=2`, retry de 200 ms: 2 entregas, 1 chamada do sink e 1
-  mensagem em `<canal>.dead`. `make_dead_letter_middleware` ganhou o
-  parâmetro keyword-only `terminal`, que diz se a fila consumida entrega a
-  mensagem de novo.
+  mensagem em `<canal>.dead`. É o registro que a correção do laço de retry
+  (#1026, em **Fixed**) usa para achar a `dead_exchange`.
+  `make_dead_letter_middleware` ganhou o parâmetro keyword-only `terminal`,
+  que diz se a fila consumida entrega a mensagem de novo (o que o #1029, em
+  **Fixed**, usa para reportar a primeira falha).
 
 ### Changed
 
@@ -224,9 +218,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `EMAIL_REQUIRE_TLS=true` ao `.env` de produção, ou o boot falha.
 
 - **Segredos dos settings viraram `SecretStr`** (#993): `repr()`, `str()` e
-  `model_dump()` do settings mostravam em claro 27 segredos (medido:
+  `model_dump()` do settings mostravam em claro 28 segredos — contados como
+  campos de `model_fields` das subclasses de `BaseSettings` em
+  `tempest_fastapi_sdk.settings` cuja anotação contém `SecretStr` agora e não
+  continha na 0.385.0 (eram 3 na 0.385.0, `HOST_BRIDGE_TOKEN` e os dois
+  `KAFKA_*`; são 31 agora). Medido:
   `"supersecret" in repr(StorageSettings(STORAGE_SECRET_KEY="supersecret"))`
-  era `True`, agora é `False`). Passam a `SecretStr`: `JWT_SECRET`,
+  era `True`, agora é `False`. Passam a `SecretStr`: `JWT_SECRET`,
   `TOKEN_SECRET`, `VAPID_PRIVATE_KEY`, `FIREBASE_CREDENTIALS_JSON`,
   `STORAGE_SECRET_KEY`, `STORAGE_LOCAL_SIGNING_SECRET`,
   `OAUTH_GOOGLE_CLIENT_SECRET`, `OAUTH_GITHUB_CLIENT_SECRET`,
@@ -236,9 +234,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `REVENUECAT_WEBHOOK_SIGNING_SECRET`, `REVENUECAT_API_KEY`, `ZAP_API_KEY`,
   `ZAP_WEBHOOK_SECRET`, `APIFY_API_TOKEN`, `GOOGLE_PLACES_API_KEY`,
   `GOOGLE_DRIVE_CREDENTIALS_JSON` e `LINKEDIN_CLIENT_SECRET`;
-  `GENAI_HF_TOKEN` vira `SecretStr | None` e `STORAGE_LOCAL_ENCRYPTION_KEYS`
-  vira `dict[str, SecretStr]`. O `MINIO_SECRET_KEY` depreciado devolve
-  `SecretStr` como o campo que lê. **Quebra para quem lê o campo direto**:
+  `GENAI_HF_TOKEN` e `SMTP_PASSWORD` viram `SecretStr | None` e
+  `STORAGE_LOCAL_ENCRYPTION_KEYS` vira `dict[str, SecretStr]`. O
+  `MINIO_SECRET_KEY` depreciado devolve `SecretStr` como o campo que lê. **Quebra para quem lê o campo direto**:
   `settings.JWT_SECRET` agora é `SecretStr`, e passar isso a um parâmetro
   `str` (`JWTUtils(secret=...)`, `make_token_dependency(...)`,
   `make_admin_router(secret_key=...)`) precisa de `.get_secret_value()` —
@@ -250,7 +248,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `*_kwargs()` já entregam o texto puro e não mudam, e o ambiente/`.env`
   continuam iguais. O `app.py` e o `dependencies/auth.py` que o `tempest new`
   gera passam a chamar `.get_secret_value()`; serviço já gerado precisa da
-  mesma troca. `SMTP_PASSWORD` vira `SecretStr | None`. Novo guard,
+  mesma troca. Novo guard,
   `tests/test_settings_secret_type_guard.py`, recusa campo de segredo `str`
   nos mixins. No mesmo tema: `LINKEDIN_API_VERSION` recusa dígito não-ASCII
   (`２０２５０５` carregava e o `httpx` levantava `UnicodeEncodeError` ao
@@ -293,7 +291,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     três usam — e por isso os dois também passam a recusar as grafias IPv6
     acima.
 
+- **`AppException(message="")` mantém a mensagem vazia** (#1005): o
+  construtor caía na mensagem da classe (`message or cls.message`), então
+  `AppException(message="")` virava `"Internal server error"`; agora só
+  `None` cai no default, e `detail=""` responde `"detail": ""` (medido:
+  `AppException(message="").message` era `'Internal server error'` na 0.385.0
+  e é `''` agora). Quem usava `""` para pedir a mensagem padrão passa
+  `None` ou omite o argumento.
+
+- **`SessionAuth.revoke_by_public_id` devolve a `Session` revogada** (#1007):
+  a anotação era `-> None`; agora é `-> Session`, para o router saber se a
+  sessão revogada era a do chamador.
+
 ### Fixed
+
+- **Header de dependency chega à `Response` própria da rota** (#978): o
+  `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
+  que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota
+  devolve dados. Medido na `main`: rota que devolve `JSONResponse` ou
+  `StreamingResponse` saía **sem** `Cache-Control`, e um cache na frente da
+  app podia guardar a resposta protegida por segredo. O mesmo valia para o
+  `RateLimit-*` do `make_rate_limit_dependency` e o `Set-Cookie` do
+  `make_csrf_token_dependency`. Nenhuma dependency vê a resposta que o
+  endpoint monta, então a correção é o novo `DependencyHeadersMiddleware`
+  (em **Added**): as três dependencies registram a sub-resposta no scope, e o
+  middleware acrescenta no `http.response.start` todo header dela que a
+  mensagem ainda não tem. Com ele, `JSONResponse` e `StreamingResponse`
+  saem com `no-store`, o `401` de token errado também, e rota que devolve
+  dados continua com um `no-store` só. **Sem o middleware instalado nada
+  muda**: a rota que devolve `Response` própria continua sem esses headers.
 
 - **`GET /logs` não responde mais `500` por causa de uma linha ruim**
   (#1028): medido com um `info.log` de um registro bom mais uma linha
@@ -332,15 +358,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a fila de retry, e a mensagem voltava para sempre. Medido no RabbitMQ 4 com
   `max_attempts=2` e retry de 200 ms: em 2,5 s, 13 entregas, `x-death` com
   `count: 12` na rejeição, 12 chamadas do sink e a fila `<canal>.dead` vazia.
-  Agora, numa fila principal de cadeia declarada com
-  `declare_retry_topology()`, a entrega que esgota o orçamento é publicada na
-  `dead_exchange` sob a chave do canal (corpo, `message_id`,
+  Agora, na fila principal de uma cadeia que o processo registrou — assinada
+  com `on(topology)` (#1029, em **Added**) ou declarada com
+  `declare_retry_topology()` —, a entrega que esgota o orçamento é publicada
+  na `dead_exchange` sob a chave do canal (corpo, `message_id`,
   `correlation_id`, `content_type` e as demais propriedades, headers com o
   `x-death`), a original recebe ack e o sink é chamado uma vez: na mesma
-  medição, 2 entregas, 1 chamada do sink e 1 mensagem em `<canal>.dead`. O
-  worker que consome a cadeia precisa chamar `declare_retry_topology()` — é o
-  que diz ao middleware qual é a `dead_exchange`. Fila sem cadeia mantém o
-  comportamento anterior (sink a partir do orçamento, reject).
+  medição, 2 entregas, 1 chamada do sink e 1 mensagem em `<canal>.dead`.
+  Fila sem cadeia segue a regra do #1029 (abaixo): sem dead-letter ou com DLQ
+  simples, a primeira falha é terminal; com uma dead-letter exchange que o
+  broker não sabe classificar, o orçamento continua contado e um warning
+  nomeia a saída.
   `make_dead_letter_middleware` ganhou o parâmetro keyword-only `route`, e
   `AckMessage`/`NackMessage`/`RejectMessage` levantados pelo handler deixam de
   contar como falha.
@@ -456,8 +484,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   sessão continuava viva; no serviço, `""` revogava qualquer sessão. Agora o
   id precisa ser igual aos 32 primeiros caracteres do hash: prefixo, `""` ou o
   hash completo de 64 caracteres levantam `NotFoundException` (`404`) sem
-  revogar nada. `revoke_by_public_id` passa a devolver a `Session` revogada (era
-  `None`), e o router limpa o cookie só quando ela é a do chamador.
+  revogar nada, e o router limpa o cookie só quando a sessão revogada é a do
+  chamador (o novo retorno de `revoke_by_public_id` está em **Changed**).
 
 - **`RedisSessionStore`: o TTL do índice do usuário só sobe** (#1006): `set`
   e `touch` rodavam `EXPIRE` no índice `tempest:user:<id>` com o TTL da
@@ -502,8 +530,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`IdempotencyMiddleware`: `Link` repetido no replay, chave sem colisão e
   lock que não some com requisição esperando** (#981):
   - a perda de `Set-Cookie` repetido descrita na issue já não reproduzia na
-    `main` (a primeira resposta sai com os dois cookies, e o replay não
-    reemite cookie, de propósito); um teste fixa isso. Mas o replay ainda
+    `main`, porque a reescrita em ASGI puro do #948 a corrigiu antes (entrada
+    própria, abaixo): a primeira resposta sai com os dois cookies, e o replay
+    não reemite cookie, de propósito; um teste fixa isso. Mas o replay ainda
     montava os headers num `dict` e entregava só o último `Link` de dois;
     agora repassa a lista de pares e sai com os dois;
   - a chave `principal:método:path:chave` colidia com `:` nas partes (path
@@ -598,9 +627,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   teste fixa esse comportamento.
 
 - **`IdempotencyMiddleware` entregava só um `Set-Cookie`** quando o handler
-  definia vários: a resposta era reconstruída de `dict(raw_headers)`.
-  Agora os headers do handler chegam ao cliente como saíram, duplicados
-  incluídos (o replay continua sem `Set-Cookie`).
+  definia vários (#948, na reescrita em ASGI puro, antes do #981): a
+  resposta era reconstruída de `dict(raw_headers)`. Medido na 0.385.0 com
+  `Authorization` (sem chamador identificado o middleware não guarda a
+  resposta e não a reconstrói): handler com `set_cookie("a")` e
+  `set_cookie("b")` respondia só `b=2`; agora os headers do handler chegam ao
+  cliente como saíram, duplicados incluídos. O replay continua sem
+  `Set-Cookie`. É por isso que o #981, medido depois, não reproduziu a perda.
 
 - **`MemoryIdempotencyStore`, `MemoryResponseCacheStore` e
   `MemoryDedupStore` expulsam chave expirada** (#949). Antes uma entrada
@@ -922,7 +955,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     under a sub-path such as '/storage'`.
 
 - **Rota desligada por `make_flag_dependency` não se revela mais pelo erro do
-  FastAPI, e `detail=""` não vira `Internal server error`** (#1005):
+  FastAPI** (#1005):
   - o FastAPI decodifica o corpo antes de resolver dependências, então com o
     flag desligado um `POST` com `{not json` respondia `422 json_invalid` e um
     com `{}` respondia `404 FEATURE_DISABLED`. Agora os handlers de
@@ -935,8 +968,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     gate, os erros do FastAPI não mudam. Sem `envelope_validation_errors`, o
     handler de validação embrulha o que o app já tinha registrado (o default
     do FastAPI, ou um seu registrado antes da chamada);
-  - `AppException(message="")` caía na mensagem da classe (`message or
-    cls.message`); só `None` cai agora, e `detail=""` responde `"detail": ""`.
+  - a parte de `detail=""` está em **Changed**.
 
 - **`CacheInvalidator` não perde mais a inscrição de entrada gravada durante
   a invalidação** (#998): o `_purge` lia os SETs de registro (`SUNION`),
@@ -951,7 +983,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   também num Redis 7 real, apagando 20 000 entradas de uma tag.
 
 - **`dead_letter()` reporta a primeira falha numa fila sem cadeia de retry**
-  (#1029): o orçamento é contado pelo `x-death`, que só cresce quando a
+  (#1029; completa o #1026, acima, para as filas que não são de cadeia): o
+  orçamento é contado pelo `x-death`, que só cresce quando a
   mensagem volta para a mesma fila — o que só a cadeia de `retry_queues()`
   faz. Numa fila com DLQ simples (`QueueSpec.consumer(...,
   dead_letter_exchange=...)`) ou sem dead-letter, a primeira rejeição era a
