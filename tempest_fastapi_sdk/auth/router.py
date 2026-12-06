@@ -2708,6 +2708,12 @@ def _make_user_loader(
     inactive account — the activation and re-send flows take no bearer
     token.
 
+    A subject that is not a UUID is declined (``None``), which the
+    dependency answers with ``401``: a well-signed token from another
+    service sharing the secret, or with an arbitrary ``sub``, is an invalid
+    credential. Parsing it unguarded raised ``ValueError`` and answered
+    ``500`` (#1004).
+
     Args:
         service (UserAuthService): The service owning the user model to load.
 
@@ -2717,7 +2723,11 @@ def _make_user_loader(
     from uuid import UUID
 
     async def _load(user_id: str, session: AsyncSession) -> BaseUserModel | None:
-        obj: BaseUserModel | None = await session.get(service.user_model, UUID(user_id))
+        try:
+            primary_key = UUID(str(user_id))
+        except ValueError:
+            return None
+        obj: BaseUserModel | None = await session.get(service.user_model, primary_key)
         if obj is not None:
             require_active(obj, exception=service.inactive_account_error)
         return obj

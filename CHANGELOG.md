@@ -201,6 +201,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`make_auth_router`: `sub` que não é UUID responde `401`, não `500`**
+  (#1004): o loader de usuário do router chamava `UUID(user_id)` sem tratar
+  o `ValueError`, e `GET /auth/me` com token bem assinado e
+  `sub="not-a-uuid"` (ou `""`, ou `"1234"`) respondia `500
+  INTERNAL_SERVER_ERROR`. Agora o loader recusa o subject e a dependência
+  responde `401` com `WWW-Authenticate: Bearer`. Os outros pontos que
+  convertem `sub` já recusavam: `current_user_dependency` (`401`),
+  `mfa_verify` (`401`), `IntrospectionAuth.get_user_id` (`401`) e o
+  resolvedor do websocket (handshake recusado).
+
 - **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
   do fail-open é um só** (#982):
   - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede
