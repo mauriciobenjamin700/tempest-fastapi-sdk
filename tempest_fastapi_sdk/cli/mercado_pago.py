@@ -246,11 +246,24 @@ def fake_api_command(
     port: int = typer.Option(
         DEFAULT_FAKE_API_PORT, "--port", min=1, max=65535, help="TCP port."
     ),
+    state_file: Path | None = typer.Option(
+        None,
+        "--state-file",
+        help="SQLite file that keeps the orders across restarts (default: memory).",
+    ),
 ) -> None:
     """Serve the simulated Mercado Pago Orders API over HTTP.
 
-    State lives in memory and is lost when the process stops. Point the
-    service at it with ``MERCADOPAGO_BASE_URL=http://127.0.0.1:8090``.
+    Without ``--state-file`` the state lives in memory and is lost when the
+    process stops; with it, the orders are saved to that SQLite file after
+    every change and loaded back on start. Point the service at it with
+    ``MERCADOPAGO_BASE_URL=http://127.0.0.1:8090``.
+
+    Args:
+        host (str): Bind interface.
+        port (int): TCP port.
+        state_file (Path | None): SQLite file for the orders; ``None``
+            keeps them in memory.
 
     Raises:
         typer.Exit: Exit code 2 when ``uvicorn`` is not installed — it is
@@ -266,8 +279,10 @@ def fake_api_command(
         make_fake_orders_app,
     )
 
-    typer.echo(f"Fake Mercado Pago Orders API on http://{host}:{port}")
-    uvicorn.run(make_fake_orders_app(FakeMercadoPagoOrdersAPI()), host=host, port=port)
+    app = make_fake_orders_app(FakeMercadoPagoOrdersAPI(), state_file=state_file)
+    where = f", state in {state_file}" if state_file is not None else ""
+    typer.echo(f"Fake Mercado Pago Orders API on http://{host}:{port}{where}")
+    uvicorn.run(app, host=host, port=port)
 
 
 __all__: list[str] = [

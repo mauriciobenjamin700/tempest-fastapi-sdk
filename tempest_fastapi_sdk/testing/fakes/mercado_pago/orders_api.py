@@ -8,6 +8,7 @@ import re
 import uuid
 from collections import deque
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
@@ -123,6 +124,34 @@ def _duration(value: object) -> timedelta:
     return timedelta(hours=parts["h"], minutes=parts["m"], seconds=parts["s"])
 
 
+@dataclass(frozen=True, slots=True)
+class FakeOrdersSnapshot:
+    """The durable part of a :class:`FakeMercadoPagoOrdersAPI`'s state.
+
+    What :meth:`FakeMercadoPagoOrdersAPI.snapshot` reads and
+    :meth:`FakeMercadoPagoOrdersAPI.restore` writes back: the orders, the
+    idempotency replies and the id counter. The one-shot test switches
+    (:meth:`~FakeMercadoPagoOrdersAPI.decline_next_card`,
+    :meth:`~FakeMercadoPagoOrdersAPI.lose_next_answer`) and ``calls`` are
+    left out: they steer a single test, not the orders a service is waiting
+    on.
+
+    Attributes:
+        orders (dict[str, dict[str, Any]]): Every order by id, oldest first.
+        replies (dict[str, tuple[str, bytes, int, Any]]): Per
+            ``X-Idempotency-Key``: the route, the request body, the status
+            and the JSON answer replayed for a retry.
+        instance (str): The per-simulator part of minted ids.
+        minted (int): How many ids were minted; restored, the next id
+            continues the sequence instead of reusing one.
+    """
+
+    orders: dict[str, dict[str, Any]]
+    replies: dict[str, tuple[str, bytes, int, Any]]
+    instance: str
+    minted: int
+
+
 class FakeMercadoPagoOrdersAPI:
     """Mercado Pago's ``/v1/orders`` with state, as an ``httpx`` handler.
 
@@ -216,6 +245,37 @@ class FakeMercadoPagoOrdersAPI:
             KeyError: If no such order was created.
         """
         return copy.deepcopy(self._orders[order_id])
+
+    def snapshot(self) -> FakeOrdersSnapshot:
+        """Copy the state that must survive a restart.
+
+        Returns:
+            FakeOrdersSnapshot: A deep copy; changing it changes nothing
+            here.
+        """
+        return FakeOrdersSnapshot(
+            orders=copy.deepcopy(self._orders),
+            replies=copy.deepcopy(self._replies),
+            instance=self._instance,
+            minted=self._minted,
+        )
+
+    def restore(self, snapshot: FakeOrdersSnapshot) -> None:
+        """Replace this simulator's orders with a snapshot's.
+
+        Orders, idempotency replies and the id counter are taken from
+        ``snapshot``; a retry of a request answered before the snapshot
+        replays the same answer, and the next minted id does not collide
+        with a restored one.
+
+        Args:
+            snapshot (FakeOrdersSnapshot): The state to take, as
+                :meth:`snapshot` returned it (or a store loaded it).
+        """
+        self._orders = copy.deepcopy(snapshot.orders)
+        self._replies = copy.deepcopy(snapshot.replies)
+        self._instance = snapshot.instance
+        self._minted = snapshot.minted
 
     def find_order_id(self, reference: str) -> str:
         """Resolve an order id or an ``external_reference`` to an order id.
@@ -975,4 +1035,5 @@ __all__: list[str] = [
     "DEFAULT_PIX_EXPIRATION",
     "TRANSITIONS",
     "FakeMercadoPagoOrdersAPI",
+    "FakeOrdersSnapshot",
 ]

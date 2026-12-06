@@ -69,11 +69,20 @@ from tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api import (
 from tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api import (
     FakeMercadoPagoOrdersAPI as FakeMercadoPagoOrdersAPI,
 )
+from tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api import (
+    FakeOrdersSnapshot as FakeOrdersSnapshot,
+)
 from tempest_fastapi_sdk.testing.fakes.mercado_pago.server import (
     FAKE_CONTROL_PREFIX as FAKE_CONTROL_PREFIX,
 )
 from tempest_fastapi_sdk.testing.fakes.mercado_pago.server import (
     make_fake_orders_app as make_fake_orders_app,
+)
+from tempest_fastapi_sdk.testing.fakes.mercado_pago.state import (
+    STATE_SCHEMA as STATE_SCHEMA,
+)
+from tempest_fastapi_sdk.testing.fakes.mercado_pago.state import (
+    SqliteOrdersStateStore as SqliteOrdersStateStore,
 )
 
 __all__: list[str] = [
@@ -82,9 +91,12 @@ __all__: list[str] = [
     "FAKE_CONTROL_PREFIX",
     "FAKE_USER_ID",
     "FAKE_WEBHOOK_SECRET",
+    "STATE_SCHEMA",
     "TRANSITIONS",
     "FakeMercadoPagoOrdersAPI",
+    "FakeOrdersSnapshot",
     "MercadoPagoDelivery",
+    "SqliteOrdersStateStore",
     "build_mercado_pago_delivery",
     "make_fake_orders_app",
     "order_action",
