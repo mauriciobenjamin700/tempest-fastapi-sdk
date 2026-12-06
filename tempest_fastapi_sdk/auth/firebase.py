@@ -465,6 +465,15 @@ class FirebaseAuth:
         ``firebase-admin`` 7.5.0). Catching the parent first would
         collapse all three into ``FIREBASE_TOKEN_INVALID``.
 
+        ``TypeError`` is mapped to ``FIREBASE_TOKEN_INVALID`` alongside
+        ``ValueError``: a correctly signed token whose ``exp`` or ``iat``
+        is not a number (``"soon"``, ``null``, a list) makes
+        ``google.auth.jwt`` raise ``TypeError`` while comparing it with the
+        clock (measured on ``google-auth`` 2.57.0 / ``firebase-admin``
+        7.5.0), and ``firebase_admin`` does not wrap it. Uncaught, it
+        answered ``500`` and :meth:`get_optional_identity` could not
+        degrade to anonymous.
+
         Args:
             token (str): The raw ID token, without the ``Bearer`` prefix.
 
@@ -482,8 +491,8 @@ class FirebaseAuth:
             FirebaseUnavailableError: When the signing certificates could
                 not be fetched.
             FirebaseTokenInvalidError: When the token is malformed, has a
-                bad signature, targets another project, or carries no
-                subject claim.
+                bad signature, targets another project, carries no
+                subject claim, or carries a non-numeric ``exp`` / ``iat``.
         """
         if not self.enabled:
             raise IntegrationDisabledException("firebase")
@@ -503,7 +512,7 @@ class FirebaseAuth:
             raise FirebaseUserDisabledError() from error
         except self._auth.CertificateFetchError as error:
             raise FirebaseUnavailableError() from error
-        except (self._auth.InvalidIdTokenError, ValueError) as error:
+        except (self._auth.InvalidIdTokenError, ValueError, TypeError) as error:
             raise FirebaseTokenInvalidError() from error
         return FirebaseIdentity.from_claims(claims)
 

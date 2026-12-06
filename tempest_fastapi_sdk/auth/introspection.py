@@ -123,8 +123,11 @@ class IntrospectionAuth:
             cache_ttl_seconds (int): Seconds to cache a successful lookup.
                 ``0`` disables caching. Defaults to ``30``.
             required_app (str | None): When provided, the caller's
-                ``app_claim`` list must contain this value, otherwise access
-                is forbidden. Defaults to ``None`` (no app gate).
+                ``app_claim`` must name this value, otherwise access is
+                forbidden. The claim may be a list of strings or a single
+                string (one application name); either is compared by
+                equality, and any other shape is forbidden. Defaults to
+                ``None`` (no app gate).
             app_claim (str): Claim name holding the list of accessible
                 applications. Defaults to ``"access_apps"``.
             subject_claim (str): Claim name holding the subject id. Defaults
@@ -259,8 +262,10 @@ class IntrospectionAuth:
             UnauthorizedException: When the upstream is unreachable
                 (:class:`httpx.HTTPError`), returns ``401`` / ``403`` (the
                 token is also evicted from the cache), returns any other
-                non-``200`` status, or — with :attr:`audiences` set —
-                answers for a token issued to another client.
+                non-``200`` status, answers ``200`` with a body that is not
+                a JSON object (a maintenance page, a list, ``null``), or —
+                with :attr:`audiences` set — answers for a token issued to
+                another client.
         """
         cached = self._cache_get(token)
         if cached is not None:
@@ -284,7 +289,17 @@ class IntrospectionAuth:
         if response.status_code != 200:
             raise UnauthorizedException(message="Invalid or expired token")
 
-        claims: dict[str, Any] = response.json()
+        try:
+            body: object = response.json()
+        except ValueError as error:
+            raise UnauthorizedException(
+                message="Authentication provider returned an unreadable response"
+            ) from error
+        if not isinstance(body, dict):
+            raise UnauthorizedException(
+                message="Authentication provider returned an unreadable response"
+            )
+        claims: dict[str, Any] = body
         self._check_audience(claims)
         self._cache_set(token, claims)
         return claims
@@ -310,22 +325,50 @@ class IntrospectionAuth:
             UnauthorizedException: When no credentials were supplied, the
                 token could not be validated upstream, or it was issued to
                 a client outside :attr:`audiences`.
-            ForbiddenException: When ``required_app`` is configured and is
-                absent from the caller's ``app_claim`` list.
+            ForbiddenException: When ``required_app`` is configured and the
+                caller's ``app_claim`` does not name it — a claim that is
+                neither a string nor a list of strings included.
         """
         if credentials is None:
             raise UnauthorizedException(message="Authentication required")
 
         claims = await self.fetch_userinfo(credentials.credentials)
 
-        if self.required_app is not None:
-            allowed_apps = claims.get(self.app_claim) or []
-            if self.required_app not in allowed_apps:
-                raise ForbiddenException(
-                    message="Application access is not granted for this user"
-                )
+        if self.required_app is not None and not self._grants_app(
+            claims.get(self.app_claim)
+        ):
+            raise ForbiddenException(
+                message="Application access is not granted for this user"
+            )
 
         return claims
+
+    def _grants_app(self, value: object) -> bool:
+        """Tell whether an ``app_claim`` value names :attr:`required_app`.
+
+        Names are compared by equality, never by Python's ``in`` on the raw
+        value: on a string ``in`` tests for a substring, so a claim of
+        ``"superadmin"`` would grant ``required_app="admin"``, and on a
+        mapping it tests the keys, so ``{"admin": false}`` would grant it
+        too. A string counts as one application name; a list or tuple
+        grants only when every item is a string. Anything else (a number,
+        a boolean, a mapping, a list with a non-string item, a missing
+        claim) grants nothing.
+
+        Args:
+            value (object): The ``app_claim`` value from the upstream
+                response, or ``None`` when absent.
+
+        Returns:
+            bool: ``True`` when the value names :attr:`required_app`.
+        """
+        if isinstance(value, str):
+            return value == self.required_app
+        if isinstance(value, list | tuple) and all(
+            isinstance(item, str) for item in value
+        ):
+            return self.required_app in value
+        return False
 
     async def get_user_id(
         self,
