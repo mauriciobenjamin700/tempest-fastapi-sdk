@@ -305,6 +305,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Paginação recusa `page`/`page_size` abaixo de 1** (#1036): o
+  `GET .../comments` do `make_reviews_router` recebia `page` e `page_size`
+  sem limite. Medido na `main` com três comentários: `page_size=0` levantava
+  `ZeroDivisionError` em `BaseRepository.paginate` (um `500`) e
+  `page_size=-1` devolvia os três com `pages = -1` no SQLite; no Postgres 16,
+  `LIMIT -1` e o `OFFSET` negativo de `page=0` são erro do banco. Agora a
+  rota declara `page >= 1` e `1 <= page_size <= 100`
+  (`DEFAULT_MAX_PAGE_SIZE`) e responde `422`. A varredura dos routers achou
+  a mesma classe em mais dois: o `GET /api/wallet/statement` do
+  `make_wallet_router` (mesmos limites) e o `GET /api/agent/runs` do
+  `make_agent_router`, onde `limit=-1` fatiava `[:-1]` e escondia a execução
+  mais antiga (agora `limit >= 1`). Os outros routers do pacote já validavam
+  (`chat`, `app_errors`, `logs`) ou fazem clamp (painel `/admin`). E a raiz
+  também recusa: `BaseRepository.paginate` com `page < 1` ou
+  `page_size < 1`, e `cursor_paginate` com `limit < 1`, levantam
+  `ValidationException` (`field="page"`/`"page_size"`), então rota do
+  consumidor que repassa o valor sem `ge=1` responde `422` em vez de `500`.
+  **Mudança de comportamento:** quem chamava `paginate(page=0)` no SQLite
+  recebia a primeira página; agora recebe a exceção.
+
 - **`data.type` que não é string não derruba mais a sala** (#1038): com
   `RoomPolicy(allowed_message_types=...)`, o `relay_json` testava
   `data.get("type") in allowed` direto, e um `type` lista ou objeto levantava

@@ -160,6 +160,16 @@ class TestHistoryEndpoints:
         body = client.get("/api/agent/runs").json()
         assert [run["goal"] for run in body] == ["second", "first"]
 
+    def test_a_limit_below_one_is_422(self) -> None:
+        """``limit=-1`` sliced ``[:-1]`` and silently dropped the oldest run."""
+        store = InMemoryAgentRunSink(max_runs=5)
+        client = _client([{"content": "a", "tool_calls": []}], store=store)
+        client.post("/api/agent/run", json={"goal": "first"})
+        for limit in (0, -1):
+            response = client.get(f"/api/agent/runs?limit={limit}")
+            assert response.status_code == 422
+        assert len(client.get("/api/agent/runs?limit=1").json()) == 1
+
     def test_artifact_is_served_with_its_media_type(self) -> None:
         store = InMemoryAgentRunSink(max_runs=5)
         client = _client(

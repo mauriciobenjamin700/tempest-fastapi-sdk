@@ -167,3 +167,41 @@ class TestDeclaredOnTheConstructor:
     ) -> None:
         with pytest.raises(ValueError, match="max_page_size"):
             BaseRepository(session, model=Account, max_page_size=0)
+
+
+class TestLowerBound:
+    """Issue #1036: a page size below 1 reached the arithmetic.
+
+    ``page_size=0`` raised ``ZeroDivisionError`` (a 500) and ``-1`` returned
+    every row on SQLite with ``pages == -1``; on Postgres a negative
+    ``LIMIT`` or ``OFFSET`` is a database error. The refusal is a
+    :class:`ValidationException`, like the ceiling, so a router without its
+    own bound still answers 422.
+    """
+
+    @pytest.mark.parametrize(
+        ("kwargs", "field"),
+        [
+            ({"page_size": 0}, "page_size"),
+            ({"page_size": -1}, "page_size"),
+            ({"page": 0}, "page"),
+            ({"page": -1}, "page"),
+        ],
+    )
+    async def test_paginate_refuses_below_one(
+        self, session: AsyncSession, kwargs: dict[str, int], field: str
+    ) -> None:
+        await _seed(session)
+        repo = BaseRepository(session, model=Account)
+        with pytest.raises(ValidationException) as exc:
+            await repo.paginate(**kwargs)
+        assert exc.value.field == field
+
+    @pytest.mark.parametrize("limit", [0, -1])
+    async def test_cursor_paginate_refuses_below_one(
+        self, session: AsyncSession, limit: int
+    ) -> None:
+        await _seed(session)
+        repo = BaseRepository(session, model=Account)
+        with pytest.raises(ValidationException):
+            await repo.cursor_paginate(limit=limit)

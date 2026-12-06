@@ -123,6 +123,20 @@ async def test_statement(
     assert body["items"][0]["amount_cents"] == 1_500
 
 
+@pytest.mark.parametrize(
+    "query", ["page_size=0", "page_size=-1", "page_size=101", "page=0", "page=-1"]
+)
+async def test_statement_refuses_out_of_range_paging(
+    wallet_app: tuple[AsyncClient, UUID, FakePayoutProvider], query: str
+) -> None:
+    """The statement shared the reviews defect: ``page_size=0`` was a 500 (#1036)."""
+    client, _user_id, _payout = wallet_app
+
+    response = await client.get(f"/api/wallet/statement?{query}")
+
+    assert response.status_code == 422
+
+
 async def test_withdraw_goes_to_the_registered_key(
     wallet_app: tuple[AsyncClient, UUID, FakePayoutProvider],
 ) -> None:

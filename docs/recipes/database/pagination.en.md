@@ -239,6 +239,14 @@ PAGE_SIZE_TOO_LARGE {'page_size': 51, 'max_page_size': 50}
   internal callers such as the `/admin` panel export page by the thousand.
   Once declared, it applies to `paginate`, `cursor_paginate` (over `limit`)
   and `GeoRepositoryMixin.paginate_nearby`.
+- The floor always applies, with or without `max_page_size`: `page < 1` or
+  `page_size < 1` in `paginate`, and `limit < 1` in `cursor_paginate`, raise
+  `ValidationException` (`field="page"` or `field="page_size"`). A route that
+  forwards the value without `ge=1` answers `422` once the SDK handler is
+  registered. Before, `page_size=0` was a `ZeroDivisionError` (a `500`), and
+  `page_size=-1` became `LIMIT -1`: on SQLite, every row in one page with
+  `pages == -1`; on Postgres, a database error, like the negative `OFFSET` of
+  a `page=0`.
 
 !!! tip "The repository's set governs every path"
     `orderable_columns` on the repository covers `paginate`, `cursor_paginate`
