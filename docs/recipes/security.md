@@ -373,10 +373,15 @@ divergindo, a resposta é `403` no envelope canônico do SDK. `GET`/`HEAD`/
     já é a assinatura. O match de `exclude_paths` é por prefixo (`startswith`).
 
 Pra emitir o token, monte `make_csrf_token_dependency()` na rota que renderiza a
-página — ela **grava o cookie** quando falta e devolve o valor pro template. As
+página — ela **grava o cookie** quando falta (ou chega vazio, `csrf_token=`) e
+devolve o valor pro template. As
 duas metades são necessárias: o double-submit compara cookie e header, então uma
 dependency que só devolvesse o valor deixaria o cookie ausente e o `POST`
 seguinte — justamente aquele pra que a página foi renderizada — cairia com 403.
+Se a rota devolve uma `Response` própria em vez de dados, o FastAPI descarta o
+`Set-Cookie` da dependency; instale o
+[`DependencyHeadersMiddleware`](http/body-cache.md#header-de-dependency-em-rota-que-devolve-response)
+pra ele chegar à resposta.
 
 ```python
 # src/api/routers/pages.py
@@ -702,6 +707,11 @@ mesmo NAT), então a lista evita o que um cliente honesto pede:
 Até a 0.334.1 o `patterns=` era casado contra `path?query`. Padrão próprio que
 mira a query vai para `query_patterns=`.
 
+Os dois lados são casados separadamente: `patterns=` contra o path já
+decodificado e `query_patterns=` contra a query string crua. Um `%3F` no path
+continua sendo path — `GET /a%3F/.env` é recusado e bane, e `GET /foo%3F-d+x`
+não é lido como a query `-d+x`.
+
 ### Falha aberta, por padrão
 
 Toda chamada ao store é guardada. Store que levanta vira `WARNING` no log e o
@@ -711,6 +721,12 @@ A falha continua visível no log em vez de ser engolida.
 
 O único efeito de uma queda do store no caminho de escrita é que o ban não é
 gravado: o request ofensor é recusado do mesmo jeito.
+
+O mesmo vale quando o IP não resolve — sem peer de transporte (socket Unix) e
+sem `trusted_ip_header` presente, o resolvedor devolve `"unknown"` para todo
+cliente. A sonda é recusada com `403`, mas nenhum ban é gravado nem consultado
+para essa chave: banir `"unknown"` recusaria todo cliente sem IP resolvido por
+`ban_seconds`.
 
 !!! danger "O IP tem que vir de um header que só o edge escreve"
     Atrás de Nginx, `X-Forwarded-For` é **acrescentado** ao que o cliente

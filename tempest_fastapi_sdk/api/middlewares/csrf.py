@@ -25,7 +25,6 @@ endpoints only.
 
 from __future__ import annotations
 
-import hmac
 import secrets
 from collections.abc import Callable
 from typing import Literal
@@ -34,6 +33,11 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 from starlette.types import ASGIApp, Receive, Scope, Send
+
+from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
+    carry_dependency_headers,
+)
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 CSRF_COOKIE_NAME: str = "csrf_token"
 """Default cookie holding the CSRF token."""
@@ -75,6 +79,11 @@ def make_csrf_token_dependency(
     both halves, and a dependency that only returned the value left the
     cookie missing, so every later ``POST`` answered ``403``.
 
+    An empty cookie (``csrf_token=``) counts as absent, as it does in
+    :class:`CSRFMiddleware`: a fresh token is minted and set. Reusing it
+    returned ``""`` without a ``Set-Cookie``, and the client stayed locked
+    out with ``403`` until the cookie was deleted by hand (#983).
+
     The cookie is deliberately **not** ``HttpOnly``: a browser client has
     to read it to echo the value in the ``X-CSRF-Token`` header, which is
     the whole double-submit mechanism. That is safe as long as the value
@@ -95,16 +104,18 @@ def make_csrf_token_dependency(
     """
 
     def _ensure_token(request: Request, response: Response) -> str:
-        """Return the existing CSRF token, minting and setting one if absent.
+        """Return the cookie's CSRF token, minting one when absent or empty.
 
         Notes:
-            The token is also stashed on ``request.state.csrf_token`` so a
-            handler that builds its own ``Response`` object (rather than
-            letting FastAPI serialize a return value) can read it and carry
-            the cookie over itself.
+            FastAPI copies the ``Set-Cookie`` onto the final response only
+            when the handler returns data. A handler that returns its own
+            ``Response`` gets it through
+            :class:`~tempest_fastapi_sdk.DependencyHeadersMiddleware`; without
+            that middleware it reads the token from
+            ``request.state.csrf_token`` and sets the cookie itself.
         """
         token = request.cookies.get(cookie_name)
-        if token is None:
+        if not token:
             token = generate_csrf_token()
             response.set_cookie(
                 cookie_name,
@@ -114,6 +125,7 @@ def make_csrf_token_dependency(
                 secure=secure,
                 samesite=samesite,
             )
+            carry_dependency_headers(request, response)
         request.state.csrf_token = token
         return token
 
@@ -198,7 +210,7 @@ class CSRFMiddleware:
         if not cookie_token or not header_token:
             await self._reject("CSRF token missing.")(scope, receive, send)
             return
-        if not hmac.compare_digest(cookie_token, header_token):
+        if not constant_time_equal(cookie_token, header_token):
             await self._reject("CSRF token mismatch.")(scope, receive, send)
             return
         await self.app(scope, receive, send)

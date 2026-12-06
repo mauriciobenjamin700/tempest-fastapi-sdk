@@ -190,6 +190,9 @@ if TYPE_CHECKING:
         CSRFMiddleware as CSRFMiddleware,
     )
     from tempest_fastapi_sdk.api import (
+        DependencyHeadersMiddleware as DependencyHeadersMiddleware,
+    )
+    from tempest_fastapi_sdk.api import (
         ErrorEnvelopeBuilder as ErrorEnvelopeBuilder,
     )
     from tempest_fastapi_sdk.api import (
@@ -374,6 +377,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.api import (
         apply_cors as apply_cors,
+    )
+    from tempest_fastapi_sdk.api import (
+        carry_dependency_headers as carry_dependency_headers,
     )
     from tempest_fastapi_sdk.api import (
         clear_cookie as clear_cookie,
@@ -1312,6 +1318,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.db import (
         enable_sqlite_savepoints as enable_sqlite_savepoints,
+    )
+    from tempest_fastapi_sdk.db import (
+        enable_sqlite_unicode_case as enable_sqlite_unicode_case,
     )
     from tempest_fastapi_sdk.db import (
         enable_sqlite_wal as enable_sqlite_wal,
@@ -2776,6 +2785,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "BusinessMetrics": "tempest_fastapi_sdk.api",
     "CachedResponse": "tempest_fastapi_sdk.api",
     "CSRFMiddleware": "tempest_fastapi_sdk.api",
+    "DependencyHeadersMiddleware": "tempest_fastapi_sdk.api",
+    "carry_dependency_headers": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeBuilder": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeContext": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeMiddleware": "tempest_fastapi_sdk.api",
@@ -3139,6 +3150,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "drop_enum_types_on_downgrade": "tempest_fastapi_sdk.db",
     "enable_sqlite_foreign_keys": "tempest_fastapi_sdk.db",
     "enable_sqlite_savepoints": "tempest_fastapi_sdk.db",
+    "enable_sqlite_unicode_case": "tempest_fastapi_sdk.db",
     "enable_sqlite_wal": "tempest_fastapi_sdk.db",
     "enum_column": "tempest_fastapi_sdk.db",
     "enum_type_name": "tempest_fastapi_sdk.db",
@@ -3888,6 +3900,7 @@ __all__: list[str] = [
     "DatabaseSettings",
     "DecimalPercentField",
     "DecimalRatioField",
+    "DependencyHeadersMiddleware",
     "DeprecatedEnvAliasesSettingsSource",
     "DestructiveMigrationError",
     "DeviceRegistrationSchema",
@@ -4335,6 +4348,7 @@ __all__: list[str] = [
     "build_content_disposition",
     "build_manifest_entries",
     "build_pagination_link_header",
+    "carry_dependency_headers",
     "cell_for",
     "check_password_policy",
     "check_permission",
@@ -4366,6 +4380,7 @@ __all__: list[str] = [
     "drop_enum_types_on_downgrade",
     "enable_sqlite_foreign_keys",
     "enable_sqlite_savepoints",
+    "enable_sqlite_unicode_case",
     "enable_sqlite_wal",
     "encode_cursor",
     "enum_column",

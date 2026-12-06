@@ -20,7 +20,6 @@ signature is perfect.
 
 from __future__ import annotations
 
-import hmac
 import json
 import time
 from collections.abc import Callable, Coroutine
@@ -32,6 +31,7 @@ from fastapi import Request
 from tempest_fastapi_sdk.api.webhooks import WebhookSignatureVerifier
 from tempest_fastapi_sdk.exceptions import UnauthorizedException
 from tempest_fastapi_sdk.integrations.payment.stripe.events import StripeEvent
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 STRIPE_SIGNATURE_HEADER: str = "Stripe-Signature"
 """Header carrying the timestamp and one signature per active secret."""
@@ -151,7 +151,7 @@ def verify_signature(
         header_name=STRIPE_SIGNATURE_HEADER,
     )
     expected = verifier.expected(f"{timestamp}.".encode() + body)
-    return any(hmac.compare_digest(expected, candidate) for candidate in signatures)
+    return any(constant_time_equal(expected, candidate) for candidate in signatures)
 
 
 def sign_payload(body: bytes, secret: str, *, timestamp: int) -> str:

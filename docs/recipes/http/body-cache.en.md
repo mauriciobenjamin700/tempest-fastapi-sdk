@@ -1,5 +1,5 @@
 ---
-description: "Use to refuse a large body with 413 before parsing and answer 304 with ETag without mixing authenticated requests."
+description: "Use to refuse a large body with 413 before parsing, answer 304 with ETag without mixing authenticated requests and keep a gated route's no-store."
 ---
 
 # Body size limit and HTTP cache (ETag / 304)
@@ -175,7 +175,7 @@ def create_app() -> FastAPI:
 
 Notice what the key does **not** contain: who asked. If two people's `GET /api/me` land on the same key, the first stored response is served to the second — and to any anonymous caller hitting the same path.
 
-So a request carrying `Authorization`, `Cookie`, `X-Token` or `X-API-Key` **bypasses the shared store**. It still gets an `ETag` and a `304` (both per-response, and safe); it just never enters a cache someone else can read. If your auth reads another header, pass the list in `credential_headers=`. A route gated by `make_token_dependency` also answers `Cache-Control: no-store`, so it stays out of the store even with a `header_name=` the list does not know.
+So a request carrying `Authorization`, `Cookie`, `X-Token` or `X-API-Key` **bypasses the shared store**. It still gets an `ETag` and a `304` (both per-response, and safe); it just never enters a cache someone else can read. If your auth reads another header, pass the list in `credential_headers=`. A route gated by `make_token_dependency` also answers `Cache-Control: no-store`, so it stays out of the store even with a `header_name=` the list does not know — as long as the header reaches the response: if the route returns a `Response` of its own, see [the section below](#dependency-headers-on-a-route-that-returns-a-response).
 
 ```python
 from typing import Any
@@ -200,3 +200,30 @@ With `cache_credentialed=True` a digest of the credential headers joins the key,
 
 !!! warning "`Cache-Control` defaults to `private`"
     The emitted default is `private, max-age=<max_age>`. The middleware cannot know whether a route's body is personalized, and a wrong `public` there makes a shared proxy serve one user's response to another. Pass `cache_control="public, max-age=…"` **deliberately**, on a router that only serves shared content.
+
+## Dependency headers on a route that returns a `Response`
+
+Use it when a route behind `make_token_dependency`, `make_rate_limit_dependency` or `make_csrf_token_dependency` returns a `Response` of its own (`JSONResponse`, `StreamingResponse`, `RedirectResponse`…). Those dependencies write headers to the `Response` FastAPI injects into them, and FastAPI copies those headers onto the final response only when the route returns **data**. With a `Response` of its own they are dropped: `make_token_dependency`'s `Cache-Control: no-store`, the per-route limit's `RateLimit-*` and the CSRF token's `Set-Cookie`. Without `no-store`, a cache in front of the app can store the secret-gated response and serve it to someone without the secret.
+
+`DependencyHeadersMiddleware` puts those headers on the response actually sent:
+
+```python
+# src/api/app.py
+from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
+
+from tempest_fastapi_sdk import DependencyHeadersMiddleware, make_token_dependency
+
+app: FastAPI = FastAPI()
+app.add_middleware(DependencyHeadersMiddleware)
+
+
+@app.get("/internal/report", dependencies=[Depends(make_token_dependency("s3cr3t"))])
+async def report() -> JSONResponse:
+    """Return the report as a response built by hand."""
+    return JSONResponse({"ok": True})
+```
+
+Measured with `httpx.ASGITransport` (`tests/api/test_dependency_headers.py`): without the middleware, `GET /internal/report` with the right token goes out **without** `Cache-Control`; with it, it goes out with `no-store`, and so does the `401` of a wrong token. The same holds for `StreamingResponse`: the middleware only adds headers to the start message, and the body passes as it came. A route that returns data still gets a single `no-store`: the middleware does not repeat a name/value pair the response already has. A `Cache-Control` the route wrote with another value stays, and `no-store` goes next to it — a cache that sees `no-store` in any of them does not store.
+
+The middleware's position in the stack does not matter. A dependency of yours that writes a header to the injected `Response` gets the same treatment by calling `carry_dependency_headers(request, response)`; without the middleware installed that call does nothing.

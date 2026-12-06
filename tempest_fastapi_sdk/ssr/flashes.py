@@ -39,6 +39,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.ui.components.alert import AlertVariant
 from tempest_fastapi_sdk.ui.components.flash import FlashMessage
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 FLASH_COOKIE_NAME: Final[str] = "tempest_flash"
 """Default name of the cookie that carries the pending messages."""
@@ -255,7 +256,7 @@ class FlashMiddleware:
         payload, _, signature = value.partition(".")
         if not payload or not signature:
             return []
-        if not hmac.compare_digest(signature, self._sign(payload)):
+        if not constant_time_equal(signature, self._sign(payload)):
             return []
         try:
             data: Any = json.loads(_b64decode(payload).decode("utf-8"))

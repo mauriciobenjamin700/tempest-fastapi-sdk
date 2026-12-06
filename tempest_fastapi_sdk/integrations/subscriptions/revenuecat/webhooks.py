@@ -61,6 +61,7 @@ from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.events import (
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat.schemas import (
     RevenueCatWebhook,
 )
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.db.webhook_inbox import WebhookInbox
@@ -198,7 +199,7 @@ def verify_signature(
             return False
     verifier = WebhookSignatureVerifier(secret, algorithm="sha256")
     expected = verifier.expected(f"{timestamp}.".encode() + body)
-    return any(hmac.compare_digest(expected, candidate) for candidate in signatures)
+    return any(constant_time_equal(expected, candidate) for candidate in signatures)
 
 
 def parse_webhook(body: bytes) -> RevenueCatWebhook:

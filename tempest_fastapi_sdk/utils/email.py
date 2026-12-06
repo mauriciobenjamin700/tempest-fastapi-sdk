@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import email.utils
 import logging
 import mimetypes
 import re
@@ -18,7 +19,7 @@ from dataclasses import dataclass
 from email.message import EmailMessage
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, NoReturn, TypedDict
 
 from tempest_fastapi_sdk.exceptions.integration import (
     EmailDeliveryException,
@@ -81,6 +82,53 @@ Line breaks would be a header injection (the standard library refuses them
 too, but only when the message is assembled); ``/`` and ``\\`` make the
 name a path that a careless client may resolve against its download folder.
 """
+
+
+class _SMTPConnectionOptions(TypedDict):
+    """Connection keywords shared by ``aiosmtplib.send`` and ``aiosmtplib.SMTP``.
+
+    Built once by :meth:`EmailUtils._connection_options`, so :meth:`EmailUtils.send`
+    and :meth:`EmailUtils.send_many` cannot drift apart on login or TLS again.
+
+    Attributes:
+        hostname (str): SMTP host.
+        port (int): SMTP port.
+        username (str | None): Login user; ``None`` skips ``AUTH``.
+        password (str | None): Login password; ``None`` with a username logs
+            in with an empty password (aiosmtplib's rule).
+        use_tls (bool): Implicit TLS from the first byte.
+        start_tls (bool | None): ``True`` forces STARTTLS, ``None`` upgrades
+            only when advertised, ``False`` never upgrades.
+        timeout (float): Socket timeout in seconds.
+    """
+
+    hostname: str
+    port: int
+    username: str | None
+    password: str | None
+    use_tls: bool
+    start_tls: bool | None
+    timeout: float
+
+
+def _envelope_address(address: str) -> str:
+    """Reduce a header-style address to the bare mailbox SMTP puts in ``RCPT TO``.
+
+    ``"Ana Ção <ana@example.com>"`` becomes ``"ana@example.com"``. The display
+    name belongs to the header, where the standard library's ``SMTP`` policy
+    encodes it as an RFC 2047 encoded-word; left in the envelope, its non-ASCII
+    characters make aiosmtplib demand ``SMTPUTF8`` from the server even though
+    the mailbox itself is ASCII. Mirrors aiosmtplib's own ``parse_address``:
+    a string :func:`email.utils.parseaddr` cannot split is returned stripped.
+
+    Args:
+        address (str): A bare address or a ``Name <address>`` form.
+
+    Returns:
+        str: The addr-spec alone.
+    """
+    _, mailbox = email.utils.parseaddr(address)
+    return mailbox or address.strip()
 
 
 def _guess_content_type(filename: str) -> str:
@@ -287,6 +335,10 @@ class EmailUtils:
             after connect (port 587 style). Opportunistic — the upgrade
             happens only when the server advertises STARTTLS, so a plain
             server (e.g. MailHog) is left as-is instead of raising.
+        require_tls (bool): Whether a session without TLS is refused. With
+            ``use_tls`` off, STARTTLS becomes mandatory: a server (or a
+            man in the middle) that does not advertise it gets no ``AUTH``
+            and no message.
         enabled (bool): ``False`` when the e-mail integration is switched
             off; every send then raises ``IntegrationDisabledException``.
     """
@@ -301,6 +353,7 @@ class EmailUtils:
         password: str | None = None,
         use_tls: bool = False,
         use_starttls: bool = True,
+        require_tls: bool = False,
         timeout: float = 30.0,
         template_dir: str | Path | None = None,
         enabled: bool = True,
@@ -312,8 +365,13 @@ class EmailUtils:
             port (int): SMTP port. Common values: ``25`` (plain),
                 ``465`` (SSL/TLS), ``587`` (STARTTLS).
             from_addr (str): Default sender address.
-            username (str | None): Auth username.
-            password (str | None): Auth password.
+            username (str | None): Auth username. When set, both
+                :meth:`send` and :meth:`send_many` log in after connecting
+                (and after STARTTLS, when it happens); ``None`` skips
+                ``AUTH``.
+            password (str | None): Auth password. ``None`` with a
+                ``username`` logs in with an empty password — aiosmtplib's
+                own rule, applied on both paths.
             use_tls (bool): Connect using SSL/TLS immediately. Set
                 this for port ``465``.
             use_starttls (bool): Upgrade to TLS via STARTTLS after
@@ -321,6 +379,18 @@ class EmailUtils:
                 is opportunistic — it is skipped (rather than raising)
                 when the server doesn't advertise STARTTLS, so plain dev
                 servers like MailHog work without extra config.
+            require_tls (bool): Refuse to send without TLS. With
+                ``use_tls`` on it changes nothing (the connection is TLS
+                from the first byte); otherwise STARTTLS is forced, and a
+                server whose ``EHLO`` does not advertise it fails the send
+                with :class:`~tempest_fastapi_sdk.exceptions.EmailDeliveryException`
+                before any ``AUTH`` or ``MAIL FROM`` crosses the wire. That
+                closes the downgrade the opportunistic default allows: an
+                attacker on the path strips ``STARTTLS`` from the reply and
+                reads the credentials. Default ``False`` so a plain
+                development catcher (MailHog, Mailpit) keeps working;
+                ``EmailSettings`` refuses to boot in production without it
+                or ``SMTP_USE_SSL``.
             timeout (float): SMTP socket timeout in seconds.
             template_dir (str | Path | None): Directory holding Jinja2
                 templates for :meth:`render_template`. Optional —
@@ -339,6 +409,9 @@ class EmailUtils:
         Raises:
             ImportError: When the ``[email]`` extra is not installed and
                 ``enabled`` is ``True``.
+            ValueError: When ``require_tls`` is on while both ``use_tls``
+                and ``use_starttls`` are off — no TLS mode is left to
+                require.
 
         Notes:
             Jinja environments are memoized one per resolved locale, plus a
@@ -350,6 +423,11 @@ class EmailUtils:
                 "EmailUtils requires the [email] extra. "
                 "Install with `pip install tempest-fastapi-sdk[email]`."
             )
+        if require_tls and not (use_tls or use_starttls):
+            raise ValueError(
+                "EmailUtils: require_tls=True needs use_tls=True (port 465) or "
+                "use_starttls=True (port 587); both are off"
+            )
         self.enabled: bool = enabled
         self.host: str = host
         self.port: int = port
@@ -358,11 +436,49 @@ class EmailUtils:
         self._password: str | None = password
         self.use_tls: bool = use_tls
         self.use_starttls: bool = use_starttls
+        self.require_tls: bool = require_tls
         self._timeout: float = timeout
         self._template_dir: Path | None = (
             Path(template_dir) if template_dir is not None else None
         )
         self._jinja_envs: dict[str | None, jinja2.Environment] = {}
+
+    def _connection_options(self) -> _SMTPConnectionOptions:
+        """Build the connection keywords both send paths hand to aiosmtplib.
+
+        One rule for login and one for TLS, shared by :meth:`send` (through
+        ``aiosmtplib.send``) and :meth:`send_many` (through
+        ``aiosmtplib.SMTP``), which both log in on connect.
+
+        * **Login** — aiosmtplib logs in whenever ``username`` is set, with
+          ``password or ""``. ``None`` username skips ``AUTH``.
+        * **TLS** — ``use_tls`` means implicit TLS and disables STARTTLS
+          (aiosmtplib refuses the pair). Otherwise ``require_tls`` forces
+          STARTTLS (``True``), ``use_starttls`` alone makes it
+          opportunistic (``None``), and neither disables it (``False``).
+
+        Returns:
+            _SMTPConnectionOptions: Keywords for ``aiosmtplib.send`` or
+            ``aiosmtplib.SMTP``.
+        """
+        start_tls: bool | None
+        if self.use_tls:
+            start_tls = False
+        elif self.require_tls:
+            start_tls = True
+        elif self.use_starttls:
+            start_tls = None
+        else:
+            start_tls = False
+        return {
+            "hostname": self.host,
+            "port": self.port,
+            "username": self._username,
+            "password": self._password,
+            "use_tls": self.use_tls,
+            "start_tls": start_tls,
+            "timeout": self._timeout,
+        }
 
     def require_enabled(self) -> None:
         """Refuse to go on when the e-mail integration is switched off.
@@ -492,13 +608,21 @@ class EmailUtils:
                 forbidden character (see :class:`EmailAttachment`).
 
         Notes:
-            STARTTLS is negotiated **opportunistically**: aiosmtplib upgrades
-            the connection only when the server advertises support, so a
-            plain server such as MailHog no longer hard-fails with
-            ``SMTP STARTTLS extension not supported by server``. Passing
-            ``start_tls=True`` would force the upgrade and raise there
-            instead. ``use_tls`` (implicit TLS / SMTPS) is mutually exclusive
-            with STARTTLS, so the upgrade is disabled in that case.
+            STARTTLS is negotiated **opportunistically** by default:
+            aiosmtplib upgrades the connection only when the server
+            advertises support, so a plain server such as MailHog does not
+            hard-fail with ``SMTP STARTTLS extension not supported by
+            server``. The same rule lets an attacker strip the keyword and
+            read the ``AUTH``; ``require_tls=True`` forces the upgrade and
+            fails there instead. ``use_tls`` (implicit TLS / SMTPS) is
+            mutually exclusive with STARTTLS, so the upgrade is disabled in
+            that case.
+
+            The envelope (``MAIL FROM`` / ``RCPT TO``) carries the bare
+            addresses: ``"Ana Ção <ana@example.com>"`` in ``to``, ``cc`` or
+            ``bcc`` puts ``ana@example.com`` in ``RCPT TO`` and the name,
+            RFC 2047 encoded, in the header. ``SMTPUTF8`` is required only
+            when an **address** is non-ASCII.
         """
         self.require_enabled()
         recipients: list[str] = [to] if isinstance(to, str) else list(to)
@@ -517,20 +641,14 @@ class EmailUtils:
         )
 
         assert _aiosmtplib is not None, "guarded by __init__"
-        start_tls: bool | None = (
-            None if (self.use_starttls and not self.use_tls) else False
-        )
         try:
             await _aiosmtplib.send(
                 message,
-                hostname=self.host,
-                port=self.port,
-                username=self._username,
-                password=self._password,
-                use_tls=self.use_tls,
-                start_tls=start_tls,
-                timeout=self._timeout,
-                recipients=recipients + cc_list + bcc_list,
+                recipients=[
+                    _envelope_address(address)
+                    for address in recipients + cc_list + bcc_list
+                ],
+                **self._connection_options(),
             )
         except (_aiosmtplib.SMTPException, OSError) as exc:
             self._raise_delivery_failed(exc)
@@ -629,6 +747,8 @@ class EmailUtils:
         Args:
             recipients (Iterable[str]): Addresses to deliver to. Each gets
                 its own message — nobody sees anyone else's address.
+                A ``Name <address>`` form is accepted: the bare address goes
+                in ``RCPT TO``, and a failure reports the string as passed.
             subject (str): Subject line, shared by every message.
             body (str): Plain-text body, shared by every message.
             html (str | None): Optional HTML alternative body.
@@ -730,20 +850,12 @@ class EmailUtils:
         permanent: list[FailedRecipient] = []
         transient: list[FailedRecipient] = []
 
-        client = _aiosmtplib.SMTP(
-            hostname=self.host,
-            port=self.port,
-            use_tls=self.use_tls,
-            start_tls=None if (self.use_starttls and not self.use_tls) else False,
-            timeout=self._timeout,
-        )
+        client = _aiosmtplib.SMTP(**self._connection_options())
         try:
             await client.connect()
         except (_aiosmtplib.SMTPException, OSError) as exc:
             self._raise_delivery_failed(exc)
         try:
-            if self._username is not None and self._password is not None:
-                await client.login(self._username, self._password)
             for address in batch:
                 message = self._build_message(
                     [address],
@@ -756,12 +868,14 @@ class EmailUtils:
                     attachments=None,
                 )
                 try:
-                    await client.send_message(message, recipients=[address])
+                    await client.send_message(
+                        message, recipients=[_envelope_address(address)]
+                    )
                 except _aiosmtplib.SMTPRecipientsRefused as exc:
                     for refusal in exc.recipients:
                         _classify(
                             FailedRecipient(
-                                email=refusal.recipient,
+                                email=address,
                                 code=refusal.code,
                                 message=str(refusal.message),
                             ),

@@ -29,10 +29,11 @@ every future code. Show it once, never log it and never store the image.
 from __future__ import annotations
 
 import base64
-import hmac
 import io
 import time
 from typing import TYPE_CHECKING, Final, Literal
+
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 if TYPE_CHECKING:
     import segno
@@ -111,7 +112,11 @@ class TOTPHelper:
         self.issuer: str = issuer
 
     def generate_secret(self) -> str:
-        """Return a fresh URL-safe base32 secret (16 chars, 80 bits).
+        """Return a fresh base32 secret: 32 characters, 160 bits.
+
+        160 bits is the HMAC-SHA1 output size, the key length RFC 4226 §4
+        recommends. The length is passed to ``pyotp.random_base32``
+        explicitly, so a change of its default does not change it.
 
         Returns:
             str: Base32-encoded TOTP secret ready to feed
@@ -129,7 +134,7 @@ class TOTPHelper:
                 "TOTPHelper requires the [mfa] extra. "
                 "Install with `pip install tempest-fastapi-sdk[mfa]`."
             ) from exc
-        return str(pyotp.random_base32())
+        return str(pyotp.random_base32(length=32))
 
     def provisioning_uri(self, secret: str, account_name: str) -> str:
         """Build the ``otpauth://`` URI for ``account_name``.
@@ -186,8 +191,9 @@ class TOTPHelper:
 
         Returns:
             bool: ``True`` when the code is valid for the current
-            window, ``False`` otherwise (also when ``code`` is
-            non-numeric or wrong length).
+            window, ``False`` otherwise (also when ``code`` is not six
+            ASCII digits: ``str.isdigit`` alone accepts ``"١٢٣٤٥٦"`` or
+            ``"12345²"``).
 
         Raises:
             ImportError: When the ``[mfa]`` extra is not installed.
@@ -212,7 +218,7 @@ class TOTPHelper:
         Returns:
             int | None: The step whose code equals ``code``, or ``None``
             when no step in the window produces it (also when ``code`` is
-            non-numeric or the wrong length). Steps are scanned oldest
+            not six ASCII digits). Steps are scanned oldest
             first, the order ``pyotp`` itself uses, so two steps that
             happen to render the same 6 digits resolve to the older one.
 
@@ -227,12 +233,12 @@ class TOTPHelper:
                 "Install with `pip install tempest-fastapi-sdk[mfa]`."
             ) from exc
         cleaned = code.strip().replace(" ", "").replace("-", "")
-        if not cleaned.isdigit() or len(cleaned) != 6:
+        if not (cleaned.isascii() and cleaned.isdigit()) or len(cleaned) != 6:
             return None
         totp = pyotp.TOTP(secret)
         current = int(time.time()) // totp.interval
         for step in range(current - window, current + window + 1):
-            if hmac.compare_digest(cleaned, totp.generate_otp(step)):
+            if constant_time_equal(cleaned, totp.generate_otp(step)):
                 return step
         return None
 

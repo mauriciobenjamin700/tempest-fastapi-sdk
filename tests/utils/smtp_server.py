@@ -13,17 +13,33 @@ class TinySMTP:
     `aiosmtplib.send` can answer neither, so this speaks the handful of
     verbs aiosmtplib needs over a real socket and counts what arrives.
     ``messages`` keeps each ``DATA`` payload, dot-unstuffed, so a test can
-    parse the bytes that actually crossed the wire.
+    parse the bytes that actually crossed the wire; ``commands`` keeps every
+    command line the client sent, in order, so a test can see what went in
+    clear text (an ``AUTH``, a ``MAIL FROM ... SMTPUTF8``).
+
+    It never speaks TLS: ``extensions`` decides what the ``EHLO`` advertises,
+    so a test can play a server that offers ``SMTPUTF8`` or not, and the
+    server an attacker left after stripping ``STARTTLS`` from the reply.
     """
 
-    def __init__(self, refuse: dict[str, tuple[int, str]] | None = None) -> None:
+    def __init__(
+        self,
+        refuse: dict[str, tuple[int, str]] | None = None,
+        *,
+        extensions: tuple[str, ...] = (),
+    ) -> None:
         """Initialize.
 
         Args:
             refuse (dict[str, tuple[int, str]] | None): Addresses to answer
                 with ``(code, message)`` at ``RCPT TO`` instead of ``250``.
+            extensions (tuple[str, ...]): Extra ``EHLO`` keywords to
+                advertise, such as ``"SMTPUTF8"`` or ``"AUTH PLAIN"``. Any
+                ``AUTH`` command is answered ``235``.
         """
         self.refuse: dict[str, tuple[int, str]] = refuse or {}
+        self.extensions: tuple[str, ...] = extensions
+        self.commands: list[str] = []
         self.delivered: list[str] = []
         self.messages: list[bytes] = []
         self.connections: int = 0
@@ -66,9 +82,14 @@ class TinySMTP:
             if not line:
                 break
             command = line.decode("utf-8", "replace").strip()
+            self.commands.append(command)
             upper = command.upper()
             if upper.startswith(("HELO", "EHLO")):
-                writer.write(b"250-tiny\r\n250 SIZE 10240000\r\n")
+                keywords = ["tiny", "SIZE 10240000", *self.extensions]
+                reply = "".join(f"250-{word}\r\n" for word in keywords[:-1])
+                writer.write(f"{reply}250 {keywords[-1]}\r\n".encode())
+            elif upper.startswith("AUTH"):
+                writer.write(b"235 2.7.0 Authentication successful\r\n")
             elif upper.startswith("MAIL FROM"):
                 writer.write(b"250 OK\r\n")
             elif upper.startswith("RCPT TO"):

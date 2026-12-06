@@ -136,6 +136,7 @@ def test_production_boot_passes_with_real_links() -> None:
         SMTP_HOST="smtp.gmail.com",
         SMTP_USERNAME="app@gmail.com",
         SMTP_FROM_ADDR="app@gmail.com",
+        EMAIL_REQUIRE_TLS=True,
         **GOOD,
     )
     assert settings.production_violations() == []

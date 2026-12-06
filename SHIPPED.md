@@ -244,7 +244,13 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   (`require_sqlite_foreign_keys_off`). Guards:
   `tests/db/test_sqlite_foreign_keys.py`,
   `tests/db/test_migrations_foreign_keys.py`,
-  `tests/test_engine_configuration_guard.py`. **Refused `COMMIT` (#411,
+  `tests/test_engine_configuration_guard.py`. **SQLite Unicode case
+  (#945):** the same `_configure_sqlite_engine` registers Unicode `lower` /
+  `upper` (`deterministic=True`) on every connection (public
+  `enable_sqlite_unicode_case`), so `icontains` / `iexact` / `ilike` / the
+  `name` shortcut fold accents on SQLite as on PostgreSQL; plain `like`
+  keeps SQLite's ASCII-only folding. Guard:
+  `tests/db/test_sqlite_unicode_case.py`. **Refused `COMMIT` (#411,
   v0.304.0):** `enable_sqlite_savepoints` also registers a pool `reset`
   listener that rolls back when the driver is still `in_transaction`, so a
   `COMMIT` refused with `database is locked` no longer returns the
@@ -477,7 +483,10 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   and from the response header when outer), `HoneypotBanMiddleware` (v0.275.0 — 39
   curated scanner signatures in `DEFAULT_HONEYPOT_PATTERNS` matched
   against path **and** query, `BanStore`/`MemoryBanStore`/`RedisBanStore`,
-  fail-open by default, client IP via `trusted_ip_header`),
+  fail-open by default, client IP via `trusted_ip_header`; since #979 path
+  and query patterns are matched apart, via `matches_request(path, query)`,
+  so a decoded `%3F` stays path; since #980 an unresolved `"unknown"` IP is
+  refused but never banned),
   hardened static files, CORS,
   health + tool-spec routers (readiness runs its checks concurrently, each
   under `make_health_router(timeout=)`, and logs only the exception type —
@@ -506,6 +515,15 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `BaseHTTPMiddleware` (the route runs in the caller's task, the body is not
   relayed); `MemoryRateLimitStore` sweeps keys whose window emptied every
   1000 hits and takes `max_entries=` (evicts the least recently hit key).
+- **Dependency headers on a route's own `Response` (#978)** —
+  `DependencyHeadersMiddleware` (pure ASGI) appends, on
+  `http.response.start`, the headers that `make_token_dependency`
+  (`Cache-Control: no-store`), `make_rate_limit_dependency` (`RateLimit-*`)
+  and `make_csrf_token_dependency` (`Set-Cookie`) wrote to FastAPI's
+  injected `Response`, which FastAPI copies only when the route returns
+  data. Covers `JSONResponse`, `StreamingResponse` and the `401` the token
+  dependency raises; a pair already present is not repeated. Consumer
+  dependencies opt in with `carry_dependency_headers(request, response)`.
 - **Pagination** — offset + cursor.
 - **Settings mixins** — every `*Settings` carries
   `title`/`description`/`examples` on every field.
@@ -2309,6 +2327,17 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   the operation failing (host, connection, auth) raises. `5xx` (prune) and
   `4xx` (requeue) land in separate lists, and a refusal with no code is
   filed as transient. Each recipient gets their own message.
+  **Login, envelope and TLS (#985, #987):** both paths build the connection
+  from one `_connection_options()` and let aiosmtplib log in on connect
+  (whenever `username` is set, with `password or ""`). The envelope carries
+  bare addresses, so a non-ASCII display name goes RFC 2047 encoded in the
+  header and `SMTPUTF8` is needed only for a non-ASCII address.
+  `require_tls=True` (`EMAIL_REQUIRE_TLS`) forces STARTTLS and refuses
+  before `AUTH` when the server does not advertise it; the production guard
+  refuses a non-loopback host with neither `SMTP_USE_SSL` nor
+  `EMAIL_REQUIRE_TLS`. Tests: `tests/utils/test_email_transport.py`
+  (against `TinySMTP`, which now advertises chosen `EHLO` extensions and
+  records every command).
 - **WebPush** — `WebPushDispatcher` (`send`/`send_many`, 404/410
   pruning), subscription storage (`BaseWebPushSubscriptionModel` +
   `make_web_push_subscription_model`) + `WebPushSubscriptionService`

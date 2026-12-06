@@ -44,6 +44,12 @@ class EmailAlertChannel:
     def subject(self, alert: AlertSchema) -> str:
         """Build the subject line.
 
+        Every run of whitespace — ``\\r`` and ``\\n`` included — collapses
+        to one space. The title of an app crash alert carries the ``code`` a
+        client sent to a public endpoint, and a ``\\r`` left in it made
+        ``EmailMessage`` refuse the ``Subject`` header, so a client could
+        keep its own report from being e-mailed (#992).
+
         Args:
             alert (AlertSchema): The alert.
 
@@ -54,7 +60,7 @@ class EmailAlertChannel:
         if alert.environment:
             parts.append(f"[{alert.environment}]")
         parts.append(alert.title)
-        return " ".join(part for part in parts if part).replace("\n", " ")
+        return " ".join(" ".join(parts).split())
 
     def body(self, alert: AlertSchema) -> str:
         """Build the plain-text body.

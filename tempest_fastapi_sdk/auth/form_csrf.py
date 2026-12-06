@@ -32,6 +32,8 @@ from __future__ import annotations
 import secrets
 from typing import TYPE_CHECKING, Final, Literal
 
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
+
 if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import Response
@@ -148,7 +150,7 @@ class FormCSRF:
         expected = request.cookies.get(self.cookie_name)
         if not expected or not submitted:
             return False
-        return secrets.compare_digest(expected, submitted)
+        return constant_time_equal(expected, submitted)
 
 
 def is_local_path(value: str) -> bool:

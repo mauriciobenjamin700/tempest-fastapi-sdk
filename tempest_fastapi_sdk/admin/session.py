@@ -11,6 +11,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 from tempest_fastapi_sdk.utils.datetime import utcnow
 
 if TYPE_CHECKING:
@@ -649,7 +650,7 @@ class AdminLoginCSRF:
         expected = self.current(request)
         if expected is None or not submitted:
             return False
-        return secrets.compare_digest(expected, submitted)
+        return constant_time_equal(expected, submitted)
 
     def clear(self, response: Response) -> None:
         """Drop the pre-login cookie once a session exists.

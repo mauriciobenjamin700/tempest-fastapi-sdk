@@ -356,8 +356,9 @@ class TestIdempotence:
 class TestMarkerAsAValueUnit:
     """Issue #489: the marker is a value unit, not a bare prefix.
 
-    ``_KEY_VALUE_PATTERN``'s value group stops at ``]`` again — as before
-    #489 — so ``[token=abc]`` keeps its closing bracket. To still match an
+    ``_KEY_VALUE_PATTERN``'s value group stops at a ``]`` that ends the
+    value — as before #489 — so ``[token=abc]`` keeps its closing bracket;
+    a ``]`` with more value after it is part of the secret (#989). To still match an
     already-redacted bracketed marker whole, the replacement is accepted as
     one unit, so ``token=[REDACTED]`` is a single value while
     ``token=[REDACTED]supersecret`` keeps going past the ``]`` and redacts.
@@ -411,14 +412,13 @@ class TestMarkerAsAValueUnit:
 
         assert record.getMessage() == expected
 
-    def test_a_closing_bracket_stops_the_value(self) -> None:
-        """The bracket ends the value, so the one after the marker is kept."""
+    def test_a_closing_bracket_followed_by_more_value_does_not_stop_it(
+        self,
+    ) -> None:
+        """A ``]`` with more value after it is part of the secret (#989)."""
         policy = RedactionPolicy()
 
-        assert (
-            policy.redact_text("password=[REDACTED]]secret")
-            == "password=[REDACTED]]secret"
-        )
+        assert policy.redact_text("password=[REDACTED]]secret") == "password=[REDACTED]"
 
     def test_marker_followed_by_a_delimiter_is_a_real_marker(self) -> None:
         policy = RedactionPolicy()

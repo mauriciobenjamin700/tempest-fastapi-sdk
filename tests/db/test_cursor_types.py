@@ -40,6 +40,7 @@ from sqlalchemy.sql import Select
 
 from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.db.repository import _coerce_cursor_value
+from tempest_fastapi_sdk.exceptions import ValidationException
 
 
 class Priority(StrEnum):
@@ -150,8 +151,11 @@ class TestCoerceCursorValue:
         assert _coerce_cursor_value(Reading.__table__.c.created_at, moment) is moment
 
     def test_tampered_value_raises(self) -> None:
-        with pytest.raises(ValueError, match="Invalid cursor value"):
+        with pytest.raises(ValidationException, match="Invalid cursor") as caught:
             _coerce_cursor_value(Reading.__table__.c.created_at, "not-a-timestamp")
+
+        assert caught.value.field == "cursor"
+        assert caught.value.status_code == 422
 
 
 class TestCompiledCursorPredicate:
@@ -264,7 +268,7 @@ class TestCursorWalkStillWorks:
 
         assert seen == [f"r{index:02d}" for index in range(7)]
 
-    async def test_malformed_cursor_id_raises_value_error(
+    async def test_malformed_cursor_id_is_a_422_on_cursor(
         self,
         repo: BaseRepository[Reading],
     ) -> None:
@@ -272,8 +276,10 @@ class TestCursorWalkStillWorks:
 
         cursor = encode_cursor({"value": "2026-09-11T12:00:00+00:00", "id": "nope"})
 
-        with pytest.raises(ValueError, match="Invalid cursor id"):
+        with pytest.raises(ValidationException, match="Invalid cursor") as caught:
             await repo.cursor_paginate(order_by="created_at", cursor=cursor)
+
+        assert caught.value.field == "cursor"
 
 
 @pytest.mark.docker
