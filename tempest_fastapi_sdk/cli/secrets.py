@@ -75,13 +75,36 @@ def _generate(length: int) -> str:
     return secrets.token_urlsafe(length)
 
 
+def _split_export(line: str) -> tuple[str, str]:
+    """Split a ``.env`` line into its ``export`` prefix and the assignment.
+
+    ``export KEY=value`` is the shell spelling python-dotenv, docker and
+    ``source .env`` all read as ``KEY=value``. Reading the key with the
+    prefix attached made ``KEY`` look absent, and ``secrets init`` appended
+    a second ``KEY=`` line that won over the operator's value (#1044).
+
+    Args:
+        line (str): One raw line of the file.
+
+    Returns:
+        tuple[str, str]: ``("export ", "KEY=value")`` for an exported
+        line, ``("", "KEY=value")`` otherwise; the assignment is stripped.
+    """
+    stripped = line.strip()
+    head, _, rest = stripped.partition(" ")
+    if head == "export" and rest.strip():
+        return "export ", rest.strip()
+    return "", stripped
+
+
 def _read_env_values(path: Path) -> dict[str, str]:
     """Parse ``KEY=value`` pairs out of a ``.env`` file.
 
-    Comments, blank lines and lines without ``=`` are skipped. Only the
-    shape this module writes is parsed — no quote stripping, no
-    interpolation — because the caller compares against a placeholder,
-    not against a value it will hand to a client.
+    Comments, blank lines and lines without ``=`` are skipped, and an
+    ``export`` prefix is dropped from the key. Only the shape this module
+    writes is parsed — no quote stripping, no interpolation — because the
+    caller compares against a placeholder, not against a value it will
+    hand to a client.
 
     Args:
         path (Path): The ``.env`` file (may not exist).
@@ -93,7 +116,7 @@ def _read_env_values(path: Path) -> dict[str, str]:
         return {}
     values: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
+        _prefix, stripped = _split_export(line)
         if not stripped or stripped.startswith("#") or "=" not in stripped:
             continue
         key, _, value = stripped.partition("=")
@@ -122,7 +145,8 @@ def _rewrite_env(path: Path, new_values: dict[str, str]) -> tuple[list[str], lis
     """Apply ``new_values`` to a ``.env`` file's content.
 
     Existing ``KEY=...`` lines are replaced in place (preserving order
-    and surrounding lines); keys not present are appended at the end.
+    and surrounding lines, and an ``export`` prefix the line had); keys
+    not present are appended at the end.
 
     Args:
         path (Path): The ``.env`` file (may not exist yet).
@@ -141,11 +165,11 @@ def _rewrite_env(path: Path, new_values: dict[str, str]) -> tuple[list[str], lis
     updated: list[str] = []
     out: list[str] = []
     for line in lines:
-        stripped = line.lstrip()
+        prefix, stripped = _split_export(line)
         replaced = False
         for key in list(remaining):
             if stripped.startswith(f"{key}="):
-                out.append(f"{key}={remaining.pop(key)}")
+                out.append(f"{prefix}{key}={remaining.pop(key)}")
                 updated.append(key)
                 replaced = True
                 break

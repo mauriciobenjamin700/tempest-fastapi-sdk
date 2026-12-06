@@ -215,9 +215,13 @@ quando qualquer checagem falha, então serve de smoke test de deploy.
     incidente.
 
     O default do mixin conta como "não configurado": o `EmailSettings` nasce
-    com `SMTP_HOST=localhost` e o `StorageSettings` com
-    `STORAGE_ENDPOINT=localhost:9000`, então o serviço que compõe o mixin sem
-    usar a capacidade pareceria configurado. A comparação é contra
+    com `SMTP_HOST=localhost`, o `StorageSettings` com
+    `STORAGE_ENDPOINT=localhost:9000`, o `RedisSettings` com
+    `REDIS_URL=redis://localhost:6379/0` e o `RabbitMQSettings` com
+    `RABBITMQ_URL=amqp://guest:guest@localhost:5672/`, então o serviço que
+    compõe o mixin sem usar a capacidade pareceria configurado — e a sonda
+    podia responder `ok` com o Redis de outro projeto ouvindo na 6379. A
+    linha sai `SKIP  redis          REDIS_URL is still the mixin default`. A comparação é contra
     `model_fields[campo].default` — a mesma régua do `check_secrets`.
 
 A última linha roda o registry de checagens estáticas (o mesmo do

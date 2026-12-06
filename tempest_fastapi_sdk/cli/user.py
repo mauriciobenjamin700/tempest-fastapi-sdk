@@ -1732,6 +1732,10 @@ def user_create(
     """Create one user row + print its id.
 
     Notes:
+        The email is lowercased once, up front, so the confirmation line
+        prints the address as it was stored, the one ``user list`` and
+        every other ``user`` command show.
+
         With neither ``--admin`` nor ``--no-admin`` given, the choice is
         prompted when attached to a terminal and defaults to non-admin
         otherwise, so a scripted or CI run never blocks waiting on input.
@@ -1773,6 +1777,7 @@ def user_create(
         typer.echo("error: --recovery-code-model needs --require-mfa.", err=True)
         raise typer.Exit(2)
     password = _read_password(password)
+    email = email.lower()
 
     if is_admin is None:
         if _stdin_is_interactive():

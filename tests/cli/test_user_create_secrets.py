@@ -119,3 +119,23 @@ class TestRejectedInsert:
         assert "UNIQUE constraint failed" in output
         assert "hide_parameters=True" in output
         assert BCRYPT_PREFIX not in output
+
+
+class TestEchoedEmail:
+    def test_confirmation_prints_the_stored_lowercase_email(
+        self,
+        database_url: str,
+    ) -> None:
+        """The line names the row as stored and listed, not as typed (#1044)."""
+        _create_schema(database_url)
+        args = [*CREATE_ARGS]
+        args[args.index("ana@example.com")] = "Ana@Example.com"
+        created = runner.invoke(app, args)
+        assert created.exit_code == 0, created.stdout + created.stderr
+        assert "Created user: ana@example.com" in created.stdout
+        assert "Ana@Example.com" not in created.stdout
+        listed = runner.invoke(
+            app,
+            ["user", "list", "--model", "cli_secrets_user_model:_SecretsUserModel"],
+        )
+        assert "ana@example.com" in listed.stdout

@@ -305,6 +305,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **CLI: três desvios de `secrets init`, `doctor` e `user create`** (#1044).
+  `tempest secrets init` lia `export JWT_SECRET=...` como a chave
+  `export JWT_SECRET`, achava `JWT_SECRET` ausente e acrescentava uma segunda
+  linha no fim do `.env`, que vence na maioria dos loaders; agora o prefixo
+  `export` é reconhecido: valor real é mantido (`kept JWT_SECRET`) e
+  placeholder é trocado na própria linha, com o `export` preservado.
+  `tempest doctor` sondava o `REDIS_URL` default do `RedisSettings`
+  (`redis://localhost:6379/0`) como se estivesse configurado; ele e o
+  `RABBITMQ_URL` default do `RabbitMQSettings` agora saem `skip` com
+  `... is still the mixin default`, como já acontecia com SMTP e MinIO
+  (medido num projeto que compõe os dois mixins sem definir as URLs). E
+  `tempest user create -e Ana@Example.com` imprime
+  `Created user: ana@example.com`, o e-mail como foi gravado e como o
+  `user list` mostra.
+
 - **Admin: identidade que não cabe na coluna responde como linha ausente**
   (#1043): o valor de texto que chega pela URL (`/m/<slug>/<identity>` e
   toda rota que lê a linha pelo mesmo `_get_scoped`: edit, delete,

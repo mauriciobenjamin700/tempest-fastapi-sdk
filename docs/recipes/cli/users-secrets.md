@@ -388,6 +388,10 @@ kept TOKEN_SECRET (already set)
 Nothing to do.
 ```
 
+Uma linha `export JWT_SECRET=...` é a mesma chave: com valor real, ela é
+mantida e nenhuma segunda `JWT_SECRET=` entra no fim do arquivo; com o
+placeholder, o valor novo entra na própria linha, com o `export` preservado.
+
 Isso é o que separa o `init` do `rotate`: o `init` é seguro de rodar em
 qualquer momento — inclusive num script de setup — porque nunca destrói
 segredo em uso. Pra substituir valor real, é opt-in explícito, e aí ele faz

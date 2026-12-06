@@ -241,6 +241,39 @@ class TestInit:
             backup.read_text(encoding="utf-8") == "JWT_SECRET=already-a-real-secret\n"
         )
 
+    def test_exported_key_is_kept_not_duplicated(self, tmp_path: Path) -> None:
+        """``export KEY=`` is the same key (#1044): no second line wins over it."""
+        env = tmp_path / ".env"
+        env.write_text(
+            "export JWT_SECRET=already-a-real-secret-value-0123456789\n"
+            "TOKEN_SECRET=also-real-secret-value-0123456789abc\n",
+            encoding="utf-8",
+        )
+
+        result = runner.invoke(app, ["secrets", "init", "--env", str(env)])
+        assert result.exit_code == 0, result.stdout
+
+        content = env.read_text(encoding="utf-8")
+        assert content.count("JWT_SECRET=") == 1
+        assert "export JWT_SECRET=already-a-real-secret-value-0123456789" in content
+        assert "kept JWT_SECRET" in result.stdout
+
+    def test_exported_placeholder_is_replaced_in_place(self, tmp_path: Path) -> None:
+        env = tmp_path / ".env"
+        env.write_text(
+            "export JWT_SECRET=change-me-change-me-change-me-32\n", encoding="utf-8"
+        )
+
+        result = runner.invoke(
+            app, ["secrets", "init", "--env", str(env), "--keys", "JWT_SECRET"]
+        )
+        assert result.exit_code == 0, result.stdout
+
+        lines = env.read_text(encoding="utf-8").splitlines()
+        assert len(lines) == 1
+        assert lines[0].startswith("export JWT_SECRET=")
+        assert "change-me" not in lines[0]
+
     def test_env_is_owner_only(self, tmp_path: Path) -> None:
         env = tmp_path / ".env"
         result = runner.invoke(app, ["secrets", "init", "--env", str(env)])
