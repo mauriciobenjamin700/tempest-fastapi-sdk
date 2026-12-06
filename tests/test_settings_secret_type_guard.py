@@ -27,12 +27,7 @@ SECRET_NAME: re.Pattern[str] = re.compile(
 )
 """Field-name markers of a secret."""
 
-NOT_SECRETS: dict[str, str] = {
-    "SMTP_PASSWORD": (
-        "EmailSettings is being changed by a parallel PR (EMAIL_REQUIRE_TLS); "
-        "it moves to SecretStr in a follow-up so the two do not conflict"
-    ),
-}
+NOT_SECRETS: dict[str, str] = {}
 """Names that match a marker but stay ``str``, each with the reason."""
 
 

@@ -1414,7 +1414,8 @@ class EmailSettings(BaseAppSettings):
         SMTP_PORT (int): TCP port for the SMTP connection. Default: ``587``.
         SMTP_USERNAME (str | None): Auth username; ``None`` disables SMTP
             auth. Default: ``None``.
-        SMTP_PASSWORD (str | None): Auth password, paired with the username.
+        SMTP_PASSWORD (SecretStr | None): Auth password, paired with the
+            username. ``email_kwargs()`` hands the plain text to ``EmailUtils``.
             Default: ``None``.
         SMTP_FROM_ADDR (str): Default ``From`` address when the caller omits
             one. Default: ``"noreply@example.com"``.
@@ -1507,7 +1508,7 @@ class EmailSettings(BaseAppSettings):
         ),
         examples=[None, "apikey", "noreply@example.com"],
     )
-    SMTP_PASSWORD: str | None = Field(
+    SMTP_PASSWORD: SecretStr | None = Field(
         default=None,
         title="SMTP auth password",
         description="Authentication password. Pair with ``SMTP_USERNAME``.",
@@ -1592,7 +1593,11 @@ class EmailSettings(BaseAppSettings):
             "port": self.SMTP_PORT,
             "from_addr": self.SMTP_FROM_ADDR,
             "username": self.SMTP_USERNAME,
-            "password": self.SMTP_PASSWORD,
+            "password": (
+                self.SMTP_PASSWORD.get_secret_value()
+                if self.SMTP_PASSWORD is not None
+                else None
+            ),
             "use_tls": self.SMTP_USE_SSL,
             "use_starttls": self.SMTP_USE_TLS,
             "require_tls": self.EMAIL_REQUIRE_TLS,
