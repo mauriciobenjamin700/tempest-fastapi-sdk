@@ -118,7 +118,11 @@ O steering é o que só o provedor faz: `pay`, `expire`, `fail`, `cancel`,
 `capture`, `refund`, `decline_next_card()` e `lose_next_answer()`. Cada
 movimento devolve a notificação **assinada** que o anuncia, pronta para a sua
 rota de webhook. Ele não tem `fail_next`, e `calls` guarda `(método, path)` de
-cada requisição em vez de nomes de método. Receita completa, com o teste
+cada requisição em vez de nomes de método. `snapshot()` / `restore()` copiam
+e devolvem o estado durável (orders, respostas de idempotência, contador de
+ids) como `FakeOrdersSnapshot`; `make_fake_orders_app(api, state_file=...)` os
+usa com o `SqliteOrdersStateStore` para o servidor sobreviver a reinício.
+Receita completa, com o teste
 manual contra o serviço rodando (`tempest mercado-pago fake-api` e
 `simulate-webhook`):
 [Mercado Pago: testando webhooks »](mercado-pago-webhooks.md#nivel-1-simulado-pelo-sdk-sem-rede).

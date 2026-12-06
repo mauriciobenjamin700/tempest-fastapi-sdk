@@ -67,12 +67,19 @@ Os dois provedores sem mixin de settings no SDK se comportam diferente:
 
 ```bash
 tempest mercado-pago fake-api                # API de Orders simulada em 127.0.0.1:8090
+tempest mercado-pago fake-api --state-file data/mp-fake.sqlite   # idem, sobrevive a reinício
 tempest mercado-pago simulate-webhook --fake-api http://127.0.0.1:8090 \
     --order-id ORDFAKE… --transition pay     # move a order e entrega a notificação assinada
 ```
 
-O `fake-api` serve a `FakeMercadoPagoOrdersAPI` (estado em memória); o
-serviço aponta para ela com `MERCADOPAGO_BASE_URL=http://127.0.0.1:8090`. O
+O `fake-api` serve a `FakeMercadoPagoOrdersAPI`; o serviço aponta para ela
+com `MERCADOPAGO_BASE_URL=http://127.0.0.1:8090`. Sem `--state-file` o
+estado fica em memória e some quando o processo para — um Pix pendente vira
+`404` para o serviço que o criou. Com `--state-file <arquivo>`, as orders, as
+respostas de idempotência e o contador de ids vão para um SQLite depois de
+cada `POST` e voltam na partida (`SqliteOrdersStateStore`, só `sqlite3` da
+biblioteca padrão): o Pix criado antes do reinício é lido e pago depois
+dele. Num container, monte um volume no diretório do arquivo. O
 `simulate-webhook` assina a notificação com o segredo lido de
 `--secret-env` (default `MERCADOPAGO_WEBHOOK_SECRET`) ou `--secret-file` —
 nunca de um argumento —, posta na rota (`--url`, default
