@@ -12,6 +12,7 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 | Subpágina | O que resolve |
 | --- | --- |
+| [Migração 0.38x](migration/0-38x.md) | Use ao atualizar a partir de uma versão anterior a esta release: 0.386.0. |
 | [Migração 0.37x](migration/0-37x.md) | Use ao atualizar a partir de uma versão anterior a estas releases: 0.374.0, 0.373.0 e 0.372.0. |
 | [Migração 0.36x](migration/0-36x.md) | Use ao atualizar a partir de uma versão anterior a estas releases: 0.366.0 e 0.361.0. |
 | [Migração 0.34x–0.35x](migration/0-34x-0-35x.md) | Use ao atualizar a partir de uma versão anterior a estas releases: 0.353.0, 0.349.0, 0.344.0, 0.343.0, 0.342.0, 0.341.0 e 0.340.0. |
@@ -29,6 +30,13 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 Use esta lista para achar a mudança pelo nome; cada item abre a seção na subpágina da faixa.
 
+- [0.386.0 — segredos dos settings viram `SecretStr`](migration/0-38x.md#03860-segredos-dos-settings-viram-secretstr)
+- [0.386.0 — o 500 não é mais relançado](migration/0-38x.md#03860-o-500-nao-e-mais-relancado)
+- [0.386.0 — autenticação: `type` legado, MFA e WebAuthn](migration/0-38x.md#03860-autenticacao-type-legado-mfa-e-webauthn)
+- [0.386.0 — SMTP, cookie de sessão e webhook](migration/0-38x.md#03860-smtp-cookie-de-sessao-e-webhook)
+- [0.386.0 — middlewares em ASGI puro](migration/0-38x.md#03860-middlewares-em-asgi-puro)
+- [0.386.0 — contratos menores](migration/0-38x.md#03860-contratos-menores)
+- [0.386.0 — `dead_letter()` reporta a primeira falha numa fila sem cadeia](migration/0-38x.md#03860-dead_letter-reporta-a-primeira-falha-numa-fila-sem-cadeia)
 - [0.374.0 — `Agent` e `AIChatPipeline` rodam chamada de ferramenta escrita no texto](migration/0-37x.md#03740-agent-e-aichatpipeline-rodam-chamada-de-ferramenta-escrita-no-texto)
 - [0.374.0 — schema estrito na saída estruturada e imagem truncada recusada](migration/0-37x.md#03740-schema-estrito-na-saida-estruturada-e-imagem-truncada-recusada)
 - [0.373.0 — `BaseController` e `BaseService` ligam `ResponseT` à camada de baixo](migration/0-37x.md#03730-basecontroller-e-baseservice-ligam-responset-a-camada-de-baixo)

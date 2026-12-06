@@ -92,7 +92,7 @@ Via `pyproject.toml`:
 
 ```toml
 dependencies = [
-    "tempest-fastapi-sdk>=0.167.0",
+    "tempest-fastapi-sdk>=0.385.0",
 ]
 ```
 

@@ -312,9 +312,12 @@ supersecret
 supersecret
 ```
 
-Até a 0.385.0, 27 desses campos eram `str` e apareciam em claro no `repr`. A
-lista e o que muda para quem lê o campo estão no
-[CHANGELOG](../changelog.md). `SMTP_PASSWORD` também é `SecretStr | None`.
+Até a 0.385.0, 28 desses campos eram `str` (ou `str | None`, ou
+`dict[str, str]`) e apareciam em claro no `repr` — contados nos `model_fields`
+dos mixins de `tempest_fastapi_sdk.settings`, campo cuja anotação passou a
+conter `SecretStr`; `SMTP_PASSWORD` está entre eles. A lista e o que muda para
+quem lê o campo estão no [CHANGELOG](../changelog.md) e na
+[Migração 0.38x](../migration/0-38x.md).
 
 No construtor, o pydantic converte o `str` sozinho, mas com o plugin
 `pydantic.mypy` e `init_typed = true` (o que o `tempest new` configura) o

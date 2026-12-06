@@ -12,6 +12,7 @@ One subpage per minor-version range, newest first.
 
 | Subpage | What it solves |
 | --- | --- |
+| [Migration 0.38x](migration/0-38x.md) | Use when upgrading from a version older than this release: 0.386.0. |
 | [Migration 0.37x](migration/0-37x.md) | Use when upgrading from a version older than these releases: 0.374.0, 0.373.0 and 0.372.0. |
 | [Migration 0.36x](migration/0-36x.md) | Use when upgrading from a version older than these releases: 0.366.0 and 0.361.0. |
 | [Migration 0.34x–0.35x](migration/0-34x-0-35x.md) | Use when upgrading from a version older than these releases: 0.353.0, 0.349.0, 0.344.0, 0.343.0, 0.342.0, 0.341.0 and 0.340.0. |
@@ -29,6 +30,13 @@ One subpage per minor-version range, newest first.
 
 Use this list to find a change by name; each item opens the section on its range's subpage.
 
+- [0.386.0 — settings secrets become `SecretStr`](migration/0-38x.md#03860-settings-secrets-become-secretstr)
+- [0.386.0 — the 500 is no longer re-raised](migration/0-38x.md#03860-the-500-is-no-longer-re-raised)
+- [0.386.0 — authentication: legacy `type`, MFA and WebAuthn](migration/0-38x.md#03860-authentication-legacy-type-mfa-and-webauthn)
+- [0.386.0 — SMTP, session cookie and webhooks](migration/0-38x.md#03860-smtp-session-cookie-and-webhooks)
+- [0.386.0 — pure-ASGI middleware](migration/0-38x.md#03860-pure-asgi-middleware)
+- [0.386.0 — smaller contracts](migration/0-38x.md#03860-smaller-contracts)
+- [0.386.0 — `dead_letter()` reports the first failure on a queue without a chain](migration/0-38x.md#03860-dead_letter-reports-the-first-failure-on-a-queue-without-a-chain)
 - [0.374.0 — `Agent` and `AIChatPipeline` run tool calls written in the text](migration/0-37x.md#03740-agent-and-aichatpipeline-run-tool-calls-written-in-the-text)
 - [0.374.0 — strict schema in structured output and truncated images refused](migration/0-37x.md#03740-strict-schema-in-structured-output-and-truncated-images-refused)
 - [0.373.0 — `BaseController` and `BaseService` bind `ResponseT` to the layer below](migration/0-37x.md#03730-basecontroller-and-baseservice-bind-responset-to-the-layer-below)
