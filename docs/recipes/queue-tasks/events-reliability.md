@@ -34,6 +34,9 @@ O mapeamento é deliberado: `task_name` carrega o **canal**, `task_id` o message
 !!! tip "Reporta uma vez, não a cada tentativa"
     O sink é chamado só na entrega que esgota o `max_attempts`, lido do header `x-death`. Alertar em toda tentativa transforma uma mensagem ruim num fluxo de alertas.
 
+!!! warning "Sem cadeia de retry, a fila não volta a entregar"
+    O `x-death` só cresce quando a mensagem volta para a mesma fila, e isso só acontece na [cadeia de retry](#retry-com-atraso-feito-pelo-broker). Numa fila com dead-letter simples (`QueueSpec.consumer(..., dead_letter_exchange=...)`), a primeira rejeição já manda a mensagem para a DLQ. Medido no RabbitMQ 4: com `max_attempts=3` o handler roda uma vez, a mensagem cai na DLQ e o sink **não** é chamado; com `max_attempts=1` o sink é chamado uma vez. Sem cadeia de retry, use `max_attempts=1`.
+
 ## Retry com atraso, feito pelo broker
 
 O AMQP não tem atraso por mensagem. O jeito portátil é um par de filas: a principal manda a rejeitada para uma fila que só a segura, e o TTL dessa fila a devolve para a exchange principal ao expirar.
@@ -72,6 +75,13 @@ Quem espera é o **broker**, então restart do worker no meio não muda nada. A 
 
 !!! warning "A topologia sozinha retenta para sempre"
     O AMQP conta redelivery no `x-death` mas não para sozinho. Quem enforce o `max_attempts` é o middleware do `dead_letter()`. Declarar a topologia sem instalar o middleware dá retry infinito — por isso os dois estão documentados juntos.
+
+Na entrega que esgota o orçamento, o middleware **tira a mensagem da cadeia**: publica na `dead_exchange` sob a chave do canal, confirma (ack) a original e chama o sink uma vez. Rejeitar não serviria — a dead-letter exchange da fila principal é a fila de retry, e a mensagem voltaria. O que viaja para a fila `.dead`: o corpo, `message_id`, `correlation_id`, `content_type`, `content_encoding`, `priority`, `timestamp`, `type`, `reply_to` e os headers, **com** o `x-death` (o histórico de falhas, que o `replay_dead_letters()` remove ao devolver a mensagem).
+
+Medido no RabbitMQ 4 com `ConsumerRetryPolicy(max_attempts=2, delay_ms=200)` e um handler que sempre levanta: o handler roda duas vezes, o sink é chamado uma vez e a fila `.dead` recebe uma mensagem, com o `x-death` registrando uma rejeição na fila principal. Sem esta correção (#1026, medido na `main` de 2026-12-06), em 2,5 s a mesma mensagem foi entregue 13 vezes, o sink chamado 12, e a fila `.dead` continuava vazia.
+
+!!! warning "O worker que consome também chama `declare_retry_topology()`"
+    É essa chamada que diz ao `dead_letter()` qual é a `dead_exchange` da fila principal. Um worker que só assina `TOPOLOGY.main`, sem declarar a cadeia, não sabe para onde mandar a mensagem esgotada: rejeita, e a mensagem volta para o retry como antes. A declaração é idempotente, então repeti-la em cada processo não custa nada.
 
 ??? info "Como o `x-death` é lido (e por que a entrada `expired` não conta)"
     O RabbitMQ guarda **uma entrada por par (fila, motivo)**, e a cadeia de retry dead-letta duas vezes por rodada: `rejected` saindo da fila principal e `expired` saindo da fila de espera quando o TTL dispara. Somar todas as entradas avança o contador de dois em dois — com `max_attempts=3` a mensagem era descartada depois de **duas** execuções. `delivery_attempt()` conta só o que é entrega falha, ignorando `expired`.
