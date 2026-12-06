@@ -271,6 +271,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **MFA: código de recuperação gasto uma vez sob concorrência,
+  `/auth/mfa/disable` e `/auth/mfa/confirm` com limite de tentativas, e
+  `confirm` recusa fator já ativo** (#1012). Três pontos, medidos na `main`
+  contra app FastAPI sobre SQLite em arquivo:
+  - O código de recuperação era lido com `SELECT` e carimbado `used_at`
+    depois. Duas `AsyncSession` que verificavam o mesmo código antes de
+    qualquer commit aceitavam as duas. Agora o carimbo é um
+    `UPDATE ... WHERE used_at IS NULL` e o `rowcount == 1` é o veredito,
+    como na rotação do refresh token: a segunda sessão é recusada e só uma
+    linha fica com `used_at`.
+  - Oito códigos errados no `/auth/mfa/disable` respondiam `401` oito vezes,
+    e o mesmo no `/auth/mfa/confirm` de um cadastro pendente. Os dois agora
+    gastam o `mfa_throttle` do `/auth/mfa/verify`, com a mesma chave
+    `mfa:{user_id}`: `[401, 401, 401, 401, 401, 429, 429, 429]` com o
+    limite padrão. No `disable` a senha é conferida antes; senha errada
+    responde `401` sem gastar o orçamento. `mfa_confirm` e `mfa_disable`
+    ganham `throttle: AttemptThrottle | None = None`; um override que não
+    aceita o parâmetro continua sendo chamado sem ele, com um aviso no log.
+  - Com o MFA já ativo, um código TOTP válido e ainda não gasto no
+    `/auth/mfa/confirm`, autenticado por um access token só de senha
+    (`amr == ["pwd"]`), respondia `200` e emitia um par novo com
+    `amr == ["pwd", "otp"]` (medido). Agora
+    `mfa_confirm` levanta `MFAAlreadyEnrolledException` (`409`
+    `MFA_ALREADY_ENROLLED`) antes de olhar o código, sem gastar o passo
+    TOTP nem emitir par. As duas rotas declaram os novos `409`/`429` no
+    OpenAPI.
+
 - **`confirm_email_change` mantém `email_verified_at` quando a prova cai no
   mesmo instante do carimbo anterior** (#1009): regravar um `datetime` igual
   não gera histórico no SQLAlchemy, e o hook `before_update` do
