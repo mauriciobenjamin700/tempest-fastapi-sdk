@@ -130,7 +130,7 @@ Five bundled endpoints cover the entire lifecycle:
 | POST | `/auth/session/logout` | — → `204 No Content` | Revokes the current session and clears the cookie. Idempotent. |
 | GET | `/auth/session/me` | — → `Session` | Returns the live session (`user_id`, timestamps, ip, user_agent, data). `401` when no cookie. |
 | GET | `/auth/session/list` | — → `list[SessionSummarySchema]` | Lists every live session the user owns ("active devices" UI). Flags the current row with `is_current=True`. |
-| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). Clearing the cookie too when the user revokes their own session. |
+| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). The id must match whole: a prefix, or the full 64-char hash, answers `404` and revokes nothing. Clearing the cookie too when the user revokes their own session. |
 
 ---
 

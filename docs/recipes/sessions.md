@@ -132,7 +132,7 @@ Cinco endpoints bundled cobrindo o ciclo todo:
 | POST | `/auth/session/logout` | — → `204 No Content` | Revoga a sessão atual + limpa cookie. Idempotente. |
 | GET | `/auth/session/me` | — → `Session` | Retorna a sessão atual (`user_id`, timestamps, ip, user_agent, data). `401` quando sem cookie. |
 | GET | `/auth/session/list` | — → `list[SessionSummarySchema]` | Lista todas as sessões ativas do usuário (UI "dispositivos ativos"). Marca a atual com `is_current=True`. |
-| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revoga uma sessão específica pelo public id (32 chars do hash). Se for a própria, limpa o cookie. |
+| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revoga uma sessão específica pelo public id (32 chars do hash). O id casa inteiro: prefixo, ou o hash completo de 64 chars, responde `404` e não revoga nada. Se for a própria, limpa o cookie. |
 
 ---
 

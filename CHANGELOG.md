@@ -201,6 +201,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`DELETE /auth/session/{id}` casa o id público inteiro, não um prefixo**
+  (#1007): `SessionAuth.revoke_by_public_id` revogava a primeira sessão cujo
+  hash *começava* pelo parâmetro, e o router limpava o cookie do chamador
+  quando o hash dele também começava. Medido na `main`: com duas sessões do
+  mesmo usuário cujos hashes começam pelo mesmo caractere, `DELETE
+  /auth/session/<1 caractere>` respondia `204`, revogava a sessão mais
+  antiga (a outra) e mandava `Set-Cookie` com `Max-Age=0` ao chamador, cuja
+  sessão continuava viva; no serviço, `""` revogava qualquer sessão. Agora o
+  id precisa ser igual aos 32 primeiros caracteres do hash: prefixo, `""` ou o
+  hash completo de 64 caracteres levantam `NotFoundException` (`404`) sem
+  revogar nada. `revoke_by_public_id` passa a devolver a `Session` revogada (era
+  `None`), e o router limpa o cookie só quando ela é a do chamador.
+
 - **`RedisSessionStore`: o TTL do índice do usuário só sobe** (#1006): `set`
   e `touch` rodavam `EXPIRE` no índice `tempest:user:<id>` com o TTL da
   sessão escrita, o que também **reduzia** o TTL. Regravar uma sessão mais
