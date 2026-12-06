@@ -201,6 +201,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`LocalObjectStorageClient`: `expires` gigante responde `403`, e
+  `route_prefix="/"` diz o problema certo** (#1008):
+  - `GET /storage/uploads/a.txt?expires=<5000 noves>&signature=x` passava pelo
+    `isdigit()` e o `int(expires)` levantava `ValueError: Exceeds the limit
+    (4300 digits)`, que respondia `500 INTERNAL_SERVER_ERROR`; agora responde
+    `403 SIGNED_URL_INVALID`, como o `make_signed_url_dependency` já fazia
+    (medido com `TestClient`, 4301 e 5000 dígitos);
+  - `route_prefix="/"` (ou `"//"`) continua recusado, mas a mensagem dizia
+    `route_prefix must start with '/', got '/'`; agora é
+    `route_prefix cannot be the root path, got '/': mount the signed routes
+    under a sub-path such as '/storage'`.
+
 - **Rota desligada por `make_flag_dependency` não se revela mais pelo erro do
   FastAPI, e `detail=""` não vira `Internal server error`** (#1005):
   - o FastAPI decodifica o corpo antes de resolver dependências, então com o

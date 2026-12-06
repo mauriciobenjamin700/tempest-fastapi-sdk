@@ -149,6 +149,7 @@ As respostas de erro do router:
 | Situação | Resposta |
 | --- | --- |
 | sem assinatura, assinatura adulterada ou de outro propósito | `403 SIGNED_URL_INVALID` |
+| `expires` que não é número inteiro, ou com mais dígitos do que o Python converte (4300 por padrão) | `403 SIGNED_URL_INVALID` |
 | link expirado | `403 SIGNED_URL_EXPIRED` |
 | objeto que não existe (download) | `404 NOT_FOUND` |
 | corpo acima de `max_upload_bytes` | `413 FILE_TOO_LARGE`, sem deixar arquivo |

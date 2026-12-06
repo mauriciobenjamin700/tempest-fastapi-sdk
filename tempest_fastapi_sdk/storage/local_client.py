@@ -329,7 +329,8 @@ class LocalObjectStorageClient:
                 Default ``"uploads"``.
             route_prefix (str): Path the signed routes are mounted at, as the
                 app sees it in ``request.scope["path"]`` — include any parent
-                prefix (``"/api/storage"``). Must start with ``/``.
+                prefix (``"/api/storage"``). Must start with ``/`` and not
+                be the root ``/``.
             max_upload_bytes (int): Largest body the signed ``PUT`` accepts.
                 Default 25 MiB.
             enabled (bool): ``False`` builds a client for an integration
@@ -355,7 +356,8 @@ class LocalObjectStorageClient:
 
         Raises:
             ValueError: When ``public_url`` has no ``http(s)://`` scheme,
-                ``route_prefix`` does not start with ``/``, the default
+                ``route_prefix`` does not start with ``/`` or is the root
+                path ``/``, the default
                 bucket is not a single valid segment, ``max_upload_bytes``
                 is not positive, ``signing_secret`` is empty (only
                 checked when ``enabled``), or a key id or key in
@@ -369,8 +371,13 @@ class LocalObjectStorageClient:
                 f"public_url must start with http:// or https://, got {public_url!r}"
             )
         cleaned_prefix = route_prefix.rstrip("/")
-        if not cleaned_prefix.startswith("/"):
+        if not route_prefix.startswith("/"):
             raise ValueError(f"route_prefix must start with '/', got {route_prefix!r}")
+        if not cleaned_prefix:
+            raise ValueError(
+                f"route_prefix cannot be the root path, got {route_prefix!r}: "
+                "mount the signed routes under a sub-path such as '/storage'"
+            )
         if max_upload_bytes < 1:
             raise ValueError("max_upload_bytes must be at least 1")
         self._check_bucket(default_bucket)
@@ -1019,7 +1026,9 @@ class LocalObjectStorageClient:
 
         Raises:
             InvalidSignedURLException: ``403`` when the signature is
-                missing, malformed or does not match.
+                missing, malformed or does not match, or ``expires`` has
+                more digits than Python converts to ``int`` (4300 by
+                default, ``sys.set_int_max_str_digits``).
             ExpiredSignedURLException: ``403`` when the link expired.
         """
         from tempest_fastapi_sdk.exceptions.signed_url import (
@@ -1036,10 +1045,14 @@ class LocalObjectStorageClient:
         signature = query.get(SIGNED_URL_SIGNATURE_PARAM, "")
         if not (expires.isascii() and expires.isdigit()) or not signature:
             raise InvalidSignedURLException()
+        try:
+            expires_at = int(expires)
+        except ValueError:
+            raise InvalidSignedURLException() from None
         params = {name: query[name] for name in names if name in query}
         verify_path(
             request.scope["path"],
-            expires=int(expires),
+            expires=expires_at,
             signature=signature,
             secret=self._secret,
             purpose=bound_purpose(purpose, params),
