@@ -199,48 +199,122 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `::1`). Quem roda na 587 (Gmail, SES, SendGrid) precisa acrescentar
   `EMAIL_REQUIRE_TLS=true` ao `.env` de produção, ou o boot falha.
 
+- **Segredos dos settings viraram `SecretStr`** (#993): `repr()`, `str()` e
+  `model_dump()` do settings mostravam em claro 27 segredos (medido:
+  `"supersecret" in repr(StorageSettings(STORAGE_SECRET_KEY="supersecret"))`
+  era `True`, agora é `False`). Passam a `SecretStr`: `JWT_SECRET`,
+  `TOKEN_SECRET`, `VAPID_PRIVATE_KEY`, `FIREBASE_CREDENTIALS_JSON`,
+  `STORAGE_SECRET_KEY`, `STORAGE_LOCAL_SIGNING_SECRET`,
+  `OAUTH_GOOGLE_CLIENT_SECRET`, `OAUTH_GITHUB_CLIENT_SECRET`,
+  `GENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`,
+  `GOOGLE_API_KEY`, `OPENPIX_APP_ID`, `MERCADOPAGO_ACCESS_TOKEN`,
+  `MERCADOPAGO_WEBHOOK_SECRET`, `REVENUECAT_WEBHOOK_SECRET`,
+  `REVENUECAT_WEBHOOK_SIGNING_SECRET`, `REVENUECAT_API_KEY`, `ZAP_API_KEY`,
+  `ZAP_WEBHOOK_SECRET`, `APIFY_API_TOKEN`, `GOOGLE_PLACES_API_KEY`,
+  `GOOGLE_DRIVE_CREDENTIALS_JSON` e `LINKEDIN_CLIENT_SECRET`;
+  `GENAI_HF_TOKEN` vira `SecretStr | None` e `STORAGE_LOCAL_ENCRYPTION_KEYS`
+  vira `dict[str, SecretStr]`. O `MINIO_SECRET_KEY` depreciado devolve
+  `SecretStr` como o campo que lê. **Quebra para quem lê o campo direto**:
+  `settings.JWT_SECRET` agora é `SecretStr`, e passar isso a um parâmetro
+  `str` (`JWTUtils(secret=...)`, `make_token_dependency(...)`,
+  `make_admin_router(secret_key=...)`) precisa de `.get_secret_value()` —
+  mypy acusa `arg-type`; sem checker, `JWTUtils(secret=settings.JWT_SECRET)`
+  constrói e o primeiro `encode` levanta `TypeError: Expected a string or
+  bytes value` (medido com `JWTSettings()` default). Com `pydantic.mypy` e
+  `init_typed = true`, `Settings(JWT_SECRET="...")` também passa a pedir
+  `SecretStr("...")` (em runtime o `str` continua aceito). Os
+  `*_kwargs()` já entregam o texto puro e não mudam, e o ambiente/`.env`
+  continuam iguais. O `app.py` e o `dependencies/auth.py` que o `tempest new`
+  gera passam a chamar `.get_secret_value()`; serviço já gerado precisa da
+  mesma troca. `SMTP_PASSWORD` vira `SecretStr | None`. Novo guard,
+  `tests/test_settings_secret_type_guard.py`, recusa campo de segredo `str`
+  nos mixins. No mesmo tema: `LINKEDIN_API_VERSION` recusa dígito não-ASCII
+  (`２０２５０５` carregava e o `httpx` levantava `UnicodeEncodeError` ao
+  montar o header); `StorageSettings.is_private_endpoint("bucket:9000:1")`
+  devolve `False` (era `True`); e `MERCADOPAGO_BASE_URL=""` deixa de ser
+  violação de produção, porque o `mercado_pago_kwargs()` já caía no host
+  padrão para ele.
+
+- **`WebhookSender` recusa destino não público por padrão (SSRF)** (#1000).
+  **Quebra quem entrega webhook para a rede interna**: passe
+  `WebhookSender(..., allow_private_networks=True)` quando a URL vem da sua
+  configuração, não do assinante. Medido contra um servidor local em
+  `127.0.0.1`, na `main` e no branch:
+  - na `main`, `http://127.0.0.1:<porta>/`, `localhost`, `127.1`,
+    `2130706433`, `0x7f000001` e `[::ffff:127.0.0.1]` eram entregues (uma
+    conexão cada) e `http://169.254.169.254/` saía para a rede (o
+    `wait_for` de 3 s da medição estourou com a conexão pendente);
+    agora todos voltam `delivered=False`, `attempts=0`,
+    `error="refused: non-public destination '...'"` e o servidor recebe zero
+    conexões. `0177.0.0.1` já levantava `InvalidURL` no `httpx` nas duas;
+  - o host é resolvido uma vez por tentativa e o POST conecta no IP
+    validado, com `Host` e SNI no nome: um resolver que responde IP público
+    e depois `127.0.0.1` entrega a primeira (em `http://93.184.216.34/h`) e
+    recusa a segunda. Todo endereço da resposta tem de ser público. Redirect
+    não é seguido (um `307` para `127.0.0.1` volta `status_code=307`, mesmo
+    com `follow_redirects=True` no client). Falha de DNS é transitória e
+    repete; `resolver=` troca o `getaddrinfo`;
+  - `is_public_address("64:ff9b::a9fe:a9fe")` (NAT64 para
+    `169.254.169.254`), `"::127.0.0.1"` (IPv4-compatível) e `"fec0::1"`
+    (site-local) davam `True`; agora `False`. O NAT64 é julgado pelo IPv4
+    que carrega (`64:ff9b::808:808` continua público); `::/96` e
+    `fec0::/10` são recusados inteiros;
+  - `headers={"x-webhook-event": "spoofed", "X-SIGNATURE": "forged",
+    "Content-Type": "text/plain"}` saía no fio **antes** dos headers
+    verdadeiros (medido: seis linhas, as três forjadas primeiro); agora
+    header extra com nome de header do sender, em qualquer caixa, ou `Host`,
+    é descartado;
+  - o pinning saiu do `ContentExtractor` e do `WebPushDispatcher` para
+    `utils/_egress.py` (`pin_public_address`, `tls_name_matches`), que os
+    três usam — e por isso os dois também passam a recusar as grafias IPv6
+    acima.
+
 ### Fixed
 
-- **`LocalObjectStorageClient`: `expires` gigante responde `403`, e
-  `route_prefix="/"` diz o problema certo** (#1008):
-  - `GET /storage/uploads/a.txt?expires=<5000 noves>&signature=x` passava pelo
-    `isdigit()` e o `int(expires)` levantava `ValueError: Exceeds the limit
-    (4300 digits)`, que respondia `500 INTERNAL_SERVER_ERROR`; agora responde
-    `403 SIGNED_URL_INVALID`, como o `make_signed_url_dependency` já fazia
-    (medido com `TestClient`, 4301 e 5000 dígitos);
-  - `route_prefix="/"` (ou `"//"`) continua recusado, mas a mensagem dizia
-    `route_prefix must start with '/', got '/'`; agora é
-    `route_prefix cannot be the root path, got '/': mount the signed routes
-    under a sub-path such as '/storage'`.
+- **`confirm_email_change` mantém `email_verified_at` quando a prova cai no
+  mesmo instante do carimbo anterior** (#1009): regravar um `datetime` igual
+  não gera histórico no SQLAlchemy, e o hook `before_update` do
+  `BaseUserModel` lia o `email` movido como mudança "sem prova" e zerava o
+  campo. Medido com `utcnow` congelado: usuário verificado em `T`, troca de
+  e-mail confirmada em `T` deixava `email_verified_at = None`; agora fica `T`.
+  O fluxo marca a coluna como escrita (`flag_modified`) ao gravar a prova, e
+  o hook continua zerando o carimbo para quem move o `email` por fora.
 
-- **Rota desligada por `make_flag_dependency` não se revela mais pelo erro do
-  FastAPI, e `detail=""` não vira `Internal server error`** (#1005):
-  - o FastAPI decodifica o corpo antes de resolver dependências, então com o
-    flag desligado um `POST` com `{not json` respondia `422 json_invalid` e um
-    com `{}` respondia `404 FEATURE_DISABLED`. Agora os handlers de
-    `HTTPException` e de `RequestValidationError` que o
-    `register_exception_handlers` instala checam os gates da rota casada antes
-    e respondem o erro do gate quando ele falha. Medido com `TestClient`: JSON
-    malformado, multipart quebrado (`400`), `GET` numa rota `POST` (`405`) e
-    `401` de dependência declarada antes do gate respondem todos o mesmo
-    `404` (ou o `status_code` configurado). Com o flag ligado e em rota sem
-    gate, os erros do FastAPI não mudam. Sem `envelope_validation_errors`, o
-    handler de validação embrulha o que o app já tinha registrado (o default
-    do FastAPI, ou um seu registrado antes da chamada);
-  - `AppException(message="")` caía na mensagem da classe (`message or
-    cls.message`); só `None` cai agora, e `detail=""` responde `"detail": ""`.
+- **`DELETE /auth/session/{id}` casa o id público inteiro, não um prefixo**
+  (#1007): `SessionAuth.revoke_by_public_id` revogava a primeira sessão cujo
+  hash *começava* pelo parâmetro, e o router limpava o cookie do chamador
+  quando o hash dele também começava. Medido na `main`: com duas sessões do
+  mesmo usuário cujos hashes começam pelo mesmo caractere, `DELETE
+  /auth/session/<1 caractere>` respondia `204`, revogava a sessão mais
+  antiga (a outra) e mandava `Set-Cookie` com `Max-Age=0` ao chamador, cuja
+  sessão continuava viva; no serviço, `""` revogava qualquer sessão. Agora o
+  id precisa ser igual aos 32 primeiros caracteres do hash: prefixo, `""` ou o
+  hash completo de 64 caracteres levantam `NotFoundException` (`404`) sem
+  revogar nada. `revoke_by_public_id` passa a devolver a `Session` revogada (era
+  `None`), e o router limpa o cookie só quando ela é a do chamador.
 
-- **`CacheInvalidator` não perde mais a inscrição de entrada gravada durante
-  a invalidação** (#998): o `_purge` lia os SETs de registro (`SUNION`),
-  apagava as entradas e só depois apagava os SETs, em três comandos; uma
-  gravação do `@cached` entre o primeiro e o terceiro se inscrevia num SET que
-  o purge apagava em seguida, e a entrada (com `ttl=0`, eterna) ficava fora do
-  alcance de qualquer invalidação. Agora os três passos rodam num script Lua,
-  com as entradas apagadas em lotes de 1000. Do lado do `@cached`, o `SET` da
-  entrada entrou na mesma transação `MULTI`/`EXEC` das inscrições: uma falha
-  entre os dois deixava uma entrada sem registro. Reproduzido com a
-  intercalação forçada por `asyncio.Event` (`fakeredis`); o script foi rodado
-  também num Redis 7 real, apagando 20 000 entradas de uma tag.
+- **`RedisSessionStore`: o TTL do índice do usuário só sobe** (#1006): `set`
+  e `touch` rodavam `EXPIRE` no índice `tempest:user:<id>` com o TTL da
+  sessão escrita, o que também **reduzia** o TTL. Regravar uma sessão mais
+  antiga encolhia o índice e, quando ele expirava, `delete_by_user`
+  (`revoke_all`, troca de senha) e `list_by_user` deixavam de ver uma sessão
+  mais nova, que seguia autenticando. Agora um script Lua lê o `TTL` e só
+  chama `EXPIRE` quando o novo é maior, numa operação atômica que não depende
+  das flags `NX`/`GT` do Redis 7. Medido contra Redis 7.4.12 e `fakeredis`:
+  sessão B com 2600 s e A regravada com 1 s deixavam o índice com TTL `1` na
+  `main` (2 s depois, `list_by_user` vazio e `delete_by_user` devolvendo `0`);
+  agora o índice fica com `2599`, `list_by_user` mostra B e `delete_by_user`
+  a revoga.
+
+- **`make_auth_router`: `sub` que não é UUID responde `401`, não `500`**
+  (#1004): o loader de usuário do router chamava `UUID(user_id)` sem tratar
+  o `ValueError`, e `GET /auth/me` com token bem assinado e
+  `sub="not-a-uuid"` (ou `""`, ou `"1234"`) respondia `500
+  INTERNAL_SERVER_ERROR`. Agora o loader recusa o subject e a dependência
+  responde `401` com `WWW-Authenticate: Bearer`. Os outros pontos que
+  convertem `sub` já recusavam: `current_user_dependency` (`401`),
+  `mfa_verify` (`401`), `IntrospectionAuth.get_user_id` (`401`) e o
+  resolvedor do websocket (handshake recusado).
 
 - **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
   do fail-open é um só** (#982):
@@ -601,6 +675,114 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `FormCSRF.verify` e o cookie do `FlashMiddleware`. Trocadas pelo helper sem
   teste próprio: o CSRF do login e dos formulários do admin, o `state` do
   OAuth no `make_auth_router` e o `resume_token` das salas.
+
+- **Guard dos links de e-mail do `AuthSettings` lê o host como o browser**
+  (#991): `https://127.1/`, `https://2130706433/`, `https://0177.0.0.1/` e
+  `https://0x7f.1/` passavam por `production_violations()`, e o Chromium 156
+  resolve os quatro para `127.0.0.1`. O host agora cai em `socket.inet_aton`
+  quando o `ipaddress` não o reconhece, e um IPv6 mapeado
+  (`::ffff:127.0.0.1`) é desembrulhado. `017.0.0.1` continua aceito: é octal,
+  `15.0.0.1`, no Chromium e no `inet_aton`. Um template que o `urlsplit` não
+  parseia (`https://[::1`) virava `ValueError` e escondia as outras violações;
+  agora entra na lista como `e-mailed link is not a parseable URL`. A mesma
+  leitura vale para `StorageSettings.is_private_endpoint`, que tratava
+  `10.1:9000` como host público. A docstring do `AuthSettings` corrige o
+  default de `AUTH_PASSWORD_MIN_LENGTH` (`8`, não `12`) e lista os campos que
+  faltavam.
+
+- **`SessionSettings` ganhou regra de produção** (#990): com
+  `EnvironmentSettings` e `ENV=production`, `SESSION_COOKIE_SECURE=false`
+  (o id de sessão trafega em HTTP claro) e `SESSION_COOKIE_HTTPONLY=false`
+  (script da página lê o cookie) entram na lista do guard; até aqui
+  `production_violations()` devolvia `[]`. E `SESSION_COOKIE_SAMESITE=none`
+  sem `SESSION_COOKIE_SECURE=true` passa a derrubar a construção em **qualquer**
+  ambiente: medido no Chromium 156, o browser descarta esse cookie ao recebê-lo,
+  enquanto o `TestClient` o guarda, então o login parecia funcionar na suíte e
+  perdia a sessão no browser. Quem tinha essa combinação liga
+  `SESSION_COOKIE_SECURE=true` ou troca o `SameSite`.
+
+- **O `repr` do `client_proxy` do `AsyncRedisManager` mascara a senha**
+  (#997). `repr(AsyncRedisManager("redis://:s3cret@cache.internal:6379/0").client_proxy)`
+  era `<redis client proxy redis://:s3cret@cache.internal:6379/0>`; agora é
+  `<redis client proxy redis://:***@cache.internal:6379/0>`, pelo mesmo
+  `mask_url_password` do `db_url_safe` (senha com `@` e `?password=` também
+  saem mascarados). Conferido no mesmo comando: o `repr`/`str` de
+  `AsyncRedisManager`, do client conectado, de `AsyncDatabaseManager` e do
+  engine, de `MessageBroker.rabbitmq` e do broker interno, de
+  `TaskQueue.rabbitmq`/`.redis` e do broker interno, de
+  `RedisSchedulerLock.from_url` e de `AsyncMinIOClient` não continham a
+  senha; o proxy era o único.
+
+- **`HTTPClient`: `ConnectTimeout` e conexão derrubada repetem e abrem o
+  breaker, URL relativa sem barra, meia-abertura com sonda única** (#1001).
+  Medido na `main` e no branch contra servidor local:
+  - um servidor que lê o request e fecha o socket dava
+    `RemoteProtocolError` sem retry (3 chamadas, 3 conexões) e o breaker
+    nunca abria; agora são 3 tentativas por chamada e, com
+    `failure_threshold=2`, a terceira chamada recebe `CircuitOpenError`. Os
+    loops passam a capturar todo `httpx.TimeoutException`, `NetworkError`
+    (`ConnectError`, `ReadError`, `WriteError`) e `RemoteProtocolError`. Um
+    `ConnectTimeout` real (listener com backlog cheio, `timeout=0.3`) levava
+    0,31 s e não contava no breaker; agora leva 0,62 s com
+    `max_attempts=2` e abre o circuito. O `Timeout(connect=5.0)` do client
+    interno saiu: toda chamada passa `timeout=` e ele nunca valia;
+  - `HTTPClient(base_url="http://h:8000").get("health")` levantava
+    `InvalidURL: Invalid port: '8000health'` antes de sair para a rede, e sem
+    porta a chave do breaker virava `api.x.comhealth`. A chave agora sai de
+    `URL(base_url).join(url)`;
+  - `stream()` com `404` contava como falha e abria o breaker na terceira
+    chamada; agora só status de `retry_statuses` conta, como no `request()`;
+  - na meia-abertura, 5 chamadas concorrentes chegavam as 5 ao upstream;
+    agora passa uma sonda e as outras 4 recebem `CircuitOpenError`. Sonda
+    cujo resultado nunca é registrado (cancelada) deixa de bloquear depois
+    de mais `recovery_seconds`;
+  - `RetryPolicy(max_attempts=0)` dava `AssertionError` na primeira
+    chamada; agora é `ValueError` na construção do `HTTPClient`;
+  - o `WebhookSender` com header extra inválido (`"a\nb"`) repetia o
+    `LocalProtocolError` `max_attempts` vezes (3 conexões abertas, nenhum
+    byte enviado); `LocalProtocolError` e `UnsupportedProtocol` agora param
+    na primeira tentativa.
+
+- **`LocalObjectStorageClient`: `expires` gigante responde `403`, e
+  `route_prefix="/"` diz o problema certo** (#1008):
+  - `GET /storage/uploads/a.txt?expires=<5000 noves>&signature=x` passava pelo
+    `isdigit()` e o `int(expires)` levantava `ValueError: Exceeds the limit
+    (4300 digits)`, que respondia `500 INTERNAL_SERVER_ERROR`; agora responde
+    `403 SIGNED_URL_INVALID`, como o `make_signed_url_dependency` já fazia
+    (medido com `TestClient`, 4301 e 5000 dígitos);
+  - `route_prefix="/"` (ou `"//"`) continua recusado, mas a mensagem dizia
+    `route_prefix must start with '/', got '/'`; agora é
+    `route_prefix cannot be the root path, got '/': mount the signed routes
+    under a sub-path such as '/storage'`.
+
+- **Rota desligada por `make_flag_dependency` não se revela mais pelo erro do
+  FastAPI, e `detail=""` não vira `Internal server error`** (#1005):
+  - o FastAPI decodifica o corpo antes de resolver dependências, então com o
+    flag desligado um `POST` com `{not json` respondia `422 json_invalid` e um
+    com `{}` respondia `404 FEATURE_DISABLED`. Agora os handlers de
+    `HTTPException` e de `RequestValidationError` que o
+    `register_exception_handlers` instala checam os gates da rota casada antes
+    e respondem o erro do gate quando ele falha. Medido com `TestClient`: JSON
+    malformado, multipart quebrado (`400`), `GET` numa rota `POST` (`405`) e
+    `401` de dependência declarada antes do gate respondem todos o mesmo
+    `404` (ou o `status_code` configurado). Com o flag ligado e em rota sem
+    gate, os erros do FastAPI não mudam. Sem `envelope_validation_errors`, o
+    handler de validação embrulha o que o app já tinha registrado (o default
+    do FastAPI, ou um seu registrado antes da chamada);
+  - `AppException(message="")` caía na mensagem da classe (`message or
+    cls.message`); só `None` cai agora, e `detail=""` responde `"detail": ""`.
+
+- **`CacheInvalidator` não perde mais a inscrição de entrada gravada durante
+  a invalidação** (#998): o `_purge` lia os SETs de registro (`SUNION`),
+  apagava as entradas e só depois apagava os SETs, em três comandos; uma
+  gravação do `@cached` entre o primeiro e o terceiro se inscrevia num SET que
+  o purge apagava em seguida, e a entrada (com `ttl=0`, eterna) ficava fora do
+  alcance de qualquer invalidação. Agora os três passos rodam num script Lua,
+  com as entradas apagadas em lotes de 1000. Do lado do `@cached`, o `SET` da
+  entrada entrou na mesma transação `MULTI`/`EXEC` das inscrições: uma falha
+  entre os dois deixava uma entrada sem registro. Reproduzido com a
+  intercalação forçada por `asyncio.Event` (`fakeredis`); o script foi rodado
+  também num Redis 7 real, apagando 20 000 entradas de uma tag.
 
 ## [0.385.0] — 2026-12-04
 

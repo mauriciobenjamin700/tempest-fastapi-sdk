@@ -9,20 +9,27 @@ Design notes:
 
 * The client owns its own ``httpx.AsyncClient`` — reuse the same
   instance across requests so the connection pool stays warm.
-* Retries cover **network errors** (``ConnectError``,
-  ``ReadTimeout``) and **5xx** responses. **4xx is never retried**
-  — by definition the client is at fault. ``ReadTimeout`` is retried
-  only while ``RetryPolicy.retry_on_read_timeout`` is ``True`` (the
-  default); a model generation turns it off, because the server drops
-  the work when the client gives up and the retry redoes all of it.
+* Retries cover **transport failures** (every ``httpx`` timeout,
+  ``ConnectError``, ``ReadError``, ``WriteError`` and the
+  ``RemoteProtocolError`` of a connection the server dropped) and the
+  ``RetryPolicy.retry_statuses`` (5xx, ``429``). **Other 4xx are never
+  retried** — by definition the client is at fault. ``ReadTimeout`` is
+  retried only while ``RetryPolicy.retry_on_read_timeout`` is ``True``
+  (the default); a model generation turns it off, because the server
+  drops the work when the client gives up and the retry redoes all of
+  it. A request ``httpx`` refuses to build (``LocalProtocolError``, such
+  as a header value with a newline) is never retried.
 * ``X-Request-ID`` is read from the current
   :func:`tempest_fastapi_sdk.get_request_id` contextvar so the
   outbound call propagates the inbound correlation id.
 * The circuit-breaker is **per-host** and trips after
-  ``failure_threshold`` consecutive 5xx/network failures; the next
-  request returns immediately with :class:`CircuitOpenError` until
-  ``recovery_seconds`` elapses (half-open). One successful request
-  closes the circuit.
+  ``failure_threshold`` consecutive failures (a retryable status or a
+  transport failure, after the retries; a 4xx answer is a success for
+  the breaker); the next request returns immediately with
+  :class:`CircuitOpenError` until ``recovery_seconds`` elapses. Then
+  the circuit is half-open: **one** probe request goes through while
+  every concurrent call keeps getting :class:`CircuitOpenError`. A
+  successful probe closes the circuit, a failed one re-opens it.
 """
 
 from __future__ import annotations
@@ -49,8 +56,27 @@ try:
 except ImportError:  # pragma: no cover - guarded by [http] extra
     _httpx_mod = None  # type: ignore[assignment]
 
+
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.utils.retry import RetryPolicy as RetryPolicy
+
+_TRANSPORT_FAILURES: tuple[type[Exception], ...] = (
+    (
+        _httpx_mod.TimeoutException,
+        _httpx_mod.NetworkError,
+        _httpx_mod.RemoteProtocolError,
+    )
+    if _httpx_mod is not None
+    else ()
+)
+"""Transport errors the retry loops treat as a failed attempt.
+
+``ConnectTimeout`` is not a ``ConnectError`` and a dropped connection
+surfaces as ``RemoteProtocolError`` or ``ReadError``, so naming two
+classes left both outside the retries and the breaker.
+``LocalProtocolError`` stays out: it is raised before anything is sent,
+for a request that fails the same way every time.
+"""
 
 REQUEST_ID_HEADER: str = "X-Request-ID"
 """Default outbound header carrying the inbound correlation id.
@@ -151,10 +177,14 @@ class _BreakerState:
         consecutive_failures (int): Counter reset on every success.
         opened_at (float): ``time.monotonic()`` when the circuit
             tripped. ``0.0`` means closed.
+        probe_started_at (float): ``time.monotonic()`` when the
+            half-open probe was let through. ``0.0`` means no probe is
+            in flight.
     """
 
     consecutive_failures: int = 0
     opened_at: float = 0.0
+    probe_started_at: float = 0.0
 
 
 class HTTPClient:
@@ -223,7 +253,8 @@ class HTTPClient:
 
         Raises:
             ImportError: When the ``[http]`` extra is missing.
-            ValueError: When ``request_id_header`` is empty or blank.
+            ValueError: When ``request_id_header`` is empty or blank, or
+                when ``retry_policy.max_attempts`` is below ``1``.
         """
         if _httpx_mod is None:
             raise ImportError(
@@ -233,6 +264,10 @@ class HTTPClient:
         self.base_url: str = base_url
         self.timeout: float = timeout
         self.retry_policy: RetryPolicy = retry_policy or RetryPolicy()
+        if self.retry_policy.max_attempts < 1:
+            raise ValueError(
+                "retry_policy.max_attempts must be >= 1 (1 disables retries)"
+            )
         self.failure_threshold: int = failure_threshold
         self.recovery_seconds: float = recovery_seconds
         self.propagate_request_id: bool = propagate_request_id
@@ -241,7 +276,7 @@ class HTTPClient:
         self.request_id_header: str = request_id_header.strip()
         self._client: httpx.AsyncClient = _httpx_mod.AsyncClient(
             base_url=base_url,
-            timeout=_httpx_mod.Timeout(timeout, connect=5.0),
+            timeout=_httpx_mod.Timeout(timeout),
             headers=dict(default_headers or {}),
             verify=verify_tls,
             transport=transport,
@@ -266,18 +301,39 @@ class HTTPClient:
     # ------------------------------------------------------------------
 
     def _host_of(self, url: str) -> str:
-        """Extract the netloc used as the circuit-breaker key."""
+        """Extract the host used as the circuit-breaker key.
+
+        A relative ``url`` is resolved against ``base_url`` the way a URL
+        is joined, not by string concatenation: ``"health"`` against
+        ``"http://h:8000"`` used to read the port as ``8000health`` and
+        raise ``InvalidURL`` before any request was sent.
+
+        Args:
+            url (str): Absolute URL or path relative to ``base_url``.
+
+        Returns:
+            str: The host, or ``"_unknown_"`` when the URL has none.
+        """
         assert _httpx_mod is not None, "guarded by __init__"
-        parsed = _httpx_mod.URL(url if "://" in url else self.base_url + url)
+        parsed = _httpx_mod.URL(self.base_url).join(url)
         return parsed.host or "_unknown_"
 
     async def _breaker_check(self, host: str) -> None:
         """Open/half-open gate consulted before each attempt.
 
-        Notes:
-            In the half-open state a single probe request is allowed
-            through; the breaker then resets or re-opens based on its
-            outcome.
+        In the half-open state a single probe request is allowed through;
+        every call that arrives while it is in flight is rejected, and the
+        breaker then resets or re-opens on the probe's outcome. A probe
+        whose outcome is never recorded (the call was cancelled, or raised
+        an error the loops do not count) stops blocking after another
+        ``recovery_seconds``, so the circuit cannot stay shut forever.
+
+        Args:
+            host (str): The breaker key.
+
+        Raises:
+            CircuitOpenError: When the circuit is open, or half-open with
+                the probe still in flight.
         """
         if self.failure_threshold <= 0:
             return
@@ -285,17 +341,28 @@ class HTTPClient:
             state = self._breakers.setdefault(host, _BreakerState())
             if state.opened_at == 0.0:
                 return
-            elapsed = time.monotonic() - state.opened_at
-            if elapsed < self.recovery_seconds:
+            now = time.monotonic()
+            if now - state.opened_at < self.recovery_seconds:
                 raise CircuitOpenError(host)
-            state.opened_at = 0.0
+            if (
+                state.probe_started_at != 0.0
+                and now - state.probe_started_at < self.recovery_seconds
+            ):
+                raise CircuitOpenError(host)
+            state.probe_started_at = now
 
     async def _breaker_record(self, host: str, *, failed: bool) -> None:
-        """Update the breaker state after an attempt finishes."""
+        """Update the breaker state after an attempt finishes.
+
+        Args:
+            host (str): The breaker key.
+            failed (bool): Whether the call counts as a failure.
+        """
         if self.failure_threshold <= 0:
             return
         async with self._lock:
             state = self._breakers.setdefault(host, _BreakerState())
+            state.probe_started_at = 0.0
             if failed:
                 state.consecutive_failures += 1
                 if state.consecutive_failures >= self.failure_threshold:
@@ -309,18 +376,20 @@ class HTTPClient:
     # ------------------------------------------------------------------
 
     def _should_retry_error(self, exc: BaseException) -> bool:
-        """Decide whether a network error earns another attempt.
+        """Decide whether a transport failure earns another attempt.
 
-        ``ConnectError`` always does: the request never reached the
-        server, so nothing was started and nothing is redone. A
-        ``ReadTimeout`` does only under
+        A connect failure (``ConnectError``, ``ConnectTimeout``) always
+        does: the request never reached the server, so nothing was started
+        and nothing is redone. So does a dropped connection
+        (``RemoteProtocolError``, ``ReadError``, ``WriteError``) and the
+        other timeouts. A ``ReadTimeout`` does only under
         ``RetryPolicy.retry_on_read_timeout`` — the request *did* reach
         the server, and for a call whose cost is the server's work the
         retry repeats that work from zero.
 
         Args:
-            exc (BaseException): The error the attempt raised; one of the
-                two classes the retry loops catch.
+            exc (BaseException): The error the attempt raised; one of
+                :data:`_TRANSPORT_FAILURES`.
 
         Returns:
             bool: ``True`` when the loop may try again.
@@ -439,7 +508,7 @@ class HTTPClient:
                     headers=merged_headers,
                     timeout=timeout if timeout is not None else self.timeout,
                 )
-            except (_httpx_mod.ConnectError, _httpx_mod.ReadTimeout) as exc:
+            except _TRANSPORT_FAILURES as exc:
                 last_exc = exc
                 if attempt == max_attempts or not self._should_retry_error(exc):
                     await self._breaker_record(host, failed=True)
@@ -737,7 +806,7 @@ class HTTPClient:
                             yielded = True
                             yield piece
                         return
-            except (_httpx_mod.ConnectError, _httpx_mod.ReadTimeout) as exc:
+            except _TRANSPORT_FAILURES as exc:
                 if (
                     yielded
                     or attempt == max_attempts
@@ -747,8 +816,11 @@ class HTTPClient:
                     raise
                 await asyncio.sleep(self.retry_policy.sleep_for(attempt))
                 continue
-            except _httpx_mod.HTTPStatusError:
-                await self._breaker_record(host, failed=True)
+            except _httpx_mod.HTTPStatusError as exc:
+                await self._breaker_record(
+                    host,
+                    failed=exc.response.status_code in self.retry_policy.retry_statuses,
+                )
                 raise
 
             if retry_status:

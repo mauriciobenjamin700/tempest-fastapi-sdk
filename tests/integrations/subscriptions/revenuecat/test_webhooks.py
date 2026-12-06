@@ -231,7 +231,8 @@ class TestSignature:
 class TestEmptySecretMeansUnconfigured:
     """An empty secret skips its check; no secret with a value refuses all.
 
-    The recipe passes ``secret=settings.REVENUECAT_WEBHOOK_SECRET``, which is
+    The recipe passes ``secret=settings.REVENUECAT_WEBHOOK_SECRET.get_secret_value()``,
+    which is
     ``""`` (not ``None``) in a service that authenticates by HMAC alone, and
     ``RevenueCatSettings.production_violations`` accepts that configuration.
     Before this rule the empty ``secret`` still ran the ``Authorization``

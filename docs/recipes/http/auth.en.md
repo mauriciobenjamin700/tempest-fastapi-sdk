@@ -24,7 +24,7 @@ from src.core.settings import settings
 passwords = PasswordUtils(rounds=12)
 
 tokens = JWTUtils(
-    secret=settings.JWT_SECRET,
+    secret=settings.JWT_SECRET.get_secret_value(),
     algorithm=settings.JWT_ALGORITHM,
     default_ttl=timedelta(seconds=settings.JWT_ACCESS_TTL_SECONDS),
     issuer="my-app",

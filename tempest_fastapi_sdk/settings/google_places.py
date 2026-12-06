@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Final, TypedDict
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -53,7 +53,7 @@ class GooglePlacesSettings(BaseAppSettings):
             integration. Setting it to ``False`` skips the production checks
             below and appends ``"google_places"`` to
             :meth:`disabled_integrations`. Default: ``True``.
-        GOOGLE_PLACES_API_KEY (str): Google Cloud API key sent in the
+        GOOGLE_PLACES_API_KEY (SecretStr): Google Cloud API key sent in the
             ``X-Goog-Api-Key`` header. Default: ``""``.
         GOOGLE_PLACES_BASE_URL (str): Root URL of the Google Places API (New)
             v1. Default: ``"https://places.googleapis.com"``.
@@ -71,8 +71,8 @@ class GooglePlacesSettings(BaseAppSettings):
         ),
         examples=[True, False],
     )
-    GOOGLE_PLACES_API_KEY: str = Field(
-        default="",
+    GOOGLE_PLACES_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="Google Places API key",
         description=("Google Cloud API key sent in the X-Goog-Api-Key request header."),
         examples=["", "AIza..."],
@@ -110,7 +110,7 @@ class GooglePlacesSettings(BaseAppSettings):
             GooglePlacesHTTPKwargs: ``api_key``, ``base_url`` and ``timeout``.
         """
         return {
-            "api_key": self.GOOGLE_PLACES_API_KEY,
+            "api_key": self.GOOGLE_PLACES_API_KEY.get_secret_value(),
             "base_url": self.GOOGLE_PLACES_BASE_URL,
             "timeout": self.GOOGLE_PLACES_TIMEOUT,
         }
@@ -128,7 +128,7 @@ class GooglePlacesSettings(BaseAppSettings):
         violations: list[str] = super().production_violations()
         if not self.GOOGLE_PLACES_ENABLED:
             return violations
-        if not self.GOOGLE_PLACES_API_KEY:
+        if not self.GOOGLE_PLACES_API_KEY.get_secret_value():
             violations.append(
                 "GOOGLE_PLACES_API_KEY: empty while GOOGLE_PLACES_ENABLED is true"
             )

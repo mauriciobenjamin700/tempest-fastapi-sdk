@@ -282,7 +282,7 @@ class LocalObjectStorageClient:
         >>> client = LocalObjectStorageClient(
         ...     "/var/lib/app/storage",
         ...     public_url="https://api.example.com",
-        ...     signing_secret=settings.JWT_SECRET,
+        ...     signing_secret=settings.JWT_SECRET.get_secret_value(),
         ... )
         >>> await client.put_object("a.txt", b"hi", content_type="text/plain")
         '49f68a5c8493ec2c0bf489821c21fc3b'

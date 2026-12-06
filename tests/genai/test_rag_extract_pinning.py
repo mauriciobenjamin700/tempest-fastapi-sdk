@@ -25,7 +25,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
-from tempest_fastapi_sdk.genai.rag import ContentExtractor, extract
+from tempest_fastapi_sdk.genai.rag import ContentExtractor
+from tempest_fastapi_sdk.utils import _egress
 
 PUBLIC_IP: str = "93.184.216.34"
 """Public address the rebinding resolver answers on its first lookup."""
@@ -444,7 +445,7 @@ def loopback_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     import trafilatura
 
-    monkeypatch.setattr(extract, "_is_public_address", lambda _address: True)
+    monkeypatch.setattr(_egress, "is_public_address", lambda _address: True)
     monkeypatch.setattr(trafilatura, "extract", lambda html: html)
 
 

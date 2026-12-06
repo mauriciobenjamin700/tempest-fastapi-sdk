@@ -23,16 +23,21 @@ therefore never reaches the connection.
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from tempest_fastapi_sdk.utils._egress import (
+    NonPublicAddressError as _NonPublicAddressError,
+)
 from tempest_fastapi_sdk.utils._egress import Resolver as Resolver
 from tempest_fastapi_sdk.utils._egress import (
-    is_public_address as _is_public_address,
+    pin_public_address as _pin_public_address,
 )
 from tempest_fastapi_sdk.utils._egress import system_resolver as _system_resolver
+from tempest_fastapi_sdk.utils._egress import (
+    tls_name_matches as _tls_name_matches,
+)
 
 if TYPE_CHECKING:
     import httpx
@@ -201,17 +206,11 @@ class ContentExtractor:
         if self.allow_private_networks:
             return None
         try:
-            literal = str(ipaddress.ip_address(url.host))
-        except ValueError:
-            literal = None
-        if literal is not None:
-            if not _is_public_address(literal):
-                raise _BlockedDestinationError(str(url))
-            return None
-        addresses = await self._resolver(url.raw_host.decode("ascii"))
-        if not addresses or not all(_is_public_address(a) for a in addresses):
-            raise _BlockedDestinationError(str(url))
-        return str(addresses[0]).split("%", 1)[0]
+            return await _pin_public_address(
+                url.raw_host.decode("ascii"), self._resolver
+            )
+        except _NonPublicAddressError as exc:
+            raise _BlockedDestinationError(str(url)) from exc
 
     @staticmethod
     def _check_tls_name(response: httpx.Response, sni_hostname: str) -> None:
@@ -230,13 +229,7 @@ class ContentExtractor:
                 name, which happens when the pool reuses a connection it
                 opened for a different hostname on the same IP.
         """
-        stream = response.extensions.get("network_stream")
-        if stream is None:
-            return
-        ssl_object = stream.get_extra_info("ssl_object")
-        if ssl_object is None:
-            return
-        if ssl_object.server_hostname != sni_hostname:
+        if not _tls_name_matches(response, sni_hostname):
             raise _WrongTLSNameError(sni_hostname)
 
     async def _fetch_html(self, url: str) -> str:

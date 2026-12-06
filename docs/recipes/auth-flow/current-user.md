@@ -109,7 +109,7 @@ get_current_user_or_none = auth_service.current_user_dependency(soft=True)
     from src.db.repositories import UserRepository
 
     tokens: JWTUtils = JWTUtils(
-        secret=settings.JWT_SECRET,
+        secret=settings.JWT_SECRET.get_secret_value(),
         algorithm=settings.JWT_ALGORITHM,
     )
 

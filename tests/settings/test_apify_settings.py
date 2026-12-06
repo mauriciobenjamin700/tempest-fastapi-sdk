@@ -41,7 +41,7 @@ class TestApifySettings:
         settings = ApifySettings(_env_file=None)  # type: ignore[call-arg]
 
         assert settings.APIFY_ENABLED is True
-        assert settings.APIFY_API_TOKEN == ""
+        assert settings.APIFY_API_TOKEN.get_secret_value() == ""
         assert settings.APIFY_BASE_URL == APIFY_BASE_URL
         assert settings.APIFY_TIMEOUT == 120.0
         assert settings.disabled_integrations() == []
@@ -59,7 +59,7 @@ class TestApifySettings:
         settings = ApifySettings(_env_file=None)  # type: ignore[call-arg]
 
         assert settings.APIFY_ENABLED is False
-        assert settings.APIFY_API_TOKEN == "apify_api_env_secret"
+        assert settings.APIFY_API_TOKEN.get_secret_value() == "apify_api_env_secret"
         assert settings.APIFY_BASE_URL == "https://proxy.example.com/v2"
         assert settings.APIFY_TIMEOUT == 45.5
         assert settings.disabled_integrations() == ["apify"]

@@ -157,7 +157,50 @@ asyncio.run(main())
 Cada entrega envia os headers `X-Webhook-Event`, `X-Webhook-Id` (uuid
 único) e `X-Webhook-Timestamp`, mais a assinatura HMAC no header do
 `signer`. Devolve um `WebhookDelivery` (`delivered`, `status_code`,
-`attempts`, `error`, `delivery_id`).
+`attempts`, `error`, `delivery_id`). `attempts` conta os POSTs feitos.
+Header extra passado em `headers=` com o nome de um header que o sender
+escreve (`Content-Type`, os três `X-Webhook-*`, o da assinatura), em
+qualquer caixa, ou `Host`, é descartado: não substitui nem antecede o
+verdadeiro. `LocalProtocolError` (header extra com quebra de linha) e URL
+que não é HTTP param na primeira tentativa.
+
+### Guard de egress (ligado por padrão)
+
+A URL do assinante quase sempre vem do próprio assinante, então o
+`WebhookSender` recusa destino que não seja endereço público: loopback,
+RFC 1918, link-local (o `169.254.169.254` de metadados da nuvem), CGNAT,
+ULA e as grafias IPv6 desses (IPv4-mapeado, NAT64 `64:ff9b::/96`,
+IPv4-compatível `::/96`, site-local `fec0::/10`). Grafias curtas do IPv4
+(`127.1`, `2130706433`, `0x7f000001`) passam pelo `getaddrinfo` e são
+julgadas pelo endereço que significam. O host é resolvido uma vez por
+tentativa e o POST conecta no IP validado, mantendo o nome no `Host`, no
+SNI e na checagem do certificado — resposta de DNS que muda depois da
+checagem (DNS rebinding) não chega ao socket. Redirect não é seguido: um
+`3xx` é entrega não feita, mesmo com `follow_redirects=True` no client.
+
+Destino recusado não abre conexão e volta como `WebhookDelivery` com
+`delivered=False`, `attempts=0` e `error="refused: non-public destination
+'...'"`. Medido contra um servidor local em `127.0.0.1`: `127.0.0.1`,
+`localhost`, `127.1`, `2130706433`, `0x7f000001` e `[::ffff:127.0.0.1]`
+foram recusados com zero conexões no servidor.
+
+```python
+import httpx
+
+from tempest_fastapi_sdk import WebhookSender
+
+
+def internal_sender(client: httpx.AsyncClient) -> WebhookSender:
+    """Sender para URLs da sua própria configuração, dentro da rede."""
+    return WebhookSender(client, allow_private_networks=True)
+```
+
+!!! warning "`allow_private_networks=True` só para URL que você controla"
+    Desliga a checagem de endereço, o pinning e a recusa de redirect (vale o
+    `follow_redirects` do client). Use para entregar a um serviço interno
+    cuja URL está na sua configuração, nunca para URL cadastrada por
+    assinante. `resolver=` troca o `getaddrinfo` por um lookup async seu
+    (`async def resolver(host: str) -> Sequence[str]`), por exemplo em teste.
 
 !!! tip "Casa com o outbox"
     Pareie com `BaseOutboxModel` + `OutboxRelay`: grave o evento na mesma

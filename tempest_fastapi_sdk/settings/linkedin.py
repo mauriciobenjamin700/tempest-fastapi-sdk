@@ -11,12 +11,12 @@ from __future__ import annotations
 import re
 from typing import TypedDict
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
 _DEFAULT_LINKEDIN_API_VERSION: str = "202505"
-_API_VERSION_PATTERN: re.Pattern[str] = re.compile(r"^\d{6}$")
+_API_VERSION_PATTERN: re.Pattern[str] = re.compile(r"^[0-9]{6}$")
 
 
 class LinkedInOAuthKwargs(TypedDict):
@@ -68,7 +68,7 @@ class LinkedInSettings(BaseAppSettings):
             :meth:`linkedin_oauth_kwargs`. Default: ``True``.
         LINKEDIN_CLIENT_ID (str): OAuth 2.0 application client id from the
             LinkedIn Developer Portal. Default: ``""``.
-        LINKEDIN_CLIENT_SECRET (str): OAuth 2.0 application client secret.
+        LINKEDIN_CLIENT_SECRET (SecretStr): OAuth 2.0 application client secret.
             Default: ``""``.
         LINKEDIN_API_VERSION (str): ``YYYYMM`` value sent in the
             ``LinkedIn-Version`` header. Default: ``"202505"``.
@@ -92,8 +92,8 @@ class LinkedInSettings(BaseAppSettings):
         description="OAuth 2.0 Client ID from the LinkedIn Developer Portal.",
         examples=["", "78abc123def456"],
     )
-    LINKEDIN_CLIENT_SECRET: str = Field(
-        default="",
+    LINKEDIN_CLIENT_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="LinkedIn OAuth client secret",
         description="OAuth 2.0 Client Secret from the LinkedIn Developer Portal.",
         examples=[""],
@@ -127,11 +127,13 @@ class LinkedInSettings(BaseAppSettings):
             str: Validated ``YYYYMM`` string.
 
         Raises:
-            ValueError: When ``value`` is not six digits or the month is
-                outside ``01``-``12``.
+            ValueError: When ``value`` is not six ASCII digits (the
+                ``LinkedIn-Version`` header only carries ASCII, so
+                full-width (U+FF10..U+FF19) digits are refused here rather than at the
+                first request) or the month is outside ``01``-``12``.
         """
         normalized: str = value.strip()
-        if not _API_VERSION_PATTERN.fullmatch(normalized):
+        if not normalized.isascii() or not _API_VERSION_PATTERN.fullmatch(normalized):
             raise ValueError(
                 f"LINKEDIN_API_VERSION must be in YYYYMM format, got {value!r}"
             )
@@ -155,7 +157,7 @@ class LinkedInSettings(BaseAppSettings):
         """
         return {
             "client_id": self.LINKEDIN_CLIENT_ID,
-            "client_secret": self.LINKEDIN_CLIENT_SECRET,
+            "client_secret": self.LINKEDIN_CLIENT_SECRET.get_secret_value(),
             "timeout": self.LINKEDIN_TIMEOUT,
             "enabled": self.LINKEDIN_ENABLED,
         }
@@ -196,7 +198,7 @@ class LinkedInSettings(BaseAppSettings):
             return violations
         if not self.LINKEDIN_CLIENT_ID:
             violations.append("LINKEDIN_CLIENT_ID: empty, so LinkedIn OAuth cannot run")
-        if not self.LINKEDIN_CLIENT_SECRET:
+        if not self.LINKEDIN_CLIENT_SECRET.get_secret_value():
             violations.append(
                 "LINKEDIN_CLIENT_SECRET: empty, so LinkedIn OAuth cannot exchange "
                 "authorization codes"

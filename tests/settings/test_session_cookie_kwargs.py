@@ -11,6 +11,11 @@ from starlette.responses import Response
 from tempest_fastapi_sdk import SessionCookieSameSite, SessionSettings
 
 SAMESITES: tuple[SessionCookieSameSite, ...] = ("lax", "strict", "none")
+VALID_COMBINATIONS: list[tuple[bool, SessionCookieSameSite]] = [
+    (secure, samesite)
+    for secure, samesite in itertools.product((True, False), SAMESITES)
+    if secure or samesite != "none"
+]
 
 
 def _set_cookie_header(response: Response) -> str:
@@ -65,7 +70,7 @@ class TestSessionCookieKwargs:
 
     @pytest.mark.parametrize(
         ("secure", "samesite"),
-        list(itertools.product((True, False), SAMESITES)),
+        VALID_COMBINATIONS,
     )
     def test_set_cookie_header_for_each_combination(
         self,
@@ -120,7 +125,7 @@ class TestSessionCookieDeleteKwargs:
 
     @pytest.mark.parametrize(
         ("secure", "samesite"),
-        list(itertools.product((True, False), SAMESITES)),
+        VALID_COMBINATIONS,
     )
     def test_delete_matches_set_attributes(
         self,
