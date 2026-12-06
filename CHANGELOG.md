@@ -201,6 +201,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`RedisSessionStore`: o TTL do índice do usuário só sobe** (#1006): `set`
+  e `touch` rodavam `EXPIRE` no índice `tempest:user:<id>` com o TTL da
+  sessão escrita, o que também **reduzia** o TTL. Regravar uma sessão mais
+  antiga encolhia o índice e, quando ele expirava, `delete_by_user`
+  (`revoke_all`, troca de senha) e `list_by_user` deixavam de ver uma sessão
+  mais nova, que seguia autenticando. Agora um script Lua lê o `TTL` e só
+  chama `EXPIRE` quando o novo é maior, numa operação atômica que não depende
+  das flags `NX`/`GT` do Redis 7. Medido contra Redis 7.4.12 e `fakeredis`:
+  sessão B com 2600 s e A regravada com 1 s deixavam o índice com TTL `1` na
+  `main` (2 s depois, `list_by_user` vazio e `delete_by_user` devolvendo `0`);
+  agora o índice fica com `2599`, `list_by_user` mostra B e `delete_by_user`
+  a revoga.
+
 - **`make_auth_router`: `sub` que não é UUID responde `401`, não `500`**
   (#1004): o loader de usuário do router chamava `UUID(user_id)` sem tratar
   o `ValueError`, e `GET /auth/me` com token bem assinado e

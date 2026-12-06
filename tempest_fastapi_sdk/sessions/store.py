@@ -34,6 +34,24 @@ from tempest_fastapi_sdk.utils.datetime import utcnow
 if TYPE_CHECKING:
     from redis.asyncio import Redis
 
+_EXTEND_TTL_LUA: str = (
+    "local current = redis.call('TTL', KEYS[1]) "
+    "local wanted = tonumber(ARGV[1]) "
+    "if current < wanted then "
+    "redis.call('EXPIRE', KEYS[1], wanted) "
+    "return wanted "
+    "end "
+    "return current"
+)
+"""Raise a key's TTL to ``ARGV[1]`` seconds, never lower it.
+
+``TTL`` answers ``-1`` for a key with no expiry (the index right after its
+first ``SADD``) and ``-2`` for a missing key; both are below any positive
+``ARGV[1]``, and ``EXPIRE`` on a missing key is a no-op. One script rather
+than ``EXPIRE NX`` + ``EXPIRE GT`` keeps the read and the write atomic and
+works on Redis servers older than 7.0, which lack those flags.
+"""
+
 
 @runtime_checkable
 class SessionStore(Protocol):
@@ -317,9 +335,9 @@ class RedisSessionStore:
         """Persist (or overwrite) ``session`` with a TTL matching ``expires_at``.
 
         Notes:
-            The user-index TTL is bumped to track the longest-lived
-            session it points at, so the index never expires while a
-            session it references is valid.
+            The user-index TTL is only ever raised, never lowered, so it
+            tracks the longest-lived session it points at and the index
+            never expires while a session it references is valid.
 
         Args:
             session (Session): The session to persist.
@@ -332,7 +350,7 @@ class RedisSessionStore:
             ex=ttl_seconds,
         )
         await self._sadd(self._user_key(session.user_id), session.session_id)
-        await self.client.expire(self._user_key(session.user_id), ttl_seconds)
+        await self._extend_index_ttl(session.user_id, ttl_seconds)
 
     async def touch(self, session: Session) -> bool:
         """Overwrite ``session`` only when its key still exists.
@@ -342,8 +360,8 @@ class RedisSessionStore:
             and the update are one atomic Redis command: a key removed
             by :meth:`delete` or :meth:`delete_by_user` after the caller
             read it stays removed. The session is never re-added to the
-            user index; that index's TTL is only bumped, and ``EXPIRE``
-            on a missing key is a no-op.
+            user index; that index's TTL is only ever raised, and
+            ``EXPIRE`` on a missing key is a no-op.
 
         Args:
             session (Session): The refreshed session.
@@ -362,8 +380,32 @@ class RedisSessionStore:
         )
         if not written:
             return False
-        await self.client.expire(self._user_key(session.user_id), ttl_seconds)
+        await self._extend_index_ttl(session.user_id, ttl_seconds)
         return True
+
+    async def _extend_index_ttl(self, user_id: UUID, ttl_seconds: int) -> None:
+        """Raise the user index's TTL to ``ttl_seconds``, never lower it.
+
+        A plain ``EXPIRE`` with the written session's TTL used to *shrink*
+        the index whenever an older, shorter-lived session was rewritten
+        (the next request after a second login, with no sliding). The
+        index then expired while a newer session it referenced was still
+        valid, and :meth:`delete_by_user` / :meth:`list_by_user` no longer
+        saw that session: a global logout left it authenticating (#1006).
+
+        Args:
+            user_id (UUID): Owner of the index.
+            ttl_seconds (int): Remaining lifetime of the session just
+                written.
+        """
+        raw: Any = self.client.eval(
+            _EXTEND_TTL_LUA,
+            1,
+            self._user_key(user_id),
+            ttl_seconds,
+        )
+        if hasattr(raw, "__await__"):
+            await raw
 
     @staticmethod
     def _ttl_seconds(session: Session) -> int:

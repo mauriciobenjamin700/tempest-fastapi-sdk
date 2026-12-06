@@ -227,7 +227,7 @@ session_store = RedisSessionStore(
 Schema interno:
 
 - `myapp:sess:<sha256-hex>` — JSON da `Session`, TTL = `expires_at - now`
-- `myapp:user:<user-uuid>` — Redis SET de hashes das sessões do user (índice pra `list_by_user` / `delete_by_user`)
+- `myapp:user:<user-uuid>` — Redis SET de hashes das sessões do user (índice pra `list_by_user` / `delete_by_user`). O TTL do índice só sobe: cada `set`/`touch` o leva ao TTL da sessão escrita quando esse é maior, nunca o reduz, então o índice vive tanto quanto a sessão mais longa dele. Regravar uma sessão mais antiga não encolhe mais o índice e não esconde do `revoke_all` uma sessão ainda válida (#1006).
 
 TTL é gerenciado pelo Redis automaticamente — sem janitor process.
 
