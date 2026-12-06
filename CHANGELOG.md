@@ -463,6 +463,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `from_addr` com nome não ASCII já passava antes — medido. No `send_many`,
   a recusa de um destinatário reporta a string como foi passada.
 
+- **O 500 do `register_exception_handlers` não apaga mais o evento
+  `exception` do span OTel** (#994): o `ErrorEnvelopeMiddleware` respondia a
+  exceção antes de ela chegar ao middleware do `FastAPIInstrumentor`, e o span
+  da requisição terminava `ERROR` sem o evento `exception` (tipo, mensagem,
+  stacktrace). Agora a camada chama `record_exception` e põe o status `ERROR`
+  no span corrente antes de mandar o envelope. Medido com
+  `opentelemetry-instrumentation-fastapi` 0.66b2 e `InMemorySpanExporter`
+  numa rota que levanta `RuntimeError("kaboom")`: sem handlers, um evento;
+  com handlers, de nenhum para um; com `reraise_server_exceptions=True`, de
+  nenhum para um — o instrumentor não duplica porque o span já terminou
+  quando o envelope saiu inteiro, então a mudança do #955 não alterava o
+  quadro. Stream que quebra no meio do corpo não ganha evento extra (fica
+  igual a sem handlers). O `opentelemetry.trace` é procurado em
+  `sys.modules`, sem import: sem OpenTelemetry nada muda.
+
+- **Alerta por e-mail com `\r` no título não some mais** (#992): o
+  `EmailAlertChannel.subject` só trocava `\n`, e um título com `\r` — o
+  `code` de um relato de crash vem do `POST` público — fazia o `EmailMessage`
+  recusar o `Subject` com `ValueError: Header values may not contain linefeed
+  or carriage return characters`; o `AlertNotifier` logava
+  `alert ... could not be delivered` em `ERROR` e o e-mail não saía, então um
+  cliente conseguia suprimir o próprio alerta. Agora toda sequência de espaço
+  em branco do assunto vira um espaço só: `E\r\nBcc: x@evil.test` sai
+  `E Bcc: x@evil.test`, numa linha, e o prefixo `"[ALERTA]\n"` deixa de gerar
+  espaço duplo.
+
+- **Segredo com `]` não vaza mais o resto na redação** (#989): o valor de
+  `chave=valor` / `chave: valor` parava no primeiro `]` (ou `}`), então
+  `RedactionPolicy().redact_text("password=ab]cdef")` saía
+  `password=[REDACTED]]cdef`, e no Sentry `make_sentry_before_send()` deixava
+  `password=[Filtered]]cdef`. Agora o valor vai até o delimitador real
+  (espaço, `"`, `'`, `,`, `;`, `&` ou fim) e sai `password=[REDACTED]` /
+  `password=[Filtered]`; um grupo `[...]` dentro do valor é uma unidade, então
+  `token=[REDACTED]` no Sentry vira `token=[Filtered]` em vez de
+  `token=[Filtered]]`. O `]` que fecha a estrutura continua fora
+  (`[token=abc]` → `[token=[REDACTED]]`), e por isso um segredo que **termina**
+  em `]`/`}` sem par deixa esse último caractere em claro. A segunda passada é
+  idempotente com `[REDACTED]`, `***`, `[secret]`, `<hidden>` e `[Filtered]`.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added

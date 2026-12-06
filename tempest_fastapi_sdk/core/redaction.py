@@ -199,15 +199,22 @@ def redact_capability_url(value: str, *, replacement: str = REDACTED) -> str:
 def _build_key_value_pattern(replacement: str) -> re.Pattern[str]:
     """Compile the ``key=value`` / ``key: value`` pattern for a replacement.
 
-    The value group stops at ``]`` again (as before #489), so a bracketed
-    structure like ``[token=abc]`` keeps its closing bracket. To still match
-    an already-redacted bracketed marker whole, the value group accepts the
-    replacement itself as one unit
-    (``(?:<re.escape(replacement)>|[^\\s\"',;&}\\]])+``): ``token=[REDACTED]``
-    is one value, while ``token=[REDACTED]supersecret`` keeps going past the
-    ``]`` and is redacted as a real secret. The pattern depends on
-    :attr:`RedactionPolicy.replacement`, so it is compiled per policy rather
-    than once at import.
+    The value runs to the real delimiter — whitespace, ``"``, ``'``, ``,``,
+    ``;``, ``&`` or the end of the text. A closing ``]`` or ``}`` does not
+    end it when more value follows, so ``password=ab]cdef`` is redacted whole
+    instead of leaking ``cdef`` (#989). A bracketed group inside the value
+    (``[abc]``) is one unit, so ``token=[REDACTED]`` written by another
+    marker (``[Filtered]``) is consumed with its own bracket. Only closing
+    characters that end the value **and** have no opening partner in it stay
+    outside, which is what keeps ``[token=abc]`` reading
+    ``[token=[REDACTED]]``; the cost is that a secret ending in an unpaired
+    ``]`` or ``}`` keeps that last character in clear.
+
+    The replacement itself is accepted as one unit too, ahead of the rest,
+    so an already-redacted value matches whole and the policy can leave it
+    alone — idempotence for any marker, bracketed or not. The pattern
+    depends on :attr:`RedactionPolicy.replacement`, so it is compiled per
+    policy rather than once at import.
 
     Args:
         replacement (str): The marker a redacted value is written as.
@@ -217,10 +224,13 @@ def _build_key_value_pattern(replacement: str) -> re.Pattern[str]:
     """
     marker = f"{re.escape(replacement)}|" if replacement else ""
     bare = r"[^\s\"',;&}\]]"
+    group = r"\[[^\s\"',;&}\[\]]*\]"
+    closers = rf"[\]}}]+(?={bare})"
     return re.compile(
         r"(?<![\w-])(?P<key>[\w-]++)"
         r"(?P<sep>[\"']?\s*[=:]\s*[\"']?)"
-        rf"(?P<value>(?:(?:basic|bearer|digest|token)\s+)?(?:{marker}{bare})+)",
+        r"(?P<value>(?:(?:basic|bearer|digest|token)\s+)?"
+        rf"(?:{marker}{group}|{bare}|{closers})++)",
         re.IGNORECASE,
     )
 
