@@ -7,6 +7,9 @@ project documented in ``docs/recipes/storage.md``.
 
 from __future__ import annotations
 
+import gc
+import warnings
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from io import BytesIO
 from pathlib import Path
@@ -440,6 +443,43 @@ class TestBatch:
     ) -> None:
         with pytest.raises(ValueError, match="max_concurrency must be at least 1"):
             await client.presigned_get_urls(["a"], max_concurrency=0)
+
+    @pytest.mark.parametrize(
+        "method", ["presigned_get_urls", "put_objects", "get_objects_bytes"]
+    )
+    async def test_rejected_concurrency_leaves_no_unawaited_coroutine(
+        self, client: AsyncMinIOClient, method: str
+    ) -> None:
+        """Regression for #1019: rejecting ``max_concurrency`` builds no coroutine.
+
+        Each batch used to create one coroutine per key before
+        ``_gather_bounded`` validated the ceiling, so the ``ValueError``
+        left them unawaited and the garbage collector emitted one
+        ``RuntimeWarning`` per key. The exception is dropped before
+        ``gc.collect()`` because its traceback keeps those coroutines alive.
+        """
+        batches: dict[str, Callable[[], Awaitable[object]]] = {
+            "presigned_get_urls": lambda: client.presigned_get_urls(
+                ["a", "b", "c"], max_concurrency=0
+            ),
+            "put_objects": lambda: client.put_objects(
+                [PutObjectItem(key="a", data=b"1"), PutObjectItem(key="b", data=b"2")],
+                max_concurrency=0,
+            ),
+            "get_objects_bytes": lambda: client.get_objects_bytes(
+                ["a", "b"], max_concurrency=0
+            ),
+        }
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            raised = False
+            try:
+                await batches[method]()
+            except ValueError:
+                raised = True
+            gc.collect()
+        assert raised
+        assert [str(w.message) for w in caught if w.category is RuntimeWarning] == []
 
 
 class TestDownloadResponse:

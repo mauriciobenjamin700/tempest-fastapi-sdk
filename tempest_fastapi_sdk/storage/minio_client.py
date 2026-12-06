@@ -22,9 +22,10 @@ from __future__ import annotations
 
 import asyncio
 import warnings
-from collections.abc import AsyncIterator, Awaitable, Iterable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 from types import TracebackType
@@ -1416,24 +1417,31 @@ class AsyncMinIOClient:
 
     async def _gather_bounded(
         self,
-        awaitables: Sequence[Awaitable[_T]],
+        calls: Sequence[Callable[[], Awaitable[_T]]],
         max_concurrency: int,
     ) -> list[_T]:
-        """Await ``awaitables`` concurrently under an in-flight ceiling.
+        """Run ``calls`` concurrently under an in-flight ceiling.
 
         Every object operation is dispatched to a worker thread; scheduling
         thousands at once would saturate the default executor and spike
         memory. A semaphore bounds how many run at the same time while
         preserving result order. Semantics are fail-fast — the first
-        exception cancels the gather and propagates, matching the behaviour
-        of awaiting the operations one by one.
+        exception propagates, matching the behaviour of awaiting the
+        operations one by one.
+
+        Each operation is passed as a zero-argument factory and only called
+        once a slot is free, so no coroutine object exists before it is
+        awaited: rejecting ``max_concurrency`` creates none, and nothing is
+        left behind to emit ``RuntimeWarning: coroutine ... was never
+        awaited``.
 
         Args:
-            awaitables (Sequence[Awaitable[_T]]): The operations to run.
+            calls (Sequence[Callable[[], Awaitable[_T]]]): Zero-argument
+                factories, one per operation.
             max_concurrency (int): Maximum awaited at once; at least 1.
 
         Returns:
-            list[_T]: Results in the same order as ``awaitables``.
+            list[_T]: Results in the same order as ``calls``.
 
         Raises:
             ValueError: If ``max_concurrency`` is less than 1.
@@ -1442,11 +1450,11 @@ class AsyncMinIOClient:
             raise ValueError("max_concurrency must be at least 1")
         semaphore = asyncio.Semaphore(max_concurrency)
 
-        async def _run(awaitable: Awaitable[_T]) -> _T:
+        async def _run(call: Callable[[], Awaitable[_T]]) -> _T:
             async with semaphore:
-                return await awaitable
+                return await call()
 
-        return await asyncio.gather(*(_run(a) for a in awaitables))
+        return await asyncio.gather(*(_run(call) for call in calls))
 
     async def presigned_get_urls(
         self,
@@ -1480,7 +1488,7 @@ class AsyncMinIOClient:
         unique = list(dict.fromkeys(keys))
         urls = await self._gather_bounded(
             [
-                self.presigned_get_url(key, bucket=bucket, expires=expires)
+                partial(self.presigned_get_url, key, bucket=bucket, expires=expires)
                 for key in unique
             ],
             max_concurrency,
@@ -1518,7 +1526,8 @@ class AsyncMinIOClient:
         batch = list(items)
         etags = await self._gather_bounded(
             [
-                self.put_object(
+                partial(
+                    self.put_object,
                     item.key,
                     item.data,
                     bucket=bucket,
@@ -1561,7 +1570,7 @@ class AsyncMinIOClient:
         """
         unique = list(dict.fromkeys(keys))
         blobs = await self._gather_bounded(
-            [self.get_object_bytes(key, bucket=bucket) for key in unique],
+            [partial(self.get_object_bytes, key, bucket=bucket) for key in unique],
             max_concurrency,
         )
         return dict(zip(unique, blobs, strict=True))

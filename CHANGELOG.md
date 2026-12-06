@@ -271,6 +271,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Lote do `AsyncMinIOClient` com `max_concurrency` inválido não deixa
+  corrotina sem `await`** (#1019): `presigned_get_urls`, `put_objects` e
+  `get_objects_bytes` montavam uma corrotina por chave antes de validar o
+  teto, então o `ValueError` de `max_concurrency=0` vinha acompanhado, na
+  coleta de lixo, de um `RuntimeWarning: coroutine '...' was never awaited`
+  por chave (medido na `main`: três avisos para três chaves). Agora cada
+  operação só é criada quando ganha vaga no semáforo; o mesmo `ValueError`
+  sai sem nenhum aviso.
+
 - **Login social com `AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL` responde `409` a uma
   segunda identidade do mesmo provedor** (#1017): um callback com outro
   `subject` cujo e-mail verificado é de uma conta que já liga uma identidade
