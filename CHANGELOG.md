@@ -9,16 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`MessageBroker.on(topology)` aceita a `RetryTopology`** (#1029): assina a
-  fila principal, registra a cadeia e o `connect()` a declara e liga antes dos
-  assinantes, então o worker não precisa mais chamar
-  `declare_retry_topology()` para o `dead_letter()` saber qual é a
-  `dead_exchange`. Medido no RabbitMQ 4 num vhost sem a cadeia declarada,
-  `max_attempts=2`, retry de 200 ms: 2 entregas, 1 chamada do sink e 1
-  mensagem em `<canal>.dead`. `make_dead_letter_middleware` ganhou o
-  parâmetro keyword-only `terminal`, que diz se a fila consumida entrega a
-  mensagem de novo.
-
 - **`tempest mercado-pago fake-api --state-file <arquivo>`**: o Mercado Pago
   simulado guarda as orders num SQLite e as recarrega na partida. Antes o
   estado vivia só em memória, e reiniciar o `fake-api` (um `docker compose
@@ -91,6 +81,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   response)` dá o mesmo a uma dependency do consumidor. **Sem o middleware
   instalado nada muda**: a rota que devolve `Response` própria continua
   sem esses headers.
+
+- **`MessageBroker.on(topology)` aceita a `RetryTopology`** (#1029): assina a
+  fila principal, registra a cadeia e o `connect()` a declara e liga antes dos
+  assinantes, então o worker não precisa mais chamar
+  `declare_retry_topology()` para o `dead_letter()` saber qual é a
+  `dead_exchange`. Medido no RabbitMQ 4 num vhost sem a cadeia declarada,
+  `max_attempts=2`, retry de 200 ms: 2 entregas, 1 chamada do sink e 1
+  mensagem em `<canal>.dead`. `make_dead_letter_middleware` ganhou o
+  parâmetro keyword-only `terminal`, que diz se a fila consumida entrega a
+  mensagem de novo.
 
 ### Changed
 
@@ -295,24 +295,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`dead_letter()` reporta a primeira falha numa fila sem cadeia de retry**
-  (#1029): o orçamento é contado pelo `x-death`, que só cresce quando a
-  mensagem volta para a mesma fila — o que só a cadeia de `retry_queues()`
-  faz. Numa fila com DLQ simples (`QueueSpec.consumer(...,
-  dead_letter_exchange=...)`) ou sem dead-letter, a primeira rejeição era a
-  última entrega, e com o `max_attempts=3` padrão o sink nunca era chamado.
-  Medido no RabbitMQ 4: DLQ simples, 1 entrega, **0** chamadas do sink, 1
-  mensagem na DLQ; fila sem dead-letter, 1 entrega, 0 chamadas. Agora a
-  primeira falha nessas filas é terminal: 1 chamada do sink (com
-  `retries=0`), e a mensagem segue para a DLQ como antes. Fila cuja
-  dead-letter exchange o broker não sabe classificar (um `DeadLetterSpec` sem
-  `queue`, ou `topology.main` assinada sem a cadeia registrada) mantém o
-  orçamento e passa a logar um warning, uma vez por fila, nomeando a saída
-  (`on(topology)`, `declare_retry_topology()` ou `DeadLetterSpec(queue=...)`)
-  — antes o laço infinito era silencioso: 13 entregas e 12 chamadas do sink
-  em 2,5 s, `<canal>.dead` vazia. O `DeadLetter.retries` passa a ser as
-  tentativas de fato feitas antes desta (`entrega - 1`), não
-  `max_attempts - 1`.
+- **`GET /logs` não responde mais `500` por causa de uma linha ruim**
+  (#1028): medido com um `info.log` de um registro bom mais uma linha
+  problemática, quatro casos derrubavam a página inteira com `500` — registro
+  sem `logger` e `level` numérico (`ValidationError` ao montar a página),
+  timestamp sem fuso com filtro `start` (`TypeError` na comparação) e byte que
+  não é UTF-8 (`UnicodeDecodeError`). Agora os quatro respondem `200`: o
+  registro que não valida como `LogEntrySchema` fica de fora da página e do
+  `total`, timestamp sem fuso é lido como UTC (a regra que o `start`/`end` já
+  seguia) e o arquivo é decodificado com `errors="replace"`, então o byte
+  inválido vira `U+FFFD` e o registro continua na página. Um `WARNING` por
+  request diz quantas linhas foram puladas, e `LogReadResult` ganhou
+  `skipped` com a contagem. Vale também para `read_log_entries` e para a
+  página de logs do admin, que usam a mesma leitura.
+
+- **`/metrics` protegido por `make_token_dependency` volta a sair com
+  `Cache-Control: no-store`** (#1028): a rota do `make_prometheus_router`
+  devolve uma `Response` própria, e o FastAPI só copia os headers de
+  dependency quando a rota devolve dados. A rota agora copia os headers da
+  sub-resposta das dependencies para a resposta que devolve. Medido: o `200`
+  com `X-Token` certo saía sem `Cache-Control`; agora sai com `no-store` uma
+  vez só, também com o `DependencyHeadersMiddleware` instalado. O `401`
+  continua sem o header, a menos que o middleware esteja instalado.
+
+- **`BusinessMetrics` recusa nome já usado por outro tipo** (#1028):
+  `gauge("x")` depois de `counter("x")` devolvia o `Counter` em cache, e o
+  `.set()` levantava `AttributeError` longe da causa. Agora levanta
+  `ValueError` (`Metric 'x' is already registered as a Counter; it cannot
+  also be a Gauge. Pick another name.`). O mesmo tipo com o mesmo nome
+  continua devolvendo a métrica em cache.
 
 - **`dead_letter()` tira da cadeia de retry a mensagem que esgotou o
   orçamento** (#1026): com `retry_queues(...)` e
@@ -938,6 +949,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   entre os dois deixava uma entrada sem registro. Reproduzido com a
   intercalação forçada por `asyncio.Event` (`fakeredis`); o script foi rodado
   também num Redis 7 real, apagando 20 000 entradas de uma tag.
+
+- **`dead_letter()` reporta a primeira falha numa fila sem cadeia de retry**
+  (#1029): o orçamento é contado pelo `x-death`, que só cresce quando a
+  mensagem volta para a mesma fila — o que só a cadeia de `retry_queues()`
+  faz. Numa fila com DLQ simples (`QueueSpec.consumer(...,
+  dead_letter_exchange=...)`) ou sem dead-letter, a primeira rejeição era a
+  última entrega, e com o `max_attempts=3` padrão o sink nunca era chamado.
+  Medido no RabbitMQ 4: DLQ simples, 1 entrega, **0** chamadas do sink, 1
+  mensagem na DLQ; fila sem dead-letter, 1 entrega, 0 chamadas. Agora a
+  primeira falha nessas filas é terminal: 1 chamada do sink (com
+  `retries=0`), e a mensagem segue para a DLQ como antes. Fila cuja
+  dead-letter exchange o broker não sabe classificar (um `DeadLetterSpec` sem
+  `queue`, ou `topology.main` assinada sem a cadeia registrada) mantém o
+  orçamento e passa a logar um warning, uma vez por fila, nomeando a saída
+  (`on(topology)`, `declare_retry_topology()` ou `DeadLetterSpec(queue=...)`)
+  — antes o laço infinito era silencioso: 13 entregas e 12 chamadas do sink
+  em 2,5 s, `<canal>.dead` vazia. O `DeadLetter.retries` passa a ser as
+  tentativas de fato feitas antes desta (`entrega - 1`), não
+  `max_attempts - 1`.
 
 ## [0.385.0] — 2026-12-04
 
