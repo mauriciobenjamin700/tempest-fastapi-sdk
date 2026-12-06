@@ -305,6 +305,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Perda de dados: `SubjectGraph.erase` apagava outros titulares** (#1037).
+  Uma entrada de `value_matches` na tabela raiz
+  (`{"users.email": "email"}`) era aceita sem violação, ignorada por
+  `export`/`count` (a raiz casa só pela PK) e usada pelo `erase` num
+  `DELETE FROM users WHERE email = ...` — apagar o titular 1 com o e-mail da
+  Bia apagava a Bia e, pela cascata, tudo dela, e o comprovante saía zerado.
+  Agora o construtor levanta `ValueError` para essa entrada, `violations()`
+  a reporta se ela for posta em `graph.value_matches` depois, e o `erase`
+  nunca aplica casamento por valor na raiz: dela só sai a linha de
+  `subject_id`, pela PK. Medido com o repro da issue: antes `users left: []`,
+  `posts left: []`; depois `users left: [2]`, `posts left: [2]`.
+  `violations()` também passa a reportar FK **da raiz** com
+  `ON DELETE CASCADE` para tabela do fecho (inclusive autorreferência como
+  `users.invited_by`): apagar a linha apontada — pelo `DELETE` da raiz ou por
+  `value_matches` — cascateava de volta para a raiz e apagava titulares que
+  `export`/`count` não enxergam. Medido com `users.team_id -> teams CASCADE`
+  e `teams.owner_id -> users CASCADE`: `erase` do titular 1 casando por valor
+  o time do titular 2 apagou o titular 3 (membro do time) com prova zerada.
+  Schema com essa FK passa a falhar em `assert_subject_graph_valid`.
+
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
   que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota
