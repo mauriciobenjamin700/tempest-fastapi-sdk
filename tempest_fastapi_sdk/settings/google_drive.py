@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -52,7 +52,7 @@ class GoogleDriveSettings(BaseAppSettings):
     Attributes:
         GOOGLE_DRIVE_CREDENTIALS_PATH (str): Path to the service-account JSON
             key file. Default: ``""``.
-        GOOGLE_DRIVE_CREDENTIALS_JSON (str): The service-account JSON inline.
+        GOOGLE_DRIVE_CREDENTIALS_JSON (SecretStr): The service-account JSON inline.
             Default: ``""``.
         GOOGLE_DRIVE_FOLDER_ID (str): Id of the folder files are written
             into — the last path segment of the folder's URL. It must be
@@ -70,8 +70,8 @@ class GoogleDriveSettings(BaseAppSettings):
         description="Filesystem path to the service-account JSON key.",
         examples=["", "drive-sa.json", "/run/secrets/drive-sa.json"],
     )
-    GOOGLE_DRIVE_CREDENTIALS_JSON: str = Field(
-        default="",
+    GOOGLE_DRIVE_CREDENTIALS_JSON: SecretStr = Field(
+        default=SecretStr(""),
         title="Google Drive service account JSON (inline)",
         description=(
             "The service-account JSON key itself, for deployments that inject "
@@ -116,7 +116,9 @@ class GoogleDriveSettings(BaseAppSettings):
         return {
             "folder_id": self.GOOGLE_DRIVE_FOLDER_ID,
             "credentials_path": self.GOOGLE_DRIVE_CREDENTIALS_PATH or None,
-            "credentials_json": self.GOOGLE_DRIVE_CREDENTIALS_JSON or None,
+            "credentials_json": (
+                self.GOOGLE_DRIVE_CREDENTIALS_JSON.get_secret_value() or None
+            ),
             "drive_id": self.GOOGLE_DRIVE_DRIVE_ID or None,
         }
 

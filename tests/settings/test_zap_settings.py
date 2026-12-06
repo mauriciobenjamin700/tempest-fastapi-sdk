@@ -52,8 +52,8 @@ def test_defaults_and_webhook_secret_property() -> None:
     settings: ZapSettings = ZapSettings(_env_file=None)
     assert settings.ZAP_ENABLED is True
     assert settings.ZAP_BASE_URL == ""
-    assert settings.ZAP_API_KEY == ""
-    assert settings.ZAP_WEBHOOK_SECRET == ""
+    assert settings.ZAP_API_KEY.get_secret_value() == ""
+    assert settings.ZAP_WEBHOOK_SECRET.get_secret_value() == ""
     assert settings.ZAP_TIMEOUT == 10.0
     assert settings.zap_webhook_secret is None
     assert settings.disabled_integrations() == []
@@ -70,8 +70,8 @@ def test_reads_environment_variables(monkeypatch: pytest.MonkeyPatch) -> None:
     settings: ZapSettings = ZapSettings(_env_file=None)
     assert settings.ZAP_ENABLED is True
     assert settings.ZAP_BASE_URL == "https://zap.internal.example.com"
-    assert settings.ZAP_API_KEY == "zap_live_secret"
-    assert settings.ZAP_WEBHOOK_SECRET == "whsec_123"
+    assert settings.ZAP_API_KEY.get_secret_value() == "zap_live_secret"
+    assert settings.ZAP_WEBHOOK_SECRET.get_secret_value() == "whsec_123"
     assert settings.ZAP_TIMEOUT == 25.5
     assert settings.zap_webhook_secret == "whsec_123"
     assert settings.zap_http_kwargs() == {

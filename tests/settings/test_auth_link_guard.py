@@ -221,3 +221,51 @@ def test_development_boot_keeps_auto_activate() -> None:
         **GOOD,
     )
     assert settings.AUTH_AUTO_ACTIVATE is True
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "https://127.1/x/{token}",
+        "https://2130706433/x/{token}",
+        "https://0177.0.0.1/x/{token}",
+        "https://0x7f.1/x/{token}",
+        "https://127.1./x/{token}",
+        "https://0/x/{token}",
+    ],
+)
+def test_ipv4_shorthand_for_loopback_is_refused(template: str) -> None:
+    """Chromium 156 resolves each of these hosts to a loopback/unspecified IP (#991)."""
+    assert link_violations(AUTH_ACTIVATION_URL_TEMPLATE=template) == [
+        "AUTH_ACTIVATION_URL_TEMPLATE"
+    ]
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "https://017.0.0.1/x/{token}",
+        "https://8.8.8.8/x/{token}",
+        "https://abc.def/x/{token}",
+    ],
+)
+def test_public_hosts_that_look_numeric_pass(template: str) -> None:
+    """``017.0.0.1`` is octal ``15.0.0.1`` in Chromium and ``inet_aton`` alike."""
+    assert link_violations(AUTH_ACTIVATION_URL_TEMPLATE=template) == []
+
+
+def test_malformed_template_is_a_violation_not_an_exception() -> None:
+    """``urlsplit`` raises on ``https://[::1``; the other entries still show (#991)."""
+    settings = AuthSettings(
+        **{
+            **GOOD,
+            "AUTH_ACTIVATION_URL_TEMPLATE": "https://[::1",
+            "AUTH_PASSWORD_RESET_URL_TEMPLATE": "http://localhost/{token}",
+        }  # type: ignore[arg-type]
+    )
+    violations = settings.production_violations()
+    assert violations == [
+        "AUTH_ACTIVATION_URL_TEMPLATE: e-mailed link is not a parseable URL",
+        "AUTH_PASSWORD_RESET_URL_TEMPLATE: e-mailed link points at a local or "
+        "reserved host",
+    ]

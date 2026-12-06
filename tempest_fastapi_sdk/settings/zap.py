@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -51,9 +51,9 @@ class ZapSettings(BaseAppSettings):
             :meth:`disabled_integrations`. Default: ``True``.
         ZAP_BASE_URL (str): Root URL of the zap-api gateway (for example
             ``"http://127.0.0.1:3000"``). Default: ``""``.
-        ZAP_API_KEY (str): Consumer API key sent in the ``x-api-key`` header.
+        ZAP_API_KEY (SecretStr): Consumer API key sent in the ``x-api-key`` header.
             Default: ``""``.
-        ZAP_WEBHOOK_SECRET (str): HMAC-SHA256 secret used to verify incoming
+        ZAP_WEBHOOK_SECRET (SecretStr): HMAC-SHA256 secret used to verify incoming
             ``x-zap-signature`` headers. Empty rejects webhook construction
             via ``make_zap_webhook_dependency`` and
             ``make_zap_webhook_router``. Default: ``""``.
@@ -77,14 +77,14 @@ class ZapSettings(BaseAppSettings):
         description="Root URL of the zap-api gateway.",
         examples=["", "http://127.0.0.1:3000", "https://zap.internal.example.com"],
     )
-    ZAP_API_KEY: str = Field(
-        default="",
+    ZAP_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="zap-api key",
         description="Consumer API key sent in the ``x-api-key`` header.",
         examples=["", "zap_live_..."],
     )
-    ZAP_WEBHOOK_SECRET: str = Field(
-        default="",
+    ZAP_WEBHOOK_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="zap-api webhook secret",
         description=(
             "HMAC-SHA256 secret configured on the gateway webhook to verify "
@@ -109,7 +109,7 @@ class ZapSettings(BaseAppSettings):
             str | None: The webhook signing secret, or ``None`` when
             ``ZAP_WEBHOOK_SECRET`` is empty.
         """
-        return self.ZAP_WEBHOOK_SECRET or None
+        return self.ZAP_WEBHOOK_SECRET.get_secret_value() or None
 
     def zap_http_kwargs(self) -> ZapHttpKwargs:
         """Map these settings onto ``zap_http_client``.
@@ -125,7 +125,7 @@ class ZapSettings(BaseAppSettings):
         """
         return {
             "base_url": self.ZAP_BASE_URL,
-            "api_key": self.ZAP_API_KEY,
+            "api_key": self.ZAP_API_KEY.get_secret_value(),
             "timeout": self.ZAP_TIMEOUT,
         }
 
@@ -145,7 +145,7 @@ class ZapSettings(BaseAppSettings):
             violations.append(
                 "ZAP_BASE_URL: empty, so zap-api calls cannot target a gateway"
             )
-        if not self.ZAP_API_KEY:
+        if not self.ZAP_API_KEY.get_secret_value():
             violations.append(
                 "ZAP_API_KEY: empty, so every zap-api call would be rejected"
             )

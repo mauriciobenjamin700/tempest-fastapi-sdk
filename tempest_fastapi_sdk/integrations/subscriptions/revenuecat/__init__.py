@@ -8,7 +8,8 @@
 
     app.include_router(
         make_revenuecat_webhook_router(
-            inbox=inbox, secret=settings.REVENUECAT_WEBHOOK_SECRET
+            inbox=inbox,
+            secret=settings.REVENUECAT_WEBHOOK_SECRET.get_secret_value(),
         )
     )
 
