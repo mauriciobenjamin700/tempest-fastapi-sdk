@@ -17,6 +17,13 @@ from fastapi import Header, Request
 
 from tempest_fastapi_sdk.exceptions.unauthorized import UnauthorizedException
 from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
+from tempest_fastapi_sdk.utils._egress import (
+    NonPublicAddressError,
+    Resolver,
+    pin_public_address,
+    system_resolver,
+    tls_name_matches,
+)
 
 if TYPE_CHECKING:
     import httpx
@@ -35,6 +42,32 @@ try:
 except ImportError:  # pragma: no cover - httpx is an optional dependency
     _TRANSIENT_ERRORS = ()
     _PERMANENT_TRANSPORT_ERRORS = ()
+
+
+WEBHOOK_ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
+"""URL schemes :class:`WebhookSender` delivers to while the egress guard is on."""
+
+
+class _WrongTLSNameError(Exception):
+    """Raised internally when a response arrived on another host's TLS session."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Destination:
+    """Where one delivery attempt connects, after the egress check.
+
+    Attributes:
+        url (httpx.URL): The URL requested; carries the pinned IP when the
+            host was a name.
+        host_header (str | None): The original ``host[:port]``, sent as
+            ``Host`` when the URL was pinned.
+        sni_hostname (str | None): The original hostname, used for TLS SNI
+            and the certificate check when the URL was pinned.
+    """
+
+    url: httpx.URL
+    host_header: str | None = None
+    sni_hostname: str | None = None
 
 
 def _timestamp_is_fresh(raw: str, *, max_age_seconds: int) -> bool:
@@ -401,6 +434,21 @@ class WebhookSender:
     SDK's other outbound helpers — the caller owns its lifecycle, pooling
     and base config.
 
+    **Egress guard (on by default).** The subscriber URL is usually typed in
+    by the subscriber, so the sender refuses any destination that is not a
+    public address — loopback, RFC 1918, link-local (the
+    ``169.254.169.254`` cloud metadata endpoint), CGNAT, ULA, and the IPv6
+    spellings of those (IPv4-mapped, NAT64, IPv4-compatible, site-local).
+    A hostname is resolved once per attempt and the POST connects to the
+    validated IP, with the hostname kept for ``Host``, SNI and the
+    certificate check, so a DNS answer that changes between the check and
+    the connection (DNS rebinding) never reaches the socket. Redirects are
+    not followed: a ``3xx`` is an undelivered attempt, not a hop to wherever
+    ``Location`` points. A refused destination is reported as an
+    undelivered :class:`WebhookDelivery` with no POST made. Pass
+    ``allow_private_networks=True`` for a sender whose URLs come from your
+    own configuration and point inside your network.
+
     Example:
         ```python
         verifier = WebhookSignatureVerifier(secret, prefix="sha256=")
@@ -426,6 +474,8 @@ class WebhookSender:
         event_header: str = "X-Webhook-Event",
         id_header: str = "X-Webhook-Id",
         timestamp_header: str = "X-Webhook-Timestamp",
+        allow_private_networks: bool = False,
+        resolver: Resolver | None = None,
     ) -> None:
         """Initialize the sender.
 
@@ -444,7 +494,17 @@ class WebhookSender:
             event_header (str): Header carrying the event type.
             id_header (str): Header carrying the unique delivery id.
             timestamp_header (str): Header carrying the unix timestamp.
+            allow_private_networks (bool): Skip the egress guard: no address
+                check, no pinning, and the client's own ``follow_redirects``
+                applies. For a sender whose URLs are your own configuration
+                (an internal service); never for subscriber-supplied URLs.
+            resolver (Resolver | None): Async hostname to addresses lookup
+                used by the egress guard; the first address it returns is
+                the one the attempt connects to. ``None`` uses the event
+                loop's ``getaddrinfo``.
         """
+        self._allow_private_networks: bool = allow_private_networks
+        self._resolver: Resolver = resolver or system_resolver
         self._client: httpx.AsyncClient = http_client
         self._signer: WebhookSignatureVerifier | None = signer
         self._max_attempts: int = max(1, max_attempts)
@@ -477,6 +537,89 @@ class WebhookSender:
             )
         return headers
 
+    async def _destination(self, url: str) -> _Destination:
+        """Apply the egress guard and decide where the attempt connects.
+
+        Args:
+            url (str): The subscriber URL.
+
+        Returns:
+            _Destination: The URL to request, plus the ``Host`` header and
+            SNI name when it was pinned to an IP.
+
+        Raises:
+            NonPublicAddressError: When the scheme is not ``http``/``https``
+                or the destination is not a public address.
+            OSError: When the hostname cannot be resolved.
+        """
+        import httpx
+
+        parsed = httpx.URL(url)
+        if self._allow_private_networks:
+            return _Destination(url=parsed)
+        if parsed.scheme not in WEBHOOK_ALLOWED_SCHEMES or not parsed.host:
+            raise NonPublicAddressError(parsed.host, literal=True)
+        hostname = parsed.raw_host.decode("ascii")
+        address = await pin_public_address(hostname, self._resolver)
+        if address is None:
+            return _Destination(url=parsed)
+        return _Destination(
+            url=parsed.copy_with(host=address),
+            host_header=parsed.netloc.decode("ascii"),
+            sni_hostname=hostname,
+        )
+
+    async def _post(
+        self,
+        destination: _Destination,
+        body: bytes,
+        headers: dict[str, str],
+    ) -> int:
+        """Send one POST and return its status code.
+
+        The response is opened as a stream so a pinned HTTPS request that
+        the pool served over another hostname's TLS session is dropped
+        unread, which closes that connection instead of returning it to the
+        pool.
+
+        Args:
+            destination (_Destination): Where to connect.
+            body (bytes): The signed body.
+            headers (dict[str, str]): The request headers.
+
+        Returns:
+            int: The HTTP status code.
+
+        Raises:
+            _WrongTLSNameError: When the response arrived on a TLS session
+                for another hostname.
+            httpx.TransportError: On network failure.
+        """
+        request_headers = dict(headers)
+        extensions: dict[str, str] = {}
+        if destination.host_header is not None:
+            request_headers["Host"] = destination.host_header
+        if destination.sni_hostname is not None:
+            extensions["sni_hostname"] = destination.sni_hostname
+        follow_redirects = (
+            self._client.follow_redirects if self._allow_private_networks else False
+        )
+        async with self._client.stream(
+            "POST",
+            destination.url,
+            content=body,
+            headers=request_headers,
+            timeout=self._timeout,
+            follow_redirects=follow_redirects,
+            extensions=extensions,
+        ) as response:
+            if destination.sni_hostname is not None and not tls_name_matches(
+                response, destination.sni_hostname
+            ):
+                raise _WrongTLSNameError(destination.sni_hostname)
+            await response.aread()
+            return response.status_code
+
     async def send(
         self,
         url: str,
@@ -500,43 +643,71 @@ class WebhookSender:
             event (str): The event type (sent in the event header).
             payload (object): JSON-serializable body (``default=str`` covers
                 UUID/Decimal/datetime).
-            headers (Mapping[str, str] | None): Extra headers merged in
-                (they do not override the signature/metadata headers).
+            headers (Mapping[str, str] | None): Extra headers merged in.
+                Names compare case-insensitively: an extra header with the
+                name of a content-type, event, id, timestamp or signature
+                header the sender writes (in any casing), or ``Host``, is
+                dropped, so it can neither replace nor precede the real one.
 
         Returns:
             WebhookDelivery: The outcome — ``delivered`` plus the last
-            status, attempt count and error.
+            status, the number of POSTs made and the error. A destination
+            the egress guard refuses ends the delivery with
+            ``error="refused: non-public destination ..."`` and no further
+            attempt.
         """
         body = json.dumps(payload, default=str, separators=(",", ":")).encode()
         delivery_id = uuid.uuid4().hex
-        request_headers = {**(headers or {}), **self._headers(event, body, delivery_id)}
+        sender_headers = self._headers(event, body, delivery_id)
+        reserved = {name.lower() for name in sender_headers} | {"host"}
+        request_headers = {
+            name: value
+            for name, value in (headers or {}).items()
+            if name.lower() not in reserved
+        }
+        request_headers.update(sender_headers)
 
         status_code: int | None = None
         error: str | None = None
         attempts = 0
         for attempt in range(1, self._max_attempts + 1):
-            attempts = attempt
             try:
-                response = await self._client.post(
-                    url,
-                    content=body,
-                    headers=request_headers,
-                    timeout=self._timeout,
+                destination = await self._destination(url)
+            except NonPublicAddressError as exc:
+                return WebhookDelivery(
+                    url=url,
+                    event=event,
+                    delivered=False,
+                    status_code=None,
+                    attempts=attempts,
+                    delivery_id=delivery_id,
+                    error=f"refused: {exc}",
                 )
+            except OSError as exc:
+                status_code = None
+                error = f"{type(exc).__name__}: {exc}"
+                if attempt < self._max_attempts:
+                    await asyncio.sleep(self._backoff_base * 2 ** (attempt - 1))
+                continue
+            attempts += 1
+            try:
+                status_code = await self._post(destination, body, request_headers)
+            except _WrongTLSNameError as exc:
+                status_code = None
+                error = f"TLS session not negotiated for {exc}"
             except _TRANSIENT_ERRORS as exc:
                 status_code = None
                 error = f"{type(exc).__name__}: {exc}"
                 if isinstance(exc, _PERMANENT_TRANSPORT_ERRORS):
                     break
             else:
-                status_code = response.status_code
                 if 200 <= status_code < 300:
                     return WebhookDelivery(
                         url=url,
                         event=event,
                         delivered=True,
                         status_code=status_code,
-                        attempts=attempt,
+                        attempts=attempts,
                         delivery_id=delivery_id,
                     )
                 error = f"HTTP {status_code}"

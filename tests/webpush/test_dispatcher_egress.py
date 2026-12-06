@@ -30,6 +30,7 @@ from cryptography.hazmat.primitives import hashes, serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 from cryptography.x509.oid import NameOID  # noqa: E402
 
+from tempest_fastapi_sdk.utils import _egress  # noqa: E402
 from tempest_fastapi_sdk.webpush import dispatcher as dispatcher_module  # noqa: E402
 from tempest_fastapi_sdk.webpush.dispatcher import (  # noqa: E402
     DEFAULT_WEBPUSH_TIMEOUT,
@@ -639,7 +640,7 @@ def loopback_is_public(monkeypatch: pytest.MonkeyPatch) -> None:
     Args:
         monkeypatch (pytest.MonkeyPatch): Patches the predicate.
     """
-    monkeypatch.setattr(dispatcher_module, "is_public_address", lambda _a: True)
+    monkeypatch.setattr(_egress, "is_public_address", lambda _a: True)
 
 
 @pytest.fixture

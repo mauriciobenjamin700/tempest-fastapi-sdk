@@ -5738,3 +5738,21 @@ produção monta só as colunas que tem:
 - Stream que quebra depois de a resposta começar continua relançado.
 - Testes: `tests/api/test_error_envelope.py` (`TestReraiseOptIn`). Docs:
   `docs/architecture.md`, `docs/recipes/testing.md` (+ `.en.md`).
+
+## Guard de egress no `WebhookSender` e um `is_public_address` só (#1000)
+
+- `WebhookSender(..., allow_private_networks=False, resolver=None)`: por
+  padrão recusa destino não público (loopback, RFC 1918, link-local/metadados,
+  CGNAT, ULA, e as grafias IPv6 desses), resolve o host uma vez por tentativa
+  e conecta no IP validado com `Host` + SNI no nome (DNS rebinding fechado),
+  não segue redirect; destino recusado volta como `WebhookDelivery` com
+  `attempts=0` e `error="refused: ..."`. `allow_private_networks=True` é o
+  opt-out para URL da própria configuração.
+- Header extra em `send(headers=)` não duplica nem sobrescreve, em qualquer
+  caixa, os headers do sender nem `Host`.
+- `utils/_egress.py` é o mecanismo único: `is_public_address` (agora
+  desembrulha NAT64 `64:ff9b::/96` e recusa `::/96` e `fec0::/10`),
+  `pin_public_address` e `tls_name_matches`, usados por `WebhookSender`,
+  `ContentExtractor` e `WebPushDispatcher`.
+- Testes: `tests/api/test_outbound_webhooks_egress.py`. Docs:
+  `docs/recipes/http/webhooks.md` (+ `.en.md`).

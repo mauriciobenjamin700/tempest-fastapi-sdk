@@ -17,6 +17,18 @@ from tempest_fastapi_sdk import (
 SECRET = "shared-secret"
 
 
+async def _public_resolver(host: str) -> list[str]:
+    """Resolve every name to a public address, so the egress guard admits it.
+
+    Args:
+        host (str): The hostname being resolved.
+
+    Returns:
+        list[str]: A documentation-range public IP.
+    """
+    return ["93.184.216.34"]
+
+
 def _receiver() -> tuple[FastAPI, dict[str, object]]:
     """A receiver app that verifies signatures + simulates flaky endpoints."""
     verifier = WebhookSignatureVerifier(SECRET, prefix="sha256=")
@@ -53,7 +65,9 @@ async def sender_and_state() -> AsyncIterator[tuple[WebhookSender, dict[str, obj
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://recv") as client:
         verifier = WebhookSignatureVerifier(SECRET, prefix="sha256=")
-        sender = WebhookSender(client, signer=verifier, backoff_base=0.01)
+        sender = WebhookSender(
+            client, signer=verifier, backoff_base=0.01, resolver=_public_resolver
+        )
         yield sender, state
 
 
@@ -129,7 +143,7 @@ async def test_request_httpx_refuses_to_send_is_not_retried() -> None:
         raise httpx.LocalProtocolError("Illegal header value b'a\\nb'")
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        sender = WebhookSender(client, backoff_base=0.01)
+        sender = WebhookSender(client, backoff_base=0.01, resolver=_public_resolver)
         result = await sender.send("http://recv/hook", event="e", payload={})
     assert result.delivered is False
     assert result.attempts == 1

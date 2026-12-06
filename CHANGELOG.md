@@ -70,6 +70,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`WebhookSender` recusa destino não público por padrão (SSRF)** (#1000).
+  **Quebra quem entrega webhook para a rede interna**: passe
+  `WebhookSender(..., allow_private_networks=True)` quando a URL vem da sua
+  configuração, não do assinante. Medido contra um servidor local em
+  `127.0.0.1`, na `main` e no branch:
+  - na `main`, `http://127.0.0.1:<porta>/`, `localhost`, `127.1`,
+    `2130706433`, `0x7f000001` e `[::ffff:127.0.0.1]` eram entregues (uma
+    conexão cada) e `http://169.254.169.254/` saía para a rede (o
+    `wait_for` de 3 s da medição estourou com a conexão pendente);
+    agora todos voltam `delivered=False`, `attempts=0`,
+    `error="refused: non-public destination '...'"` e o servidor recebe zero
+    conexões. `0177.0.0.1` já levantava `InvalidURL` no `httpx` nas duas;
+  - o host é resolvido uma vez por tentativa e o POST conecta no IP
+    validado, com `Host` e SNI no nome: um resolver que responde IP público
+    e depois `127.0.0.1` entrega a primeira (em `http://93.184.216.34/h`) e
+    recusa a segunda. Todo endereço da resposta tem de ser público. Redirect
+    não é seguido (um `307` para `127.0.0.1` volta `status_code=307`, mesmo
+    com `follow_redirects=True` no client). Falha de DNS é transitória e
+    repete; `resolver=` troca o `getaddrinfo`;
+  - `is_public_address("64:ff9b::a9fe:a9fe")` (NAT64 para
+    `169.254.169.254`), `"::127.0.0.1"` (IPv4-compatível) e `"fec0::1"`
+    (site-local) davam `True`; agora `False`. O NAT64 é julgado pelo IPv4
+    que carrega (`64:ff9b::808:808` continua público); `::/96` e
+    `fec0::/10` são recusados inteiros;
+  - `headers={"x-webhook-event": "spoofed", "X-SIGNATURE": "forged",
+    "Content-Type": "text/plain"}` saía no fio **antes** dos headers
+    verdadeiros (medido: seis linhas, as três forjadas primeiro); agora
+    header extra com nome de header do sender, em qualquer caixa, ou `Host`,
+    é descartado;
+  - o pinning saiu do `ContentExtractor` e do `WebPushDispatcher` para
+    `utils/_egress.py` (`pin_public_address`, `tls_name_matches`), que os
+    três usam — e por isso os dois também passam a recusar as grafias IPv6
+    acima.
+
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
   `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
   vez de relançar a exceção depois da resposta como o `ServerErrorMiddleware`
