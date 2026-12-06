@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from starlette.types import Message, Scope
 
 from tempest_fastapi_sdk import (
     DEFAULT_HONEYPOT_PATTERNS,
@@ -346,3 +347,119 @@ class TestSdkStorageDownloads:
         assert zip_response.content == b"zip-bytes"
         assert sql_response.status_code == 200
         assert after.status_code == 200
+
+
+def build_catch_all_app(store: BanStore) -> FastAPI:
+    """Build a guarded app whose catch-all route serves any path.
+
+    Args:
+        store (BanStore): Where bans are kept.
+
+    Returns:
+        FastAPI: The configured application.
+    """
+    app: FastAPI = FastAPI()
+
+    @app.get("/{rest:path}")
+    def anything(rest: str) -> dict[str, str]:
+        return {"rest": rest}
+
+    app.add_middleware(HoneypotBanMiddleware, store=store)
+    return app
+
+
+class TestEncodedQuestionMarkInPath:
+    """A ``%3F`` decodes to ``?`` in ``scope["path"]`` and must stay path (#979)."""
+
+    def test_encoded_question_mark_does_not_hide_the_probe(self) -> None:
+        """``/a%3F/.env`` is a ``.env`` probe, not path ``/a`` plus a query."""
+        store = MemoryBanStore()
+        with TestClient(build_catch_all_app(store)) as client:
+            assert client.get("/a%3F/.env").status_code == 403
+            assert client.get("/api/users").status_code == 403
+        assert list(store._bans) == ["testclient"]
+
+    def test_encoded_question_mark_is_not_read_as_a_query(self) -> None:
+        """``/foo%3F-d+x`` has no query, so the PHP-CGI query rule cannot fire."""
+        store = MemoryBanStore()
+        with TestClient(build_catch_all_app(store)) as client:
+            assert client.get("/foo%3F-d+x").status_code == 200
+        assert store._bans == {}
+
+    def test_matches_request_keeps_the_two_parts_apart(self) -> None:
+        """A ``?`` inside the decoded path is part of the path."""
+        middleware = HoneypotBanMiddleware(
+            app=lambda scope, receive, send: None,  # type: ignore[arg-type,return-value]
+            store=MemoryBanStore(),
+        )
+        assert middleware.matches_request("/a?/.env")
+        assert not middleware.matches_request("/foo?-d+x")
+        assert middleware.matches_request("/cgi-bin/php", "-d+allow_url_include=1")
+
+
+async def _call_without_client(middleware: HoneypotBanMiddleware, path: str) -> int:
+    """Drive the middleware with a scope that carries no transport peer.
+
+    Args:
+        middleware (HoneypotBanMiddleware): The middleware under test.
+        path (str): The request path.
+
+    Returns:
+        int: The response status.
+    """
+    sent: list[Message] = []
+
+    async def receive() -> Message:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: Message) -> None:
+        sent.append(message)
+
+    scope: Scope = {
+        "type": "http",
+        "method": "GET",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": b"",
+        "headers": [],
+        "client": None,
+    }
+    await middleware(scope, receive, send)
+    return int(sent[0]["status"])
+
+
+def _unresolved_app(store: BanStore) -> HoneypotBanMiddleware:
+    """Wrap a catch-all app whose clients have no resolvable IP.
+
+    Args:
+        store (BanStore): Where bans are kept.
+
+    Returns:
+        HoneypotBanMiddleware: The middleware around the app.
+    """
+    inner: FastAPI = FastAPI()
+
+    @inner.get("/{rest:path}")
+    def anything(rest: str) -> dict[str, str]:
+        return {"rest": rest}
+
+    return HoneypotBanMiddleware(inner, store=store)
+
+
+class TestUnresolvedClientIp:
+    """``"unknown"`` is every unresolved client at once: never banned (#980)."""
+
+    async def test_probe_is_refused_without_a_ban(self) -> None:
+        """The probe gets 403; the next unresolved client is still served."""
+        store = MemoryBanStore()
+        middleware = _unresolved_app(store)
+        assert await _call_without_client(middleware, "/.env") == 403
+        assert store._bans == {}
+        assert await _call_without_client(middleware, "/api/users") == 200
+
+    async def test_an_old_ban_on_unknown_is_not_enforced(self) -> None:
+        """A ban an older release wrote for ``"unknown"`` refuses nobody."""
+        store = MemoryBanStore()
+        await store.ban("unknown", ttl_seconds=3600, reason="/.env")
+        middleware = _unresolved_app(store)
+        assert await _call_without_client(middleware, "/api/users") == 200

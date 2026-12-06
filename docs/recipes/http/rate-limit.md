@@ -74,6 +74,10 @@ def create_app() -> FastAPI:
 
 O store padrão (`MemoryRateLimitStore`) conta **em processo** — correto para um único worker. Para deploys multi-réplica, passe `store=RedisRateLimitStore(redis)`: cada chave vira um sorted set e um único script Lua poda os expirados, conta e adiciona o novo hit **atomicamente** (sem corrida entre contar e adicionar). Em erro do Redis, `fail_open=True` (default) libera a requisição em vez de derrubar todo mundo.
 
+Nessa liberação o `RateLimit-Remaining` sai como `max_requests - 1` — o mesmo que o primeiro hit de uma janela vazia, e o mesmo que o `FailOpenRateLimitStore` devolve quando envolve qualquer outro store —, então o header durante a queda não depende de qual dos dois absorveu a falha.
+
+`max_requests` e `window_seconds` precisam ser números finitos: `float("nan")` e `float("inf")` levantam `ValueError` na construção do `RateLimitMiddleware`, do `make_rate_limit_dependency` e do `RateLimitRule` (o `burst` também). Até aqui `window_seconds=float("nan")` passava na validação e a request que batia no limite respondia `500` com `ValueError: cannot convert float NaN to integer`.
+
 ```python
 # src/api/app.py
 

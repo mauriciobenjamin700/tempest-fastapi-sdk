@@ -702,6 +702,11 @@ mesmo NAT), então a lista evita o que um cliente honesto pede:
 Até a 0.334.1 o `patterns=` era casado contra `path?query`. Padrão próprio que
 mira a query vai para `query_patterns=`.
 
+Os dois lados são casados separadamente: `patterns=` contra o path já
+decodificado e `query_patterns=` contra a query string crua. Um `%3F` no path
+continua sendo path — `GET /a%3F/.env` é recusado e bane, e `GET /foo%3F-d+x`
+não é lido como a query `-d+x`.
+
 ### Falha aberta, por padrão
 
 Toda chamada ao store é guardada. Store que levanta vira `WARNING` no log e o
@@ -711,6 +716,12 @@ A falha continua visível no log em vez de ser engolida.
 
 O único efeito de uma queda do store no caminho de escrita é que o ban não é
 gravado: o request ofensor é recusado do mesmo jeito.
+
+O mesmo vale quando o IP não resolve — sem peer de transporte (socket Unix) e
+sem `trusted_ip_header` presente, o resolvedor devolve `"unknown"` para todo
+cliente. A sonda é recusada com `403`, mas nenhum ban é gravado nem consultado
+para essa chave: banir `"unknown"` recusaria todo cliente sem IP resolvido por
+`ban_seconds`.
 
 !!! danger "O IP tem que vir de um header que só o edge escreve"
     Atrás de Nginx, `X-Forwarded-For` é **acrescentado** ao que o cliente

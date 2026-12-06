@@ -166,6 +166,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
+  do fail-open é um só** (#982):
+  - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede
+    já estava na `main`: com 3000 chaves de janela de 1 ms, depois da janela
+    e de mais 1000 hits (um ciclo de varredura), restava 1 chave;
+  - `window_seconds=float("nan")` passava (`nan <= 0` é falso) e a request
+    que batia no limite respondia `500` com `ValueError: cannot convert
+    float NaN to integer`; `inf` também passava. `RateLimitMiddleware`,
+    `make_rate_limit_dependency` e `RateLimitRule` (inclusive o `burst`)
+    agora validam com `math.isfinite` e levantam `ValueError` na
+    construção, também para `max_requests` não finito;
+  - em fail-open, o `FailOpenRateLimitStore` devolvia
+    `remaining=max_requests` e o `RedisRateLimitStore(fail_open=True)`
+    `max_requests - 1`. Os dois agora devolvem `max_requests - 1`, o que um
+    store saudável responde ao primeiro hit de uma janela vazia e o que o
+    fail-open do `RedisQuotaStore` já devolvia.
+
+- **`IdempotencyMiddleware`: `Link` repetido no replay, chave sem colisão e
+  lock que não some com requisição esperando** (#981):
+  - a perda de `Set-Cookie` repetido descrita na issue já não reproduzia na
+    `main` (a primeira resposta sai com os dois cookies, e o replay não
+    reemite cookie, de propósito); um teste fixa isso. Mas o replay ainda
+    montava os headers num `dict` e entregava só o último `Link` de dois;
+    agora repassa a lista de pares e sai com os dois;
+  - a chave `principal:método:path:chave` colidia com `:` nas partes (path
+    `/a:b` + chave `c` × path `/a` + chave `b:c` dava `422
+    IDEMPOTENCY_KEY_REUSED` ao mesmo chamador). Cada parte agora escapa `%`
+    e `:` antes da junção. Parte sem `:` nem `%` gera a mesma chave de antes,
+    então entrada já gravada continua sendo achada; entrada antiga cujas
+    partes tinham `:` ou `%` não é mais achada e o retry dela, dentro do
+    TTL, roda o handler uma vez;
+  - `_release_lock` apagava o lock assim que o dono soltava, com uma
+    requisição acordada mas ainda sem rodar; uma terceira criava lock novo
+    e rodava junto. Agora o lock conta quem o pegou e só sai quando ninguém
+    o segura nem espera.
+
+- **`HoneypotBanMiddleware` não bane mais `"unknown"`** (#980): sem peer de
+  transporte (socket Unix) e sem header confiável, todo cliente resolve para
+  a mesma chave `"unknown"`, e uma sonda dela bania todos por `ban_seconds`
+  (24 h por padrão). Agora a sonda continua recusada com `403`, mas nenhum ban
+  é gravado nem consultado para essa chave: a request honesta seguinte, ainda
+  sem IP, recebe `200`, inclusive quando um ban de `"unknown"` gravado por
+  versão anterior ainda está no store. O log diz `refused unresolved` em vez
+  de `banned`.
+
+- **`%3F` no path não engana mais o `HoneypotBanMiddleware`** (#979): o
+  middleware montava `path?query` com o `scope["path"]` já decodificado e
+  cortava no primeiro `?`, então `%3F` virava fronteira. Com rota catch-all,
+  `GET /a%3F/.env` era servido com `200` sem ban, e `GET /foo%3F-d+x` bania
+  um IP inocente pela regra de query do PHP-CGI. Agora os `patterns=` casam
+  contra o path e os `query_patterns=` contra a query string, cada um no seu
+  lado: as duas requests dão `403` com ban e `200` sem ban. Padrão próprio
+  não muda de lugar. Novo `matches_request(path, query)`; `matches(target)`
+  continua aceitando o alvo cru.
+
 - **Upload em streaming acima do limite não loga mais erro de servidor**
   (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
   `http.disconnect` à app, e o handler que lia o corpo recebia

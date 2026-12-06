@@ -483,7 +483,10 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   and from the response header when outer), `HoneypotBanMiddleware` (v0.275.0 — 39
   curated scanner signatures in `DEFAULT_HONEYPOT_PATTERNS` matched
   against path **and** query, `BanStore`/`MemoryBanStore`/`RedisBanStore`,
-  fail-open by default, client IP via `trusted_ip_header`),
+  fail-open by default, client IP via `trusted_ip_header`; since #979 path
+  and query patterns are matched apart, via `matches_request(path, query)`,
+  so a decoded `%3F` stays path; since #980 an unresolved `"unknown"` IP is
+  refused but never banned),
   hardened static files, CORS,
   health + tool-spec routers (readiness runs its checks concurrently, each
   under `make_health_router(timeout=)`, and logs only the exception type —
