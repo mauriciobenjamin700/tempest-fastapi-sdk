@@ -287,6 +287,12 @@ class DeviceService(Generic[DeviceModelT]):
     ) -> PushResult:
         """Deliver to one device and classify the outcome.
 
+        A transport is expected to raise only :class:`PushError`, but one
+        that lets anything else through (the bundled ``FCMTransport`` did,
+        with ``google.auth``'s ``RefreshError``, until #1042) must still
+        cost only its own device: the exception is logged with its
+        traceback and the device is reported as failed, never pruned.
+
         Args:
             row (DeviceModelT): The stored device.
             payload (PushPayloadSchema): The notification to deliver.
@@ -316,6 +322,18 @@ class DeviceService(Generic[DeviceModelT]):
                 masked_token=device.masked_token,
                 delivered=False,
                 error=str(error),
+            )
+        except Exception as error:
+            logger.exception(
+                "Push transport raised an unexpected error for %s",
+                device.masked_token,
+            )
+            return PushResult(
+                platform=device.platform,
+                masked_token=device.masked_token,
+                delivered=False,
+                error=f"Push delivery failed for {device.masked_token}: "
+                f"{type(error).__name__}",
             )
         return PushResult(
             platform=device.platform,

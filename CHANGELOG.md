@@ -305,6 +305,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Credencial FCM recusada não derruba mais o `notify_user` de todos os
+  aparelhos** (#1042): o `FCMTransport.send` capturava só
+  `FirebaseError`/`ValueError`, e o `google.auth.exceptions.RefreshError`
+  (`invalid_grant`, chave revogada, relógio errado) escapava do transporte
+  e do `DeviceService._deliver`; o `asyncio.gather` do `notify_user` perdia
+  então **todos** os aparelhos do usuário, os de Web Push inclusive, e quem
+  chamou recebia 500. Agora qualquer `GoogleAuthError` vira `PushError`
+  daquele aparelho (`"FCM credential refused ...: RefreshError"`), e a linha
+  é mantida: a falha é da credencial do serviço, não do aparelho. E o
+  `_deliver` passa a conter qualquer exceção fora de `PushError` que um
+  transport deixe passar — loga com traceback e marca só aquele aparelho
+  como falho, sem podar —, então um transport próprio que quebre o contrato
+  também não derruba o fan-out. Medido com um service account real cujo
+  `token_uri` aponta para um servidor local que responde
+  `400 invalid_grant`: na `main` o `send` levanta `RefreshError` (não é
+  `PushError`) e o `notify_user` de um usuário com um aparelho web e dois
+  mobile levanta; no branch o web recebe, os dois mobile voltam como falha
+  com `RefreshError` no `error` e as três linhas ficam.
+
 - **Um inscrito com dados ruins não derruba mais o fan-out do Web Push**
   (#1041): no `WebPushDispatcher.send_many` (e no `notify_user` /
   `notify_all`) **uma** inscrição abortava o lote e ninguém recebia; no
