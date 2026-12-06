@@ -259,7 +259,7 @@ const tokens = await fetch("/auth/webauthn/authenticate/complete", {
 | --- | --- | --- |
 | Signature + origin + `rp_id` | `fido2` | The core of the phishing resistance. |
 | Challenge used exactly once | `WebAuthnChallengeStore.pop` | A captured response cannot be replayed. |
-| Signature counter advanced | `authenticate_complete` | The spec's cloned-authenticator signal. Authenticators that always report `0` (most platform passkeys) are exempt — for them the counter carries no information. |
+| Signature counter advanced | `authenticate_complete` | The spec's cloned-authenticator signal (§7.2, step 21): refused when the received or the stored counter is non-zero and the received one is not greater. A `0` after a stored value is refused too, so it neither resets the counter nor reopens values already used. Authenticators that always report `0` (most platform passkeys) keep passing: the stored value never leaves `0`, and for them the counter carries no information. |
 | Credential already registered | `register_complete` | Uniqueness is per table, not per account: the same key on two accounts would be two rows nobody can tell apart. |
 | Account is active | `authenticate_complete` | Deactivating a user must close the passkey path too. |
 | Delete scoped to the owner | `delete_credential` | Another account's ID answers 404 exactly like one that does not exist. |

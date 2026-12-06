@@ -271,6 +271,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **WebAuthn recusa contador `0` depois de um contador gravado** (#1024):
+  `authenticate_complete` só recusava quando o contador recebido era diferente
+  de zero, e depois gravava o recebido. Medido na `main` com uma credencial em
+  `sign_count = 5`: a asserção com contador `0` passava e gravava `0`, e a
+  seguinte com `3` passava e gravava `3`, reabrindo valores já usados e
+  desligando a detecção de clone da WebAuthn §7.2, passo 21. Agora recusa
+  quando o recebido ou o gravado é diferente de zero e o recebido não é maior,
+  com o mesmo `401` (`UnauthorizedException`, "authenticator signature counter
+  did not advance"); as duas asserções são recusadas e o gravado fica em `5`.
+  Autenticador que sempre manda `0` continua passando, porque o gravado nunca
+  sai de `0`.
+
 - **Id de upload do tus terminado em `\n` é recusado, e outras validações por
   regex também** (#1023): o `$` de `TUS_UPLOAD_ID_PATTERN` casa antes de uma
   quebra de linha final, então `valid_upload_id("a" * 16 + "\n")` era `True` e
