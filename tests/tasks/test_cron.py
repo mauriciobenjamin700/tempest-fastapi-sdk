@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
+import pycron
 import pytest
 from taskiq import InMemoryBroker
 from taskiq.cli.scheduler.run import is_cron_task_now
@@ -20,6 +21,7 @@ from tempest_fastapi_sdk.tasks import (
     monthly,
     normalize_cron_offset,
     normalize_schedule,
+    validate_cron,
     weekdays,
     weekends,
     weekly,
@@ -215,3 +217,72 @@ class TestNormalizeSchedule:
         spec = [{"cron": "0 2 * * *", "cron_offset": "-03:00"}]
         normalize_schedule(spec)
         assert spec == [{"cron": "0 2 * * *", "cron_offset": "-03:00"}]
+
+
+class TestValidateCron:
+    """Raw cron strings are checked against what ``pycron.is_now`` evaluates."""
+
+    @pytest.mark.parametrize(
+        "expr",
+        [
+            *[member.value for member in CronEnum],
+            every_n_minutes(1),
+            weekly(WeekdayEnum.SUN, hour=23, minute=59),
+            weekends(hour=8),
+            monthly(day=31),
+            "0-59/15 0-23 1-31 1-12 0-6",
+            "1,2,3 * * * mon,Friday",
+            "*/60 * * * *",
+        ],
+    )
+    def test_accepts_what_pycron_evaluates(self, expr: str) -> None:
+        assert validate_cron(expr) == expr
+        pycron.is_now(expr, datetime(2026, 1, 4, 23, 59))
+
+    def test_returns_enum_member_unchanged(self) -> None:
+        assert validate_cron(CronEnum.HOURLY) is CronEnum.HOURLY
+
+    @pytest.mark.parametrize(
+        ("expr", "match"),
+        [
+            ("*/0 * * * *", "minute field: step must be at least 1"),
+            ("* */0 * * *", "hour field: step must be at least 1"),
+            ("* * */0 * *", "day of month field: step must be at least 1"),
+            ("* * * */0 *", "month field: step must be at least 1"),
+            ("* * * * */0", "day of week field: step must be at least 1"),
+            ("1-5/0 * * * *", "step must be at least 1"),
+            ("* * * *", "exactly 5 fields"),
+            ("* * * * * *", "exactly 5 fields"),
+            ("*  * * * *", "exactly 5 fields"),
+            ("@daily", "exactly 5 fields"),
+            ("60 * * * *", "between 0 and 59, got 60"),
+            ("* 24 * * *", "between 0 and 23, got 24"),
+            ("* * 0 * *", "between 1 and 31, got 0"),
+            ("* * * 13 *", "between 1 and 12, got 13"),
+            ("* * * * 7", "between 0 and 6, got 7"),
+            ("* * * JAN *", "'JAN' is not a number"),
+            ("* * * * FOO", "'FOO' is not a number or a weekday name"),
+            ("*/x * * * *", "is not one of"),
+            ("1/2 * * * *", "is not one of"),
+            ("*,5 * * * *", "is not one of"),
+            ("5-1 * * * *", "runs backwards"),
+            ("* * * * SAT-SUN", "runs backwards"),
+            ("0 9 * * MON-FRI/2", "'MON' is not a number"),
+        ],
+    )
+    def test_refuses_with_field_and_token(self, expr: str, match: str) -> None:
+        with pytest.raises(ValueError, match=match):
+            validate_cron(expr)
+
+    def test_refuses_non_string(self) -> None:
+        with pytest.raises(ValueError, match="must be a string"):
+            validate_cron(5)  # type: ignore[arg-type]
+
+    def test_zero_step_is_what_pycron_cannot_survive(self) -> None:
+        """Pin why the zero step is refused, so pycron fixing it shows up here."""
+        with pytest.raises(ZeroDivisionError):
+            pycron.is_now("*/0 * * * *", datetime(2026, 1, 1))
+
+    def test_normalize_schedule_checks_cron(self) -> None:
+        with pytest.raises(ValueError, match="step must be at least 1"):
+            normalize_schedule([{"cron": "*/0 * * * *"}])

@@ -5790,3 +5790,17 @@ produção monta só as colunas que tem:
 - Testes: `tests/queue/test_dead_letter_chain.py`,
   `tests/queue/test_fanout_live.py` (`TestRetryChainWithoutManualSteps`).
   Docs: `docs/recipes/queue-tasks/events-reliability.md` (+ `.en.md`).
+
+## Cron inválido recusado no registro (#1034)
+
+- `tasks/cron.py`: `validate_cron(expr) -> str` checa a gramática que o
+  `pycron.is_now` avalia (cinco campos, faixa por campo, passo `>= 1`,
+  `A <= B`, nome de dia só no dia da semana e fora de intervalo com passo).
+  `normalize_schedule` chama para toda entrada com `cron`; `TaskQueue.cron` e
+  `AsyncTaskScheduler.cron` passam a montar o schedule pelo
+  `normalize_schedule`, então as cinco portas recusam igual.
+- Testes: `tests/tasks/test_cron.py` (`TestValidateCron`),
+  `tests/tasks/test_scheduler.py` (`TestInvalidCronRefusedAtEveryDoor`).
+  Docs: `docs/recipes/queue-tasks/periodic.md` (+ `.en.md`).
+- Em aberto: schedule que chega por outra fonte (`RedisScheduleSource` com
+  `schedule_by_cron`) não passa pelo SDK e ainda pode parar o loop.

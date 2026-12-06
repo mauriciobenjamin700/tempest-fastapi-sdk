@@ -39,7 +39,6 @@ from typing import (
 
 from tempest_fastapi_sdk.settings import TaskIQSettings
 from tempest_fastapi_sdk.tasks.cron import (
-    normalize_cron_offset,
     normalize_schedule,
 )
 from tempest_fastapi_sdk.tasks.heartbeat import (
@@ -1020,9 +1019,10 @@ class TaskQueue:
             decorator (``disallow_untyped_decorators``).
 
         Raises:
-            ValueError: When an entry's ``cron_offset`` is a string that
-                is neither a ``"±HH:MM"`` offset nor a resolvable time
-                zone key.
+            ValueError: When an entry's ``cron`` is not an expression
+                :func:`~tempest_fastapi_sdk.tasks.validate_cron` accepts, or
+                its ``cron_offset`` is a string that is neither a
+                ``"±HH:MM"`` offset nor a resolvable time zone key.
         """
         if retry is not None:
             options = {**retry.as_labels(), **options}
@@ -1334,13 +1334,20 @@ class TaskQueue:
         Returns:
             Callable[[Callable[P, Awaitable[R]]], Task[P, R]]: A decorator
             returning the wrapped :class:`Task`.
+
+        Raises:
+            ValueError: When ``expr`` is not an expression
+                :func:`~tempest_fastapi_sdk.tasks.validate_cron` accepts, or
+                ``cron_offset`` is a string that is neither a ``"±HH:MM"``
+                offset nor a resolvable time zone key.
         """
         from tempest_fastapi_sdk.core import BaseStrEnum
 
         expr_str: str = expr.value if isinstance(expr, BaseStrEnum) else expr
-        schedule: list[dict[str, Any]] = [{"cron": expr_str}]
+        entry: dict[str, Any] = {"cron": expr_str}
         if cron_offset is not None:
-            schedule[0]["cron_offset"] = normalize_cron_offset(cron_offset)
+            entry["cron_offset"] = cron_offset
+        schedule: list[dict[str, Any]] = normalize_schedule([entry])
 
         def wrap(fn: Callable[P, Awaitable[R]]) -> Task[P, R]:
             decorator = self.broker.task(task_name=name, schedule=schedule, **options)

@@ -305,6 +305,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Cron inválido é recusado no registro, não no tick** (#1034): uma
+  string `cron` crua passava sem checagem por `tq.cron`,
+  `tq.task(schedule=...)` e `AsyncTaskScheduler.cron`/`.schedule`/
+  `.register`. Com passo zero (`"*/0 * * * *"`), o `pycron.is_now` levanta
+  `ZeroDivisionError`, que o `SchedulerLoop` do TaskIQ não captura (guarda só
+  `CronValueError`). Medido na `main` com `run_in_background()`: o loop
+  terminava 0,361 s depois do startup e `health_check()` virava `False`,
+  parando também a task saudável declarada ao lado. O novo `validate_cron`
+  (exportado em `tempest_fastapi_sdk.tasks`) roda em toda porta pelo
+  `normalize_schedule` e levanta `ValueError` nomeando campo e token. Ele
+  também recusa o que o `pycron` 3.2.0 avalia sem erro e nunca dispara
+  (`"60 * * * *"`, `"* * * JAN *"`, `"* * * * 7"`, intervalo invertido como
+  `SAT-SUN`, que o `pycron` não dá a volta) e o que ele mesmo recusa com
+  `ValueError` (`"* * * *"`, `"*/x * * * *"`, `"1-5/0 * * * *"`). **Mudança de
+  comportamento:** um desses schedules, que antes importava e nunca rodava,
+  agora quebra o import com `ValueError`.
+
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
   que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota

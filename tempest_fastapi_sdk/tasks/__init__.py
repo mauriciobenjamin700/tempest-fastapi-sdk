@@ -50,6 +50,9 @@ from tempest_fastapi_sdk.tasks.cron import (
     normalize_schedule as normalize_schedule,
 )
 from tempest_fastapi_sdk.tasks.cron import (
+    validate_cron as validate_cron,
+)
+from tempest_fastapi_sdk.tasks.cron import (
     weekdays as weekdays,
 )
 from tempest_fastapi_sdk.tasks.cron import (
@@ -295,6 +298,7 @@ __all__: list[str] = [
     "run_cancellable",
     "task_inventory",
     "task_method",
+    "validate_cron",
     "validate_max_age",
     "weekdays",
     "weekends",
