@@ -209,7 +209,10 @@ class PushEndpointNotPublicException(ValidationException):
     resolve to public addresses (unless it was built with
     ``allow_private_networks=True``). An endpoint pointing inside the
     server's own network is refused at registration with this exception
-    instead of being stored and refused on every send.
+    instead of being stored and refused on every send. So is an endpoint
+    whose origin ``py_vapid`` cannot sign a VAPID ``aud`` claim for (an IPv6
+    literal, or ``user:password@`` in the URL), which could never be
+    delivered to (#1041).
 
     ``details`` is empty on purpose: which address the host resolved to is
     exactly what a caller probing the internal network wants to learn.

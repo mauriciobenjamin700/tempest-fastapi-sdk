@@ -305,6 +305,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Um inscrito com dados ruins não derruba mais o fan-out do Web Push**
+  (#1041): no `WebPushDispatcher.send_many` (e no `notify_user` /
+  `notify_all`) **uma** inscrição abortava o lote e ninguém recebia; no
+  `DeviceService.notify_user`, pelo `WebPushTransport`, a chave inválida
+  fazia o mesmo com todos os aparelhos do usuário. Duas causas, as duas
+  alcançáveis pelo `/subscribe`. (1) Endpoint IPv6 literal ou com
+  `usuário:senha@`: o `pywebpush` monta o `aud` como `<scheme>://<netloc>`,
+  e a `py_vapid` só assina `aud` sem `:` fora da porta, então recusava com
+  `Missing 'aud' from claims` e o `send_many` relançava
+  `WebPushConfigurationError` para o lote; colchete não resolve, a regex
+  recusa o IPv6 de qualquer forma. Agora o `check_endpoint` recusa essa
+  origem como `WebPushEndpointRefusedError(permanent=True)` — `422
+  PUSH_ENDPOINT_NOT_PUBLIC` no registro, poda no envio, mesmo com
+  `allow_private_networks=True`. (2) `p256dh` fora da curva P-256 ou `auth`
+  que não é base64url escapavam como `ValueError` / `binascii.Error`; agora
+  viram `WebPushGoneError` (`status_code=None`, nenhuma requisição sai)
+  daquela inscrição, que é podada. Chave VAPID privada malformada continua
+  abortando o lote com o `ValueError` de antes: é configuração, falha igual
+  para todos. O schema não ganhou validação das chaves, porque o
+  `_to_schema` reconstrói o schema a partir das linhas gravadas, e uma linha
+  antiga recusada ali derrubaria o lote do mesmo jeito. Medido na `main` com
+  o `pywebpush` real e um lote de uma inscrição: IPv6 e `user:secret@` →
+  `WebPushConfigurationError`, `p256dh` fora da curva → `ValueError`,
+  `auth="a"` → `binascii.Error`; no branch, os quatro voltam em `gone` e,
+  misturados com uma inscrição válida, ela recebe o único `POST`.
+
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
   que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota

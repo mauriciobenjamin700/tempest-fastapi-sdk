@@ -233,6 +233,7 @@ mais, a linha sai do banco — mas cada provedor fala isso do seu jeito:
 | Provedor | Sinal | Vira |
 | --- | --- | --- |
 | Web Push | HTTP 404 / 410 | `PushDeviceGoneError` → linha apagada |
+| Web Push | `p256dh` fora da curva P-256 ou `auth` que não é base64url; endpoint IPv6 literal ou com `usuário:senha@` (a `py_vapid` não assina o `aud`) | `PushDeviceGoneError` → linha apagada (#1041) |
 | FCM | `UnregisteredError` | `PushDeviceGoneError` → linha apagada |
 | FCM | `SenderIdMismatchError` (token de outro projeto) | `PushDeviceGoneError` → linha apagada |
 | Qualquer um | qualquer outra falha | `PushError` → linha **mantida**, tenta de novo |

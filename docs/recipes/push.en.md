@@ -236,6 +236,7 @@ way:
 | Provider | Signal | Becomes |
 | --- | --- | --- |
 | Web Push | HTTP 404 / 410 | `PushDeviceGoneError` → row deleted |
+| Web Push | `p256dh` off the P-256 curve or `auth` that is not base64url; IPv6-literal endpoint or one with `user:password@` (`py_vapid` does not sign its `aud`) | `PushDeviceGoneError` → row deleted (#1041) |
 | FCM | `UnregisteredError` | `PushDeviceGoneError` → row deleted |
 | FCM | `SenderIdMismatchError` (token from another project) | `PushDeviceGoneError` → row deleted |
 | Either | any other failure | `PushError` → row **kept**, retried next time |

@@ -11,9 +11,11 @@ redirects are never followed, and every request carries a timeout.
 from __future__ import annotations
 
 import asyncio
+import base64
 import hashlib
 import json
 import logging
+import re
 import time
 from collections import OrderedDict
 from collections.abc import Callable
@@ -71,6 +73,85 @@ Safari on ``web.push.apple.com`` and Edge on ``*.notify.windows.com``. A DNS
 refusal of one of these is a resolver problem of the deployment, never a
 subscription that went away, so it is never pruned.
 """
+
+_VAPID_AUDIENCE_PATTERN: Final[re.Pattern[str]] = re.compile(
+    r"^https?://[^/:]+(:\d+)?$", re.IGNORECASE
+)
+"""Shape of the ``aud`` claim ``py_vapid`` agrees to sign.
+
+Ported from py_vapid's ``Vapid01._base_sign``. ``pywebpush`` builds ``aud``
+as ``<scheme>://<netloc>`` of the endpoint, so an endpoint whose ``netloc``
+holds a colon outside the port (an IPv6 literal such as
+``[2001:db8::1]``, or ``user:password@`` credentials) can never be signed:
+``py_vapid`` raises ``Missing 'aud' from claims`` for it on every send.
+"""
+
+
+def _vapid_can_sign_for(scheme: str, netloc: str) -> bool:
+    """Say whether ``py_vapid`` would sign the ``aud`` of an endpoint.
+
+    Args:
+        scheme (str): The endpoint URL scheme.
+        netloc (str): The endpoint URL ``netloc``, as ``pywebpush`` reads it.
+
+    Returns:
+        bool: Whether the ``<scheme>://<netloc>`` audience is accepted by
+        :data:`_VAPID_AUDIENCE_PATTERN`.
+    """
+    return _VAPID_AUDIENCE_PATTERN.match(f"{scheme}://{netloc}") is not None
+
+
+def _decode_browser_key(value: str) -> bytes:
+    """Decode one browser key the way ``pywebpush`` does.
+
+    ``pywebpush.WebPusher`` pads with ``b"===="[: len(data) % 4]`` and
+    calls :func:`base64.urlsafe_b64decode`; mirroring it exactly keeps
+    :func:`_unusable_keys_reason` from disagreeing with the library about
+    which keys fail.
+
+    Args:
+        value (str): The URL-safe base64 key.
+
+    Returns:
+        bytes: The decoded key.
+
+    Raises:
+        ValueError: When ``value`` is not decodable (``binascii.Error``).
+    """
+    data = value.encode("utf-8")
+    return base64.urlsafe_b64decode(data + b"===="[: len(data) % 4])
+
+
+def _unusable_keys_reason(subscription: WebPushSubscriptionSchema) -> str | None:
+    """Say why a subscription's keys cannot be encrypted for, if they cannot.
+
+    Called only after ``pywebpush`` raised ``ValueError``, to tell a
+    subscriber's broken keys (that subscription's fault, the same on every
+    send) from a malformed VAPID private key (the dispatcher's fault, the
+    same for every subscription).
+
+    Args:
+        subscription (WebPushSubscriptionSchema): The subscription whose
+            send failed.
+
+    Returns:
+        str | None: ``"p256dh"`` or ``"auth"`` naming the key that cannot
+        be used, or ``None`` when both decode and ``p256dh`` is a point on
+        P-256.
+    """
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    try:
+        ec.EllipticCurvePublicKey.from_encoded_point(
+            ec.SECP256R1(), _decode_browser_key(subscription.keys.p256dh)
+        )
+    except ValueError:
+        return "p256dh"
+    try:
+        _decode_browser_key(subscription.keys.auth)
+    except ValueError:
+        return "auth"
+    return None
 
 
 def _is_gone(status: int | None, endpoint: str) -> bool:
@@ -160,10 +241,14 @@ class WebPushError(RuntimeError):
 
 
 class WebPushGoneError(WebPushError):
-    """Raised when the push service reports the subscription is gone.
+    """Raised when a subscription can never be delivered to again.
 
-    Maps to HTTP 404/410. Receivers should delete the subscription
-    from their store and stop attempting delivery.
+    Maps to HTTP 404/410 from the push service (and WNS's ``400``). Also
+    raised, with ``status_code`` ``None`` and no request sent, when the
+    subscription's own ``p256dh`` is not a point on P-256 or its ``auth``
+    is not base64url: the payload cannot be encrypted for those keys on any
+    attempt (#1041). Receivers should delete the subscription from their
+    store and stop attempting delivery.
     """
 
 
@@ -510,38 +595,50 @@ class WebPushDispatcher:
 
         Raises:
             WebPushEndpointRefusedError: When the endpoint is not ``https``
-                with a host, or (unless private networks are allowed) its
-                IP literal or any resolved address is not public.
+                with a host, its origin is one ``py_vapid`` cannot sign an
+                ``aud`` claim for (an IPv6 literal, or ``user:password@``
+                credentials — see :data:`_VAPID_AUDIENCE_PATTERN`; refused
+                permanently even with private networks allowed), or (unless
+                private networks are allowed) its IP literal or any resolved
+                address is not public.
             WebPushError: When the endpoint host cannot be resolved.
         """
         masked = _mask_endpoint(endpoint)
         try:
             parts = urlsplit(endpoint)
             scheme: str = parts.scheme
+            netloc: str = parts.netloc
             host: str | None = parts.hostname
         except ValueError:
-            scheme, host = "", None
+            scheme, netloc, host = "", "", None
         if scheme != "https" or not host:
             raise WebPushEndpointRefusedError(
                 f"Refused Web Push endpoint {masked}: not an https URL",
                 endpoint=endpoint,
                 permanent=True,
             )
-        if self.allow_private_networks:
-            return host, None
-        try:
-            address = await pin_public_address(host, self._resolver)
-        except NonPublicAddressError as exc:
+        address: str | None = None
+        if not self.allow_private_networks:
+            try:
+                address = await pin_public_address(host, self._resolver)
+            except NonPublicAddressError as exc:
+                raise WebPushEndpointRefusedError(
+                    f"Refused Web Push endpoint {masked}: non-public address",
+                    endpoint=endpoint,
+                    permanent=exc.literal,
+                ) from exc
+            except OSError as exc:
+                raise WebPushError(
+                    f"Could not resolve Web Push endpoint {masked}",
+                    endpoint=endpoint,
+                ) from exc
+        if not _vapid_can_sign_for(scheme, netloc):
             raise WebPushEndpointRefusedError(
-                f"Refused Web Push endpoint {masked}: non-public address",
+                f"Refused Web Push endpoint {masked}: VAPID cannot sign for "
+                "its origin (an IPv6 literal or credentials in the URL)",
                 endpoint=endpoint,
-                permanent=exc.literal,
-            ) from exc
-        except OSError as exc:
-            raise WebPushError(
-                f"Could not resolve Web Push endpoint {masked}",
-                endpoint=endpoint,
-            ) from exc
+                permanent=True,
+            )
         return host, address
 
     async def check_endpoint(self, endpoint: str) -> None:
@@ -587,10 +684,13 @@ class WebPushDispatcher:
             WebPushGoneError: When the push service reports the
                 subscription as dead — ``404``/``410`` anywhere, plus
                 ``400`` from WNS, which is how Edge's push service spells
-                it. See :func:`_is_gone`.
+                it (see :func:`_is_gone`) — or when the subscription's
+                ``p256dh``/``auth`` cannot be used to encrypt; no request
+                is sent in that case.
             WebPushEndpointRefusedError: When the egress check refuses the
-                endpoint (non-public address, not ``https``); no request is
-                sent.
+                endpoint (non-public address, not ``https``, or an origin
+                ``py_vapid`` cannot sign for, such as an IPv6 literal); no
+                request is sent.
             WebPushConfigurationError: When ``py_vapid`` refuses to sign
                 the dispatcher's claims (``VapidException``, a ``sub`` it
                 does not accept); no request is sent.
@@ -659,6 +759,16 @@ class WebPushDispatcher:
                     status_code=status,
                     endpoint=subscription.endpoint,
                 ) from exc
+            except ValueError as exc:
+                reason = _unusable_keys_reason(subscription)
+                if reason is None:
+                    raise
+                raise WebPushGoneError(
+                    f"Web Push cannot encrypt for "
+                    f"{_mask_endpoint(subscription.endpoint)}: the "
+                    f"subscription's {reason} key is unusable",
+                    endpoint=subscription.endpoint,
+                ) from exc
             finally:
                 session.close()
 
@@ -675,12 +785,15 @@ class WebPushDispatcher:
     ) -> list[str]:
         """Fan out a single payload to many subscriptions.
 
-        Dispatches run concurrently via :func:`asyncio.gather`. Only
-        subscriptions that can never be delivered are returned — the ones
-        the push service reports as dead, and the ones the egress check
-        refuses permanently (see
-        :attr:`WebPushEndpointRefusedError.permanent`: not ``https``, or an
-        IP-literal host that is not public). The list is what
+        Dispatches run concurrently via :func:`asyncio.gather`, and a
+        failure that belongs to one subscription never stops the others
+        (#1041): it is either returned or logged. Only subscriptions that
+        can never be delivered are returned — the ones the push service
+        reports as dead, the ones whose ``p256dh``/``auth`` keys cannot be
+        encrypted for, and the ones the egress check refuses permanently
+        (see :attr:`WebPushEndpointRefusedError.permanent`: not ``https``,
+        an IP-literal host that is not public, or an origin ``py_vapid``
+        cannot sign for, such as an IPv6 literal). The list is what
         :meth:`prune` consumes, so an endpoint that failed for a transient
         reason must not be in it: a refusal decided by a DNS answer is
         logged and kept, because the answer can change -- until it repeats
