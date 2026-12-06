@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
+from pydantic import SecretStr, ValidationError
 
 from tempest_fastapi_sdk import (
     BaseAppSettings,
@@ -231,9 +231,9 @@ class TestEnvironmentGuard:
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """The check reads the mixin's default, not a copied literal."""
-        placeholder = JWTSettings.model_fields["JWT_SECRET"].default
+        placeholder = JWTSettings.model_fields["JWT_SECRET"].default.get_secret_value()
         monkeypatch.setattr(
-            JWTSettings.model_fields["JWT_SECRET"], "default", KNOWN_SECRET
+            JWTSettings.model_fields["JWT_SECRET"], "default", SecretStr(KNOWN_SECRET)
         )
         _set(monkeypatch, PRODUCTION_READY)
         with pytest.raises(ValidationError, match="JWT_SECRET"):

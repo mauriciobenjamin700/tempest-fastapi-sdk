@@ -766,7 +766,7 @@ app = FastAPI()
 
 
 app.include_router(
-    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET),
+    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET.get_secret_value()),
 )
 ```
 

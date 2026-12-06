@@ -1314,7 +1314,7 @@ from src.core.settings import settings
 passwords = PasswordUtils(rounds=12)
 
 tokens = JWTUtils(
-    secret=settings.JWT_SECRET,
+    secret=settings.JWT_SECRET.get_secret_value(),
     algorithm=settings.JWT_ALGORITHM,
     default_ttl=timedelta(hours=settings.JWT_TTL_HOURS),
     issuer="my-app",
@@ -2374,7 +2374,7 @@ db = AsyncDatabaseManager(
     pool_recycle=settings.DATABASE_POOL_RECYCLE,
 )
 redis = AsyncRedisManager(settings.REDIS_URL)
-require_token = make_token_dependency(settings.TOKEN_SECRET)
+require_token = make_token_dependency(settings.TOKEN_SECRET.get_secret_value())
 
 
 @asynccontextmanager
@@ -2408,11 +2408,11 @@ def create_app() -> FastAPI:
             version=settings.VERSION,
         ),
     )
-    if settings.TOKEN_SECRET.strip():
+    if settings.TOKEN_SECRET.get_secret_value():
         app.include_router(
             make_logs_router(
                 log_dir=settings.LOG_DIR,
-                token_secret=settings.TOKEN_SECRET,
+                token_secret=settings.TOKEN_SECRET.get_secret_value(),
             ),
         )
 
@@ -2540,7 +2540,7 @@ app = FastAPI()
 
 
 app.include_router(
-    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET),
+    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET.get_secret_value()),
 )
 ```
 
@@ -3072,7 +3072,7 @@ subscriptions_repo = WebPushSubscriptionRepository(session)
 
 
 dispatcher = WebPushDispatcher(
-    settings.VAPID_PRIVATE_KEY,
+    settings.VAPID_PRIVATE_KEY.get_secret_value(),
     vapid_subject="mailto:ops@example.com",
     ttl_seconds=60,
 )
@@ -3449,7 +3449,7 @@ from src.db.repositories import UserRepository
 
 
 tokens = JWTUtils(
-    secret=settings.JWT_SECRET,
+    secret=settings.JWT_SECRET.get_secret_value(),
     algorithm=settings.JWT_ALGORITHM,
 )
 

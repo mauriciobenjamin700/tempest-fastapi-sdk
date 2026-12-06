@@ -31,7 +31,7 @@ def test_defaults_and_kwargs_shape() -> None:
     """Defaults match the public Google Places endpoint and produce typed kwargs."""
     settings = GooglePlacesSettings(_env_file=None)
     assert settings.GOOGLE_PLACES_ENABLED is True
-    assert settings.GOOGLE_PLACES_API_KEY == ""
+    assert settings.GOOGLE_PLACES_API_KEY.get_secret_value() == ""
     assert settings.GOOGLE_PLACES_BASE_URL == DEFAULT_GOOGLE_PLACES_BASE_URL
     assert settings.GOOGLE_PLACES_TIMEOUT == 10.0
     assert settings.disabled_integrations() == []
@@ -53,7 +53,7 @@ def test_reads_environment_variables(monkeypatch: pytest.MonkeyPatch) -> None:
 
     settings = GooglePlacesSettings(_env_file=None)
     assert settings.GOOGLE_PLACES_ENABLED is True
-    assert settings.GOOGLE_PLACES_API_KEY == "AIzaTestKey123"
+    assert settings.GOOGLE_PLACES_API_KEY.get_secret_value() == "AIzaTestKey123"
     assert settings.GOOGLE_PLACES_BASE_URL == "https://places.proxy.example.com"
     assert settings.GOOGLE_PLACES_TIMEOUT == 25.5
 

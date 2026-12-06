@@ -213,7 +213,7 @@ class TestBuiltinsAgainstTheSdkMixins:
         monkeypatch.delenv("JWT_SECRET", raising=False)
         settings = self._settings()
 
-        assert len(settings.JWT_SECRET) == MIN_SECRET_LENGTH
+        assert len(settings.JWT_SECRET.get_secret_value()) == MIN_SECRET_LENGTH
         assert [m.id for m in check_secrets(settings)] == ["security.W004"]
 
     def test_a_rotated_secret_is_quiet(self) -> None:

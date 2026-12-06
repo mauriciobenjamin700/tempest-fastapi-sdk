@@ -42,6 +42,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Segredos dos settings viraram `SecretStr`** (#993): `repr()`, `str()` e
+  `model_dump()` do settings mostravam em claro 27 segredos (medido:
+  `"supersecret" in repr(StorageSettings(STORAGE_SECRET_KEY="supersecret"))`
+  era `True`, agora é `False`). Passam a `SecretStr`: `JWT_SECRET`,
+  `TOKEN_SECRET`, `VAPID_PRIVATE_KEY`, `FIREBASE_CREDENTIALS_JSON`,
+  `STORAGE_SECRET_KEY`, `STORAGE_LOCAL_SIGNING_SECRET`,
+  `OAUTH_GOOGLE_CLIENT_SECRET`, `OAUTH_GITHUB_CLIENT_SECRET`,
+  `GENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`,
+  `GOOGLE_API_KEY`, `OPENPIX_APP_ID`, `MERCADOPAGO_ACCESS_TOKEN`,
+  `MERCADOPAGO_WEBHOOK_SECRET`, `REVENUECAT_WEBHOOK_SECRET`,
+  `REVENUECAT_WEBHOOK_SIGNING_SECRET`, `REVENUECAT_API_KEY`, `ZAP_API_KEY`,
+  `ZAP_WEBHOOK_SECRET`, `APIFY_API_TOKEN`, `GOOGLE_PLACES_API_KEY`,
+  `GOOGLE_DRIVE_CREDENTIALS_JSON` e `LINKEDIN_CLIENT_SECRET`;
+  `GENAI_HF_TOKEN` vira `SecretStr | None` e `STORAGE_LOCAL_ENCRYPTION_KEYS`
+  vira `dict[str, SecretStr]`. O `MINIO_SECRET_KEY` depreciado devolve
+  `SecretStr` como o campo que lê. **Quebra para quem lê o campo direto**:
+  `settings.JWT_SECRET` agora é `SecretStr`, e passar isso a um parâmetro
+  `str` (`JWTUtils(secret=...)`, `make_token_dependency(...)`,
+  `make_admin_router(secret_key=...)`) precisa de `.get_secret_value()` —
+  mypy acusa `arg-type`; sem checker, `JWTUtils(secret=settings.JWT_SECRET)`
+  constrói e o primeiro `encode` levanta `TypeError: Expected a string or
+  bytes value` (medido com `JWTSettings()` default). Com `pydantic.mypy` e
+  `init_typed = true`, `Settings(JWT_SECRET="...")` também passa a pedir
+  `SecretStr("...")` (em runtime o `str` continua aceito). Os
+  `*_kwargs()` já entregam o texto puro e não mudam, e o ambiente/`.env`
+  continuam iguais. O `app.py` e o `dependencies/auth.py` que o `tempest new`
+  gera passam a chamar `.get_secret_value()`; serviço já gerado precisa da
+  mesma troca. `SMTP_PASSWORD` continua `str`. Novo guard,
+  `tests/test_settings_secret_type_guard.py`, recusa campo de segredo `str`
+  nos mixins. No mesmo tema: `LINKEDIN_API_VERSION` recusa dígito não-ASCII
+  (`２０２５０５` carregava e o `httpx` levantava `UnicodeEncodeError` ao
+  montar o header); `StorageSettings.is_private_endpoint("bucket:9000:1")`
+  devolve `False` (era `True`); e `MERCADOPAGO_BASE_URL=""` deixa de ser
+  violação de produção, porque o `mercado_pago_kwargs()` já caía no host
+  padrão para ele.
+
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
   `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
   vez de relançar a exceção depois da resposta como o `ServerErrorMiddleware`

@@ -1138,7 +1138,7 @@ class JWTSettings(BaseAppSettings):
     that sets it (matched case-sensitively, no prefix).
 
     Attributes:
-        JWT_SECRET (str): Shared secret used to sign JWTs (>= 32 bytes for
+        JWT_SECRET (SecretStr): Shared secret used to sign JWTs (>= 32 bytes for
             HS256). Default: ``"change-me-change-me-change-me-32"``.
         JWT_ALGORITHM (str): JOSE algorithm used to sign and verify tokens.
             Default: ``"HS256"``.
@@ -1150,8 +1150,8 @@ class JWTSettings(BaseAppSettings):
             it. Default: ``None``.
     """
 
-    JWT_SECRET: str = Field(
-        default="change-me-change-me-change-me-32",
+    JWT_SECRET: SecretStr = Field(
+        default=SecretStr("change-me-change-me-change-me-32"),
         min_length=32,
         title="JWT signing secret",
         description=(
@@ -1200,7 +1200,7 @@ class JWTSettings(BaseAppSettings):
             ``JWTUtils(**settings.jwt_kwargs())``.
         """
         return {
-            "secret": self.JWT_SECRET,
+            "secret": self.JWT_SECRET.get_secret_value(),
             "algorithm": self.JWT_ALGORITHM,
             "default_ttl": timedelta(seconds=self.JWT_ACCESS_TTL_SECONDS),
             "issuer": self.JWT_ISSUER,
@@ -1750,14 +1750,14 @@ class TokenSettings(BaseAppSettings):
     that sets it (matched case-sensitively, no prefix).
 
     Attributes:
-        TOKEN_SECRET (str): Expected ``X-Token`` header value. Empty
+        TOKEN_SECRET (SecretStr): Expected ``X-Token`` header value. Empty
             makes :func:`~tempest_fastapi_sdk.make_token_dependency` raise
             unless the caller passes ``allow_unauthenticated=True``.
             Default: ``""``.
     """
 
-    TOKEN_SECRET: str = Field(
-        default="",
+    TOKEN_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="Shared X-Token secret",
         description=(
             "The expected ``X-Token`` header value. Empty is refused by "
@@ -1780,7 +1780,7 @@ class TokenSettings(BaseAppSettings):
             ``TOKEN_SECRET`` is empty.
         """
         violations: list[str] = super().production_violations()
-        if not self.TOKEN_SECRET.strip():
+        if not self.TOKEN_SECRET.get_secret_value().strip():
             violations.append("TOKEN_SECRET: empty, which disables the X-Token check")
         return violations
 
@@ -1797,7 +1797,7 @@ class WebPushSettings(BaseAppSettings):
     Attributes:
         VAPID_PUBLIC_KEY (str): URL-safe base64 VAPID public key.
             Default: ``""``.
-        VAPID_PRIVATE_KEY (str): URL-safe base64 VAPID private key.
+        VAPID_PRIVATE_KEY (SecretStr): URL-safe base64 VAPID private key.
             Default: ``""``.
         VAPID_SUBJECT (str): ``mailto:`` / ``https://`` contact in the VAPID
             JWT. Default: ``"mailto:admin@example.com"``. Checked when
@@ -1812,8 +1812,8 @@ class WebPushSettings(BaseAppSettings):
         description="URL-safe base64 VAPID public key.",
         examples=["", "BNc8R7r2…"],
     )
-    VAPID_PRIVATE_KEY: str = Field(
-        default="",
+    VAPID_PRIVATE_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="VAPID private key",
         description="URL-safe base64 VAPID private key.",
         examples=["", "kQ9p3F…"],
@@ -1854,7 +1854,7 @@ class WebPushSettings(BaseAppSettings):
             ValueError: When the subject is not ``mailto:<email>`` nor
                 ``https://<host>``; the settings fail to load.
         """
-        if self.VAPID_PRIVATE_KEY:
+        if self.VAPID_PRIVATE_KEY.get_secret_value():
             check_vapid_subject(self.VAPID_SUBJECT)
         return self
 
@@ -1869,7 +1869,7 @@ class WebPushSettings(BaseAppSettings):
             ``WebPushDispatcher(**settings.webpush_kwargs())``.
         """
         return {
-            "vapid_private_key": self.VAPID_PRIVATE_KEY,
+            "vapid_private_key": self.VAPID_PRIVATE_KEY.get_secret_value(),
             "vapid_subject": self.VAPID_SUBJECT,
             "ttl_seconds": self.WEBPUSH_DEFAULT_TTL_SECONDS,
         }
@@ -1890,7 +1890,7 @@ class WebPushSettings(BaseAppSettings):
         Returns:
             bool: ``True`` when a VAPID private key is set.
         """
-        return bool(self.VAPID_PRIVATE_KEY)
+        return bool(self.VAPID_PRIVATE_KEY.get_secret_value())
 
 
 class FirebaseSettings(BaseAppSettings):
@@ -1915,7 +1915,7 @@ class FirebaseSettings(BaseAppSettings):
             service account already carries it. Default: ``""``.
         FIREBASE_CREDENTIALS_PATH (str): Path to a service-account JSON
             file. Default: ``""``.
-        FIREBASE_CREDENTIALS_JSON (str): The service-account JSON inline.
+        FIREBASE_CREDENTIALS_JSON (SecretStr): The service-account JSON inline.
             Default: ``""``.
         FIREBASE_ENABLED (bool): Kill-switch for the whole integration.
             ``False`` makes :attr:`enabled` answer ``False`` whatever the
@@ -1953,8 +1953,8 @@ class FirebaseSettings(BaseAppSettings):
         description="Filesystem path to the service-account JSON file.",
         examples=["", "credentials.json", "/run/secrets/firebase.json"],
     )
-    FIREBASE_CREDENTIALS_JSON: str = Field(
-        default="",
+    FIREBASE_CREDENTIALS_JSON: SecretStr = Field(
+        default=SecretStr(""),
         title="Service account JSON (inline)",
         description=(
             "The service-account JSON itself, for deployments that inject "
@@ -1983,8 +1983,9 @@ class FirebaseSettings(BaseAppSettings):
         if not self.FIREBASE_ENABLED:
             return {"enabled": False}
         kwargs: FirebaseKwargs = {}
-        if self.FIREBASE_CREDENTIALS_JSON:
-            kwargs["credentials_json"] = self.FIREBASE_CREDENTIALS_JSON
+        credentials_json: str = self.FIREBASE_CREDENTIALS_JSON.get_secret_value()
+        if credentials_json:
+            kwargs["credentials_json"] = credentials_json
         if self.FIREBASE_CREDENTIALS_PATH:
             kwargs["credentials_path"] = self.FIREBASE_CREDENTIALS_PATH
         if self.FIREBASE_PROJECT_ID:
@@ -2010,7 +2011,8 @@ class FirebaseSettings(BaseAppSettings):
             credentials path or inline JSON is set.
         """
         return self.FIREBASE_ENABLED and bool(
-            self.FIREBASE_CREDENTIALS_JSON or self.FIREBASE_CREDENTIALS_PATH
+            self.FIREBASE_CREDENTIALS_JSON.get_secret_value()
+            or self.FIREBASE_CREDENTIALS_PATH
         )
 
     def disabled_integrations(self) -> list[str]:
@@ -2038,7 +2040,7 @@ class PushSettings(WebPushSettings, FirebaseSettings):
 
     Attributes:
         VAPID_PUBLIC_KEY (str): Inherited from :class:`WebPushSettings`.
-        VAPID_PRIVATE_KEY (str): Inherited from :class:`WebPushSettings`.
+        VAPID_PRIVATE_KEY (SecretStr): Inherited from :class:`WebPushSettings`.
         VAPID_SUBJECT (str): Inherited from :class:`WebPushSettings`.
         WEBPUSH_DEFAULT_TTL_SECONDS (int): Inherited from
             :class:`WebPushSettings`.
@@ -2046,7 +2048,7 @@ class PushSettings(WebPushSettings, FirebaseSettings):
             :class:`FirebaseSettings`.
         FIREBASE_CREDENTIALS_PATH (str): Inherited from
             :class:`FirebaseSettings`.
-        FIREBASE_CREDENTIALS_JSON (str): Inherited from
+        FIREBASE_CREDENTIALS_JSON (SecretStr): Inherited from
             :class:`FirebaseSettings`.
     """
 
@@ -3821,14 +3823,14 @@ class OAuthSettings(BaseAppSettings):
             (e.g. ``"https://api.example.com"``). Default: ``""``.
         OAUTH_GOOGLE_CLIENT_ID (str): OAuth client id from the Google
             Cloud console. Default: ``""``.
-        OAUTH_GOOGLE_CLIENT_SECRET (str): Matching client secret.
+        OAUTH_GOOGLE_CLIENT_SECRET (SecretStr): Matching client secret.
             Default: ``""``.
         OAUTH_GOOGLE_EXTRA_AUDIENCES (list[str]): The project's other
             Google client ids — the Android and iOS ones — whose tokens
             ``POST /auth/oauth/google/token`` accepts. Default: ``[]``.
         OAUTH_GITHUB_CLIENT_ID (str): Client id of the GitHub OAuth
             app. Default: ``""``.
-        OAUTH_GITHUB_CLIENT_SECRET (str): Matching client secret.
+        OAUTH_GITHUB_CLIENT_SECRET (SecretStr): Matching client secret.
             Default: ``""``.
     """
 
@@ -3855,8 +3857,8 @@ class OAuthSettings(BaseAppSettings):
         ),
         examples=["", "1234567890-abc123.apps.googleusercontent.com"],
     )
-    OAUTH_GOOGLE_CLIENT_SECRET: str = Field(
-        default="",
+    OAUTH_GOOGLE_CLIENT_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="Google OAuth client secret",
         description=(
             "``Client secret`` paired with the id above. Sent only "
@@ -3888,8 +3890,8 @@ class OAuthSettings(BaseAppSettings):
         ),
         examples=["", "Iv1.a1b2c3d4e5f6"],
     )
-    OAUTH_GITHUB_CLIENT_SECRET: str = Field(
-        default="",
+    OAUTH_GITHUB_CLIENT_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="GitHub OAuth app client secret",
         description=(
             "``Client secret`` paired with the id above. Sent only "
@@ -3948,7 +3950,7 @@ class OAuthSettings(BaseAppSettings):
         """
         return {
             "client_id": self.OAUTH_GOOGLE_CLIENT_ID,
-            "client_secret": self.OAUTH_GOOGLE_CLIENT_SECRET,
+            "client_secret": self.OAUTH_GOOGLE_CLIENT_SECRET.get_secret_value(),
             "redirect_uri": self.oauth_redirect_uri("google", prefix=prefix),
             "extra_audiences": list(self.OAUTH_GOOGLE_EXTRA_AUDIENCES),
         }
@@ -3967,7 +3969,7 @@ class OAuthSettings(BaseAppSettings):
         """
         return {
             "client_id": self.OAUTH_GITHUB_CLIENT_ID,
-            "client_secret": self.OAUTH_GITHUB_CLIENT_SECRET,
+            "client_secret": self.OAUTH_GITHUB_CLIENT_SECRET.get_secret_value(),
             "redirect_uri": self.oauth_redirect_uri("github", prefix=prefix),
         }
 
@@ -4004,7 +4006,7 @@ class StorageSettings(BaseAppSettings):
             ``MINIO_ENDPOINT``. Default: ``"localhost:9000"``.
         STORAGE_ACCESS_KEY (str): S3 access key / IAM user. Old name
             ``MINIO_ACCESS_KEY``. Default: ``"minioadmin"``.
-        STORAGE_SECRET_KEY (str): S3 secret key. Old name
+        STORAGE_SECRET_KEY (SecretStr): S3 secret key. Old name
             ``MINIO_SECRET_KEY``. Default: ``"minioadmin"``.
         STORAGE_SECURE (bool): Use HTTPS when ``True``. Old name
             ``MINIO_SECURE``. Default: ``False``.
@@ -4047,12 +4049,12 @@ class StorageSettings(BaseAppSettings):
             ``"http://127.0.0.1:8000"``.
         STORAGE_LOCAL_ROUTE_PREFIX (str): Path the signed local routes are
             mounted at, as the app sees it. Default: ``"/storage"``.
-        STORAGE_LOCAL_SIGNING_SECRET (str): Secret the local links are
+        STORAGE_LOCAL_SIGNING_SECRET (SecretStr): Secret the local links are
             signed with. Default: a development placeholder, refused in
             production.
         STORAGE_LOCAL_MAX_UPLOAD_BYTES (int): Largest body the signed local
             ``PUT`` accepts. Default: 25 MiB.
-        STORAGE_LOCAL_ENCRYPTION_KEYS (dict[str, str]): Key id to base64 of
+        STORAGE_LOCAL_ENCRYPTION_KEYS (dict[str, SecretStr]): Key id to base64 of
             a 32-byte AES-256 key, as JSON. Set, the local store encrypts
             every object at rest with the **first** key and reads with any.
             Default: ``{}`` (plaintext). Needs the ``[storage-encryption]``
@@ -4110,8 +4112,8 @@ class StorageSettings(BaseAppSettings):
         description="S3 access key / IAM user.",
         examples=["minioadmin", "AKIAIOSFODNN7EXAMPLE"],
     )
-    STORAGE_SECRET_KEY: str = Field(
-        default="minioadmin",
+    STORAGE_SECRET_KEY: SecretStr = Field(
+        default=SecretStr("minioadmin"),
         title="Secret key",
         description="S3 secret key — keep out of source.",
         examples=["minioadmin", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"],
@@ -4235,8 +4237,8 @@ class StorageSettings(BaseAppSettings):
         ),
         examples=["/storage", "/api/storage"],
     )
-    STORAGE_LOCAL_SIGNING_SECRET: str = Field(
-        default=DEV_LOCAL_STORAGE_SIGNING_SECRET,
+    STORAGE_LOCAL_SIGNING_SECRET: SecretStr = Field(
+        default=SecretStr(DEV_LOCAL_STORAGE_SIGNING_SECRET),
         title="Signing secret of the local links",
         description=(
             "Secret the local download and upload links are signed with. The "
@@ -4256,7 +4258,7 @@ class StorageSettings(BaseAppSettings):
         ),
         examples=[DEFAULT_LOCAL_MAX_UPLOAD_BYTES, 5 * 1024 * 1024],
     )
-    STORAGE_LOCAL_ENCRYPTION_KEYS: dict[str, str] = Field(
+    STORAGE_LOCAL_ENCRYPTION_KEYS: dict[str, SecretStr] = Field(
         default_factory=dict,
         title="Encryption keys of the local store",
         description=(
@@ -4323,16 +4325,18 @@ class StorageSettings(BaseAppSettings):
 
     @field_validator("STORAGE_LOCAL_ENCRYPTION_KEYS")
     @classmethod
-    def _check_local_encryption_keys(cls, value: dict[str, str]) -> dict[str, str]:
+    def _check_local_encryption_keys(
+        cls, value: dict[str, SecretStr]
+    ) -> dict[str, SecretStr]:
         """Refuse a key that is not the base64 of 32 bytes.
 
         The message names the key id, never the key.
 
         Args:
-            value (dict[str, str]): Key id to base64 key.
+            value (dict[str, SecretStr]): Key id to base64 key.
 
         Returns:
-            dict[str, str]: ``value`` unchanged.
+            dict[str, SecretStr]: ``value`` unchanged.
 
         Raises:
             ValueError: When a value is not base64, does not decode to 32
@@ -4344,11 +4348,14 @@ class StorageSettings(BaseAppSettings):
         return value
 
     @staticmethod
-    def decode_local_encryption_keys(value: Mapping[str, str]) -> dict[str, bytes]:
+    def decode_local_encryption_keys(
+        value: Mapping[str, SecretStr] | Mapping[str, str],
+    ) -> dict[str, bytes]:
         """Decode the base64 keys of ``STORAGE_LOCAL_ENCRYPTION_KEYS``.
 
         Args:
-            value (Mapping[str, str]): Key id to base64 key.
+            value (Mapping[str, SecretStr] | Mapping[str, str]): Key id to
+                base64 key, masked (as the field holds it) or plain.
 
         Returns:
             dict[str, bytes]: Key id to raw key, in the same order.
@@ -4358,7 +4365,10 @@ class StorageSettings(BaseAppSettings):
                 the key id only.
         """
         decoded: dict[str, bytes] = {}
-        for key_id, encoded in value.items():
+        for key_id, held in value.items():
+            encoded: str = (
+                held.get_secret_value() if isinstance(held, SecretStr) else held
+            )
             try:
                 decoded[key_id] = base64.b64decode(encoded, validate=True)
             except (binascii.Error, ValueError):
@@ -4383,7 +4393,7 @@ class StorageSettings(BaseAppSettings):
         kwargs: LocalStorageKwargs = {
             "base_dir": self.STORAGE_LOCAL_DIR,
             "public_url": self.STORAGE_LOCAL_PUBLIC_URL,
-            "signing_secret": self.STORAGE_LOCAL_SIGNING_SECRET,
+            "signing_secret": self.STORAGE_LOCAL_SIGNING_SECRET.get_secret_value(),
             "default_bucket": self.STORAGE_DEFAULT_BUCKET,
             "route_prefix": self.STORAGE_LOCAL_ROUTE_PREFIX,
             "max_upload_bytes": self.STORAGE_LOCAL_MAX_UPLOAD_BYTES,
@@ -4450,7 +4460,7 @@ class StorageSettings(BaseAppSettings):
         kwargs: StorageKwargs = {
             "endpoint": self.STORAGE_ENDPOINT,
             "access_key": self.STORAGE_ACCESS_KEY,
-            "secret_key": self.STORAGE_SECRET_KEY,
+            "secret_key": self.STORAGE_SECRET_KEY.get_secret_value(),
             "default_bucket": self.STORAGE_DEFAULT_BUCKET,
             "secure": self.STORAGE_SECURE,
             "region": self.STORAGE_REGION,
@@ -4525,10 +4535,7 @@ class StorageSettings(BaseAppSettings):
         if fields["STORAGE_SECRET_KEY"].default == self.STORAGE_SECRET_KEY:
             violations.append("STORAGE_SECRET_KEY: still the MinIO default credential")
         for bucket, credential in self.STORAGE_BUCKET_CREDENTIALS.items():
-            if (
-                credential.secret_key.get_secret_value()
-                == fields["STORAGE_SECRET_KEY"].default
-            ):
+            if credential.secret_key == fields["STORAGE_SECRET_KEY"].default:
                 violations.append(
                     f"STORAGE_BUCKET_CREDENTIALS[{bucket!r}]: still the MinIO "
                     "default credential"
@@ -4557,7 +4564,10 @@ class StorageSettings(BaseAppSettings):
             list[str]: One entry per offending field; empty when none.
         """
         violations: list[str] = []
-        if self.STORAGE_LOCAL_SIGNING_SECRET in {"", DEV_LOCAL_STORAGE_SIGNING_SECRET}:
+        if self.STORAGE_LOCAL_SIGNING_SECRET.get_secret_value() in {
+            "",
+            DEV_LOCAL_STORAGE_SIGNING_SECRET,
+        }:
             violations.append(
                 "STORAGE_LOCAL_SIGNING_SECRET: empty or still the development "
                 "placeholder"
@@ -4578,7 +4588,9 @@ class StorageSettings(BaseAppSettings):
         IPv6 ULA), including the shorthand IPv4 forms
         :func:`_parse_ip_host` reads (``10.1``, ``127.1``). A scheme and a
         path, if present, are ignored; an IPv6 address may come bracketed
-        (``[fd00::1]:9000``).
+        (``[fd00::1]:9000``). More than one ``:`` outside brackets is read
+        as a bare IPv6 address, and anything that is not one
+        (``bucket:9000:1``) is not private.
 
         Args:
             endpoint (str): The endpoint, as ``STORAGE_ENDPOINT`` holds it.
@@ -4588,15 +4600,17 @@ class StorageSettings(BaseAppSettings):
             a dot that is not a private IP (a public DNS name).
         """
         value = endpoint.strip().lower().split("://", 1)[-1].split("/", 1)[0]
+        bare_ipv6: bool = False
         if value.startswith("["):
             host = value[1:].split("]", 1)[0]
         elif value.count(":") == 1:
             host = value.split(":", 1)[0]
         else:
             host = value
+            bare_ipv6 = ":" in value
         address = _parse_ip_host(host)
         if address is None:
-            return bool(host) and "." not in host
+            return not bare_ipv6 and bool(host) and "." not in host
         return any(address in network for network in _PRIVATE_STORAGE_NETWORKS)
 
     def private_plain_http_allowed(self) -> bool:
@@ -4701,11 +4715,11 @@ class MinIOSettings(StorageSettings):
         return self.STORAGE_ACCESS_KEY
 
     @property
-    def MINIO_SECRET_KEY(self) -> str:  # noqa: N802
+    def MINIO_SECRET_KEY(self) -> SecretStr:  # noqa: N802
         """Deprecated read of :attr:`StorageSettings.STORAGE_SECRET_KEY`.
 
         Returns:
-            str: The secret key.
+            SecretStr: The secret key, masked like the field it reads.
         """
         return self.STORAGE_SECRET_KEY
 
@@ -5166,7 +5180,7 @@ class GenAISettings(BaseAppSettings):
             ``~/.cache/huggingface/hub``). Default: ``None``.
         GENAI_OFFLINE (bool): Load from that cache without touching the
             network. Default: ``False``.
-        GENAI_HF_TOKEN (str | None): Hub token for gated or private
+        GENAI_HF_TOKEN (SecretStr | None): Hub token for gated or private
             repositories. Default: ``None``.
     """
 
@@ -5192,7 +5206,7 @@ class GenAISettings(BaseAppSettings):
         ),
         examples=[True, False],
     )
-    GENAI_HF_TOKEN: str | None = Field(
+    GENAI_HF_TOKEN: SecretStr | None = Field(
         default=None,
         title="HuggingFace Hub token",
         description=(
@@ -5251,11 +5265,11 @@ class HostedGenAISettings(BaseAppSettings):
     (case-sensitive, no prefix).
 
     Attributes:
-        ANTHROPIC_API_KEY (str): Anthropic API key. Default: ``""``.
+        ANTHROPIC_API_KEY (SecretStr): Anthropic API key. Default: ``""``.
         ANTHROPIC_BASE_URL (str): API root; ``/v1/messages`` is appended.
             Default: ``"https://api.anthropic.com"``.
         ANTHROPIC_MODEL (str): Model id. Default: ``"claude-opus-5-5"``.
-        OPENAI_API_KEY (str): OpenAI API key. Default: ``""``.
+        OPENAI_API_KEY (SecretStr): OpenAI API key. Default: ``""``.
         OPENAI_BASE_URL (str): API root; ``/chat/completions`` is appended.
             Default: ``"https://api.openai.com/v1"``.
         OPENAI_MODEL (str): Model id. No default: OpenAI model ids are not
@@ -5263,11 +5277,11 @@ class HostedGenAISettings(BaseAppSettings):
         OPENAI_STT_MODEL (str): Transcription model id for
             ``OpenAICompatSpeech``, sent to the same ``OPENAI_BASE_URL`` with
             the same ``OPENAI_API_KEY``. No default. Default: ``""``.
-        DEEPSEEK_API_KEY (str): DeepSeek API key. Default: ``""``.
+        DEEPSEEK_API_KEY (SecretStr): DeepSeek API key. Default: ``""``.
         DEEPSEEK_BASE_URL (str): API root. Default:
             ``"https://api.deepseek.com"``.
         DEEPSEEK_MODEL (str): Model id. Default: ``"deepseek-flash"``.
-        GOOGLE_API_KEY (str): Gemini API key. Default: ``""``.
+        GOOGLE_API_KEY (SecretStr): Gemini API key. Default: ``""``.
         GOOGLE_BASE_URL (str): Gemini's OpenAI-compatible API root;
             ``/chat/completions`` is appended. Default:
             ``"https://generativelanguage.googleapis.com/v1beta/openai"``.
@@ -5277,7 +5291,7 @@ class HostedGenAISettings(BaseAppSettings):
             The one provider every model goes to. ``None`` (or empty in
             ``.env``) keeps resolving the provider from each model id.
             Default: ``None``.
-        GENAI_API_KEY (str): Key for ``GENAI_PROVIDER``; empty falls back to
+        GENAI_API_KEY (SecretStr): Key for ``GENAI_PROVIDER``; empty falls back to
             that provider's ``*_API_KEY``. Default: ``""``.
         GENAI_BASE_URL (str): API root for ``GENAI_PROVIDER``; empty falls
             back to that provider's ``*_BASE_URL``. Default: ``""``.
@@ -5294,8 +5308,8 @@ class HostedGenAISettings(BaseAppSettings):
         ),
         examples=[None, "anthropic", "openai", "google", "deepseek"],
     )
-    GENAI_API_KEY: str = Field(
-        default="",
+    GENAI_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="Hosted provider API key",
         description=(
             "Key sent to ``GENAI_PROVIDER``. Empty falls back to that "
@@ -5312,8 +5326,8 @@ class HostedGenAISettings(BaseAppSettings):
         ),
         examples=["", "https://api.openai.com/v1"],
     )
-    ANTHROPIC_API_KEY: str = Field(
-        default="",
+    ANTHROPIC_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="Anthropic API key",
         description="Sent as the ``x-api-key`` header of the Messages API.",
         examples=["", "sk-ant-..."],
@@ -5330,8 +5344,8 @@ class HostedGenAISettings(BaseAppSettings):
         description="Model id passed to ``AnthropicGenerator``.",
         examples=["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"],
     )
-    OPENAI_API_KEY: str = Field(
-        default="",
+    OPENAI_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="OpenAI API key",
         description="Sent as ``Authorization: Bearer``.",
         examples=["", "sk-..."],
@@ -5361,8 +5375,8 @@ class HostedGenAISettings(BaseAppSettings):
         ),
         examples=["", "base"],
     )
-    DEEPSEEK_API_KEY: str = Field(
-        default="",
+    DEEPSEEK_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="DeepSeek API key",
         description="Sent as ``Authorization: Bearer``.",
         examples=["", "sk-..."],
@@ -5379,8 +5393,8 @@ class HostedGenAISettings(BaseAppSettings):
         description="Model id passed to ``OpenAICompatGenerator``.",
         examples=["deepseek-flash", "deepseek-v4-pro"],
     )
-    GOOGLE_API_KEY: str = Field(
-        default="",
+    GOOGLE_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="Gemini API key",
         description=(
             "Sent as ``Authorization: Bearer`` to the OpenAI-compatible endpoint."
@@ -5438,10 +5452,16 @@ class HostedGenAISettings(BaseAppSettings):
             ``(api_key, base_url)`` by provider.
         """
         return {
-            "anthropic": (self.ANTHROPIC_API_KEY, self.ANTHROPIC_BASE_URL),
-            "openai": (self.OPENAI_API_KEY, self.OPENAI_BASE_URL),
-            "google": (self.GOOGLE_API_KEY, self.GOOGLE_BASE_URL),
-            "deepseek": (self.DEEPSEEK_API_KEY, self.DEEPSEEK_BASE_URL),
+            "anthropic": (
+                self.ANTHROPIC_API_KEY.get_secret_value(),
+                self.ANTHROPIC_BASE_URL,
+            ),
+            "openai": (self.OPENAI_API_KEY.get_secret_value(), self.OPENAI_BASE_URL),
+            "google": (self.GOOGLE_API_KEY.get_secret_value(), self.GOOGLE_BASE_URL),
+            "deepseek": (
+                self.DEEPSEEK_API_KEY.get_secret_value(),
+                self.DEEPSEEK_BASE_URL,
+            ),
         }
 
     def genai_effective_api_key(self) -> str:
@@ -5454,7 +5474,8 @@ class HostedGenAISettings(BaseAppSettings):
         if self.GENAI_PROVIDER is None:
             return ""
         return (
-            self.GENAI_API_KEY or self._provider_credentials()[self.GENAI_PROVIDER][0]
+            self.GENAI_API_KEY.get_secret_value()
+            or self._provider_credentials()[self.GENAI_PROVIDER][0]
         )
 
     def production_violations(self) -> list[str]:
@@ -5485,7 +5506,7 @@ class HostedGenAISettings(BaseAppSettings):
         """
         return {
             "model": self.ANTHROPIC_MODEL,
-            "api_key": self.ANTHROPIC_API_KEY,
+            "api_key": self.ANTHROPIC_API_KEY.get_secret_value(),
             "base_url": self.ANTHROPIC_BASE_URL,
         }
 
@@ -5506,7 +5527,7 @@ class HostedGenAISettings(BaseAppSettings):
             )
         return {
             "model": self.OPENAI_MODEL,
-            "api_key": self.OPENAI_API_KEY,
+            "api_key": self.OPENAI_API_KEY.get_secret_value(),
             "base_url": self.OPENAI_BASE_URL,
             "provider": "openai",
             "max_tokens_field": "max_completion_tokens",
@@ -5535,7 +5556,7 @@ class HostedGenAISettings(BaseAppSettings):
             )
         return {
             "model": self.OPENAI_STT_MODEL,
-            "api_key": self.OPENAI_API_KEY,
+            "api_key": self.OPENAI_API_KEY.get_secret_value(),
             "base_url": self.OPENAI_BASE_URL,
             "provider": "openai",
         }
@@ -5553,7 +5574,7 @@ class HostedGenAISettings(BaseAppSettings):
         """
         return {
             "model": self.DEEPSEEK_MODEL,
-            "api_key": self.DEEPSEEK_API_KEY,
+            "api_key": self.DEEPSEEK_API_KEY.get_secret_value(),
             "base_url": self.DEEPSEEK_BASE_URL,
             "provider": "deepseek",
             "structured_output": "json_object",
@@ -5582,7 +5603,7 @@ class HostedGenAISettings(BaseAppSettings):
             )
         return {
             "model": self.GOOGLE_MODEL,
-            "api_key": self.GOOGLE_API_KEY,
+            "api_key": self.GOOGLE_API_KEY.get_secret_value(),
             "base_url": self.GOOGLE_BASE_URL,
             "provider": "google",
             "structured_output": "json_schema",
@@ -5651,7 +5672,7 @@ class HostedGenAISettings(BaseAppSettings):
             own_key, own_url = credentials[chosen]
             return {
                 "model": model,
-                "api_key": self.GENAI_API_KEY or own_key,
+                "api_key": self.GENAI_API_KEY.get_secret_value() or own_key,
                 "base_url": self.GENAI_BASE_URL or own_url,
                 "provider": chosen,
             }
@@ -5692,13 +5713,14 @@ class OpenPixSettings(BaseAppSettings):
 
     Deliberately no ``enabled`` property, unlike the push mixins: three of them
     already define one, and a service that takes Pix **and** sends push would
-    inherit a collision. Check ``bool(settings.OPENPIX_APP_ID)`` instead.
+    inherit a collision. Check
+    ``bool(settings.OPENPIX_APP_ID.get_secret_value())`` instead.
 
     Each attribute below is also the name of the environment variable that sets
     it (matched case-sensitively, no prefix).
 
     Attributes:
-        OPENPIX_APP_ID (str): The AppID issued by OpenPix/Woovi, sent raw in
+        OPENPIX_APP_ID (SecretStr): The AppID issued by OpenPix/Woovi, sent raw in
             ``Authorization``. Default: ``""`` (calls will be rejected).
         OPENPIX_ENVIRONMENT (Literal["production", "sandbox"]): Which API to
             talk to. Default: ``"sandbox"`` — pointing at production by
@@ -5706,8 +5728,8 @@ class OpenPixSettings(BaseAppSettings):
             fails loudly.
     """
 
-    OPENPIX_APP_ID: str = Field(
-        default="",
+    OPENPIX_APP_ID: SecretStr = Field(
+        default=SecretStr(""),
         title="OpenPix AppID",
         description=(
             "AppID issued by OpenPix/Woovi. Sent raw in the ``Authorization`` "
@@ -5745,7 +5767,9 @@ class OpenPixSettings(BaseAppSettings):
         environment = OpenPixEnvironmentEnum(self.OPENPIX_ENVIRONMENT)
         return {
             "base_url": environment.base_url,
-            "default_headers": {"Authorization": self.OPENPIX_APP_ID},
+            "default_headers": {
+                "Authorization": self.OPENPIX_APP_ID.get_secret_value()
+            },
         }
 
 
@@ -5770,10 +5794,10 @@ class MercadoPagoSettings(BaseAppSettings):
     sets it (matched case-sensitively, no prefix).
 
     Attributes:
-        MERCADOPAGO_ACCESS_TOKEN (str): The access token, sent as
+        MERCADOPAGO_ACCESS_TOKEN (SecretStr): The access token, sent as
             ``Authorization: Bearer <token>``. Default: ``""`` (calls will
             be rejected).
-        MERCADOPAGO_WEBHOOK_SECRET (str): The secret that signs incoming
+        MERCADOPAGO_WEBHOOK_SECRET (SecretStr): The secret that signs incoming
             notifications. Default: ``""`` — and an empty secret makes
             ``verify_signature`` return ``False`` for everything, rather
             than accepting everything.
@@ -5786,8 +5810,8 @@ class MercadoPagoSettings(BaseAppSettings):
             token travels to whatever host this names.
     """
 
-    MERCADOPAGO_ACCESS_TOKEN: str = Field(
-        default="",
+    MERCADOPAGO_ACCESS_TOKEN: SecretStr = Field(
+        default=SecretStr(""),
         title="Mercado Pago access token",
         description=(
             "Access token issued by Mercado Pago. Sent as "
@@ -5796,8 +5820,8 @@ class MercadoPagoSettings(BaseAppSettings):
         ),
         examples=["", "APP_USR-1234567890abcdef-…"],
     )
-    MERCADOPAGO_WEBHOOK_SECRET: str = Field(
-        default="",
+    MERCADOPAGO_WEBHOOK_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="Mercado Pago webhook secret",
         description=(
             "Secret from the dashboard used to verify the ``x-signature`` "
@@ -5824,14 +5848,17 @@ class MercadoPagoSettings(BaseAppSettings):
         Returns:
             list[str]: The parent's entries plus one when
             ``MERCADOPAGO_BASE_URL`` is not ``DEFAULT_BASE_URL`` — the
-            access token is sent to that host on every call.
+            access token is sent to that host on every call. Empty is not
+            a violation: :meth:`mercado_pago_kwargs` falls back to
+            ``DEFAULT_BASE_URL`` for it, so the token goes to the provider.
         """
         from tempest_fastapi_sdk.integrations.payment.mercado_pago.environment import (
             DEFAULT_BASE_URL,
         )
 
         violations: list[str] = super().production_violations()
-        if self.MERCADOPAGO_BASE_URL.rstrip("/") != DEFAULT_BASE_URL.rstrip("/"):
+        configured: str = self.MERCADOPAGO_BASE_URL or DEFAULT_BASE_URL
+        if configured.rstrip("/") != DEFAULT_BASE_URL.rstrip("/"):
             violations.append(
                 "MERCADOPAGO_BASE_URL: not the Mercado Pago API host "
                 "(the access token is sent there)"
@@ -5864,7 +5891,7 @@ class MercadoPagoSettings(BaseAppSettings):
             DEFAULT_BASE_URL,
         )
 
-        token = self.MERCADOPAGO_ACCESS_TOKEN
+        token = self.MERCADOPAGO_ACCESS_TOKEN.get_secret_value()
         return {
             "base_url": self.MERCADOPAGO_BASE_URL or DEFAULT_BASE_URL,
             "default_headers": {"Authorization": f"Bearer {token}"} if token else {},
@@ -5883,16 +5910,16 @@ class RevenueCatSettings(BaseAppSettings):
     sets it (matched case-sensitively, no prefix).
 
     Attributes:
-        REVENUECAT_WEBHOOK_SECRET (str): The ``Authorization`` header value
+        REVENUECAT_WEBHOOK_SECRET (SecretStr): The ``Authorization`` header value
             typed in the dashboard's webhook integration. Default ``""``.
             Empty means the header is not checked; with the signing secret
             empty too, the webhook refuses every delivery rather than accept
             every one.
-        REVENUECAT_WEBHOOK_SIGNING_SECRET (str): The HMAC signing secret,
+        REVENUECAT_WEBHOOK_SIGNING_SECRET (SecretStr): The HMAC signing secret,
             when "HMAC webhook signing" is enabled on the integration. Empty
             means signing is not checked; with ``REVENUECAT_WEBHOOK_SECRET``
             empty too, every delivery is refused.
-        REVENUECAT_API_KEY (str): A **secret** API key (``sk_...``) for
+        REVENUECAT_API_KEY (SecretStr): A **secret** API key (``sk_...``) for
             ``GET /v1/subscribers``. Empty disables reconciliation.
         REVENUECAT_ENABLED (bool): Kill-switch for the whole integration.
             ``False`` skips the production check below and lists
@@ -5913,8 +5940,8 @@ class RevenueCatSettings(BaseAppSettings):
         examples=[True, False],
     )
 
-    REVENUECAT_WEBHOOK_SECRET: str = Field(
-        default="",
+    REVENUECAT_WEBHOOK_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="RevenueCat webhook authorization value",
         description=(
             "Value configured as the webhook's authorization header in the "
@@ -5923,8 +5950,8 @@ class RevenueCatSettings(BaseAppSettings):
         ),
         examples=[""],
     )
-    REVENUECAT_WEBHOOK_SIGNING_SECRET: str = Field(
-        default="",
+    REVENUECAT_WEBHOOK_SIGNING_SECRET: SecretStr = Field(
+        default=SecretStr(""),
         title="RevenueCat webhook HMAC signing secret",
         description=(
             "Signing secret shown once when HMAC webhook signing is enabled. "
@@ -5932,8 +5959,8 @@ class RevenueCatSettings(BaseAppSettings):
         ),
         examples=[""],
     )
-    REVENUECAT_API_KEY: str = Field(
-        default="",
+    REVENUECAT_API_KEY: SecretStr = Field(
+        default=SecretStr(""),
         title="RevenueCat secret API key",
         description=(
             "Secret API key sent as ``Authorization: Bearer <key>`` to the "
@@ -5958,7 +5985,7 @@ class RevenueCatSettings(BaseAppSettings):
         return {
             "base_url": REVENUECAT_API_BASE_URL,
             "default_headers": {
-                "Authorization": f"Bearer {self.REVENUECAT_API_KEY}",
+                "Authorization": f"Bearer {self.REVENUECAT_API_KEY.get_secret_value()}",
                 "Accept": "application/json",
             },
         }
@@ -5984,8 +6011,8 @@ class RevenueCatSettings(BaseAppSettings):
         if not self.REVENUECAT_ENABLED:
             return violations
         if (
-            not self.REVENUECAT_WEBHOOK_SECRET
-            and not self.REVENUECAT_WEBHOOK_SIGNING_SECRET
+            not self.REVENUECAT_WEBHOOK_SECRET.get_secret_value()
+            and not self.REVENUECAT_WEBHOOK_SIGNING_SECRET.get_secret_value()
         ):
             violations.append(
                 "REVENUECAT_WEBHOOK_SECRET: empty, so every RevenueCat webhook "

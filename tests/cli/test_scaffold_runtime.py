@@ -31,6 +31,7 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from typer.testing import CliRunner
 
 import tempest_fastapi_sdk
@@ -540,7 +541,8 @@ def test_generated_app_mounts_logs_only_with_a_secret(
     reconfigure logging for the rest of the session and create a ``logs/``
     directory in the working directory, so the SDK function is replaced
     by a no-op before the import binds it. The settings are frozen, and
-    each case swaps in a copy with the ``TOKEN_SECRET`` under test.
+    each case swaps in a copy with the ``TOKEN_SECRET`` under test, as a
+    ``SecretStr`` because ``model_copy`` skips validation.
     """
 
     def _no_logging(**_: Any) -> None:
@@ -553,14 +555,14 @@ def test_generated_app_mounts_logs_only_with_a_secret(
     monkeypatch.setattr(
         app_module,
         "settings",
-        settings.model_copy(update={"TOKEN_SECRET": ""}),
+        settings.model_copy(update={"TOKEN_SECRET": SecretStr("")}),
     )
     without_secret = app_module.create_app().openapi()["paths"]
 
     monkeypatch.setattr(
         app_module,
         "settings",
-        settings.model_copy(update={"TOKEN_SECRET": "s3cret"}),
+        settings.model_copy(update={"TOKEN_SECRET": SecretStr("s3cret")}),
     )
     with_secret = app_module.create_app().openapi()["paths"]
 

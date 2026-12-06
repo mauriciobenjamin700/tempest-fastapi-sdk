@@ -41,7 +41,7 @@ db = AsyncDatabaseManager(
     pool_recycle=settings.DATABASE_POOL_RECYCLE,
 )
 redis = AsyncRedisManager(settings.REDIS_URL)
-require_token = make_token_dependency(settings.TOKEN_SECRET)
+require_token = make_token_dependency(settings.TOKEN_SECRET.get_secret_value())
 
 
 @asynccontextmanager

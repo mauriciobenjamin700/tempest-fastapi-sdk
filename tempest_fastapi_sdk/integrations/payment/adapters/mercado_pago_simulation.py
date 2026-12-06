@@ -188,7 +188,7 @@ def mercado_pago_provider_for(
 
     api = simulation_api
     if api is None:
-        secret = resolved.MERCADOPAGO_WEBHOOK_SECRET
+        secret = resolved.MERCADOPAGO_WEBHOOK_SECRET.get_secret_value()
         api = (
             FakeMercadoPagoOrdersAPI(webhook_secret=secret)
             if secret
