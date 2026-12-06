@@ -305,6 +305,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`FirebaseAuth.verify`: `exp`/`iat` não numérico responde `401`, não
+  `500`** (#1040): um ID token com assinatura válida e `exp` ou `iat` que não
+  é número (`"soon"`, `null`, lista, objeto) faz o `google-auth` levantar
+  `TypeError` ao comparar com o relógio, e o `firebase_admin` não o embrulha.
+  Medido na `main` com token assinado de verdade (só a origem dos
+  certificados trocada por uma chave local, `google-auth` 2.57.0 /
+  `firebase-admin` 7.5.0): `get_identity` e `get_optional_identity`
+  respondiam `500`. Agora o `TypeError` vira `FirebaseTokenInvalidError`
+  (`401 FIREBASE_TOKEN_INVALID`), e a dependency opcional trata o token como
+  anônimo. Só quem tem a chave de assinatura do projeto gera esse token.
+
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
   que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota

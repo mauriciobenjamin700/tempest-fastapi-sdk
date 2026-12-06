@@ -200,7 +200,7 @@ você setou com `set_custom_user_claims`. Os campos nomeados são o que
 | Situação | Exceção | HTTP | `code` |
 | --- | --- | --- | --- |
 | Sem header `Authorization` | `FirebaseTokenMissingError` | 401 | `FIREBASE_TOKEN_MISSING` |
-| Token malformado, assinatura errada, outro projeto | `FirebaseTokenInvalidError` | 401 | `FIREBASE_TOKEN_INVALID` |
+| Token malformado, assinatura errada, outro projeto, `exp`/`iat` não numérico | `FirebaseTokenInvalidError` | 401 | `FIREBASE_TOKEN_INVALID` |
 | Token expirado | `FirebaseTokenExpiredError` | 401 | `FIREBASE_TOKEN_EXPIRED` |
 | Token revogado (só com `check_revoked=True`) | `FirebaseTokenRevokedError` | 401 | `FIREBASE_TOKEN_REVOKED` |
 | Usuário desabilitado (só com `check_revoked=True`) | `FirebaseUserDisabledError` | **403** | `FIREBASE_USER_DISABLED` |
