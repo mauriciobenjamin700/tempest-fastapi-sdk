@@ -651,3 +651,97 @@ class TestRetryChainEnds:
         assert raw.headers["tenant"] == "acme"
         rejected = [d for d in raw.headers["x-death"] if d["reason"] == "rejected"]
         assert [d["count"] for d in rejected] == [1]
+
+
+class TestRetryChainWithoutManualSteps:
+    """The worker reports and ends the chain with no extra call (#1029).
+
+    Measured on RabbitMQ 4 before the fix: on a plain dead-letter queue
+    with the default ``max_attempts=3`` the handler ran once, the DLQ got
+    the message and the sink was called zero times; and ``on(topology)``
+    was not accepted at all.
+    """
+
+    async def test_a_plain_dead_letter_queue_reports_with_the_default_budget(
+        self,
+        amqp_url: str,
+        names: dict[str, str],
+        inspector: Any,
+    ) -> None:
+        spec = QueueSpec.consumer(
+            f"billing.{names['id']}",
+            "order.paid",
+            exchange=names["events"],
+            dead_letter_exchange=names["dlx"],
+        )
+        assert spec.dead_letter is not None
+        assert spec.dead_letter.queue is not None
+        dlq = spec.dead_letter.queue
+        mq = MessageBroker.rabbitmq(amqp_url, logger=None)
+        reported: list[DeadLetter] = []
+        deliveries: list[str] = []
+
+        async def sink(dead: DeadLetter) -> None:
+            reported.append(dead)
+
+        mq.dead_letter(sink)
+
+        @mq.on(spec)
+        async def handle(body: str) -> None:
+            deliveries.append(body)
+            raise RuntimeError("always fails")
+
+        async with mq.lifespan():
+            await mq.publish("order.paid", "order-1", exchange=names["events"])
+
+            async def dead_lettered() -> bool:
+                return await _depth(inspector, dlq) == 1
+
+            await _until(dead_lettered, "the rejection in the dlq")
+            await asyncio.sleep(0.5)
+        assert deliveries == ["order-1"]
+        assert len(reported) == 1
+        assert reported[0].retries == 0
+
+    async def test_subscribing_to_the_topology_ends_the_chain(
+        self,
+        amqp_url: str,
+        names: dict[str, str],
+        inspector: Any,
+    ) -> None:
+        topology: RetryTopology = retry_queues(
+            f"orders.{names['id']}",
+            ConsumerRetryPolicy(max_attempts=2, delay_ms=200),
+            retry_exchange=f"{names['events']}.retry",
+            main_exchange=names["events"],
+            dead_exchange=f"{names['events']}.dead",
+        )
+        mq = MessageBroker.rabbitmq(amqp_url, logger=None)
+        reported: list[DeadLetter] = []
+        deliveries: list[str] = []
+
+        async def sink(dead: DeadLetter) -> None:
+            reported.append(dead)
+
+        mq.dead_letter(sink, max_attempts=2)
+
+        @mq.on(topology)
+        async def handle(body: str) -> None:
+            deliveries.append(body)
+            raise RuntimeError("always fails")
+
+        async with mq.lifespan():
+            await mq.broker.publish(
+                "order-1",
+                exchange=names["events"],
+                routing_key=topology.channel,
+            )
+
+            async def dead_lettered() -> bool:
+                return await _depth(inspector, topology.dead.name) == 1
+
+            await _until(dead_lettered, "the spent message in the dead queue")
+            await asyncio.sleep(1.0)
+            assert deliveries == ["order-1", "order-1"]
+            assert len(reported) == 1
+            assert await _depth(inspector, topology.retry.name) == 0

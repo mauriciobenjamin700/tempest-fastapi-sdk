@@ -5775,3 +5775,18 @@ produção monta só as colunas que tem:
 - Testes: `tests/testing/test_fake_mercado_pago_state.py` (inclui dois
   processos `fake-api` reais sobre o mesmo arquivo). Docs:
   `docs/recipes/cli/integrations.md`, `docs/recipes/fakes.md` (+ `.en.md`).
+
+## Dead-letter de evento sem passo manual (#1029)
+
+- `MessageBroker.on(topology: RetryTopology)`: assina `topology.main`,
+  registra a cadeia para o `dead_letter()` e o `connect()`
+  (`declare_topology()`) declara e liga as três filas antes dos assinantes.
+  `declare_retry_topology()` continua para quem declara fora do worker.
+- `dead_letter()` trata a primeira falha como terminal em fila que não
+  devolve a mensagem (sem dead-letter, ou com a DLQ que o
+  `DeadLetterSpec.queue` nomeia); dead-letter exchange desconhecida mantém o
+  orçamento e loga um warning por fila.
+- `make_dead_letter_middleware(..., terminal=)`: callback por nome de fila.
+- Testes: `tests/queue/test_dead_letter_chain.py`,
+  `tests/queue/test_fanout_live.py` (`TestRetryChainWithoutManualSteps`).
+  Docs: `docs/recipes/queue-tasks/events-reliability.md` (+ `.en.md`).

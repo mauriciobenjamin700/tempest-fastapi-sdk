@@ -82,6 +82,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instalado nada muda**: a rota que devolve `Response` própria continua
   sem esses headers.
 
+- **`MessageBroker.on(topology)` aceita a `RetryTopology`** (#1029): assina a
+  fila principal, registra a cadeia e o `connect()` a declara e liga antes dos
+  assinantes, então o worker não precisa mais chamar
+  `declare_retry_topology()` para o `dead_letter()` saber qual é a
+  `dead_exchange`. Medido no RabbitMQ 4 num vhost sem a cadeia declarada,
+  `max_attempts=2`, retry de 200 ms: 2 entregas, 1 chamada do sink e 1
+  mensagem em `<canal>.dead`. `make_dead_letter_middleware` ganhou o
+  parâmetro keyword-only `terminal`, que diz se a fila consumida entrega a
+  mensagem de novo.
+
 ### Changed
 
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
@@ -939,6 +949,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   entre os dois deixava uma entrada sem registro. Reproduzido com a
   intercalação forçada por `asyncio.Event` (`fakeredis`); o script foi rodado
   também num Redis 7 real, apagando 20 000 entradas de uma tag.
+
+- **`dead_letter()` reporta a primeira falha numa fila sem cadeia de retry**
+  (#1029): o orçamento é contado pelo `x-death`, que só cresce quando a
+  mensagem volta para a mesma fila — o que só a cadeia de `retry_queues()`
+  faz. Numa fila com DLQ simples (`QueueSpec.consumer(...,
+  dead_letter_exchange=...)`) ou sem dead-letter, a primeira rejeição era a
+  última entrega, e com o `max_attempts=3` padrão o sink nunca era chamado.
+  Medido no RabbitMQ 4: DLQ simples, 1 entrega, **0** chamadas do sink, 1
+  mensagem na DLQ; fila sem dead-letter, 1 entrega, 0 chamadas. Agora a
+  primeira falha nessas filas é terminal: 1 chamada do sink (com
+  `retries=0`), e a mensagem segue para a DLQ como antes. Fila cuja
+  dead-letter exchange o broker não sabe classificar (um `DeadLetterSpec` sem
+  `queue`, ou `topology.main` assinada sem a cadeia registrada) mantém o
+  orçamento e passa a logar um warning, uma vez por fila, nomeando a saída
+  (`on(topology)`, `declare_retry_topology()` ou `DeadLetterSpec(queue=...)`)
+  — antes o laço infinito era silencioso: 13 entregas e 12 chamadas do sink
+  em 2,5 s, `<canal>.dead` vazia. O `DeadLetter.retries` passa a ser as
+  tentativas de fato feitas antes desta (`entrega - 1`), não
+  `max_attempts - 1`.
 
 ## [0.385.0] — 2026-12-04
 
