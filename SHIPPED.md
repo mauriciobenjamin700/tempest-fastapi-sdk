@@ -5804,3 +5804,16 @@ produção monta só as colunas que tem:
   Docs: `docs/recipes/queue-tasks/periodic.md` (+ `.en.md`).
 - Em aberto: schedule que chega por outra fonte (`RedisScheduleSource` com
   `schedule_by_cron`) não passa pelo SDK e ainda pode parar o loop.
+
+## Mensagem que o worker não roda vai ao dead-letter (#1035)
+
+- `tasks/undeliverable.py`: `install_undeliverable_guard(broker, sinks)`
+  troca o `listen` da instância por um gerador que faz as duas checagens do
+  `Receiver.callback` (formatter + `find_task`); a mensagem que falha vai a
+  cada sink como `DeadLetter(retries=0)` e recebe ack. `UnknownTaskError`
+  (`LookupError`, com `task_name`). `TaskQueue.__init__` instala o guard e
+  `TaskQueue.dead_letter` acrescenta o sink à lista que ele lê.
+- Testes: `tests/tasks/test_undeliverable.py` (receiver real sobre um broker
+  que entrega `AckableMessage`; fixa também que o receiver sozinho não dá
+  ack). Docs: `docs/recipes/queue-tasks/tasks-reliability.md` (+ `.en.md`).
+

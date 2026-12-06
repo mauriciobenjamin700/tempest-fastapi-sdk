@@ -55,6 +55,7 @@ from tempest_fastapi_sdk.tasks.observability import (
     make_dead_letter_middleware,
     make_registered_labels_middleware,
 )
+from tempest_fastapi_sdk.tasks.undeliverable import install_undeliverable_guard
 
 DEFAULT_RESULT_TTL_SECONDS: Final[int] = 86_400
 """How long a stored task result lives, in seconds.
@@ -529,6 +530,8 @@ class TaskQueue:
         labels_middleware = make_registered_labels_middleware()
         labels_middleware.set_broker(broker)
         broker.middlewares.insert(0, labels_middleware)
+        self._dead_letter_sinks: list[DeadLetterSink] = []
+        install_undeliverable_guard(broker, self._dead_letter_sinks)
         if resources:
             self.use(*resources)
 
@@ -1176,6 +1179,14 @@ class TaskQueue:
         exhausted, is handed to ``sink`` exactly once. Call it **before**
         :meth:`connect`.
 
+        A message the worker cannot run at all reaches ``sink`` too, with
+        ``retries=0``: a body that does not decode (``exception`` is the
+        formatter's error, ``task_name`` is empty) or a task name this
+        worker never registered (``exception`` is
+        :class:`~tempest_fastapi_sdk.tasks.UnknownTaskError`). The queue
+        acknowledges those after the sinks run, with or without a sink,
+        instead of leaving them pending for the broker to hand back.
+
         Args:
             sink (DeadLetterSink): Where dead letters go (a channel publisher,
                 a DB write, an alert — the target is yours).
@@ -1183,6 +1194,7 @@ class TaskQueue:
                 :meth:`enable_retries` so the "retries exhausted" point lines
                 up for tasks that set no explicit ``max_retries``.
         """
+        self._dead_letter_sinks.append(sink)
         self.broker.add_middlewares(
             make_dead_letter_middleware(sink, default_max_retries=default_max_retries)
         )

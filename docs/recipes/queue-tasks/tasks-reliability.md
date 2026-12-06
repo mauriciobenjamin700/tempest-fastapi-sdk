@@ -56,6 +56,28 @@ Qualquer função `async` que receba um `DeadLetter` serve de sink, com o nome d
 !!! tip "Combine com o retry"
     Passe o **mesmo** `default_max_retries` pro `enable_retries` e pro `dead_letter`: assim o ponto de "retries esgotados" bate pras tarefas que não definem `max_retries` próprio. A ordem de instalação não importa — o dead-letter decide sozinho lendo as labels da mensagem.
 
+!!! warning "Mensagem que o worker não consegue rodar também vira dead-letter"
+    O `Receiver` do TaskIQ volta **sem ack** quando o corpo não decodifica
+    ou quando a mensagem nomeia uma tarefa que o worker não registrou
+    (tarefa renomeada num deploy, produtor numa versão mais nova). O
+    `TaskQueue` trata essas duas antes do receiver: cada sink do
+    `dead_letter` recebe um `DeadLetter` com `retries=0` (`exception` é o
+    erro do formatter, com `task_name` vazio, ou um `UnknownTaskError`
+    nomeando a tarefa) e a mensagem recebe ack, com ou sem sink.
+
+    Medido com o receiver real contra containers, uma mensagem com corpo
+    inválido, uma com tarefa desconhecida e uma válida: antes da correção o
+    `RedisStreamBroker` deixava **2** no `XPENDING` com o worker vivo, e o
+    `AioPikaBroker` deixava 2 sem ack, que voltavam como `messages_ready`
+    para o próximo worker depois que o processo saía. Com a correção os dois
+    brokers terminam com zero pendente e os dois `DeadLetter` chegam ao sink.
+
+    Sem sink a mensagem é só logada e confirmada, então se perde. Num deploy
+    gradual, um worker antigo que recebe uma tarefa nova também a confirma
+    como desconhecida em vez de deixá-la para um worker novo; registre um
+    sink (o `DbDeadLetterSink` abaixo, com a ação **requeue**) para poder
+    reenfileirar depois.
+
 ## Métricas Prometheus por tarefa
 
 `TaskMetrics` conta execuções (por status) e histograma de duração, rotulados por tarefa, no **mesmo** `/metrics` do SDK (passe o `registry` compartilhado):
