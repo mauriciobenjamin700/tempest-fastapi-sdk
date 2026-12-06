@@ -124,6 +124,7 @@ class TestMixinDefaults:
             # SMTP_USE_TLS (STARTTLS) -> use_starttls; SMTP_USE_SSL -> use_tls.
             "use_tls": True,
             "use_starttls": False,
+            "require_tls": False,
             "timeout": 10.0,
         }
 

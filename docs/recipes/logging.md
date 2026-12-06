@@ -612,7 +612,12 @@ Saída (capturada rodando o exemplo, Python 3.11):
   na URL (`/activate/<token>`, `/password-reset/<token>`,
   `/email-change/<token>`, `/email-verify/<token>` — fica
   `/password-reset/[REDACTED]`), mais `chave=valor` / `chave: valor` quando a chave é sensível
-  (`?token=abc` na query, `{'password': 'x'}` citado numa exceção).
+  (`?token=abc` na query, `{'password': 'x'}` citado numa exceção). O valor vai
+  até o delimitador real — espaço, aspas, `,`, `;`, `&` ou fim —, então um
+  `]` no meio do segredo não corta a redação: `password=ab]cdef` sai
+  `password=[REDACTED]`. O `]` que fecha a estrutura fica de fora
+  (`[token=abc]` sai `[token=[REDACTED]]`); por isso um segredo que termina
+  num `]` ou `}` sem par deixa esse último caractere visível.
 - **`extra_keys` / `extra_patterns`** acrescentam sem repetir os defaults;
   `keys` / `patterns` substituem. Padrão em string é compilado na
   construção.

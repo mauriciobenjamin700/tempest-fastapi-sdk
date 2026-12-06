@@ -616,7 +616,12 @@ belongs to your domain. What it does:
   `/password-reset/<token>`, `/email-change/<token>`, `/email-verify/<token>`
   — it reads `/password-reset/[REDACTED]`), plus `key=value` / `key: value` when the key is
   sensitive (`?token=abc` in a query, `{'password': 'x'}` quoted in an
-  exception).
+  exception). The value runs to the real delimiter — whitespace, quotes,
+  `,`, `;`, `&` or the end —, so a `]` inside the secret does not cut the
+  redaction short: `password=ab]cdef` becomes `password=[REDACTED]`. A `]`
+  that closes the surrounding structure stays outside (`[token=abc]` becomes
+  `[token=[REDACTED]]`); that is why a secret ending in an unpaired `]` or
+  `}` keeps that last character visible.
 - **`extra_keys` / `extra_patterns`** add without restating the defaults;
   `keys` / `patterns` replace them. String patterns are compiled at
   construction.

@@ -44,6 +44,7 @@ from tempest_fastapi_sdk.api.middlewares.quota import (
     MemoryQuotaStore,
     QuotaStore,
     RateLimitPolicy,
+    _validate_window,
 )
 from tempest_fastapi_sdk.exceptions.too_many_requests import (
     TooManyRequestsException,
@@ -145,7 +146,14 @@ class FailOpenRateLimitStore:
 
         Returns:
             RateLimitResult: The inner store's decision, or an allowing
-            result when the inner store raised.
+            result when the inner store raised. That result reports
+            ``remaining=max_requests - 1``: what a working store answers
+            to the first hit of an empty window, and the value the
+            ``fail_open`` paths of :class:`RedisRateLimitStore` and
+            ``RedisQuotaStore`` already report, so ``RateLimit-Remaining``
+            during an outage does not depend on which wrapper absorbed it.
+            Reporting ``max_requests`` would announce a value no working
+            store ever sends after an allowed hit.
         """
         try:
             return await self.inner.hit(key, max_requests, window_seconds)
@@ -155,7 +163,9 @@ class FailOpenRateLimitStore:
                 key,
                 exc,
             )
-            return RateLimitResult(allowed=True, remaining=max_requests, retry_after=0)
+            return RateLimitResult(
+                allowed=True, remaining=max_requests - 1, retry_after=0
+            )
 
 
 class MemoryRateLimitStore:
@@ -794,16 +804,14 @@ class RateLimitMiddleware:
                 what the middleware actually sends.
 
         Raises:
-            ValueError: If ``max_requests`` < 1, ``window_seconds`` <= 0,
-                or both ``policy`` and ``store`` are passed (the two
+            ValueError: If ``max_requests`` is not a finite number >= 1,
+                ``window_seconds`` is not a finite number > 0 (``nan`` and
+                ``inf`` included), or both ``policy`` and ``store`` are passed (the two
                 select different counter backends, so honoring one would
                 silently ignore the other).
         """
         self.app: ASGIApp = app
-        if max_requests < 1:
-            raise ValueError("max_requests must be >= 1")
-        if window_seconds <= 0:
-            raise ValueError("window_seconds must be > 0")
+        _validate_window(max_requests, window_seconds)
         if policy is not None and store is not None:
             raise ValueError(
                 "pass either store= (single-window mode) or policy= with "

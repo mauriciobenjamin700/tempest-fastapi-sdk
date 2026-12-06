@@ -127,6 +127,8 @@ class EmailKwargs(TypedDict):
         use_tls (bool): Implicit TLS from connect (``SMTP_USE_SSL``).
         use_starttls (bool): Negotiate STARTTLS after connect
             (``SMTP_USE_TLS``).
+        require_tls (bool): Refuse a session without TLS
+            (``EMAIL_REQUIRE_TLS``).
         timeout (float): Network timeout in seconds (``SMTP_TIMEOUT_SECONDS``).
         enabled (NotRequired[bool]): Present as ``False`` when
             ``EMAIL_ENABLED`` is off; omitted when enabled.
@@ -139,6 +141,7 @@ class EmailKwargs(TypedDict):
     password: str | None
     use_tls: bool
     use_starttls: bool
+    require_tls: bool
     timeout: float
     enabled: NotRequired[bool]
 

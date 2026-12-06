@@ -142,6 +142,9 @@ _LOOPBACK_SMTP_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1
 
 ``localhost`` alone is a legitimate production shape (a local relay such
 as Postfix forwarding to the provider), so it is never refused by itself.
+For the same reason a loopback host is exempt from the TLS requirement:
+the session never leaves the machine, so there is no path for an attacker
+to strip ``STARTTLS`` from.
 """
 
 _DEV_SMTP_PORT: int = 1025
@@ -175,14 +178,96 @@ _PLACEHOLDER_EMAIL_SUFFIXES: tuple[str, ...] = (
 _CORS_PROBE_ORIGINS: tuple[str, ...] = (
     "https://tempest-cors-probe.invalid",
     "http://tempest-cors-probe.invalid",
+    "https://evil.com",
+    "https://tempest-cors-probe.evil.com",
 )
 """Origins no deployment trusts, used to test ``CORS_ORIGIN_REGEX``.
 
 ``.invalid`` is reserved by RFC 2606, so a regex that fully matches one of
 these accepts origins its author never listed (``.*``, ``https://.*``).
-Starlette's ``CORSMiddleware`` matches the regex with ``fullmatch`` and,
-with credentials allowed, echoes the matched ``Origin`` back.
+``https://evil.com`` and its subdomain catch a regex that pins the
+top-level domain but not the name (``https://.*\\.com``). Starlette's
+``CORSMiddleware`` matches the regex with ``fullmatch`` and, with
+credentials allowed, echoes the matched ``Origin`` back.
+:func:`_cors_regex_probe_origins` adds probes derived from
+``CORS_ORIGINS``.
 """
+
+_CORS_PROBE_SUFFIX: str = ".evil.net"
+"""Domain appended to a trusted host to build a look-alike probe origin.
+
+``https://app.example.com.evil.net`` is a host under ``evil.net``; a regex
+such as ``https://app\\.example\\.com.*`` accepts it.
+"""
+
+_CORS_PROBE_PREFIX: str = "evil"
+"""Label glued in front of a trusted domain to build a look-alike probe.
+
+``https://evilexample.com`` is a different registrable domain; a regex
+that forgets the dot (``https://.*example\\.com``) accepts it.
+"""
+
+_CORS_PROBE_TLD: str = "evil"
+"""Top-level label swapped into a trusted host to build a probe origin.
+
+``https://app.example.evil`` keeps the name and drops the owner's TLD;
+a regex such as ``https://app\\.example\\.[a-z]+`` accepts it.
+"""
+
+
+def _cors_regex_probe_origins(origins: list[str]) -> tuple[str, ...]:
+    """Build the untrusted origins ``CORS_ORIGIN_REGEX`` must reject.
+
+    Starts from :data:`_CORS_PROBE_ORIGINS` and, for each trusted
+    ``scheme://host[:port]`` origin in ``origins``, adds three look-alikes
+    a loose regex tends to accept:
+
+    * suffix appended — ``https://app.example.com.evil.net``;
+    * prefix glued to the last two labels —
+      ``https://evilexample.com``;
+    * top-level label swapped — ``https://app.example.evil``.
+
+    The last two need a host with at least two labels and skip IP
+    literals. The glued probe uses the last two labels as the
+    registrable domain, so an origin under a multi-label public suffix
+    (``app.example.co.uk``) gets ``evilco.uk`` rather than
+    ``evilexample.co.uk``. Entries that are not an origin (``"*"``,
+    ``"null"``, anything without scheme and host) contribute nothing.
+
+    Args:
+        origins (list[str]): The configured ``CORS_ORIGINS``.
+
+    Returns:
+        tuple[str, ...]: The static probes followed by the derived
+        ones, without duplicates.
+    """
+    probes: list[str] = list(_CORS_PROBE_ORIGINS)
+    for origin in origins:
+        parts = urlsplit(origin)
+        host: str | None = parts.hostname
+        try:
+            port_number: int | None = parts.port
+        except ValueError:
+            continue
+        if not parts.scheme or not host:
+            continue
+        port: str = f":{port_number}" if port_number is not None else ""
+        probes.append(f"{parts.scheme}://{host}{_CORS_PROBE_SUFFIX}{port}")
+        labels: list[str] = host.split(".")
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            is_ip: bool = False
+        else:
+            is_ip = True
+        if is_ip or len(labels) < 2:
+            continue
+        registrable: str = ".".join(labels[-2:])
+        probes.append(f"{parts.scheme}://{_CORS_PROBE_PREFIX}{registrable}{port}")
+        swapped: str = ".".join([*labels[:-1], _CORS_PROBE_TLD])
+        probes.append(f"{parts.scheme}://{swapped}{port}")
+    return tuple(dict.fromkeys(probes))
+
 
 AUTH_EMAIL_LINK_FIELDS: tuple[str, ...] = (
     "AUTH_ACTIVATION_URL_TEMPLATE",
@@ -1202,11 +1287,22 @@ class CORSSettings(BaseAppSettings):
         ``Access-Control-Allow-Credentials: true``. Any rule that accepts
         origins nobody listed therefore hands credentialed cross-origin
         reads to arbitrary sites: ``"*"`` in ``CORS_ORIGINS``, a
-        ``CORS_ORIGIN_REGEX`` that fully matches a reserved ``.invalid``
-        probe origin (:data:`_CORS_PROBE_ORIGINS`), and the ``"null"``
-        origin that sandboxed iframes and ``data:`` documents send. A
-        regex that does not compile is left to the middleware, which
-        raises on it.
+        ``CORS_ORIGIN_REGEX`` that fully matches an untrusted probe
+        origin (:func:`_cors_regex_probe_origins`: reserved ``.invalid``
+        hosts, ``https://evil.com`` and its subdomain, and look-alikes of
+        each listed origin with a suffix appended, a prefix glued or the
+        top-level label swapped), and the ``"null"`` origin that sandboxed
+        iframes and ``data:`` documents send. The entry names the probe
+        the regex accepted. A regex that does not compile is left to the
+        middleware, which raises on it.
+
+        No end anchor (``$``) is required: Starlette's ``CORSMiddleware``
+        applies the regex with ``re.Pattern.fullmatch`` (starlette 1.6.0,
+        the floor ``fastapi>=0.165.0`` admits, through 1.10.0), so
+        ``https://([a-z]+\\.)?example\\.com`` already rejects
+        ``https://example.com.evil.net``. What lets a look-alike through
+        is an open-ended tail such as ``.*``, which the probes catch with
+        or without the anchor.
 
         Returns:
             list[str]: The parent's entries plus one per offending rule.
@@ -1233,10 +1329,19 @@ class CORSSettings(BaseAppSettings):
                 pattern: re.Pattern[str] = re.compile(self.CORS_ORIGIN_REGEX)
             except re.error:
                 return violations
-            if any(pattern.fullmatch(origin) for origin in _CORS_PROBE_ORIGINS):
+            accepted: str | None = next(
+                (
+                    probe
+                    for probe in _cors_regex_probe_origins(self.CORS_ORIGINS)
+                    if pattern.fullmatch(probe)
+                ),
+                None,
+            )
+            if accepted is not None:
                 violations.append(
                     "CORS_ALLOW_CREDENTIALS: true with a CORS_ORIGIN_REGEX "
-                    "that accepts arbitrary origins (anchor it to your domains)"
+                    f"that accepts arbitrary origins such as {accepted} "
+                    "(anchor it to your domains)"
                 )
         return violations
 
@@ -1266,6 +1371,10 @@ class EmailSettings(BaseAppSettings):
             (SMTPS, port 465). Default: ``False``.
         SMTP_TIMEOUT_SECONDS (float): Network timeout for SMTP operations.
             Default: ``30.0``.
+        EMAIL_REQUIRE_TLS (bool): Refuse to send when the server does not
+            advertise STARTTLS, instead of going on in clear text. Maps to
+            ``EmailUtils(require_tls=...)``. Default: ``False``, so a
+            development catcher without TLS keeps working.
         EMAIL_ENABLED (bool): Kill-switch for the whole integration.
             ``False`` skips the production checks below, lists
             ``"email"`` in :meth:`disabled_integrations` and makes
@@ -1296,9 +1405,14 @@ class EmailSettings(BaseAppSettings):
       (implicit TLS against the STARTTLS port — the handshake fails with
       ``[SSL: WRONG_VERSION_NUMBER]`` on every send); ``SMTP_USE_TLS=true``
       on ``465`` (STARTTLS against a port that expects TLS from the first
-      byte). Other ports are not judged: a custom relay picks its own.
+      byte). Other ports are not judged: a custom relay picks its own;
+    * a session that may go in clear text: neither ``SMTP_USE_SSL`` nor
+      ``EMAIL_REQUIRE_TLS`` on, with a ``SMTP_HOST`` that is not loopback.
+      Opportunistic STARTTLS lets anyone on the path strip the keyword from
+      the ``EHLO`` reply and read the ``AUTH`` and the message.
 
-    Gmail (``smtp.gmail.com:587``, STARTTLS, an app password in
+    Gmail (``smtp.gmail.com:587``, ``SMTP_USE_TLS`` plus
+    ``EMAIL_REQUIRE_TLS``, an app password in
     ``SMTP_USERNAME``/``SMTP_PASSWORD``, a real ``SMTP_FROM_ADDR``)
     produces no violation.
     """
@@ -1380,6 +1494,16 @@ class EmailSettings(BaseAppSettings):
         description="Network timeout for SMTP operations.",
         examples=[5.0, 30.0, 60.0],
     )
+    EMAIL_REQUIRE_TLS: bool = Field(
+        default=False,
+        title="Require TLS",
+        description=(
+            "Refuse to send when the server does not advertise STARTTLS, "
+            "instead of falling back to clear text. Required in production "
+            "unless ``SMTP_USE_SSL`` is on or ``SMTP_HOST`` is loopback."
+        ),
+        examples=[False, True],
+    )
 
     def email_kwargs(self) -> EmailKwargs:
         """Map these settings onto :class:`EmailUtils` constructor kwargs.
@@ -1392,6 +1516,7 @@ class EmailSettings(BaseAppSettings):
           ``use_starttls``.
         * ``SMTP_USE_SSL`` (implicit TLS from connect, port 465) maps to
           ``use_tls``.
+        * ``EMAIL_REQUIRE_TLS`` maps to ``require_tls``.
 
         With ``EMAIL_ENABLED`` off the dictionary also carries
         ``enabled=False``, so the same construction line builds a mailer
@@ -1417,6 +1542,7 @@ class EmailSettings(BaseAppSettings):
             "password": self.SMTP_PASSWORD,
             "use_tls": self.SMTP_USE_SSL,
             "use_starttls": self.SMTP_USE_TLS,
+            "require_tls": self.EMAIL_REQUIRE_TLS,
             "timeout": self.SMTP_TIMEOUT_SECONDS,
         }
         if not self.EMAIL_ENABLED:
@@ -1424,15 +1550,16 @@ class EmailSettings(BaseAppSettings):
         return kwargs
 
     def production_violations(self) -> list[str]:
-        """Refuse a dev mail catcher, a placeholder sender or a TLS mismatch.
+        """Refuse a dev catcher, a placeholder sender, or a weak or wrong TLS mode.
 
         Skipped entirely when ``EMAIL_ENABLED`` is off. The declared
         defaults compared against are read from
         ``EmailSettings.model_fields``, not copied literals. ``localhost``
         is refused only paired with port ``1025`` or as the untouched
         default without ``SMTP_USERNAME``, so an authenticated local relay
-        (or one addressed as ``127.0.0.1``) keeps booting. The rule is
-        listed in the class docstring.
+        (or one addressed as ``127.0.0.1``) keeps booting, and a loopback
+        host is the one exemption from requiring TLS. The rule is listed in
+        the class docstring.
 
         Returns:
             list[str]: The parent's entries plus one per offending field.
@@ -1464,6 +1591,14 @@ class EmailSettings(BaseAppSettings):
                 "cannot send real mail"
             )
         violations.extend(self._tls_mode_violations())
+        if not (
+            self.SMTP_USE_SSL or self.EMAIL_REQUIRE_TLS or host in _LOOPBACK_SMTP_HOSTS
+        ):
+            violations.append(
+                "EMAIL_REQUIRE_TLS: STARTTLS is opportunistic, so a man in the "
+                "middle can strip it and read the AUTH in clear text; set "
+                "EMAIL_REQUIRE_TLS=true (587) or SMTP_USE_SSL=true (465)"
+            )
         return violations
 
     def _tls_mode_violations(self) -> list[str]:

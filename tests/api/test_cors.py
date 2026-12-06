@@ -6,6 +6,7 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
 from tempest_fastapi_sdk import CORSSettings, EnvironmentSettings, apply_cors
+from tempest_fastapi_sdk.settings.mixins import _cors_regex_probe_origins
 
 
 def _app() -> FastAPI:
@@ -176,7 +177,74 @@ class TestCredentialsReflectingOriginsInProduction:
         assert f"CORS_ALLOW_CREDENTIALS: true with {fragment}" in str(caught.value)
 
     @pytest.mark.parametrize(
-        "regex", [r"https://.*\.vercel\.app", r"https://(app|admin)\.example\.com"]
+        ("regex", "origin"),
+        [
+            (r"https://.*\.com", "https://evil.com"),
+            (r"https://app\.example\.com.*", "https://app.example.com.evil.net"),
+            (r"https://.*example\.com", "https://evilexample.com"),
+            (r"https://app\.example\.[a-z]+", "https://app.example.evil"),
+            (r"https://[a-z-]+\.[a-z-]+\.com", "https://tempest-cors-probe.evil.com"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_loose_regex_refused_in_production(
+        self, regex: str, origin: str
+    ) -> None:
+        """A regex that lets a look-alike origin through is refused (#965).
+
+        The development build proves the probe is real: Starlette echoes
+        the look-alike with credentials. The production build then names
+        that same origin in the violation.
+        """
+        overrides: dict[str, object] = {
+            "CORS_ORIGINS": ["https://app.example.com"],
+            "CORS_ORIGIN_REGEX": regex,
+            "CORS_ALLOW_CREDENTIALS": True,
+        }
+        development: _ProductionCORS = _ProductionCORS.model_validate(
+            {"ENV": "development", **overrides}
+        )
+        assert await _reflected_headers(development, origin) == (origin, "true")
+        with pytest.raises(ValidationError) as caught:
+            _ProductionCORS.model_validate({"ENV": "production", **overrides})
+        assert f"accepts arbitrary origins such as {origin} " in str(caught.value)
+
+    @pytest.mark.parametrize(
+        "origin",
+        [
+            "https://app.example.com.evil.net",
+            "https://example.com.evil.net",
+            "https://evilexample.com",
+            "https://evil.com",
+        ],
+    )
+    @pytest.mark.parametrize(
+        "regex",
+        [r"https://([a-z]+\.)?example\.com", r"https://([a-z]+\.)?example\.com$"],
+    )
+    @pytest.mark.asyncio
+    async def test_end_anchor_is_not_needed(self, regex: str, origin: str) -> None:
+        """Starlette applies the regex with ``fullmatch``, so ``$`` changes nothing.
+
+        Without the anchor the regex still rejects every look-alike, which
+        is why the guard does not demand one.
+        """
+        settings: _ProductionCORS = _ProductionCORS(
+            ENV="development",
+            CORS_ORIGINS=["https://app.example.com"],
+            CORS_ORIGIN_REGEX=regex,
+            CORS_ALLOW_CREDENTIALS=True,
+        )
+        assert (await _reflected_headers(settings, origin))[0] is None
+
+    @pytest.mark.parametrize(
+        "regex",
+        [
+            r"https://.*\.vercel\.app",
+            r"https://(app|admin)\.example\.com",
+            r"https://([a-z]+\.)?example\.com",
+            r"https://([a-z]+\.)?example\.com$",
+        ],
     )
     def test_anchored_regex_with_credentials_builds(self, regex: str) -> None:
         """A regex pinned to the service's own domains is still accepted."""
@@ -196,3 +264,34 @@ class TestCredentialsReflectingOriginsInProduction:
             CORS_ORIGIN_REGEX=".*",
         )
         assert settings.production_violations() == []
+
+
+class TestCorsRegexProbeOrigins:
+    """The look-alike origins derived from ``CORS_ORIGINS`` (#965)."""
+
+    def test_derives_suffix_prefix_and_tld_probes(self) -> None:
+        """Each origin yields a suffix, a glued prefix and a swapped TLD."""
+        probes: tuple[str, ...] = _cors_regex_probe_origins(
+            ["https://app.example.com:8443"]
+        )
+        assert "https://app.example.com.evil.net:8443" in probes
+        assert "https://evilexample.com:8443" in probes
+        assert "https://app.example.evil:8443" in probes
+
+    @pytest.mark.parametrize(
+        "origin", ["*", "null", "app.example.com", "https://app.example.com:99999"]
+    )
+    def test_non_origin_entries_add_nothing(self, origin: str) -> None:
+        """Wildcards, ``null``, bare hosts and bad ports leave the static probes."""
+        assert _cors_regex_probe_origins([origin]) == _cors_regex_probe_origins([])
+
+    @pytest.mark.parametrize(
+        "origin", ["http://127.0.0.1:3000", "http://localhost:3000"]
+    )
+    def test_ip_and_single_label_hosts_only_get_the_suffix(self, origin: str) -> None:
+        """No glued or swapped probe is built from an IP or a one-label host."""
+        derived: tuple[str, ...] = _cors_regex_probe_origins([origin])[
+            len(_cors_regex_probe_origins([])) :
+        ]
+        assert len(derived) == 1
+        assert derived[0].endswith(".evil.net:3000")

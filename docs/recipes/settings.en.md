@@ -173,6 +173,41 @@ configuration comes from.
 | `frozen=True` | `settings` is immutable once built |
 | `hide_input_in_errors=True` | a validation error does not echo the environment into the log |
 
+### `${…}` in `.env` follows the shell
+
+The `.env` is read by python-dotenv, which expands `${NAME}`.
+`BaseAppSettings` applies the shell rule on top: **a single-quoted value
+stays literal**; double-quoted and unquoted values keep expanding.
+
+```bash
+DB_PASSWORD='pa${ss}word'
+API_KEY="k${1}x"
+PLAIN=a${HOME_X}b
+REF="${DB_PASSWORD}"
+```
+
+Measured with python-dotenv 0.21.0 (the floor of `pydantic-settings>=2.15.0`)
+and 1.2.3, with no `ss`, `1` or `HOME_X` in the environment:
+
+| Key | Before | Now |
+| --- | --- | --- |
+| `DB_PASSWORD` | `paword` | `pa${ss}word` |
+| `API_KEY` | `kx` | `kx` |
+| `PLAIN` | `ab` | `ab` |
+| `REF` | `paword` | `pa${ss}word` |
+
+`${1}` inside double quotes becomes empty: python-dotenv looks up a variable
+named `1`, and in a shell it is the positional parameter, empty as well.
+`$name` without braces is never expanded. A real environment variable
+(outside the `.env`) is not expanded, before or now, and still wins over the
+file.
+
+!!! tip "Secret containing `${`"
+    Write it in single quotes. With a FIFO `env_file` (`/dev/fd/…`) the
+    file cannot be read twice and the result is python-dotenv's. A custom
+    `settings_customise_sources` that does not call `super()` also loses
+    the rule.
+
 ## Build clients with `*_kwargs()`
 
 Use the mixin's mapper to build the client: the field → argument translation
@@ -212,7 +247,7 @@ configuration needs.
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` or `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |
-| `EmailSettings` | `[email]` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS` (9) | `email_kwargs()` → `EmailKwargs` |
+| `EmailSettings` | `[email]` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS` (10) | `email_kwargs()` → `EmailKwargs` |
 | `EnvironmentSettings` | — | `ENV` (1, required) | — |
 | `FirebaseSettings` | `[firebase]` | `FIREBASE_PROJECT_ID`, `FIREBASE_CREDENTIALS_PATH` (4) | `firebase_kwargs()` → `FirebaseKwargs` |
 | `GenAISettings` | `[genai]` | `GENAI_CACHE_DIR`, `GENAI_OFFLINE`, `GENAI_HF_TOKEN` (3) | — |

@@ -157,6 +157,22 @@ setup_tracing(
     boot. `instrument_sqlalchemy_engine`, being an explicit request, raises
     `ImportError` in that case.
 
+!!! info "The `register_exception_handlers` 500 reaches the span with its detail"
+    `ErrorEnvelopeMiddleware` answers an unhandled exception before it
+    reaches the `FastAPIInstrumentor` middleware, so the request span used to
+    end `ERROR` but **without** the `exception` event (type, message,
+    stacktrace). The layer now records the exception on the current span
+    (`record_exception` + `ERROR` status) before sending the envelope: with
+    `opentelemetry-instrumentation-fastapi` 0.66b2 and `InMemorySpanExporter`,
+    a route raising `RuntimeError("kaboom")` leaves **one** `exception` event
+    on the span, with or without the SDK handlers and also with
+    `reraise_server_exceptions=True` — there the instrumentor does not record
+    it again, because the span already ended once the whole envelope went
+    out. On a stream that breaks mid-body the layer records nothing: the
+    exception is re-raised and the instrumentor records it as it would
+    without the handlers. With no OpenTelemetry in the process nothing is
+    imported and the 500 is unchanged.
+
 ## Slow query logger
 
 `SlowQueryLogger` registers a listener on the SQLAlchemy engine events and

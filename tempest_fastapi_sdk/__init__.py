@@ -1320,6 +1320,9 @@ if TYPE_CHECKING:
         enable_sqlite_savepoints as enable_sqlite_savepoints,
     )
     from tempest_fastapi_sdk.db import (
+        enable_sqlite_unicode_case as enable_sqlite_unicode_case,
+    )
+    from tempest_fastapi_sdk.db import (
         enable_sqlite_wal as enable_sqlite_wal,
     )
     from tempest_fastapi_sdk.db import (
@@ -3147,6 +3150,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "drop_enum_types_on_downgrade": "tempest_fastapi_sdk.db",
     "enable_sqlite_foreign_keys": "tempest_fastapi_sdk.db",
     "enable_sqlite_savepoints": "tempest_fastapi_sdk.db",
+    "enable_sqlite_unicode_case": "tempest_fastapi_sdk.db",
     "enable_sqlite_wal": "tempest_fastapi_sdk.db",
     "enum_column": "tempest_fastapi_sdk.db",
     "enum_type_name": "tempest_fastapi_sdk.db",
@@ -4376,6 +4380,7 @@ __all__: list[str] = [
     "drop_enum_types_on_downgrade",
     "enable_sqlite_foreign_keys",
     "enable_sqlite_savepoints",
+    "enable_sqlite_unicode_case",
     "enable_sqlite_wal",
     "encode_cursor",
     "enum_column",

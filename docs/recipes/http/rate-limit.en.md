@@ -74,6 +74,10 @@ def create_app() -> FastAPI:
 
 The default store (`MemoryRateLimitStore`) counts **in-process** — correct for a single worker. For multi-replica deployments, pass `store=RedisRateLimitStore(redis)`: each key becomes a sorted set and a single Lua script prunes expired members, counts, and adds the new hit **atomically** (no race between count and add). On a Redis error, `fail_open=True` (default) allows the request rather than locking everyone out.
 
+On that allowance `RateLimit-Remaining` is `max_requests - 1` — what the first hit of an empty window reports, and what `FailOpenRateLimitStore` returns when it wraps any other store —, so the header during an outage does not depend on which of the two absorbed the failure.
+
+`max_requests` and `window_seconds` must be finite numbers: `float("nan")` and `float("inf")` raise `ValueError` when building `RateLimitMiddleware`, `make_rate_limit_dependency` and `RateLimitRule` (its `burst` too). Before this, `window_seconds=float("nan")` passed validation and the request that hit the limit answered `500` with `ValueError: cannot convert float NaN to integer`.
+
 ```python
 # src/api/app.py
 

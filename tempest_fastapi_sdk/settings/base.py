@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import io
+import os
+import re
+import uuid
+import warnings
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any, ClassVar
 
+from dotenv import dotenv_values
 from pydantic._internal._model_construction import ModelMetaclass
 from pydantic_settings import (
     BaseSettings,
+    DotEnvSettingsSource,
     PydanticBaseSettingsSource,
     SettingsConfigDict,
 )
@@ -24,6 +32,150 @@ from tempest_fastapi_sdk.settings.env_aliases import (
 from tempest_fastapi_sdk.settings.env_aliases import (
     reject_conflicting_env_aliases as reject_conflicting_env_aliases,
 )
+
+_SINGLE_QUOTED_BINDING: re.Pattern[str] = re.compile(
+    r"\s*(?:export[^\S\r\n]+)?(?:'[^']+'|[^=#\s]+)[^\S\r\n]*=[^\S\r\n]*'"
+)
+"""Match the start of a ``.env`` binding whose value is single-quoted.
+
+Mirrors python-dotenv's own grammar (``_export``, ``_single_quoted_key``,
+``_unquoted_key``, ``_equal_sign``), unchanged from 0.21.0 through 1.2.3,
+applied to ``Binding.original.string``.
+"""
+
+_INTERPOLATION_START: str = "${"
+"""The token python-dotenv expands: ``${NAME}`` or ``${NAME:-default}``."""
+
+
+def _read_dotenv_shell_quoted(
+    path: Path, encoding: str | None
+) -> dict[str, str | None] | None:
+    """Read one ``.env`` file, leaving single-quoted values uninterpolated.
+
+    python-dotenv expands ``${NAME}`` in every value, single-quoted ones
+    included, so ``DB_PASSWORD='pa${ss}word'`` loads as ``paword``. In a
+    shell single quotes disable expansion; this reader restores that rule.
+    Each ``${`` inside a single-quoted binding is replaced by a random
+    placeholder before python-dotenv reads the text, and put back in every
+    key and value afterwards. Double-quoted and unquoted values are still
+    expanded by python-dotenv, and a double-quoted ``"${DB_PASSWORD}"``
+    receives the literal value, as in a shell.
+
+    Args:
+        path (Path): The ``.env`` file.
+        encoding (str | None): The file encoding; ``None`` means UTF-8,
+            as in pydantic-settings.
+
+    Returns:
+        dict[str, str | None] | None: The values as ``dotenv_values``
+        returns them, or ``None`` when no single-quoted value contains
+        ``${`` and python-dotenv's own result is already right.
+    """
+    from dotenv.parser import parse_stream
+
+    text: str = path.read_text(encoding=encoding or "utf8")
+    placeholder: str = f"\x00{uuid.uuid4().hex}\x00"
+    pieces: list[str] = []
+    protected: bool = False
+    for binding in parse_stream(io.StringIO(text)):
+        piece: str = binding.original.string
+        if (
+            binding.value is not None
+            and _INTERPOLATION_START in binding.value
+            and _SINGLE_QUOTED_BINDING.match(piece)
+        ):
+            piece = piece.replace(_INTERPOLATION_START, placeholder)
+            protected = True
+        pieces.append(piece)
+    if not protected:
+        return None
+    values: dict[str, str | None] = dotenv_values(
+        stream=io.StringIO("".join(pieces)), interpolate=True
+    )
+    return {
+        key.replace(placeholder, _INTERPOLATION_START): (
+            None if value is None else value.replace(placeholder, _INTERPOLATION_START)
+        )
+        for key, value in values.items()
+    }
+
+
+def _shell_quoted_dotenv_vars(
+    source: DotEnvSettingsSource,
+) -> Mapping[str, str | None] | None:
+    """Re-read a dotenv source's files with shell single-quote semantics.
+
+    pydantic-settings loads ``env_vars`` while constructing the source, so
+    by the time :meth:`BaseAppSettings.settings_customise_sources` runs
+    the files were already read with every ``${`` expanded. This walks
+    the same ``env_file`` list the same way (later files override earlier
+    ones, missing files are skipped) through
+    :func:`_read_dotenv_shell_quoted`, and applies pydantic-settings' own
+    key/``None`` normalisation.
+
+    A FIFO among the files cannot be read twice, so the source is then left
+    as pydantic-settings loaded it.
+
+    Args:
+        source (DotEnvSettingsSource): The ``.env`` source pydantic-settings
+            built.
+
+    The reader relies on two private helpers,
+    ``dotenv.parser.parse_stream`` and
+    ``pydantic_settings.sources.utils.parse_env_vars``, imported here and
+    not at module level: a release of either library that moves them makes
+    this re-read warn and step aside, leaving python-dotenv's expansion in
+    place, instead of breaking ``import tempest_fastapi_sdk``.
+
+    Returns:
+        Mapping[str, str | None] | None: The corrected ``env_vars``, or
+        ``None`` when nothing differs (no single-quoted ``${``), a FIFO
+        prevents the re-read, or the private helpers are unavailable.
+    """
+    try:
+        from dotenv.parser import parse_stream  # noqa: F401
+        from pydantic_settings.sources.utils import parse_env_vars
+    except ImportError as error:
+        warnings.warn(
+            "tempest_fastapi_sdk could not keep single-quoted ${...} literal "
+            f"in .env files ({error}); values are expanded as python-dotenv "
+            "does.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return None
+    env_files = source.env_file
+    if env_files is None:
+        return None
+    if isinstance(env_files, (str, os.PathLike)):
+        env_files = [env_files]
+    file_vars_by_path: list[tuple[Path, dict[str, str | None] | None]] = []
+    for env_file in env_files:
+        path: Path = Path(env_file).expanduser()
+        if path.is_fifo():
+            return None
+        if path.is_file():
+            file_vars_by_path.append(
+                (path, _read_dotenv_shell_quoted(path, source.env_file_encoding))
+            )
+    if all(file_vars is None for _, file_vars in file_vars_by_path):
+        return None
+    merged: dict[str, str | None] = {}
+    for path, file_vars in file_vars_by_path:
+        raw: Mapping[str, str | None] = (
+            file_vars
+            if file_vars is not None
+            else dotenv_values(path, encoding=source.env_file_encoding or "utf8")
+        )
+        merged.update(
+            parse_env_vars(
+                raw,
+                source.case_sensitive,
+                source.env_ignore_empty,
+                source.env_parse_none_str,
+            )
+        )
+    return merged
 
 
 class AppSettingsMeta(ModelMetaclass):
@@ -112,7 +264,11 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
     The defaults:
 
     * ``env_file=".env"`` — load environment variables from a local
-      ``.env`` file when present.
+      ``.env`` file when present. Interpolation follows the shell: a
+      single-quoted value (``DB_PASSWORD='pa${ss}word'``) stays literal,
+      while double-quoted and unquoted values still expand ``${NAME}``
+      as python-dotenv does. Process environment variables are never
+      expanded.
     * ``extra="ignore"`` — silently drop unexpected env vars instead
       of raising at startup.
     * ``case_sensitive=True`` — env var names are matched exactly.
@@ -190,6 +346,12 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         """Keep pydantic-settings' default sources plus deprecated env resolution.
 
+        The ``.env`` source is re-read so that single-quoted values are
+        not interpolated (``'pa${ss}word'`` stays literal; python-dotenv
+        alone loads it as ``paword``). Double-quoted and unquoted values
+        keep python-dotenv's ``${NAME}`` expansion. A FIFO ``env_file``
+        cannot be read twice and keeps python-dotenv's result.
+
         The source order is pydantic-settings' own (init kwargs, process
         environment, ``.env`` file), followed by
         :class:`DeprecatedEnvAliasesSettingsSource` (which validates
@@ -225,6 +387,10 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
                 when ``ENV_ALIASES_STRICT`` is truthy and any deprecated
                 variable or converter matched.
         """
+        if isinstance(dotenv_settings, DotEnvSettingsSource):
+            shell_quoted = _shell_quoted_dotenv_vars(dotenv_settings)
+            if shell_quoted is not None:
+                dotenv_settings.env_vars = shell_quoted
         deprecated_aliases = DeprecatedEnvAliasesSettingsSource(
             settings_cls,
             (env_settings, dotenv_settings),
