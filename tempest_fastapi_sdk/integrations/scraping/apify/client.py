@@ -72,7 +72,7 @@ def normalize_actor_id(actor_id: str) -> str:
         parts = [actor_id]
 
     for part in parts:
-        if not part or part in {".", ".."} or not _ACTOR_SEGMENT_RE.match(part):
+        if not part or part in {".", ".."} or not _ACTOR_SEGMENT_RE.fullmatch(part):
             raise ValueError(f"invalid Apify actor_id: {actor_id!r}")
 
     return "~".join(parts)

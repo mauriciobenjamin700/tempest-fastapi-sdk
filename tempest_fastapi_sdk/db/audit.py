@@ -376,10 +376,14 @@ def diff_snapshots(
     Returns:
         dict[str, dict[str, Any]]: ``{field: {"before": x, "after": y}}``
         for every field whose value differs (the union of both key
-        sets; a field absent on one side reads as ``None``).
+        sets; a field absent on one side reads as ``None``). The order is
+        deterministic: the keys of ``before`` in their order, then the keys
+        only ``after`` has, in theirs, so the same update stores the same
+        ``changes`` in every process whatever its ``PYTHONHASHSEED``.
     """
     changed: dict[str, dict[str, Any]] = {}
-    for key in before.keys() | after.keys():
+    keys = [*before, *(key for key in after if key not in before)]
+    for key in keys:
         old = before.get(key)
         new = after.get(key)
         if old != new:

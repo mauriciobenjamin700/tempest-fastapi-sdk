@@ -123,8 +123,9 @@ async def archive_photo(upload: TusUpload, store: TusStore, /) -> None:
 - `upload.metadata` holds the decoded `Upload-Metadata` (base64 → UTF-8), as the client
   sent it — `nota-ação.webm` arrives with its accent.
 - `upload.filename` is the **sanitized** name: only the last path component, letters,
-  digits and `-_. ()`. `../../etc/passwd` becomes `passwd`. Use it, never
-  `metadata["filename"]`, to build a path.
+  digits, combining marks (`Mn`/`Mc`) right after a letter or digit, and `-_. ()`.
+  `../../etc/passwd` becomes `passwd`; `किताब.pdf` arrives whole, vowel signs included.
+  Use it, never `metadata["filename"]`, to build a path.
 - `store.stream(upload.id)` reads the bytes from any store; `LocalTusStore.data_path` and
   `S3TusStore.object_key` give the path and the key, to move without copying through the
   process.
@@ -156,8 +157,9 @@ same `404` as an id that does not exist, so it never confirms the id is real.
 
 Without `current_user_id`, the upload is anonymous and the URL is the only credential.
 The id carries 192 random bits (`secrets.token_urlsafe(24)`, 32 characters), and the store
-treats any id outside `[A-Za-z0-9_-]{16,128}` as absent: there is no `/`, `.` or `\`, so a
-`LocalTusStore` path never leaves its directory.
+treats any id outside `[A-Za-z0-9_-]{16,128}` as absent, checked against the whole id (a
+trailing `\n` is refused too): there is no `/`, `.` or `\`, so a `LocalTusStore` path
+never leaves its directory.
 
 ## `Idempotency-Key` on creation
 

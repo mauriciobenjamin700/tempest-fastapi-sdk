@@ -514,9 +514,13 @@ class WebAuthnService:
 
         The signature counter is checked here rather than by ``fido2``:
         a counter that did not advance since the last assertion is the
-        spec's cloned-authenticator signal. Authenticators that always
-        report ``0`` (most platform passkeys) are exempt, since for them
-        a non-advancing counter carries no information.
+        spec's cloned-authenticator signal (WebAuthn §7.2, step 21: refused
+        when either the received or the stored counter is non-zero and the
+        received one is not greater). A ``0`` after a stored non-zero value
+        is refused too, so it can never reset the stored counter and reopen
+        values already used. Authenticators that always report ``0`` (most
+        platform passkeys) keep passing, because their stored counter never
+        leaves ``0`` and for them the counter carries no information.
 
         Args:
             session (AsyncSession): Active SQLAlchemy session.
@@ -531,7 +535,7 @@ class WebAuthnService:
         Raises:
             UnauthorizedException: When the challenge is unknown, the
                 credential is not registered, the assertion does not
-                verify, the counter went backwards, or the account is
+                verify, the counter did not advance, or the account is
                 inactive.
         """
         from fido2.webauthn import AttestedCredentialData, AuthenticationResponse
@@ -553,7 +557,7 @@ class WebAuthnService:
         except Exception as exc:
             raise UnauthorizedException(message="invalid WebAuthn assertion") from exc
         counter = parsed.response.authenticator_data.counter
-        if counter != 0 and counter <= record.sign_count:
+        if (counter != 0 or record.sign_count != 0) and counter <= record.sign_count:
             raise UnauthorizedException(
                 message="authenticator signature counter did not advance",
             )

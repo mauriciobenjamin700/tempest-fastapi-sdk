@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
 from tempest_fastapi_sdk import TusInvalidHeaderException
 from tempest_fastapi_sdk.storage.tus import (
+    TUS_UPLOAD_ID_PATTERN,
+    LocalTusStore,
     TusUpload,
     encode_upload_metadata,
     http_date,
@@ -33,7 +36,14 @@ def test_metadata_key_without_value_is_empty() -> None:
 
 @pytest.mark.parametrize(
     "header",
-    ["name !!!", "name Zm9v,name YmFy", "name Zm9v,,x", "name /w==", "a b c"],
+    [
+        "name !!!",
+        "name Zm9v,name YmFy",
+        "name Zm9v,,x",
+        "name /w==",
+        "a b c",
+        "name\n Zm9v",
+    ],
 )
 def test_malformed_metadata_is_refused(header: str) -> None:
     """Bad base64, non-UTF-8 bytes, repeated or empty keys are refused."""
@@ -53,6 +63,12 @@ def test_malformed_metadata_is_refused(header: str) -> None:
         ("", None),
         (None, None),
         ("x" * 300 + ".bin", "x" * 255),
+        ("किताब.pdf", "किताब.pdf"),
+        ("கடிதம்.txt", "கடிதம்.txt"),
+        ("หนังสือ.pdf", "หนังสือ.pdf"),
+        ("\u0301abc.pdf", "abc.pdf"),
+        ("a.\u0301b", "a.b"),
+        ("a\u200d\u093fb", "ab"),
     ],
 )
 def test_filename_is_sanitized(raw: str | None, expected: str | None) -> None:
@@ -97,8 +113,23 @@ def test_http_date_is_rfc9110() -> None:
 
 @pytest.mark.parametrize(
     ("candidate", "valid"),
-    [("A" * 32, True), ("a-b_c" * 4, True), ("../" * 8, False), ("a.b" * 8, False)],
+    [
+        ("A" * 32, True),
+        ("a-b_c" * 4, True),
+        ("../" * 8, False),
+        ("a.b" * 8, False),
+        ("a" * 16 + "\n", False),
+        ("a" * 32 + "\n", False),
+    ],
 )
 def test_upload_id_shape(candidate: str, valid: bool) -> None:
-    """Ids never contain a path separator or a dot."""
+    """Ids never contain a path separator, a dot or a trailing newline (#1023)."""
     assert valid_upload_id(candidate) is valid
+    assert (TUS_UPLOAD_ID_PATTERN.match(candidate) is not None) is valid
+
+
+def test_data_path_refuses_an_id_with_a_trailing_newline(tmp_path: Path) -> None:
+    """``$`` matched before the ``\\n``, so the file name carried it (#1023)."""
+    store = LocalTusStore(tmp_path)
+    with pytest.raises(ValueError, match="invalid tus upload id"):
+        store.data_path("a" * 16 + "\n")

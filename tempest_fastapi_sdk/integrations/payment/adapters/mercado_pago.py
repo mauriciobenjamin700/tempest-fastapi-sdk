@@ -73,11 +73,13 @@ PROVIDER_NAME: Final[str] = "mercado_pago"
 ORDERS_PATH: Final[str] = "/v1/orders"
 """Collection path of the Orders API."""
 
-ORDER_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[A-Za-z0-9]+$")
+ORDER_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"\A[A-Za-z0-9]+\Z")
 """Shape of an order id (``ORDTST01M4HR…`` in the sandbox).
 
 A notification's ``data.id`` is interpolated into a path only when it
 matches, so a value that is not an id never reaches ``/v1/orders/<…>``.
+Anchored with ``\\A`` and ``\\Z``, because ``$`` also matches before a
+trailing newline.
 """
 
 STATUS_MAP: Final[dict[str, PaymentStatusEnum]] = {
@@ -928,7 +930,7 @@ class _OrdersClient:
             isinstance(action, str) and action.startswith(f"{ORDER_TOPIC}.")
         )
         data_id = notification.data_id
-        if not about_order or not ORDER_ID_PATTERN.match(data_id):
+        if not about_order or not ORDER_ID_PATTERN.fullmatch(data_id):
             return MercadoPagoOrderDelivery(notification=notification)
         try:
             order = await self._get(data_id)

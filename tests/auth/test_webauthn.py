@@ -377,6 +377,45 @@ class TestAuthentication:
                 ),
             )
 
+    async def test_rejects_a_zero_counter_once_one_was_stored(
+        self,
+        session: AsyncSession,
+    ) -> None:
+        """A ``0`` after a stored ``5`` is the clone signal too (#1024).
+
+        Accepting it also wrote ``0`` back, so the next replay of ``3`` passed.
+        """
+        service, webauthn = _services()
+        user = await _make_user(service, session)
+        device = SoftwareAuthenticator(rp_id=RP_ID, counter=4)
+        await _register(webauthn, session, user, authenticator=device)
+        options, challenge_id = await webauthn.authenticate_begin(session)
+        await webauthn.authenticate_complete(
+            session,
+            challenge_id=challenge_id,
+            response=device.authenticate(options, origin=ORIGIN),
+        )
+        stored = await webauthn.list_credentials(session, user=user)
+        assert [credential.sign_count for credential in stored] == [5]
+        for replayed in (0, 3):
+            device.counter = replayed
+            options, challenge_id = await webauthn.authenticate_begin(session)
+            with pytest.raises(
+                UnauthorizedException,
+                match="counter did not advance",
+            ):
+                await webauthn.authenticate_complete(
+                    session,
+                    challenge_id=challenge_id,
+                    response=device.authenticate(
+                        options,
+                        origin=ORIGIN,
+                        advance_counter=False,
+                    ),
+                )
+        stored = await webauthn.list_credentials(session, user=user)
+        assert [credential.sign_count for credential in stored] == [5]
+
     async def test_accepts_an_authenticator_that_always_reports_zero(
         self,
         session: AsyncSession,

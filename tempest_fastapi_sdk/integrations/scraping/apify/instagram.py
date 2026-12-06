@@ -123,7 +123,7 @@ def _validate_normalized_username(candidate: str) -> str | None:
     """
     if not candidate or ".." in candidate:
         return None
-    if not _INSTAGRAM_USERNAME_RE.match(candidate):
+    if not _INSTAGRAM_USERNAME_RE.fullmatch(candidate):
         return None
     if candidate in INSTAGRAM_RESERVED_PATHS:
         return None

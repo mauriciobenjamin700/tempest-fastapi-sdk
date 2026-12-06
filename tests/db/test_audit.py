@@ -1,5 +1,8 @@
 """Tests for the per-entity audit trail."""
 
+import os
+import subprocess
+import sys
 from collections.abc import AsyncGenerator
 from typing import Any, ClassVar
 from uuid import UUID, uuid4
@@ -85,6 +88,34 @@ def test_diff_snapshots_reports_changes() -> None:
         "b": {"before": 2, "after": 3},
         "c": {"before": None, "after": 4},
     }
+
+
+_DIFF_ORDER_SCRIPT: str = """
+from tempest_fastapi_sdk.db.audit import diff_snapshots
+before = {"name": "a", "count": 1, "secret": "x", "updated_at": 1, "gone": 0}
+after = {"updated_at": 2, "secret": "y", "count": 2, "name": "b", "new": 1}
+print(",".join(diff_snapshots(before, after)))
+"""
+"""Diff whose key order a ``set`` scrambles under different hash seeds."""
+
+
+@pytest.mark.parametrize("seed", ["0", "1", "2", "3"])
+def test_diff_snapshots_order_ignores_the_hash_seed(seed: str) -> None:
+    """``before`` keys in order, then the keys only ``after`` has (#1022).
+
+    Each seed runs in its own interpreter, because ``PYTHONHASHSEED`` is read
+    once at start-up. Seeds 1, 2 and 3 produced three different orders while
+    the keys were iterated as a ``set``.
+    """
+    env = {**os.environ, "PYTHONHASHSEED": seed}
+    completed = subprocess.run(
+        [sys.executable, "-c", _DIFF_ORDER_SCRIPT],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=True,
+    )
+    assert completed.stdout.strip() == "name,count,secret,updated_at,gone,new"
 
 
 # --------------------------------------------------------------------------- #

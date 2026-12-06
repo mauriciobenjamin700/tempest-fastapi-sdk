@@ -271,6 +271,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **WebAuthn recusa contador `0` depois de um contador gravado** (#1024):
+  `authenticate_complete` só recusava quando o contador recebido era diferente
+  de zero, e depois gravava o recebido. Medido na `main` com uma credencial em
+  `sign_count = 5`: a asserção com contador `0` passava e gravava `0`, e a
+  seguinte com `3` passava e gravava `3`, reabrindo valores já usados e
+  desligando a detecção de clone da WebAuthn §7.2, passo 21. Agora recusa
+  quando o recebido ou o gravado é diferente de zero e o recebido não é maior,
+  com o mesmo `401` (`UnauthorizedException`, "authenticator signature counter
+  did not advance"); as duas asserções são recusadas e o gravado fica em `5`.
+  Autenticador que sempre manda `0` continua passando, porque o gravado nunca
+  sai de `0`.
+
+- **Id de upload do tus terminado em `\n` é recusado, e outras validações por
+  regex também** (#1023): o `$` de `TUS_UPLOAD_ID_PATTERN` casa antes de uma
+  quebra de linha final, então `valid_upload_id("a" * 16 + "\n")` era `True` e
+  `LocalTusStore.data_path` montava um nome de arquivo com `\n` (medido na
+  `main`). O padrão passa a `\A[A-Za-z0-9_-]{16,128}\Z` e a checagem usa
+  `fullmatch`; um `HEAD` com `%0A` no id continua respondendo `404`, agora sem o
+  store montar caminho. A mesma classe (`$` com `match` validando um valor
+  inteiro) foi corrigida onde era alcançável pela API pública, todas medidas na
+  `main` aceitando o `\n`: o `gid` de `google_sheet_export_url` (`gid=5%0A`
+  chegava cru na URL de export), `normalize_cron_offset("+03:00\n")` (virava
+  `+3h`), `ORDER_ID_PATTERN` do Mercado Pago (`data.id` `"ORD1\n"` era
+  buscado em `/v1/orders/`) e a chave do `Upload-Metadata`. Também passaram a
+  `fullmatch`, sem caminho alcançável hoje porque a entrada já chega sem
+  espaço: o id de planilha do Google, o usuário do Instagram e o segmento de
+  `actor_id` do Apify.
+
+- **`TusUpload.filename` preserva marcas combinantes** (#1023):
+  `sanitize_upload_filename` só aceitava `str.isalnum`, que é falso para as
+  categorias `Mn`/`Mc`, então `किताब.pdf` virava `कतब.pdf` (medido na `main`).
+  Agora uma marca fica quando vem logo depois de uma letra, dígito ou outra
+  marca mantida; marca sem base (no início, depois de `-_. ()` ou de um
+  caractere descartado) continua sendo descartada. `किताब.pdf`, `கடிதம்.txt` e
+  `หนังสือ.pdf` saem inteiros.
+
+- **`diff_snapshots` devolve `changes` numa ordem determinística** (#1022):
+  as chaves eram iteradas como `set`, então a ordem do `changes` de uma
+  entrada de `update` dependia do `PYTHONHASHSEED`. Medido na `main` com o
+  mesmo par de snapshots: seeds 1, 2, 3 e 4 deram quatro ordens diferentes.
+  Agora vêm as chaves de `before` na ordem delas e depois as que só `after`
+  tem; o mesmo par dá a mesma ordem nas seeds 0 a 3. O conteúdo do diff não
+  muda.
+
 - **Lote do `AsyncMinIOClient` com `max_concurrency` inválido não deixa
   corrotina sem `await`** (#1019): `presigned_get_urls`, `put_objects` e
   `get_objects_bytes` montavam uma corrotina por chave antes de validar o

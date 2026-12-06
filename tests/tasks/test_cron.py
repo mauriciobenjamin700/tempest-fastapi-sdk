@@ -148,7 +148,7 @@ class TestNormalizeCronOffset:
     def test_resolvable_iana_key_passes_through(self) -> None:
         assert normalize_cron_offset("America/Sao_Paulo") == "America/Sao_Paulo"
 
-    @pytest.mark.parametrize("value", ["-0300", "BRT", "", "Mars/Olympus"])
+    @pytest.mark.parametrize("value", ["-0300", "BRT", "", "Mars/Olympus", "+03:00\n"])
     def test_unresolvable_string_is_refused_with_both_forms_named(
         self,
         value: str,

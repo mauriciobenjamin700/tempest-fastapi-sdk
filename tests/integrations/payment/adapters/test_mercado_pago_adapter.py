@@ -898,6 +898,16 @@ class TestDelivery:
         assert recorder.requests == []
         assert delivery.order is None
 
+    async def test_an_id_with_a_trailing_newline_is_not_fetched(self) -> None:
+        """``$`` matched before the ``\\n``, which then reached the path (#1023)."""
+        recorder = Recorder(response("pix_get"))
+        provider = MercadoPagoPixProvider(_http(recorder))
+
+        delivery = await provider.read_delivery(_notification("ORD1\n"))
+
+        assert recorder.requests == []
+        assert delivery.order is None
+
     async def test_a_404_is_an_answer_not_a_failure(self) -> None:
         """The dashboard's simulation signs a made-up id."""
         provider = MercadoPagoPixProvider(

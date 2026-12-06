@@ -122,8 +122,9 @@ async def archive_photo(upload: TusUpload, store: TusStore, /) -> None:
 - `upload.metadata` traz o `Upload-Metadata` decodificado (base64 → UTF-8), como o
   cliente mandou — `nota-ação.webm` chega com o acento.
 - `upload.filename` é o nome **saneado**: só o último componente do caminho, letras,
-  dígitos e `-_. ()`. `../../etc/passwd` vira `passwd`. Use este, nunca
-  `metadata["filename"]`, para montar caminho.
+  dígitos, marcas combinantes (`Mn`/`Mc`) logo depois de uma letra ou dígito, e
+  `-_. ()`. `../../etc/passwd` vira `passwd`; `किताब.pdf` chega inteiro, com os sinais
+  vocálicos. Use este, nunca `metadata["filename"]`, para montar caminho.
 - `store.stream(upload.id)` lê os bytes em qualquer store; `LocalTusStore.data_path` e
   `S3TusStore.object_key` dão o caminho e a chave, para mover sem copiar pelo processo.
 - `await store.delete(upload.id)` dentro do callback é permitido: o router não recria o
@@ -153,8 +154,9 @@ de um id inexistente, para não confirmar que o id existe.
 
 Sem `current_user_id`, o upload é anônimo e a URL é a única credencial. O id tem 192 bits
 aleatórios (`secrets.token_urlsafe(24)`, 32 caracteres), e o store recusa como ausente
-qualquer id fora de `[A-Za-z0-9_-]{16,128}`: não há `/`, `.` nem `\`, então o caminho do
-`LocalTusStore` nunca sai do diretório.
+qualquer id fora de `[A-Za-z0-9_-]{16,128}`, conferido contra o id inteiro (um `\n` no
+fim também é recusado): não há `/`, `.` nem `\`, então o caminho do `LocalTusStore` nunca
+sai do diretório.
 
 ## `Idempotency-Key` na criação
 

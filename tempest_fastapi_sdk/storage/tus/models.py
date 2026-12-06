@@ -22,12 +22,14 @@ from tempest_fastapi_sdk.exceptions.tus import TusInvalidHeaderException
 TUS_VERSION: str = "1.0.0"
 """The tus protocol version the router speaks, sent as ``Tus-Resumable``."""
 
-TUS_UPLOAD_ID_PATTERN: re.Pattern[str] = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
+TUS_UPLOAD_ID_PATTERN: re.Pattern[str] = re.compile(r"\A[A-Za-z0-9_-]{16,128}\Z")
 """Shape of an upload id a store accepts.
 
 Generated ids are 32 characters of URL-safe base64 (192 random bits). The
 pattern keeps a path parameter from ever naming a file outside the store:
-no ``/``, no ``.``, no ``\\``.
+no ``/``, no ``.``, no ``\\``. It is anchored with ``\\A`` and ``\\Z``
+rather than ``^`` and ``$``, because ``$`` also matches before a trailing
+newline and would let ``"<id>\\n"`` through ``match``.
 """
 
 _METADATA_KEY_PATTERN: re.Pattern[str] = re.compile(r"^[^\s,]+$")
@@ -42,6 +44,15 @@ _FILENAME_KEYS: tuple[str, ...] = ("filename", "name")
 
 _FILENAME_EXTRA_CHARS: frozenset[str] = frozenset({"-", "_", ".", " ", "(", ")"})
 """Non-alphanumeric characters kept by :attr:`TusUpload.filename`."""
+
+_FILENAME_MARK_CATEGORIES: frozenset[str] = frozenset({"Mn", "Mc"})
+"""Unicode categories of combining marks :attr:`TusUpload.filename` keeps.
+
+``str.isalnum`` is false for them, yet Indic, Thai and other scripts write
+vowel signs and viramas as marks (``किताब`` is ``क ि त ा ब``), so dropping
+them rewrites the word. A mark is kept only right after a kept letter,
+digit or mark, so it always has a base to sit on.
+"""
 
 _FILENAME_MAX_LENGTH: int = 255
 """Longest name :attr:`TusUpload.filename` returns, the common filesystem cap."""
@@ -72,7 +83,7 @@ def parse_upload_metadata(header: str | None) -> dict[str, str]:
         pair = raw_pair.strip()
         key, _, encoded = pair.partition(" ")
         encoded = encoded.strip()
-        if not key or not _METADATA_KEY_PATTERN.match(key) or key in result:
+        if not key or not _METADATA_KEY_PATTERN.fullmatch(key) or key in result:
             raise TusInvalidHeaderException(details={"header": "Upload-Metadata"})
         try:
             value = base64.b64decode(encoded, validate=True).decode("utf-8")
@@ -118,7 +129,11 @@ def sanitize_upload_filename(name: str | None) -> str | None:
     it can carry directory parts (``../../etc/passwd``), control characters
     that split a header, or nothing at all. Only the last path component is
     kept, normalized to NFC, with letters, digits and ``-_. ()`` — accents
-    stay. Leading dots are dropped so the name is never hidden or ``..``.
+    stay. Combining marks (categories ``Mn`` and ``Mc``) stay when they
+    follow a kept letter, digit or mark, so ``किताब.pdf`` survives whole; a
+    mark with no base (at the start, or after ``-_. ()`` or a dropped
+    character) is dropped. Leading dots are dropped so the name is never
+    hidden or ``..``.
 
     Args:
         name (str | None): The raw name.
@@ -130,9 +145,21 @@ def sanitize_upload_filename(name: str | None) -> str | None:
         return None
     base = re.split(r"[\\/]", name)[-1]
     normalized = unicodedata.normalize("NFC", base)
-    cleaned = "".join(
-        char for char in normalized if char.isalnum() or char in _FILENAME_EXTRA_CHARS
-    ).strip()
+    kept: list[str] = []
+    has_base = False
+    for char in normalized:
+        if char.isalnum():
+            kept.append(char)
+            has_base = True
+        elif unicodedata.category(char) in _FILENAME_MARK_CATEGORIES:
+            if has_base:
+                kept.append(char)
+        elif char in _FILENAME_EXTRA_CHARS:
+            kept.append(char)
+            has_base = False
+        else:
+            has_base = False
+    cleaned = "".join(kept).strip()
     cleaned = cleaned.lstrip(".").strip()
     if not cleaned:
         return None
