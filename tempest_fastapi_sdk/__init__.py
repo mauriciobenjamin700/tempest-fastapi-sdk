@@ -190,6 +190,9 @@ if TYPE_CHECKING:
         CSRFMiddleware as CSRFMiddleware,
     )
     from tempest_fastapi_sdk.api import (
+        DependencyHeadersMiddleware as DependencyHeadersMiddleware,
+    )
+    from tempest_fastapi_sdk.api import (
         ErrorEnvelopeBuilder as ErrorEnvelopeBuilder,
     )
     from tempest_fastapi_sdk.api import (
@@ -374,6 +377,9 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.api import (
         apply_cors as apply_cors,
+    )
+    from tempest_fastapi_sdk.api import (
+        carry_dependency_headers as carry_dependency_headers,
     )
     from tempest_fastapi_sdk.api import (
         clear_cookie as clear_cookie,
@@ -2779,6 +2785,8 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "BusinessMetrics": "tempest_fastapi_sdk.api",
     "CachedResponse": "tempest_fastapi_sdk.api",
     "CSRFMiddleware": "tempest_fastapi_sdk.api",
+    "DependencyHeadersMiddleware": "tempest_fastapi_sdk.api",
+    "carry_dependency_headers": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeBuilder": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeContext": "tempest_fastapi_sdk.api",
     "ErrorEnvelopeMiddleware": "tempest_fastapi_sdk.api",
@@ -3892,6 +3900,7 @@ __all__: list[str] = [
     "DatabaseSettings",
     "DecimalPercentField",
     "DecimalRatioField",
+    "DependencyHeadersMiddleware",
     "DeprecatedEnvAliasesSettingsSource",
     "DestructiveMigrationError",
     "DeviceRegistrationSchema",
@@ -4339,6 +4348,7 @@ __all__: list[str] = [
     "build_content_disposition",
     "build_manifest_entries",
     "build_pagination_link_header",
+    "carry_dependency_headers",
     "cell_for",
     "check_password_policy",
     "check_permission",

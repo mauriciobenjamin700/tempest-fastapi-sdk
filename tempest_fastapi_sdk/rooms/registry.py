@@ -46,6 +46,7 @@ from tempest_fastapi_sdk.rooms.errors import (
     ServerFullError,
     UnauthorizedError,
 )
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -610,7 +611,7 @@ class RoomRegistry:
             if (
                 room is None
                 or member is None
-                or not secrets.compare_digest(member.resume_token, resume_token)
+                or not constant_time_equal(member.resume_token, resume_token)
             ):
                 raise ResumeRejectedError("no seat to resume")
             old = self._attach(member, peer)

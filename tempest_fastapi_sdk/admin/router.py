@@ -156,6 +156,7 @@ from tempest_fastapi_sdk.tasks.jobs import (
     CANCELLABLE_JOB_STATUSES,
     JobStatusEnum,
 )
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip
 from tempest_fastapi_sdk.utils.storage_backends import (
     LocalUploadStorage,
@@ -1468,7 +1469,7 @@ def make_admin_router(
         Raises:
             HTTPException: ``403`` on mismatch.
         """
-        if not secrets.compare_digest(session.csrf_token, token):
+        if not constant_time_equal(session.csrf_token, token):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf token mismatch")
 
     async def _get_scoped(
@@ -2917,7 +2918,7 @@ def make_admin_router(
             HTTPException: ``403`` when the CSRF token mismatches.
         """
         session = store.load(request)
-        if session is not None and not secrets.compare_digest(
+        if session is not None and not constant_time_equal(
             session.csrf_token, csrf_token
         ):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf token mismatch")
@@ -2981,7 +2982,7 @@ def make_admin_router(
             return RedirectResponse(
                 f"{prefix}/login", status_code=status.HTTP_303_SEE_OTHER
             )
-        if not secrets.compare_digest(session.csrf_token, csrf_token):
+        if not constant_time_equal(session.csrf_token, csrf_token):
             raise HTTPException(status.HTTP_403_FORBIDDEN, "csrf token mismatch")
         principal = await auth_backend.load_principal(db_session, session.principal_id)
         if principal is None or not _credential_matches(session, principal):

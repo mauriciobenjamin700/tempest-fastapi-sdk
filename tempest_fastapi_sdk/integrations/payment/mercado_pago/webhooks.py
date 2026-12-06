@@ -78,6 +78,7 @@ from tempest_fastapi_sdk.exceptions import UnauthorizedException
 from tempest_fastapi_sdk.integrations.payment.mercado_pago.events import (
     MercadoPagoEventEnum,
 )
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 MERCADO_PAGO_SIGNATURE_HEADER: Final[str] = "x-signature"
 """Header carrying the timestamp and the HMAC, as ``ts=...,v1=...``."""
@@ -399,7 +400,7 @@ def verify_signature(
         request_id=request_id,
         timestamp=parsed.timestamp,
     )
-    if not hmac.compare_digest(expected, digest):
+    if not constant_time_equal(expected, digest):
         return False
     if tolerance_seconds is None:
         return True

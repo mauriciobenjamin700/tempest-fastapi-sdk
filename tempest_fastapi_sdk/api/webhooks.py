@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import Header, Request
 
 from tempest_fastapi_sdk.exceptions.unauthorized import UnauthorizedException
+from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 if TYPE_CHECKING:
     import httpx
@@ -143,7 +144,7 @@ class WebhookSignatureVerifier:
         """
         if self.prefix and signature.startswith(self.prefix):
             signature = signature[len(self.prefix) :]
-        return hmac.compare_digest(self.expected(body), signature)
+        return constant_time_equal(self.expected(body), signature)
 
     def dependency(
         self,

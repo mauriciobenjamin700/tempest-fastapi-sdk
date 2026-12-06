@@ -602,3 +602,10 @@ e o `GET` da mesma URL continua livre. Pedaço por pedaço:
 !!! tip "Multi-réplica"
     Troque `MemoryRateLimitStore()` por `RedisRateLimitStore(redis)` e todas as
     réplicas dividem os contadores, exatamente como no middleware.
+
+!!! tip "Rota que devolve `Response` própria"
+    Numa requisição aceita, `RateLimit-Limit` e `RateLimit-Remaining` vão pela
+    `Response` que o FastAPI injeta na dependency, e o FastAPI só os copia
+    quando a rota devolve dados. Para uma rota que devolve `JSONResponse` ou
+    `StreamingResponse`, instale o
+    [`DependencyHeadersMiddleware`](body-cache.md#header-de-dependency-em-rota-que-devolve-response).

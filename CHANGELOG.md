@@ -50,6 +50,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ValueError` na construção. Default `False`, para MailHog/Mailpit sem TLS
   continuarem funcionando. `email_kwargs()` repassa a chave `require_tls`.
 
+- **Header de dependency chega à `Response` própria da rota** (#978): o
+  `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
+  que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota
+  devolve dados. Medido na `main`: rota que devolve `JSONResponse` ou
+  `StreamingResponse` saía **sem** `Cache-Control`, e um cache na frente da
+  app podia guardar a resposta protegida por segredo. O mesmo valia para o
+  `RateLimit-*` do `make_rate_limit_dependency` e o `Set-Cookie` do
+  `make_csrf_token_dependency`. Nenhuma dependency vê a resposta que o
+  endpoint monta, então a correção é o novo **`DependencyHeadersMiddleware`**
+  (ASGI puro): as três dependencies registram a sub-resposta no scope, e o
+  middleware acrescenta no `http.response.start` todo header dela que a
+  mensagem ainda não tem. Com ele, `JSONResponse` e `StreamingResponse`
+  saem com `no-store`, o `401` de token errado também, e rota que devolve
+  dados continua com um `no-store` só. `carry_dependency_headers(request,
+  response)` dá o mesmo a uma dependency do consumidor. **Sem o middleware
+  instalado nada muda**: a rota que devolve `Response` própria continua
+  sem esses headers.
+
 ### Changed
 
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
@@ -501,6 +519,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`[token=abc]` → `[token=[REDACTED]]`), e por isso um segredo que **termina**
   em `]`/`}` sem par deixa esse último caractere em claro. A segunda passada é
   idempotente com `[REDACTED]`, `***`, `[secret]`, `<hidden>` e `[Filtered]`.
+
+- **Cookie `csrf_token` vazio é renovado** (#983): `make_csrf_token_dependency`
+  reaproveitava o cookie `csrf_token=` e devolvia `""` sem `Set-Cookie`; o
+  `CSRFMiddleware` recusa token vazio como ausente, então todo `POST`
+  seguinte respondia `403` até o cliente apagar o cookie à mão. Agora o
+  cookie vazio conta como ausente: a dependency gera token novo e emite
+  `Set-Cookie`, e o `POST` seguinte com esse token responde `200`. O
+  middleware já tratava vazio como ausente (`403` "CSRF token missing.") e
+  continua igual.
+
+- **Docstring de `TOTPHelper.generate_secret` diz o tamanho real** (#986):
+  dizia 16 caracteres/80 bits; o método gera 32 caracteres base32, 160 bits
+  (medido com `pyotp` 2.10.0, o piso: 1000 chamadas, todas com 32). O
+  tamanho passa a ser pedido explicitamente (`random_base32(length=32)`), e
+  um teste fixa o tamanho e a frase da docstring.
+
+- **Código TOTP e hash opaco não ASCII devolvem inválido, não `TypeError`**
+  (#984): `TOTPHelper.verify`/`matching_step` validavam o código com
+  `str.isdigit()`, que aceita `"١٢٣٤٥٦"` e `"12345²"`, e a comparação
+  seguinte levantava `TypeError` — endpoint de MFA virava `500` com input do
+  cliente. Agora exigem seis dígitos ASCII e devolvem `False`/`None`.
+  `verify_opaque_token("abc", "é" * 64)` levantava `TypeError`; agora
+  devolve `False`.
+
+- **Comparação de segredo com texto não ASCII responde 401/403, não 500**
+  (#977): `hmac.compare_digest` levanta `TypeError` com `str` não ASCII, e o
+  Starlette decodifica header e cookie como latin-1, então um byte acima de
+  `0x7f` enviado pelo cliente virava `500`. Medido na `main`: `POST` no
+  `CSRFMiddleware` com `X-CSRF-Token: \xe9` → `500`, agora `403`;
+  `X-Token: caf\xe9` no `make_token_dependency` → `500`, agora `401`;
+  `require_x_token("s", "é")` levantava `TypeError`, agora
+  `UnauthorizedException`. Com um segredo acentuado, toda requisição dava
+  `500`; agora o token certo passa quando chega com os bytes latin-1 do
+  segredo (é o que o Starlette decodifica de volta para o mesmo texto), e os
+  mesmos caracteres enviados em UTF-8 respondem `401`. As outras comparações
+  com um lado vindo do cliente passam pelo mesmo helper. Medido que devolvem
+  `False` com valor não ASCII em vez de levantar: `WebhookSignatureVerifier.verify`,
+  `verify_signature` da Stripe, da RevenueCat e do Mercado Pago,
+  `FormCSRF.verify` e o cookie do `FlashMiddleware`. Trocadas pelo helper sem
+  teste próprio: o CSRF do login e dos formulários do admin, o `state` do
+  OAuth no `make_auth_router` e o `resume_token` das salas.
 
 ## [0.385.0] — 2026-12-04
 
