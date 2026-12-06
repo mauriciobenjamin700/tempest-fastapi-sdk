@@ -201,6 +201,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`CacheInvalidator` não perde mais a inscrição de entrada gravada durante
+  a invalidação** (#998): o `_purge` lia os SETs de registro (`SUNION`),
+  apagava as entradas e só depois apagava os SETs, em três comandos; uma
+  gravação do `@cached` entre o primeiro e o terceiro se inscrevia num SET que
+  o purge apagava em seguida, e a entrada (com `ttl=0`, eterna) ficava fora do
+  alcance de qualquer invalidação. Agora os três passos rodam num script Lua,
+  com as entradas apagadas em lotes de 1000. Do lado do `@cached`, o `SET` da
+  entrada entrou na mesma transação `MULTI`/`EXEC` das inscrições: uma falha
+  entre os dois deixava uma entrada sem registro. Reproduzido com a
+  intercalação forçada por `asyncio.Event` (`fakeredis`); o script foi rodado
+  também num Redis 7 real, apagando 20 000 entradas de uma tag.
+
 - **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
   do fail-open é um só** (#982):
   - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede
