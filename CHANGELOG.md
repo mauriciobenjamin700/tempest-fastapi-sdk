@@ -305,6 +305,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Admin: identidade que não cabe na coluna responde como linha ausente**
+  (#1043): o valor de texto que chega pela URL (`/m/<slug>/<identity>` e
+  toda rota que lê a linha pelo mesmo `_get_scoped`: edit, delete,
+  duplicate, restore, impersonate, upload), pelos
+  `ids` de uma ação em lote, pela chave de linha de um inline editável e pelo
+  `filter_<fk>` da listagem é convertido para o tipo **da coluna** que ele
+  consulta, com a mesma conversão dos filtros do repositório. Antes, só UUID
+  era reconhecido. Medido na `main` com `not-a-uuid` contra coluna `Uuid`:
+  detail, edit, duplicate e delete respondiam `422`, o inline também, a ação
+  em lote `delete` respondia `500` (o `delete_batch` mandava o texto ao
+  driver) e `deactivate` respondia `422`. Agora detail, edit (`GET` e
+  `POST`), duplicate e delete respondem `404`, com o mesmo corpo de um UUID
+  válido que não existe;
+  o lote ignora o id e redireciona com `303`; o inline ignora a linha; e o
+  filtro de FK lista zero linhas com `200`. Um `identity_field` de texto
+  cujo valor parece UUID continua achando a própria linha.
+
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
   que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota

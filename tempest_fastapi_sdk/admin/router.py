@@ -134,6 +134,7 @@ from tempest_fastapi_sdk.api.routers.logs import (
     resolve_log_files,
     rotated_log_files,
 )
+from tempest_fastapi_sdk.db._coercion import coerce_to_column
 from tempest_fastapi_sdk.db.audit import (
     AUDIT_REDACTED,
     AuditActionEnum,
@@ -1491,8 +1492,11 @@ def make_admin_router(
             falls outside :meth:`AdminModel.scope_for`; callers answer
             ``404`` for both, so the response never tells them apart.
         """
+        value = _identity_value(getattr(admin.model, admin.identity_field), identity)
+        if value is None:
+            return None
         return await admin.build_repository(db_session).get_or_none(
-            {admin.identity_field: _identity_value(identity)},
+            {admin.identity_field: value},
             where=await admin.scope_for(principal),
         )
 
@@ -1774,10 +1778,14 @@ def make_admin_router(
             if referenced is None or referenced.row_scope is None:
                 continue
             target = next(iter(columns[field_name].foreign_keys)).column.name
-            lookup = _identity_value(value) if isinstance(value, str) else value
-            found = await referenced.build_repository(db_session).count(
-                {target: lookup}, where=await referenced.scope_for(principal)
+            lookup = (
+                _identity_value(getattr(referenced.model, target, None), value)
+                if isinstance(value, str)
+                else value
             )
+            found = lookup is not None and await referenced.build_repository(
+                db_session
+            ).count({target: lookup}, where=await referenced.scope_for(principal))
             if not found:
                 errors[field_name] = _t("form.error.fk_missing")
         return errors
@@ -2337,8 +2345,8 @@ def make_admin_router(
                 selected = []
             beyond = [
                 value
-                for value in (_identity_value(raw) for raw in selected)
-                if isinstance(value, UUID) and str(value) not in offered
+                for value in (_identity_value(target.model.id, raw) for raw in selected)
+                if value is not None and str(value) not in offered
             ]
             for row in await _m2m_extra_rows(target, db_session, principal, beyond):
                 options.append((str(row.id), fk_label(target, row)))
@@ -2422,8 +2430,12 @@ def make_admin_router(
                 if row.id not in reachable or row.id not in rendered
             ]
             kept_ids = {str(row.id) for row in kept}
-            wanted = [_identity_value(raw) for raw in posted if raw not in kept_ids]
-            if any(not isinstance(value, UUID) for value in wanted):
+            wanted = [
+                _identity_value(target.model.id, raw)
+                for raw in posted
+                if raw not in kept_ids
+            ]
+            if any(value is None for value in wanted):
                 errors[name] = _t("form.error.fk_missing")
                 continue
             found: list[Any] = []
@@ -2674,10 +2686,10 @@ def make_admin_router(
             candidates.extend(
                 (entry, admins[entry.entity]) for entry in result.scalars().all()
             )
-        wanted: dict[str, set[UUID]] = {}
+        wanted: dict[str, set[object]] = {}
         for entry, admin in candidates:
-            value = _identity_value(entry.entity_id)
-            if isinstance(value, UUID):
+            value = _identity_value(admin.model.id, entry.entity_id)
+            if value is not None:
                 wanted.setdefault(admin.get_slug(), set()).add(value)
         rows: dict[str, dict[str, Any]] = {}
         for slug, ids in wanted.items():
@@ -4435,7 +4447,11 @@ def make_admin_router(
             return await _bulk_edit_form(
                 request, admin, session, principal, db_session, raw_ids, chosen
             )
-        ids = [_identity_value(raw) for raw in raw_ids]
+        ids = [
+            value
+            for value in (_identity_value(admin.model.id, raw) for raw in raw_ids)
+            if value is not None
+        ]
         repository = admin.build_repository(db_session)
         rows = await repository.list({"id": ids}, where=scope)
         data, errors = parse_submission(admin, form, only=[chosen], locale=site.locale)
@@ -4582,8 +4598,12 @@ def make_admin_router(
             await _require_access(principal, admin, needed)
         _check_csrf(session, csrf_token)
         form = await request.form()
-        raw_ids = [str(raw) for raw in form.getlist("ids")]
-        ids = [_identity_value(raw) for raw in raw_ids]
+        coerced = [
+            (str(raw), _identity_value(admin.model.id, str(raw)))
+            for raw in form.getlist("ids")
+        ]
+        raw_ids = [raw for raw, value in coerced if value is not None]
+        ids: list[Any] = [value for _raw, value in coerced if value is not None]
         scope = await admin.scope_for(principal)
         if scope is not None and ids:
             reachable = {
@@ -4597,7 +4617,7 @@ def make_admin_router(
                 for raw, value in zip(raw_ids, ids, strict=True)
                 if str(value) in reachable
             ]
-            ids = [_identity_value(raw) for raw in raw_ids]
+            ids = [value for value in ids if str(value) in reachable]
         redirect_url = f"{prefix}/m/{slug}/"
         if action == _BULK_EDIT_ACTION:
             return await _bulk_edit(
@@ -5621,9 +5641,10 @@ def make_admin_router(
 
         async def _owned(key: str) -> Any:
             """Return the child row for ``key`` if it belongs to the parent."""
-            existing = await child_repo.get_or_none(
-                {"id": _identity_value(key)}, where=child_scope
-            )
+            value = _identity_value(child_admin.model.id, key)
+            if value is None:
+                return None
+            existing = await child_repo.get_or_none({"id": value}, where=child_scope)
             if existing is None:
                 return None
             if getattr(existing, inline.fk_field, None) != parent_id:
@@ -7416,13 +7437,15 @@ def _resolve_filters_and_order(
         if value:
             active_filters[f"filter_{field}"] = value
             filters[field] = (
-                _identity_value(value) if kind == "fk" else _coerce_filter_value(value)
+                _fk_filter_value(admin, field, value)
+                if kind == "fk"
+                else _coerce_filter_value(value)
             )
     for field in extra_fk_filters:
         value = request.query_params.get(f"filter_{field}")
         if value:
             active_filters[f"filter_{field}"] = value
-            filters[field] = _identity_value(value)
+            filters[field] = _fk_filter_value(admin, field, value)
     sortable = _sortable_columns(admin)
     if sort and sort in sortable:
         ascending = direction != "desc"
@@ -8085,22 +8108,50 @@ def _stamp_audit(instance: Any, actor_id: str, *, creating: bool) -> None:
         instance.updated_by = actor
 
 
-def _identity_value(identity: str) -> Any:
-    """Coerce a URL identity segment to a UUID when possible.
+def _fk_filter_value(admin: AdminModel[Any], field: str, raw: str) -> object:
+    """Convert a ``filter_<fk>`` value, or match nothing when it does not fit.
 
     Args:
-        identity (str): The raw path segment.
+        admin (AdminModel[Any]): The admin being listed.
+        field (str): The foreign-key column name.
+        raw (str): The query-string value.
 
     Returns:
-        Any: A :class:`uuid.UUID` when ``identity`` parses as one, else
-        the original string (so non-UUID primary keys still work).
+        object: The value in the column's type, or an empty list (an
+        ``IN ()`` that matches no row) when it does not convert, the same
+        empty page a well-formed id that names no row gets.
     """
-    from uuid import UUID
+    value = _identity_value(getattr(admin.model, field, None), raw)
+    return [] if value is None else value
 
+
+def _identity_value(column: object, identity: str) -> object | None:
+    """Convert an identity that crossed a text boundary to its column's type.
+
+    A URL segment, a posted ``ids`` value, an inline row key and a
+    foreign-key filter all arrive as ``str``. They are converted with
+    :func:`~tempest_fastapi_sdk.db._coercion.coerce_to_column`, the same
+    conversion the repository filters use, so a ``Uuid`` column gets a
+    :class:`uuid.UUID`, an ``Integer`` one an ``int`` and a ``String`` one
+    the text untouched (a UUID-looking code stays a string). A value that
+    does not spell the column's type names no row: the caller answers as
+    for a missing one (``404``, an empty list, a skipped id) instead of
+    letting the driver or the filter engine refuse it (#1043).
+
+    Args:
+        column (object): The mapped attribute the value is compared
+            against (``Model.id``, ``Model.<identity_field>``, a foreign
+            key column).
+        identity (str): The raw value.
+
+    Returns:
+        object | None: The value in the column's Python type, or ``None``
+        when it does not convert.
+    """
     try:
-        return UUID(identity)
-    except (ValueError, TypeError):
-        return identity
+        return coerce_to_column(column, identity)
+    except ValueError:
+        return None
 
 
 def _export_value(value: Any) -> Any:
