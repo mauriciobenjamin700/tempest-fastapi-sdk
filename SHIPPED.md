@@ -4685,8 +4685,8 @@ e o dev simula pay/expire/refund pelo `correlation_id`.
 (a mais recente vence); `make_fake_orders_app` ganhou
 `GET /_fake/orders/{reference}` e o `POST` de transição aceita a referência;
 `simulate-webhook --order-id` também. `mercado_pago_kwargs()` omite o
-`Authorization` com token vazio. **Não entregue**: store persistente (Redis)
-para o estado do `fake-api` — reiniciar o processo ainda perde as orders.
+`Authorization` com token vazio. O estado persistente do `fake-api` saiu
+depois, em SQLite: ver "Mercado Pago simulado sobrevive a reinício".
 Testes: `tests/integrations/payment/adapters/test_mercado_pago_remote_simulation.py`
 (`fake-api` em subprocesso pelo CLI real, worker em outro subprocesso),
 mais casos em `test_mercado_pago_router.py`, `test_fake_mercado_pago.py`,
@@ -5760,3 +5760,18 @@ produção monta só as colunas que tem:
   `ContentExtractor` e `WebPushDispatcher`.
 - Testes: `tests/api/test_outbound_webhooks_egress.py`. Docs:
   `docs/recipes/http/webhooks.md` (+ `.en.md`).
+
+## Mercado Pago simulado sobrevive a reinício (`--state-file`)
+
+- `tempest mercado-pago fake-api --state-file <arquivo>` e
+  `make_fake_orders_app(api, state_file=...)`: carrega o estado do SQLite na
+  partida e salva depois de cada `POST`. Sem o arquivo, segue em memória.
+- `testing/fakes/mercado_pago/state.py`: `SqliteOrdersStateStore`
+  (`load`/`save`, reescreve o estado inteiro numa transação; só `sqlite3`) e
+  `STATE_SCHEMA`. `orders_api.py`: `FakeOrdersSnapshot` (orders, respostas de
+  idempotência, `instance` e `minted`) e
+  `FakeMercadoPagoOrdersAPI.snapshot()`/`restore()`. Os gatilhos de teste
+  (`decline_next_card`, `lose_next_answer`) e `calls` não persistem.
+- Testes: `tests/testing/test_fake_mercado_pago_state.py` (inclui dois
+  processos `fake-api` reais sobre o mesmo arquivo). Docs:
+  `docs/recipes/cli/integrations.md`, `docs/recipes/fakes.md` (+ `.en.md`).

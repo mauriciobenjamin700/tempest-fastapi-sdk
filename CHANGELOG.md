@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`tempest mercado-pago fake-api --state-file <arquivo>`**: o Mercado Pago
+  simulado guarda as orders num SQLite e as recarrega na partida. Antes o
+  estado vivia só em memória, e reiniciar o `fake-api` (um `docker compose
+  restart`, um reboot da máquina) deixava todo Pix pendente sem order — o
+  serviço recebia `404` ao reler e a cobrança não podia mais ser paga nem
+  estornada. Salva depois de cada `POST` as orders, as respostas de
+  idempotência (um retry depois do reinício repete a resposta) e o contador
+  de ids (id novo não colide com um restaurado). Superfície:
+  `make_fake_orders_app(api, state_file=...)`, `SqliteOrdersStateStore`,
+  `FakeOrdersSnapshot`, `FakeMercadoPagoOrdersAPI.snapshot()`/`restore()`.
+  Só `sqlite3` da biblioteca padrão, sem dependência nova. Medido com dois
+  processos `fake-api` sobre o mesmo arquivo: a order criada no primeiro foi
+  listada e paga (`order.processed`) no segundo.
+
 - **`GracefulShutdownMiddleware.wrap`** (#948): registra a drenagem como
   camada ASGI pura, `app.add_middleware(shutdown.wrap)`. A request conta
   como em voo até o último chunk do corpo sair, inclusive em resposta

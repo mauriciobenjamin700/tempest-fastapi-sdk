@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Final
 
 import httpx
@@ -10,6 +11,9 @@ from fastapi.responses import JSONResponse
 
 from tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api import (
     FakeMercadoPagoOrdersAPI,
+)
+from tempest_fastapi_sdk.testing.fakes.mercado_pago.state import (
+    SqliteOrdersStateStore,
 )
 
 FAKE_CONTROL_PREFIX: Final[str] = "/_fake"
@@ -22,7 +26,9 @@ id or its ``external_reference``. Mercado Pago has nothing under this prefix.
 """
 
 
-def make_fake_orders_app(api: FakeMercadoPagoOrdersAPI) -> FastAPI:
+def make_fake_orders_app(
+    api: FakeMercadoPagoOrdersAPI, *, state_file: str | Path | None = None
+) -> FastAPI:
     """Serve a simulator over HTTP, for a service running on its own.
 
     ``tempest mercado-pago fake-api`` runs it under uvicorn. Every
@@ -41,13 +47,25 @@ def make_fake_orders_app(api: FakeMercadoPagoOrdersAPI) -> FastAPI:
       ``tempest mercado-pago simulate-webhook`` (or the simulation routes of
       ``make_mercado_pago_router(simulation_url=...)``) signs and sends it.
 
+    With ``state_file``, the orders survive a restart: the app loads the
+    file's state into ``api`` when built and saves ``api``'s state after
+    every ``POST`` (:class:`SqliteOrdersStateStore`). Without it the state
+    lives in memory, as before.
+
     Args:
         api (FakeMercadoPagoOrdersAPI): The simulator whose state the app
             serves; keep a reference to drive it from the same process.
+        state_file (str | Path | None): SQLite file that keeps the orders
+            across restarts; ``None`` keeps them in memory only.
 
     Returns:
         FastAPI: The app.
     """
+    store = SqliteOrdersStateStore(state_file) if state_file is not None else None
+    if store is not None:
+        saved = store.load()
+        if saved is not None:
+            api.restore(saved)
     app = FastAPI(title="Fake Mercado Pago Orders API", docs_url=None, redoc_url=None)
 
     @app.get(f"{FAKE_CONTROL_PREFIX}/orders", include_in_schema=False)
@@ -99,6 +117,8 @@ def make_fake_orders_app(api: FakeMercadoPagoOrdersAPI) -> FastAPI:
             return JSONResponse({"error": f"order {reference} not found"}, 404)
         except ValueError as error:
             return JSONResponse({"error": str(error)}, 409)
+        if store is not None:
+            store.save(api.snapshot())
         return JSONResponse(
             {"order": api.order(order_id), "action": delivery.payload["action"]}
         )
@@ -121,6 +141,8 @@ def make_fake_orders_app(api: FakeMercadoPagoOrdersAPI) -> FastAPI:
                 content=await request.body(),
             )
         )
+        if store is not None and request.method == "POST":
+            store.save(api.snapshot())
         return Response(
             content=answer.content,
             status_code=answer.status_code,
