@@ -235,6 +235,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   violação de produção, porque o `mercado_pago_kwargs()` já caía no host
   padrão para ele.
 
+- **`WebhookSender` recusa destino não público por padrão (SSRF)** (#1000).
+  **Quebra quem entrega webhook para a rede interna**: passe
+  `WebhookSender(..., allow_private_networks=True)` quando a URL vem da sua
+  configuração, não do assinante. Medido contra um servidor local em
+  `127.0.0.1`, na `main` e no branch:
+  - na `main`, `http://127.0.0.1:<porta>/`, `localhost`, `127.1`,
+    `2130706433`, `0x7f000001` e `[::ffff:127.0.0.1]` eram entregues (uma
+    conexão cada) e `http://169.254.169.254/` saía para a rede (o
+    `wait_for` de 3 s da medição estourou com a conexão pendente);
+    agora todos voltam `delivered=False`, `attempts=0`,
+    `error="refused: non-public destination '...'"` e o servidor recebe zero
+    conexões. `0177.0.0.1` já levantava `InvalidURL` no `httpx` nas duas;
+  - o host é resolvido uma vez por tentativa e o POST conecta no IP
+    validado, com `Host` e SNI no nome: um resolver que responde IP público
+    e depois `127.0.0.1` entrega a primeira (em `http://93.184.216.34/h`) e
+    recusa a segunda. Todo endereço da resposta tem de ser público. Redirect
+    não é seguido (um `307` para `127.0.0.1` volta `status_code=307`, mesmo
+    com `follow_redirects=True` no client). Falha de DNS é transitória e
+    repete; `resolver=` troca o `getaddrinfo`;
+  - `is_public_address("64:ff9b::a9fe:a9fe")` (NAT64 para
+    `169.254.169.254`), `"::127.0.0.1"` (IPv4-compatível) e `"fec0::1"`
+    (site-local) davam `True`; agora `False`. O NAT64 é julgado pelo IPv4
+    que carrega (`64:ff9b::808:808` continua público); `::/96` e
+    `fec0::/10` são recusados inteiros;
+  - `headers={"x-webhook-event": "spoofed", "X-SIGNATURE": "forged",
+    "Content-Type": "text/plain"}` saía no fio **antes** dos headers
+    verdadeiros (medido: seis linhas, as três forjadas primeiro); agora
+    header extra com nome de header do sender, em qualquer caixa, ou `Host`,
+    é descartado;
+  - o pinning saiu do `ContentExtractor` e do `WebPushDispatcher` para
+    `utils/_egress.py` (`pin_public_address`, `tls_name_matches`), que os
+    três usam — e por isso os dois também passam a recusar as grafias IPv6
+    acima.
+
 ### Fixed
 
 - **`confirm_email_change` mantém `email_verified_at` quando a prova cai no
@@ -666,6 +700,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   enquanto o `TestClient` o guarda, então o login parecia funcionar na suíte e
   perdia a sessão no browser. Quem tinha essa combinação liga
   `SESSION_COOKIE_SECURE=true` ou troca o `SameSite`.
+
+- **O `repr` do `client_proxy` do `AsyncRedisManager` mascara a senha**
+  (#997). `repr(AsyncRedisManager("redis://:s3cret@cache.internal:6379/0").client_proxy)`
+  era `<redis client proxy redis://:s3cret@cache.internal:6379/0>`; agora é
+  `<redis client proxy redis://:***@cache.internal:6379/0>`, pelo mesmo
+  `mask_url_password` do `db_url_safe` (senha com `@` e `?password=` também
+  saem mascarados). Conferido no mesmo comando: o `repr`/`str` de
+  `AsyncRedisManager`, do client conectado, de `AsyncDatabaseManager` e do
+  engine, de `MessageBroker.rabbitmq` e do broker interno, de
+  `TaskQueue.rabbitmq`/`.redis` e do broker interno, de
+  `RedisSchedulerLock.from_url` e de `AsyncMinIOClient` não continham a
+  senha; o proxy era o único.
+
+- **`HTTPClient`: `ConnectTimeout` e conexão derrubada repetem e abrem o
+  breaker, URL relativa sem barra, meia-abertura com sonda única** (#1001).
+  Medido na `main` e no branch contra servidor local:
+  - um servidor que lê o request e fecha o socket dava
+    `RemoteProtocolError` sem retry (3 chamadas, 3 conexões) e o breaker
+    nunca abria; agora são 3 tentativas por chamada e, com
+    `failure_threshold=2`, a terceira chamada recebe `CircuitOpenError`. Os
+    loops passam a capturar todo `httpx.TimeoutException`, `NetworkError`
+    (`ConnectError`, `ReadError`, `WriteError`) e `RemoteProtocolError`. Um
+    `ConnectTimeout` real (listener com backlog cheio, `timeout=0.3`) levava
+    0,31 s e não contava no breaker; agora leva 0,62 s com
+    `max_attempts=2` e abre o circuito. O `Timeout(connect=5.0)` do client
+    interno saiu: toda chamada passa `timeout=` e ele nunca valia;
+  - `HTTPClient(base_url="http://h:8000").get("health")` levantava
+    `InvalidURL: Invalid port: '8000health'` antes de sair para a rede, e sem
+    porta a chave do breaker virava `api.x.comhealth`. A chave agora sai de
+    `URL(base_url).join(url)`;
+  - `stream()` com `404` contava como falha e abria o breaker na terceira
+    chamada; agora só status de `retry_statuses` conta, como no `request()`;
+  - na meia-abertura, 5 chamadas concorrentes chegavam as 5 ao upstream;
+    agora passa uma sonda e as outras 4 recebem `CircuitOpenError`. Sonda
+    cujo resultado nunca é registrado (cancelada) deixa de bloquear depois
+    de mais `recovery_seconds`;
+  - `RetryPolicy(max_attempts=0)` dava `AssertionError` na primeira
+    chamada; agora é `ValueError` na construção do `HTTPClient`;
+  - o `WebhookSender` com header extra inválido (`"a\nb"`) repetia o
+    `LocalProtocolError` `max_attempts` vezes (3 conexões abertas, nenhum
+    byte enviado); `LocalProtocolError` e `UnsupportedProtocol` agora param
+    na primeira tentativa.
 
 ## [0.385.0] — 2026-12-04
 

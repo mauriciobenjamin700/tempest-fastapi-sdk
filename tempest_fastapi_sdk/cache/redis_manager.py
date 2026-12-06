@@ -7,6 +7,8 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, cast
 
+from tempest_fastapi_sdk.utils._url import mask_url_password
+
 if TYPE_CHECKING:
     from redis.asyncio import Redis
 
@@ -82,10 +84,14 @@ class _LiveRedisClientProxy:
     def __repr__(self) -> str:
         """Return a debug representation naming the target URL.
 
+        The password is masked: a repr lands in logs, tracebacks and the
+        repr of every object that holds the proxy.
+
         Returns:
-            str: Something like ``<redis client proxy redis://...>``.
+            str: Something like
+            ``<redis client proxy redis://:***@cache.internal:6379/0>``.
         """
-        return f"<redis client proxy {self._manager.url}>"
+        return f"<redis client proxy {mask_url_password(self._manager.url)}>"
 
 
 class AsyncRedisManager:

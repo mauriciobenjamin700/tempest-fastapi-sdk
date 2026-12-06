@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import ipaddress
 import json
 import logging
 import time
@@ -22,8 +21,9 @@ from typing import TYPE_CHECKING, Any, Final
 from urllib.parse import urlsplit, urlunsplit
 
 from tempest_fastapi_sdk.utils._egress import (
+    NonPublicAddressError,
     Resolver,
-    is_public_address,
+    pin_public_address,
     system_resolver,
 )
 from tempest_fastapi_sdk.utils.vapid import check_vapid_subject
@@ -530,31 +530,19 @@ class WebPushDispatcher:
         if self.allow_private_networks:
             return host, None
         try:
-            literal: str | None = str(ipaddress.ip_address(host))
-        except ValueError:
-            literal = None
-        if literal is not None:
-            if not is_public_address(literal):
-                raise WebPushEndpointRefusedError(
-                    f"Refused Web Push endpoint {masked}: non-public address",
-                    endpoint=endpoint,
-                    permanent=True,
-                )
-            return host, None
-        try:
-            addresses = list(await self._resolver(host))
+            address = await pin_public_address(host, self._resolver)
+        except NonPublicAddressError as exc:
+            raise WebPushEndpointRefusedError(
+                f"Refused Web Push endpoint {masked}: non-public address",
+                endpoint=endpoint,
+                permanent=exc.literal,
+            ) from exc
         except OSError as exc:
             raise WebPushError(
                 f"Could not resolve Web Push endpoint {masked}",
                 endpoint=endpoint,
             ) from exc
-        if not addresses or not all(is_public_address(a) for a in addresses):
-            raise WebPushEndpointRefusedError(
-                f"Refused Web Push endpoint {masked}: non-public address",
-                endpoint=endpoint,
-                permanent=False,
-            )
-        return host, str(addresses[0]).split("%", 1)[0]
+        return host, address
 
     async def check_endpoint(self, endpoint: str) -> None:
         """Apply the egress check a dispatch applies, without sending.
