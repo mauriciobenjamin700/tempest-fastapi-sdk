@@ -378,6 +378,10 @@ devolve o valor pro template. As
 duas metades são necessárias: o double-submit compara cookie e header, então uma
 dependency que só devolvesse o valor deixaria o cookie ausente e o `POST`
 seguinte — justamente aquele pra que a página foi renderizada — cairia com 403.
+Se a rota devolve uma `Response` própria em vez de dados, o FastAPI descarta o
+`Set-Cookie` da dependency; instale o
+[`DependencyHeadersMiddleware`](http/body-cache.md#header-de-dependency-em-rota-que-devolve-response)
+pra ele chegar à resposta.
 
 ```python
 # src/api/routers/pages.py

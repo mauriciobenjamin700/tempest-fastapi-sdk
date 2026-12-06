@@ -48,6 +48,8 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.middlewares.csrf.CSRFMiddleware
 ::: tempest_fastapi_sdk.api.middlewares.csrf.make_csrf_token_dependency
 ::: tempest_fastapi_sdk.api.middlewares.csrf.generate_csrf_token
+::: tempest_fastapi_sdk.api.middlewares.dependency_headers.DependencyHeadersMiddleware
+::: tempest_fastapi_sdk.api.middlewares.dependency_headers.carry_dependency_headers
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.RateLimitMiddleware
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.RateLimitStore
 ::: tempest_fastapi_sdk.api.middlewares.rate_limit.RateLimitResult

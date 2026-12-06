@@ -27,6 +27,9 @@ from typing import Any
 
 from fastapi import Request, Response
 
+from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
+    carry_dependency_headers,
+)
 from tempest_fastapi_sdk.api.middlewares.rate_limit import (
     RateLimitStore,
     _rate_limit_details,
@@ -216,9 +219,11 @@ def make_rate_limit_dependency(
 
     An accepted request gets ``RateLimit-Limit`` / ``RateLimit-Remaining``
     (the lowest across the keys) on its response, through the
-    ``Response`` FastAPI injects into dependencies. A handler that returns
-    its own ``Response`` object discards those, as FastAPI does for every
-    header set that way.
+    ``Response`` FastAPI injects into dependencies. FastAPI copies those
+    only onto a response it serializes from returned data; a handler that
+    returns its own ``Response`` object keeps them when
+    :class:`~tempest_fastapi_sdk.DependencyHeadersMiddleware` is installed,
+    and loses them otherwise.
 
     Buckets are prefixed with ``scope`` — by default the method and path
     template of the route (``"POST /api/invites"``), so the same
@@ -348,6 +353,7 @@ def make_rate_limit_dependency(
                 retry_after_header=retry_after_header,
             ),
         )
+        carry_dependency_headers(request, response)
 
     return _rate_limit
 

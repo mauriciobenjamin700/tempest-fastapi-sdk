@@ -8,6 +8,9 @@ from typing import TYPE_CHECKING, Any, cast
 from fastapi import Depends, Header, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
+    carry_dependency_headers,
+)
 from tempest_fastapi_sdk.exceptions.forbidden import (
     ForbiddenException,
     MFARequiredException,
@@ -110,7 +113,12 @@ def make_token_dependency(
     SDK's ``ResponseCacheMiddleware`` or a proxy) answers before the route's
     dependencies run, so a stored copy of a gated response would be served
     without the token ever being checked; ``no-store`` keeps the response out
-    of every such cache, whatever header ``header_name`` names.
+    of every such cache, whatever header ``header_name`` names. FastAPI
+    copies a dependency's headers only onto a response it serializes from
+    returned data; for a route that returns a ``Response`` of its own
+    (``JSONResponse``, ``StreamingResponse``…), install
+    :class:`~tempest_fastapi_sdk.DependencyHeadersMiddleware`, which puts
+    the header on the response actually sent, and on the ``401`` too (#978).
 
     Args:
         secret (str): The shared secret to compare against.
@@ -138,12 +146,14 @@ def make_token_dependency(
     alias = header_name
 
     async def _require_token(
+        request: Request,
         response: Response,
         token: str = Header(default="", alias=alias),
     ) -> None:
         if not secret:
             return
         response.headers["Cache-Control"] = "no-store"
+        carry_dependency_headers(request, response)
         if not constant_time_equal(token, secret):
             raise UnauthorizedException(message=error_message)
 

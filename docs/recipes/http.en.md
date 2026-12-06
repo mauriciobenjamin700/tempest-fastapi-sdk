@@ -34,7 +34,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [App bootstrap and the error envelope](http/bootstrap.md) | Use to create the app with `create_app`, get liveness/readiness, put every 4xx and the 422 in the error envelope, notify failures and localize messages. |
 | [JWT bearer, current user and role dependencies](http/jwt.md) | Use to guard routes by token, role and permission, with the `JWTUtils` built in `create_app`. |
 | [Rate limiting (middleware and per route)](http/rate-limit.md) | Use to limit requests by IP, user, tenant or plan, with state in Redis, token bucket, `RateLimit-*` headers and a limit on a single route. |
-| [Body size limit and HTTP cache (ETag / 304)](http/body-cache.md) | Use to refuse a large body with 413 before parsing and answer 304 with ETag without mixing authenticated requests. |
+| [Body size limit and HTTP cache (ETag / 304)](http/body-cache.md) | Use to refuse a large body with 413 before parsing, answer 304 with ETag without mixing authenticated requests and keep the `no-store` of a gated route that returns its own `Response`. |
 | [Webhooks: verify and send](http/webhooks.md) | Use to validate incoming signed webhooks (HMAC or RSA) and deliver outgoing webhooks with `WebhookSender`. |
 | [Pagination links, tool-spec, server and settings](http/extras.md) | Use to emit the pagination `Link` header, expose `/tool-spec`, start uvicorn with `run_server` and compose settings from mixins. |
 | [End-to-end authentication](http/auth.md) | Use to see signup, login and a protected route with `PasswordUtils` and `JWTUtils` in one example. |

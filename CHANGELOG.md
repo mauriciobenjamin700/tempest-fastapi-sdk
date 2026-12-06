@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Header de dependency chega à `Response` própria da rota** (#978): o
+  `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
+  que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota
+  devolve dados. Medido na `main`: rota que devolve `JSONResponse` ou
+  `StreamingResponse` saía **sem** `Cache-Control`, e um cache na frente da
+  app podia guardar a resposta protegida por segredo. O mesmo valia para o
+  `RateLimit-*` do `make_rate_limit_dependency` e o `Set-Cookie` do
+  `make_csrf_token_dependency`. Nenhuma dependency vê a resposta que o
+  endpoint monta, então a correção é o novo **`DependencyHeadersMiddleware`**
+  (ASGI puro): as três dependencies registram a sub-resposta no scope, e o
+  middleware acrescenta no `http.response.start` todo header dela que a
+  mensagem ainda não tem. Com ele, `JSONResponse` e `StreamingResponse`
+  saem com `no-store`, o `401` de token errado também, e rota que devolve
+  dados continua com um `no-store` só. `carry_dependency_headers(request,
+  response)` dá o mesmo a uma dependency do consumidor. **Sem o middleware
+  instalado nada muda**: a rota que devolve `Response` própria continua
+  sem esses headers.
+
 - **`GracefulShutdownMiddleware.wrap`** (#948): registra a drenagem como
   camada ASGI pura, `app.add_middleware(shutdown.wrap)`. A request conta
   como em voo até o último chunk do corpo sair, inclusive em resposta

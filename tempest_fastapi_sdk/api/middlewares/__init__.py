@@ -22,6 +22,12 @@ from tempest_fastapi_sdk.api.middlewares.csrf import (
 from tempest_fastapi_sdk.api.middlewares.csrf import (
     make_csrf_token_dependency as make_csrf_token_dependency,
 )
+from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
+    DependencyHeadersMiddleware as DependencyHeadersMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
+    carry_dependency_headers as carry_dependency_headers,
+)
 from tempest_fastapi_sdk.api.middlewares.error_envelope import (
     ErrorEnvelopeHandler as ErrorEnvelopeHandler,
 )
@@ -160,6 +166,7 @@ __all__: list[str] = [
     "BodySizeLimitMiddleware",
     "CSRFMiddleware",
     "CachedResponse",
+    "DependencyHeadersMiddleware",
     "ErrorEnvelopeHandler",
     "ErrorEnvelopeMiddleware",
     "FailOpenRateLimitStore",
@@ -191,6 +198,7 @@ __all__: list[str] = [
     "ResponseCacheStore",
     "StaticRateLimitPolicy",
     "apply_cors",
+    "carry_dependency_headers",
     "generate_csrf_token",
     "key_by_header",
     "key_by_ip",

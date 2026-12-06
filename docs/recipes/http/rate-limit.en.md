@@ -600,3 +600,10 @@ and a `GET` on the same URL stays free. Piece by piece:
 !!! tip "Multi-replica"
     Swap `MemoryRateLimitStore()` for `RedisRateLimitStore(redis)` and every
     replica shares the counters, exactly as with the middleware.
+
+!!! tip "A route that returns its own `Response`"
+    On an accepted request, `RateLimit-Limit` and `RateLimit-Remaining` travel
+    on the `Response` FastAPI injects into the dependency, and FastAPI copies
+    them only when the route returns data. For a route that returns
+    `JSONResponse` or `StreamingResponse`, install
+    [`DependencyHeadersMiddleware`](body-cache.md#dependency-headers-on-a-route-that-returns-a-response).

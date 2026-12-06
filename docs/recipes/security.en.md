@@ -380,7 +380,10 @@ renders the page — it **writes the cookie** when absent (or empty,
 `csrf_token=`) and returns the value for the template. Both halves are required: double-submit compares cookie
 against header, so a dependency that only returned the value left the cookie
 missing and the next `POST` — the very one the page was rendered to make — was
-rejected with a 403.
+rejected with a 403. If the route returns a `Response` of its own instead of
+data, FastAPI drops the dependency's `Set-Cookie`; install
+[`DependencyHeadersMiddleware`](http/body-cache.md#dependency-headers-on-a-route-that-returns-a-response)
+so it reaches the response.
 
 ```python
 # src/api/routers/pages.py

@@ -34,6 +34,9 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from tempest_fastapi_sdk.api.middlewares.dependency_headers import (
+    carry_dependency_headers,
+)
 from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
 CSRF_COOKIE_NAME: str = "csrf_token"
@@ -104,10 +107,12 @@ def make_csrf_token_dependency(
         """Return the cookie's CSRF token, minting one when absent or empty.
 
         Notes:
-            The token is also stashed on ``request.state.csrf_token`` so a
-            handler that builds its own ``Response`` object (rather than
-            letting FastAPI serialize a return value) can read it and carry
-            the cookie over itself.
+            FastAPI copies the ``Set-Cookie`` onto the final response only
+            when the handler returns data. A handler that returns its own
+            ``Response`` gets it through
+            :class:`~tempest_fastapi_sdk.DependencyHeadersMiddleware`; without
+            that middleware it reads the token from
+            ``request.state.csrf_token`` and sets the cookie itself.
         """
         token = request.cookies.get(cookie_name)
         if not token:
@@ -120,6 +125,7 @@ def make_csrf_token_dependency(
                 secure=secure,
                 samesite=samesite,
             )
+            carry_dependency_headers(request, response)
         request.state.csrf_token = token
         return token
 

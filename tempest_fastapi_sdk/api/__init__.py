@@ -136,6 +136,9 @@ from tempest_fastapi_sdk.api.middlewares import (
     CSRFMiddleware as CSRFMiddleware,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    DependencyHeadersMiddleware as DependencyHeadersMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     ErrorEnvelopeMiddleware as ErrorEnvelopeMiddleware,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -224,6 +227,9 @@ from tempest_fastapi_sdk.api.middlewares import (
 )
 from tempest_fastapi_sdk.api.middlewares import (
     apply_cors as apply_cors,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    carry_dependency_headers as carry_dependency_headers,
 )
 from tempest_fastapi_sdk.api.middlewares import (
     generate_csrf_token as generate_csrf_token,
@@ -418,6 +424,7 @@ __all__: list[str] = [
     "BusinessMetrics",
     "CSRFMiddleware",
     "CachedResponse",
+    "DependencyHeadersMiddleware",
     "ErrorEnvelopeBuilder",
     "ErrorEnvelopeContext",
     "ErrorEnvelopeMiddleware",
@@ -480,6 +487,7 @@ __all__: list[str] = [
     "WebhookSignatureVerifier",
     "app_exception_handler",
     "apply_cors",
+    "carry_dependency_headers",
     "clear_cookie",
     "clear_log_files",
     "declared_raises",

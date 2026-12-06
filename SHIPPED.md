@@ -506,6 +506,15 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `BaseHTTPMiddleware` (the route runs in the caller's task, the body is not
   relayed); `MemoryRateLimitStore` sweeps keys whose window emptied every
   1000 hits and takes `max_entries=` (evicts the least recently hit key).
+- **Dependency headers on a route's own `Response` (#978)** —
+  `DependencyHeadersMiddleware` (pure ASGI) appends, on
+  `http.response.start`, the headers that `make_token_dependency`
+  (`Cache-Control: no-store`), `make_rate_limit_dependency` (`RateLimit-*`)
+  and `make_csrf_token_dependency` (`Set-Cookie`) wrote to FastAPI's
+  injected `Response`, which FastAPI copies only when the route returns
+  data. Covers `JSONResponse`, `StreamingResponse` and the `401` the token
+  dependency raises; a pair already present is not repeated. Consumer
+  dependencies opt in with `carry_dependency_headers(request, response)`.
 - **Pagination** — offset + cursor.
 - **Settings mixins** — every `*Settings` carries
   `title`/`description`/`examples` on every field.
