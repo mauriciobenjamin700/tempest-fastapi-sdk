@@ -132,7 +132,7 @@ Cinco endpoints bundled cobrindo o ciclo todo:
 | POST | `/auth/session/logout` | — → `204 No Content` | Revoga a sessão atual + limpa cookie. Idempotente. |
 | GET | `/auth/session/me` | — → `Session` | Retorna a sessão atual (`user_id`, timestamps, ip, user_agent, data). `401` quando sem cookie. |
 | GET | `/auth/session/list` | — → `list[SessionSummarySchema]` | Lista todas as sessões ativas do usuário (UI "dispositivos ativos"). Marca a atual com `is_current=True`. |
-| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revoga uma sessão específica pelo public id (32 chars do hash). Se for a própria, limpa o cookie. |
+| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revoga uma sessão específica pelo public id (32 chars do hash). O id casa inteiro: prefixo, ou o hash completo de 64 chars, responde `404` e não revoga nada. Se for a própria, limpa o cookie. |
 
 ---
 
@@ -251,7 +251,7 @@ session_store = RedisSessionStore(
 Schema interno:
 
 - `myapp:sess:<sha256-hex>` — JSON da `Session`, TTL = `expires_at - now`
-- `myapp:user:<user-uuid>` — Redis SET de hashes das sessões do user (índice pra `list_by_user` / `delete_by_user`)
+- `myapp:user:<user-uuid>` — Redis SET de hashes das sessões do user (índice pra `list_by_user` / `delete_by_user`). O TTL do índice só sobe: cada `set`/`touch` o leva ao TTL da sessão escrita quando esse é maior, nunca o reduz, então o índice vive tanto quanto a sessão mais longa dele. Regravar uma sessão mais antiga não encolhe mais o índice e não esconde do `revoke_all` uma sessão ainda válida (#1006).
 
 TTL é gerenciado pelo Redis automaticamente — sem janitor process.
 

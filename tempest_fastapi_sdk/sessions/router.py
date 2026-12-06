@@ -229,8 +229,8 @@ def make_session_router(
         Returns:
             Response: An empty ``204``.
         """
-        await service.revoke_by_public_id(session.user_id, public_id)
-        if session.session_id.startswith(public_id):
+        revoked = await service.revoke_by_public_id(session.user_id, public_id)
+        if revoked.session_id == session.session_id:
             _clear_session_cookie(response)
         response.status_code = status.HTTP_204_NO_CONTENT
         return response

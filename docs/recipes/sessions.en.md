@@ -130,7 +130,7 @@ Five bundled endpoints cover the entire lifecycle:
 | POST | `/auth/session/logout` | — → `204 No Content` | Revokes the current session and clears the cookie. Idempotent. |
 | GET | `/auth/session/me` | — → `Session` | Returns the live session (`user_id`, timestamps, ip, user_agent, data). `401` when no cookie. |
 | GET | `/auth/session/list` | — → `list[SessionSummarySchema]` | Lists every live session the user owns ("active devices" UI). Flags the current row with `is_current=True`. |
-| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). Clearing the cookie too when the user revokes their own session. |
+| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). The id must match whole: a prefix, or the full 64-char hash, answers `404` and revokes nothing. Clearing the cookie too when the user revokes their own session. |
 
 ---
 
@@ -250,7 +250,7 @@ session_store = RedisSessionStore(
 Internal schema:
 
 - `myapp:sess:<sha256-hex>` — JSON of the `Session`, TTL = `expires_at - now`
-- `myapp:user:<user-uuid>` — Redis SET of session hashes (index for `list_by_user` / `delete_by_user`)
+- `myapp:user:<user-uuid>` — Redis SET of session hashes (index for `list_by_user` / `delete_by_user`). The index TTL only goes up: each `set`/`touch` raises it to the written session's TTL when that is longer, never lowers it, so the index lives as long as its longest session. Rewriting an older session no longer shrinks the index and no longer hides a still-valid session from `revoke_all` (#1006).
 
 Redis handles TTL automatically — no janitor process needed.
 

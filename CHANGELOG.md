@@ -237,6 +237,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`confirm_email_change` mantém `email_verified_at` quando a prova cai no
+  mesmo instante do carimbo anterior** (#1009): regravar um `datetime` igual
+  não gera histórico no SQLAlchemy, e o hook `before_update` do
+  `BaseUserModel` lia o `email` movido como mudança "sem prova" e zerava o
+  campo. Medido com `utcnow` congelado: usuário verificado em `T`, troca de
+  e-mail confirmada em `T` deixava `email_verified_at = None`; agora fica `T`.
+  O fluxo marca a coluna como escrita (`flag_modified`) ao gravar a prova, e
+  o hook continua zerando o carimbo para quem move o `email` por fora.
+
+- **`DELETE /auth/session/{id}` casa o id público inteiro, não um prefixo**
+  (#1007): `SessionAuth.revoke_by_public_id` revogava a primeira sessão cujo
+  hash *começava* pelo parâmetro, e o router limpava o cookie do chamador
+  quando o hash dele também começava. Medido na `main`: com duas sessões do
+  mesmo usuário cujos hashes começam pelo mesmo caractere, `DELETE
+  /auth/session/<1 caractere>` respondia `204`, revogava a sessão mais
+  antiga (a outra) e mandava `Set-Cookie` com `Max-Age=0` ao chamador, cuja
+  sessão continuava viva; no serviço, `""` revogava qualquer sessão. Agora o
+  id precisa ser igual aos 32 primeiros caracteres do hash: prefixo, `""` ou o
+  hash completo de 64 caracteres levantam `NotFoundException` (`404`) sem
+  revogar nada. `revoke_by_public_id` passa a devolver a `Session` revogada (era
+  `None`), e o router limpa o cookie só quando ela é a do chamador.
+
+- **`RedisSessionStore`: o TTL do índice do usuário só sobe** (#1006): `set`
+  e `touch` rodavam `EXPIRE` no índice `tempest:user:<id>` com o TTL da
+  sessão escrita, o que também **reduzia** o TTL. Regravar uma sessão mais
+  antiga encolhia o índice e, quando ele expirava, `delete_by_user`
+  (`revoke_all`, troca de senha) e `list_by_user` deixavam de ver uma sessão
+  mais nova, que seguia autenticando. Agora um script Lua lê o `TTL` e só
+  chama `EXPIRE` quando o novo é maior, numa operação atômica que não depende
+  das flags `NX`/`GT` do Redis 7. Medido contra Redis 7.4.12 e `fakeredis`:
+  sessão B com 2600 s e A regravada com 1 s deixavam o índice com TTL `1` na
+  `main` (2 s depois, `list_by_user` vazio e `delete_by_user` devolvendo `0`);
+  agora o índice fica com `2599`, `list_by_user` mostra B e `delete_by_user`
+  a revoga.
+
+- **`make_auth_router`: `sub` que não é UUID responde `401`, não `500`**
+  (#1004): o loader de usuário do router chamava `UUID(user_id)` sem tratar
+  o `ValueError`, e `GET /auth/me` com token bem assinado e
+  `sub="not-a-uuid"` (ou `""`, ou `"1234"`) respondia `500
+  INTERNAL_SERVER_ERROR`. Agora o loader recusa o subject e a dependência
+  responde `401` com `WWW-Authenticate: Bearer`. Os outros pontos que
+  convertem `sub` já recusavam: `current_user_dependency` (`401`),
+  `mfa_verify` (`401`), `IntrospectionAuth.get_user_id` (`401`) e o
+  resolvedor do websocket (handshake recusado).
+
 - **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
   do fail-open é um só** (#982):
   - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede

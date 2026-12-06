@@ -28,6 +28,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import delete, inspect, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from tempest_fastapi_sdk.auth import guards as auth_guards
 from tempest_fastapi_sdk.auth.exceptions import (
@@ -1949,7 +1950,13 @@ class UserAuthService:
         ``email_verified_at`` follows the new address: stamped now when
         the link reached its holder only by mail to that address
         (:meth:`_links_prove_mailbox`), cleared otherwise, because the
-        proof the account had belonged to the previous address.
+        proof the account had belonged to the previous address. The column
+        is flagged as written even when the new stamp equals the old one
+        (a frozen clock, two proofs in the same instant): an equal value
+        records no attribute history, and the ``before_update`` hook of
+        :class:`~tempest_fastapi_sdk.BaseUserModel` would read the moved
+        ``email`` as a change without proof and reset it to ``None``
+        (#1009).
 
         The address is where the password reset goes, so moving it is a
         credential change: by default every session of the user is
@@ -2009,6 +2016,7 @@ class UserAuthService:
         old_email = user.email
         user.email = new_email
         user.email_verified_at = utcnow() if self._links_prove_mailbox() else None
+        flag_modified(user, "email_verified_at")
         await session.flush()
         if revoke_sessions:
             await self.revoke_user_sessions(session, user_id=user.id)
