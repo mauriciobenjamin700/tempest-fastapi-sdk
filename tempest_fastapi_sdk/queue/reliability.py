@@ -364,10 +364,20 @@ def make_dead_letter_middleware(
     *,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
     route: Callable[[str, StreamMessage[Any]], Awaitable[bool]] | None = None,
+    terminal: Callable[[str], bool] | None = None,
 ) -> type[BaseMiddleware]:
     """Build a FastStream middleware routing terminal failures to ``sink``.
 
-    On the delivery that exhausts ``max_attempts`` the middleware hands
+    A failure is terminal on the delivery that exhausts ``max_attempts``,
+    or earlier when ``terminal`` reports that the consumed queue never
+    delivers a rejected message again. That second case is the common
+    one: ``x-death`` only grows when the message comes back to the same
+    queue, which only a delayed-retry chain does. On a queue with a plain
+    dead-letter queue, or none, the first reject is the last delivery, so
+    a budget counted from ``x-death`` is never reached and the sink would
+    never run (#1029).
+
+    On a terminal failure the middleware hands
     the message to ``route`` first. When ``route`` reports that it
     published the message to a terminal queue, the original is
     **acknowledged** — it is off the retry chain — and only then is the
@@ -412,6 +422,11 @@ def make_dead_letter_middleware(
             message to a terminal queue, so the original can be acked.
             An exception from it propagates and the message is rejected
             as before — it is never acked without landing somewhere.
+        terminal (Callable[[str], bool] | None): Called with the consumed
+            queue's name on a failure that has not spent the budget.
+            Returns ``True`` when the queue will not deliver the message
+            again, so this failure is reported now instead of never.
+            ``None`` counts every queue's budget from ``x-death``.
 
     Returns:
         type[BaseMiddleware]: A ``faststream.BaseMiddleware`` subclass to
@@ -454,23 +469,23 @@ def make_dead_letter_middleware(
             except (ConcurrentDeliveryError, HandlerException):
                 raise
             except Exception as exc:
-                if delivery_attempt(msg) >= max_attempts:
-                    queue = _consumed_queue(self.context)
-                    if (
-                        route is not None
-                        and queue is not None
-                        and await route(queue, msg)
-                    ):
-                        await msg.ack()
-                    await sink(
-                        DeadLetter(
-                            task_name=_message_channel(msg),
-                            task_id=_message_id(msg),
-                            exception=exc,
-                            retries=max_attempts - 1,
-                            kwargs={"body": getattr(msg, "body", None)},
-                        ),
-                    )
+                attempt = delivery_attempt(msg)
+                queue = _consumed_queue(self.context)
+                if attempt < max_attempts and (
+                    terminal is None or queue is None or not terminal(queue)
+                ):
+                    raise
+                if route is not None and queue is not None and await route(queue, msg):
+                    await msg.ack()
+                await sink(
+                    DeadLetter(
+                        task_name=_message_channel(msg),
+                        task_id=_message_id(msg),
+                        exception=exc,
+                        retries=attempt - 1,
+                        kwargs={"body": getattr(msg, "body", None)},
+                    ),
+                )
                 raise
 
     return _DeadLetterMiddleware

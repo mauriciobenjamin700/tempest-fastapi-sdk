@@ -544,6 +544,7 @@ class MessageBroker:
         self._specs: dict[str, QueueSpec] = {}
         self._declared_exchanges: set[str] = set()
         self._retry_chains: dict[str, RetryTopology] = {}
+        self._unchained_warned: set[str] = set()
 
     @property
     def transport(self) -> TransportEnum:
@@ -859,7 +860,7 @@ class MessageBroker:
 
     def on(
         self,
-        channel: str | QueueSpec,
+        channel: str | QueueSpec | RetryTopology,
         /,
         *,
         prefetch: int | None = None,
@@ -879,13 +880,19 @@ class MessageBroker:
                 ...
 
         Args:
-            channel (str | QueueSpec): The logical channel to subscribe
-                to. Maps to a queue (RabbitMQ), topic (Kafka), subject
-                (NATS) or channel (Redis) under the hood. A spec with a
-                :class:`~tempest_fastapi_sdk.queue.ExchangeBinding`
+            channel (str | QueueSpec | RetryTopology): The logical channel
+                to subscribe to. Maps to a queue (RabbitMQ), topic (Kafka),
+                subject (NATS) or channel (Redis) under the hood. A spec
+                with a :class:`~tempest_fastapi_sdk.queue.ExchangeBinding`
                 (see :meth:`QueueSpec.consumer
                 <tempest_fastapi_sdk.queue.QueueSpec.consumer>`) declares
-                its exchange and binds the queue to it.
+                its exchange and binds the queue to it. A
+                :class:`~tempest_fastapi_sdk.queue.RetryTopology` subscribes
+                to its ``main`` queue and registers the chain, so
+                :meth:`connect` declares and binds it and
+                :meth:`dead_letter` moves the message that spends its budget
+                to the ``dead`` queue — no :meth:`declare_retry_topology`
+                call needed in the worker. RabbitMQ only.
             prefetch (int | None): Caps how many unacknowledged
                 messages the broker pushes to **this consumer**,
                 overriding the connection-wide cap set on
@@ -926,7 +933,14 @@ class MessageBroker:
             UnsupportedTopologyError: When ``prefetch`` is set on a
                 transport without it, or ``group_id`` /
                 ``auto_offset_reset`` on one other than Kafka.
+            NotImplementedError: When ``channel`` is a
+                :class:`~tempest_fastapi_sdk.queue.RetryTopology` on a
+                transport without exchanges.
         """
+        if isinstance(channel, RetryTopology):
+            self._require_exchanges()
+            self._retry_chains[channel.main.name] = channel
+            channel = channel.main
         self._consumer_options(
             channel,
             options,
@@ -1093,9 +1107,9 @@ class MessageBroker:
         It also tells :meth:`dead_letter` about the chain: once the budget
         is spent, a message consumed from ``topology.main`` is published
         to ``topology.dead_exchange`` and acknowledged, instead of being
-        rejected back into the retry queue. A worker that consumes the
-        chain therefore calls this too, even when another process already
-        declared it — the declaration is idempotent.
+        rejected back into the retry queue. A worker does not need to
+        call it: subscribing with ``on(topology)`` registers the chain
+        and has :meth:`connect` declare it.
 
         Args:
             topology (RetryTopology): The
@@ -1107,11 +1121,30 @@ class MessageBroker:
                 chain is AMQP-specific, and pretending otherwise would
                 declare nothing and report success.
         """
+        self._require_exchanges()
+        await self._declare_chain(topology)
+        self._retry_chains[topology.main.name] = topology
+
+    def _require_exchanges(self) -> None:
+        """Refuse a retry chain on a transport that cannot express it.
+
+        Raises:
+            NotImplementedError: On a transport without exchanges. The
+                chain is AMQP-specific, and pretending otherwise would
+                declare nothing and report success.
+        """
         if self.transport is not TransportEnum.RABBITMQ:
             raise NotImplementedError(
                 "A retry topology needs AMQP exchanges; the "
                 f"{self.transport.value} transport has none.",
             )
+
+    async def _declare_chain(self, topology: RetryTopology) -> None:
+        """Declare the three exchanges and queues of a chain, and bind them.
+
+        Args:
+            topology (RetryTopology): The chain to declare.
+        """
         rabbit = _require("faststream.rabbit", "queue")
         pairs = (
             (topology.main, topology.main_exchange),
@@ -1135,7 +1168,83 @@ class MessageBroker:
                 exchange_name,
                 topology.channel,
             )
-        self._retry_chains[topology.main.name] = topology
+
+    def _is_last_delivery(self, queue: str) -> bool:
+        """Tell whether a message rejected from ``queue`` is gone for good.
+
+        The middleware of :meth:`dead_letter` counts the budget from
+        ``x-death``, which only grows when the message comes back to the
+        same queue. Only a delayed-retry chain sends it back; on any other
+        queue the first reject is the last delivery, and waiting for the
+        budget would mean never reporting it (#1029).
+
+        A queue whose dead-letter exchange is not known to be a plain
+        dead-letter queue may be the main queue of a chain this process
+        never registered — subscribed as ``topology.main`` instead of the
+        topology. Its budget is still counted, as before, and a warning
+        is logged once, because the message that spends it is rejected
+        back into the chain and retried for as long as the broker runs.
+
+        Args:
+            queue (str): The queue a failed message was consumed from.
+
+        Returns:
+            bool: ``True`` when the queue declares no dead-letter
+            exchange, or one that feeds the dead-letter queue its spec
+            names; ``False`` for a registered chain and for a dead-letter
+            exchange this broker cannot see behind.
+        """
+        if queue in self._retry_chains:
+            return False
+        spec = self._specs.get(queue)
+        if spec is not None:
+            if spec.dead_letter is None or spec.dead_letter.queue is not None:
+                return True
+            exchange: str | None = spec.dead_letter.exchange
+        else:
+            exchange = self._subscribed_dead_letter_exchange(queue)
+            if exchange is None:
+                return True
+        if queue not in self._unchained_warned:
+            self._unchained_warned.add(queue)
+            logger.warning(
+                "dead_letter(): queue %s dead-letters to exchange %s, and no "
+                "retry chain is registered for it, so the delivery that "
+                "spends max_attempts is rejected back into that exchange. "
+                "If it is the main queue of retry_queues(), subscribe with "
+                "on(topology) or call declare_retry_topology(topology) in "
+                "this process, or the message is retried forever. If it "
+                "feeds a plain dead-letter queue, name that queue in "
+                "DeadLetterSpec(queue=...) so the first failure is reported.",
+                queue,
+                exchange,
+            )
+        return False
+
+    def _subscribed_dead_letter_exchange(self, queue: str) -> str | None:
+        """Return the dead-letter exchange a subscriber declared ``queue`` with.
+
+        For a queue subscribed without a
+        :class:`~tempest_fastapi_sdk.queue.QueueSpec` (a bare name, or a
+        ``RabbitQueue`` through the broker escape hatch), read from the
+        arguments FastStream declares it with.
+
+        Args:
+            queue (str): The queue name.
+
+        Returns:
+            str | None: The ``x-dead-letter-exchange`` argument, or
+            ``None`` when no subscriber of ``queue`` declares one.
+        """
+        for subscriber in self.broker.subscribers:
+            declared = getattr(subscriber, "queue", None)
+            if getattr(declared, "name", None) != queue:
+                continue
+            arguments = getattr(declared, "arguments", None) or {}
+            exchange = arguments.get("x-dead-letter-exchange")
+            if isinstance(exchange, str) and exchange:
+                return exchange
+        return None
 
     async def _route_to_dead(self, queue: str, message: StreamMessage[Any]) -> bool:
         """Publish an exhausted message to its retry chain's dead exchange.
@@ -1197,13 +1306,26 @@ class MessageBroker:
         policy rejects it and, unless the queue declares a dead-letter
         exchange, the broker discards it with no error surface at all.
 
-        On a queue that is the main queue of a chain declared through
+        On the main queue of a chain registered through :meth:`on` or
         :meth:`declare_retry_topology`, the delivery that spends
         ``max_attempts`` is published to the chain's ``dead_exchange``
         under its channel, the original is acknowledged, and the sink is
-        called once. On any other queue the sink is called on every
-        delivery at or past the budget and the message is rejected, so
-        the queue's own dead-letter setting decides where it goes.
+        called once.
+
+        On a queue the broker will not deliver again — no dead-letter
+        exchange, or one feeding the dead-letter queue its
+        :class:`~tempest_fastapi_sdk.queue.DeadLetterSpec` names, as
+        :meth:`QueueSpec.consumer
+        <tempest_fastapi_sdk.queue.QueueSpec.consumer>` builds — the
+        **first** failure is terminal: the sink is called once and the
+        message is rejected, so the queue's own dead-letter setting
+        decides where it goes. ``max_attempts`` does not apply there,
+        since nothing would ever count past one.
+
+        On a queue with a dead-letter exchange the broker cannot see
+        behind, the budget is counted from ``x-death`` as on a chain, a
+        warning is logged once for that queue, and the sink is called on
+        every delivery at or past the budget.
 
         The sink is the **same**
         :class:`~tempest_fastapi_sdk.tasks.DeadLetterSink` protocol the
@@ -1224,6 +1346,7 @@ class MessageBroker:
                 sink,
                 max_attempts=max_attempts,
                 route=self._route_to_dead,
+                terminal=self._is_last_delivery,
             ),
         )
 
@@ -1458,6 +1581,11 @@ class MessageBroker:
         key. :meth:`connect` calls this before the subscribers start,
         unless the broker was built with ``declare_topology=False``.
 
+        A :class:`~tempest_fastapi_sdk.queue.RetryTopology` subscribed
+        through :meth:`on` is declared and bound here as well, as
+        :meth:`declare_retry_topology` would, so the worker that consumes
+        the chain needs no step of its own.
+
         Idempotent: declaring an exchange that already exists with the
         same properties is a no-op in AMQP. Only durable topic exchanges
         are declared, which is what a dead-letter exchange should be —
@@ -1467,7 +1595,7 @@ class MessageBroker:
         Returns:
             list[str]: The exchange names declared, in sorted order.
             Empty on a transport with no such concept, or when no spec
-            asked for dead-lettering.
+            asked for dead-lettering and no chain is registered.
         """
         if self.transport is not TransportEnum.RABBITMQ:
             return []
@@ -1476,6 +1604,15 @@ class MessageBroker:
                 spec.dead_letter.exchange
                 for spec in self._specs.values()
                 if spec.dead_letter is not None
+            }
+            | {
+                name
+                for topology in self._retry_chains.values()
+                for name in (
+                    topology.main_exchange,
+                    topology.retry_exchange,
+                    topology.dead_exchange,
+                )
             },
         )
         if not exchanges:
@@ -1511,6 +1648,8 @@ class MessageBroker:
                 dead_letter.exchange,
                 dead_letter.routing_key,
             )
+        for topology in self._retry_chains.values():
+            await self._declare_chain(topology)
         return exchanges
 
     async def replay_dead_letters(

@@ -32,23 +32,23 @@ The sink is the **same** protocol the task path uses, so `DbDeadLetterSink`, the
 The mapping is deliberate: `task_name` carries the **channel**, `task_id` the broker's message id, and `kwargs["body"]` the raw body.
 
 !!! tip "Reported once, not per attempt"
-    The sink fires only on the delivery that exhausts `max_attempts`, read from the `x-death` header. Alerting on every attempt turns one bad message into a stream of alerts.
+    The sink fires once per message: on the [retry chain](#delayed-retry-performed-by-the-broker), on the delivery that exhausts `max_attempts`, read from the `x-death` header. Alerting on every attempt turns one bad message into a stream of alerts.
 
-!!! warning "Without a retry chain, the queue does not deliver again"
-    `x-death` only grows when the message comes back to the same queue, and that only happens on the [retry chain](#delayed-retry-performed-by-the-broker). On a queue with a plain dead-letter setup (`QueueSpec.consumer(..., dead_letter_exchange=...)`), the first rejection already sends the message to the DLQ. Measured on RabbitMQ 4: with `max_attempts=3` the handler runs once, the message lands in the DLQ and the sink is **not** called; with `max_attempts=1` the sink is called once. Without a retry chain, use `max_attempts=1`.
+Without a retry chain, the first failure is already the last: `x-death` only grows when the message comes back to the same queue, and only the chain sends it back. So on a queue with a plain DLQ (`QueueSpec.consumer(..., dead_letter_exchange=...)`) or no dead-letter at all, `dead_letter()` calls the sink on the first failure, with `retries=0`, and the message goes on to the DLQ (or is dropped, with no dead-letter). Measured on RabbitMQ 4 with the default `max_attempts=3` and a handler that always raises: 1 delivery, 1 sink call, 1 message in the DLQ.
 
 ## Delayed retry, performed by the broker
 
 AMQP has no per-message delay. The portable way is a pair of queues: the main one sends the rejected message to a queue whose only job is to hold it, and that queue's TTL returns it to the main exchange when it expires.
 
 ```python
-from tempest_fastapi_sdk.queue import ConsumerRetryPolicy, retry_queues
+from pydantic import BaseModel
 
 from tempest_fastapi_sdk.queue import (
     ConsumerRetryPolicy,
     MessageBroker,
     retry_queues,
 )
+from tempest_fastapi_sdk.tasks import DbDeadLetterSink
 
 TOPOLOGY = retry_queues(
     "orders.paid",
@@ -59,17 +59,34 @@ TOPOLOGY = retry_queues(
 )
 
 
-async def wire_retry(mq: MessageBroker) -> None:
-    """Declare and bind the three queues of the retry chain.
+class OrderPaid(BaseModel):
+    """The consumed event."""
+
+    order_id: str
+
+
+def wire_retry(mq: MessageBroker, sink: DbDeadLetterSink) -> None:
+    """Subscribe to the retry chain and send what spends its budget to the sink.
 
     Args:
-        mq (MessageBroker): The broker, already connected.
+        mq (MessageBroker): The broker, before connect().
+        sink (DbDeadLetterSink): Where the dead event is stored.
     """
-    await mq.declare_retry_topology(TOPOLOGY)
+    mq.dead_letter(sink, max_attempts=3)
+
+    @mq.on(TOPOLOGY)
+    async def handle(event: OrderPaid) -> None:
+        """Process the paid order; raising sends the message to the retry.
+
+        Args:
+            event (OrderPaid): The decoded event.
+        """
 ```
 
+`mq.on(TOPOLOGY)` subscribes to the main queue and registers the chain: `connect()` declares and binds the three queues before the subscribers start, and `dead_letter()` learns which `dead_exchange` to use. A process that only publishes, or that declares the topology outside the worker, calls `await mq.declare_retry_topology(TOPOLOGY)` after `connect()` — the same declaration, and idempotent.
+
 !!! danger "Declaring without binding discards the message"
-    Declaring the queues is not enough: each has to be **bound** to its exchange. Without the bindings, a rejected message is routed into an exchange with nothing behind it — and RabbitMQ drops it silently. Measured against a real broker: with the bindings the message comes back on schedule (1.5s gaps for a 1.5s TTL); without them it is delivered once and vanishes. `declare_retry_topology()` does both.
+    Declaring the queues is not enough: each has to be **bound** to its exchange. Without the bindings, a rejected message is routed into an exchange with nothing behind it — and RabbitMQ drops it silently. Measured against a real broker: with the bindings the message comes back on schedule (1.5s gaps for a 1.5s TTL); without them it is delivered once and vanishes. `on(TOPOLOGY)` and `declare_retry_topology()` each do both.
 
 The **broker** does the waiting, so a worker restart in the meantime changes nothing. The alternative is the `rabbitmq_delayed_message_exchange` plugin, simpler to declare and **requiring the plugin** — unavailable on several managed offerings, including the free CloudAMQP tier.
 
@@ -80,8 +97,8 @@ On the delivery that spends the budget, the middleware **takes the message off t
 
 Measured on RabbitMQ 4 with `ConsumerRetryPolicy(max_attempts=2, delay_ms=200)` and a handler that always raises: the handler runs twice, the sink is called once and the `.dead` queue receives one message, its `x-death` recording one rejection on the main queue. Without this fix (#1026, measured on `main` on 2026-12-06), the same message was delivered 13 times in 2.5 s, the sink called 12 times, and the `.dead` queue stayed empty.
 
-!!! warning "The consuming worker calls `declare_retry_topology()` too"
-    That call is what tells `dead_letter()` which `dead_exchange` belongs to the main queue. A worker that only subscribes to `TOPOLOGY.main`, without declaring the chain, does not know where to send the spent message: it rejects, and the message goes back to the retry queue as before. The declaration is idempotent, so repeating it in every process costs nothing.
+!!! warning "Subscribe to `TOPOLOGY`, not `TOPOLOGY.main`"
+    Subscribed to the main queue alone, the broker does not know the chain and has nowhere to send the spent message: it rejects, and the message goes back to the retry queue. Measured on RabbitMQ 4 with the chain declared by another process, `max_attempts=2` and a 200 ms retry: 13 deliveries and 12 sink calls in 2.5 s, `.dead` empty — and one warning in the log per queue, naming the queue and the way out. On a queue with a dead-letter exchange and no `DeadLetterSpec.queue`, the broker cannot tell a plain DLQ from a chain it never saw, so it counts the budget and warns instead of guessing.
 
 ??? info "How `x-death` is read (and why the `expired` entry does not count)"
     RabbitMQ keeps **one entry per (queue, reason) pair**, and the retry chain dead-letters twice per round: `rejected` out of the main queue, and `expired` out of the waiting queue when its TTL fires. Summing every entry advances the counter by two per retry — with `max_attempts=3` the message was dropped after **two** runs. `delivery_attempt()` counts only failed deliveries, skipping `expired`.

@@ -12,6 +12,7 @@ real broker is in ``tests/queue/test_fanout_live.py``.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -19,8 +20,15 @@ from typing import Any
 import pytest
 from faststream._internal.context.repository import ContextRepo
 from faststream.exceptions import AckMessage
+from faststream.rabbit import RabbitQueue
 
-from tempest_fastapi_sdk.queue import MessageBroker, RetryTopology, retry_queues
+from tempest_fastapi_sdk.queue import (
+    DeadLetterSpec,
+    MessageBroker,
+    QueueSpec,
+    RetryTopology,
+    retry_queues,
+)
 from tempest_fastapi_sdk.queue.reliability import make_dead_letter_middleware
 from tempest_fastapi_sdk.tasks import DeadLetter
 
@@ -119,6 +127,7 @@ class _RabbitRecorder:
     def __init__(self) -> None:
         """Start with nothing recorded."""
         self.published: list[tuple[bytes, dict[str, Any]]] = []
+        self.declared_queues: list[str] = []
 
     async def declare_exchange(self, exchange: Any) -> Any:
         """Accept an exchange declaration.
@@ -140,6 +149,7 @@ class _RabbitRecorder:
         Returns:
             Any: An object whose ``bind`` does nothing.
         """
+        self.declared_queues.append(queue.name)
 
         class _Bound:
             async def bind(self, exchange: str, *, routing_key: str) -> None:
@@ -221,15 +231,25 @@ async def _deliver(
     return False
 
 
+async def _handler(body: str) -> None:
+    """Subscriber body the tests register; never run."""
+
+
 class TestTheChainEnds:
     async def _run_chain(
-        self, *, declare: bool, max_attempts: int = 2
+        self,
+        *,
+        declare: bool,
+        max_attempts: int = 2,
+        subscribe: RetryTopology | QueueSpec | None = None,
     ) -> tuple[int, _Sink, _RabbitRecorder]:
         """Deliver until the message is settled or :data:`LOOP_CAP` is hit.
 
         Args:
             declare (bool): Whether ``declare_retry_topology`` ran.
             max_attempts (int): The dead-letter budget.
+            subscribe (RetryTopology | QueueSpec | None): What the worker
+                subscribes with, if anything.
 
         Returns:
             tuple[int, _Sink, _RabbitRecorder]: Deliveries made, the sink
@@ -238,6 +258,8 @@ class TestTheChainEnds:
         sink = _Sink()
         mq = MessageBroker.rabbitmq(AMQP_URL)
         mq.dead_letter(sink, max_attempts=max_attempts)
+        if subscribe is not None:
+            mq.on(subscribe)(_handler)
         middleware_cls = mq.broker.middlewares[-1]
         recorder = _RabbitRecorder()
         object.__setattr__(mq, "broker", recorder)
@@ -279,17 +301,137 @@ class TestTheChainEnds:
         assert len(sink.received) == 1
         assert len(recorder.published) == 1
 
-    async def test_an_undeclared_chain_keeps_rejecting(self) -> None:
-        """Without the chain the middleware cannot know a dead exchange.
+    async def test_subscribing_to_the_topology_registers_the_chain(self) -> None:
+        """``on(topology)`` is enough; no ``declare_retry_topology`` (#1029)."""
+        deliveries, sink, recorder = await self._run_chain(
+            declare=False, subscribe=_topology()
+        )
+        assert deliveries == 2
+        assert len(sink.received) == 1
+        assert len(recorder.published) == 1
 
-        The reject stays, so the queue's own dead-letter setting decides;
-        on a retry chain that is the loop, which is why the consumer
-        declares the chain too.
+    async def test_an_unregistered_chain_keeps_rejecting_and_warns_once(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """Subscribed as ``topology.main``, the chain is unknown.
+
+        The middleware cannot know a dead exchange, so the reject stays
+        and the queue's own dead-letter setting decides; on a retry chain
+        that is the loop. It used to be silent; one warning names the
+        queue and the way out.
         """
-        deliveries, sink, recorder = await self._run_chain(declare=False)
+        with caplog.at_level(logging.WARNING, logger="tempest_fastapi_sdk.queue"):
+            deliveries, sink, recorder = await self._run_chain(
+                declare=False, subscribe=_topology().main
+            )
         assert deliveries == LOOP_CAP
         assert len(sink.received) == LOOP_CAP - 1
         assert recorder.published == []
+        warnings = [r for r in caplog.records if "no retry chain" in r.getMessage()]
+        assert len(warnings) == 1
+        assert "orders.paid" in warnings[0].getMessage()
+        assert "on(topology)" in warnings[0].getMessage()
+
+
+class TestTheFirstFailureIsTerminalWithoutAChain:
+    """A queue that never redelivers reports its first failure (#1029).
+
+    ``x-death`` only grows when the message comes back to the same queue.
+    Measured on RabbitMQ 4 before the fix, on a plain dead-letter queue
+    with the default ``max_attempts=3``: the handler ran once, the message
+    landed in the DLQ and the sink was called zero times.
+    """
+
+    async def _first_failure(
+        self, subscribe: str | QueueSpec | RabbitQueue
+    ) -> tuple[bool, _Sink, str]:
+        """Fail the first delivery on a broker with the default budget.
+
+        Args:
+            subscribe (str | QueueSpec | RabbitQueue): What the worker
+                subscribes with. A ``RabbitQueue`` goes through the
+                FastStream escape hatch.
+
+        Returns:
+            tuple[bool, _Sink, str]: Whether it was rejected, the sink and
+            the consumed queue's name.
+        """
+        sink = _Sink()
+        mq = MessageBroker.rabbitmq(AMQP_URL)
+        mq.dead_letter(sink)
+        if isinstance(subscribe, RabbitQueue):
+            mq.broker.subscriber(subscribe)(_handler)
+            queue = subscribe.name
+        else:
+            mq.on(subscribe)(_handler)
+            queue = subscribe if isinstance(subscribe, str) else subscribe.name
+        middleware_cls = mq.broker.middlewares[-1]
+        rejected = await _deliver(middleware_cls, _Message(rounds=0), queue=queue)
+        return rejected, sink, queue
+
+    async def test_a_plain_dead_letter_queue_reports_the_first_failure(self) -> None:
+        spec = QueueSpec.consumer(
+            "billing", "order.paid", exchange="events", dead_letter_exchange="dlx"
+        )
+        rejected, sink, _ = await self._first_failure(spec)
+        assert rejected is True
+        assert len(sink.received) == 1
+        assert sink.received[0].retries == 0
+
+    async def test_a_queue_without_dead_letter_reports_the_first_failure(
+        self,
+    ) -> None:
+        rejected, sink, _ = await self._first_failure(QueueSpec("audit"))
+        assert rejected is True
+        assert len(sink.received) == 1
+
+    async def test_a_bare_channel_reports_the_first_failure(self) -> None:
+        rejected, sink, _ = await self._first_failure("audit")
+        assert rejected is True
+        assert len(sink.received) == 1
+
+    async def test_an_unknown_dead_letter_exchange_keeps_the_budget(self) -> None:
+        """Nothing tells a plain DLX from a chain this process never saw."""
+        spec = QueueSpec("audit", dead_letter=DeadLetterSpec(exchange="dlx"))
+        rejected, sink, _ = await self._first_failure(spec)
+        assert rejected is True
+        assert sink.received == []
+
+    async def test_an_escape_hatch_queue_is_read_from_its_arguments(self) -> None:
+        plain = await self._first_failure(RabbitQueue("plain"))
+        chained = await self._first_failure(
+            RabbitQueue("chained", arguments={"x-dead-letter-exchange": "retry"})
+        )
+        assert len(plain[1].received) == 1
+        assert chained[1].received == []
+
+
+class TestSubscribingToATopology:
+    async def test_connect_declares_the_registered_chain(self) -> None:
+        """The worker's ``connect`` declares what ``on(topology)`` registered."""
+        mq = MessageBroker.rabbitmq(AMQP_URL)
+        topology = _topology()
+        mq.on(topology)(_handler)
+        recorder = _RabbitRecorder()
+        object.__setattr__(mq, "broker", recorder)
+        exchanges = await mq.declare_topology()
+        assert exchanges == ["orders", "orders.dead", "orders.retry"]
+        assert set(recorder.declared_queues) >= {
+            "orders.paid",
+            "orders.paid.retry",
+            "orders.paid.dead",
+        }
+
+    def test_it_subscribes_to_the_main_queue(self) -> None:
+        mq = MessageBroker.rabbitmq(AMQP_URL)
+        mq.on(_topology())(_handler)
+        assert [s.queue.name for s in mq.broker.subscribers] == ["orders.paid"]
+        assert mq.specs["orders.paid"] == _topology().main
+
+    def test_a_transport_without_exchanges_is_refused(self) -> None:
+        mq = MessageBroker.redis("redis://localhost:6379")
+        with pytest.raises(NotImplementedError, match="exchanges"):
+            mq.on(_topology())
 
 
 class TestTheMiddleware:
