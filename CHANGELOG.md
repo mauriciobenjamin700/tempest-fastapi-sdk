@@ -271,6 +271,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`diff_snapshots` devolve `changes` numa ordem determinística** (#1022):
+  as chaves eram iteradas como `set`, então a ordem do `changes` de uma
+  entrada de `update` dependia do `PYTHONHASHSEED`. Medido na `main` com o
+  mesmo par de snapshots: seeds 1, 2, 3 e 4 deram quatro ordens diferentes.
+  Agora vêm as chaves de `before` na ordem delas e depois as que só `after`
+  tem; o mesmo par dá a mesma ordem nas seeds 0 a 3. O conteúdo do diff não
+  muda.
+
 - **Lote do `AsyncMinIOClient` com `max_concurrency` inválido não deixa
   corrotina sem `await`** (#1019): `presigned_get_urls`, `put_objects` e
   `get_objects_bytes` montavam uma corrotina por chave antes de validar o
