@@ -1086,7 +1086,9 @@ class UserAuthService:
                 an account nobody can recover.
             OAuthEmailTakenException: When the email already belongs to
                 another account and linking is not allowed, or this
-                service's activation does not prove mailbox control.
+                service's activation does not prove mailbox control, or
+                that account already links another identity of the same
+                provider.
             OAuthEmailUnverifiedException: When the provider did not
                 state it verified the address, and the identity would
                 either link to an existing account or create a new one.
@@ -1149,7 +1151,8 @@ class UserAuthService:
             OAuthEmailMissingException: When the provider returned no email.
             OAuthEmailTakenException: When the email belongs to another
                 account and linking is not allowed, or this service's
-                activation does not prove mailbox control.
+                activation does not prove mailbox control, or that account
+                already links another identity of the same provider.
             OAuthEmailUnverifiedException: When the provider did not state
                 it verified the address, on the link or the creation path.
             OAuthRegistrationDisabledException: When the identity is unknown
@@ -1372,6 +1375,10 @@ class UserAuthService:
                 (``email_verified_at`` is ``None``). Refusing names the
                 collision rather than hiding it: the alternative is
                 attaching the identity anyway, which is account takeover.
+                Also when the account already links another ``subject``
+                of the same provider: the link table holds one identity
+                per ``(user_id, provider)``, and the ``INSERT`` would fail
+                on that constraint.
             OAuthEmailUnverifiedException: When the provider did not
                 state it verified the address — whether the identity
                 would link to an existing account or create a new one.
@@ -1406,6 +1413,14 @@ class UserAuthService:
                 raise OAuthAccountInactiveException(
                     details={"email": email, "provider": profile.provider},
                 )
+            if await self._links_provider(session, existing, profile.provider):
+                raise OAuthEmailTakenException(
+                    message=(
+                        "Email already registered to an account linked to "
+                        "another identity of this provider"
+                    ),
+                    details={"email": email, "provider": profile.provider},
+                )
             return existing
         if not allow_account_creation:
             raise OAuthRegistrationDisabledException(
@@ -1421,6 +1436,34 @@ class UserAuthService:
             email=email,
             locale=locale,
         )
+
+    async def _links_provider(
+        self,
+        session: AsyncSession,
+        user: BaseUserModel,
+        provider: str,
+    ) -> bool:
+        """Tell whether ``user`` already links an identity of ``provider``.
+
+        Args:
+            session (AsyncSession): Active SQLAlchemy session.
+            user (BaseUserModel): The account a verified e-mail matched.
+            provider (str): The provider of the incoming identity.
+
+        Returns:
+            bool: ``True`` when a link row for ``(user.id, provider)``
+            exists. ``False`` without an ``oauth_account_model``.
+        """
+        account_model = self.oauth_account_model
+        if account_model is None:
+            return False
+        found = await session.execute(
+            select(account_model.id).where(
+                account_model.user_id == user.id,
+                account_model.provider == provider,
+            )
+        )
+        return found.first() is not None
 
     async def _create_oauth_user(
         self,
@@ -4489,6 +4532,7 @@ class UserAuthService:
         user: BaseUserModel,
         code: str,
         revoke_sessions: bool = True,
+        throttle: AttemptThrottle | None = None,
     ) -> None:
         """Mark MFA as active after the user proves they can read the QR.
 
@@ -4518,26 +4562,50 @@ class UserAuthService:
                 that ends the sessions some other way; the tokens it keeps
                 still refresh with the ``amr`` they were born with, never
                 with ``"otp"``.
+            throttle (AttemptThrottle | None): Failure budget for the
+                code, keyed on ``f"mfa:{user_id}"`` like
+                :meth:`mfa_verify`, so the routes that check a TOTP code
+                share one budget per account. ``None`` (default) leaves the
+                call unthrottled — the bundled router passes its
+                ``mfa_throttle``.
 
         Raises:
+            MFAAlreadyEnrolledException: When MFA is already active for
+                ``user`` (409, code ``MFA_ALREADY_ENROLLED``). Checked
+                before the code, so an active factor is neither re-confirmed
+                nor probed through this method, and no budget is spent.
             UnauthorizedException: When the code does not match the
                 pending secret, or when its step was already spent
                 (no MFA enrollment happens either way).
             ValidationException: When no secret is staged (caller
                 must run :meth:`mfa_enroll` first).
+            MfaThrottledException: When ``throttle`` has the account's
+                attempt budget spent. Raised before the code is checked.
 
         Notes:
             The accepted step is stored in ``totp_last_step``, so the
             code that proves the QR was read cannot be spent again at
             ``/auth/mfa/verify`` — the first login needs a later step.
         """
+        if isinstance(user, MFAMixin) and user.totp_enabled_at is not None:
+            raise MFAAlreadyEnrolledException()
         if not isinstance(user, MFAMixin) or not user.totp_secret:
             raise ValidationException(
                 message="MFA not initialized — call enroll first",
             )
         attached = await self._attach(session, user)
+        throttle_key = f"mfa:{attached.id}"
+        if throttle is not None:
+            attempt = await throttle.hit(throttle_key)
+            if attempt.attempts > throttle.max_attempts:
+                raise MfaThrottledException(
+                    message="too many invalid MFA codes, try again later",
+                    retry_after_seconds=attempt.retry_after_seconds,
+                )
         if not await self._claim_totp_step(session, attached, code):
             raise UnauthorizedException(message="invalid MFA code")
+        if throttle is not None:
+            await throttle.reset(throttle_key)
         attached.totp_enabled_at = utcnow()
         await session.flush()
         if revoke_sessions:
@@ -4634,6 +4702,7 @@ class UserAuthService:
         password: str,
         code: str,
         recovery_code_model: type[BaseUserRecoveryCodeModel],
+        throttle: AttemptThrottle | None = None,
     ) -> None:
         """Disable MFA — requires password + active TOTP/recovery code.
 
@@ -4648,12 +4717,19 @@ class UserAuthService:
             recovery_code_model (type[BaseUserRecoveryCodeModel]): The
                 project's concrete recovery-code model — needed
                 because disabling MFA wipes every code.
+            throttle (AttemptThrottle | None): Failure budget for the
+                code, keyed on ``f"mfa:{user_id}"`` like
+                :meth:`mfa_verify`, and spent only once the password
+                matched. ``None`` (default) leaves the call unthrottled —
+                the bundled router passes its ``mfa_throttle``.
 
         Raises:
             UnauthorizedException: On wrong password OR invalid
                 code.
             ValidationException: When MFA is not active in the
                 first place.
+            MfaThrottledException: When ``throttle`` has the account's
+                attempt budget spent. Raised before the code is checked.
         """
         if not await self.passwords.verify_async(password, user.hashed_password):
             raise UnauthorizedException(message="invalid password")
@@ -4663,8 +4739,18 @@ class UserAuthService:
             or not user.totp_enabled_at
         ):
             raise ValidationException(message="MFA not active")
+        throttle_key = f"mfa:{user.id}"
+        if throttle is not None:
+            attempt = await throttle.hit(throttle_key)
+            if attempt.attempts > throttle.max_attempts:
+                raise MfaThrottledException(
+                    message="too many invalid MFA codes, try again later",
+                    retry_after_seconds=attempt.retry_after_seconds,
+                )
         if not await self._verify_mfa_code(session, user, code, recovery_code_model):
             raise UnauthorizedException(message="invalid MFA code")
+        if throttle is not None:
+            await throttle.reset(throttle_key)
         await self.mfa_reset(
             session,
             user=user,
@@ -5003,6 +5089,10 @@ class UserAuthService:
         step through :meth:`_claim_totp_step`, so the same code is refused
         on the next call, and the recovery-code branch stamps ``used_at``
         on the single-use code handed out (in plaintext) at enrollment.
+        The stamp is one conditional ``UPDATE ... WHERE used_at IS NULL``
+        and its row count is the verdict, so two sessions that both see
+        the code unused before either commits accept it once: the second
+        ``UPDATE`` waits for the first transaction and then matches no row.
 
         Args:
             session (AsyncSession): The active DB session.
@@ -5018,19 +5108,19 @@ class UserAuthService:
         if await self._claim_totp_step(session, user, code):
             return True
         digest = hash_opaque_token(code.strip())
-        result = await session.execute(
-            select(recovery_code_model).where(
-                recovery_code_model.user_id == user.id,
-                recovery_code_model.code_hash == digest,
-                recovery_code_model.used_at.is_(None),
-            )
+        result = cast(
+            "CursorResult[Any]",
+            await session.execute(
+                update(recovery_code_model)
+                .where(
+                    recovery_code_model.user_id == user.id,
+                    recovery_code_model.code_hash == digest,
+                    recovery_code_model.used_at.is_(None),
+                )
+                .values(used_at=utcnow())
+            ),
         )
-        record = result.scalar_one_or_none()
-        if record is None:
-            return False
-        record.used_at = utcnow()
-        await session.flush()
-        return True
+        return int(result.rowcount or 0) == 1
 
 
 __all__: list[str] = [

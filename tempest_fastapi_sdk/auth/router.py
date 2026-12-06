@@ -67,6 +67,8 @@ from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.auth._login_flow import throttled_login
 from tempest_fastapi_sdk.auth.exceptions import (
     LoginThrottledException,
+    MFAAlreadyEnrolledException,
+    MfaThrottledException,
     SignupThrottledException,
 )
 from tempest_fastapi_sdk.auth.guards import require_active
@@ -478,11 +480,14 @@ def make_auth_router(
             tokens, strict refuses whatever stays unclassified. See
             :func:`~tempest_fastapi_sdk.token_type_allowed`.
         mfa_throttle (AttemptThrottle | None): Failure budget for
-            ``POST /auth/mfa/verify``, keyed per account
-            (``f"mfa:{user_id}"``), so a fresh ``mfa_token`` from a new
-            ``/auth/login`` does not reset it. Once the budget is spent
-            the endpoint answers ``429`` with ``Retry-After`` before the
-            code is checked; a successful verification clears the key.
+            every route of this router that checks a TOTP or recovery
+            code (``POST /auth/mfa/verify``, ``/auth/mfa/confirm`` and
+            ``/auth/mfa/disable`` among them), keyed per account
+            (``f"mfa:{user_id}"``) and shared between them, so a fresh
+            ``mfa_token`` from a new ``/auth/login`` does not reset it.
+            Once the budget is spent the endpoint answers ``429`` with
+            ``Retry-After`` before the code is checked; a successful
+            verification clears the key.
             ``None`` (default) builds one over an
             :class:`~tempest_fastapi_sdk.InMemoryThrottleBackend` with
             ``MFA_THROTTLE_MAX_ATTEMPTS`` (5) wrong codes per
@@ -640,6 +645,18 @@ def make_auth_router(
             "'login_throttle', 'login_ip_throttle', 'client_ip' and "
             "'mfa_throttle' (all '... | None = None') to the override and "
             "pass them on to super().request_email_recovery().",
+            type(service).__name__,
+        )
+    forward_confirm_throttle: bool = accepts_keyword(service.mfa_confirm, "throttle")
+    forward_disable_throttle: bool = accepts_keyword(service.mfa_disable, "throttle")
+    if auth_settings.AUTH_MFA_ENABLED and not (
+        forward_confirm_throttle and forward_disable_throttle
+    ):
+        logger.warning(
+            "%s.mfa_confirm() or mfa_disable() does not accept 'throttle', "
+            "so /mfa/confirm or /mfa/disable checks the TOTP code without "
+            "the MFA attempt budget; add 'throttle: AttemptThrottle | None "
+            "= None' to the override and pass it on to super().",
             type(service).__name__,
         )
     if not forward_mfa_amr:
@@ -1982,9 +1999,27 @@ def make_auth_router(
                 recovery_codes=codes,
             )
 
+        mfa_throttle_responses: dict[int | str, dict[str, Any]] = error_responses(
+            MfaThrottledException,
+            descriptions={
+                status.HTTP_429_TOO_MANY_REQUESTS: route_docs.text("auth.mfa.429"),
+            },
+        )
+
         @router.post(
             "/mfa/confirm",
-            responses=authenticated_responses,
+            responses={
+                **authenticated_responses,
+                **error_responses(
+                    MFAAlreadyEnrolledException,
+                    descriptions={
+                        status.HTTP_409_CONFLICT: route_docs.text(
+                            "auth.mfa_confirm.409"
+                        ),
+                    },
+                ),
+                **mfa_throttle_responses,
+            },
             response_model=LoginResponseSchema,
             summary=route_docs.summary("auth.mfa_confirm"),
             description=route_docs.description("auth.mfa_confirm"),
@@ -2010,7 +2045,15 @@ def make_auth_router(
                 caller; ``user_id`` only (tokens in cookies) for a caller
                 that authenticated with the access cookie.
             """
-            await service.mfa_confirm(session, user=user, code=payload.code)
+            if forward_confirm_throttle:
+                await service.mfa_confirm(
+                    session,
+                    user=user,
+                    code=payload.code,
+                    throttle=resolved_mfa_throttle,
+                )
+            else:
+                await service.mfa_confirm(session, user=user, code=payload.code)
             access, refresh = await _issue_pair(session, user, MFA_AMR)
             await session.commit()
             bearer_caller = (
@@ -2032,7 +2075,7 @@ def make_auth_router(
 
         @router.post(
             "/mfa/disable",
-            responses=authenticated_responses,
+            responses={**authenticated_responses, **mfa_throttle_responses},
             status_code=status.HTTP_204_NO_CONTENT,
             summary=route_docs.summary("auth.mfa_disable"),
             description=route_docs.description("auth.mfa_disable"),
@@ -2050,13 +2093,23 @@ def make_auth_router(
                 session (AsyncSession): The request-scoped DB session.
                 user (BaseUserModel): The authenticated caller.
             """
-            await service.mfa_disable(
-                session,
-                user=user,
-                password=payload.password,
-                code=payload.code,
-                recovery_code_model=recovery_code_model,
-            )
+            if forward_disable_throttle:
+                await service.mfa_disable(
+                    session,
+                    user=user,
+                    password=payload.password,
+                    code=payload.code,
+                    recovery_code_model=recovery_code_model,
+                    throttle=resolved_mfa_throttle,
+                )
+            else:
+                await service.mfa_disable(
+                    session,
+                    user=user,
+                    password=payload.password,
+                    code=payload.code,
+                    recovery_code_model=recovery_code_model,
+                )
             await session.commit()
 
         @router.post(

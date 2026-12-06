@@ -417,7 +417,12 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "Envie o ``code`` de 6 dígitos que o app autenticador mostra "
             "agora — isso prova que o segredo compartilhado foi guardado "
             "corretamente. Um código errado ou expirado responde **401** e "
-            "o cadastro continua inativo. Em caso de sucesso, todo "
+            "o cadastro continua inativo. Códigos errados contam no "
+            "mesmo limite por conta do ``/mfa/verify``: quando ele se "
+            "esgota, o endpoint responde **429** com ``Retry-After``. "
+            "Uma conta com o MFA já ativo recebe **409** "
+            "``MFA_ALREADY_ENROLLED`` e nenhum par é emitido. Em caso de "
+            "sucesso, todo "
             "``/login`` seguinte desse usuário passa a ter duas etapas.\n\n"
             "**Todas as outras sessões terminam.** Confirmar revoga todos "
             "os refresh tokens do usuário, para que uma sessão aberta só "
@@ -437,7 +442,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "É preciso se autenticar de novo: quem chama informa a "
             "``password`` da conta **e** um ``code`` TOTP válido no "
             "momento (ou um código de recuperação). Qualquer um dos dois "
-            "errado responde **401** e o MFA continua ligado. Em caso de "
+            "errado responde **401** e o MFA continua ligado. Códigos "
+            "errados contam no mesmo limite por conta do ``/mfa/verify``: "
+            "quando ele se esgota, o endpoint responde **429** com "
+            "``Retry-After``. Em caso de "
             "sucesso o endpoint responde **204** e o ``/login`` volta a "
             "ter uma etapa só."
         ),
@@ -668,6 +676,11 @@ AUTH_TEXTS: dict[str, str] = {
         "de ``Retry-After`` segundos."
     ),
     "auth.mfa_enroll.409": "O MFA já está ativo para esta conta.",
+    "auth.mfa_confirm.409": "O MFA já está ativo para esta conta.",
+    "auth.mfa.429": (
+        "Códigos de MFA inválidos demais para esta conta — tente de novo "
+        "depois de ``Retry-After`` segundos."
+    ),
 }
 """Response descriptions declared on the auth routes."""
 

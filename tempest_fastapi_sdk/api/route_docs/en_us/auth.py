@@ -417,7 +417,12 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "Submit the 6-digit ``code`` currently shown by the "
             "authenticator app — this proves the shared secret was "
             "stored correctly. A wrong or expired code returns "
-            "**401** and enrollment stays inactive. On success "
+            "**401** and enrollment stays inactive. Wrong codes "
+            "count against the same per-account budget as "
+            "``/mfa/verify``: once it is spent the endpoint answers "
+            "**429** with ``Retry-After``. An account whose MFA is "
+            "already active answers **409** ``MFA_ALREADY_ENROLLED`` "
+            "and no pair is issued. On success "
             "every subsequent ``/login`` for this user becomes a "
             "two-step flow.\n\n"
             "**Every other session ends.** Confirming revokes all "
@@ -439,7 +444,10 @@ AUTH_ROUTES: dict[str, RouteDoc] = {
             "Re-authentication is required: the caller must supply "
             "both the account ``password`` **and** a currently-valid "
             "TOTP ``code`` (or recovery code). Either one wrong "
-            "returns **401** and MFA stays enabled. On success the "
+            "returns **401** and MFA stays enabled. Wrong codes "
+            "count against the same per-account budget as "
+            "``/mfa/verify``: once it is spent the endpoint answers "
+            "**429** with ``Retry-After``. On success the "
             "endpoint returns **204** and ``/login`` goes back to a "
             "single step."
         ),
@@ -679,6 +687,11 @@ AUTH_TEXTS: dict[str, str] = {
         "Too many signups from this client — retry after ``Retry-After`` seconds."
     ),
     "auth.mfa_enroll.409": "MFA is already active for this account.",
+    "auth.mfa_confirm.409": "MFA is already active for this account.",
+    "auth.mfa.429": (
+        "Too many invalid MFA codes for this account "
+        "— retry after ``Retry-After`` seconds."
+    ),
 }
 """Response descriptions declared on the auth routes."""
 
