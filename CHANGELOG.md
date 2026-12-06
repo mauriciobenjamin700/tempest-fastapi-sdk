@@ -305,6 +305,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **URL de webhook ilegível não derruba mais o `WebhookSender.send_many`**:
+  achado ao procurar, pela #1041, outros envios em lote em que uma exceção
+  derruba o lote. Uma URL que o `httpx` não consegue ler (`https://[::1`,
+  um caractere de controle) levantava `httpx.InvalidURL` de dentro do
+  `send`, e o `asyncio.gather` do `send_many` perdia todas as entregas.
+  Agora ela volta como `WebhookDelivery(delivered=False, attempts=0,
+  error="refused: invalid URL (InvalidURL)")` e as outras seguem. Medido na
+  `main` com `httpx.MockTransport`: as duas URLs acima levantam
+  `InvalidURL` do `send_many`; no branch a entrega válida do mesmo lote sai.
+
 - **Credencial FCM recusada não derruba mais o `notify_user` de todos os
   aparelhos** (#1042): o `FCMTransport.send` capturava só
   `FirebaseError`/`ValueError`, e o `google.auth.exceptions.RefreshError`
