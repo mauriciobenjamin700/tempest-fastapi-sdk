@@ -56,6 +56,12 @@ without `X-Token`, or with the wrong value, `GET /metrics` answers `401`; with
 header, never in the URL, so it stays out of access logs. Read
 `metrics_token` from your `Settings`; don't hard-code it.
 
+The `200` of a gated scrape carries `Cache-Control: no-store`, the header
+`make_token_dependency` writes so no cache in front of the app keeps the
+response. Up to the previous release it was lost, because the route returns a
+`Response` of its own. The `401` goes out without it unless the app installs
+[`DependencyHeadersMiddleware`](http/body-cache.md#dependency-headers-on-a-route-that-returns-a-response).
+
 !!! warning "Without `dependencies=`, `/metrics` is public"
     `make_prometheus_router` defaults to **no authentication at all**:
     `make_prometheus_router(registry=registry)` answers `200` to anyone who
@@ -202,7 +208,10 @@ asyncio.run(main())
 
 Shows on `/metrics` as `shop_orders_total{status="paid"}`, `shop_queue_depth`,
 `shop_job_seconds_bucket`. Creating the same name twice returns the **same**
-metric (no `Duplicated timeseries` on reload/tests).
+metric (no `Duplicated timeseries` on reload/tests). Asking for a name already
+taken by **another** type (`gauge("x")` after `counter("x")`) raises
+`ValueError` naming both types, instead of handing back the cached `Counter`,
+which then broke on `.set()` with `AttributeError`.
 
 !!! note "No magic"
     The returned objects are the real `prometheus_client`

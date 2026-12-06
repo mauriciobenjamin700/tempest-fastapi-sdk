@@ -440,6 +440,10 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   apply, an empty list still fails closed), and the read (per-file cap,
   `truncated` flag, filters, newest first) and the in-place truncate are public
   sync functions the router and the admin log page are now shells over.
+  **`LogReadResult.skipped` (#1028)** — a line that is not JSON or does not
+  validate as `LogEntrySchema` is left out and counted instead of failing the
+  page with `500`; naive record timestamps read as UTC, undecodable bytes
+  become `U+FFFD`, and the router logs one `WARNING` per request with the count.
 - **Database error introspection** — `parse_integrity_error()` reads an
   `IntegrityError` back into the constraint that refused it
   (`IntegrityFailure` / `IntegrityViolationEnum`), so a service answers `409`

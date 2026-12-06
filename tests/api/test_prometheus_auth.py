@@ -21,9 +21,10 @@ from typing import Any
 import pytest
 import yaml
 from fastapi import Depends, FastAPI, Security
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, Headers
 
 from tempest_fastapi_sdk import (
+    DependencyHeadersMiddleware,
     make_prometheus_registry,
     make_prometheus_router,
     make_token_dependency,
@@ -217,3 +218,47 @@ class TestDependencyItems:
             make_prometheus_router(
                 registry=make_prometheus_registry(), dependencies=[item]
             )
+
+
+async def _scrape_headers(app: FastAPI, headers: dict[str, str]) -> Headers:
+    """Scrape ``GET /metrics`` once and return the response headers.
+
+    Args:
+        app (FastAPI): The app under test.
+        headers (dict[str, str]): Request headers to send.
+
+    Returns:
+        Headers: The response headers.
+    """
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://t"
+    ) as client:
+        response = await client.get("/metrics", headers=headers)
+    assert response.status_code == 200
+    return response.headers
+
+
+class TestDependencyHeaders:
+    """The token gate's ``no-store`` reaches the scraper (#1028).
+
+    The route returns a ``Response`` of its own, and FastAPI drops the
+    headers a dependency wrote unless the route returns data, so the
+    gated scrape used to go out without ``Cache-Control``.
+    """
+
+    async def test_gated_scrape_is_no_store(self) -> None:
+        headers = await _scrape_headers(
+            _app_with([make_token_dependency(SECRET)]), {"X-Token": SECRET}
+        )
+        assert headers.get_list("cache-control") == ["no-store"]
+        assert headers["content-type"].startswith("text/plain")
+
+    async def test_middleware_does_not_duplicate_it(self) -> None:
+        app = _app_with([make_token_dependency(SECRET)])
+        app.add_middleware(DependencyHeadersMiddleware)
+        headers = await _scrape_headers(app, {"X-Token": SECRET})
+        assert headers.get_list("cache-control") == ["no-store"]
+
+    async def test_open_scrape_sets_no_cache_control(self) -> None:
+        headers = await _scrape_headers(_app_with([]), {})
+        assert "cache-control" not in headers

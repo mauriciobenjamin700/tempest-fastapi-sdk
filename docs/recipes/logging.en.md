@@ -849,6 +849,13 @@ Query parameters:
     `make_logs_router(max_records_per_file=...)`; when the cap bites, a
     `WARNING` is logged naming the `source`.
 
+!!! info "One bad line does not take the page down"
+    A line that is not JSON or does not validate as a `LogEntrySchema` (no
+    `logger`, a `level` that is not text) is left out of the page and of
+    `total`, with one `WARNING` per request counting the skipped lines. A
+    timestamp without an offset is read as UTC, and a byte that is not UTF-8
+    becomes `U+FFFD` (`caf\xe9` comes out as `"caf�"`).
+
 ### Clearing — `DELETE /logs`
 
 The same router mounts the opposite verb, behind the same `X-Token`:
@@ -1030,9 +1037,10 @@ With a `logger.error("payment gateway timeout")` on disk, an admin's
 and the `DELETE` answered `["error.log"]`.
 
 - `read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)`
-  returns a `LogReadResult`: `entries`, already filtered and newest first, and
-  `truncated`, which says whether the cap cut any file. Nothing matched?
-  `entries` is `[]`.
+  returns a `LogReadResult`: `entries`, already filtered and newest first,
+  `truncated`, which says whether the cap cut any file, and `skipped`, how many
+  lines of the files read were not a valid record and were left out. Nothing
+  matched? `entries` is `[]`.
 - `clear_log_files(log_dir, source="all")` truncates in place and returns the
   names it emptied. For `"all"`, `500.log` is included — the same rule as
   `DELETE /logs`.
