@@ -9,16 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **`EmailUtils(require_tls=True)` / `EMAIL_REQUIRE_TLS`** (#987): torna o
-  STARTTLS obrigatório. Contra um servidor SMTP de teste que não anuncia
-  `STARTTLS`, o default manda `AUTH PLAIN` com usuário e senha em texto
-  claro; com a flag, `send` e `send_many` levantam `EmailDeliveryException`
-  (`503`, `SMTPException: SMTP STARTTLS extension not supported by server.`
-  em `__cause__`) antes de qualquer `AUTH` ou `MAIL FROM`. Com `use_tls`
-  (465) não muda nada; com `use_tls` e `use_starttls` desligados é
-  `ValueError` na construção. Default `False`, para MailHog/Mailpit sem TLS
-  continuarem funcionando. `email_kwargs()` repassa a chave `require_tls`.
-
 - **`GracefulShutdownMiddleware.wrap`** (#948): registra a drenagem como
   camada ASGI pura, `app.add_middleware(shutdown.wrap)`. A request conta
   como em voo até o último chunk do corpo sair, inclusive em resposta
@@ -50,14 +40,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PasswordUtils` subclasseado que sobrescreve `hash`/`verify` continua
   valendo, porque as variantes chamam esses métodos.
 
-### Changed
+- **`EmailUtils(require_tls=True)` / `EMAIL_REQUIRE_TLS`** (#987): torna o
+  STARTTLS obrigatório. Contra um servidor SMTP de teste que não anuncia
+  `STARTTLS`, o default manda `AUTH PLAIN` com usuário e senha em texto
+  claro; com a flag, `send` e `send_many` levantam `EmailDeliveryException`
+  (`503`, `SMTPException: SMTP STARTTLS extension not supported by server.`
+  em `__cause__`) antes de qualquer `AUTH` ou `MAIL FROM`. Com `use_tls`
+  (465) não muda nada; com `use_tls` e `use_starttls` desligados é
+  `ValueError` na construção. Default `False`, para MailHog/Mailpit sem TLS
+  continuarem funcionando. `email_kwargs()` repassa a chave `require_tls`.
 
-- **Produção recusa SMTP com STARTTLS oportunístico** (#987): com
-  `ENV=production` e o e-mail ligado, `EmailSettings.production_violations()`
-  acusa `EMAIL_REQUIRE_TLS` quando nem `SMTP_USE_SSL` nem `EMAIL_REQUIRE_TLS`
-  estão ligados e o `SMTP_HOST` não é loopback (`localhost`, `127.0.0.1`,
-  `::1`). Quem roda na 587 (Gmail, SES, SendGrid) precisa acrescentar
-  `EMAIL_REQUIRE_TLS=true` ao `.env` de produção, ou o boot falha.
+### Changed
 
 - **O 500 não é mais relançado** (#955): `register_exception_handlers` e
   `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
@@ -157,22 +150,93 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `legacy_claims` explícito não é afetado, porque o valor explícito
   substitui o default.
 
+- **`RoomRegistry(send_timeout=)`** (#969): toda escrita da sala para um
+  jogador tem limite (padrão `5.0` s, `DEFAULT_SEND_TIMEOUT_SECONDS`, o mesmo
+  do `WebSocketHub`); `None` espera sem limite. O jogador que estoura é
+  fechado com `SLOW_CONSUMER_CLOSE_CODE` (`1013`) e sai da sala na hora, sem
+  janela de reconexão (`player_left` e, se era o anfitrião, `host_changed`);
+  relay que essa conexão ainda mande responde `not_in_room`. Medido em
+  loopback por TCP, 400 frames de 64 KiB com um jogador que não lê: antes, o
+  relay travou depois de cerca de 50 frames e os jogadores saudáveis ficaram
+  26,7 s sem receber nada numa janela de 30 s; agora uma chamada espera 5,0 s
+  e os 400 frames chegam. A mensagem de controle de um broadcast é
+  serializada uma vez para a sala (os dois peers embarcados ganharam
+  `send_text`; peer próprio sem ele continua recebendo o `dict` em
+  `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
+  escrita ainda tem dados, em vez de esperar um flush que não vem.
+
+- **`cursor_paginate` recusa `order_by` em coluna anulável** (#947): o keyset
+  `col < :last OR (col = :last AND id < :last_id)` nunca casa `NULL`, então o
+  passeio perdia linhas — `price` `30, 20, NULL, 10, NULL` em páginas de 2
+  devolvia 3 das 5 no SQLite e 500 no PostgreSQL. Agora é 422
+  `ORDER_BY_NOT_ALLOWED` com `details["reason"] == "nullable"` (e
+  `details["allowed"]` só com as colunas não nulas, quando declaradas).
+  `OrderByNotAllowedException` ganha o keyword `reason`. `created_at` e `id`
+  continuam aceitos; o `paginate` por offset não muda.
+
+- **Produção recusa SMTP com STARTTLS oportunístico** (#987): com
+  `ENV=production` e o e-mail ligado, `EmailSettings.production_violations()`
+  acusa `EMAIL_REQUIRE_TLS` quando nem `SMTP_USE_SSL` nem `EMAIL_REQUIRE_TLS`
+  estão ligados e o `SMTP_HOST` não é loopback (`localhost`, `127.0.0.1`,
+  `::1`). Quem roda na 587 (Gmail, SES, SendGrid) precisa acrescentar
+  `EMAIL_REQUIRE_TLS=true` ao `.env` de produção, ou o boot falha.
+
 ### Fixed
 
-- **`send` e `send_many` autenticam pela mesma regra** (#985): com
-  `username` e sem `password`, o `send` fazia login com senha vazia (regra do
-  `aiosmtplib`, lida no 5.1.2 — piso e lock) e o `send_many` não fazia login
-  nenhum. Os dois passam a montar a conexão pelo mesmo
-  `_connection_options()` e deixam o `aiosmtplib` logar no connect: login
-  sempre que há `username`, com `password or ""`.
-- **Nome de exibição não ASCII não exige mais `SMTPUTF8`** (#985):
-  `to`/`cc`/`bcc` na forma `"Bia Ção <bia@acme.com>"` iam crus para o
-  envelope, e contra um servidor sem `SMTPUTF8` o envio virava
-  `503 EMAIL_UNAVAILABLE`. O envelope (`RCPT TO`) leva agora só o endereço e
-  o nome vai no header em RFC 2047 (`To: Bia =?utf-8?b?w4fDo28=?=
-  <bia@acme.com>`). `SMTPUTF8` só é exigido quando o endereço é não ASCII. O
-  `from_addr` com nome não ASCII já passava antes — medido. No `send_many`,
-  a recusa de um destinatário reporta a string como foi passada.
+- **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
+  do fail-open é um só** (#982):
+  - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede
+    já estava na `main`: com 3000 chaves de janela de 1 ms, depois da janela
+    e de mais 1000 hits (um ciclo de varredura), restava 1 chave;
+  - `window_seconds=float("nan")` passava (`nan <= 0` é falso) e a request
+    que batia no limite respondia `500` com `ValueError: cannot convert
+    float NaN to integer`; `inf` também passava. `RateLimitMiddleware`,
+    `make_rate_limit_dependency` e `RateLimitRule` (inclusive o `burst`)
+    agora validam com `math.isfinite` e levantam `ValueError` na
+    construção, também para `max_requests` não finito;
+  - em fail-open, o `FailOpenRateLimitStore` devolvia
+    `remaining=max_requests` e o `RedisRateLimitStore(fail_open=True)`
+    `max_requests - 1`. Os dois agora devolvem `max_requests - 1`, o que um
+    store saudável responde ao primeiro hit de uma janela vazia e o que o
+    fail-open do `RedisQuotaStore` já devolvia.
+
+- **`IdempotencyMiddleware`: `Link` repetido no replay, chave sem colisão e
+  lock que não some com requisição esperando** (#981):
+  - a perda de `Set-Cookie` repetido descrita na issue já não reproduzia na
+    `main` (a primeira resposta sai com os dois cookies, e o replay não
+    reemite cookie, de propósito); um teste fixa isso. Mas o replay ainda
+    montava os headers num `dict` e entregava só o último `Link` de dois;
+    agora repassa a lista de pares e sai com os dois;
+  - a chave `principal:método:path:chave` colidia com `:` nas partes (path
+    `/a:b` + chave `c` × path `/a` + chave `b:c` dava `422
+    IDEMPOTENCY_KEY_REUSED` ao mesmo chamador). Cada parte agora escapa `%`
+    e `:` antes da junção. Parte sem `:` nem `%` gera a mesma chave de antes,
+    então entrada já gravada continua sendo achada; entrada antiga cujas
+    partes tinham `:` ou `%` não é mais achada e o retry dela, dentro do
+    TTL, roda o handler uma vez;
+  - `_release_lock` apagava o lock assim que o dono soltava, com uma
+    requisição acordada mas ainda sem rodar; uma terceira criava lock novo
+    e rodava junto. Agora o lock conta quem o pegou e só sai quando ninguém
+    o segura nem espera.
+
+- **`HoneypotBanMiddleware` não bane mais `"unknown"`** (#980): sem peer de
+  transporte (socket Unix) e sem header confiável, todo cliente resolve para
+  a mesma chave `"unknown"`, e uma sonda dela bania todos por `ban_seconds`
+  (24 h por padrão). Agora a sonda continua recusada com `403`, mas nenhum ban
+  é gravado nem consultado para essa chave: a request honesta seguinte, ainda
+  sem IP, recebe `200`, inclusive quando um ban de `"unknown"` gravado por
+  versão anterior ainda está no store. O log diz `refused unresolved` em vez
+  de `banned`.
+
+- **`%3F` no path não engana mais o `HoneypotBanMiddleware`** (#979): o
+  middleware montava `path?query` com o `scope["path"]` já decodificado e
+  cortava no primeiro `?`, então `%3F` virava fronteira. Com rota catch-all,
+  `GET /a%3F/.env` era servido com `200` sem ban, e `GET /foo%3F-d+x` bania
+  um IP inocente pela regra de query do PHP-CGI. Agora os `patterns=` casam
+  contra o path e os `query_patterns=` contra a query string, cada um no seu
+  lado: as duas requests dão `403` com ban e `200` sem ban. Padrão próprio
+  não muda de lugar. Novo `matches_request(path, query)`; `matches(target)`
+  continua aceitando o alvo cru.
 
 - **Upload em streaming acima do limite não loga mais erro de servidor**
   (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
@@ -323,6 +387,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `401 INVALID_TOKEN` e um cookie vazio escondia o token válido da query;
   agora respondem o mesmo `401 UNAUTHORIZED` do header vazio, e o cookie
   vazio cai na query.
+
+- **Guard de produção do `CORSSettings` recusa `CORS_ORIGIN_REGEX` frouxa**
+  (#965): com `CORS_ALLOW_CREDENTIALS=true`, além das origens `.invalid`, o
+  regex é testado contra `https://evil.com`, um subdomínio dele e sósias de
+  cada origem de `CORS_ORIGINS` (sufixo anexado, prefixo colado ao domínio,
+  TLD trocado). Medido com `CORS_ORIGINS=["https://app.example.com"]`:
+  `https://.*\.com`, `https://app\.example\.com.*`, `https://.*example\.com`
+  e `https://app\.example\.[a-z]+` davam `[]` e agora geram violação que nomeia
+  a origem aceita; o Starlette devolvia essas origens com
+  `Access-Control-Allow-Credentials: true`. Âncora final (`$`) não é exigida:
+  o `CORSMiddleware` aplica o regex com `fullmatch` no starlette 1.6.0 (piso
+  de `fastapi>=0.165.0`) e no 1.10.0, e `https://([a-z]+\.)?example\.com`, com
+  ou sem `$`, recusa os mesmos sósias e continua sem violação.
+
+- **`.env` não expande `${…}` entre aspas simples** (#966): o
+  `BaseAppSettings` relê o `.env` com a regra do shell — valor entre aspas
+  simples fica literal, aspas duplas e valor sem aspas continuam expandindo
+  pelo python-dotenv. Medido com python-dotenv 0.21.0 (piso do
+  `pydantic-settings>=2.15.0`) e 1.2.3: `DB_PASSWORD='pa${ss}word'` carregava
+  `paword` e agora carrega `pa${ss}word`; `API_KEY="k${1}x"` continua `kx`; um
+  `REF="${DB_PASSWORD}"` recebe o valor literal. Variável de ambiente real
+  nunca foi expandida e não muda. `env_file` FIFO não pode ser relido e fica
+  com o resultado do python-dotenv; `settings_customise_sources` próprio sem
+  `super()` não ganha a regra.
+
+- **`build_pagination_link_header` não codifica mais duas vezes o query da
+  `base_url`** (#943). Os pares eram guardados ainda percent-encoded e
+  passavam de novo pelo `urlencode`: com `str(request.url)`, `?q=a%20b`
+  virava `q=a%2520b` no link `next` e a página 2 buscava `"a%20b"`. Agora o
+  query é decodificado com `parse_qsl(keep_blank_values=True)` antes de
+  recodificar — `q=a%20b`, `q=a+b` e `name=Jo%C3%A3o` voltam como `"a b"`,
+  `"a b"` e `"João"` no `parse_qs` do link. A ordem dos parâmetros e as
+  chaves repetidas (`?tag=a&tag=b`, que antes perdia o `a`) são mantidas, e
+  `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
+  Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
+  `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
+
+- **Valor de filtro é convertido pelo tipo da coluna** (#944): cada valor de
+  comparação (escalar, membro de `in`, ponta de `between`) passa pelo
+  `python_type` da coluna antes do statement. `{"price": "30"}` acha a linha
+  nos dois backends — antes o PostgreSQL recusava com `operator does not
+  exist: integer = character varying` (500) — e `{"price": "abc"}` vira 422
+  `INVALID_FILTER_VALUE` em vez de `[]` no SQLite e 500 no PostgreSQL. Medido
+  em SQLite em memória e `postgres:17-alpine`. A conversão é a mesma tabela
+  que o cursor já usava, agora com `bool` estrito e enum por valor ou nome.
+
+- **Filtro sem diferenciar maiúscula dobra acento no SQLite** (#945): todo
+  engine SQLite do `AsyncDatabaseManager` e do `create_test_engine` registra
+  `lower`/`upper` com Unicode (`deterministic=True`) no `connect`, ao lado do
+  WAL e das foreign keys. `{"name__icontains": "CAFÉ"}` e `{"name": "AÇÃO"}`
+  devolvem no SQLite o mesmo que no PostgreSQL. A função também é pública,
+  `enable_sqlite_unicode_case`, para quem monta o próprio engine. `like` puro
+  não usa `lower` e segue dobrando só ASCII no SQLite.
+
+- **Cursor inválido em `cursor_paginate` é 422** (#946): base64 que não
+  decodifica, JSON sem `value`/`id` ou valor que não converte levantava
+  `ValueError` e virava 500; agora é
+  `ValidationException(message="Invalid cursor", field="cursor")`.
+  `decode_cursor` chamado direto continua levantando `ValueError`.
+
+- **`send` e `send_many` autenticam pela mesma regra** (#985): com
+  `username` e sem `password`, o `send` fazia login com senha vazia (regra do
+  `aiosmtplib`, lida no 5.1.2 — piso e lock) e o `send_many` não fazia login
+  nenhum. Os dois passam a montar a conexão pelo mesmo
+  `_connection_options()` e deixam o `aiosmtplib` logar no connect: login
+  sempre que há `username`, com `password or ""`.
+
+- **Nome de exibição não ASCII não exige mais `SMTPUTF8`** (#985):
+  `to`/`cc`/`bcc` na forma `"Bia Ção <bia@acme.com>"` iam crus para o
+  envelope, e contra um servidor sem `SMTPUTF8` o envio virava
+  `503 EMAIL_UNAVAILABLE`. O envelope (`RCPT TO`) leva agora só o endereço e
+  o nome vai no header em RFC 2047 (`To: Bia =?utf-8?b?w4fDo28=?=
+  <bia@acme.com>`). `SMTPUTF8` só é exigido quando o endereço é não ASCII. O
+  `from_addr` com nome não ASCII já passava antes — medido. No `send_many`,
+  a recusa de um destinatário reporta a string como foi passada.
 
 ## [0.385.0] — 2026-12-04
 

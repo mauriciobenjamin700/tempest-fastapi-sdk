@@ -71,7 +71,7 @@ from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
 from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
+from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._credentials import (
@@ -163,6 +163,40 @@ def _request_fingerprint(method: str, path: str, query: str, body: bytes) -> str
         digest.update(len(part).to_bytes(8, "big"))
         digest.update(part)
     return digest.hexdigest()
+
+
+def _cache_key(principal: str, method: str, path: str, key: str) -> str:
+    """Join the parts that scope an idempotency entry, unambiguously.
+
+    The parts were once joined with a bare ``:``, so path ``/a:b`` with key
+    ``c`` and path ``/a`` with key ``b:c`` produced the same string and the
+    second request was answered ``422`` against the first one's entry. Each
+    part now has ``%`` escaped as ``%25`` and ``:`` as ``%3A`` before the
+    join, so the ``:`` separators are the only ones left and distinct parts
+    can never produce the same key.
+
+    Escaping rather than hashing keeps the stored key byte-identical to the
+    old format whenever no part contains ``:`` or ``%`` — the common case,
+    where the principal is a hex digest, the method a verb, the path plain
+    and the key a UUID — so entries written before the change keep being
+    found. An entry whose path, key or principal did contain one of them is
+    stored under a key the new code never builds: a retry of it within the
+    entry's TTL runs the handler again, once.
+
+    Args:
+        principal (str): The caller identity from the resolver or the
+            credential digest.
+        method (str): The HTTP method.
+        path (str): The URL path.
+        key (str): The ``Idempotency-Key`` header value.
+
+    Returns:
+        str: The scoped store key.
+    """
+    return ":".join(
+        part.replace("%", "%25").replace(":", "%3A")
+        for part in (principal, method, path, key)
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -568,6 +602,7 @@ class IdempotencyMiddleware:
         )
         self.allow_anonymous: bool = allow_anonymous
         self._locks: dict[str, asyncio.Lock] = {}
+        self._lock_users: dict[str, int] = {}
         self._locks_guard: asyncio.Lock = asyncio.Lock()
 
     def _principal(self, request: Request) -> str:
@@ -608,18 +643,33 @@ class IdempotencyMiddleware:
             if lock is None:
                 lock = asyncio.Lock()
                 self._locks[cache_key] = lock
+            self._lock_users[cache_key] = self._lock_users.get(cache_key, 0) + 1
             return lock
 
     async def _release_lock(self, cache_key: str) -> None:
-        """Drop the lock for ``cache_key`` when nobody else holds it.
+        """Give up this request's claim on the lock for ``cache_key``.
 
-        Keeps :attr:`_locks` from growing once per key seen, which over a
-        long-lived process with client-generated keys is an unbounded leak.
+        The lock is dropped once no request holds **or waits for** it,
+        which keeps :attr:`_locks` from growing once per key seen — over a
+        long-lived process with client-generated keys an unbounded leak.
+
+        Every :meth:`_lock_for` is counted and every call here uncounts
+        one. ``lock.locked()`` alone is not enough: the moment the holder
+        releases, ``locked()`` is ``False`` while a waiter has been woken
+        but not yet run, and dropping the lock then let a third request
+        create a fresh lock and run the handler next to that waiter. That
+        only showed when the holder stored nothing (a ``5xx``), since a
+        stored entry is replayed to both.
 
         Args:
             cache_key (str): The scoped cache key.
         """
         async with self._locks_guard:
+            users = self._lock_users.get(cache_key, 0) - 1
+            if users > 0:
+                self._lock_users[cache_key] = users
+                return
+            self._lock_users.pop(cache_key, None)
             lock = self._locks.get(cache_key)
             if lock is not None and not lock.locked():
                 del self._locks[cache_key]
@@ -653,7 +703,7 @@ class IdempotencyMiddleware:
             return
 
         path = request.url.path
-        cache_key = f"{principal}:{request.method}:{path}:{key}"
+        cache_key = _cache_key(principal, request.method, path, key)
         body = await request.body()
         fingerprint = _request_fingerprint(
             request.method, path, request.url.query, body
@@ -697,9 +747,8 @@ class IdempotencyMiddleware:
         """
         cached = await self.store.get(cache_key)
         if cached is not None:
-            response: Response
             if not hmac.compare_digest(cached.fingerprint, fingerprint):
-                response = JSONResponse(
+                rejection = JSONResponse(
                     status_code=422,
                     content={
                         "detail": (
@@ -710,14 +759,11 @@ class IdempotencyMiddleware:
                         "details": {},
                     },
                 )
-            else:
-                response = Response(
-                    content=cached.body,
-                    status_code=cached.status_code,
-                    headers=dict(cached.headers),
-                    media_type=cached.media_type,
-                )
-            await response(scope, receive, send)
+                await rejection(scope, receive, send)
+                return
+            await send_buffered(
+                send, cached.status_code, _replay_headers(cached), cached.body
+            )
             return
 
         captured = await capture_response(
@@ -748,6 +794,35 @@ class IdempotencyMiddleware:
                 ttl_seconds=self.ttl_seconds,
             )
         await send_buffered(send, captured.status, captured.headers, captured.body)
+
+
+def _replay_headers(cached: CachedResponse) -> RawHeaders:
+    """Rebuild the raw header list a replay sends, repeated names included.
+
+    The pairs go out in stored order, so two ``Link`` headers replay as two
+    (a ``dict`` keeps only the last). ``Set-Cookie`` is dropped even though
+    it is no longer stored, for entries an older release wrote with it.
+    ``Content-Type`` and ``Content-Length`` are filled in from
+    :attr:`CachedResponse.media_type` and the body only when the stored
+    headers lack them, which only entries from a custom store do.
+
+    Args:
+        cached (CachedResponse): The stored response.
+
+    Returns:
+        RawHeaders: The headers, latin-1 encoded with lowercase names.
+    """
+    headers: RawHeaders = [
+        (name.lower().encode("latin-1"), value.encode("latin-1"))
+        for name, value in cached.headers
+        if name.lower() not in _UNREPLAYABLE_HEADERS
+    ]
+    names = {name for name, _ in headers}
+    if cached.media_type is not None and b"content-type" not in names:
+        headers.append((b"content-type", cached.media_type.encode("latin-1")))
+    if b"content-length" not in names:
+        headers.append((b"content-length", str(len(cached.body)).encode("latin-1")))
+    return headers
 
 
 def _is_bounded(status: int, headers: RawHeaders) -> bool:

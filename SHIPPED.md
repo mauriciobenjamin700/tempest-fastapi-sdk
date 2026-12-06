@@ -244,7 +244,13 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   (`require_sqlite_foreign_keys_off`). Guards:
   `tests/db/test_sqlite_foreign_keys.py`,
   `tests/db/test_migrations_foreign_keys.py`,
-  `tests/test_engine_configuration_guard.py`. **Refused `COMMIT` (#411,
+  `tests/test_engine_configuration_guard.py`. **SQLite Unicode case
+  (#945):** the same `_configure_sqlite_engine` registers Unicode `lower` /
+  `upper` (`deterministic=True`) on every connection (public
+  `enable_sqlite_unicode_case`), so `icontains` / `iexact` / `ilike` / the
+  `name` shortcut fold accents on SQLite as on PostgreSQL; plain `like`
+  keeps SQLite's ASCII-only folding. Guard:
+  `tests/db/test_sqlite_unicode_case.py`. **Refused `COMMIT` (#411,
   v0.304.0):** `enable_sqlite_savepoints` also registers a pool `reset`
   listener that rolls back when the driver is still `in_transaction`, so a
   `COMMIT` refused with `database is locked` no longer returns the
@@ -477,7 +483,10 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   and from the response header when outer), `HoneypotBanMiddleware` (v0.275.0 — 39
   curated scanner signatures in `DEFAULT_HONEYPOT_PATTERNS` matched
   against path **and** query, `BanStore`/`MemoryBanStore`/`RedisBanStore`,
-  fail-open by default, client IP via `trusted_ip_header`),
+  fail-open by default, client IP via `trusted_ip_header`; since #979 path
+  and query patterns are matched apart, via `matches_request(path, query)`,
+  so a decoded `%3F` stays path; since #980 an unresolved `"unknown"` IP is
+  refused but never banned),
   hardened static files, CORS,
   health + tool-spec routers (readiness runs its checks concurrently, each
   under `make_health_router(timeout=)`, and logs only the exception type —
@@ -4879,6 +4888,12 @@ mediana 0,22–0,24 ms (WS) e 0,15–0,16 ms (TCP), N=2000 × 3 rodadas.
 Testes: `tests/rooms/` (registry com peers falsos, WebSocket ponta a ponta,
 TCP real e um teste misto TCP + WebSocket sob uvicorn). Receitas:
 `game-rooms-websocket` e `game-rooms-tcp`.
+
+**Timeout por jogador (#969, 2026-12-05):** `RoomRegistry(send_timeout=5.0)`
+limita cada escrita a um jogador (`_delivery.py`); quem estoura é fechado com
+`SLOW_CONSUMER_CLOSE_CODE` (`1013`) e removido da sala, e o broadcast JSON é
+serializado uma vez (`send_text` nos dois peers). Testes:
+`tests/rooms/test_send_timeout.py`.
 
 ### Anexo de e-mail em memória e com tipo certo (#797, 2026-11-20)
 

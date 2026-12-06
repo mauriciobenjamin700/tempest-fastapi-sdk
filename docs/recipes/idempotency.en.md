@@ -65,7 +65,10 @@ app.add_middleware(
 Use `principal_resolver=` when identity lives elsewhere, and derive it from something the resolver **verifies** — the middleware runs before any auth dependency, so a header the client writes (an `x-tenant-id`) isolates nobody. An empty string means anonymous. Returning a constant there restores cross-caller sharing and is **unsafe** on a multi-tenant endpoint.
 
 !!! note "What is not replayed"
-    A `Set-Cookie` from the original response is left **out** of the stored copy — re-issuing the first caller's session on a replay would hand that session over. The original caller still gets its cookie; only the replay does not.
+    A `Set-Cookie` from the original response is left **out** of the stored copy — re-issuing the first caller's session on a replay would hand that session over. The original caller still gets its cookie — every one of them when the handler emits more than one; only the replay does not. Other repeated headers (two `Link`, say) are replayed in the order and number the handler emitted them.
+
+!!! note "Key format in the store"
+    The entry is stored under `caller:method:path:key`, with `%` escaped as `%25` and `:` as `%3A` inside each part. Without the escape, path `/a:b` with key `c` and path `/a` with key `b:c` landed on the same entry, and the second request got a `422`. When no part contains `:` or `%` — a UUID key, an ordinary path, the default principal (a hex digest) — the key is the same as in earlier releases, so entries already stored keep working after the upgrade. An old entry whose path, key or principal contained `:` or `%` is no longer found: a retry of it within `ttl_seconds` runs the handler once more.
 
 !!! tip "5xx is not cached"
     By default responses `>= 500` do not enter the store, so the client's retry actually reaches the handler. A transient failure cached for `ttl_seconds` would pin that key to the error for the entry's whole life. Pass `cache_server_errors=True` if your case needs the opposite.

@@ -53,6 +53,7 @@ class OrderByNotAllowedException(ValidationException):
         order_by: str,
         *,
         allowed: Iterable[str] | None = None,
+        reason: str | None = None,
     ) -> None:
         """Initialize the refusal with the rejected column.
 
@@ -60,10 +61,17 @@ class OrderByNotAllowedException(ValidationException):
             order_by (str): The ``order_by`` value the caller sent.
             allowed (Iterable[str] | None): The columns the listing
                 sorts by. ``None`` omits ``allowed`` from ``details``.
+            reason (str | None): Why a column the listing could
+                otherwise sort by is refused — ``"nullable"`` from
+                :meth:`~tempest_fastapi_sdk.BaseRepository.cursor_paginate`,
+                whose keyset skips ``NULL``. ``None`` omits ``reason``
+                from ``details``.
         """
         details: dict[str, Any] = {"order_by": order_by}
         if allowed is not None:
             details["allowed"] = sorted(allowed)
+        if reason is not None:
+            details["reason"] = reason
         super().__init__(details=details)
         self.order_by: str = order_by
 

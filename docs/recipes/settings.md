@@ -172,6 +172,41 @@ configuração base.
 | `frozen=True` | `settings` é imutável depois de criado |
 | `hide_input_in_errors=True` | erro de validação não ecoa o ambiente no log |
 
+### `${…}` no `.env` segue o shell
+
+O `.env` é lido pelo python-dotenv, que expande `${NOME}`. O
+`BaseAppSettings` aplica a regra do shell por cima: **valor entre aspas
+simples fica literal**; aspas duplas e valor sem aspas continuam
+expandindo.
+
+```bash
+DB_PASSWORD='pa${ss}word'
+API_KEY="k${1}x"
+PLAIN=a${HOME_X}b
+REF="${DB_PASSWORD}"
+```
+
+Medido com python-dotenv 0.21.0 (piso do `pydantic-settings>=2.15.0`) e
+1.2.3, sem `ss`, `1` ou `HOME_X` no ambiente:
+
+| Chave | Antes | Agora |
+| --- | --- | --- |
+| `DB_PASSWORD` | `paword` | `pa${ss}word` |
+| `API_KEY` | `kx` | `kx` |
+| `PLAIN` | `ab` | `ab` |
+| `REF` | `paword` | `pa${ss}word` |
+
+`${1}` entre aspas duplas vira vazio: o python-dotenv procura uma variável
+chamada `1`, e no shell é o parâmetro posicional, também vazio. `$nome` sem
+chaves nunca é expandido. Variável de ambiente de verdade (fora do `.env`)
+não é expandida, antes ou agora, e continua ganhando do arquivo.
+
+!!! tip "Segredo com `${`"
+    Escreva entre aspas simples. Num `env_file` que é FIFO (`/dev/fd/…`)
+    o arquivo não pode ser relido e o resultado é o do python-dotenv. Um
+    `settings_customise_sources` próprio que não chama `super()` também
+    perde a regra.
+
 ## Montar clientes com `*_kwargs()`
 
 Use o mapper do mixin para construir o cliente: a tradução campo → argumento

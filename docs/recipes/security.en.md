@@ -707,6 +707,11 @@ NAT), so the list stays clear of what an honest client requests:
 Until 0.334.1 `patterns=` was matched against `path?query`. A custom pattern
 that targets the query moves to `query_patterns=`.
 
+The two sides are matched separately: `patterns=` against the already-decoded
+path and `query_patterns=` against the raw query string. A `%3F` in the path
+stays path — `GET /a%3F/.env` is refused and banned, and `GET /foo%3F-d+x` is
+not read as the query `-d+x`.
+
 ### It fails open, by default
 
 Every call into the store is guarded. A store that raises is logged at `WARNING`
@@ -716,6 +721,12 @@ outage. The failure stays visible in the logs rather than being swallowed.
 
 The only effect of a store outage on the write path is that the ban is not
 recorded: the offending request is refused either way.
+
+The same holds when the IP does not resolve — with no transport peer (a Unix
+socket) and no `trusted_ip_header` present, the resolver returns `"unknown"` for
+every client. The probe is refused with `403`, but no ban is written or looked
+up for that key: banning `"unknown"` would refuse every unresolved client for
+`ban_seconds`.
 
 !!! danger "The IP must come from a header only the edge writes"
     Behind nginx, `X-Forwarded-For` is **appended** to whatever the client sent,
