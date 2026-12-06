@@ -28,8 +28,13 @@ try:
     import httpx as _httpx
 
     _TRANSIENT_ERRORS: tuple[type[Exception], ...] = (_httpx.TransportError,)
+    _PERMANENT_TRANSPORT_ERRORS: tuple[type[Exception], ...] = (
+        _httpx.LocalProtocolError,
+        _httpx.UnsupportedProtocol,
+    )
 except ImportError:  # pragma: no cover - httpx is an optional dependency
     _TRANSIENT_ERRORS = ()
+    _PERMANENT_TRANSPORT_ERRORS = ()
 
 
 def _timestamp_is_fresh(raw: str, *, max_age_seconds: int) -> bool:
@@ -485,7 +490,10 @@ class WebhookSender:
         Only ``5xx`` and ``429`` are retried. Another ``4xx`` describes a
         request the endpoint will reject identically next time, so retrying
         it only delays the failure. A network-level error — no response at
-        all — is always transient and always retried.
+        all — is transient and retried, except a request ``httpx`` refuses
+        to send (``LocalProtocolError``, such as a header value with a
+        newline, or ``UnsupportedProtocol`` for a non-HTTP URL): it fails
+        the same way every time, so the delivery stops after one attempt.
 
         Args:
             url (str): The subscriber URL.
@@ -518,6 +526,8 @@ class WebhookSender:
             except _TRANSIENT_ERRORS as exc:
                 status_code = None
                 error = f"{type(exc).__name__}: {exc}"
+                if isinstance(exc, _PERMANENT_TRANSPORT_ERRORS):
+                    break
             else:
                 status_code = response.status_code
                 if 200 <= status_code < 300:

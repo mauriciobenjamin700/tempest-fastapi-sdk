@@ -118,3 +118,21 @@ async def test_send_many(
     )
     assert [r.delivered for r in results] == [True, True]
     assert {item["n"] for item in state["received"]} == {1, 2}  # type: ignore[attr-defined]
+
+
+@pytest.mark.asyncio
+async def test_request_httpx_refuses_to_send_is_not_retried() -> None:
+    attempts: list[int] = [0]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        attempts[0] += 1
+        raise httpx.LocalProtocolError("Illegal header value b'a\\nb'")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        sender = WebhookSender(client, backoff_base=0.01)
+        result = await sender.send("http://recv/hook", event="e", payload={})
+    assert result.delivered is False
+    assert result.attempts == 1
+    assert attempts[0] == 1
+    assert result.error is not None
+    assert result.error.startswith("LocalProtocolError")

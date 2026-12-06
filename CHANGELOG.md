@@ -201,6 +201,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`HTTPClient`: `ConnectTimeout` e conexão derrubada repetem e abrem o
+  breaker, URL relativa sem barra, meia-abertura com sonda única** (#1001).
+  Medido na `main` e no branch contra servidor local:
+  - um servidor que lê o request e fecha o socket dava
+    `RemoteProtocolError` sem retry (3 chamadas, 3 conexões) e o breaker
+    nunca abria; agora são 3 tentativas por chamada e, com
+    `failure_threshold=2`, a terceira chamada recebe `CircuitOpenError`. Os
+    loops passam a capturar todo `httpx.TimeoutException`, `NetworkError`
+    (`ConnectError`, `ReadError`, `WriteError`) e `RemoteProtocolError`. Um
+    `ConnectTimeout` real (listener com backlog cheio, `timeout=0.3`) levava
+    0,31 s e não contava no breaker; agora leva 0,62 s com
+    `max_attempts=2` e abre o circuito. O `Timeout(connect=5.0)` do client
+    interno saiu: toda chamada passa `timeout=` e ele nunca valia;
+  - `HTTPClient(base_url="http://h:8000").get("health")` levantava
+    `InvalidURL: Invalid port: '8000health'` antes de sair para a rede, e sem
+    porta a chave do breaker virava `api.x.comhealth`. A chave agora sai de
+    `URL(base_url).join(url)`;
+  - `stream()` com `404` contava como falha e abria o breaker na terceira
+    chamada; agora só status de `retry_statuses` conta, como no `request()`;
+  - na meia-abertura, 5 chamadas concorrentes chegavam as 5 ao upstream;
+    agora passa uma sonda e as outras 4 recebem `CircuitOpenError`. Sonda
+    cujo resultado nunca é registrado (cancelada) deixa de bloquear depois
+    de mais `recovery_seconds`;
+  - `RetryPolicy(max_attempts=0)` dava `AssertionError` na primeira
+    chamada; agora é `ValueError` na construção do `HTTPClient`;
+  - o `WebhookSender` com header extra inválido (`"a\nb"`) repetia o
+    `LocalProtocolError` `max_attempts` vezes (3 conexões abertas, nenhum
+    byte enviado); `LocalProtocolError` e `UnsupportedProtocol` agora param
+    na primeira tentativa.
+
 - **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
   do fail-open é um só** (#982):
   - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede
