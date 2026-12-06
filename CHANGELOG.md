@@ -305,6 +305,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Segurança — `IntrospectionAuth`: o gate de `required_app` não concede
+  mais por substring** (#1039): o `get_claims` testava
+  `required_app not in claim` sobre o valor cru que o provedor devolve.
+  Medido na `main` com `required_app="admin"`: a claim `"superadmin"` (texto)
+  respondia **200**, porque `in` em string testa substring; `{"admin":
+  false}` também respondia 200, porque `in` em dict testa a chave; `3`,
+  `1.5` e `true` respondiam `500` (`TypeError`). Agora a claim é comparada
+  por igualdade: lista de strings, ou uma string só como **um** nome de app.
+  Número, booleano, objeto e lista com item que não é string respondem
+  `403`. **Muda comportamento**: lista mista como `["admin", 1]`, que antes
+  concedia, agora é `403`.
+- **`IntrospectionAuth`: `200` com corpo que não é objeto JSON responde
+  `401`, não `500`** (#1039): uma página de manutenção em HTML, uma lista ou
+  `null` escapavam do `fetch_userinfo` (`JSONDecodeError`, ou
+  `AttributeError` no `.get` adiante) e a rota respondia `500`. Agora viram
+  `UnauthorizedException` e nada é cacheado.
+
 - **`FirebaseAuth.verify`: `exp`/`iat` não numérico responde `401`, não
   `500`** (#1040): um ID token com assinatura válida e `exp` ou `iat` que não
   é número (`"soon"`, `null`, lista, objeto) faz o `google-auth` levantar
