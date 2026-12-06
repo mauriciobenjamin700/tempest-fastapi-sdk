@@ -227,13 +227,13 @@ def test_a_restarted_fake_api_process_still_knows_the_order(tmp_path: Path) -> N
     port = free_port()
     base = f"http://127.0.0.1:{port}"
 
-    first = start_fake_api(state_file, port)
+    first: subprocess.Popen[bytes] = start_fake_api(state_file, port)
     try:
         created = httpx.post(f"{base}/v1/orders", json=pix_body()).json()
     finally:
         stop(first)
 
-    second = start_fake_api(state_file, port)
+    second: subprocess.Popen[bytes] = start_fake_api(state_file, port)
     try:
         paid = httpx.post(f"{base}{FAKE_CONTROL_PREFIX}/orders/{created['id']}/pay")
         read = httpx.get(f"{base}/v1/orders/{created['id']}")
