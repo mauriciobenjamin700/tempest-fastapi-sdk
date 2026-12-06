@@ -516,6 +516,103 @@ class TestValueMatches:
         )
 
 
+class TestRootValueMatches:
+    """A by-value match on the root table erased other subjects (#1037)."""
+
+    def test_constructor_refuses_a_root_entry(self) -> None:
+        with pytest.raises(ValueError, match=r"users\.email"):
+            SubjectGraph(
+                _invite_schema(), root="users", value_matches={"users.email": "email"}
+            )
+
+    def test_violations_report_a_root_entry_set_after_construction(self) -> None:
+        graph = SubjectGraph(_invite_schema(), root="users")
+        graph.value_matches["users.email"] = "email"
+
+        problems = graph.violations()
+
+        assert any("users.email" in line and "root" in line for line in problems)
+
+    async def test_erase_deletes_only_the_requested_root_row(
+        self, engine: AsyncEngine
+    ) -> None:
+        metadata = _invite_schema()
+        await _seed_invites(engine, metadata)
+        graph = SubjectGraph(metadata, root="users")
+        graph.value_matches["users.email"] = "email"
+        factory = async_sessionmaker(engine)
+        async with factory() as session:
+            proof = await graph.erase(session, 1, values={"email": "bia@x.io"})
+            await session.commit()
+        async with factory() as session:
+            users = await session.execute(metadata.tables["users"].select())
+            invites = await session.execute(metadata.tables["invites"].select())
+            remaining_users = [tuple(row) for row in users]
+            remaining_invites = [tuple(row) for row in invites]
+
+        assert set(proof.values()) == {0}
+        assert remaining_users == [(2, "bia@x.io")]
+        assert [row[0] for row in remaining_invites] == [1, 2]
+
+
+def _team_schema() -> MetaData:
+    """Build users that cascade from the team they belong to.
+
+    Returns:
+        MetaData: ``teams.owner_id`` cascades to ``users`` (so ``teams`` is
+        in the closure) and ``users.team_id`` cascades to ``teams`` (so a
+        team delete reaches back into the root).
+    """
+    metadata = MetaData()
+    Table(
+        "users",
+        metadata,
+        Column("id", Integer, primary_key=True),
+        Column(
+            "team_id",
+            Integer,
+            ForeignKey("teams.id", ondelete="CASCADE", use_alter=True),
+        ),
+    )
+    Table(
+        "teams",
+        metadata,
+        Column("id", Integer, primary_key=True),
+        Column("owner_id", ForeignKey("users.id", ondelete="CASCADE")),
+        Column("contact", String(120)),
+    )
+    return metadata
+
+
+class TestCascadeBackIntoRoot:
+    """A closure delete that cascades into other subjects' root rows."""
+
+    def test_violations_report_a_cascading_key_from_the_root(self) -> None:
+        graph = SubjectGraph(_team_schema(), root="users")
+
+        problems = graph.violations()
+
+        assert problems == [
+            "users.team_id -> teams: ON DELETE CASCADE from the root into the "
+            "subject closure erases other subjects' 'users' rows (expected "
+            "SET NULL or NO ACTION)"
+        ]
+
+    def test_a_self_referencing_cascade_on_the_root_is_reported(self) -> None:
+        metadata = MetaData()
+        Table(
+            "users",
+            metadata,
+            Column("id", Integer, primary_key=True),
+            Column("invited_by", ForeignKey("users.id", ondelete="CASCADE")),
+        )
+
+        problems = SubjectGraph(metadata, root="users").violations()
+
+        assert len(problems) == 1
+        assert problems[0].startswith("users.invited_by -> users: ON DELETE CASCADE")
+
+
 class TestShapes:
     async def test_composite_foreign_key(self, engine: AsyncEngine) -> None:
         metadata = MetaData()

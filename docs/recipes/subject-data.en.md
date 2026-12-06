@@ -150,6 +150,7 @@ sorted):
 | `retained` entry whose FK is not `SET NULL` | the justification does not describe the schema |
 | `retained` entry on a `NOT NULL` column | the `SET NULL` fails at `DELETE` time |
 | `retained` entry matching no FK | stale allowlist, from a table that is gone |
+| `CASCADE` FK **from the root** to a subject table (the root itself included, as in `users.invited_by`) | deleting the row it points at cascades back into the root and erases **other** subjects, which neither `export` nor `count` see |
 
 !!! tip "A new table joins by itself"
     A table added later with a cascading FK toward any subject table joins
@@ -382,6 +383,16 @@ value, then the root (the database cascades the rest), and returns `count` —
 without committing, so you can roll back when the proof is not clean. A
 `value_matches` entry outside the closure or naming a missing column shows up
 in `violations()`.
+
+!!! danger "The root matches by primary key only"
+    `value_matches` does not accept a column of the root table:
+    `SubjectGraph(..., value_matches={"users.email": "email"})` raises
+    `ValueError`. Up to 0.385.0 the entry was accepted, `export` and `count`
+    ignored it, and `erase(session, 1, values={"email": "bia@x.io"})` deleted
+    **Bia** (and, through the cascade, everything of hers) with an all-zero
+    proof. Now `erase` deletes from the root only `subject_id`'s row, even when
+    the entry is pushed into `graph.value_matches` after construction — and
+    `violations()` reports it.
 
 ## The subject's files
 

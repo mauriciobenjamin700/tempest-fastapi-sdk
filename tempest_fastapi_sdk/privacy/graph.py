@@ -16,7 +16,9 @@ subject's root row, so deleting that one row removes the rest.
   closure without cascading, which is exactly what breaks erasure (the root
   delete fails, or leaves rows behind). A ``SET NULL`` key is accepted only
   when it is listed in ``retained`` with the reason the data outlives the
-  subject.
+  subject. A cascading foreign key *from* the root into the closure is
+  reported too: deleting a closure row would cascade back into the root and
+  erase other subjects.
 
 A table added later with a cascading foreign key toward the root joins the
 closure, and therefore the export, without configuration.
@@ -193,12 +195,15 @@ class SubjectGraph:
                 (``{"invites.to_email": "email"}`` with
                 ``values={"email": "ana@example.com"}``). An entry outside
                 the closure or naming a missing column is reported by
-                :meth:`violations`.
+                :meth:`violations`. The root table cannot be listed: it
+                matches its primary key only, because a by-value delete of
+                root rows erases every *other* subject that shares the value.
 
         Raises:
             KeyError: When ``root`` names a table missing from ``metadata``.
             ValueError: When the root table does not have exactly one
-                primary-key column.
+                primary-key column, or when ``value_matches`` lists a column
+                of the root table.
         """
         self.metadata: MetaData = metadata
         self.root: Table = metadata.tables[root] if isinstance(root, str) else root
@@ -218,6 +223,17 @@ class SubjectGraph:
         )
         self.exclude_binary: bool = exclude_binary
         self.value_matches: dict[str, str] = dict(value_matches or {})
+        on_root = sorted(
+            label
+            for label in self.value_matches
+            if label.partition(".")[0] == self.root.name
+        )
+        if on_root:
+            raise ValueError(
+                f"value_matches cannot list the root table {self.root.name!r} "
+                f"({', '.join(on_root)}): the root matches its primary key "
+                f"only, and erasing root rows by value deletes other subjects"
+            )
         self._order: list[Table] = self._closure()
         self._members: frozenset[str] = frozenset(t.name for t in self._order)
 
@@ -265,6 +281,13 @@ class SubjectGraph:
         root delete fail or leaves the subject's id behind. Stale
         ``retained`` entries are reported too, so the allowlist cannot rot.
 
+        A cascading foreign key *from the root* into the closure is
+        reported as well: deleting the closure row it points at (the root
+        delete or a ``value_matches`` delete reaches it) cascades into the
+        root table and erases other subjects, which neither :meth:`export`
+        nor :meth:`count` see. So is a ``value_matches`` entry on the root
+        table, outside the closure, or naming a missing column.
+
         Returns:
             list[str]: One human-readable line per problem, sorted. Empty
             list when the schema supports erasure.
@@ -280,6 +303,13 @@ class SubjectGraph:
                 label = _fk_label(constraint)
                 arrow = f"{label} -> {target.name}"
                 if action == "CASCADE":
+                    if table is self.root:
+                        problems.append(
+                            f"{arrow}: ON DELETE CASCADE from the root into "
+                            f"the subject closure erases other subjects' "
+                            f"{self.root.name!r} rows (expected SET NULL or "
+                            f"NO ACTION)"
+                        )
                     continue
                 if action == "SET NULL" and label in self.retained:
                     matched.add(label)
@@ -306,7 +336,12 @@ class SubjectGraph:
             )
         for label in sorted(self.value_matches):
             table_name, _, column_name = label.partition(".")
-            if table_name not in self._members:
+            if table_name == self.root.name:
+                problems.append(
+                    f"{label}: listed in value_matches but {table_name!r} is "
+                    f"the root table, which matches its primary key only"
+                )
+            elif table_name not in self._members:
                 problems.append(
                     f"{label}: listed in value_matches but {table_name!r} is "
                     f"not in the subject closure"
@@ -423,9 +458,12 @@ class SubjectGraph:
 
         Returns:
             list[ColumnElement[bool]]: One ``column == value`` per entry of
-            this table whose value was given.
+            this table whose value was given. Always empty for the root,
+            which matches its primary key only.
         """
         clauses: list[ColumnElement[bool]] = []
+        if table is self.root:
+            return clauses
         for label, key in sorted(self.value_matches.items()):
             table_name, _, column_name = label.partition(".")
             value = values.get(key)
@@ -567,10 +605,12 @@ class SubjectGraph:
         """Delete one subject's rows and return the proof.
 
         Deletes the rows each ``value_matches`` entry selects (the database
-        cascades from them), then the root row (the database cascades the
-        rest of the closure), flushes, and returns :meth:`count` — which
-        should be ``0`` everywhere. It does not commit: the caller decides,
-        and can roll back when the proof is not clean.
+        cascades from them), then the root row by its primary key alone (the
+        database cascades the rest of the closure), flushes, and returns
+        :meth:`count` — which should be ``0`` everywhere. No root row other
+        than ``subject_id``'s is ever deleted by a statement of its own. It
+        does not commit: the caller decides, and can roll back when the
+        proof is not clean.
 
         Args:
             session (AsyncSession): An open async session. The ``ON DELETE``

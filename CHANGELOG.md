@@ -305,33 +305,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Segurança — `IntrospectionAuth`: o gate de `required_app` não concede
-  mais por substring** (#1039): o `get_claims` testava
-  `required_app not in claim` sobre o valor cru que o provedor devolve.
-  Medido na `main` com `required_app="admin"`: a claim `"superadmin"` (texto)
-  respondia **200**, porque `in` em string testa substring; `{"admin":
-  false}` também respondia 200, porque `in` em dict testa a chave; `3`,
-  `1.5` e `true` respondiam `500` (`TypeError`). Agora a claim é comparada
-  por igualdade: lista de strings, ou uma string só como **um** nome de app.
-  Número, booleano, objeto e lista com item que não é string respondem
-  `403`. **Muda comportamento**: lista mista como `["admin", 1]`, que antes
-  concedia, agora é `403`.
-- **`IntrospectionAuth`: `200` com corpo que não é objeto JSON responde
-  `401`, não `500`** (#1039): uma página de manutenção em HTML, uma lista ou
-  `null` escapavam do `fetch_userinfo` (`JSONDecodeError`, ou
-  `AttributeError` no `.get` adiante) e a rota respondia `500`. Agora viram
-  `UnauthorizedException` e nada é cacheado.
-
-- **`FirebaseAuth.verify`: `exp`/`iat` não numérico responde `401`, não
-  `500`** (#1040): um ID token com assinatura válida e `exp` ou `iat` que não
-  é número (`"soon"`, `null`, lista, objeto) faz o `google-auth` levantar
-  `TypeError` ao comparar com o relógio, e o `firebase_admin` não o embrulha.
-  Medido na `main` com token assinado de verdade (só a origem dos
-  certificados trocada por uma chave local, `google-auth` 2.57.0 /
-  `firebase-admin` 7.5.0): `get_identity` e `get_optional_identity`
-  respondiam `500`. Agora o `TypeError` vira `FirebaseTokenInvalidError`
-  (`401 FIREBASE_TOKEN_INVALID`), e a dependency opcional trata o token como
-  anônimo. Só quem tem a chave de assinatura do projeto gera esse token.
+- **Perda de dados: `SubjectGraph.erase` apagava outros titulares** (#1037).
+  Uma entrada de `value_matches` na tabela raiz
+  (`{"users.email": "email"}`) era aceita sem violação, ignorada por
+  `export`/`count` (a raiz casa só pela PK) e usada pelo `erase` num
+  `DELETE FROM users WHERE email = ...` — apagar o titular 1 com o e-mail da
+  Bia apagava a Bia e, pela cascata, tudo dela, e o comprovante saía zerado.
+  Agora o construtor levanta `ValueError` para essa entrada, `violations()`
+  a reporta se ela for posta em `graph.value_matches` depois, e o `erase`
+  nunca aplica casamento por valor na raiz: dela só sai a linha de
+  `subject_id`, pela PK. Medido com o repro da issue: antes `users left: []`,
+  `posts left: []`; depois `users left: [2]`, `posts left: [2]`.
+  `violations()` também passa a reportar FK **da raiz** com
+  `ON DELETE CASCADE` para tabela do fecho (inclusive autorreferência como
+  `users.invited_by`): apagar a linha apontada — pelo `DELETE` da raiz ou por
+  `value_matches` — cascateava de volta para a raiz e apagava titulares que
+  `export`/`count` não enxergam. Medido com `users.team_id -> teams CASCADE`
+  e `teams.owner_id -> users CASCADE`: `erase` do titular 1 casando por valor
+  o time do titular 2 apagou o titular 3 (membro do time) com prova zerada.
+  Schema com essa FK passa a falhar em `assert_subject_graph_valid`.
 
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
@@ -1029,6 +1021,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   em 2,5 s, `<canal>.dead` vazia. O `DeadLetter.retries` passa a ser as
   tentativas de fato feitas antes desta (`entrega - 1`), não
   `max_attempts - 1`.
+
+- **Segurança — `IntrospectionAuth`: o gate de `required_app` não concede
+  mais por substring** (#1039): o `get_claims` testava
+  `required_app not in claim` sobre o valor cru que o provedor devolve.
+  Medido na `main` com `required_app="admin"`: a claim `"superadmin"` (texto)
+  respondia **200**, porque `in` em string testa substring; `{"admin":
+  false}` também respondia 200, porque `in` em dict testa a chave; `3`,
+  `1.5` e `true` respondiam `500` (`TypeError`). Agora a claim é comparada
+  por igualdade: lista de strings, ou uma string só como **um** nome de app.
+  Número, booleano, objeto e lista com item que não é string respondem
+  `403`. **Muda comportamento**: lista mista como `["admin", 1]`, que antes
+  concedia, agora é `403`.
+
+- **`IntrospectionAuth`: `200` com corpo que não é objeto JSON responde
+  `401`, não `500`** (#1039): uma página de manutenção em HTML, uma lista ou
+  `null` escapavam do `fetch_userinfo` (`JSONDecodeError`, ou
+  `AttributeError` no `.get` adiante) e a rota respondia `500`. Agora viram
+  `UnauthorizedException` e nada é cacheado.
+
+- **`FirebaseAuth.verify`: `exp`/`iat` não numérico responde `401`, não
+  `500`** (#1040): um ID token com assinatura válida e `exp` ou `iat` que não
+  é número (`"soon"`, `null`, lista, objeto) faz o `google-auth` levantar
+  `TypeError` ao comparar com o relógio, e o `firebase_admin` não o embrulha.
+  Medido na `main` com token assinado de verdade (só a origem dos
+  certificados trocada por uma chave local, `google-auth` 2.57.0 /
+  `firebase-admin` 7.5.0): `get_identity` e `get_optional_identity`
+  respondiam `500`. Agora o `TypeError` vira `FirebaseTokenInvalidError`
+  (`401 FIREBASE_TOKEN_INVALID`), e a dependency opcional trata o token como
+  anônimo. Só quem tem a chave de assinatura do projeto gera esse token.
 
 ## [0.385.0] — 2026-12-04
 
