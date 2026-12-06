@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -55,3 +56,24 @@ def test_no_namespace() -> None:
     app.include_router(make_prometheus_router(registry=registry))
     body = TestClient(app).get("/metrics").text
     assert "bare_total" in body
+
+
+class TestNameTakenByAnotherType:
+    """A name is bound to one metric type for the factory's lifetime (#1028)."""
+
+    def test_gauge_after_counter_is_refused(self) -> None:
+        metrics = BusinessMetrics(make_prometheus_registry())
+        metrics.counter("x", "Counted")
+        with pytest.raises(ValueError, match=r"'x' is already registered as a Counter"):
+            metrics.gauge("x", "Gauged")
+
+    def test_the_namespaced_name_is_reported(self) -> None:
+        metrics = BusinessMetrics(make_prometheus_registry(), namespace="shop")
+        metrics.gauge("depth", "Depth")
+        with pytest.raises(ValueError, match=r"'shop_depth' .* Gauge; .* Histogram"):
+            metrics.histogram("depth", "Depth")
+
+    def test_same_type_still_returns_the_cached_metric(self) -> None:
+        metrics = BusinessMetrics(make_prometheus_registry())
+        first = metrics.histogram("job_seconds", "Job")
+        assert metrics.histogram("job_seconds", "Job") is first

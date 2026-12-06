@@ -285,6 +285,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`GET /logs` não responde mais `500` por causa de uma linha ruim**
+  (#1028): medido com um `info.log` de um registro bom mais uma linha
+  problemática, quatro casos derrubavam a página inteira com `500` — registro
+  sem `logger` e `level` numérico (`ValidationError` ao montar a página),
+  timestamp sem fuso com filtro `start` (`TypeError` na comparação) e byte que
+  não é UTF-8 (`UnicodeDecodeError`). Agora os quatro respondem `200`: o
+  registro que não valida como `LogEntrySchema` fica de fora da página e do
+  `total`, timestamp sem fuso é lido como UTC (a regra que o `start`/`end` já
+  seguia) e o arquivo é decodificado com `errors="replace"`, então o byte
+  inválido vira `U+FFFD` e o registro continua na página. Um `WARNING` por
+  request diz quantas linhas foram puladas, e `LogReadResult` ganhou
+  `skipped` com a contagem. Vale também para `read_log_entries` e para a
+  página de logs do admin, que usam a mesma leitura.
+
+- **`/metrics` protegido por `make_token_dependency` volta a sair com
+  `Cache-Control: no-store`** (#1028): a rota do `make_prometheus_router`
+  devolve uma `Response` própria, e o FastAPI só copia os headers de
+  dependency quando a rota devolve dados. A rota agora copia os headers da
+  sub-resposta das dependencies para a resposta que devolve. Medido: o `200`
+  com `X-Token` certo saía sem `Cache-Control`; agora sai com `no-store` uma
+  vez só, também com o `DependencyHeadersMiddleware` instalado. O `401`
+  continua sem o header, a menos que o middleware esteja instalado.
+
+- **`BusinessMetrics` recusa nome já usado por outro tipo** (#1028):
+  `gauge("x")` depois de `counter("x")` devolvia o `Counter` em cache, e o
+  `.set()` levantava `AttributeError` longe da causa. Agora levanta
+  `ValueError` (`Metric 'x' is already registered as a Counter; it cannot
+  also be a Gauge. Pick another name.`). O mesmo tipo com o mesmo nome
+  continua devolvendo a métrica em cache.
+
 - **`dead_letter()` tira da cadeia de retry a mensagem que esgotou o
   orçamento** (#1026): com `retry_queues(...)` e
   `broker.dead_letter(sink, max_attempts=N)`, o middleware chamava o sink e

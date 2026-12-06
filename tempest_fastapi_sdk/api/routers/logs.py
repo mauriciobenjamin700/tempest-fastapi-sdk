@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Query, params
+from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from tempest_fastapi_sdk.api.dependencies.auth import make_token_dependency
@@ -144,17 +145,22 @@ def _reverse_key(value: str) -> tuple[int, ...]:
 def _parse_timestamp(value: str) -> datetime | None:
     """Parse an ISO-8601 ``...Z`` timestamp to an aware ``datetime``.
 
+    A timestamp without an offset (written by another process, not by the
+    SDK formatter) is read as UTC, like the ``start`` / ``end`` bounds in
+    :func:`_as_aware`. Returning it naive made the bound comparison raise
+    ``TypeError`` and the whole ``GET /logs`` page answer ``500`` (#1028).
+
     Args:
         value (str): The timestamp string from a log record.
 
     Returns:
-        datetime | None: The parsed datetime, or ``None`` when the
-        value is missing or malformed.
+        datetime | None: The parsed, offset-aware datetime, or ``None``
+        when the value is missing or malformed.
     """
     if not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return _as_aware(datetime.fromisoformat(value.replace("Z", "+00:00")))
     except ValueError:
         return None
 
@@ -266,20 +272,70 @@ def resolve_log_files(
     return [base / _LEVEL_FILE_BY_NAME[source]]
 
 
-def _read_newest(path: Path, limit: int) -> tuple[list[dict[str, Any]], int]:
+def _is_log_record(parsed: object) -> bool:
+    """Return whether a parsed JSON line is a record ``GET /logs`` can serve.
+
+    The check is :class:`LogEntrySchema` itself, so a record that passes here
+    is one the router can turn into a response item. Before #1028 the shape
+    was only checked when the page was built, and one record without
+    ``logger`` (or with a numeric ``level``) failed the whole page with
+    ``500``.
+
+    Args:
+        parsed (object): The value ``json.loads`` produced for one line.
+
+    Returns:
+        bool: ``True`` when ``parsed`` is an object that validates as a
+        :class:`LogEntrySchema`.
+    """
+    if not isinstance(parsed, dict):
+        return False
+    try:
+        LogEntrySchema.model_validate(parsed)
+    except ValidationError:
+        return False
+    return True
+
+
+@dataclass(slots=True)
+class _FileRead:
+    """What :func:`_read_newest` got out of one physical file.
+
+    Attributes:
+        kept (list[dict[str, Any]]): The newest valid records, oldest first.
+        seen (int): How many valid records the file holds in total.
+        skipped (int): Non-blank lines that were not a valid record: not
+            JSON, not an object, or not a :class:`LogEntrySchema`.
+    """
+
+    kept: list[dict[str, Any]]
+    seen: int
+    skipped: int
+
+
+def _read_newest(path: Path, limit: int) -> _FileRead:
     """Read the newest ``limit`` JSON records of one physical file.
+
+    The file is decoded as UTF-8 with ``errors="replace"``: a byte that is
+    not UTF-8 becomes ``U+FFFD`` instead of raising ``UnicodeDecodeError``
+    for the whole request (#1028). Replacing beats dropping the line because
+    such a byte almost always sits inside a string value (a message written
+    by a process in another encoding); the record stays readable and the
+    replacement character shows where the damage is. A byte that breaks the
+    JSON structure still fails ``json.loads`` and the line is skipped.
 
     Args:
         path (Path): The file to read.
         limit (int): How many of its newest records to keep.
 
     Returns:
-        tuple[list[dict[str, Any]], int]: The kept records, oldest first,
-        and how many records the file holds in total.
+        _FileRead: The kept records, the valid-record count and the number
+        of lines skipped as invalid.
     """
     window: deque[dict[str, Any]] = deque(maxlen=limit)
     seen = 0
-    with path.open("r", encoding="utf-8") as handle:
+    skipped = 0
+    with path.open("r", encoding="utf-8", errors="replace") as handle:
         for raw_line in handle:
             line = raw_line.strip()
             if not line:
@@ -287,25 +343,29 @@ def _read_newest(path: Path, limit: int) -> tuple[list[dict[str, Any]], int]:
             try:
                 parsed = json.loads(line)
             except json.JSONDecodeError:
+                skipped += 1
                 continue
-            if isinstance(parsed, dict):
-                seen += 1
-                window.append(parsed)
-    return list(window), seen
+            if not _is_log_record(parsed):
+                skipped += 1
+                continue
+            seen += 1
+            window.append(parsed)
+    return _FileRead(kept=list(window), seen=seen, skipped=skipped)
 
 
 def _read_entries(
     files: list[Path],
     *,
     max_records_per_file: int = DEFAULT_MAX_RECORDS_PER_FILE,
-) -> tuple[list[dict[str, Any]], bool]:
+) -> tuple[list[dict[str, Any]], bool, int]:
     """Read and JSON-parse the newest lines of each log in ``files``.
 
     Each path is a live log file; its rotated backups
     (:func:`rotated_log_files`, size- or time-based) are read after it,
     newest first, so the history a rotation moved aside is not lost to
-    the reader. Malformed lines and missing files are skipped silently so
-    a single corrupt line never breaks the endpoint.
+    the reader. Missing files are skipped silently; lines that are not a
+    valid record (see :func:`_read_newest`) are skipped and counted, so a
+    single corrupt line never breaks the endpoint.
 
     The cap holds per live file **including its backups**: at most
     ``max_records_per_file`` records come out of ``info.log`` and all of
@@ -324,12 +384,14 @@ def _read_entries(
             its backups included.
 
     Returns:
-        tuple[list[dict[str, Any]], bool]: The parsed records across all
-        files, and whether any file was truncated by the cap — the caller
-        surfaces that so a partial view never reads as a complete one.
+        tuple[list[dict[str, Any]], bool, int]: The parsed records across
+        all files, whether any file was truncated by the cap — the caller
+        surfaces that so a partial view never reads as a complete one — and
+        how many lines of the files read were skipped as invalid.
     """
     entries: list[dict[str, Any]] = []
     truncated = False
+    skipped = 0
     for live in files:
         family = (
             [live, *rotated_log_files(live)]
@@ -342,18 +404,19 @@ def _read_entries(
                 truncated = True
                 break
             try:
-                kept, seen = _read_newest(file_path, remaining)
+                read = _read_newest(file_path, remaining)
             except FileNotFoundError:
                 continue
-            entries.extend(kept)
-            remaining -= len(kept)
-            if seen > len(kept):
+            skipped += read.skipped
+            entries.extend(read.kept)
+            remaining -= len(read.kept)
+            if read.seen > len(read.kept):
                 truncated = True
                 break
             if remaining <= 0 and index + 1 < len(family):
                 truncated = True
                 break
-    return entries, truncated
+    return entries, truncated, skipped
 
 
 _MARKDOWN_CONTEXT_KEYS: tuple[str, ...] = (
@@ -510,10 +573,17 @@ class LogReadResult:
             records than ``max_records_per_file``, so its oldest records were
             not read. A partial view must never read as a complete one, so
             callers surface it (the router logs a ``WARNING``).
+        skipped (int): Non-blank lines of the files read that were not a
+            valid record — not JSON, not an object, or missing a field
+            :class:`LogEntrySchema` requires (``timestamp``, ``level``,
+            ``logger``, ``message`` as text). They are left out instead of
+            failing the read, and the router logs a ``WARNING`` with the
+            count.
     """
 
     entries: list[dict[str, Any]] = field(default_factory=list)
     truncated: bool = False
+    skipped: int = 0
 
 
 def read_log_entries(
@@ -539,7 +609,10 @@ def read_log_entries(
     Only the newest ``max_records_per_file`` records of each level file,
     backups included, are read through a bounded
     :class:`collections.deque`; ``truncated`` reports when the bound cut a
-    file. Missing files and malformed lines are skipped.
+    file. Missing files are skipped; a line that is not a valid record (not
+    JSON, or not a :class:`LogEntrySchema`) is skipped and counted in
+    ``skipped``. Files are decoded as UTF-8 with invalid bytes replaced by
+    ``U+FFFD``, and a record timestamp without an offset is read as UTC.
 
     The function is synchronous file I/O. From an ``async`` route, run it off
     the event loop:
@@ -571,7 +644,9 @@ def read_log_entries(
     if is_log_dir_unset(log_dir):
         return LogReadResult()
     files = resolve_log_files(log_dir, source)
-    entries, truncated = _read_entries(files, max_records_per_file=max_records_per_file)
+    entries, truncated, skipped = _read_entries(
+        files, max_records_per_file=max_records_per_file
+    )
 
     lower = _as_aware(start) if start is not None else None
     upper = _as_aware(end) if end is not None else None
@@ -593,7 +668,7 @@ def read_log_entries(
         filtered.append(entry)
 
     filtered.sort(key=lambda item: str(item.get("timestamp", "")), reverse=True)
-    return LogReadResult(entries=filtered, truncated=truncated)
+    return LogReadResult(entries=filtered, truncated=truncated, skipped=skipped)
 
 
 def clear_log_files(
@@ -874,6 +949,13 @@ def make_logs_router(
                 "not read for this request.",
                 source,
                 max_records_per_file,
+            )
+        if result.skipped:
+            logger.warning(
+                "Log source %r has %d line(s) that are not valid log records; "
+                "they were left out of this response.",
+                source,
+                result.skipped,
             )
 
         total = len(result.entries)

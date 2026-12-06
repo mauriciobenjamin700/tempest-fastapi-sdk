@@ -848,6 +848,12 @@ Parâmetros de query:
     `make_logs_router(max_records_per_file=...)`; quando o corte acontece, um
     `WARNING` é logado nomeando o `source`.
 
+!!! info "Uma linha ruim não derruba a página"
+    Linha que não é JSON ou não valida como `LogEntrySchema` (sem `logger`,
+    `level` que não é texto) fica de fora da página e do `total`, com um
+    `WARNING` por request contando as puladas. Timestamp sem offset é lido
+    como UTC, e byte que não é UTF-8 vira `U+FFFD` (`caf\xe9` sai `"caf�"`).
+
 ### Limpando — `DELETE /logs`
 
 O mesmo router monta o verbo oposto, atrás do mesmo `X-Token`:
@@ -1033,8 +1039,9 @@ e o `DELETE` respondeu `["error.log"]`.
 
 - `read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)`
   devolve um `LogReadResult`: `entries` já filtrados e do mais novo pro mais
-  antigo, e `truncated`, que diz se o teto cortou algum arquivo. Nada casou?
-  `entries` vem `[]`.
+  antigo, `truncated`, que diz se o teto cortou algum arquivo, e `skipped`,
+  quantas linhas dos arquivos lidos não eram registro válido e ficaram de
+  fora. Nada casou? `entries` vem `[]`.
 - `clear_log_files(log_dir, source="all")` trunca no lugar e devolve os nomes
   esvaziados. Em `"all"`, o `500.log` entra — a mesma regra do `DELETE /logs`.
 

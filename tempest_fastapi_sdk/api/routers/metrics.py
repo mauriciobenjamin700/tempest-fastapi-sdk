@@ -328,12 +328,27 @@ def make_prometheus_router(
         dependencies=[_as_route_dependency(d) for d in (dependencies or [])],
         include_in_schema=False,
     )
-    async def metrics() -> Response:
-        """Render the registry in Prometheus exposition format."""
-        return Response(
+    async def metrics(response: Response) -> Response:
+        """Render the registry in Prometheus exposition format.
+
+        The route returns a ``Response`` of its own, and FastAPI copies the
+        headers a dependency wrote onto its sub-response only when the route
+        returns data. Without the copy below, ``make_token_dependency``'s
+        ``Cache-Control: no-store`` never reached the scraper (#1028).
+
+        Args:
+            response (Response): The sub-response the route's dependencies
+                wrote their headers to.
+
+        Returns:
+            Response: The exposition text, carrying those headers.
+        """
+        rendered = Response(
             content=generate_latest(registry),
             media_type=CONTENT_TYPE_LATEST,
         )
+        rendered.headers.raw.extend(response.headers.raw)
+        return rendered
 
     return router
 
@@ -349,7 +364,10 @@ class BusinessMetrics:
 
     Creation is de-duplicated by name, so calling a factory twice with
     the same name (module re-import, tests, hot reload) returns the same
-    metric instead of raising ``Duplicated timeseries``.
+    metric instead of raising ``Duplicated timeseries``. Asking for a name
+    already taken by another metric type (``gauge("x")`` after
+    ``counter("x")``) raises :class:`ValueError` instead of handing back the
+    cached metric of the wrong type.
 
     No magic: the returned objects are the real ``prometheus_client``
     metrics — ``.inc()`` / ``.set()`` / ``.observe()`` / ``.labels(...)``
@@ -420,10 +438,20 @@ class BusinessMetrics:
 
         Returns:
             Any: The registered metric instance.
+
+        Raises:
+            ValueError: When ``name`` is already registered here as a
+                metric of another type.
         """
         full = self._full_name(name)
         cached = self._metrics.get(full)
         if cached is not None:
+            if type(cached) is not factory:
+                raise ValueError(
+                    f"Metric {full!r} is already registered as a "
+                    f"{type(cached).__name__}; it cannot also be a "
+                    f"{factory.__name__}. Pick another name."
+                )
             return cached
         metric = factory(
             full,
@@ -451,6 +479,10 @@ class BusinessMetrics:
 
         Returns:
             Counter: The ``prometheus_client`` counter.
+
+        Raises:
+            ValueError: When ``name`` is already registered on this
+                factory as another metric type.
         """
         return cast(
             "Counter", self._get_or_create(Counter, name, documentation, labelnames)
@@ -472,6 +504,10 @@ class BusinessMetrics:
 
         Returns:
             Gauge: The ``prometheus_client`` gauge.
+
+        Raises:
+            ValueError: When ``name`` is already registered on this
+                factory as another metric type.
         """
         return cast(
             "Gauge", self._get_or_create(Gauge, name, documentation, labelnames)
@@ -496,6 +532,10 @@ class BusinessMetrics:
 
         Returns:
             Histogram: The ``prometheus_client`` histogram.
+
+        Raises:
+            ValueError: When ``name`` is already registered on this
+                factory as another metric type.
         """
         extra: dict[str, Any] = {}
         if buckets is not None:
