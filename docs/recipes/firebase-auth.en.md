@@ -200,7 +200,7 @@ routes use; `claims` is the escape hatch for the rest.
 | Situation | Exception | HTTP | `code` |
 | --- | --- | --- | --- |
 | No `Authorization` header | `FirebaseTokenMissingError` | 401 | `FIREBASE_TOKEN_MISSING` |
-| Malformed token, bad signature, other project | `FirebaseTokenInvalidError` | 401 | `FIREBASE_TOKEN_INVALID` |
+| Malformed token, bad signature, other project, non-numeric `exp`/`iat` | `FirebaseTokenInvalidError` | 401 | `FIREBASE_TOKEN_INVALID` |
 | Expired token | `FirebaseTokenExpiredError` | 401 | `FIREBASE_TOKEN_EXPIRED` |
 | Revoked token (only with `check_revoked=True`) | `FirebaseTokenRevokedError` | 401 | `FIREBASE_TOKEN_REVOKED` |
 | Disabled user (only with `check_revoked=True`) | `FirebaseUserDisabledError` | **403** | `FIREBASE_USER_DISABLED` |
