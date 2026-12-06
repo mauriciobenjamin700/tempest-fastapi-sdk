@@ -27,7 +27,7 @@ def test_linkedin_settings_defaults() -> None:
 
     assert settings.LINKEDIN_ENABLED is True
     assert settings.LINKEDIN_CLIENT_ID == ""
-    assert settings.LINKEDIN_CLIENT_SECRET == ""
+    assert settings.LINKEDIN_CLIENT_SECRET.get_secret_value() == ""
     assert settings.LINKEDIN_API_VERSION == LINKEDIN_API_VERSION
     assert settings.LINKEDIN_TIMEOUT == 30.0
     assert settings.disabled_integrations() == []

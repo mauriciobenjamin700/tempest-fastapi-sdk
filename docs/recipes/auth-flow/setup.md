@@ -39,7 +39,11 @@ emails = EmailUtils(
     host=settings.SMTP_HOST,
     port=settings.SMTP_PORT,
     username=settings.SMTP_USERNAME,
-    password=settings.SMTP_PASSWORD,
+    password=(
+        settings.SMTP_PASSWORD.get_secret_value()
+        if settings.SMTP_PASSWORD is not None
+        else None
+    ),
     from_addr=settings.SMTP_FROM_ADDR,
     template_dir="emails",  # diretório onde seus templates custom moram
 )

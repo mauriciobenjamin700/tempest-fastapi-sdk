@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 
@@ -45,7 +45,7 @@ class ApifySettings(BaseAppSettings):
         APIFY_ENABLED (bool): Kill-switch for the Apify integration. Setting
             it to ``False`` skips the production check below and appends
             ``"apify"`` to :meth:`disabled_integrations`. Default: ``True``.
-        APIFY_API_TOKEN (str): Personal API token sent as
+        APIFY_API_TOKEN (SecretStr): Personal API token sent as
             ``Authorization: Bearer <token>``. Never placed in the URL query
             string. Default: ``""``.
         APIFY_BASE_URL (str): Base URL of the Apify REST API v2.
@@ -64,8 +64,8 @@ class ApifySettings(BaseAppSettings):
         ),
         examples=[True, False],
     )
-    APIFY_API_TOKEN: str = Field(
-        default="",
+    APIFY_API_TOKEN: SecretStr = Field(
+        default=SecretStr(""),
         title="Apify API token",
         description=(
             "Apify personal API token sent in the Authorization Bearer header."
@@ -102,7 +102,7 @@ class ApifySettings(BaseAppSettings):
             ApifyHttpKwargs: ``api_token``, ``base_url`` and ``timeout``.
         """
         return {
-            "api_token": self.APIFY_API_TOKEN,
+            "api_token": self.APIFY_API_TOKEN.get_secret_value(),
             "base_url": self.APIFY_BASE_URL,
             "timeout": self.APIFY_TIMEOUT,
         }
@@ -119,7 +119,7 @@ class ApifySettings(BaseAppSettings):
         violations: list[str] = super().production_violations()
         if not self.APIFY_ENABLED:
             return violations
-        if not self.APIFY_API_TOKEN:
+        if not self.APIFY_API_TOKEN.get_secret_value():
             violations.append("APIFY_API_TOKEN: empty while APIFY_ENABLED is true")
         return violations
 

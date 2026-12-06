@@ -130,7 +130,7 @@ Five bundled endpoints cover the entire lifecycle:
 | POST | `/auth/session/logout` | — → `204 No Content` | Revokes the current session and clears the cookie. Idempotent. |
 | GET | `/auth/session/me` | — → `Session` | Returns the live session (`user_id`, timestamps, ip, user_agent, data). `401` when no cookie. |
 | GET | `/auth/session/list` | — → `list[SessionSummarySchema]` | Lists every live session the user owns ("active devices" UI). Flags the current row with `is_current=True`. |
-| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). Clearing the cookie too when the user revokes their own session. |
+| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). The id must match whole: a prefix, or the full 64-char hash, answers `404` and revokes nothing. Clearing the cookie too when the user revokes their own session. |
 
 ---
 
@@ -160,6 +160,31 @@ SESSION_ROTATE_ON_LOGIN=true           # anti-fixation
 ```
 
 `SESSION_COOKIE_SAMESITE` is `Literal["lax", "strict", "none"]` (alias `SessionCookieSameSite`). Any other value — `Strict`, `LAX`, `lax;` — fails `Settings()` construction with `literal_error`, at boot rather than on the first response. Surrounding whitespace (`lax `) is trimmed, as before.
+
+`SESSION_COOKIE_SAMESITE=none` requires `SESSION_COOKIE_SECURE=true` in **every**
+environment: the browser drops a `SameSite=None` cookie without `Secure` as
+soon as it arrives. Measured on Chromium 156 serving the three cookies over
+HTTP: it kept the `lax` one without `Secure` and the `none` one with `Secure`,
+and discarded the `none` one without `Secure`. `TestClient` keeps all three
+(httpx does not apply the rule), which is why the mistake passed a test suite
+and only showed up as "login does not keep the session". The combination now
+fails construction:
+
+```text
+Value error, SESSION_COOKIE_SAMESITE=none requires SESSION_COOKIE_SECURE=true: browsers drop a SameSite=None cookie without Secure
+```
+
+With `EnvironmentSettings` composed and `ENV=production`, `SESSION_COOKIE_SECURE=false`
+and `SESSION_COOKIE_HTTPONLY=false` join the production guard's list:
+
+```text
+1 validation error for Settings
+  Value error, ENV=production refuses development values:
+- SESSION_COOKIE_HTTPONLY: off, so page scripts (and any XSS) can read the session cookie
+- SESSION_COOKIE_SECURE: off, so the session cookie travels over plain HTTP [type=value_error]
+```
+
+In `development` and `test` both stay accepted, for local plain-HTTP runs.
 
 To write and delete the cookie, use the two mappers instead of repeating seven settings in `set_cookie` and three in `delete_cookie`:
 
@@ -225,7 +250,7 @@ session_store = RedisSessionStore(
 Internal schema:
 
 - `myapp:sess:<sha256-hex>` — JSON of the `Session`, TTL = `expires_at - now`
-- `myapp:user:<user-uuid>` — Redis SET of session hashes (index for `list_by_user` / `delete_by_user`)
+- `myapp:user:<user-uuid>` — Redis SET of session hashes (index for `list_by_user` / `delete_by_user`). The index TTL only goes up: each `set`/`touch` raises it to the written session's TTL when that is longer, never lowers it, so the index lives as long as its longest session. Rewriting an older session no longer shrinks the index and no longer hides a still-valid session from `revoke_all` (#1006).
 
 Redis handles TTL automatically — no janitor process needed.
 

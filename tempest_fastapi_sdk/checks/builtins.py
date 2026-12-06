@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from pydantic import SecretStr
 from pydantic.fields import FieldInfo
 
 from tempest_fastapi_sdk.checks.messages import CheckMessage, info, warning
@@ -136,7 +137,7 @@ def check_secrets(context: object) -> list[CheckMessage]:
         value = getattr(context, name, None)
         if value is None:
             continue
-        text = str(value)
+        text = value.get_secret_value() if isinstance(value, SecretStr) else str(value)
         default = _declared_default(context, name)
         if text == "":
             messages.append(

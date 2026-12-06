@@ -61,6 +61,13 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.sessions.store import SessionStore
     from tempest_fastapi_sdk.settings.mixins import SessionSettings
 
+_PUBLIC_ID_LENGTH: int = 32
+"""Hex chars of the hashed session id exposed as its public id.
+
+The public id is what :meth:`SessionAuth.list_sessions` returns and what
+:meth:`SessionAuth.revoke_by_public_id` matches, whole, against.
+"""
+
 
 class SessionAuth:
     """Server-side session lifecycle orchestrator.
@@ -471,7 +478,7 @@ class SessionAuth:
         for session in sessions:
             summaries.append(
                 SessionSummarySchema(
-                    id=session.session_id[:32],
+                    id=session.session_id[:_PUBLIC_ID_LENGTH],
                     created_at=session.created_at,
                     expires_at=session.expires_at,
                     last_seen_at=session.last_seen_at,
@@ -482,27 +489,34 @@ class SessionAuth:
             )
         return summaries
 
-    async def revoke_by_public_id(self, user_id: UUID, public_id: str) -> None:
+    async def revoke_by_public_id(self, user_id: UUID, public_id: str) -> Session:
         """Revoke one session belonging to ``user_id`` via its public id.
 
         The public id is the 32-char prefix of the hashed session
-        id (see :class:`SessionSummarySchema`). The match scans the
-        user's live sessions — fast in practice because users
-        rarely have more than a handful.
+        id (see :class:`SessionSummarySchema`), and it must match
+        **whole**: an earlier version revoked the first session whose
+        hash merely *started with* ``public_id``, so ``"3"`` (or ``""``)
+        revoked whichever of the user's sessions sorted first (#1007).
+        The match scans the user's live sessions — fast in practice
+        because users rarely have more than a handful.
 
         Raises:
             NotFoundException: When no live session of ``user_id``
-                matches ``public_id``.
+                has exactly ``public_id`` as its public id.
 
         Args:
             user_id (UUID): Owner of the sessions.
             public_id (str): Public id of the session to act on.
+
+        Returns:
+            Session: The revoked session, so the caller can tell whether
+                it was its own.
         """
         sessions = await self.store.list_by_user(user_id)
         for session in sessions:
-            if session.session_id.startswith(public_id):
+            if session.session_id[:_PUBLIC_ID_LENGTH] == public_id:
                 await self.store.delete(session.session_id)
-                return
+                return session
         raise NotFoundException(message="session not found")
 
 

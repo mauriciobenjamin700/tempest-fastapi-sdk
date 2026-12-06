@@ -69,7 +69,7 @@ from src.core.settings import settings
 
 ws_settings = WebSocketSettings()
 hub = WebSocketHub(max_per_user=ws_settings.WS_MAX_CONNECTIONS_PER_USER)
-tokens = JWTUtils(secret=settings.JWT_SECRET, algorithm=settings.JWT_ALGORITHM)
+tokens = JWTUtils(secret=settings.JWT_SECRET.get_secret_value(), algorithm=settings.JWT_ALGORITHM)
 bearer_resolver = make_jwt_bearer_resolver(tokens)
 
 

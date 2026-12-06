@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import typer
+from pydantic import SecretStr
 
 from tempest_fastapi_sdk.utils._settings_discovery import (
     SettingsDiscovery,
@@ -304,6 +305,24 @@ def _smtp_check(settings: Any, timeout: float) -> CheckOutcome:
     return CheckOutcome("smtp", _OK, f"{host}:{port}")
 
 
+def _secret_text(value: object) -> str:
+    """Unwrap a settings secret into the plain text a client takes.
+
+    The SDK mixins hold their secrets as ``SecretStr`` (``str()`` of one
+    is ``**********``); a hand-written settings class may still hold a
+    plain ``str``. Both come out as the real value.
+
+    Args:
+        value (object): The field value, ``SecretStr`` or ``str``.
+
+    Returns:
+        str: The secret in clear text.
+    """
+    if isinstance(value, SecretStr):
+        return value.get_secret_value()
+    return str(value)
+
+
 def _minio_check(settings: Any) -> CheckOutcome:
     """List the buckets, which is the cheapest authenticated call.
 
@@ -332,7 +351,7 @@ def _minio_check(settings: Any) -> CheckOutcome:
         client = Minio(
             endpoint,
             access_key=getattr(settings, "STORAGE_ACCESS_KEY", ""),
-            secret_key=getattr(settings, "STORAGE_SECRET_KEY", ""),
+            secret_key=_secret_text(getattr(settings, "STORAGE_SECRET_KEY", "")),
             secure=bool(getattr(settings, "STORAGE_SECURE", True)),
         )
         buckets = client.list_buckets()

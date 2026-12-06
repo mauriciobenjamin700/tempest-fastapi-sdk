@@ -68,4 +68,5 @@ class TestEnvironmentDefaults:
         ref = ModelRef(model_id="org/name")
         assert ref.cache_dir == settings.GENAI_CACHE_DIR
         assert ref.local_files_only == settings.GENAI_OFFLINE
-        assert ref.token == settings.GENAI_HF_TOKEN
+        assert settings.GENAI_HF_TOKEN is not None
+        assert ref.token == settings.GENAI_HF_TOKEN.get_secret_value()

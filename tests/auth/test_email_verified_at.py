@@ -331,6 +331,31 @@ class TestEmailChange:
         assert changed.email_verified_at is not None
         assert changed.email_verified_at >= before
 
+    async def test_a_proof_at_the_same_instant_keeps_the_stamp(
+        self, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A frozen clock stamps the same instant twice and keeps it (#1009).
+
+        Re-assigning an equal ``datetime`` records no attribute history, so
+        the ``before_update`` hook read the moved ``email`` as a change
+        "without proof" and reset ``email_verified_at`` to ``None``.
+        """
+        frozen = utcnow()
+        monkeypatch.setattr("tempest_fastapi_sdk.auth.service.utcnow", lambda: frozen)
+        mail = FakeEmailUtils()
+        service = _service(email=mail, AUTH_EMAIL_CHANGE_NOTIFY_OLD=False)
+        user = await self._verified_user(service, mail, session)
+        assert user.email_verified_at == frozen
+
+        await service.request_email_change(
+            session, user=user, current_password=_PASSWORD, new_email="new@example.com"
+        )
+        changed = await service.confirm_email_change(session, token=_mailed_token(mail))
+        await session.commit()
+        await session.refresh(changed)
+        assert changed.email == "new@example.com"
+        assert changed.email_verified_at == frozen
+
     async def test_returned_change_link_clears_the_proof(
         self, session: AsyncSession
     ) -> None:
