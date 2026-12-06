@@ -305,6 +305,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`data.type` que não é string não derruba mais a sala** (#1038): com
+  `RoomPolicy(allowed_message_types=...)`, o `relay_json` testava
+  `data.get("type") in allowed` direto, e um `type` lista ou objeto levantava
+  `TypeError: unhashable type` para fora do `RoomSession`. Medido na `main`
+  por TCP: o servidor fechava a conexão sem responder, o traceback ia para o
+  log e o assento entrava na janela de reconexão. Agora um `type` que não é
+  string recebe `message_not_allowed`, como qualquer tipo fora da lista, e a
+  conexão segue: o `echo` seguinte é respondido. O resto do protocolo já
+  conferia o tipo dos campos do cliente (`type` do envelope, `to`, `code`,
+  `name`, `version`, `token`); este era o único ponto que não conferia.
+
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
   que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota

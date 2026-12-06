@@ -275,7 +275,9 @@ Três coisas que o servidor passa a fazer pelo jogo:
   sala inteira e deixar o cliente filtrar;
 - com `RoomPolicy(allowed_message_types=frozenset({...}))`, um `data.type`
   fora da lista é recusado com `message_not_allowed` — a whitelist que o
-  servidor Node mantém à mão. A lista vale para o JSON do `send`; frames
+  servidor Node mantém à mão. Um `type` que não é string (lista, objeto,
+  número) também é recusado com `message_not_allowed`, e a conexão segue
+  aberta. A lista vale para o JSON do `send`; frames
   binários passam sem leitura.
 
 ## Conta em vez de convidado

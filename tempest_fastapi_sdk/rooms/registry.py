@@ -809,16 +809,19 @@ class RoomRegistry:
         Raises:
             RateLimitedError: Over the rate limit.
             MessageNotAllowedError: When an allow list is set and ``data`` is
-                not an object with an allowed ``type``.
+                not an object whose ``type`` is an allowed string. A ``type``
+                of any other JSON kind (list, object, number) is refused the
+                same way instead of reaching the set lookup, where an
+                unhashable value raised ``TypeError`` and dropped the
+                connection.
             PlayerNotFoundError: When ``to`` is not in the room.
             NotInRoomError: When the sender is no longer seated (removed for
                 not reading within ``send_timeout``).
         """
         self._check_seated(room, member)
         allowed = self.policy.allowed_message_types
-        if allowed is not None and not (
-            isinstance(data, dict) and data.get("type") in allowed
-        ):
+        kind = data.get("type") if isinstance(data, dict) else None
+        if allowed is not None and not (isinstance(kind, str) and kind in allowed):
             raise MessageNotAllowedError("message type not allowed")
         try:
             self._check_rate(member)

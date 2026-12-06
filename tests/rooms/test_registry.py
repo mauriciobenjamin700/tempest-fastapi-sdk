@@ -265,7 +265,14 @@ class TestRelay:
         )
         room, members, peers = await self._room(registry)
         await registry.relay_json(room, members[0], {"type": "battleSnapshot"})
-        for refused in ({"type": "cheat"}, ["battleSnapshot"], "battleSnapshot"):
+        for refused in (
+            {"type": "cheat"},
+            ["battleSnapshot"],
+            "battleSnapshot",
+            {"type": ["battleSnapshot"]},
+            {"type": {"name": "battleSnapshot"}},
+            {"type": 1},
+        ):
             with pytest.raises(MessageNotAllowedError):
                 await registry.relay_json(room, members[0], refused)
         assert len(peers[1].json) == 1
