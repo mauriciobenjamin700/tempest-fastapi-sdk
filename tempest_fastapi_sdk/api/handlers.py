@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import http
+import inspect
 import logging
 import traceback
 from collections.abc import Awaitable, Callable, Mapping
@@ -10,11 +11,14 @@ from typing import Any, Final
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware import Middleware
+from starlette.responses import Response
 
 from tempest_fastapi_sdk.api.error_docs import describe_validation_envelope
 from tempest_fastapi_sdk.api.error_envelope_builder import (
@@ -43,6 +47,7 @@ from tempest_fastapi_sdk.exceptions.i18n import (
     MessageCatalog,
 )
 from tempest_fastapi_sdk.exceptions.value_errors import ValidationValueError
+from tempest_fastapi_sdk.flags.dependencies import failed_flag_gate
 
 logger = logging.getLogger("tempest_fastapi_sdk.api.handlers")
 
@@ -177,6 +182,64 @@ ValidationExceptionHandler = Callable[
     Awaitable[JSONResponse],
 ]
 """Async callable resolving a request-validation failure to a response."""
+
+_ErrorHandler = Callable[[Request, Any], Response | Awaitable[Response]]
+"""Any exception handler Starlette accepts, sync or async."""
+
+
+class _FlagGatedHandler:
+    """Exception handler that lets a failing flag gate answer first.
+
+    FastAPI decodes the body (and resolves earlier dependencies) before a
+    :func:`~tempest_fastapi_sdk.flags.make_flag_dependency` gate runs, so
+    malformed JSON answered ``422`` on a route whose flag was off and
+    revealed it. Wrapping the ``HTTPException`` and
+    ``RequestValidationError`` handlers re-checks the matched route's
+    gates and renders the gate's error through the ``AppException``
+    handler when one fails (#1005). Routes without gates cost one scope
+    lookup and a walk of their dependency tree, only on the error path.
+    """
+
+    def __init__(
+        self,
+        inner: _ErrorHandler,
+        app_handler: AppExceptionHandler,
+    ) -> None:
+        """Wrap ``inner``.
+
+        Args:
+            inner (_ErrorHandler): The handler that answers when no gate
+                fails.
+            app_handler (AppExceptionHandler): Renders a failing gate.
+        """
+        self.inner: _ErrorHandler = inner
+        self.app_handler: AppExceptionHandler = app_handler
+
+    async def __call__(self, request: Request, exc: Exception) -> Response:
+        """Answer the failing gate's error, else delegate to ``inner``.
+
+        Args:
+            request (Request): The failed request.
+            exc (Exception): The exception FastAPI raised.
+
+        Returns:
+            Response: The gate's error envelope, or ``inner``'s response.
+        """
+        gate_error = await failed_flag_gate(request)
+        if gate_error is not None:
+            return await self.app_handler(request, gate_error)
+        inner = self.inner
+        result: Response | Awaitable[Response]
+        if inspect.iscoroutinefunction(inner) or inspect.iscoroutinefunction(
+            type(inner).__call__,
+        ):
+            result = inner(request, exc)
+        else:
+            result = await run_in_threadpool(inner, request, exc)
+        if inspect.isawaitable(result):
+            return await result
+        return result
+
 
 VALIDATION_ERROR_CODE: str = "VALIDATION_ERROR"
 """The envelope ``code`` a request-validation failure answers with."""
@@ -1065,6 +1128,16 @@ def register_exception_handlers(
     the exception the layer already answered, so each 500 is logged and
     reported to ``on_server_error`` once.
 
+    The ``HTTPException`` and ``RequestValidationError`` handlers first
+    check the :func:`~tempest_fastapi_sdk.flags.make_flag_dependency`
+    gates of the matched route: FastAPI decodes the body before it
+    resolves dependencies, so a closed route would otherwise answer
+    malformed JSON with ``422``. When a gate fails, its error is answered
+    instead. Without ``envelope_validation_errors`` /
+    ``envelope_client_errors`` the validation handler wraps whatever
+    ``RequestValidationError`` handler the app already had (FastAPI's
+    default unless one was registered before this call).
+
     Args:
         app (FastAPI): The FastAPI application to wire.
         log_traceback (bool): Whether the 5xx handlers attach the
@@ -1174,32 +1247,33 @@ def register_exception_handlers(
             "register_exception_handlers() must run before the application "
             "starts: its middleware stack is already built",
         )
-    app.add_exception_handler(
-        AppException,
-        make_app_exception_handler(  # type: ignore[arg-type]
-            log_level=log_level,
-            catalog=catalog,
-            default_locale=default_locale,
-            locale_resolver=locale_resolver,
-            logger=logger,
-            on_server_error=on_server_error,
-            redact_exception=redact_exception,
-            envelope_builder=envelope_builder,
-        ),
+    app_handler: AppExceptionHandler = make_app_exception_handler(
+        log_level=log_level,
+        catalog=catalog,
+        default_locale=default_locale,
+        locale_resolver=locale_resolver,
+        logger=logger,
+        on_server_error=on_server_error,
+        redact_exception=redact_exception,
+        envelope_builder=envelope_builder,
     )
+    app.add_exception_handler(AppException, app_handler)  # type: ignore[arg-type]
     app.add_exception_handler(
         StarletteHTTPException,
-        make_http_exception_handler(  # type: ignore[arg-type]
-            log_traceback=log_traceback,
-            log_level=log_level,
-            logger=logger,
-            on_server_error=on_server_error,
-            catalog=catalog,
-            default_locale=default_locale,
-            locale_resolver=locale_resolver,
-            envelope_client_errors=envelope_client_errors,
-            redact_exception=redact_exception,
-            envelope_builder=envelope_builder,
+        _FlagGatedHandler(
+            make_http_exception_handler(
+                log_traceback=log_traceback,
+                log_level=log_level,
+                logger=logger,
+                on_server_error=on_server_error,
+                catalog=catalog,
+                default_locale=default_locale,
+                locale_resolver=locale_resolver,
+                envelope_client_errors=envelope_client_errors,
+                redact_exception=redact_exception,
+                envelope_builder=envelope_builder,
+            ),
+            app_handler,
         ),
     )
     unhandled_handler: UnhandledExceptionHandler = make_unhandled_exception_handler(
@@ -1223,18 +1297,27 @@ def register_exception_handlers(
             reraise=reraise_server_exceptions,
         ),
     )
+    validation_handler: _ErrorHandler
     if envelope_validation_errors or envelope_client_errors:
-        app.add_exception_handler(
-            RequestValidationError,
-            make_validation_exception_handler(  # type: ignore[arg-type]
-                catalog=catalog,
-                default_locale=default_locale,
-                locale_resolver=locale_resolver,
-                logger=logger,
-                envelope_builder=envelope_builder,
-            ),
+        validation_handler = make_validation_exception_handler(
+            catalog=catalog,
+            default_locale=default_locale,
+            locale_resolver=locale_resolver,
+            logger=logger,
+            envelope_builder=envelope_builder,
         )
         describe_validation_envelope(app)
+    else:
+        validation_handler = app.exception_handlers.get(
+            RequestValidationError,
+            request_validation_exception_handler,
+        )
+        if isinstance(validation_handler, _FlagGatedHandler):
+            validation_handler = validation_handler.inner
+    app.add_exception_handler(
+        RequestValidationError,
+        _FlagGatedHandler(validation_handler, app_handler),
+    )
 
 
 __all__: list[str] = [

@@ -11,17 +11,35 @@ waiting out each entry's TTL.
 The registry sets are themselves given the entry's TTL on every write,
 so they self-prune once their newest member expires; deleting an
 already-expired entry key is a harmless no-op.
+
+Both sides of the protocol are atomic on the Redis server: ``@cached``
+writes the entry and its registry memberships in one ``MULTI``/``EXEC``
+transaction, and :class:`CacheInvalidator` reads the registries, deletes
+their members and deletes the registries in one Lua script. An entry
+written concurrently with an invalidation therefore either lands before
+it (and is deleted) or after it (and stays registered in a fresh
+registry set) -- it never survives the purge without a registration.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.cache.redis_manager import AsyncRedisManager
 
 _NS_REGISTRY_INFIX: str = "__ns__:"
 _TAG_REGISTRY_INFIX: str = "__tag__:"
+_PURGE_BATCH: int = 1000
+_PURGE_LUA: str = """
+local members = redis.call('SUNION', unpack(KEYS))
+local batch = tonumber(ARGV[1])
+for i = 1, #members, batch do
+    redis.call('DEL', unpack(members, i, math.min(i + batch - 1, #members)))
+end
+redis.call('DEL', unpack(KEYS))
+return #members
+"""
 
 
 def namespace_registry_key(key_prefix: str, namespace: str) -> str:
@@ -136,6 +154,13 @@ class CacheInvalidator:
     async def _purge(self, registries: tuple[str, ...]) -> int:
         """Delete every entry referenced by the given registry sets.
 
+        The union, the entry deletion and the registry deletion run in a
+        single Lua script, so no ``@cached`` write can register an entry
+        in a registry between the moment it is read and the moment it is
+        deleted (which would leave that entry alive but unregistered).
+        Members are deleted in batches of ``_PURGE_BATCH`` to stay under
+        Lua's ``unpack`` stack limit.
+
         Args:
             registries (tuple[str, ...]): Registry set keys whose members
                 are entry keys to delete.
@@ -145,12 +170,13 @@ class CacheInvalidator:
         """
         if not registries:
             return 0
-        client = self._redis.client
-        members: set[Any] = await client.sunion(list(registries))
-        if members:
-            await client.delete(*members)
-        await client.delete(*registries)
-        return len(members)
+        deleted: int = await self._redis.client.eval(
+            _PURGE_LUA,
+            len(registries),
+            *registries,
+            _PURGE_BATCH,
+        )
+        return int(deleted)
 
 
 __all__: list[str] = [

@@ -743,6 +743,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     byte enviado); `LocalProtocolError` e `UnsupportedProtocol` agora param
     na primeira tentativa.
 
+- **`LocalObjectStorageClient`: `expires` gigante responde `403`, e
+  `route_prefix="/"` diz o problema certo** (#1008):
+  - `GET /storage/uploads/a.txt?expires=<5000 noves>&signature=x` passava pelo
+    `isdigit()` e o `int(expires)` levantava `ValueError: Exceeds the limit
+    (4300 digits)`, que respondia `500 INTERNAL_SERVER_ERROR`; agora responde
+    `403 SIGNED_URL_INVALID`, como o `make_signed_url_dependency` já fazia
+    (medido com `TestClient`, 4301 e 5000 dígitos);
+  - `route_prefix="/"` (ou `"//"`) continua recusado, mas a mensagem dizia
+    `route_prefix must start with '/', got '/'`; agora é
+    `route_prefix cannot be the root path, got '/': mount the signed routes
+    under a sub-path such as '/storage'`.
+
+- **Rota desligada por `make_flag_dependency` não se revela mais pelo erro do
+  FastAPI, e `detail=""` não vira `Internal server error`** (#1005):
+  - o FastAPI decodifica o corpo antes de resolver dependências, então com o
+    flag desligado um `POST` com `{not json` respondia `422 json_invalid` e um
+    com `{}` respondia `404 FEATURE_DISABLED`. Agora os handlers de
+    `HTTPException` e de `RequestValidationError` que o
+    `register_exception_handlers` instala checam os gates da rota casada antes
+    e respondem o erro do gate quando ele falha. Medido com `TestClient`: JSON
+    malformado, multipart quebrado (`400`), `GET` numa rota `POST` (`405`) e
+    `401` de dependência declarada antes do gate respondem todos o mesmo
+    `404` (ou o `status_code` configurado). Com o flag ligado e em rota sem
+    gate, os erros do FastAPI não mudam. Sem `envelope_validation_errors`, o
+    handler de validação embrulha o que o app já tinha registrado (o default
+    do FastAPI, ou um seu registrado antes da chamada);
+  - `AppException(message="")` caía na mensagem da classe (`message or
+    cls.message`); só `None` cai agora, e `detail=""` responde `"detail": ""`.
+
+- **`CacheInvalidator` não perde mais a inscrição de entrada gravada durante
+  a invalidação** (#998): o `_purge` lia os SETs de registro (`SUNION`),
+  apagava as entradas e só depois apagava os SETs, em três comandos; uma
+  gravação do `@cached` entre o primeiro e o terceiro se inscrevia num SET que
+  o purge apagava em seguida, e a entrada (com `ttl=0`, eterna) ficava fora do
+  alcance de qualquer invalidação. Agora os três passos rodam num script Lua,
+  com as entradas apagadas em lotes de 1000. Do lado do `@cached`, o `SET` da
+  entrada entrou na mesma transação `MULTI`/`EXEC` das inscrições: uma falha
+  entre os dois deixava uma entrada sem registro. Reproduzido com a
+  intercalação forçada por `asyncio.Event` (`fakeredis`); o script foi rodado
+  também num Redis 7 real, apagando 20 000 entradas de uma tag.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added

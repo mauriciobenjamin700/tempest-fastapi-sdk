@@ -360,13 +360,10 @@ def cached(
                 )
                 return result
 
-            if ttl > 0:
-                await client.set(key, payload, ex=ttl)
-            else:
-                await client.set(key, payload)
-            await _register_labels(
+            await _store_entry(
                 client,
                 key=key,
+                payload=payload,
                 key_prefix=key_prefix,
                 namespace=namespace,
                 tag_list=_resolve_tags(tags, args, kwargs),
@@ -402,33 +399,50 @@ def _resolve_tags(
     return list(tags)
 
 
-async def _register_labels(
+async def _store_entry(
     client: Any,
     *,
     key: str,
+    payload: str,
     key_prefix: str,
     namespace: str | None,
     tag_list: list[str],
     ttl: int,
 ) -> None:
-    """Add the entry key to its namespace / tag registry sets.
+    """Write the entry and add it to its namespace / tag registry sets.
+
+    The ``SET`` and every ``SADD`` / ``EXPIRE`` run in one ``MULTI`` /
+    ``EXEC`` transaction, so a labelled entry is never stored without
+    its registrations (a cancelled task or a dropped connection between
+    the two used to leave an entry no invalidation could reach), and a
+    concurrent :class:`~tempest_fastapi_sdk.cache.CacheInvalidator`
+    purge sees either the whole write or none of it.
 
     Args:
         client (Any): The live Redis client.
-        key (str): The entry key just written.
+        key (str): The entry key.
+        payload (str): The serialized value to store.
         key_prefix (str): The decorator's key prefix.
         namespace (str | None): Namespace label, if any.
         tag_list (list[str]): Resolved tags, if any.
         ttl (int): Entry TTL; the registry sets get the same expiry
-            (``0`` leaves them persistent).
+            (``0`` leaves the entry and the sets persistent).
     """
-    if namespace is None and not tag_list:
-        return
     registries: list[str] = []
     if namespace is not None:
         registries.append(namespace_registry_key(key_prefix, namespace))
     registries.extend(tag_registry_key(key_prefix, tag) for tag in tag_list)
-    pipe = client.pipeline()
+    if not registries:
+        if ttl > 0:
+            await client.set(key, payload, ex=ttl)
+        else:
+            await client.set(key, payload)
+        return
+    pipe = client.pipeline(transaction=True)
+    if ttl > 0:
+        pipe.set(key, payload, ex=ttl)
+    else:
+        pipe.set(key, payload)
     for registry in registries:
         pipe.sadd(registry, key)
         if ttl > 0:

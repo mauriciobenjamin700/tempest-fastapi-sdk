@@ -247,7 +247,7 @@ class AppException(HTTPException):
             status_code if status_code is not None else cls.status_code
         )
         self.details: dict[str, Any] = details or {}
-        self.message: str = message or cls.message
+        self.message: str = message if message is not None else cls.message
         super().__init__(
             status_code=effective_status,
             detail=self.message,
