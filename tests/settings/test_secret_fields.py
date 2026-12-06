@@ -9,6 +9,7 @@ from pydantic import BaseModel, ValidationError
 
 from tempest_fastapi_sdk.settings import (
     ApifySettings,
+    EmailSettings,
     GenAISettings,
     GoogleDriveSettings,
     GooglePlacesSettings,
@@ -35,6 +36,7 @@ FULLWIDTH_VERSION: str = "".join(chr(0xFF10 + int(d)) for d in "202505")
 """``202505`` written with full-width digits, which ``\\d`` matches."""
 
 CASES: list[tuple[type[BaseModel], str, object, str]] = [
+    (EmailSettings, "SMTP_PASSWORD", CANARY, CANARY),
     (ZapSettings, "ZAP_API_KEY", CANARY, CANARY),
     (ZapSettings, "ZAP_WEBHOOK_SECRET", CANARY, CANARY),
     (ApifySettings, "APIFY_API_TOKEN", CANARY, CANARY),
@@ -91,6 +93,10 @@ def test_the_issue_repro_no_longer_leaks() -> None:
 
 class TestMappersUnwrap:
     """The ``*_kwargs()`` mappers hand the clear text to the clients."""
+
+    def test_email(self) -> None:
+        assert EmailSettings(SMTP_PASSWORD=CANARY).email_kwargs()["password"] == CANARY
+        assert EmailSettings().email_kwargs()["password"] is None
 
     def test_storage(self) -> None:
         settings = StorageSettings(STORAGE_SECRET_KEY=CANARY)

@@ -316,7 +316,7 @@ supersecret
 
 Up to 0.385.0, 27 of these fields were `str` and printed in clear text in
 `repr`. The list, and what changes for code that reads a field, is in the
-[CHANGELOG](../changelog.md). `SMTP_PASSWORD` is still a `str`.
+[CHANGELOG](../changelog.md). `SMTP_PASSWORD` is a `SecretStr | None` too.
 
 At the constructor pydantic converts a `str` on its own, but with the
 `pydantic.mypy` plugin and `init_typed = true` (what `tempest new`

@@ -226,7 +226,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `*_kwargs()` já entregam o texto puro e não mudam, e o ambiente/`.env`
   continuam iguais. O `app.py` e o `dependencies/auth.py` que o `tempest new`
   gera passam a chamar `.get_secret_value()`; serviço já gerado precisa da
-  mesma troca. `SMTP_PASSWORD` continua `str`. Novo guard,
+  mesma troca. `SMTP_PASSWORD` vira `SecretStr | None`. Novo guard,
   `tests/test_settings_secret_type_guard.py`, recusa campo de segredo `str`
   nos mixins. No mesmo tema: `LINKEDIN_API_VERSION` recusa dígito não-ASCII
   (`２０２５０５` carregava e o `httpx` levantava `UnicodeEncodeError` ao
