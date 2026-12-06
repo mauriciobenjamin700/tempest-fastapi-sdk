@@ -34,6 +34,7 @@ from tempest_fastapi_sdk.queue.reliability import (
     DEFAULT_MAX_ATTEMPTS,
     DEFAULT_REPLAY_LIMIT,
     RetryTopology,
+    delivery_attempt,
     make_dead_letter_middleware,
     replay_headers,
 )
@@ -54,6 +55,7 @@ from tempest_fastapi_sdk.queue.tracing import inject_context, make_tracing_middl
 if TYPE_CHECKING:
     from faststream import AckPolicy
     from faststream.broker.core.usecase import BrokerUsecase
+    from faststream.message import StreamMessage
 
     from tempest_fastapi_sdk.queue.consumer import Consumer
     from tempest_fastapi_sdk.queue.dedup import DedupStore
@@ -541,6 +543,7 @@ class MessageBroker:
         self._declare_topology: bool = declare_topology
         self._specs: dict[str, QueueSpec] = {}
         self._declared_exchanges: set[str] = set()
+        self._retry_chains: dict[str, RetryTopology] = {}
 
     @property
     def transport(self) -> TransportEnum:
@@ -1087,6 +1090,13 @@ class MessageBroker:
 
         Call it after :meth:`connect`, since it needs a live channel.
 
+        It also tells :meth:`dead_letter` about the chain: once the budget
+        is spent, a message consumed from ``topology.main`` is published
+        to ``topology.dead_exchange`` and acknowledged, instead of being
+        rejected back into the retry queue. A worker that consumes the
+        chain therefore calls this too, even when another process already
+        declared it — the declaration is idempotent.
+
         Args:
             topology (RetryTopology): The
                 :class:`~tempest_fastapi_sdk.queue.RetryTopology` built
@@ -1125,6 +1135,55 @@ class MessageBroker:
                 exchange_name,
                 topology.channel,
             )
+        self._retry_chains[topology.main.name] = topology
+
+    async def _route_to_dead(self, queue: str, message: StreamMessage[Any]) -> bool:
+        """Publish an exhausted message to its retry chain's dead exchange.
+
+        The route :meth:`dead_letter` hands the middleware. What travels
+        is what :meth:`replay_dead_letters` carries back, plus the
+        headers **with** the broker's ``x-death`` record, which is the
+        message's failure history and what the replay strips: the body
+        as bytes, ``message_id``, ``correlation_id``, ``content_type``,
+        ``content_encoding``, ``priority``, ``timestamp``, ``type`` and
+        ``reply_to``, persisted, under the chain's routing key.
+
+        Args:
+            queue (str): The queue the message was consumed from.
+            message (StreamMessage[Any]): The message whose budget is spent.
+
+        Returns:
+            bool: ``True`` when the message was published to a dead
+            exchange; ``False`` when ``queue`` is not the main queue of a
+            chain declared through :meth:`declare_retry_topology`.
+        """
+        topology = self._retry_chains.get(queue)
+        if topology is None:
+            return False
+        raw = message.raw_message
+        await self.broker.publish(
+            raw.body,
+            exchange=topology.dead_exchange,
+            routing_key=topology.channel,
+            persist=True,
+            message_id=raw.message_id,
+            correlation_id=raw.correlation_id,
+            content_type=raw.content_type,
+            content_encoding=raw.content_encoding,
+            headers=dict(raw.headers or {}),
+            priority=raw.priority,
+            timestamp=raw.timestamp,
+            message_type=raw.type,
+            reply_to=raw.reply_to,
+        )
+        logger.warning(
+            "Dead-lettered %s from %s to %s after %d attempt(s)",
+            raw.message_id or "<no id>",
+            queue,
+            topology.dead_exchange,
+            delivery_attempt(message),
+        )
+        return True
 
     def dead_letter(
         self,
@@ -1137,6 +1196,14 @@ class MessageBroker:
         Without this, a handler that raises loses its message: the ack
         policy rejects it and, unless the queue declares a dead-letter
         exchange, the broker discards it with no error surface at all.
+
+        On a queue that is the main queue of a chain declared through
+        :meth:`declare_retry_topology`, the delivery that spends
+        ``max_attempts`` is published to the chain's ``dead_exchange``
+        under its channel, the original is acknowledged, and the sink is
+        called once. On any other queue the sink is called on every
+        delivery at or past the budget and the message is rejected, so
+        the queue's own dead-letter setting decides where it goes.
 
         The sink is the **same**
         :class:`~tempest_fastapi_sdk.tasks.DeadLetterSink` protocol the
@@ -1153,7 +1220,11 @@ class MessageBroker:
                 used to build the retry topology, if any.
         """
         self.broker.add_middleware(
-            make_dead_letter_middleware(sink, max_attempts=max_attempts),
+            make_dead_letter_middleware(
+                sink,
+                max_attempts=max_attempts,
+                route=self._route_to_dead,
+            ),
         )
 
     def deduplicate(

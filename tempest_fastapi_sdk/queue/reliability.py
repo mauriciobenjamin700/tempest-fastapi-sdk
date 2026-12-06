@@ -38,7 +38,7 @@ from tempest_fastapi_sdk.queue.topology import (
 from tempest_fastapi_sdk.tasks.observability import DeadLetter, DeadLetterSink
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Awaitable, Callable, Mapping
 
     from faststream import BaseMiddleware
     from faststream.message import StreamMessage
@@ -336,24 +336,63 @@ def _message_id(message: object) -> str:
     return str(value) if value else ""
 
 
+def _consumed_queue(context: object) -> str | None:
+    """Return the name of the queue the current subscriber reads from.
+
+    FastStream enters the subscriber into the context as ``handler_``
+    before any middleware runs, so the queue is read from the consumer
+    itself rather than guessed from the routing key — which a fan-out
+    queue bound under the same key would share.
+
+    Args:
+        context (object): The middleware's FastStream ``ContextRepo``.
+
+    Returns:
+        str | None: The queue name, or ``None`` when the transport's
+        subscriber has no queue.
+    """
+    get_local = getattr(context, "get_local", None)
+    if get_local is None:
+        return None
+    handler = get_local("handler_")
+    name = getattr(getattr(handler, "queue", None), "name", None)
+    return name if isinstance(name, str) and name else None
+
+
 def make_dead_letter_middleware(
     sink: DeadLetterSink,
     *,
     max_attempts: int = DEFAULT_MAX_ATTEMPTS,
+    route: Callable[[str, StreamMessage[Any]], Awaitable[bool]] | None = None,
 ) -> type[BaseMiddleware]:
     """Build a FastStream middleware routing terminal failures to ``sink``.
 
-    The handler's exception is re-raised after the sink runs, so the
-    broker still rejects the message and the retry topology (when
-    declared) still applies. The sink is called **once**, on the delivery
-    that exhausts ``max_attempts`` — not on every failed attempt, which
-    would turn one bad message into a stream of alerts.
+    On the delivery that exhausts ``max_attempts`` the middleware hands
+    the message to ``route`` first. When ``route`` reports that it
+    published the message to a terminal queue, the original is
+    **acknowledged** — it is off the retry chain — and only then is the
+    sink called, so the sink runs **once** per message. Without that
+    step a delayed-retry chain never ends: the reject goes to the main
+    queue's dead-letter exchange, which is the retry queue, and the
+    message comes back forever (#1026).
+    :meth:`~tempest_fastapi_sdk.queue.MessageBroker.dead_letter` passes a
+    ``route`` that publishes to the chain's ``dead_exchange``.
+
+    When there is no ``route``, or it returns ``False`` (the queue has no
+    known chain), the sink is called on every delivery at or past the
+    budget and the exception is re-raised, so the broker rejects the
+    message and its own dead-letter setting decides where it goes. The
+    handler's exception is re-raised in both cases, so the log, tracing
+    and metrics middlewares still see the failure; after an ack the
+    broker's reject is a no-op.
 
     A :class:`~tempest_fastapi_sdk.queue.ConcurrentDeliveryError` is
     re-raised untouched and does **not** consume the budget. It means a
     sibling worker holds the claim on this id, so the copy is rejected to
     be offered again — treating that as a terminal failure would
-    dead-letter a message no handler ever ran.
+    dead-letter a message no handler ever ran. FastStream's
+    ``AckMessage``/``NackMessage``/``RejectMessage`` pass through as
+    well: they are the handler's own instruction, not a failure.
 
     The record handed over is the same
     :class:`~tempest_fastapi_sdk.tasks.DeadLetter` the task path uses, so
@@ -367,6 +406,12 @@ def make_dead_letter_middleware(
         max_attempts (int): Deliveries to allow before giving up. Must
             match the :class:`ConsumerRetryPolicy` used to build the
             topology, or the message will keep bouncing.
+        route (Callable[[str, StreamMessage[Any]], Awaitable[bool]] | None):
+            Called with the consumed queue's name and the message once
+            the budget is spent. Returns ``True`` when it moved the
+            message to a terminal queue, so the original can be acked.
+            An exception from it propagates and the message is rejected
+            as before — it is never acked without landing somewhere.
 
     Returns:
         type[BaseMiddleware]: A ``faststream.BaseMiddleware`` subclass to
@@ -379,16 +424,17 @@ def make_dead_letter_middleware(
 
     _require("faststream", "queue")
     from faststream import BaseMiddleware
+    from faststream.exceptions import HandlerException
 
     class _DeadLetterMiddleware(BaseMiddleware):
-        """Report a terminally-failed consume, then let it reject."""
+        """Move a terminally-failed consume to the dead queue, then report it."""
 
         async def consume_scope(
             self,
             call_next: AsyncFuncAny,
             msg: StreamMessage[Any],
         ) -> Any:
-            """Run the handler, reporting the failure that ends its budget.
+            """Run the handler, retiring the message that ends its budget.
 
             Args:
                 call_next (AsyncFuncAny): The next middleware or the handler.
@@ -401,14 +447,21 @@ def make_dead_letter_middleware(
                 ConcurrentDeliveryError: Re-raised without spending an
                     attempt — a claim held elsewhere is not a failure.
                 BaseException: Always re-raised, so the ack policy still
-                    rejects the message and the broker still routes it.
+                    settles the message and the broker still routes it.
             """
             try:
                 return await call_next(msg)
-            except ConcurrentDeliveryError:
+            except (ConcurrentDeliveryError, HandlerException):
                 raise
             except Exception as exc:
                 if delivery_attempt(msg) >= max_attempts:
+                    queue = _consumed_queue(self.context)
+                    if (
+                        route is not None
+                        and queue is not None
+                        and await route(queue, msg)
+                    ):
+                        await msg.ack()
                     await sink(
                         DeadLetter(
                             task_name=_message_channel(msg),

@@ -271,6 +271,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`dead_letter()` tira da cadeia de retry a mensagem que esgotou o
+  orçamento** (#1026): com `retry_queues(...)` e
+  `broker.dead_letter(sink, max_attempts=N)`, o middleware chamava o sink e
+  relançava; o reject ia para a dead-letter exchange da fila principal, que é
+  a fila de retry, e a mensagem voltava para sempre. Medido no RabbitMQ 4 com
+  `max_attempts=2` e retry de 200 ms: em 2,5 s, 13 entregas, `x-death` com
+  `count: 12` na rejeição, 12 chamadas do sink e a fila `<canal>.dead` vazia.
+  Agora, numa fila principal de cadeia declarada com
+  `declare_retry_topology()`, a entrega que esgota o orçamento é publicada na
+  `dead_exchange` sob a chave do canal (corpo, `message_id`,
+  `correlation_id`, `content_type` e as demais propriedades, headers com o
+  `x-death`), a original recebe ack e o sink é chamado uma vez: na mesma
+  medição, 2 entregas, 1 chamada do sink e 1 mensagem em `<canal>.dead`. O
+  worker que consome a cadeia precisa chamar `declare_retry_topology()` — é o
+  que diz ao middleware qual é a `dead_exchange`. Fila sem cadeia mantém o
+  comportamento anterior (sink a partir do orçamento, reject).
+  `make_dead_letter_middleware` ganhou o parâmetro keyword-only `route`, e
+  `AckMessage`/`NackMessage`/`RejectMessage` levantados pelo handler deixam de
+  contar como falha.
+
 - **WebAuthn recusa contador `0` depois de um contador gravado** (#1024):
   `authenticate_complete` só recusava quando o contador recebido era diferente
   de zero, e depois gravava o recebido. Medido na `main` com uma credencial em

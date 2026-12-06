@@ -22,12 +22,14 @@ import pytest
 import pytest_asyncio
 
 from tempest_fastapi_sdk.queue import (
+    ConsumerRetryPolicy,
     ExchangeSpec,
     MessageBroker,
     QueueSpec,
     RetryTopology,
     retry_queues,
 )
+from tempest_fastapi_sdk.tasks import DeadLetter
 
 pytestmark = pytest.mark.docker
 
@@ -582,3 +584,70 @@ class TestRefusedDeclaration:
             await mq.connect()
         assert mq.is_connected is False
         assert consumed == []
+
+
+class TestRetryChainEnds:
+    """The delivery that spends the budget leaves the retry chain (#1026).
+
+    Before the fix, with ``max_attempts=2`` and a 200 ms delay, the
+    message went main → retry → main for as long as the broker ran: 13
+    deliveries and 12 sink calls in 2.5 s, and the dead queue empty.
+    """
+
+    async def test_the_spent_message_lands_in_the_dead_queue_once(
+        self,
+        amqp_url: str,
+        names: dict[str, str],
+        inspector: Any,
+    ) -> None:
+        topology: RetryTopology = retry_queues(
+            f"orders.{names['id']}",
+            ConsumerRetryPolicy(max_attempts=2, delay_ms=200),
+            retry_exchange=f"{names['events']}.retry",
+            main_exchange=names["events"],
+            dead_exchange=f"{names['events']}.dead",
+        )
+        mq = MessageBroker.rabbitmq(amqp_url, logger=None)
+        reported: list[DeadLetter] = []
+        deliveries: list[str] = []
+
+        async def sink(dead: DeadLetter) -> None:
+            reported.append(dead)
+
+        mq.dead_letter(sink, max_attempts=2)
+
+        @mq.on(topology.main)
+        async def handle(body: str) -> None:
+            deliveries.append(body)
+            raise RuntimeError("always fails")
+
+        async with mq.lifespan():
+            await mq.declare_retry_topology(topology)
+            await mq.broker.publish(
+                "order-1",
+                exchange=names["events"],
+                routing_key=topology.channel,
+                message_id="m-1",
+                correlation_id="c-1",
+                headers={"tenant": "acme"},
+            )
+
+            async def dead_lettered() -> bool:
+                return await _depth(inspector, topology.dead.name) == 1
+
+            await _until(dead_lettered, "the spent message in the dead queue")
+            await asyncio.sleep(1.0)
+            assert deliveries == ["order-1", "order-1"]
+            assert len(reported) == 1
+            assert await _depth(inspector, topology.main.name) == 0
+            assert await _depth(inspector, topology.retry.name) == 0
+            dead = await inspector.declare_queue(topology.dead.name, passive=True)
+            raw = await dead.get(no_ack=True)
+        assert raw.body == b"order-1"
+        assert raw.exchange == f"{names['events']}.dead"
+        assert raw.routing_key == topology.channel
+        assert raw.message_id == "m-1"
+        assert raw.correlation_id == "c-1"
+        assert raw.headers["tenant"] == "acme"
+        rejected = [d for d in raw.headers["x-death"] if d["reason"] == "rejected"]
+        assert [d["count"] for d in rejected] == [1]
