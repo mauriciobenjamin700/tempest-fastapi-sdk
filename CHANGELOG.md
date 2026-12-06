@@ -271,6 +271,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Login social com `AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL` responde `409` a uma
+  segunda identidade do mesmo provedor** (#1017): um callback com outro
+  `subject` cujo e-mail verificado é de uma conta que já liga uma identidade
+  desse provedor chegava ao `INSERT` do vínculo e quebrava o
+  `UNIQUE(user_id, provider)`. Medido na `main`: `IntegrityError` no log e
+  `500 INTERNAL_SERVER_ERROR` ao cliente a cada tentativa. Agora o serviço
+  confere o vínculo existente antes e levanta `OAuthEmailTakenException`
+  (`409` `OAUTH_EMAIL_TAKEN`, `details` com `email` e `provider`), com o
+  `detail` "Email already registered to an account linked to another
+  identity of this provider"; nenhuma linha é inserida. Outro provedor
+  continua ligando na mesma conta.
+
 - **MFA: código de recuperação gasto uma vez sob concorrência,
   `/auth/mfa/disable` e `/auth/mfa/confirm` com limite de tentativas, e
   `confirm` recusa fator já ativo** (#1012). Três pontos, medidos na `main`

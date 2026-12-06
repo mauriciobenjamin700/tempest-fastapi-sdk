@@ -1086,7 +1086,9 @@ class UserAuthService:
                 an account nobody can recover.
             OAuthEmailTakenException: When the email already belongs to
                 another account and linking is not allowed, or this
-                service's activation does not prove mailbox control.
+                service's activation does not prove mailbox control, or
+                that account already links another identity of the same
+                provider.
             OAuthEmailUnverifiedException: When the provider did not
                 state it verified the address, and the identity would
                 either link to an existing account or create a new one.
@@ -1149,7 +1151,8 @@ class UserAuthService:
             OAuthEmailMissingException: When the provider returned no email.
             OAuthEmailTakenException: When the email belongs to another
                 account and linking is not allowed, or this service's
-                activation does not prove mailbox control.
+                activation does not prove mailbox control, or that account
+                already links another identity of the same provider.
             OAuthEmailUnverifiedException: When the provider did not state
                 it verified the address, on the link or the creation path.
             OAuthRegistrationDisabledException: When the identity is unknown
@@ -1372,6 +1375,10 @@ class UserAuthService:
                 (``email_verified_at`` is ``None``). Refusing names the
                 collision rather than hiding it: the alternative is
                 attaching the identity anyway, which is account takeover.
+                Also when the account already links another ``subject``
+                of the same provider: the link table holds one identity
+                per ``(user_id, provider)``, and the ``INSERT`` would fail
+                on that constraint.
             OAuthEmailUnverifiedException: When the provider did not
                 state it verified the address — whether the identity
                 would link to an existing account or create a new one.
@@ -1406,6 +1413,14 @@ class UserAuthService:
                 raise OAuthAccountInactiveException(
                     details={"email": email, "provider": profile.provider},
                 )
+            if await self._links_provider(session, existing, profile.provider):
+                raise OAuthEmailTakenException(
+                    message=(
+                        "Email already registered to an account linked to "
+                        "another identity of this provider"
+                    ),
+                    details={"email": email, "provider": profile.provider},
+                )
             return existing
         if not allow_account_creation:
             raise OAuthRegistrationDisabledException(
@@ -1421,6 +1436,34 @@ class UserAuthService:
             email=email,
             locale=locale,
         )
+
+    async def _links_provider(
+        self,
+        session: AsyncSession,
+        user: BaseUserModel,
+        provider: str,
+    ) -> bool:
+        """Tell whether ``user`` already links an identity of ``provider``.
+
+        Args:
+            session (AsyncSession): Active SQLAlchemy session.
+            user (BaseUserModel): The account a verified e-mail matched.
+            provider (str): The provider of the incoming identity.
+
+        Returns:
+            bool: ``True`` when a link row for ``(user.id, provider)``
+            exists. ``False`` without an ``oauth_account_model``.
+        """
+        account_model = self.oauth_account_model
+        if account_model is None:
+            return False
+        found = await session.execute(
+            select(account_model.id).where(
+                account_model.user_id == user.id,
+                account_model.provider == provider,
+            )
+        )
+        return found.first() is not None
 
     async def _create_oauth_user(
         self,
