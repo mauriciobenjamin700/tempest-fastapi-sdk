@@ -142,6 +142,9 @@ _LOOPBACK_SMTP_HOSTS: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1
 
 ``localhost`` alone is a legitimate production shape (a local relay such
 as Postfix forwarding to the provider), so it is never refused by itself.
+For the same reason a loopback host is exempt from the TLS requirement:
+the session never leaves the machine, so there is no path for an attacker
+to strip ``STARTTLS`` from.
 """
 
 _DEV_SMTP_PORT: int = 1025
@@ -1368,6 +1371,10 @@ class EmailSettings(BaseAppSettings):
             (SMTPS, port 465). Default: ``False``.
         SMTP_TIMEOUT_SECONDS (float): Network timeout for SMTP operations.
             Default: ``30.0``.
+        EMAIL_REQUIRE_TLS (bool): Refuse to send when the server does not
+            advertise STARTTLS, instead of going on in clear text. Maps to
+            ``EmailUtils(require_tls=...)``. Default: ``False``, so a
+            development catcher without TLS keeps working.
         EMAIL_ENABLED (bool): Kill-switch for the whole integration.
             ``False`` skips the production checks below, lists
             ``"email"`` in :meth:`disabled_integrations` and makes
@@ -1398,9 +1405,14 @@ class EmailSettings(BaseAppSettings):
       (implicit TLS against the STARTTLS port — the handshake fails with
       ``[SSL: WRONG_VERSION_NUMBER]`` on every send); ``SMTP_USE_TLS=true``
       on ``465`` (STARTTLS against a port that expects TLS from the first
-      byte). Other ports are not judged: a custom relay picks its own.
+      byte). Other ports are not judged: a custom relay picks its own;
+    * a session that may go in clear text: neither ``SMTP_USE_SSL`` nor
+      ``EMAIL_REQUIRE_TLS`` on, with a ``SMTP_HOST`` that is not loopback.
+      Opportunistic STARTTLS lets anyone on the path strip the keyword from
+      the ``EHLO`` reply and read the ``AUTH`` and the message.
 
-    Gmail (``smtp.gmail.com:587``, STARTTLS, an app password in
+    Gmail (``smtp.gmail.com:587``, ``SMTP_USE_TLS`` plus
+    ``EMAIL_REQUIRE_TLS``, an app password in
     ``SMTP_USERNAME``/``SMTP_PASSWORD``, a real ``SMTP_FROM_ADDR``)
     produces no violation.
     """
@@ -1482,6 +1494,16 @@ class EmailSettings(BaseAppSettings):
         description="Network timeout for SMTP operations.",
         examples=[5.0, 30.0, 60.0],
     )
+    EMAIL_REQUIRE_TLS: bool = Field(
+        default=False,
+        title="Require TLS",
+        description=(
+            "Refuse to send when the server does not advertise STARTTLS, "
+            "instead of falling back to clear text. Required in production "
+            "unless ``SMTP_USE_SSL`` is on or ``SMTP_HOST`` is loopback."
+        ),
+        examples=[False, True],
+    )
 
     def email_kwargs(self) -> EmailKwargs:
         """Map these settings onto :class:`EmailUtils` constructor kwargs.
@@ -1494,6 +1516,7 @@ class EmailSettings(BaseAppSettings):
           ``use_starttls``.
         * ``SMTP_USE_SSL`` (implicit TLS from connect, port 465) maps to
           ``use_tls``.
+        * ``EMAIL_REQUIRE_TLS`` maps to ``require_tls``.
 
         With ``EMAIL_ENABLED`` off the dictionary also carries
         ``enabled=False``, so the same construction line builds a mailer
@@ -1519,6 +1542,7 @@ class EmailSettings(BaseAppSettings):
             "password": self.SMTP_PASSWORD,
             "use_tls": self.SMTP_USE_SSL,
             "use_starttls": self.SMTP_USE_TLS,
+            "require_tls": self.EMAIL_REQUIRE_TLS,
             "timeout": self.SMTP_TIMEOUT_SECONDS,
         }
         if not self.EMAIL_ENABLED:
@@ -1526,15 +1550,16 @@ class EmailSettings(BaseAppSettings):
         return kwargs
 
     def production_violations(self) -> list[str]:
-        """Refuse a dev mail catcher, a placeholder sender or a TLS mismatch.
+        """Refuse a dev catcher, a placeholder sender, or a weak or wrong TLS mode.
 
         Skipped entirely when ``EMAIL_ENABLED`` is off. The declared
         defaults compared against are read from
         ``EmailSettings.model_fields``, not copied literals. ``localhost``
         is refused only paired with port ``1025`` or as the untouched
         default without ``SMTP_USERNAME``, so an authenticated local relay
-        (or one addressed as ``127.0.0.1``) keeps booting. The rule is
-        listed in the class docstring.
+        (or one addressed as ``127.0.0.1``) keeps booting, and a loopback
+        host is the one exemption from requiring TLS. The rule is listed in
+        the class docstring.
 
         Returns:
             list[str]: The parent's entries plus one per offending field.
@@ -1566,6 +1591,14 @@ class EmailSettings(BaseAppSettings):
                 "cannot send real mail"
             )
         violations.extend(self._tls_mode_violations())
+        if not (
+            self.SMTP_USE_SSL or self.EMAIL_REQUIRE_TLS or host in _LOOPBACK_SMTP_HOSTS
+        ):
+            violations.append(
+                "EMAIL_REQUIRE_TLS: STARTTLS is opportunistic, so a man in the "
+                "middle can strip it and read the AUTH in clear text; set "
+                "EMAIL_REQUIRE_TLS=true (587) or SMTP_USE_SSL=true (465)"
+            )
         return violations
 
     def _tls_mode_violations(self) -> list[str]:

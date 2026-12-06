@@ -253,6 +253,80 @@ def enable_sqlite_foreign_keys(engine: AsyncEngine) -> None:
             cursor.close()
 
 
+def _unicode_lower(value: object) -> object:
+    """Lowercase a SQLite text value with Python's full Unicode table.
+
+    Args:
+        value (object): The SQL argument — ``str`` for text, anything
+            else (``NULL``, a number, a blob) for other storage classes.
+
+    Returns:
+        object: ``value.lower()`` for a ``str``, the value unchanged
+        otherwise, so ``lower(NULL)`` stays ``NULL`` as in SQLite's own.
+    """
+    return value.lower() if isinstance(value, str) else value
+
+
+def _unicode_upper(value: object) -> object:
+    """Uppercase a SQLite text value with Python's full Unicode table.
+
+    Args:
+        value (object): The SQL argument — ``str`` for text, anything
+            else (``NULL``, a number, a blob) for other storage classes.
+
+    Returns:
+        object: ``value.upper()`` for a ``str``, the value unchanged
+        otherwise.
+    """
+    return value.upper() if isinstance(value, str) else value
+
+
+def enable_sqlite_unicode_case(engine: AsyncEngine) -> None:
+    """Replace SQLite's ASCII-only ``lower`` / ``upper`` with Unicode ones.
+
+    SQLite's built-in ``lower()`` and ``upper()`` fold only ``A``-``Z``
+    unless the library was compiled with ICU, and SQLAlchemy compiles
+    ``ilike`` on SQLite to ``lower(col) LIKE lower(?)``. So every
+    case-insensitive filter — ``icontains``, ``ilike``, ``iexact``,
+    ``contains``, ``startswith``, ``endswith`` and the ``{"name": ...}``
+    shortcut — ignored accents on the dev/test backend while PostgreSQL
+    folded them (#945). Measured on SQLite 3.47.1 against
+    ``postgres:17-alpine``, rows ``Café`` / ``CAFÉ`` / ``Ação``:
+
+    ===============================  ==================  ==================
+    Filter                           SQLite, built-in    PostgreSQL
+    ===============================  ==================  ==================
+    ``{"name__icontains": "CAFÉ"}``  ``['CAFÉ']``        ``['CAFÉ', 'Café']``
+    ``{"name": "AÇÃO"}``             ``[]``              ``['Ação']``
+    ``{"name__iexact": "CAFÉ"}``     ``['CAFÉ']``        ``['CAFÉ', 'Café']``
+    ===============================  ==================  ==================
+
+    With this listener SQLite answers the PostgreSQL column for each.
+    Both functions are registered per connection, from a ``connect``
+    listener, with ``deterministic=True`` so SQLite may still use them
+    in an index expression or a partial-index ``WHERE``.
+
+    Scope: plain ``LIKE`` (the ``like`` operator) does not call
+    ``lower`` and keeps SQLite's own ASCII-only case folding. And the
+    folding is Python's ``str.lower`` / ``str.upper``, which differ from
+    PostgreSQL's locale-driven ones on special cases —
+    ``upper('straße')`` is ``'STRASSE'`` here and ``'STRAẞE'`` on
+    ``postgres:17-alpine``.
+
+    Args:
+        engine (AsyncEngine): The SQLite engine to configure. Calling
+            ``create_function`` on another backend's driver connection
+            would fail, so callers building their own engine must gate on
+            the backend.
+    """
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _register_unicode_case(dbapi_connection: Any, _record: Any) -> None:
+        """Register the Unicode ``lower`` / ``upper`` on this connection."""
+        dbapi_connection.create_function("lower", 1, _unicode_lower, deterministic=True)
+        dbapi_connection.create_function("upper", 1, _unicode_upper, deterministic=True)
+
+
 def _configure_sqlite_engine(
     engine: AsyncEngine,
     *,
@@ -266,7 +340,9 @@ def _configure_sqlite_engine(
     :func:`tempest_fastapi_sdk.testing.create_test_engine` cannot drift
     apart again — before this existed the test engine applied neither
     savepoints nor foreign keys while the manager applied savepoints.
-    Savepoints are always applied; WAL and foreign keys are the knobs.
+    Savepoints and Unicode ``lower`` / ``upper``
+    (:func:`enable_sqlite_unicode_case`) are always applied; WAL and
+    foreign keys are the knobs.
 
     Args:
         engine (AsyncEngine): A freshly created SQLite engine.
@@ -277,6 +353,7 @@ def _configure_sqlite_engine(
     if foreign_keys:
         enable_sqlite_foreign_keys(engine)
     enable_sqlite_savepoints(engine)
+    enable_sqlite_unicode_case(engine)
     if wal:
         enable_sqlite_wal(engine)
 
@@ -300,7 +377,9 @@ class AsyncDatabaseManager:
     measurement and for the one contention WAL does **not** fix. They
     also enforce foreign keys (:func:`enable_sqlite_foreign_keys`), so
     an orphan row or a missing ``ON DELETE CASCADE`` fails the way it
-    does on PostgreSQL.
+    does on PostgreSQL, and register Unicode ``lower`` / ``upper``
+    (:func:`enable_sqlite_unicode_case`), so ``icontains`` / ``iexact``
+    fold accents the way PostgreSQL does.
 
     Attributes:
         is_sqlite (bool): Whether the URL targets a SQLite backend.
@@ -721,6 +800,7 @@ __all__: list[str] = [
     "AsyncDatabaseManager",
     "enable_sqlite_foreign_keys",
     "enable_sqlite_savepoints",
+    "enable_sqlite_unicode_case",
     "enable_sqlite_wal",
     "is_memory_sqlite_url",
     "session_dependency_for",

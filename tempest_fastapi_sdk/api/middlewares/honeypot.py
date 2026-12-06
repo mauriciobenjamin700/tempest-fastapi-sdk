@@ -36,6 +36,14 @@ from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
 logger = logging.getLogger(__name__)
 
+_UNRESOLVED_IP: str = "unknown"
+"""What :func:`~tempest_fastapi_sdk.utils.client_ip.get_client_ip_from_scope`
+returns when neither a trusted header nor the transport peer names the client.
+
+It is one key shared by every unresolved client, so banning it would refuse
+all of them for ``ban_seconds`` on the strength of one probe.
+"""
+
 _HONEYPOT_SOURCES: tuple[str, ...] = (
     r"(?:^|/)\.env(\b|[./~])",
     r"(?:^|/)\.git(?:/|$)",
@@ -339,6 +347,16 @@ class HoneypotBanMiddleware:
     which reads one edge-set header and otherwise falls back to the
     transport peer.
 
+    When the IP cannot be resolved (no transport peer, as behind a Unix
+    socket, and no trusted header) the resolver answers ``"unknown"`` for
+    every such client. A probe from it is still refused, but no ban is
+    written and no ban is looked up: a ban on that shared key would refuse
+    every unresolved client for ``ban_seconds``.
+
+    The path patterns are matched against the decoded ``scope["path"]`` and
+    the query patterns against the raw query string, separately, so an
+    encoded ``%3F`` in the path cannot move part of it into the "query".
+
     The response deliberately says nothing about the ban: a scanner that
     learns it is banned learns to rotate.
 
@@ -411,19 +429,39 @@ class HoneypotBanMiddleware:
         self._status_code: int = status_code
 
     def matches(self, target: str) -> bool:
-        """Report whether ``target`` carries a scanner signature.
+        """Report whether a raw request target carries a scanner signature.
 
-        The path (everything before the first ``?``) is checked against
-        :attr:`patterns`, the query string against :attr:`query_patterns`.
+        ``target`` is split at its first ``?`` and handed to
+        :meth:`matches_request`. That split is only sound on a target whose
+        path is still percent-encoded, where a literal ``?`` always starts
+        the query. The middleware itself never calls this: the ASGI
+        ``scope["path"]`` is already decoded, so ``/a%3F/.env`` arrives as
+        ``/a?/.env`` and splitting it would hide ``/.env`` in the "query".
 
         Args:
-            target (str): The request path, with ``?query`` appended when
-                the request carried one.
+            target (str): The raw request target, path and optional
+                ``?query``.
 
         Returns:
             bool: ``True`` when any configured pattern matches its part.
         """
         path, _, query = target.partition("?")
+        return self.matches_request(path, query)
+
+    def matches_request(self, path: str, query: str = "") -> bool:
+        """Report whether a request's path or query carries a signature.
+
+        The path is checked against :attr:`patterns` and the query string
+        against :attr:`query_patterns`, each on its own, so a ``?`` inside
+        the decoded path never moves text from one side to the other.
+
+        Args:
+            path (str): The decoded request path (``scope["path"]``).
+            query (str): The raw query string, without the leading ``?``.
+
+        Returns:
+            bool: ``True`` when any configured pattern matches its part.
+        """
         if any(pattern.search(path) for pattern in self.patterns):
             return True
         return bool(query) and any(
@@ -524,22 +562,25 @@ class HoneypotBanMiddleware:
             scope,
             trusted_header=self._trusted_ip_header,
         )
+        resolved: bool = ip != _UNRESOLVED_IP
 
-        if await self._is_banned(ip):
+        if resolved and await self._is_banned(ip):
             await self._refuse(send)
             return
 
-        if self.matches(target):
-            await self._ban(ip, target)
+        if self.matches_request(path, query):
+            if resolved:
+                await self._ban(ip, target)
             logger.warning(
-                "honeypot: banned ip=%s target=%s method=%s",
+                "honeypot: %s ip=%s target=%s method=%s",
+                "banned" if resolved else "refused unresolved",
                 ip,
                 target,
                 scope.get("method", ""),
                 extra={
                     "client_ip": ip,
                     "http_target": target,
-                    "ban_seconds": self.ban_seconds,
+                    "ban_seconds": self.ban_seconds if resolved else 0,
                 },
             )
             await self._refuse(send)

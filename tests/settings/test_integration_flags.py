@@ -185,7 +185,10 @@ class TestEmailProductionRule:
     )
     def test_dev_mail_catcher_is_refused(self, host: str, port: int) -> None:
         settings = EmailSettings(
-            SMTP_HOST=host, SMTP_PORT=port, SMTP_FROM_ADDR=REAL_SENDER
+            SMTP_HOST=host,
+            SMTP_PORT=port,
+            SMTP_FROM_ADDR=REAL_SENDER,
+            EMAIL_REQUIRE_TLS=True,
         )
         violations = settings.production_violations()
         assert len(violations) == 1
@@ -204,7 +207,10 @@ class TestEmailProductionRule:
     def test_real_relays_are_accepted(self, host: str, port: int) -> None:
         """``localhost`` alone is a legitimate local relay."""
         settings = EmailSettings(
-            SMTP_HOST=host, SMTP_PORT=port, SMTP_FROM_ADDR=REAL_SENDER
+            SMTP_HOST=host,
+            SMTP_PORT=port,
+            SMTP_FROM_ADDR=REAL_SENDER,
+            EMAIL_REQUIRE_TLS=True,
         )
         assert settings.production_violations() == []
 
@@ -225,7 +231,9 @@ class TestEmailProductionRule:
         ],
     )
     def test_placeholder_sender_is_refused(self, sender: str) -> None:
-        settings = EmailSettings(SMTP_HOST="smtp.acme.com", SMTP_FROM_ADDR=sender)
+        settings = EmailSettings(
+            SMTP_HOST="smtp.acme.com", SMTP_FROM_ADDR=sender, EMAIL_REQUIRE_TLS=True
+        )
         assert [v.split(":")[0] for v in settings.production_violations()] == [
             "SMTP_FROM_ADDR"
         ]
@@ -267,12 +275,16 @@ class TestEmailTLSModeRule:
     def violations(**values: object) -> list[str]:
         """Return the e-mail violations for an otherwise valid relay.
 
+        ``EMAIL_REQUIRE_TLS`` is on unless overridden, so only the port rule
+        speaks.
+
         Args:
             **values (object): ``SMTP_*`` overrides.
 
         Returns:
             list[str]: The full violation messages.
         """
+        values.setdefault("EMAIL_REQUIRE_TLS", True)
         settings = EmailSettings(
             SMTP_HOST="smtp.gmail.com",
             SMTP_USERNAME="noreply@acme.com.br",
@@ -323,7 +335,7 @@ class TestEmailTLSModeRule:
 
     @pytest.mark.parametrize(
         ("port", "use_tls", "use_ssl"),
-        [(2525, True, False), (2525, False, True), (25, False, False)],
+        [(2525, True, False), (2525, False, True), (25, True, False)],
     )
     def test_other_ports_are_not_judged(
         self, port: int, use_tls: bool, use_ssl: bool
@@ -419,6 +431,93 @@ class TestSameConstructionLine:
         assert error.value.integration in settings.disabled_integrations()
 
 
+class TestEmailRequireTLSRule:
+    """Production refuses a session that may fall back to clear text (#987)."""
+
+    @staticmethod
+    def violations(**values: object) -> list[str]:
+        """Return the e-mail violation field names for a real relay.
+
+        Args:
+            **values (object): ``SMTP_*`` / ``EMAIL_*`` overrides.
+
+        Returns:
+            list[str]: The refused field names.
+        """
+        settings = EmailSettings(
+            SMTP_USERNAME="noreply@acme.com.br",
+            SMTP_FROM_ADDR=REAL_SENDER,
+            **values,  # type: ignore[arg-type]
+        )
+        return [v.split(":")[0] for v in settings.production_violations()]
+
+    def test_opportunistic_starttls_is_refused(self) -> None:
+        """The shape that shipped as the safe default: 587, STARTTLS, no flag."""
+        assert self.violations(SMTP_HOST="smtp.gmail.com", SMTP_PORT=587) == [
+            "EMAIL_REQUIRE_TLS"
+        ]
+
+    def test_plain_relay_on_25_is_refused(self) -> None:
+        assert self.violations(
+            SMTP_HOST="relay.acme.com", SMTP_PORT=25, SMTP_USE_TLS=False
+        ) == ["EMAIL_REQUIRE_TLS"]
+
+    def test_required_starttls_is_accepted(self) -> None:
+        assert (
+            self.violations(
+                SMTP_HOST="smtp.gmail.com", SMTP_PORT=587, EMAIL_REQUIRE_TLS=True
+            )
+            == []
+        )
+
+    def test_implicit_tls_is_accepted_without_the_flag(self) -> None:
+        assert (
+            self.violations(
+                SMTP_HOST="smtp.gmail.com",
+                SMTP_PORT=465,
+                SMTP_USE_TLS=False,
+                SMTP_USE_SSL=True,
+            )
+            == []
+        )
+
+    @pytest.mark.parametrize("host", ["localhost", "127.0.0.1", "::1"])
+    def test_loopback_relay_is_exempt(self, host: str) -> None:
+        """The session never leaves the machine: nothing to strip STARTTLS on."""
+        assert self.violations(SMTP_HOST=host, SMTP_PORT=25) == []
+
+    def test_message_names_both_ways_out(self) -> None:
+        settings = EmailSettings(
+            SMTP_HOST="smtp.gmail.com",
+            SMTP_USERNAME="u",
+            SMTP_FROM_ADDR=REAL_SENDER,
+        )
+        (message,) = settings.production_violations()
+        assert "EMAIL_REQUIRE_TLS=true" in message
+        assert "SMTP_USE_SSL=true" in message
+
+    def test_environment_guard_refuses_the_boot(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Read from the env, refused at boot, and fixed by the env var."""
+
+        class Prod(EnvironmentSettings, EmailSettings):
+            """Production settings for a STARTTLS relay."""
+
+        for name, value in {
+            "ENV": "production",
+            "SMTP_HOST": "smtp.gmail.com",
+            "SMTP_USERNAME": "noreply@acme.com.br",
+            "SMTP_FROM_ADDR": REAL_SENDER,
+        }.items():
+            monkeypatch.setenv(name, value)
+        with pytest.raises(ValidationError, match="EMAIL_REQUIRE_TLS"):
+            Prod(_env_file=None)  # type: ignore[call-arg]
+        monkeypatch.setenv("EMAIL_REQUIRE_TLS", "true")
+        settings = Prod(_env_file=None)  # type: ignore[call-arg]
+        assert settings.email_kwargs()["require_tls"] is True
+
+
 class TestEmailDefaultsAndGmail:
     """The declared defaults are dev markers; Gmail is production."""
 
@@ -440,14 +539,17 @@ class TestEmailDefaultsAndGmail:
     def test_declared_default_sender_is_refused_by_identity(self) -> None:
         default = EmailSettings.model_fields["SMTP_FROM_ADDR"].default
         settings = EmailSettings(
-            SMTP_HOST="smtp.acme.com", SMTP_USERNAME="u", SMTP_FROM_ADDR=default
+            SMTP_HOST="smtp.acme.com",
+            SMTP_USERNAME="u",
+            SMTP_FROM_ADDR=default,
+            EMAIL_REQUIRE_TLS=True,
         )
         assert [v.split(":")[0] for v in settings.production_violations()] == [
             "SMTP_FROM_ADDR"
         ]
 
     def test_gmail_boots_in_production(self) -> None:
-        """smtp.gmail.com:587, STARTTLS, app password, real sender."""
+        """smtp.gmail.com:587, required STARTTLS, app password, real sender."""
         settings = production(
             STORAGE_ENABLED=False,
             FIREBASE_ENABLED=False,
@@ -456,6 +558,7 @@ class TestEmailDefaultsAndGmail:
             SMTP_PORT=587,
             SMTP_USE_TLS=True,
             SMTP_USE_SSL=False,
+            EMAIL_REQUIRE_TLS=True,
             SMTP_USERNAME="homework.app@gmail.com",
             SMTP_PASSWORD="abcd efgh ijkl mnop",
             SMTP_FROM_ADDR="homework.app@gmail.com",

@@ -44,6 +44,33 @@ key set without adding measurable per-request cost.
 """
 
 
+def _validate_window(max_requests: float, window_seconds: float) -> None:
+    """Refuse a request limit or window length no counter can honour.
+
+    Shared by :class:`RateLimitRule`, ``RateLimitMiddleware`` and
+    ``make_rate_limit_dependency`` so the three reject the same values.
+    ``math.isfinite`` comes first because a comparison alone lets both
+    non-finite floats through: ``nan <= 0`` and ``nan < 1`` are ``False``,
+    so ``window_seconds=float("nan")`` was accepted and failed on the first
+    request with ``ValueError: cannot convert float NaN to integer``; and
+    ``inf`` passes ``> 0`` while no hit ever leaves an infinite window.
+
+    Args:
+        max_requests (float): Requests allowed per window. Annotated
+            ``float`` so an ``int`` and a stray ``float("inf")`` both
+            type-check here; the public parameters stay ``int``.
+        window_seconds (float): Window length in seconds.
+
+    Raises:
+        ValueError: If ``max_requests`` is not a finite number >= 1 or
+            ``window_seconds`` is not a finite number > 0.
+    """
+    if not math.isfinite(max_requests) or max_requests < 1:
+        raise ValueError("max_requests must be a finite number >= 1")
+    if not math.isfinite(window_seconds) or window_seconds <= 0:
+        raise ValueError("window_seconds must be a finite number > 0")
+
+
 @dataclass(frozen=True, slots=True)
 class RateLimitRule:
     """One limit applied to a rate-limit key.
@@ -76,15 +103,13 @@ class RateLimitRule:
         """Validate the rule at construction time.
 
         Raises:
-            ValueError: If ``max_requests`` < 1, ``window_seconds`` <= 0
-                or ``burst`` is set below 1.
+            ValueError: If ``max_requests`` is not a finite number >= 1,
+                ``window_seconds`` not a finite number > 0, or ``burst`` is
+                set to anything but a finite number >= 1.
         """
-        if self.max_requests < 1:
-            raise ValueError("max_requests must be >= 1")
-        if self.window_seconds <= 0:
-            raise ValueError("window_seconds must be > 0")
-        if self.burst is not None and self.burst < 1:
-            raise ValueError("burst must be >= 1 when set")
+        _validate_window(self.max_requests, self.window_seconds)
+        if self.burst is not None and (not math.isfinite(self.burst) or self.burst < 1):
+            raise ValueError("burst must be a finite number >= 1 when set")
 
     @property
     def is_bucket(self) -> bool:

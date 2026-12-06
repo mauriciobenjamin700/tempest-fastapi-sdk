@@ -27,6 +27,7 @@ from typing import Any
 
 from fastapi import Request, Response
 
+from tempest_fastapi_sdk.api.middlewares.quota import _validate_window
 from tempest_fastapi_sdk.api.middlewares.rate_limit import (
     RateLimitStore,
     _rate_limit_details,
@@ -262,14 +263,13 @@ def make_rate_limit_dependency(
         async dependency.
 
     Raises:
-        ValueError: If ``max_requests`` < 1, ``window_seconds`` <= 0, or
+        ValueError: If ``max_requests`` is not a finite number >= 1,
+            ``window_seconds`` is not a finite number > 0 (``nan`` and
+            ``inf`` included), or
             both ``key`` and ``trusted_ip_header`` are passed (the header
             would be silently ignored).
     """
-    if max_requests < 1:
-        raise ValueError("max_requests must be >= 1")
-    if window_seconds <= 0:
-        raise ValueError("window_seconds must be > 0")
+    _validate_window(max_requests, window_seconds)
     if key is not None and trusted_ip_header is not None:
         raise ValueError(
             "trusted_ip_header only shapes the default key; with key= pass "
