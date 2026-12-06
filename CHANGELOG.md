@@ -201,6 +201,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`confirm_email_change` mantém `email_verified_at` quando a prova cai no
+  mesmo instante do carimbo anterior** (#1009): regravar um `datetime` igual
+  não gera histórico no SQLAlchemy, e o hook `before_update` do
+  `BaseUserModel` lia o `email` movido como mudança "sem prova" e zerava o
+  campo. Medido com `utcnow` congelado: usuário verificado em `T`, troca de
+  e-mail confirmada em `T` deixava `email_verified_at = None`; agora fica `T`.
+  O fluxo marca a coluna como escrita (`flag_modified`) ao gravar a prova, e
+  o hook continua zerando o carimbo para quem move o `email` por fora.
+
 - **`DELETE /auth/session/{id}` casa o id público inteiro, não um prefixo**
   (#1007): `SessionAuth.revoke_by_public_id` revogava a primeira sessão cujo
   hash *começava* pelo parâmetro, e o router limpava o cookie do chamador
