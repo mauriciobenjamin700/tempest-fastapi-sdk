@@ -39,7 +39,7 @@ def valid_upload_id(upload_id: str) -> bool:
     Returns:
         bool: ``True`` when it matches :data:`TUS_UPLOAD_ID_PATTERN`.
     """
-    return bool(TUS_UPLOAD_ID_PATTERN.match(upload_id))
+    return TUS_UPLOAD_ID_PATTERN.fullmatch(upload_id) is not None
 
 
 def _valid_digest(digest: str) -> bool:

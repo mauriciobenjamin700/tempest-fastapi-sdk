@@ -271,6 +271,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Id de upload do tus terminado em `\n` é recusado, e outras validações por
+  regex também** (#1023): o `$` de `TUS_UPLOAD_ID_PATTERN` casa antes de uma
+  quebra de linha final, então `valid_upload_id("a" * 16 + "\n")` era `True` e
+  `LocalTusStore.data_path` montava um nome de arquivo com `\n` (medido na
+  `main`). O padrão passa a `\A[A-Za-z0-9_-]{16,128}\Z` e a checagem usa
+  `fullmatch`; um `HEAD` com `%0A` no id continua respondendo `404`, agora sem o
+  store montar caminho. A mesma classe (`$` com `match` validando um valor
+  inteiro) foi corrigida onde era alcançável pela API pública, todas medidas na
+  `main` aceitando o `\n`: o `gid` de `google_sheet_export_url` (`gid=5%0A`
+  chegava cru na URL de export), `normalize_cron_offset("+03:00\n")` (virava
+  `+3h`), `ORDER_ID_PATTERN` do Mercado Pago (`data.id` `"ORD1\n"` era
+  buscado em `/v1/orders/`) e a chave do `Upload-Metadata`. Também passaram a
+  `fullmatch`, sem caminho alcançável hoje porque a entrada já chega sem
+  espaço: o id de planilha do Google, o usuário do Instagram e o segmento de
+  `actor_id` do Apify.
+
+- **`TusUpload.filename` preserva marcas combinantes** (#1023):
+  `sanitize_upload_filename` só aceitava `str.isalnum`, que é falso para as
+  categorias `Mn`/`Mc`, então `किताब.pdf` virava `कतब.pdf` (medido na `main`).
+  Agora uma marca fica quando vem logo depois de uma letra, dígito ou outra
+  marca mantida; marca sem base (no início, depois de `-_. ()` ou de um
+  caractere descartado) continua sendo descartada. `किताब.pdf`, `கடிதம்.txt` e
+  `หนังสือ.pdf` saem inteiros.
+
 - **`diff_snapshots` devolve `changes` numa ordem determinística** (#1022):
   as chaves eram iteradas como `set`, então a ordem do `changes` de uma
   entrada de `update` dependia do `PYTHONHASHSEED`. Medido na `main` com o

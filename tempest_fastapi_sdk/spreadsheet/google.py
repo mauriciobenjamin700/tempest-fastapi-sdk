@@ -205,7 +205,7 @@ def _gid_from(url_query: str, fragment: str) -> str | None:
         values: list[str] = parse_qs(source).get("gid", [])
         if values:
             gid: str = values[0]
-            if not _GID.match(gid):
+            if not _GID.fullmatch(gid):
                 raise ValueError(f"gid must be a number, got {gid!r}.")
             return gid
     return None
@@ -226,7 +226,7 @@ def _parse_sheet_link(url: str) -> tuple[str, str | None]:
             *Publish to the web* link, or carries a non-numeric ``gid``.
     """
     candidate: str = url.strip()
-    if _SHEET_ID.match(candidate):
+    if _SHEET_ID.fullmatch(candidate):
         return candidate, None
     if candidate.startswith(f"{_GOOGLE_SHEETS_HOST}/"):
         candidate = f"https://{candidate}"

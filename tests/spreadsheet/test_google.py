@@ -223,6 +223,11 @@ class TestExportUrl:
         with pytest.raises(ValueError, match="gid must be a number"):
             google_sheet_export_url(f"{SHARE_LINK}#gid=abc")
 
+    def test_rejects_a_gid_with_a_trailing_newline(self) -> None:
+        """``$`` matched before a decoded ``%0A``, which reached the URL (#1023)."""
+        with pytest.raises(ValueError, match="gid must be a number"):
+            google_sheet_export_url(f"{SHARE_LINK}&gid=5%0A")
+
     def test_rejects_unknown_format(self) -> None:
         """A format outside the two supported ones is refused at runtime."""
         with pytest.raises(ValueError, match="export_format"):

@@ -300,7 +300,7 @@ def normalize_cron_offset(value: str | timedelta) -> str | timedelta:
         return value
 
     text: str = str(value)
-    match: re.Match[str] | None = _NUMERIC_OFFSET_RE.match(text)
+    match: re.Match[str] | None = _NUMERIC_OFFSET_RE.fullmatch(text)
     if match is not None:
         sign, hours, minutes = match.groups()
         delta: timedelta = timedelta(hours=int(hours), minutes=int(minutes))
