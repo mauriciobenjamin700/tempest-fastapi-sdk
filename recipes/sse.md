@@ -17,10 +17,9 @@ O SDK traz três peças: `EventStream` (fila async em memória que alimenta
 uma conexão), `ServerSentEvent` (codifica um frame no formato do spec) e
 `sse_response` (embrulha o stream num `StreamingResponse` com os headers
 certos — `Cache-Control: no-cache`, `Connection: keep-alive`,
-`X-Accel-Buffering: no` pra desligar o buffer do nginx). No dia a dia você
-chama os atalhos `EventStream.response(...)` / `SSEBroker.response(channel)`,
-que já embrulham com o `sse_response` por baixo; use o `sse_response` cru só
-quando quiser controlar o gerador na mão.
+`X-Accel-Buffering: no` pra desligar o buffer do nginx; header seu com o mesmo nome, em qualquer caixa, é substituído, não sai junto).
+No dia a dia você chama os atalhos `EventStream.response(...)` / `SSEBroker.response(channel)`,
+que já embrulham com o `sse_response` por baixo; use o `sse_response` cru só quando quiser controlar o gerador na mão.
 
 !!! info "Precisa instalar algo? SSE é nativo"
     `EventStream`, `ServerSentEvent`, `sse_response` e o `SSEBroker` em memória
@@ -157,10 +156,10 @@ asyncio.run(main())
 
 | Campo | Pro quê serve |
 | --- | --- |
-| `data` | Payload. String/bytes vão crus; qualquer objeto vira JSON. |
-| `event` | Nome do evento — o front escuta com `addEventListener(name)`. Sem isso, cai no `"message"`. |
-| `id` | Vira `Last-Event-ID`; o navegador reenvia no reconnect pra você retomar. |
-| `retry` | Atraso de reconexão sugerido (ms). |
+| `data` | Payload. String/bytes vão crus; qualquer objeto vira JSON. Multilinha sai uma linha `data:` por linha (quebra só em CRLF, CR e LF). |
+| `event` | Nome do evento — o front escuta com `addEventListener(name)`. Sem isso, cai no `"message"`. **CR ou LF levanta `ValueError`** no `publish()`: injetaria campos no frame (um `data:` forjado, o frame roteado pra outro listener). Até a 0.386.0 não havia checagem — limpe entrada do usuário ([#1051](https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1051)). |
+| `id` | Vira `Last-Event-ID`; o navegador reenvia no reconnect pra você retomar. CR, LF ou NUL levanta `ValueError`, pelo mesmo motivo. |
+| `retry` | Atraso de reconexão sugerido (ms). `int` não negativo; outro valor levanta `ValueError`. |
 
 O tipo do `data` é o alias exportado **`SSEData`**
 (`str | bytes | Mapping | Sequence | int | float | bool | None`) — as formas de
@@ -270,8 +269,8 @@ stream = EventStream(max_queue=500, overflow="drop_oldest")
     `SSEBroker` isso tem teto: `publish_timeout` (default `5.0` s) derruba o
     stream que não drena, sem travar os outros (veja abaixo).
 
-Nas políticas de descarte o sentinela de `close()` **nunca** é descartado
-nem bloqueado; em `block` ele espera vaga como qualquer evento. `stream.dropped_events` conta quantos eventos caíram por
+`close()` **nunca** espera a fila, em política nenhuma, e não descarta nada já enfileirado: quem lê recebe tudo e o stream termina
+(até a 0.386.0, em `block` com fila cheia e cliente parado, ele travava pra sempre). `stream.dropped_events` conta quantos eventos caíram por
 overflow, pra você jogar em métrica/log:
 
 ```python

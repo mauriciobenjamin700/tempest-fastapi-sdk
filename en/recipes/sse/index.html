@@ -12584,10 +12584,9 @@ a notification feed, a progress bar, a price ticker, live logs.</p>
 feeding one connection), <code>ServerSentEvent</code> (encodes a frame in the spec
 wire format) and <code>sse_response</code> (wraps the stream in a
 <code>StreamingResponse</code> with the right headers — <code>Cache-Control: no-cache</code>,
-<code>Connection: keep-alive</code>, <code>X-Accel-Buffering: no</code> to disable nginx
-buffering). Day to day you call the shortcuts <code>EventStream.response(...)</code> /
-<code>SSEBroker.response(channel)</code>, which wrap <code>sse_response</code> under the hood; reach
-for raw <code>sse_response</code> only when you want to drive the generator by hand.</p>
+<code>Connection: keep-alive</code>, <code>X-Accel-Buffering: no</code> to disable nginx buffering; a header of yours with the same name, in any case, is replaced, not sent alongside).
+Day to day you call the shortcuts <code>EventStream.response(...)</code> / <code>SSEBroker.response(channel)</code>, which wrap <code>sse_response</code> under the hood;
+reach for raw <code>sse_response</code> only when you want to drive the generator by hand.</p>
 <div class="admonition info">
 <p class="admonition-title">Do you need to install anything? SSE is built in</p>
 <p><code>EventStream</code>, <code>ServerSentEvent</code>, <code>sse_response</code> and the in-memory
@@ -12723,19 +12722,19 @@ the <code>finally</code>. <code>on_disconnect=</code> replaces that boilerplate:
 <tbody>
 <tr>
 <td><code>data</code></td>
-<td>Payload. String/bytes go raw; any object becomes JSON.</td>
+<td>Payload. String/bytes go raw; any object becomes JSON. Multi-line goes out one <code>data:</code> line per line (split only at CRLF, CR and LF).</td>
 </tr>
 <tr>
 <td><code>event</code></td>
-<td>Event name — the front listens with <code>addEventListener(name)</code>. Without it, falls back to <code>"message"</code>.</td>
+<td>Event name — the front listens with <code>addEventListener(name)</code>. Without it, falls back to <code>"message"</code>. <strong>CR or LF raises <code>ValueError</code></strong> at <code>publish()</code>: it would inject fields into the frame (a forged <code>data:</code>, the frame routed to another listener). Up to 0.386.0 nothing checked it — sanitize user input (<a href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1051">#1051</a>).</td>
 </tr>
 <tr>
 <td><code>id</code></td>
-<td>Becomes <code>Last-Event-ID</code>; the browser resends it on reconnect so you can resume.</td>
+<td>Becomes <code>Last-Event-ID</code>; the browser resends it on reconnect so you can resume. CR, LF or NUL raises <code>ValueError</code>, for the same reason.</td>
 </tr>
 <tr>
 <td><code>retry</code></td>
-<td>Suggested reconnect delay (ms).</td>
+<td>Suggested reconnect delay (ms). A non-negative <code>int</code>; anything else raises <code>ValueError</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -12855,8 +12854,8 @@ classic memory leak. So the queue is <strong>bounded</strong>: <code>max_queue</
 <code>SSEBroker</code> that is bounded: <code>publish_timeout</code> (default <code>5.0</code> s) drops
 the stream that does not drain without stalling the others (see below).</p>
 </div>
-<p>Under the drop policies the <code>close()</code> sentinel is <strong>never</strong> dropped or
-blocked; under <code>block</code> it waits for a slot like any event. <code>stream.dropped_events</code> counts how many events were lost to
+<p><code>close()</code> <strong>never</strong> waits on the queue, under any policy, and discards nothing already queued: the reader gets it all and the stream ends
+(up to 0.386.0, under <code>block</code> with a full queue and a stalled client, it hung forever). <code>stream.dropped_events</code> counts how many events were lost to
 overflow, so you can surface it in metrics/logs:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>

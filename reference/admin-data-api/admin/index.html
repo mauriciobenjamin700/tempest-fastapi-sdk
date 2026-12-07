@@ -26209,8 +26209,11 @@ Default <code>True</code>; disable only for local HTTP dev.</p>
             <td>
               <div class="doc-md-description">
                 <p>Hard cap on rows returned by the
-CSV/JSON export endpoint. Exports beyond this are
-truncated (a header/log notes it) to bound memory.</p>
+CSV/JSON/XLSX export endpoint, to bound memory. An export
+that matched more rows than the cap carries the first
+<code>export_max_rows</code> of them, answers with the headers
+<code>X-Export-Truncated: true</code> and <code>X-Total-Count: &lt;matched&gt;</code>
+and logs a warning on this module's logger. Must be &gt;= 1.</p>
               </div>
             </td>
             <td>
@@ -26630,7 +26633,8 @@ Jinja2 is unavailable to render the templates.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>search_results_per_model</code> is below 1.</p>
+                <p>When <code>search_results_per_model</code> or
+<code>export_max_rows</code> is below 1.</p>
               </div>
             </td>
           </tr>

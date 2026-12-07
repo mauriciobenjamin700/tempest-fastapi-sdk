@@ -12722,10 +12722,11 @@ that watches the beat to know the connection is alive.</p>
 so a slow or stalled client cannot make a busy producer grow the
 queue without limit and exhaust memory. When the queue fills, the
 <code>overflow</code> policy decides what gives — evict the oldest event
-(default), drop the incoming one, or block the producer. The
-:meth:<code>close</code> sentinel always gets through, evicting a queued event
-if that is the only way to fit. :attr:<code>dropped_events</code> counts every
-event lost to overflow so you can surface it in metrics / logs.</p>
+(default), drop the incoming one, or block the producer.
+:meth:<code>close</code> never waits on the queue: it returns at once, and the
+consumer still receives every event queued before it.
+:attr:<code>dropped_events</code> counts every event lost to overflow so you can
+surface it in metrics / logs.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -13142,6 +13143,30 @@ always be terminated.</p>
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>event</code> / <code>id</code> / <code>retry</code> cannot be written
+as one SSE field line (see :class:<code>ServerSentEvent</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -13229,6 +13254,12 @@ always be terminated.</p>
     <div class="doc doc-contents ">
 
         <p>Signal the stream to end after draining queued events.</p>
+<p>Never waits. Under <code>"block"</code> with a full queue, <code>await
+queue.put(None)</code> used to wait for a slot that a consumer which
+stopped reading never frees, so <code>close</code> hung forever. Now the
+stream is marked closing and the sentinel goes in only if a slot
+is free; when it does not fit, :meth:<code>stream</code> ends on its own
+once it has drained the queue. No queued event is discarded.</p>
 
 
     </div>
@@ -14296,7 +14327,10 @@ single-process mode it fans out to local streams immediately.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>channel</code> is :data:<code>BROADCAST_CHANNEL</code>,
-which :meth:<code>broadcast</code> reserves.</p>
+which :meth:<code>broadcast</code> reserves, or when <code>event</code> / <code>id</code>
+/ <code>retry</code> cannot be written as one SSE field line (see
+:class:<code>ServerSentEvent</code>). In Redis mode the check runs here,
+before <code>PUBLISH</code>, not on the receiving worker.</p>
               </div>
             </td>
           </tr>
@@ -14431,6 +14465,30 @@ streams, not the list of channels.</p>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>event</code> / <code>id</code> / <code>retry</code> cannot be written
+as one SSE field line (see :class:<code>ServerSentEvent</code>).</p>
+              </div>
             </td>
           </tr>
       </tbody>
@@ -14637,8 +14695,34 @@ browser should use after a connection drop.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Optional comment line prepended to the
-frame (renders as <code>: comment</code>); useful for heartbeats.</p>
+                <p>Optional comment prepended to the frame
+(renders as <code>: comment</code>); useful for heartbeats. A
+multi-line comment renders one <code>:</code> line per line.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>At construction and at :meth:<code>encode</code>, when
+<code>event</code> or <code>id</code> contains a CR or LF, when <code>id</code> contains
+NUL, or when <code>retry</code> is not a non-negative <code>int</code>.</p>
               </div>
             </td>
           </tr>
@@ -14694,6 +14778,11 @@ over <code>EventSource</code>: <code>: keepalive\ndata: \n\n</code> fires
 <p>A frame that names an <code>event</code> keeps its <code>data:</code> line when the
 payload is empty, because a named event with an empty body is
 meant to dispatch; so does a bare <code>ServerSentEvent()</code>.</p>
+<p><code>data</code> and <code>comment</code> are split on CRLF, CR and LF only — the
+terminators the parser recognizes — into one <code>data:</code> / <code>:</code>
+line each, so a multi-line value round-trips and cannot inject a
+field. The fields are re-validated here because the dataclass is
+mutable.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -14722,6 +14811,29 @@ meant to dispatch; so does a bare <code>ServerSentEvent()</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>that marks frame boundaries.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>See :meth:<code>_validate</code>.</p>
               </div>
             </td>
           </tr>
@@ -14766,7 +14878,11 @@ meant to dispatch; so does a bare <code>ServerSentEvent()</code>.</p>
 intermediate proxies don't buffer or cache the long-lived
 response. Caller-supplied <code>headers</code> are layered <strong>below</strong> the
 SSE defaults so the three critical headers above cannot be
-accidentally overridden — pass extra metadata, not replacements.</p>
+accidentally overridden — pass extra metadata, not replacements.
+The override is case-insensitive, as HTTP header names are: a
+caller's <code>cache-control</code> is replaced, not sent alongside
+<code>Cache-Control: no-cache</code>, which would let a proxy honor the
+caller's <code>max-age</code> and cache the stream.</p>
 <p>Pass <code>on_disconnect</code> to run cleanup when the client goes away —
 the response generator's <code>finally</code> is the one place guaranteed to
 fire on disconnect, so this is where you cancel a bound producer

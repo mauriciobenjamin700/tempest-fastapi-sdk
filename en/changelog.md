@@ -5,6 +5,67 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.387.0] — 2026-12-07
+
+### Fixed
+
+- **(segurança) Injeção de campo no frame SSE por quebra de linha** (#1051).
+  O `ServerSentEvent.encode` escrevia `event`, `id` e `comment` sem tratar
+  `\r`/`\n`, então um valor vindo de entrada do usuário (nome de canal, id
+  de mensagem) injetava linhas no frame: `event="a\ndata: injected"` saía
+  como `event: a\ndata: injected\ndata: ok`, e `id="1\r\nevent: admin"`
+  roteava o frame para outro listener. Agora `ServerSentEvent` levanta
+  `ValueError` na construção (e de novo no `encode`, porque o dataclass é
+  mutável) para `event`/`id` com CR ou LF, `id` com NUL (que o navegador
+  ignora) e `retry` que não seja `int` não negativo; o `comment` sai uma
+  linha `: ` por linha. `EventStream.publish`, `SSEBroker.publish` e
+  `SSEBroker.broadcast` levantam na chamada — no broker com Redis, antes do
+  `PUBLISH`, não no worker que recebe. Todos os produtores de SSE do pacote
+  (`EventStream`, `SSEBroker`, routers de genai, agents e chat) montam o
+  frame por esse mesmo `ServerSentEvent`.
+- **`data` do SSE quebrado só nos terminadores do spec** (#1051). O encoder
+  usava `str.splitlines`, que também quebra em `\x0b`, `\x0c`,
+  `\x1c`–`\x1e`, `\x85`, `\u2028` e `\u2029` — o cliente recebia esses
+  caracteres trocados por `\n` — e descartava a quebra final: um token
+  `"\n"` do stream de genai chegava como `""`, e `"a\n"` como `"a"`. Agora
+  divide só em CRLF, CR e LF, e o valor faz a ida e volta pelo parser.
+- **`sse_response` não duplica mais o `Cache-Control`** (#1051). O merge
+  `{**headers, **_SSE_HEADERS}` diferenciava a caixa do nome, e um
+  `cache-control: public, max-age=3600` do chamador saía junto com o
+  `Cache-Control: no-cache` — com dois valores, um proxy podia aplicar o
+  `max-age` e cachear o stream. Agora o header do chamador com o mesmo nome,
+  em qualquer caixa, é substituído pelos três headers de SSE.
+- **`EventStream.close()` não trava mais com a fila cheia** (#1051). Com
+  `overflow="block"`, fila cheia e cliente parado, o `await queue.put(None)`
+  esperava para sempre (medido: ainda esperando depois de 2 s). Agora o
+  `close()` marca o stream como encerrando e só põe o sentinela se houver
+  vaga; o `stream()` termina sozinho depois de drenar a fila. Retorna na
+  hora e não descarta nenhum evento enfileirado.
+
+- **Segurança — export CSV do admin com fórmula depois de `;`** (#1050).
+  O `export.csv` só neutralizava a célula cujo **primeiro** caractere era
+  gatilho (`=`, `+`, `-`, `@`, tab, CR). O Excel com `;` como separador de
+  lista (pt-BR, de-DE) abre o arquivo separando no `;`, onde a aspa só vale
+  no começo do campo — então um valor `x;=cmd|' /C calc'!A0;` virava uma
+  célula começando com `=` (DDE). Agora o gatilho logo depois de `;`, `\r` ou
+  `\n` dentro do texto (passando por `"` que abriria campo citado) também
+  ganha `'`: a linha sai `x;'=cmd|' /C calc'!A0;,1`. Medido lendo a saída com
+  `csv.reader(delimiter=";")`, que separa como o Excel nesse modo: antes a
+  célula `=cmd|' /C calc'!A0` aparecia, agora nenhuma começa com gatilho.
+  Não verificado num Excel real. A primeira linha `sep=,` foi descartada: é
+  diretiva só do Excel, e qualquer outro leitor (o `csv` do Python, por
+  exemplo) a lê como registro.
+- **Export CSV do admin: `Decimal` negativo saía como texto** (#1050).
+  `Decimal("-7.25")` saía `'-7.25`, e o `float` igual saía `-7.25`. Agora
+  `Decimal` finito é número no CSV, como já era no `.xlsx`.
+- **`make_admin_router(export_max_rows=0)` era aceito** (#1050), e todo
+  export respondia `422` (`page_size must be at least 1`). Agora valor abaixo
+  de 1 levanta `ValueError` na construção, como `search_results_per_model`.
+- **Export do admin cortado sem aviso** (#1050). A docstring de
+  `export_max_rows` prometia um header/log do corte que não existia. Agora o
+  export que casou mais linhas que o teto responde com
+  `X-Export-Truncated: true` e `X-Total-Count: <total>` e loga um warning.
+
 ## [0.386.0] — 2026-12-06
 
 ### Added

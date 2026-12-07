@@ -12583,10 +12583,9 @@ preço, logs ao vivo.</p>
 uma conexão), <code>ServerSentEvent</code> (codifica um frame no formato do spec) e
 <code>sse_response</code> (embrulha o stream num <code>StreamingResponse</code> com os headers
 certos — <code>Cache-Control: no-cache</code>, <code>Connection: keep-alive</code>,
-<code>X-Accel-Buffering: no</code> pra desligar o buffer do nginx). No dia a dia você
-chama os atalhos <code>EventStream.response(...)</code> / <code>SSEBroker.response(channel)</code>,
-que já embrulham com o <code>sse_response</code> por baixo; use o <code>sse_response</code> cru só
-quando quiser controlar o gerador na mão.</p>
+<code>X-Accel-Buffering: no</code> pra desligar o buffer do nginx; header seu com o mesmo nome, em qualquer caixa, é substituído, não sai junto).
+No dia a dia você chama os atalhos <code>EventStream.response(...)</code> / <code>SSEBroker.response(channel)</code>,
+que já embrulham com o <code>sse_response</code> por baixo; use o <code>sse_response</code> cru só quando quiser controlar o gerador na mão.</p>
 <div class="admonition info">
 <p class="admonition-title">Precisa instalar algo? SSE é nativo</p>
 <p><code>EventStream</code>, <code>ServerSentEvent</code>, <code>sse_response</code> e o <code>SSEBroker</code> em memória
@@ -12720,19 +12719,19 @@ ter o <code>finally</code>. <code>on_disconnect=</code> substitui esse boilerpla
 <tbody>
 <tr>
 <td><code>data</code></td>
-<td>Payload. String/bytes vão crus; qualquer objeto vira JSON.</td>
+<td>Payload. String/bytes vão crus; qualquer objeto vira JSON. Multilinha sai uma linha <code>data:</code> por linha (quebra só em CRLF, CR e LF).</td>
 </tr>
 <tr>
 <td><code>event</code></td>
-<td>Nome do evento — o front escuta com <code>addEventListener(name)</code>. Sem isso, cai no <code>"message"</code>.</td>
+<td>Nome do evento — o front escuta com <code>addEventListener(name)</code>. Sem isso, cai no <code>"message"</code>. <strong>CR ou LF levanta <code>ValueError</code></strong> no <code>publish()</code>: injetaria campos no frame (um <code>data:</code> forjado, o frame roteado pra outro listener). Até a 0.386.0 não havia checagem — limpe entrada do usuário (<a href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1051">#1051</a>).</td>
 </tr>
 <tr>
 <td><code>id</code></td>
-<td>Vira <code>Last-Event-ID</code>; o navegador reenvia no reconnect pra você retomar.</td>
+<td>Vira <code>Last-Event-ID</code>; o navegador reenvia no reconnect pra você retomar. CR, LF ou NUL levanta <code>ValueError</code>, pelo mesmo motivo.</td>
 </tr>
 <tr>
 <td><code>retry</code></td>
-<td>Atraso de reconexão sugerido (ms).</td>
+<td>Atraso de reconexão sugerido (ms). <code>int</code> não negativo; outro valor levanta <code>ValueError</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -12851,8 +12850,8 @@ fazer quando enche.</p>
 <code>SSEBroker</code> isso tem teto: <code>publish_timeout</code> (default <code>5.0</code> s) derruba o
 stream que não drena, sem travar os outros (veja abaixo).</p>
 </div>
-<p>Nas políticas de descarte o sentinela de <code>close()</code> <strong>nunca</strong> é descartado
-nem bloqueado; em <code>block</code> ele espera vaga como qualquer evento. <code>stream.dropped_events</code> conta quantos eventos caíram por
+<p><code>close()</code> <strong>nunca</strong> espera a fila, em política nenhuma, e não descarta nada já enfileirado: quem lê recebe tudo e o stream termina
+(até a 0.386.0, em <code>block</code> com fila cheia e cliente parado, ele travava pra sempre). <code>stream.dropped_events</code> conta quantos eventos caíram por
 overflow, pra você jogar em métrica/log:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
