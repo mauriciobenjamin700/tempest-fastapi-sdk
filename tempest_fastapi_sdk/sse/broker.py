@@ -307,14 +307,15 @@ class SSEBroker:
 
         Raises:
             ValueError: When ``channel`` is :data:`BROADCAST_CHANNEL`,
-                which :meth:`broadcast` reserves.
+                which :meth:`broadcast` reserves, or when ``event`` / ``id``
+                / ``retry`` cannot be written as one SSE field line (see
+                :class:`ServerSentEvent`). In Redis mode the check runs here,
+                before ``PUBLISH``, not on the receiving worker.
         """
         _reject_reserved(channel)
+        frame = ServerSentEvent(data=data, event=event, id=id, retry=retry)
         if self._redis is None:
-            await self._emit_local(
-                channel,
-                ServerSentEvent(data=data, event=event, id=id, retry=retry),
-            )
+            await self._emit_local(channel, frame)
             return
         envelope = self._envelope(data, event=event, id=id, retry=retry)
         await self._redis.publish(self._key(channel), envelope)
@@ -351,6 +352,10 @@ class SSEBroker:
             event (str | None): Optional SSE event name.
             id (str | None): Optional ``Last-Event-ID``.
             retry (int | None): Optional reconnect hint (ms).
+
+        Raises:
+            ValueError: When ``event`` / ``id`` / ``retry`` cannot be written
+                as one SSE field line (see :class:`ServerSentEvent`).
         """
         frame = ServerSentEvent(data=data, event=event, id=id, retry=retry)
         if self._redis is None:
