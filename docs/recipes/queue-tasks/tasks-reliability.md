@@ -56,6 +56,33 @@ Qualquer função `async` que receba um `DeadLetter` serve de sink, com o nome d
 !!! tip "Combine com o retry"
     Passe o **mesmo** `default_max_retries` pro `enable_retries` e pro `dead_letter`: assim o ponto de "retries esgotados" bate pras tarefas que não definem `max_retries` próprio. A ordem de instalação não importa — o dead-letter decide sozinho lendo as labels da mensagem.
 
+!!! warning "Mensagem que o worker não consegue rodar também vira dead-letter"
+    O `Receiver` do TaskIQ volta **sem ack** quando o corpo não decodifica
+    ou quando a mensagem nomeia uma tarefa que o worker não registrou
+    (tarefa renomeada num deploy, produtor numa versão mais nova). O
+    `TaskQueue` trata essas duas antes do receiver: cada sink do
+    `dead_letter` recebe um `DeadLetter` com `retries=0` (`exception` é o
+    erro do formatter, com `task_name` vazio, ou um `UnknownTaskError`
+    nomeando a tarefa) e a mensagem recebe ack.
+
+    Medido com o receiver real contra containers, uma mensagem com corpo
+    inválido, uma com tarefa desconhecida e uma válida: antes da correção o
+    `RedisStreamBroker` deixava **2** no `XPENDING` com o worker vivo, e o
+    `AioPikaBroker` deixava 2 sem ack, que voltavam como `messages_ready`
+    para o próximo worker depois que o processo saía. Com a correção os dois
+    brokers terminam com zero pendente e os dois `DeadLetter` chegam ao sink.
+
+    Sem sink, as duas se separam. Corpo que não decodifica não roda em
+    worker nenhum, então recebe ack mesmo assim. Tarefa desconhecida pode
+    ser uma que um worker mais novo conhece (deploy gradual), então fica
+    **sem ack**, como o receiver a deixa, e o SDK loga um warning uma vez
+    por nome de tarefa no processo. Medido do mesmo jeito sem sink: o
+    `RedisStreamBroker` ficou com 1 no `XPENDING` (a tarefa desconhecida) e
+    o `AioPikaBroker` com 1 sem ack, que voltou como `messages_ready` depois
+    que o worker saiu; o corpo inválido recebeu ack nos dois. Registre um
+    sink (o `DbDeadLetterSink` abaixo, com a ação **requeue**) para a
+    tarefa desconhecida sair da fila e poder ser reenfileirada depois.
+
 ## Métricas Prometheus por tarefa
 
 `TaskMetrics` conta execuções (por status) e histograma de duração, rotulados por tarefa, no **mesmo** `/metrics` do SDK (passe o `registry` compartilhado):

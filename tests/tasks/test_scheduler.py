@@ -262,3 +262,53 @@ class TestOffsetNormalizedAtEveryDoor:
             task_name="registered",
         )
         assert task.labels["schedule"][0]["cron_offset"] == timedelta(hours=-3)
+
+
+class TestInvalidCronRefusedAtEveryDoor:
+    """Every registration path refuses a cron the scheduler loop dies on.
+
+    ``pycron.is_now("*/0 * * * *")`` raises ``ZeroDivisionError``, which
+    ``SchedulerLoop`` does not catch (its guard is ``except
+    CronValueError``), so before #1034 one ``*/0`` schedule ended the loop
+    and silenced every other task in the process.
+    """
+
+    async def test_queue_cron(self) -> None:
+        tq = TaskQueue(InMemoryBroker())
+        with pytest.raises(ValueError, match="step must be at least 1"):
+            tq.cron("*/0 * * * *")
+
+    async def test_queue_task_with_raw_schedule(self) -> None:
+        tq = TaskQueue(InMemoryBroker())
+        with pytest.raises(ValueError, match="step must be at least 1"):
+            tq.task(schedule=[{"cron": "*/0 * * * *"}])
+
+    async def test_scheduler_cron(self) -> None:
+        scheduler = AsyncTaskScheduler(InMemoryBroker())
+        with pytest.raises(ValueError, match="step must be at least 1"):
+            scheduler.cron("*/0 * * * *")
+
+    async def test_scheduler_schedule_spec(self) -> None:
+        scheduler = AsyncTaskScheduler(InMemoryBroker())
+        with pytest.raises(ValueError, match="step must be at least 1"):
+            scheduler.schedule([{"cron": "*/0 * * * *"}])
+
+    async def test_scheduler_register(self) -> None:
+        scheduler = AsyncTaskScheduler(InMemoryBroker())
+
+        async def f() -> None:
+            return None
+
+        with pytest.raises(ValueError, match="step must be at least 1"):
+            scheduler.register(f, schedule=[{"cron": "*/0 * * * *"}])
+
+    async def test_refused_before_the_task_is_registered(self) -> None:
+        broker = InMemoryBroker()
+        tq = TaskQueue(broker)
+        with pytest.raises(ValueError):
+
+            @tq.cron("*/0 * * * *", name="broken")
+            async def broken() -> None:
+                return None
+
+        assert "broken" not in broker.get_all_tasks()

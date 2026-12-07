@@ -39,7 +39,6 @@ from typing import (
 
 from tempest_fastapi_sdk.settings import TaskIQSettings
 from tempest_fastapi_sdk.tasks.cron import (
-    normalize_cron_offset,
     normalize_schedule,
 )
 from tempest_fastapi_sdk.tasks.heartbeat import (
@@ -56,6 +55,7 @@ from tempest_fastapi_sdk.tasks.observability import (
     make_dead_letter_middleware,
     make_registered_labels_middleware,
 )
+from tempest_fastapi_sdk.tasks.undeliverable import install_undeliverable_guard
 
 DEFAULT_RESULT_TTL_SECONDS: Final[int] = 86_400
 """How long a stored task result lives, in seconds.
@@ -530,6 +530,8 @@ class TaskQueue:
         labels_middleware = make_registered_labels_middleware()
         labels_middleware.set_broker(broker)
         broker.middlewares.insert(0, labels_middleware)
+        self._dead_letter_sinks: list[DeadLetterSink] = []
+        install_undeliverable_guard(broker, self._dead_letter_sinks)
         if resources:
             self.use(*resources)
 
@@ -1020,9 +1022,10 @@ class TaskQueue:
             decorator (``disallow_untyped_decorators``).
 
         Raises:
-            ValueError: When an entry's ``cron_offset`` is a string that
-                is neither a ``"±HH:MM"`` offset nor a resolvable time
-                zone key.
+            ValueError: When an entry's ``cron`` is not an expression
+                :func:`~tempest_fastapi_sdk.tasks.validate_cron` accepts, or
+                its ``cron_offset`` is a string that is neither a
+                ``"±HH:MM"`` offset nor a resolvable time zone key.
         """
         if retry is not None:
             options = {**retry.as_labels(), **options}
@@ -1176,6 +1179,16 @@ class TaskQueue:
         exhausted, is handed to ``sink`` exactly once. Call it **before**
         :meth:`connect`.
 
+        A message the worker cannot run at all reaches ``sink`` too, with
+        ``retries=0``: a body that does not decode (``exception`` is the
+        formatter's error, ``task_name`` is empty) or a task name this
+        worker never registered (``exception`` is
+        :class:`~tempest_fastapi_sdk.tasks.UnknownTaskError`). Both are
+        acknowledged after the sinks run. Without any sink, an undecodable
+        body is still acknowledged, while an unknown task is left pending
+        for the broker to redeliver (a newer worker may know it) and a
+        warning is logged once per task name.
+
         Args:
             sink (DeadLetterSink): Where dead letters go (a channel publisher,
                 a DB write, an alert — the target is yours).
@@ -1183,6 +1196,7 @@ class TaskQueue:
                 :meth:`enable_retries` so the "retries exhausted" point lines
                 up for tasks that set no explicit ``max_retries``.
         """
+        self._dead_letter_sinks.append(sink)
         self.broker.add_middlewares(
             make_dead_letter_middleware(sink, default_max_retries=default_max_retries)
         )
@@ -1334,13 +1348,20 @@ class TaskQueue:
         Returns:
             Callable[[Callable[P, Awaitable[R]]], Task[P, R]]: A decorator
             returning the wrapped :class:`Task`.
+
+        Raises:
+            ValueError: When ``expr`` is not an expression
+                :func:`~tempest_fastapi_sdk.tasks.validate_cron` accepts, or
+                ``cron_offset`` is a string that is neither a ``"±HH:MM"``
+                offset nor a resolvable time zone key.
         """
         from tempest_fastapi_sdk.core import BaseStrEnum
 
         expr_str: str = expr.value if isinstance(expr, BaseStrEnum) else expr
-        schedule: list[dict[str, Any]] = [{"cron": expr_str}]
+        entry: dict[str, Any] = {"cron": expr_str}
         if cron_offset is not None:
-            schedule[0]["cron_offset"] = normalize_cron_offset(cron_offset)
+            entry["cron_offset"] = cron_offset
+        schedule: list[dict[str, Any]] = normalize_schedule([entry])
 
         def wrap(fn: Callable[P, Awaitable[R]]) -> Task[P, R]:
             decorator = self.broker.task(task_name=name, schedule=schedule, **options)

@@ -305,37 +305,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **CLI: três desvios de `secrets init`, `doctor` e `user create`** (#1044).
-  `tempest secrets init` lia `export JWT_SECRET=...` como a chave
-  `export JWT_SECRET`, achava `JWT_SECRET` ausente e acrescentava uma segunda
-  linha no fim do `.env`, que vence na maioria dos loaders; agora o prefixo
-  `export` é reconhecido: valor real é mantido (`kept JWT_SECRET`) e
-  placeholder é trocado na própria linha, com o `export` preservado.
-  `tempest doctor` sondava o `REDIS_URL` default do `RedisSettings`
-  (`redis://localhost:6379/0`) como se estivesse configurado; ele e o
-  `RABBITMQ_URL` default do `RabbitMQSettings` agora saem `skip` com
-  `... is still the mixin default`, como já acontecia com SMTP e MinIO
-  (medido num projeto que compõe os dois mixins sem definir as URLs). E
-  `tempest user create -e Ana@Example.com` imprime
-  `Created user: ana@example.com`, o e-mail como foi gravado e como o
-  `user list` mostra.
+- **Mensagem que o worker não consegue rodar recebe ack e vai ao
+  dead-letter** (#1035): o `Receiver.callback` do TaskIQ volta sem ack
+  quando o corpo não decodifica ou a tarefa não está registrada no worker.
+  Medido com o receiver real contra containers (uma mensagem inválida, uma
+  de tarefa desconhecida e uma válida): na `main` o `RedisStreamBroker`
+  deixava 2 no `XPENDING` e o `AioPikaBroker` deixava 2 sem ack, que
+  voltavam como `messages_ready` depois que o worker saía; nenhuma chegava
+  ao sink. Agora o `TaskQueue` instala `install_undeliverable_guard` no
+  `listen` do broker: cada sink do `dead_letter` recebe um `DeadLetter` com
+  `retries=0` (`exception` é o erro do formatter, com `task_name` vazio, ou
+  o novo `UnknownTaskError`) e a mensagem recebe ack; com sink, os dois
+  brokers terminam com zero pendente. Custo: cada mensagem válida é decodificada
+  duas vezes (5,6 µs por decodificação de uma mensagem pequena, N=200000).
+  Sem sink, corpo que não decodifica recebe ack mesmo assim (não roda em
+  worker nenhum), e tarefa desconhecida fica **sem ack**, como antes, para
+  um worker mais novo poder pegá-la num deploy gradual, com um warning por
+  nome de tarefa por processo. Medido sem sink: 1 no `XPENDING` do Redis e
+  1 sem ack no RabbitMQ (a tarefa desconhecida), corpo inválido confirmado
+  nos dois.
 
-- **Admin: identidade que não cabe na coluna responde como linha ausente**
-  (#1043): o valor de texto que chega pela URL (`/m/<slug>/<identity>` e
-  toda rota que lê a linha pelo mesmo `_get_scoped`: edit, delete,
-  duplicate, restore, impersonate, upload), pelos
-  `ids` de uma ação em lote, pela chave de linha de um inline editável e pelo
-  `filter_<fk>` da listagem é convertido para o tipo **da coluna** que ele
-  consulta, com a mesma conversão dos filtros do repositório. Antes, só UUID
-  era reconhecido. Medido na `main` com `not-a-uuid` contra coluna `Uuid`:
-  detail, edit, duplicate e delete respondiam `422`, o inline também, a ação
-  em lote `delete` respondia `500` (o `delete_batch` mandava o texto ao
-  driver) e `deactivate` respondia `422`. Agora detail, edit (`GET` e
-  `POST`), duplicate e delete respondem `404`, com o mesmo corpo de um UUID
-  válido que não existe;
-  o lote ignora o id e redireciona com `303`; o inline ignora a linha; e o
-  filtro de FK lista zero linhas com `200`. Um `identity_field` de texto
-  cujo valor parece UUID continua achando a própria linha.
+- **Cron inválido é recusado no registro, não no tick** (#1034): uma
+  string `cron` crua passava sem checagem por `tq.cron`,
+  `tq.task(schedule=...)` e `AsyncTaskScheduler.cron`/`.schedule`/
+  `.register`. Com passo zero (`"*/0 * * * *"`), o `pycron.is_now` levanta
+  `ZeroDivisionError`, que o `SchedulerLoop` do TaskIQ não captura (guarda só
+  `CronValueError`). Medido na `main` com `run_in_background()`: o loop
+  terminava 0,361 s depois do startup e `health_check()` virava `False`,
+  parando também a task saudável declarada ao lado. O novo `validate_cron`
+  (exportado em `tempest_fastapi_sdk.tasks`) roda em toda porta pelo
+  `normalize_schedule` e levanta `ValueError` nomeando campo e token. Ele
+  também recusa o que o `pycron` 3.2.0 avalia sem erro e nunca dispara
+  (`"60 * * * *"`, `"* * * JAN *"`, `"* * * * 7"`, intervalo invertido como
+  `SAT-SUN`, que o `pycron` não dá a volta) e o que ele mesmo recusa com
+  `ValueError` (`"* * * *"`, `"*/x * * * *"`, `"1-5/0 * * * *"`). **Mudança de
+  comportamento:** um desses schedules, que antes importava e nunca rodava,
+  agora quebra o import com `ValueError`.
 
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
@@ -1033,6 +1038,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   em 2,5 s, `<canal>.dead` vazia. O `DeadLetter.retries` passa a ser as
   tentativas de fato feitas antes desta (`entrega - 1`), não
   `max_attempts - 1`.
+
+- **CLI: três desvios de `secrets init`, `doctor` e `user create`** (#1044).
+  `tempest secrets init` lia `export JWT_SECRET=...` como a chave
+  `export JWT_SECRET`, achava `JWT_SECRET` ausente e acrescentava uma segunda
+  linha no fim do `.env`, que vence na maioria dos loaders; agora o prefixo
+  `export` é reconhecido: valor real é mantido (`kept JWT_SECRET`) e
+  placeholder é trocado na própria linha, com o `export` preservado.
+  `tempest doctor` sondava o `REDIS_URL` default do `RedisSettings`
+  (`redis://localhost:6379/0`) como se estivesse configurado; ele e o
+  `RABBITMQ_URL` default do `RabbitMQSettings` agora saem `skip` com
+  `... is still the mixin default`, como já acontecia com SMTP e MinIO
+  (medido num projeto que compõe os dois mixins sem definir as URLs). E
+  `tempest user create -e Ana@Example.com` imprime
+  `Created user: ana@example.com`, o e-mail como foi gravado e como o
+  `user list` mostra.
+
+- **Admin: identidade que não cabe na coluna responde como linha ausente**
+  (#1043): o valor de texto que chega pela URL (`/m/<slug>/<identity>` e
+  toda rota que lê a linha pelo mesmo `_get_scoped`: edit, delete,
+  duplicate, restore, impersonate, upload), pelos
+  `ids` de uma ação em lote, pela chave de linha de um inline editável e pelo
+  `filter_<fk>` da listagem é convertido para o tipo **da coluna** que ele
+  consulta, com a mesma conversão dos filtros do repositório. Antes, só UUID
+  era reconhecido. Medido na `main` com `not-a-uuid` contra coluna `Uuid`:
+  detail, edit, duplicate e delete respondiam `422`, o inline também, a ação
+  em lote `delete` respondia `500` (o `delete_batch` mandava o texto ao
+  driver) e `deactivate` respondia `422`. Agora detail, edit (`GET` e
+  `POST`), duplicate e delete respondem `404`, com o mesmo corpo de um UUID
+  válido que não existe;
+  o lote ignora o id e redireciona com `303`; o inline ignora a linha; e o
+  filtro de FK lista zero linhas com `200`. Um `identity_field` de texto
+  cujo valor parece UUID continua achando a própria linha.
 
 - **Perda de dados: `SubjectGraph.erase` apagava outros titulares** (#1037).
   Uma entrada de `value_matches` na tabela raiz
