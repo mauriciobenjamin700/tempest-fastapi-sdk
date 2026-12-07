@@ -27,6 +27,7 @@ The module has **no** third-party dependency, so it imports without the
 
 from __future__ import annotations
 
+import calendar
 import re
 from collections.abc import Iterable
 from datetime import timedelta
@@ -37,6 +38,41 @@ from tempest_fastapi_sdk.core import BaseStrEnum
 
 _NUMERIC_OFFSET_RE: Final[re.Pattern[str]] = re.compile(r"^([+-])(\d{2}):(\d{2})$")
 """Matches the ``"±HH:MM"`` offsets :class:`CronOffsetEnum` hands out."""
+
+_CRON_FIELDS: Final[tuple[tuple[str, int, int], ...]] = (
+    ("minute", 0, 59),
+    ("hour", 0, 23),
+    ("day of month", 1, 31),
+    ("month", 1, 12),
+    ("day of week", 0, 6),
+)
+"""Name and inclusive range of each of the five fields, in order.
+
+Ported from pycron's ``is_now``, which TaskIQ's scheduler calls on every
+tick: day of week counts Sunday as ``0`` and never matches ``7``.
+"""
+
+_DAY_OF_WEEK_INDEX: Final[int] = 4
+"""Position of the day-of-week field, the only one that takes names."""
+
+_DAY_NUMBERS: Final[dict[str, int]] = {
+    name.lower(): number
+    for names in (calendar.day_name, calendar.day_abbr)
+    for number, name in enumerate((*names[6:], *names[:6]))
+}
+"""Weekday names pycron resolves in the day-of-week field, Sunday ``0``.
+
+Ported from pycron's ``DAY_NAMES`` and ``DAY_ABBRS``: full and
+three-letter names, compared case-insensitively.
+"""
+
+_CRON_STEP_RE: Final[re.Pattern[str]] = re.compile(r"^\*/(\d+)$", re.ASCII)
+"""Matches ``*/S``, the stepped wildcard."""
+
+_CRON_RANGE_RE: Final[re.Pattern[str]] = re.compile(
+    r"^(\w+)-(\w+)(?:/(\d+))?$", re.ASCII
+)
+"""Matches ``A-B`` and ``A-B/S``."""
 
 
 class WeekdayEnum(BaseStrEnum):
@@ -261,6 +297,145 @@ def monthly(day: int = 1, hour: int = 0, minute: int = 0) -> str:
     return f"{m} {h} {d} * *"
 
 
+def _cron_value(token: str, field: int, *, names: bool) -> int:
+    """Return the integer ``token`` stands for in cron field ``field``.
+
+    Args:
+        token (str): A number, or a weekday name when ``names`` is set.
+        field (int): Index into :data:`_CRON_FIELDS`.
+        names (bool): Whether weekday names are accepted here.
+
+    Returns:
+        int: The value, within the field's range.
+
+    Raises:
+        ValueError: When ``token`` is neither a number nor an accepted
+            name, or falls outside the field's range.
+    """
+    name, low, high = _CRON_FIELDS[field]
+    if names and token.lower() in _DAY_NUMBERS:
+        return _DAY_NUMBERS[token.lower()]
+    if not token.isascii() or not token.isdigit():
+        accepted: str = "a number or a weekday name" if names else "a number"
+        raise ValueError(f"{name} field: {token!r} is not {accepted}")
+    return _check(int(token), low, high, f"{name} field value")
+
+
+def _cron_step(token: str, field: int) -> int:
+    """Return the step ``token`` declares, refusing ``0``.
+
+    Args:
+        token (str): The digits after ``/``.
+        field (int): Index into :data:`_CRON_FIELDS`.
+
+    Returns:
+        int: The step, at least ``1``.
+
+    Raises:
+        ValueError: When the step is ``0``.
+    """
+    step: int = int(token)
+    if step < 1:
+        raise ValueError(
+            f"{_CRON_FIELDS[field][0]} field: step must be at least 1, got {step}"
+        )
+    return step
+
+
+def _check_cron_item(item: str, field: int) -> None:
+    """Validate one comma-separated item of cron field ``field``.
+
+    Accepts the forms pycron evaluates: ``N``, ``A-B``, ``A-B/S`` and
+    ``*/S``, with weekday names in the day-of-week field except inside a
+    stepped range, where pycron parses the start as a number and the item
+    never matches.
+
+    Args:
+        item (str): The item, already stripped.
+        field (int): Index into :data:`_CRON_FIELDS`.
+
+    Raises:
+        ValueError: When the item has none of those forms, a value is out
+            of range, a step is ``0``, or a range runs backwards.
+    """
+    name: str = _CRON_FIELDS[field][0]
+    names: bool = field == _DAY_OF_WEEK_INDEX
+    step_match: re.Match[str] | None = _CRON_STEP_RE.fullmatch(item)
+    if step_match is not None:
+        _cron_step(step_match.group(1), field)
+        return
+    range_match: re.Match[str] | None = _CRON_RANGE_RE.fullmatch(item)
+    if range_match is not None:
+        start_token, end_token, step_token = range_match.groups()
+        stepped: bool = step_token is not None
+        start: int = _cron_value(start_token, field, names=names and not stepped)
+        end: int = _cron_value(end_token, field, names=names)
+        if stepped:
+            _cron_step(step_token, field)
+        if start > end:
+            raise ValueError(
+                f"{name} field: range {item!r} runs backwards, which the "
+                f"scheduler does not wrap; list the values instead (e.g. "
+                f"'SAT,SUN')"
+            )
+        return
+    if "/" in item or "-" in item or item == "*":
+        raise ValueError(f"{name} field: {item!r} is not one of N, A-B, A-B/S or */S")
+    _cron_value(item, field, names=names)
+
+
+def validate_cron(expr: str) -> str:
+    """Return ``expr`` once it is a cron expression the scheduler can run.
+
+    TaskIQ's scheduler evaluates cron with ``pycron.is_now`` on every
+    tick and guards the call with ``except ValueError`` only (measured on
+    taskiq 0.12.6 and pycron 3.2.0). A zero step (``"*/0 * * * *"``)
+    raises ``ZeroDivisionError`` there, which escapes the guard and ends
+    the scheduler loop: every schedule in the process stops firing, not
+    only the broken one. Other mistakes are quieter: pycron reads
+    ``"60 * * * *"``, ``"* * * JAN *"`` or ``"* * * * 7"`` without error
+    and simply never matches. Checking here moves every one of those to
+    declaration time, where the traceback names the caller.
+
+    The accepted grammar is what pycron evaluates: five fields separated
+    by single spaces (minute ``0``-``59``, hour ``0``-``23``, day of
+    month ``1``-``31``, month ``1``-``12``, day of week ``0``-``6`` with
+    Sunday as ``0``); each field is ``*`` or a comma-separated list of
+    ``N``, ``A-B``, ``A-B/S`` or ``*/S`` with ``S >= 1`` and ``A <= B``;
+    the day of week also takes weekday names (``MON``, ``monday``)
+    outside stepped ranges. Month names, ``7`` for Sunday, ``L``, ``#``,
+    ``?`` and macros such as ``@daily`` are refused because pycron does
+    not evaluate them.
+
+    Args:
+        expr (str): The cron expression, or a :class:`CronEnum` member.
+
+    Returns:
+        str: ``expr`` unchanged.
+
+    Raises:
+        ValueError: When ``expr`` is not a string or does not follow the
+            grammar above; the message names the field and the token.
+    """
+    if not isinstance(expr, str):
+        raise ValueError(f"cron expression must be a string, got {type(expr).__name__}")
+    fields: list[str] = expr.split(" ")
+    if len(fields) != len(_CRON_FIELDS) or any(not part for part in fields):
+        raise ValueError(
+            f"cron expression {expr!r} must have exactly 5 fields separated "
+            f"by single spaces (minute hour day-of-month month day-of-week)"
+        )
+    for index, part in enumerate(fields):
+        if part == "*":
+            continue
+        for item in part.split(","):
+            try:
+                _check_cron_item(item, index)
+            except ValueError as exc:
+                raise ValueError(f"cron expression {expr!r}: {exc}") from None
+    return expr
+
+
 def normalize_cron_offset(value: str | timedelta) -> str | timedelta:
     """Return ``cron_offset`` in the form TaskIQ actually applies.
 
@@ -321,12 +496,13 @@ def normalize_cron_offset(value: str | timedelta) -> str | timedelta:
 
 
 def normalize_schedule(spec: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Return ``spec`` with every entry's ``cron_offset`` normalized.
+    """Return ``spec`` with every entry's ``cron`` checked and offset normalized.
 
-    Applies :func:`normalize_cron_offset` to each entry that declares
-    one, so a raw schedule spec reaches the broker in the form TaskIQ
-    applies. Entries are shallow-copied, leaving the caller's list and
-    dicts untouched.
+    Applies :func:`validate_cron` to each entry's ``cron`` and
+    :func:`normalize_cron_offset` to each entry that declares an offset,
+    so a raw schedule spec reaches the broker in a form TaskIQ's
+    scheduler loop can evaluate without stopping. Entries are
+    shallow-copied, leaving the caller's list and dicts untouched.
 
     Args:
         spec (Iterable[dict[str, Any]]): Schedule entries, each carrying
@@ -337,12 +513,17 @@ def normalize_schedule(spec: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
         list[dict[str, Any]]: The normalized entries, in order.
 
     Raises:
-        ValueError: When an entry's ``cron_offset`` is a string that is
-            neither a ``"±HH:MM"`` offset nor a resolvable time zone key.
+        ValueError: When an entry's ``cron`` is not an expression
+            :func:`validate_cron` accepts, or its ``cron_offset`` is a
+            string that is neither a ``"±HH:MM"`` offset nor a resolvable
+            time zone key.
     """
     normalized: list[dict[str, Any]] = []
     for entry in spec:
         copied: dict[str, Any] = dict(entry)
+        cron: Any = copied.get("cron")
+        if cron is not None:
+            validate_cron(cron)
         offset: Any = copied.get("cron_offset")
         if offset is not None:
             copied["cron_offset"] = normalize_cron_offset(offset)
@@ -361,6 +542,7 @@ __all__: list[str] = [
     "monthly",
     "normalize_cron_offset",
     "normalize_schedule",
+    "validate_cron",
     "weekdays",
     "weekends",
     "weekly",

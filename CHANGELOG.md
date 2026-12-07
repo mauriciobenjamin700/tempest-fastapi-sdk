@@ -305,25 +305,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Perda de dados: `SubjectGraph.erase` apagava outros titulares** (#1037).
-  Uma entrada de `value_matches` na tabela raiz
-  (`{"users.email": "email"}`) era aceita sem violação, ignorada por
-  `export`/`count` (a raiz casa só pela PK) e usada pelo `erase` num
-  `DELETE FROM users WHERE email = ...` — apagar o titular 1 com o e-mail da
-  Bia apagava a Bia e, pela cascata, tudo dela, e o comprovante saía zerado.
-  Agora o construtor levanta `ValueError` para essa entrada, `violations()`
-  a reporta se ela for posta em `graph.value_matches` depois, e o `erase`
-  nunca aplica casamento por valor na raiz: dela só sai a linha de
-  `subject_id`, pela PK. Medido com o repro da issue: antes `users left: []`,
-  `posts left: []`; depois `users left: [2]`, `posts left: [2]`.
-  `violations()` também passa a reportar FK **da raiz** com
-  `ON DELETE CASCADE` para tabela do fecho (inclusive autorreferência como
-  `users.invited_by`): apagar a linha apontada — pelo `DELETE` da raiz ou por
-  `value_matches` — cascateava de volta para a raiz e apagava titulares que
-  `export`/`count` não enxergam. Medido com `users.team_id -> teams CASCADE`
-  e `teams.owner_id -> users CASCADE`: `erase` do titular 1 casando por valor
-  o time do titular 2 apagou o titular 3 (membro do time) com prova zerada.
-  Schema com essa FK passa a falhar em `assert_subject_graph_valid`.
+- **Mensagem que o worker não consegue rodar recebe ack e vai ao
+  dead-letter** (#1035): o `Receiver.callback` do TaskIQ volta sem ack
+  quando o corpo não decodifica ou a tarefa não está registrada no worker.
+  Medido com o receiver real contra containers (uma mensagem inválida, uma
+  de tarefa desconhecida e uma válida): na `main` o `RedisStreamBroker`
+  deixava 2 no `XPENDING` e o `AioPikaBroker` deixava 2 sem ack, que
+  voltavam como `messages_ready` depois que o worker saía; nenhuma chegava
+  ao sink. Agora o `TaskQueue` instala `install_undeliverable_guard` no
+  `listen` do broker: cada sink do `dead_letter` recebe um `DeadLetter` com
+  `retries=0` (`exception` é o erro do formatter, com `task_name` vazio, ou
+  o novo `UnknownTaskError`) e a mensagem recebe ack; com sink, os dois
+  brokers terminam com zero pendente. Custo: cada mensagem válida é decodificada
+  duas vezes (5,6 µs por decodificação de uma mensagem pequena, N=200000).
+  Sem sink, corpo que não decodifica recebe ack mesmo assim (não roda em
+  worker nenhum), e tarefa desconhecida fica **sem ack**, como antes, para
+  um worker mais novo poder pegá-la num deploy gradual, com um warning por
+  nome de tarefa por processo. Medido sem sink: 1 no `XPENDING` do Redis e
+  1 sem ack no RabbitMQ (a tarefa desconhecida), corpo inválido confirmado
+  nos dois.
+
+- **Cron inválido é recusado no registro, não no tick** (#1034): uma
+  string `cron` crua passava sem checagem por `tq.cron`,
+  `tq.task(schedule=...)` e `AsyncTaskScheduler.cron`/`.schedule`/
+  `.register`. Com passo zero (`"*/0 * * * *"`), o `pycron.is_now` levanta
+  `ZeroDivisionError`, que o `SchedulerLoop` do TaskIQ não captura (guarda só
+  `CronValueError`). Medido na `main` com `run_in_background()`: o loop
+  terminava 0,361 s depois do startup e `health_check()` virava `False`,
+  parando também a task saudável declarada ao lado. O novo `validate_cron`
+  (exportado em `tempest_fastapi_sdk.tasks`) roda em toda porta pelo
+  `normalize_schedule` e levanta `ValueError` nomeando campo e token. Ele
+  também recusa o que o `pycron` 3.2.0 avalia sem erro e nunca dispara
+  (`"60 * * * *"`, `"* * * JAN *"`, `"* * * * 7"`, intervalo invertido como
+  `SAT-SUN`, que o `pycron` não dá a volta) e o que ele mesmo recusa com
+  `ValueError` (`"* * * *"`, `"*/x * * * *"`, `"1-5/0 * * * *"`). **Mudança de
+  comportamento:** um desses schedules, que antes importava e nunca rodava,
+  agora quebra o import com `ValueError`.
 
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
@@ -1022,6 +1039,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tentativas de fato feitas antes desta (`entrega - 1`), não
   `max_attempts - 1`.
 
+- **CLI: três desvios de `secrets init`, `doctor` e `user create`** (#1044).
+  `tempest secrets init` lia `export JWT_SECRET=...` como a chave
+  `export JWT_SECRET`, achava `JWT_SECRET` ausente e acrescentava uma segunda
+  linha no fim do `.env`, que vence na maioria dos loaders; agora o prefixo
+  `export` é reconhecido: valor real é mantido (`kept JWT_SECRET`) e
+  placeholder é trocado na própria linha, com o `export` preservado.
+  `tempest doctor` sondava o `REDIS_URL` default do `RedisSettings`
+  (`redis://localhost:6379/0`) como se estivesse configurado; ele e o
+  `RABBITMQ_URL` default do `RabbitMQSettings` agora saem `skip` com
+  `... is still the mixin default`, como já acontecia com SMTP e MinIO
+  (medido num projeto que compõe os dois mixins sem definir as URLs). E
+  `tempest user create -e Ana@Example.com` imprime
+  `Created user: ana@example.com`, o e-mail como foi gravado e como o
+  `user list` mostra.
+
+- **Admin: identidade que não cabe na coluna responde como linha ausente**
+  (#1043): o valor de texto que chega pela URL (`/m/<slug>/<identity>` e
+  toda rota que lê a linha pelo mesmo `_get_scoped`: edit, delete,
+  duplicate, restore, impersonate, upload), pelos
+  `ids` de uma ação em lote, pela chave de linha de um inline editável e pelo
+  `filter_<fk>` da listagem é convertido para o tipo **da coluna** que ele
+  consulta, com a mesma conversão dos filtros do repositório. Antes, só UUID
+  era reconhecido. Medido na `main` com `not-a-uuid` contra coluna `Uuid`:
+  detail, edit, duplicate e delete respondiam `422`, o inline também, a ação
+  em lote `delete` respondia `500` (o `delete_batch` mandava o texto ao
+  driver) e `deactivate` respondia `422`. Agora detail, edit (`GET` e
+  `POST`), duplicate e delete respondem `404`, com o mesmo corpo de um UUID
+  válido que não existe;
+  o lote ignora o id e redireciona com `303`; o inline ignora a linha; e o
+  filtro de FK lista zero linhas com `200`. Um `identity_field` de texto
+  cujo valor parece UUID continua achando a própria linha.
+
+- **Perda de dados: `SubjectGraph.erase` apagava outros titulares** (#1037).
+  Uma entrada de `value_matches` na tabela raiz
+  (`{"users.email": "email"}`) era aceita sem violação, ignorada por
+  `export`/`count` (a raiz casa só pela PK) e usada pelo `erase` num
+  `DELETE FROM users WHERE email = ...` — apagar o titular 1 com o e-mail da
+  Bia apagava a Bia e, pela cascata, tudo dela, e o comprovante saía zerado.
+  Agora o construtor levanta `ValueError` para essa entrada, `violations()`
+  a reporta se ela for posta em `graph.value_matches` depois, e o `erase`
+  nunca aplica casamento por valor na raiz: dela só sai a linha de
+  `subject_id`, pela PK. Medido com o repro da issue: antes `users left: []`,
+  `posts left: []`; depois `users left: [2]`, `posts left: [2]`.
+  `violations()` também passa a reportar FK **da raiz** com
+  `ON DELETE CASCADE` para tabela do fecho (inclusive autorreferência como
+  `users.invited_by`): apagar a linha apontada — pelo `DELETE` da raiz ou por
+  `value_matches` — cascateava de volta para a raiz e apagava titulares que
+  `export`/`count` não enxergam. Medido com `users.team_id -> teams CASCADE`
+  e `teams.owner_id -> users CASCADE`: `erase` do titular 1 casando por valor
+  o time do titular 2 apagou o titular 3 (membro do time) com prova zerada.
+  Schema com essa FK passa a falhar em `assert_subject_graph_valid`.
+
 - **Segurança — `IntrospectionAuth`: o gate de `required_app` não concede
   mais por substring** (#1039): o `get_claims` testava
   `required_app not in claim` sobre o valor cru que o provedor devolve.
@@ -1081,6 +1150,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conexão segue: o `echo` seguinte é respondido. O resto do protocolo já
   conferia o tipo dos campos do cliente (`type` do envelope, `to`, `code`,
   `name`, `version`, `token`); este era o único ponto que não conferia.
+
+- **URL de webhook ilegível não derruba mais o `WebhookSender.send_many`**:
+  achado ao procurar, pela #1041, outros envios em lote em que uma exceção
+  derruba o lote. Uma URL que o `httpx` não consegue ler (`https://[::1`,
+  um caractere de controle) levantava `httpx.InvalidURL` de dentro do
+  `send`, e o `asyncio.gather` do `send_many` perdia todas as entregas.
+  Agora ela volta como `WebhookDelivery(delivered=False, attempts=0,
+  error="refused: invalid URL (InvalidURL)")` e as outras seguem. Medido na
+  `main` com `httpx.MockTransport`: as duas URLs acima levantam
+  `InvalidURL` do `send_many`; no branch a entrega válida do mesmo lote sai.
+
+- **Credencial FCM recusada não derruba mais o `notify_user` de todos os
+  aparelhos** (#1042): o `FCMTransport.send` capturava só
+  `FirebaseError`/`ValueError`, e o `google.auth.exceptions.RefreshError`
+  (`invalid_grant`, chave revogada, relógio errado) escapava do transporte
+  e do `DeviceService._deliver`; o `asyncio.gather` do `notify_user` perdia
+  então **todos** os aparelhos do usuário, os de Web Push inclusive, e quem
+  chamou recebia 500. Agora qualquer `GoogleAuthError` vira `PushError`
+  daquele aparelho (`"FCM credential refused ...: RefreshError"`), e a linha
+  é mantida: a falha é da credencial do serviço, não do aparelho. E o
+  `_deliver` passa a conter qualquer exceção fora de `PushError` que um
+  transport deixe passar — loga com traceback e marca só aquele aparelho
+  como falho, sem podar —, então um transport próprio que quebre o contrato
+  também não derruba o fan-out. Medido com um service account real cujo
+  `token_uri` aponta para um servidor local que responde
+  `400 invalid_grant`: na `main` o `send` levanta `RefreshError` (não é
+  `PushError`) e o `notify_user` de um usuário com um aparelho web e dois
+  mobile levanta; no branch o web recebe, os dois mobile voltam como falha
+  com `RefreshError` no `error` e as três linhas ficam.
+
+- **Um inscrito com dados ruins não derruba mais o fan-out do Web Push**
+  (#1041): no `WebPushDispatcher.send_many` (e no `notify_user` /
+  `notify_all`) **uma** inscrição abortava o lote e ninguém recebia; no
+  `DeviceService.notify_user`, pelo `WebPushTransport`, a chave inválida
+  fazia o mesmo com todos os aparelhos do usuário. Duas causas, as duas
+  alcançáveis pelo `/subscribe`. (1) Endpoint IPv6 literal ou com
+  `usuário:senha@`: o `pywebpush` monta o `aud` como `<scheme>://<netloc>`,
+  e a `py_vapid` só assina `aud` sem `:` fora da porta, então recusava com
+  `Missing 'aud' from claims` e o `send_many` relançava
+  `WebPushConfigurationError` para o lote; colchete não resolve, a regex
+  recusa o IPv6 de qualquer forma. Agora o `check_endpoint` recusa essa
+  origem como `WebPushEndpointRefusedError(permanent=True)` — `422
+  PUSH_ENDPOINT_NOT_PUBLIC` no registro, poda no envio, mesmo com
+  `allow_private_networks=True`. (2) `p256dh` fora da curva P-256 ou `auth`
+  que não é base64url escapavam como `ValueError` / `binascii.Error`; agora
+  viram `WebPushGoneError` (`status_code=None`, nenhuma requisição sai)
+  daquela inscrição, que é podada. Chave VAPID privada malformada continua
+  abortando o lote com o `ValueError` de antes: é configuração, falha igual
+  para todos. O schema não ganhou validação das chaves, porque o
+  `_to_schema` reconstrói o schema a partir das linhas gravadas, e uma linha
+  antiga recusada ali derrubaria o lote do mesmo jeito. Medido na `main` com
+  o `pywebpush` real e um lote de uma inscrição: IPv6 e `user:secret@` →
+  `WebPushConfigurationError`, `p256dh` fora da curva → `ValueError`,
+  `auth="a"` → `binascii.Error`; no branch, os quatro voltam em `gone` e,
+  misturados com uma inscrição válida, ela recebe o único `POST`.
 
 ## [0.385.0] — 2026-12-04
 

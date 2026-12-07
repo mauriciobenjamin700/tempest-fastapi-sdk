@@ -182,7 +182,11 @@ Destino recusado não abre conexão e volta como `WebhookDelivery` com
 `delivered=False`, `attempts=0` e `error="refused: non-public destination
 '...'"`. Medido contra um servidor local em `127.0.0.1`: `127.0.0.1`,
 `localhost`, `127.1`, `2130706433`, `0x7f000001` e `[::ffff:127.0.0.1]`
-foram recusados com zero conexões no servidor.
+foram recusados com zero conexões no servidor. URL que o `httpx` não
+consegue ler (`https://[::1`, um caractere de controle) volta do mesmo
+jeito, com `error="refused: invalid URL (InvalidURL)"`; até a correção ela
+levantava `httpx.InvalidURL` de dentro do `send_many` e o lote inteiro se
+perdia, as entregas boas inclusive.
 
 ```python
 import httpx

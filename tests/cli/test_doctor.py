@@ -91,6 +91,59 @@ class TestReport:
         assert outcomes["smtp"]["status"] == "skip"
         assert "default" in outcomes["smtp"]["detail"]
 
+    def test_redis_and_rabbitmq_mixin_defaults_are_not_probed(
+        self,
+        service: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """``redis://localhost:6379/0`` untouched is not a setup either (#1044)."""
+        probed: list[str] = []
+
+        def _record(url: str, **_options: object) -> None:
+            """Stand in for the Redis client: note the URL, connect nowhere."""
+            probed.append(url)
+            raise ConnectionError(url)
+
+        monkeypatch.setattr("tempest_fastapi_sdk.cache.AsyncRedisManager", _record)
+        (service / "src" / "core" / "settings.py").write_text(
+            "from tempest_fastapi_sdk.settings import BaseAppSettings\n"
+            "from tempest_fastapi_sdk.settings.mixins import (\n"
+            "    RabbitMQSettings,\n"
+            "    RedisSettings,\n"
+            ")\n\n\n"
+            "class Settings(RedisSettings, RabbitMQSettings, BaseAppSettings):\n"
+            "    pass\n\n\n"
+            "settings = Settings()\n",
+            encoding="utf-8",
+        )
+        result = runner.invoke(app, ["doctor", "--json", "--timeout", "0.5"])
+        outcomes = _outcomes(result.stdout)
+        assert probed == []
+        assert outcomes["redis"] == {
+            "name": "redis",
+            "status": "skip",
+            "detail": "REDIS_URL is still the mixin default",
+        }
+        assert outcomes["rabbitmq"]["status"] == "skip"
+        assert "default" in outcomes["rabbitmq"]["detail"]
+
+    def test_redis_url_set_in_the_environment_is_probed(
+        self,
+        service: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("REDIS_URL", "redis://127.0.0.1:9/0")
+        (service / "src" / "core" / "settings.py").write_text(
+            "from tempest_fastapi_sdk.settings import BaseAppSettings\n"
+            "from tempest_fastapi_sdk.settings.mixins import RedisSettings\n\n\n"
+            "class Settings(RedisSettings, BaseAppSettings):\n"
+            "    pass\n\n\n"
+            "settings = Settings()\n",
+            encoding="utf-8",
+        )
+        result = runner.invoke(app, ["doctor", "--json", "--timeout", "0.5"])
+        assert _outcomes(result.stdout)["redis"]["status"] == "fail"
+
     def test_configured_but_unreachable_dependency_fails(
         self,
         service: Path,

@@ -597,10 +597,10 @@ todo envio confere de novo.
 Se o `send_many` devolve um endpoint recusado para poda depende do que decidiu
 a recusa (`WebPushEndpointRefusedError.permanent`):
 
-- **a própria URL** — não é `https`, ou o host é um IP literal não público
-  (`https://10.0.0.1/...`): nenhuma tentativa futura funciona, então o
-  endpoint entra na lista devolvida e o `notify_user` / `notify_all` o
-  apagam;
+- **a própria URL** — não é `https`, host IP literal não público, ou origem
+  cujo `aud` a `py_vapid` não assina (IPv6 literal, `usuário:senha@`; #1041):
+  nada futuro funciona, e o endpoint vai para a lista que o `notify_user` /
+  `notify_all` apagam;
 - **uma resposta de DNS** — um nome que resolveu para endereço interno:
   resposta muda, então a primeira recusa só vai para o log. Se o mesmo
   endpoint for recusado assim `prune_after_dns_refusals` vezes seguidas
@@ -763,8 +763,8 @@ async def broadcast(
 ```
 
 !!! warning "A lista que volta é só de inscrição morta"
-    `send_many` devolve **apenas** os endpoints que o push service reportou
-    como mortos — é exatamente o que se pode apagar. Falha transitória
+    `send_many` devolve **apenas** inscrição morta — o push service disse, ou
+    `p256dh`/`auth` não cifra (`WebPushGoneError`, #1041). Falha transitória
     (timeout, `503`) é logada e fica de fora: uma entrega que falhou uma vez
     não é um aparelho que sumiu, e apagá-lo desinscreveria um usuário ativo.
 

@@ -267,3 +267,29 @@ class TestHeaderMerge:
         assert len(by_name["x-signature"]) == 1
         assert by_name["host"] == [f"127.0.0.1:{port}"]
         assert by_name["x-tenant"] == ["acme"]
+
+
+class TestInvalidUrlStaysWithItsDelivery:
+    @pytest.mark.parametrize("url", ["https://[::1", "https://\x00.example/h"])
+    async def test_send_many_delivers_the_rest(self, url: str) -> None:
+        """A URL ``httpx`` cannot parse no longer aborts the whole batch."""
+        seen: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            seen.append(str(request.url))
+            return httpx.Response(204)
+
+        async def resolver(host: str) -> list[str]:
+            return ["93.184.215.14"]
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            sender = WebhookSender(client, resolver=resolver)
+            bad, good = await sender.send_many(
+                [(url, {}), ("https://hooks.example/h", {})], event="e"
+            )
+
+        assert bad.delivered is False
+        assert bad.attempts == 0
+        assert bad.error == "refused: invalid URL (InvalidURL)"
+        assert good.delivered is True
+        assert len(seen) == 1

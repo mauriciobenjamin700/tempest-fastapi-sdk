@@ -39,9 +39,11 @@ try:
         _httpx.LocalProtocolError,
         _httpx.UnsupportedProtocol,
     )
+    _INVALID_URL_ERRORS: tuple[type[Exception], ...] = (_httpx.InvalidURL,)
 except ImportError:  # pragma: no cover - httpx is an optional dependency
     _TRANSIENT_ERRORS = ()
     _PERMANENT_TRANSPORT_ERRORS = ()
+    _INVALID_URL_ERRORS = ()
 
 
 WEBHOOK_ALLOWED_SCHEMES: frozenset[str] = frozenset({"http", "https"})
@@ -654,7 +656,11 @@ class WebhookSender:
             status, the number of POSTs made and the error. A destination
             the egress guard refuses ends the delivery with
             ``error="refused: non-public destination ..."`` and no further
-            attempt.
+            attempt. A URL ``httpx`` cannot parse (``https://[::1``, a
+            control character) ends it the same way with
+            ``error="refused: invalid URL (InvalidURL)"``, instead of
+            raising out of :meth:`send_many` and losing every other
+            delivery of the batch.
         """
         body = json.dumps(payload, default=str, separators=(",", ":")).encode()
         delivery_id = uuid.uuid4().hex
@@ -682,6 +688,16 @@ class WebhookSender:
                     attempts=attempts,
                     delivery_id=delivery_id,
                     error=f"refused: {exc}",
+                )
+            except _INVALID_URL_ERRORS as exc:
+                return WebhookDelivery(
+                    url=url,
+                    event=event,
+                    delivered=False,
+                    status_code=None,
+                    attempts=attempts,
+                    delivery_id=delivery_id,
+                    error=f"refused: invalid URL ({type(exc).__name__})",
                 )
             except OSError as exc:
                 status_code = None

@@ -50,6 +50,9 @@ from tempest_fastapi_sdk.tasks.cron import (
     normalize_schedule as normalize_schedule,
 )
 from tempest_fastapi_sdk.tasks.cron import (
+    validate_cron as validate_cron,
+)
+from tempest_fastapi_sdk.tasks.cron import (
     weekdays as weekdays,
 )
 from tempest_fastapi_sdk.tasks.cron import (
@@ -214,6 +217,12 @@ from tempest_fastapi_sdk.tasks.stages import (
 from tempest_fastapi_sdk.tasks.stages import StageColumns as StageColumns
 from tempest_fastapi_sdk.tasks.stages import StageMap as StageMap
 from tempest_fastapi_sdk.tasks.stages import StageStatusEnum as StageStatusEnum
+from tempest_fastapi_sdk.tasks.undeliverable import (
+    UnknownTaskError as UnknownTaskError,
+)
+from tempest_fastapi_sdk.tasks.undeliverable import (
+    install_undeliverable_guard as install_undeliverable_guard,
+)
 
 __all__: list[str] = [
     "CANCELLABLE_JOB_STATUSES",
@@ -274,12 +283,14 @@ __all__: list[str] = [
     "TaskInfo",
     "TaskMetrics",
     "TaskQueue",
+    "UnknownTaskError",
     "WeekdayEnum",
     "daily",
     "every_minute",
     "every_n_minutes",
     "heartbeat_age",
     "hourly",
+    "install_undeliverable_guard",
     "is_heartbeat_fresh",
     "make_dead_letter_admin_model",
     "make_dead_letter_middleware",
@@ -295,6 +306,7 @@ __all__: list[str] = [
     "run_cancellable",
     "task_inventory",
     "task_method",
+    "validate_cron",
     "validate_max_age",
     "weekdays",
     "weekends",

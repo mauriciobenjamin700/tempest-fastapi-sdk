@@ -195,6 +195,16 @@ class FCMTransport:
         is wrong. A bad token then costs one failed attempt per fan-out
         until the client re-registers, which is the cheaper mistake.
 
+        A credential Google refuses (``google.auth.exceptions.GoogleAuthError``:
+        ``RefreshError`` for ``invalid_grant``, a revoked key or a skewed
+        clock, ``TransportError`` when the token endpoint is unreachable)
+        is the service's fault, not the device's: it becomes a
+        :class:`PushError` and the token is kept. Before #1042 it escaped
+        untyped and ``DeviceService.notify_user`` lost every device of the
+        user, Web Push ones included. ``google-auth`` is a dependency of
+        ``firebase-admin``, so the ``[firebase]`` extra that built this
+        transport already installed it.
+
         Args:
             device (PushDevice): The mobile device to deliver to.
             payload (PushPayloadSchema): The notification to deliver.
@@ -204,10 +214,13 @@ class FCMTransport:
                 disabled ``FirebaseAuth``. A ``DeviceService`` never routes
                 here in that case, because the transport claims no platform.
             PushDeviceGoneError: When FCM disowns the token.
-            PushError: For any other delivery failure.
+            PushError: For any other delivery failure, a refused service
+                account credential included.
         """
         if not self.enabled:
             raise IntegrationDisabledException("firebase")
+        from google.auth.exceptions import GoogleAuthError
+
         messaging = self._messaging
         message = self._build_message(device, payload)
         try:
@@ -215,6 +228,12 @@ class FCMTransport:
         except (messaging.UnregisteredError, messaging.SenderIdMismatchError) as error:
             raise PushDeviceGoneError(
                 f"FCM disowned {device.masked_token}",
+                masked_token=device.masked_token,
+            ) from error
+        except GoogleAuthError as error:
+            raise PushError(
+                f"FCM credential refused while sending to {device.masked_token}: "
+                f"{type(error).__name__}",
                 masked_token=device.masked_token,
             ) from error
         except (self._exceptions.FirebaseError, ValueError) as error:

@@ -10,7 +10,6 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
 from tempest_fastapi_sdk.tasks.cron import (
-    normalize_cron_offset,
     normalize_schedule,
 )
 
@@ -156,13 +155,20 @@ class AsyncTaskScheduler:
             Callable[[Callable[_P, _R]], AsyncTaskiqDecoratedTask[_P, _R]]:
             The decorator ``broker.task`` returns; the decorated name keeps
             the function's parameters and return type.
+
+        Raises:
+            ValueError: When ``expr`` is not an expression
+                :func:`~tempest_fastapi_sdk.tasks.validate_cron` accepts, or
+                ``cron_offset`` is a string that is neither a ``"±HH:MM"``
+                offset nor a resolvable time zone key.
         """
         from tempest_fastapi_sdk.core import BaseStrEnum
 
         expr_str: str = expr.value if isinstance(expr, BaseStrEnum) else expr
-        schedule: list[dict[str, Any]] = [{"cron": expr_str}]
+        entry: dict[str, Any] = {"cron": expr_str}
         if cron_offset is not None:
-            schedule[0]["cron_offset"] = normalize_cron_offset(cron_offset)
+            entry["cron_offset"] = cron_offset
+        schedule: list[dict[str, Any]] = normalize_schedule([entry])
         return self.broker.task(task_name=task_name, schedule=schedule, **labels)
 
     def interval(
@@ -226,9 +232,10 @@ class AsyncTaskScheduler:
             the function's parameters and return type.
 
         Raises:
-            ValueError: When an entry's ``cron_offset`` is a string that
-                is neither a ``"±HH:MM"`` offset nor a resolvable time
-                zone key.
+            ValueError: When an entry's ``cron`` is not an expression
+                :func:`~tempest_fastapi_sdk.tasks.validate_cron` accepts, or
+                its ``cron_offset`` is a string that is neither a
+                ``"±HH:MM"`` offset nor a resolvable time zone key.
         """
         return self.broker.task(
             task_name=task_name,
@@ -261,9 +268,10 @@ class AsyncTaskScheduler:
             preserving ``func``'s parameters and return type.
 
         Raises:
-            ValueError: When an entry's ``cron_offset`` is a string that
-                is neither a ``"±HH:MM"`` offset nor a resolvable time
-                zone key.
+            ValueError: When an entry's ``cron`` is not an expression
+                :func:`~tempest_fastapi_sdk.tasks.validate_cron` accepts, or
+                its ``cron_offset`` is a string that is neither a
+                ``"±HH:MM"`` offset nor a resolvable time zone key.
         """
         decorator = self.broker.task(
             task_name=task_name,

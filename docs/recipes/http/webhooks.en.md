@@ -185,7 +185,11 @@ A refused destination opens no connection and comes back as a
 `error="refused: non-public destination '...'"`. Measured against a local
 server on `127.0.0.1`: `127.0.0.1`, `localhost`, `127.1`, `2130706433`,
 `0x7f000001` and `[::ffff:127.0.0.1]` were refused with zero connections on
-the server.
+the server. A URL `httpx` cannot parse (`https://[::1`, a control
+character) comes back the same way, with
+`error="refused: invalid URL (InvalidURL)"`; before the fix it raised
+`httpx.InvalidURL` out of `send_many` and the whole batch was lost, the good
+deliveries included.
 
 ```python
 import httpx

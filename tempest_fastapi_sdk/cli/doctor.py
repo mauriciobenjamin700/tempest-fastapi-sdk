@@ -115,10 +115,14 @@ def _settings_check(discovery: SettingsDiscovery) -> CheckOutcome:
 def _is_untouched_default(settings: Any, field: str, *env_vars: str) -> bool:
     """Return whether a settings field still holds the mixin's default.
 
-    ``EmailSettings`` defaults ``SMTP_HOST`` to ``localhost`` and
+    ``EmailSettings`` defaults ``SMTP_HOST`` to ``localhost``,
     ``StorageSettings`` defaults ``STORAGE_ENDPOINT`` to
-    ``localhost:9000``, so a project that composes the mixin without
-    using the capability looks configured. Connecting anyway would
+    ``localhost:9000``, ``RedisSettings`` defaults ``REDIS_URL`` to
+    ``redis://localhost:6379/0`` and ``RabbitMQSettings`` defaults
+    ``RABBITMQ_URL`` to ``amqp://guest:guest@localhost:5672/``, so a
+    project that composes the mixin without using the capability looks
+    configured — and a probe could even answer ``ok`` from another
+    project's server on the same port (#1044). Connecting anyway would
     report a failure the operator never asked for — the same reasoning
     ``check_secrets`` uses when it compares a secret against
     ``model_fields[name].default``.
@@ -195,6 +199,8 @@ def _redis_check(settings: Any, timeout: float) -> CheckOutcome:
     url = os.environ.get("REDIS_URL") or getattr(settings, "REDIS_URL", "")
     if not url:
         return CheckOutcome("redis", _SKIP, "no REDIS_URL")
+    if _is_untouched_default(settings, "REDIS_URL", "REDIS_URL"):
+        return CheckOutcome("redis", _SKIP, "REDIS_URL is still the mixin default")
 
     async def _probe() -> bool:
         from tempest_fastapi_sdk.cache import AsyncRedisManager
@@ -240,6 +246,10 @@ def _rabbitmq_check(settings: Any) -> CheckOutcome:
     url = os.environ.get("RABBITMQ_URL") or getattr(settings, "RABBITMQ_URL", "")
     if not url:
         return CheckOutcome("rabbitmq", _SKIP, "no RABBITMQ_URL")
+    if _is_untouched_default(settings, "RABBITMQ_URL", "RABBITMQ_URL"):
+        return CheckOutcome(
+            "rabbitmq", _SKIP, "RABBITMQ_URL is still the mixin default"
+        )
 
     async def _probe() -> bool:
         from faststream.rabbit import RabbitBroker

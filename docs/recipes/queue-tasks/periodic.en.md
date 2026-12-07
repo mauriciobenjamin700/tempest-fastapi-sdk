@@ -93,6 +93,34 @@ async def heartbeat() -> None:
     `health_check()` started returning `False`. Refusing at declaration
     trades a silently stopped service for a traceback that names the line.
 
+!!! warning "An invalid cron is refused at declaration"
+    Every registration door (`tq.cron`, `tq.task(schedule=...)`,
+    `AsyncTaskScheduler.cron`/`.schedule`/`.register`) runs the string
+    through `validate_cron`, which raises `ValueError` naming the field and
+    the token:
+
+    ```text
+    ValueError: cron expression '*/0 * * * *': minute field: step must be at least 1, got 0
+    ```
+
+    The accepted grammar is what `pycron` (the evaluator TaskIQ's scheduler
+    calls on every tick) understands: five fields separated by **one**
+    space, each `*` or a list of `N`, `A-B`, `A-B/S` and `*/S`, with
+    `S >= 1` and `A <= B`. Day of week runs from `0` (Sunday) to `6` and
+    takes names (`MON`, `monday`) outside stepped ranges. Month names, `7`
+    for Sunday, `L`, `#`, `?` and macros such as `@daily` are refused,
+    because `pycron` does not evaluate them.
+
+    A zero step used to take the whole scheduler down.
+    `pycron.is_now("*/0 * * * *")` raises `ZeroDivisionError`, and the loop
+    only guards its tick with `except CronValueError`. Measured on 0.385.0
+    with `run_in_background()`: the loop ended 0.361 s after startup,
+    `health_check()` started returning `False`, and the healthy task
+    declared next to it stopped too. The other mistakes were silent:
+    `pycron` 3.2.0 evaluates `"60 * * * *"`, `"* * * JAN *"` and
+    `"* * * * 7"` without error and returns `False` on all 1646 samples
+    across eight days (one every 7 minutes), so the task never ran.
+
 Prefer raw cron or intervals? Still supported:
 
 ```python
