@@ -1615,7 +1615,7 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `RedactionPolicy`. Testes: `tests/alerts/`,
   `tests/app_errors/test_app_error_alerts.py`. Receita:
   `docs/recipes/alerts.md`.
-- **Alerta no worker e dead-letter com LGPD (#1053, #1054)** —
+- **Alerta no worker e dead-letter com LGPD (v0.388.0, #1053, #1054)** —
   `AlertSourceEnum.TASK_FAILURE` / `CONSUMER_FAILURE` (teto próprio por
   origem), `dead_letter_alert` (sem `args`/`kwargs`/corpo; fingerprint =
   origem + task/canal + tipo) e `AlertingDeadLetterSink(notifier, source=,

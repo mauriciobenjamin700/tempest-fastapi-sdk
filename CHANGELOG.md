@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.388.0] — 2026-12-07
+
 ### Added
 
 - **Alerta por e-mail na falha terminal de task e de consumidor** (#1053).
