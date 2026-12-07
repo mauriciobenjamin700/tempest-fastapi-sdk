@@ -160,7 +160,16 @@ from tempest_fastapi_sdk.exceptions.storage import (
     PresignedUrlUnsupportedException as PresignedUrlUnsupportedException,
 )
 from tempest_fastapi_sdk.exceptions.storage import (
+    StorageException as StorageException,
+)
+from tempest_fastapi_sdk.exceptions.storage import (
     StorageIntegrityException as StorageIntegrityException,
+)
+from tempest_fastapi_sdk.exceptions.storage import (
+    StorageObjectNotFoundException as StorageObjectNotFoundException,
+)
+from tempest_fastapi_sdk.exceptions.storage import (
+    StorageUnavailableException as StorageUnavailableException,
 )
 from tempest_fastapi_sdk.exceptions.too_many_requests import (
     TooManyRequestsException as TooManyRequestsException,
@@ -328,7 +337,10 @@ __all__: list[str] = [
     "PixRefundReferenceConflictException",
     "PresignedUrlUnsupportedException",
     "PushEndpointNotPublicException",
+    "StorageException",
     "StorageIntegrityException",
+    "StorageObjectNotFoundException",
+    "StorageUnavailableException",
     "TooManyRequestsException",
     "TusBodyTimeoutException",
     "TusChunkTooSmallException",

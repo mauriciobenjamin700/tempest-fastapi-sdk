@@ -97,7 +97,13 @@ carry ``<script>``), so the only safe preview is its escaped source.
 _MISSING_CODES: Final[frozenset[str]] = frozenset(
     {"NoSuchKey", "NoSuchObject", "NoSuchBucket"}
 )
-"""``S3Error.code`` values meaning the object is not there."""
+"""S3 error codes meaning the object is not there.
+
+Read off ``code`` (a raw ``S3Error`` from a client of the caller's own) and
+off ``s3_code`` (the
+:class:`~tempest_fastapi_sdk.exceptions.StorageException` that
+:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` raises instead).
+"""
 
 
 class StoragePreviewEnum(BaseStrEnum):
@@ -413,13 +419,16 @@ def _is_missing(exc: BaseException) -> bool:
         exc (BaseException): What the store raised.
 
     Returns:
-        bool: ``True`` for ``FileNotFoundError`` (the local store and the
-        test fake) or an ``S3Error`` whose ``code`` names a missing key or
-        bucket.
+        bool: ``True`` for ``FileNotFoundError`` (the local store, the test
+        fake and ``StorageObjectNotFoundException``), or an error whose
+        ``code`` or ``s3_code`` names a missing key or bucket.
     """
     if isinstance(exc, FileNotFoundError):
         return True
-    return getattr(exc, "code", None) in _MISSING_CODES
+    return (
+        getattr(exc, "code", None) in _MISSING_CODES
+        or getattr(exc, "s3_code", None) in _MISSING_CODES
+    )
 
 
 def _base_type(content_type: str | None) -> str:

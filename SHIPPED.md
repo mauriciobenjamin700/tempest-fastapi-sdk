@@ -2323,6 +2323,16 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `_presign_client_for(bucket)` hooks, falling back on the primary key.
   Cross-credential `copy_object` reads through a temp file; the CLI builds
   the same client. Tests: `tests/storage/test_bucket_router.py`.
+  **(Unreleased, #852)** No `minio`/`urllib3` error escapes: every blocking
+  call goes through `storage._errors.run_s3`/`call_s3`, which raise
+  `StorageException` (`502 STORAGE_ERROR`: credential, `AccessDenied`,
+  `NoSuchBucket`, other codes), `StorageUnavailableException`
+  (`503 STORAGE_UNAVAILABLE`: transport, 5xx, `SlowDown`…) or
+  `StorageObjectNotFoundException` (`404 STORAGE_OBJECT_NOT_FOUND`, also a
+  `FileNotFoundError`: `NoSuchKey`/`NoSuchObject`/`NoSuchVersion`) `from` the
+  original, with `s3_code` and an empty `details`. Measured against MinIO.
+  Tests: `tests/storage/test_minio_errors.py` (every public coroutine is in
+  its table).
 - **Signed app URLs** — **(v0.302.0, #363)** `sign_path` /
   `verify_path` in `utils.signed_url` (stdlib only): HMAC-SHA256 over
   `expires LF decoded-path`, key derived from the secret and `purpose`

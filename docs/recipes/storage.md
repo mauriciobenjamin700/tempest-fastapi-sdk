@@ -1138,6 +1138,10 @@ Em `ENV=production` o guard também recusa um bucket cujo segredo ainda é o
     `bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS` para
     `BucketRoutedMinIOClient`.
 
+## Erros do store viram `StorageException`
+
+Use para responder falha do MinIO sem importar `minio`: todo método do `AsyncMinIOClient` levanta `StorageException` (#852) no lugar de `S3Error` e de erro de transporte do `urllib3`, `from` o original (o log guarda código, bucket e request id; o envelope não leva nenhum deles, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, que também é `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` ou endpoint que não responde (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; o resto (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — o bucket vem do seu settings, então não é `404`) → `502 STORAGE_ERROR`. O código S3 fica em `exc.s3_code`. Medido contra um servidor MinIO; `storage.client.<método>` chamado direto não é traduzido.
+
 ## Storage desligado (`STORAGE_ENABLED=false`)
 
 Subindo para produção antes de o bucket existir? `STORAGE_ENABLED=false`
@@ -1174,6 +1178,7 @@ enquanto a integração estiver desligada. O exemplo completo está em
 - Storage que amarra cada chave a um bucket: `STORAGE_BUCKET_CREDENTIALS`
   faz o `build_storage_client()` devolver o `BucketRoutedMinIOClient`, que
   assina cada chamada com a chave do bucket dela e cai na principal.
+- Falha do store responde `502`/`503`/`404` com envelope limpo (`StorageException`, `exc.s3_code`), sem `except S3Error` na sua rota.
 - Operação fora da fachada não é bloqueada: chame `storage.client.<método>` e
   use o `minio-py` direto, em vez de esperar que a fachada cresça.
 - Para alternar disco local e MinIO por configuração, o backend pluggável de

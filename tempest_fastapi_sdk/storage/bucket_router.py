@@ -233,7 +233,9 @@ class BucketRoutedMinIOClient(AsyncMinIOClient):
             str: ETag of the copied object (quotes stripped).
 
         Raises:
-            S3Error: When the source is missing or either side refuses.
+            StorageObjectNotFoundException: When the source is missing.
+            StorageException: When either side refuses or cannot be
+                reached.
             IntegrationDisabledException: When the client was built with
                 ``enabled=False``.
         """

@@ -1581,7 +1581,16 @@ if TYPE_CHECKING:
         PushEndpointNotPublicException as PushEndpointNotPublicException,
     )
     from tempest_fastapi_sdk.exceptions import (
+        StorageException as StorageException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
         StorageIntegrityException as StorageIntegrityException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        StorageObjectNotFoundException as StorageObjectNotFoundException,
+    )
+    from tempest_fastapi_sdk.exceptions import (
+        StorageUnavailableException as StorageUnavailableException,
     )
     from tempest_fastapi_sdk.exceptions import (
         TooManyRequestsException as TooManyRequestsException,
@@ -3207,7 +3216,10 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "ImageTypeMismatchException": "tempest_fastapi_sdk.exceptions",
     "InheritedErrorCodeWarning": "tempest_fastapi_sdk.exceptions",
     "IntegrationDisabledException": "tempest_fastapi_sdk.exceptions",
+    "StorageException": "tempest_fastapi_sdk.exceptions",
     "StorageIntegrityException": "tempest_fastapi_sdk.exceptions",
+    "StorageObjectNotFoundException": "tempest_fastapi_sdk.exceptions",
+    "StorageUnavailableException": "tempest_fastapi_sdk.exceptions",
     "PresignedUrlUnsupportedException": "tempest_fastapi_sdk.exceptions",
     "InvalidFileTypeException": "tempest_fastapi_sdk.exceptions",
     "InvalidFilterValueException": "tempest_fastapi_sdk.exceptions",
@@ -4240,8 +4252,11 @@ __all__: list[str] = [
     "StaticCredentialAuthenticator",
     "StaticRateLimitPolicy",
     "StorageBucketCredential",
+    "StorageException",
     "StorageIntegrityException",
+    "StorageObjectNotFoundException",
     "StorageSettings",
+    "StorageUnavailableException",
     "StoredFileServiceMixin",
     "SupportsPresign",
     "SupportsUpload",

@@ -291,7 +291,8 @@ class DownloadUtils:
         Raises:
             NotFoundException: Local mode, when the path escapes ``base_dir``
                 or the file is missing.
-            S3Error: MinIO mode, when the object is missing.
+            StorageObjectNotFoundException: MinIO mode, when the object is
+                missing (a :class:`FileNotFoundError`).
         """
         if self._minio is not None:
             object_key = f"{subdir.rstrip('/')}/{key}" if subdir else key

@@ -13,6 +13,14 @@ async-first convention we wrap every blocking call in
 upload/download runs in the default executor, so the event loop
 stays responsive under load.
 
+That one wrapper (:func:`~tempest_fastapi_sdk.storage._errors.run_s3`)
+also translates every ``minio.error.S3Error`` and ``urllib3`` transport
+error into :class:`~tempest_fastapi_sdk.exceptions.StorageException`
+(``502``), :class:`~tempest_fastapi_sdk.exceptions.StorageUnavailableException`
+(``503``) or :class:`~tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException`
+(``404``), raised ``from`` the original — no ``minio`` error reaches the
+caller.
+
 The ``minio`` import is **lazy**: the dependency only loads when
 :class:`AsyncMinIOClient` is instantiated, so projects that don't
 use object storage are not forced to install the extra.
@@ -32,6 +40,7 @@ from types import TracebackType
 from typing import TYPE_CHECKING, BinaryIO, TypeVar
 
 from tempest_fastapi_sdk.exceptions.integration import IntegrationDisabledException
+from tempest_fastapi_sdk.storage._errors import call_s3, run_s3
 
 if TYPE_CHECKING:
     from minio import Minio
@@ -446,7 +455,7 @@ class AsyncMinIOClient:
             with the configured credentials.
         """
         target = self._bucket(bucket)
-        return await asyncio.to_thread(self._client_for(target).bucket_exists, target)
+        return await run_s3(self._client_for(target).bucket_exists, target)
 
     async def ensure_bucket(self, bucket: str | None = None) -> bool:
         """Create the bucket if it does not exist yet.
@@ -467,7 +476,7 @@ class AsyncMinIOClient:
             self._client_for(target).make_bucket(target, location=self.region)
             return True
 
-        return await asyncio.to_thread(_ensure)
+        return await run_s3(_ensure)
 
     async def list_buckets(self) -> list[str]:
         """Return every bucket reachable with the current credentials.
@@ -479,7 +488,7 @@ class AsyncMinIOClient:
         def _list() -> list[str]:
             return [b.name for b in self.client.list_buckets()]
 
-        return await asyncio.to_thread(_list)
+        return await run_s3(_list)
 
     async def remove_bucket(self, bucket: str | None = None) -> None:
         """Delete an empty bucket.
@@ -489,10 +498,11 @@ class AsyncMinIOClient:
                 ``default_bucket``.
 
         Raises:
-            S3Error: When the bucket is missing or non-empty.
+            StorageException: When the bucket is missing or non-empty, or
+                the store cannot be reached (``StorageUnavailableException``).
         """
         target = self._bucket(bucket)
-        await asyncio.to_thread(self._client_for(target).remove_bucket, target)
+        await run_s3(self._client_for(target).remove_bucket, target)
 
     # ------------------------------------------------------------------
     # Object I/O
@@ -538,8 +548,10 @@ class AsyncMinIOClient:
             str: ETag of the uploaded object (quotes stripped).
 
         Raises:
-            S3Error: When the upload fails (auth, network, bucket
-                missing, content rejected).
+            StorageException: When the upload fails — a rejected
+                credential, a missing bucket or refused content (``502``), or a
+                store that cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         target_bucket = self._bucket(bucket)
         if isinstance(data, bytes | bytearray):
@@ -566,7 +578,7 @@ class AsyncMinIOClient:
             )
             return (result.etag or "").strip('"')
 
-        return await asyncio.to_thread(_put)
+        return await run_s3(_put)
 
     async def fput_object(
         self,
@@ -591,7 +603,9 @@ class AsyncMinIOClient:
 
         Raises:
             FileNotFoundError: When ``file_path`` does not exist.
-            S3Error: When the upload fails.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         target_bucket = self._bucket(bucket)
         path = Path(file_path)
@@ -606,7 +620,7 @@ class AsyncMinIOClient:
             )
             return (result.etag or "").strip('"')
 
-        return await asyncio.to_thread(_fput)
+        return await run_s3(_fput)
 
     async def get_object_bytes(
         self,
@@ -627,8 +641,10 @@ class AsyncMinIOClient:
             bytes: Object payload.
 
         Raises:
-            S3Error: When the object is missing or the request
-                fails.
+            StorageObjectNotFoundException: When the object is missing.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         target = self._bucket(bucket)
 
@@ -640,7 +656,7 @@ class AsyncMinIOClient:
                 response.close()
                 response.release_conn()
 
-        return await asyncio.to_thread(_get)
+        return await run_s3(_get)
 
     async def fget_object(
         self,
@@ -661,13 +677,15 @@ class AsyncMinIOClient:
             Path: The path the object was written to.
 
         Raises:
-            S3Error: When the object is missing or the request
-                fails.
+            StorageObjectNotFoundException: When the object is missing.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         target = self._bucket(bucket)
         path = Path(file_path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        await asyncio.to_thread(
+        await run_s3(
             self._client_for(target).fget_object,
             target,
             key,
@@ -713,8 +731,10 @@ class AsyncMinIOClient:
         Raises:
             ValueError: When ``offset`` is negative, or ``length`` or
                 ``chunk_size`` is not positive.
-            S3Error: When the object is missing or the request
-                fails.
+            StorageObjectNotFoundException: When the object is missing.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         if offset < 0:
             raise ValueError("offset must be zero or positive")
@@ -724,11 +744,9 @@ class AsyncMinIOClient:
             raise ValueError("chunk_size must be at least 1")
         target = self._bucket(bucket)
         if offset == 0 and length is None:
-            response = await asyncio.to_thread(
-                self._client_for(target).get_object, target, key
-            )
+            response = await run_s3(self._client_for(target).get_object, target, key)
         else:
-            response = await asyncio.to_thread(
+            response = await run_s3(
                 self._client_for(target).get_object,
                 target,
                 key,
@@ -739,13 +757,13 @@ class AsyncMinIOClient:
         async def _iter() -> AsyncIterator[bytes]:
             try:
                 while True:
-                    chunk = await asyncio.to_thread(response.read, chunk_size)
+                    chunk = await run_s3(response.read, chunk_size)
                     if not chunk:
                         return
                     yield chunk
             finally:
-                await asyncio.to_thread(response.close)
-                await asyncio.to_thread(response.release_conn)
+                await run_s3(response.close)
+                await run_s3(response.release_conn)
 
         return _iter()
 
@@ -826,7 +844,10 @@ class AsyncMinIOClient:
             body.
 
         Raises:
-            S3Error: When the object is missing or the request fails.
+            StorageObjectNotFoundException: When the object is missing.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         from tempest_fastapi_sdk.storage._download import object_download_response
 
@@ -891,7 +912,8 @@ class AsyncMinIOClient:
         recipe's nginx block carries them.
 
         No ``stat`` is made: a missing object surfaces as the store's
-        ``404`` through nginx instead of an ``S3Error`` here.
+        ``404`` through nginx instead of a
+        ``StorageObjectNotFoundException`` here.
 
         Args:
             key (str): Object key.
@@ -956,7 +978,7 @@ class AsyncMinIOClient:
         if cache_control is not None:
             overrides["response-cache-control"] = cache_control
         target = self._bucket(bucket)
-        url = await asyncio.to_thread(
+        url = await run_s3(
             self._client_for(target).presigned_get_object,
             target,
             key,
@@ -1019,8 +1041,11 @@ class AsyncMinIOClient:
             ``X-Accel-Redirect`` response (redirect mode).
 
         Raises:
-            S3Error: Proxy mode, when the object is missing or the request
-                fails.
+            StorageObjectNotFoundException: Proxy mode, when the object is
+                missing.
+            StorageException: Proxy mode, when the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         if self.accel_redirect:
             return await self.accel_redirect_response(
@@ -1061,10 +1086,13 @@ class AsyncMinIOClient:
             on this client).
 
         Raises:
-            S3Error: When the object is missing.
+            StorageObjectNotFoundException: When the object is missing.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         target = self._bucket(bucket)
-        raw = await asyncio.to_thread(self._client_for(target).stat_object, target, key)
+        raw = await run_s3(self._client_for(target).stat_object, target, key)
         metadata: dict[str, str] = {
             k.removeprefix("x-amz-meta-"): v
             for k, v in (raw.metadata or {}).items()
@@ -1114,7 +1142,7 @@ class AsyncMinIOClient:
                 )
             ]
 
-        return await asyncio.to_thread(_list)
+        return await run_s3(_list)
 
     async def remove_object(
         self,
@@ -1132,11 +1160,11 @@ class AsyncMinIOClient:
                 versioning enabled, the specific version to delete.
 
         Raises:
-            S3Error: When the delete fails for a reason other than
-                "already gone" (deletes are idempotent on S3).
+            StorageException: When the delete fails for a reason other
+                than "already gone" (deletes are idempotent on S3).
         """
         target = self._bucket(bucket)
-        await asyncio.to_thread(
+        await run_s3(
             self._client_for(target).remove_object,
             target,
             key,
@@ -1165,8 +1193,9 @@ class AsyncMinIOClient:
             with the reported error. Empty list when every key was deleted.
 
         Raises:
-            S3Error: When a whole batch request fails (auth, network,
-                bucket missing).
+            StorageException: When a whole batch request fails (a
+                rejected credential, a missing bucket, or
+                ``StorageUnavailableException`` for the network).
         """
         from minio.deleteobjects import DeleteObject
 
@@ -1188,7 +1217,7 @@ class AsyncMinIOClient:
                 )
             ]
 
-        return await asyncio.to_thread(_remove)
+        return await run_s3(_remove)
 
     async def copy_object(
         self,
@@ -1212,7 +1241,10 @@ class AsyncMinIOClient:
             str: ETag of the copied object (quotes stripped).
 
         Raises:
-            S3Error: When the source is missing or the copy fails.
+            StorageObjectNotFoundException: When the source is missing.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         from minio.commonconfig import CopySource
 
@@ -1227,7 +1259,7 @@ class AsyncMinIOClient:
             )
             return (result.etag or "").strip('"')
 
-        return await asyncio.to_thread(_copy)
+        return await run_s3(_copy)
 
     # ------------------------------------------------------------------
     # Presigned URLs
@@ -1283,14 +1315,14 @@ class AsyncMinIOClient:
             as_attachment=as_attachment,
         )
         if not overrides:
-            return await asyncio.to_thread(
+            return await run_s3(
                 self._presign_client_for(target).presigned_get_object,
                 target,
                 key,
                 expires,
             )
         response_headers: dict[str, str | list[str] | tuple[str]] = dict(overrides)
-        return await asyncio.to_thread(
+        return await run_s3(
             self._presign_client_for(target).presigned_get_object,
             target,
             key,
@@ -1321,7 +1353,7 @@ class AsyncMinIOClient:
             object body until expiry.
         """
         target = self._bucket(bucket)
-        return await asyncio.to_thread(
+        return await run_s3(
             self._presign_client_for(target).presigned_put_object,
             target,
             key,
@@ -1402,7 +1434,7 @@ class AsyncMinIOClient:
                 message=r"datetime\.datetime\.utcnow\(\) is deprecated",
                 category=DeprecationWarning,
             )
-            signed = signer.presigned_post_policy(policy)
+            signed = call_s3(signer.presigned_post_policy, policy)
         fields: dict[str, str] = {"key": key}
         if content_type is not None:
             fields["Content-Type"] = content_type
@@ -1483,7 +1515,7 @@ class AsyncMinIOClient:
 
         Raises:
             ValueError: If ``max_concurrency`` is less than 1.
-            S3Error: When signing a key fails.
+            StorageException: When signing a key fails.
         """
         unique = list(dict.fromkeys(keys))
         urls = await self._gather_bounded(
@@ -1521,7 +1553,9 @@ class AsyncMinIOClient:
         Raises:
             ValueError: If ``max_concurrency`` is less than 1, or an item
                 with file-like data omits ``length``.
-            S3Error: When an upload fails.
+            StorageException: When the store refuses an upload
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         batch = list(items)
         etags = await self._gather_bounded(
@@ -1566,7 +1600,10 @@ class AsyncMinIOClient:
 
         Raises:
             ValueError: If ``max_concurrency`` is less than 1.
-            S3Error: When a download fails.
+            StorageObjectNotFoundException: When a key is missing.
+            StorageException: When the store refuses the request
+                (``502``) or cannot be reached (``StorageUnavailableException``,
+                ``503``).
         """
         unique = list(dict.fromkeys(keys))
         blobs = await self._gather_bounded(
