@@ -18,18 +18,27 @@ class AlertSourceEnum(BaseStrEnum):
         API_SERVER_ERROR (str): A ``5xx`` the API answered.
         APP_ERROR (str): A report the client application sent to
             :func:`~tempest_fastapi_sdk.app_errors.make_app_error_router`.
+        TASK_FAILURE (str): A TaskIQ task that failed terminally (no retry
+            left), as a :class:`~tempest_fastapi_sdk.tasks.DeadLetterSink`
+            receives it.
+        CONSUMER_FAILURE (str): A FastStream consumer that failed
+            terminally, as :meth:`MessageBroker.dead_letter
+            <tempest_fastapi_sdk.queue.MessageBroker.dead_letter>` reports it.
     """
 
     API_SERVER_ERROR = "api_server_error"
     APP_ERROR = "app_error"
+    TASK_FAILURE = "task_failure"
+    CONSUMER_FAILURE = "consumer_failure"
 
 
 class AlertSchema(BaseSchema):
     """One critical failure, already redacted, ready for a channel.
 
-    Built by :func:`~tempest_fastapi_sdk.alerts.server_error_alert` and
-    :func:`~tempest_fastapi_sdk.alerts.app_error_alert`; a service may build
-    its own for a failure the SDK does not see (a task, a consumer).
+    Built by :func:`~tempest_fastapi_sdk.alerts.server_error_alert`,
+    :func:`~tempest_fastapi_sdk.alerts.app_error_alert` and
+    :func:`~tempest_fastapi_sdk.alerts.dead_letter_alert`; a service may
+    build its own for a failure the SDK does not see.
 
     Nothing here is redacted by the schema itself — whoever builds one
     decides what goes in, and the SDK's builders leave out headers, query

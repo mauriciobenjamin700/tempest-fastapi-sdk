@@ -1615,6 +1615,18 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `RedactionPolicy`. Testes: `tests/alerts/`,
   `tests/app_errors/test_app_error_alerts.py`. Receita:
   `docs/recipes/alerts.md`.
+- **Alerta no worker e dead-letter com LGPD (#1053, #1054)** —
+  `AlertSourceEnum.TASK_FAILURE` / `CONSUMER_FAILURE` (teto próprio por
+  origem), `dead_letter_alert` (sem `args`/`kwargs`/corpo; fingerprint =
+  origem + task/canal + tipo) e `AlertingDeadLetterSink(notifier, source=,
+  inner=)`, que grava e alerta sem um derrubar o outro, no
+  `TaskQueue.dead_letter` e no `MessageBroker.dead_letter`.
+  `DbDeadLetterSink(policy=, redact_exception=, store_arguments=)` redige o
+  `error` por padrão, grava `traceback` em frames e deixa o serviço cortar os
+  argumentos; linha cortada fica `requeueable=False` e o requeue a pula.
+  Testes: `tests/alerts/test_dead_letter_alerts.py`,
+  `tests/tasks/test_dead_letter_privacy.py`. Receitas: `docs/recipes/alerts.md`
+  (Worker) e `docs/recipes/queue-tasks/tasks-reliability.md`.
 - **Overlay da spec da OpenPix (v0.259.0)** — `scripts/openpix_overlay.py`.
   `vendor/openpix-openapi.json` continua byte a byte o documento do provedor,
   então refresh upstream é diff só do que **eles** mudaram; tudo que a gente

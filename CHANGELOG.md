@@ -5,6 +5,57 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Alerta por e-mail na falha terminal de task e de consumidor** (#1053).
+  `AlertSourceEnum` ganhou `TASK_FAILURE` e `CONSUMER_FAILURE`, cada um com o
+  próprio teto por janela no `AlertNotifier` — vinte tasks diferentes
+  falhando na janela não calam o próximo `500` da API (teste:
+  `test_a_task_flood_cannot_silence_an_api_alert`). `dead_letter_alert`
+  monta o `AlertSchema` a partir do `DeadLetter`: fingerprint = origem +
+  task (ou canal) + tipo da exceção, título `Task <nome> failed: <Tipo>` /
+  `Consumer <canal> failed: <Tipo>`, `task_id`/`message_id` e `retries` nos
+  detalhes, traceback em `arquivo:linha in função`, mensagem pelo
+  `redact_database_errors` + `RedactionPolicy` — e nunca `args`, `kwargs` nem
+  corpo da mensagem. `AlertingDeadLetterSink(notifier, source=, inner=)` é o
+  `DeadLetterSink` que grava pelo `inner` (o `DbDeadLetterSink`, por exemplo)
+  e alerta; falha do `inner` não impede o alerta (e é relançada depois), e
+  falha do e-mail não impede a gravação. Nenhuma variável `ALERT_*` nova.
+  Receita: seção "Worker: alerta na task e no consumidor" em
+  `docs/recipes/alerts.md`.
+- **`DbDeadLetterSink` que serve para dado pessoal** (#1054). Novos
+  keyword-only `policy`, `redact_exception` e `store_arguments`; coluna
+  `traceback` (frames `arquivo:linha in função`, mostrada no detalhe do
+  painel) e coluna `requeueable` em `BaseDeadLetterModel`. `store_arguments`
+  aceita `False` (grava `[]`/`{}`) ou uma função `DeadLetter -> (args,
+  kwargs)` (o alias `DeadLetterArgumentsSelector`); a linha gravada assim fica
+  `requeueable=False` e a ação **requeue** do admin a pula com
+  `Skipped N (arguments not stored).`, em vez de rodar a task com argumentos
+  que não eram os da chamada. `BaseDeadLetterModel.from_dead_letter` aceita
+  `error=` e `arguments=`.
+
+### Changed
+
+- **`DbDeadLetterSink` grava a mensagem redigida por padrão** (#1054). O
+  `error` passa pelo `redact_database_errors` e pela `RedactionPolicy` padrão
+  (`DEFAULT_DEAD_LETTER_POLICY`) antes de gravar: `falhou para
+  ana@example.com token=abc` vira `falhou para [REDACTED] token=[REDACTED]`.
+  Para manter a gravação crua de antes, passe `policy=None,
+  redact_exception=None`.
+- **`DbDeadLetterSink.__call__` recebe o `DeadLetter` só por posição**, como
+  o protocolo `DeadLetterSink` já declara. Chamada `sink(dead_letter=...)`
+  passa a levantar `TypeError`; o `TaskQueue` e o `MessageBroker` sempre
+  chamaram por posição.
+
+### Migration
+
+- `BaseDeadLetterModel` ganhou `traceback` (`Text`, nullable) e
+  `requeueable` (`Boolean`, `server_default` verdadeiro). Gere a migração do
+  Alembic; as linhas existentes ficam com `traceback` nulo e
+  `requeueable` verdadeiro.
+
 ## [0.387.0] — 2026-12-07
 
 ### Fixed
