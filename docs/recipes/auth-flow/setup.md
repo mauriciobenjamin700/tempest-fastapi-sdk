@@ -16,7 +16,7 @@ Requer:
 - `[email]` (aiosmtplib + Jinja2 + email-validator) — opcional; quando ausente, os links vão no body da resposta em vez de e-mail.
 
 ```bash
-uv add "tempest-fastapi-sdk[auth,email]>=0.151.1"
+uv add "tempest-fastapi-sdk[auth,email]>=0.386.0"
 ```
 
 São dois arquivos, e a ordem entre eles importa. Os objetos compartilhados
