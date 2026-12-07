@@ -18,6 +18,17 @@ and it is what makes each block a file the reader can actually save.
 A page listed there is allowed to fail; a page **not** listed must be
 clean. Fixing a page means deleting its line, and the test fails if a
 listed page has become clean, so the list cannot drift into fiction.
+
+This guard does **not** honour the ``# docs-guard: skip`` marker, on
+purpose (#892). The other example guards (API, signature, method, type)
+skip a marked block because the marker exempts an example whose API,
+signature or types are deliberately out of date — a "before" snippet in a
+migration guide. That exemption says nothing about whether the block can
+be copied: a marked block the reader saves still raises ``NameError`` on
+a name it never defines. Honouring the marker here would reopen, one
+block at a time and without anyone noticing, the door the
+``KNOWN_FRAGMENTED`` sweep closed. A marked block must still define what
+it uses; ``TestSkipMarkerIsNotAnExemption`` pins that.
 """
 
 from __future__ import annotations
@@ -31,6 +42,9 @@ import pytest
 from tests.test_docs_examples_compile import DOCS_ROOT, FENCE_RE, _markdown_files
 
 BUILTIN_NAMES: frozenset[str] = frozenset(dir(builtins))
+
+SKIP_MARKER: str = "docs-guard: skip"
+"""The marker the other example guards honour and this one deliberately does not."""
 
 KNOWN_FRAGMENTED: frozenset[str] = frozenset()
 """Pages allowed to keep fragmented examples — empty, and meant to stay so.
@@ -151,18 +165,33 @@ def _undefined_names(body: str) -> list[str]:
     return sorted(name for name in missing if not name.startswith("_"))
 
 
-def _fragmented_blocks(path: Path) -> list[str]:
-    """Report every fence in a file that leans on an undefined name."""
-    text: str = path.read_text(encoding="utf-8")
+def _fragmented_fences(text: str, label: str) -> list[str]:
+    """Report every fence in ``text`` that leans on an undefined name.
+
+    A fence carrying :data:`SKIP_MARKER` is checked like any other; see the
+    module docstring for why.
+
+    Args:
+        text (str): Markdown source.
+        label (str): How to name the source in each problem line.
+
+    Returns:
+        list[str]: ``"<label>:<line>: undefined [...]"`` per offending fence.
+    """
     problems: list[str] = []
     for match in FENCE_RE.finditer(text):
         missing = _undefined_names(match.group("body"))
         if missing:
             line: int = text[: match.start()].count("\n") + 1
-            problems.append(
-                f"{path.relative_to(DOCS_ROOT)}:{line}: undefined {missing}"
-            )
+            problems.append(f"{label}:{line}: undefined {missing}")
     return problems
+
+
+def _fragmented_blocks(path: Path) -> list[str]:
+    """Report every fence in a file that leans on an undefined name."""
+    return _fragmented_fences(
+        path.read_text(encoding="utf-8"), str(path.relative_to(DOCS_ROOT))
+    )
 
 
 @pytest.mark.parametrize("path", _markdown_files(), ids=lambda p: str(p.name))
@@ -177,3 +206,24 @@ def test_examples_define_every_name_they_use(path: Path) -> None:
         )
         pytest.xfail(f"{relative}: {len(problems)} fragmented block(s)")
     assert not problems, "\n".join(problems)
+
+
+class TestSkipMarkerIsNotAnExemption:
+    """A ``# docs-guard: skip`` block must still define every name it uses."""
+
+    def test_a_marked_block_with_undefined_names_is_reported(self) -> None:
+        """The probe from #892: the other guards skip it, this one does not."""
+        page: str = "```python\n# docs-guard: skip\nagent = Agent(generator)\n```\n"
+        assert SKIP_MARKER in page
+        assert _fragmented_fences(page, "probe.md") == [
+            "probe.md:1: undefined ['Agent', 'generator']"
+        ]
+
+    def test_a_marked_block_that_defines_its_names_passes(self) -> None:
+        """The marker is harmless on a block that is complete."""
+        page: str = (
+            "```python\n# docs-guard: skip\n"
+            "from agents import Agent, generator\n"
+            "agent = Agent(generator)\n```\n"
+        )
+        assert _fragmented_fences(page, "probe.md") == []
