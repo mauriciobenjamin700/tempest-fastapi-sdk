@@ -10,6 +10,7 @@ import hmac
 import io
 import json
 import logging
+import re
 import secrets
 from collections.abc import Awaitable, Callable, Collection
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
@@ -409,8 +410,11 @@ def make_admin_router(
         cookie_secure (bool): Set the ``Secure`` flag on cookies.
             Default ``True``; disable only for local HTTP dev.
         export_max_rows (int): Hard cap on rows returned by the
-            CSV/JSON export endpoint. Exports beyond this are
-            truncated (a header/log notes it) to bound memory.
+            CSV/JSON/XLSX export endpoint, to bound memory. An export
+            that matched more rows than the cap carries the first
+            ``export_max_rows`` of them, answers with the headers
+            ``X-Export-Truncated: true`` and ``X-Total-Count: <matched>``
+            and logs a warning on this module's logger. Must be >= 1.
         show_metrics (bool): When ``True`` (default), the dashboard
             renders a CPU/RAM/disk panel via ``MetricsUtils`` — silently
             omitted when the ``[metrics]`` extra is not installed. Set
@@ -534,7 +538,8 @@ def make_admin_router(
     Raises:
         ImportError: When the ``[admin]`` extra is not installed, so
             Jinja2 is unavailable to render the templates.
-        ValueError: When ``search_results_per_model`` is below 1.
+        ValueError: When ``search_results_per_model`` or
+            ``export_max_rows`` is below 1.
     """
     try:
         from fastapi.templating import Jinja2Templates
@@ -545,6 +550,8 @@ def make_admin_router(
         ) from exc
     if search_results_per_model < 1:
         raise ValueError("make_admin_router `search_results_per_model` must be >= 1")
+    if export_max_rows < 1:
+        raise ValueError("make_admin_router `export_max_rows` must be >= 1")
 
     _mounted_surfaces: tuple[AdminSurfaceEnum, ...] = tuple(
         surface
@@ -3777,11 +3784,21 @@ def make_admin_router(
         else:
             payload = _to_json(columns, items)
             media = "application/json; charset=utf-8"
-        return Response(
-            content=payload,
-            media_type=media,
-            headers={"content-disposition": f'attachment; filename="{filename}"'},
-        )
+        headers: dict[str, str] = {
+            "content-disposition": f'attachment; filename="{filename}"'
+        }
+        total = int(result["total"])
+        if total > len(items):
+            headers["x-export-truncated"] = "true"
+            headers["x-total-count"] = str(total)
+            logger.warning(
+                "admin export of %s truncated: %d of %d rows (export_max_rows=%d)",
+                admin.get_slug(),
+                len(items),
+                total,
+                export_max_rows,
+            )
+        return Response(content=payload, media_type=media, headers=headers)
 
     @router.get("/m/{slug}/new", name="admin_create")
     async def create_form(
@@ -8181,24 +8198,46 @@ is written with a leading ``'`` so Excel, LibreOffice and Google Sheets
 show it as text instead of evaluating it.
 """
 
+_CSV_EMBEDDED_FORMULA_RE: Final[re.Pattern[str]] = re.compile(
+    r"(?<=[;\r\n])(\"*)(?=[=+\-@\t\r])"
+)
+"""A formula trigger that starts a new cell inside one CSV value.
+
+Excel in locales whose list separator is ``;`` (pt-BR, de-DE) splits a
+``.csv`` on ``;``, and there a ``"`` only quotes at the start of a field,
+so the comma-mode quoting of the writer does not hold the value together.
+A line break inside a value also ends the record in that mode. The trigger
+right after a ``;``, ``\r`` or ``\n`` — past any ``"`` that would open a
+quoted field — is therefore a cell start too, and gets the same ``'``.
+"""
+
 
 def _csv_cell(value: Any) -> Any:
     """Neutralize a CSV cell a spreadsheet would evaluate as a formula.
 
     Only text is touched: a number keeps its sign (``-5`` is an ``int``,
-    not a formula), while a stored string such as ``=HYPERLINK(...)`` or
-    ``-5`` gains a leading ``'``. The JSON export is left alone, since no
-    spreadsheet evaluates it.
+    ``Decimal("-7.25")`` is written as ``-7.25``), while a stored string such
+    as ``=HYPERLINK(...)`` or ``-5`` gains a leading ``'``. A trigger that
+    follows a ``;`` or a line break inside the text gains a ``'`` as well
+    (``x;=cmd`` becomes ``x;'=cmd``): Excel with ``;`` as list separator
+    opens the file split there, and that piece would be a cell of its own.
+    The JSON export is left alone, since no spreadsheet evaluates it.
 
     Args:
-        value (Any): A value already passed through :func:`_export_value`.
+        value (Any): The raw ORM attribute value.
 
     Returns:
-        Any: ``value`` unchanged, or the string prefixed with ``'``.
+        Any: The exported scalar, with any formula start prefixed by ``'``.
     """
-    if isinstance(value, str) and value.startswith(_CSV_FORMULA_TRIGGERS):
-        return f"'{value}"
-    return value
+    if isinstance(value, Decimal) and value.is_finite():
+        return str(value)
+    exported = _export_value(value)
+    if not isinstance(exported, str):
+        return exported
+    exported = _CSV_EMBEDDED_FORMULA_RE.sub(r"\1'", exported)
+    if exported.startswith(_CSV_FORMULA_TRIGGERS):
+        return f"'{exported}"
+    return exported
 
 
 def _to_csv(columns: list[str], items: list[Any]) -> str:
@@ -8218,9 +8257,7 @@ def _to_csv(columns: list[str], items: list[Any]) -> str:
     writer = csv.writer(buffer)
     writer.writerow(columns)
     for instance in items:
-        writer.writerow(
-            [_csv_cell(_export_value(getattr(instance, col, None))) for col in columns]
-        )
+        writer.writerow([_csv_cell(getattr(instance, col, None)) for col in columns])
     return buffer.getvalue()
 
 
