@@ -85,6 +85,7 @@ from tempest_fastapi_sdk.admin.impersonation import (
     ADMIN_IMPERSONATION_FAILED_EVENT,
 )
 from tempest_fastapi_sdk.admin.location_map import BRLocationMap
+from tempest_fastapi_sdk.admin.metrics_page import build_metrics_page, today_in
 from tempest_fastapi_sdk.admin.permissions import (
     AdminAccessPolicy,
     AdminActionPolicy,
@@ -3132,27 +3133,33 @@ def make_admin_router(
                     card.label,
                 )
                 continue
-            cards.append(card_entry(card.label, card.help_text, data))
+            cards.append(
+                card_entry(card.label, card.help_text, data, locale=site.locale)
+            )
         return cards
 
     @router.get("/metrics/{slug}", name="admin_metrics_area")
     async def metrics_area(
         request: Request,
         slug: str,
+        start: str | None = None,
+        end: str | None = None,
         db_session: AsyncSession = Depends(_db_session),
         session: AdminSession = Depends(_require_session),
     ) -> HTMLResponse:
         """Render one indicator area: one card per field of its schema.
 
         The page is the ``METRICS`` surface, so a ``surface_policy`` decides
-        who opens it. When the provider or the method raises, or the method
-        returns the wrong type, the page still renders, with an error in
-        place of the cards and the traceback in the module logger — one
-        broken service never turns the panel into a 500.
+        who opens it. The period, the service call and the cards come from
+        :func:`~tempest_fastapi_sdk.admin.metrics_page.build_metrics_page`:
+        a refused period answers ``400`` with the error on the page, and a
+        failing service renders an error in place of the cards.
 
         Args:
             request (Request): The inbound request.
             slug (str): The area's URL segment.
+            start (str | None): First day of the period, ``YYYY-MM-DD``.
+            end (str | None): Last day of the period, ``YYYY-MM-DD``.
             db_session (AsyncSession): The DB session handed to the provider.
             session (AdminSession): The validated session.
 
@@ -3169,32 +3176,22 @@ def make_admin_router(
         principal = await _resolve_principal(
             request, db_session, session, surface=AdminSurfaceEnum.METRICS
         )
-        cards: list[dict[str, Any]] = []
-        failed = False
-        try:
-            result = await area.collect(db_session)
-        except Exception:
-            logger.exception(
-                "Admin metrics area %r failed to collect; rendering the error",
-                area.title,
-            )
-            failed = True
-        else:
-            for label, help_text, data, level in area.cards(result):
-                entry = card_entry(label, help_text, data)
-                entry["level"] = None if level is None else level.value
-                cards.append(entry)
+        page = await build_metrics_page(
+            area,
+            db_session,
+            start=start,
+            end=end,
+            today=today_in(site.display_tzinfo),
+            locale=site.locale,
+        )
+        context: dict[str, Any] = {
+            "user": principal,
+            "session": session,
+            "user_display": auth_backend.display_name(principal),
+            **page.context,
+        }
         return _render(
-            request,
-            "metrics_area.html",
-            {
-                "user": principal,
-                "session": session,
-                "user_display": auth_backend.display_name(principal),
-                "area": area,
-                "cards": cards,
-                "failed": failed,
-            },
+            request, "metrics_area.html", context, status_code=page.status_code
         )
 
     @router.get("/maps/{slug}", name="admin_location_map")

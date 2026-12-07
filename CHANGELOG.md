@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Filtro de período e cartão de série nas áreas de indicadores do admin**
+  (#822). `MetricsArea(date_range=DateRangeFilter(default_days=7,
+  max_days=90))` desenha um formulário De/Até na página, lê `?start=&end=`
+  e chama o método com `start=`/`end=` (`datetime.date`, inclusivos); sem
+  query string o período é o dos últimos `default_days` dias até hoje no
+  `display_timezone` do site. Período recusado (data fora de `YYYY-MM-DD`,
+  fim antes do início, mais de `max_days` dias) responde `400` com a
+  mensagem na página e o service não é chamado. Sem `date_range` o método
+  continua chamado sem argumento. `MetricSeries(points, kind="line" |
+  "bar", unit=, show_total=, show_average=)` é um card de série em SVG
+  inline, sem JavaScript, nas cores do tema, com no máximo seis rótulos no
+  eixo (primeiro e último sempre), um `aria-label` com contagem, mínimo e
+  máximo, e uma tabela "Ver dados" com todos os pontos. Novos:
+  `DateRangeFilter`, `DateRange`, `DateRangeError`, `DateRangeProblemEnum`,
+  `MetricSeries`, `MetricSeriesKind`; rótulos novos traduzidos em `pt-BR`.
+  Testes: `tests/admin/test_metrics_period.py`, `tests/admin/test_series.py`.
+  Receita: "Período" e "Série" em `docs/recipes/admin/dashboard.md`.
+
 ### Changed
 
 - **`AsyncMinIOClient` não deixa mais vazar `minio.error.S3Error`** (#852).
@@ -34,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tempest storage` (que agora imprime o `S3Error` encadeado) já leem o novo
   formato. `storage.client.<método>` chamado direto continua com os erros do
   `minio`.
+- O log da área de indicadores que falha sai agora pelo logger
+  `tempest_fastapi_sdk.admin.metrics_page` (era
+  `tempest_fastapi_sdk.admin.router`); a montagem da página saiu do router
+  para esse módulo.
 
 ### Notes
 

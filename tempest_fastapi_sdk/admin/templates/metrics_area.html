@@ -6,7 +6,25 @@
   <header class="tempest-admin-dashboard__header">
     <h1>{{ area.title }}</h1>
   </header>
-  {% if failed %}
+  {% if period is not none %}
+  <form class="tempest-admin-period" method="get" role="search" aria-label="{{ t('metrics.range.legend') }}">
+    <label class="tempest-admin-period__field">
+      <span>{{ t("metrics.range.start") }}</span>
+      <input type="date" name="start" value="{{ period.start }}"{% if period_error %} aria-invalid="true" aria-describedby="tempest-admin-period-error"{% endif %}>
+    </label>
+    <label class="tempest-admin-period__field">
+      <span>{{ t("metrics.range.end") }}</span>
+      <input type="date" name="end" value="{{ period.end }}"{% if period_error %} aria-invalid="true" aria-describedby="tempest-admin-period-error"{% endif %}>
+    </label>
+    <button type="submit">{{ t("metrics.range.apply") }}</button>
+    {% if site.display_timezone %}<span class="tempest-admin-period__zone">{{ t("metrics.range.timezone", zone=site.display_timezone) }}</span>{% endif %}
+  </form>
+  {% endif %}
+  {% if period_error %}
+  <div id="tempest-admin-period-error" class="tempest-admin-flash tempest-admin-flash--error" role="alert">
+    {% if period_error == "end_before_start" %}{{ t("metrics.range.error.end_before_start") }}{% elif period_error == "too_long" %}{{ t("metrics.range.error.too_long", max_days=max_days) }}{% else %}{{ t("metrics.range.error.invalid_date") }}{% endif %}
+  </div>
+  {% elif failed %}
   <div class="tempest-admin-flash tempest-admin-flash--error" role="alert">
     {{ t("metrics.failed") }}
   </div>

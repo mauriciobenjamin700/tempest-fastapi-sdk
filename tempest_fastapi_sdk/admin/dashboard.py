@@ -27,6 +27,9 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from tempest_fastapi_sdk.admin.i18n import DEFAULT_ADMIN_LOCALE, AdminLocale
+from tempest_fastapi_sdk.admin.series import MetricSeries, series_view
+
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -114,7 +117,7 @@ class MetricPartition:
 
 
 #: What a card's ``compute`` returns.
-CardData = MetricValue | MetricTrend | MetricPartition
+CardData = MetricValue | MetricTrend | MetricPartition | MetricSeries
 
 #: Async function computing one card from a DB session.
 CardCompute = Callable[["AsyncSession"], Awaitable[CardData]]
@@ -127,8 +130,8 @@ class MetricCard:
     Attributes:
         label (str): The card heading.
         compute (CardCompute): Async function returning the card data —
-            a :class:`MetricValue`, :class:`MetricTrend` or
-            :class:`MetricPartition`.
+            a :class:`MetricValue`, :class:`MetricTrend`,
+            :class:`MetricPartition` or :class:`MetricSeries`.
         help_text (str | None): Optional sub-label shown under the value.
     """
 
@@ -144,8 +147,10 @@ def card_kind(data: CardData) -> str:
         data (CardData): The computed card data.
 
     Returns:
-        str: ``"value"``, ``"trend"`` or ``"partition"``.
+        str: ``"value"``, ``"trend"``, ``"partition"`` or ``"series"``.
     """
+    if isinstance(data, MetricSeries):
+        return "series"
     if isinstance(data, MetricTrend):
         return "trend"
     if isinstance(data, MetricPartition):
@@ -153,7 +158,13 @@ def card_kind(data: CardData) -> str:
     return "value"
 
 
-def card_entry(label: str, help_text: str | None, data: CardData) -> dict[str, Any]:
+def card_entry(
+    label: str,
+    help_text: str | None,
+    data: CardData,
+    *,
+    locale: AdminLocale = DEFAULT_ADMIN_LOCALE,
+) -> dict[str, Any]:
     """Return the template descriptor of one computed card.
 
     Shared by the dashboard cards and the indicator areas, so both render
@@ -163,14 +174,19 @@ def card_entry(label: str, help_text: str | None, data: CardData) -> dict[str, A
         label (str): The card heading.
         help_text (str | None): The line under the value.
         data (CardData): The computed card data.
+        locale (AdminLocale): The site locale, which formats the date labels
+            of a :class:`MetricSeries`.
 
     Returns:
         dict[str, Any]: ``label``, ``help``, ``kind`` and the fields the
         kind needs (``value``/``unit``; ``previous``/``delta``/``pct``/
-        ``direction``; ``total``/``segments``).
+        ``direction``; ``total``/``segments``; the chart geometry of
+        :func:`~tempest_fastapi_sdk.admin.series.series_view`).
     """
     entry: dict[str, Any] = {"label": label, "help": help_text}
-    if isinstance(data, MetricTrend):
+    if isinstance(data, MetricSeries):
+        entry.update(series_view(data, locale=locale))
+    elif isinstance(data, MetricTrend):
         entry.update(
             kind="trend",
             value=data.value,
@@ -204,6 +220,7 @@ __all__: list[str] = [
     "CardData",
     "MetricCard",
     "MetricPartition",
+    "MetricSeries",
     "MetricTrend",
     "MetricValue",
     "card_entry",

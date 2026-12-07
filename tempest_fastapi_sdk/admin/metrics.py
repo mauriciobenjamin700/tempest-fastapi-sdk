@@ -8,6 +8,13 @@ Pydantic schema with one field per indicator. The admin builds the service,
 calls the method with no arguments, and renders one card per field on a
 page of its own, linked from the sidebar.
 
+With ``date_range=DateRangeFilter(...)`` the page draws a from/to form, in
+the site's ``display_timezone``, reads ``?start=&end=`` from the query
+string, validates the period and calls the method with
+``start=`` / ``end=`` (both :class:`datetime.date`, inclusive). A field typed
+:class:`~tempest_fastapi_sdk.admin.series.MetricSeries` renders as a line or
+bar chart over that period.
+
 A :class:`Threshold` paints a numeric card green, yellow or red, so the
 reader sees at a glance whether the number is healthy. The colours come
 from the admin theme tokens (``--tempest-success``, ``--tempest-warning``,
@@ -53,6 +60,7 @@ import inspect
 import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, TypeGuard
 
@@ -64,6 +72,7 @@ from tempest_fastapi_sdk.admin.dashboard import (
     MetricTrend,
     MetricValue,
 )
+from tempest_fastapi_sdk.admin.series import MetricSeries
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
 
 if TYPE_CHECKING:
@@ -144,6 +153,146 @@ class Threshold:
         return MetricLevelEnum.RED
 
 
+class DateRangeProblemEnum(BaseStrEnum):
+    """Why a requested period was refused."""
+
+    INVALID_DATE = "invalid_date"
+    END_BEFORE_START = "end_before_start"
+    TOO_LONG = "too_long"
+
+
+class DateRangeError(ValueError):
+    """A period the :class:`DateRangeFilter` refuses.
+
+    Attributes:
+        problem (DateRangeProblemEnum): What is wrong with the period.
+        max_days (int): The longest period the filter accepts, for the
+            message.
+    """
+
+    def __init__(self, problem: DateRangeProblemEnum, max_days: int) -> None:
+        """Keep the problem and the limit.
+
+        Args:
+            problem (DateRangeProblemEnum): What is wrong with the period.
+            max_days (int): The longest period the filter accepts.
+        """
+        super().__init__(f"invalid date range: {problem.value} (max {max_days} days)")
+        self.problem: DateRangeProblemEnum = problem
+        self.max_days: int = max_days
+
+
+@dataclass(frozen=True, slots=True)
+class DateRange:
+    """An inclusive period of whole days.
+
+    Attributes:
+        start (date): The first day.
+        end (date): The last day, included.
+    """
+
+    start: date
+    end: date
+
+    @property
+    def days(self) -> int:
+        """Return how many days the period covers.
+
+        Returns:
+            int: ``end - start + 1``.
+        """
+        return (self.end - self.start).days + 1
+
+
+def _parse_day(raw: str | None) -> date | None:
+    """Parse one ``YYYY-MM-DD`` query value.
+
+    Args:
+        raw (str | None): The query value; empty or ``None`` means absent.
+
+    Returns:
+        date | None: The day, or ``None`` when absent.
+
+    Raises:
+        ValueError: When the value is present but not an ISO date.
+    """
+    if raw is None or not raw.strip():
+        return None
+    return date.fromisoformat(raw.strip())
+
+
+@dataclass(frozen=True, slots=True)
+class DateRangeFilter:
+    """A from/to period for a :class:`MetricsArea`.
+
+    Without ``?start=`` / ``?end=`` the period is the last ``default_days``
+    days ending today, where "today" is the date in the site's
+    ``display_timezone`` (UTC when unset). A missing ``end`` is today; a
+    missing ``start`` is ``default_days`` days before ``end``.
+
+    Attributes:
+        default_days (int): Length of the period shown on first open,
+            today included.
+        max_days (int): The longest period accepted, both ends included.
+
+    Raises:
+        ValueError: When ``default_days`` is below 1 or above ``max_days``.
+    """
+
+    default_days: int = 7
+    max_days: int = 90
+
+    def __post_init__(self) -> None:
+        """Validate the lengths.
+
+        Raises:
+            ValueError: On a non-positive or too long default.
+        """
+        if self.default_days < 1:
+            raise ValueError(
+                f"DateRangeFilter default_days must be >= 1, got {self.default_days}"
+            )
+        if self.max_days < self.default_days:
+            raise ValueError(
+                f"DateRangeFilter max_days ({self.max_days}) must be >= "
+                f"default_days ({self.default_days})"
+            )
+
+    def resolve(self, start: str | None, end: str | None, today: date) -> DateRange:
+        """Turn the ``?start=`` / ``?end=`` values into a validated period.
+
+        Args:
+            start (str | None): The ``start`` query value.
+            end (str | None): The ``end`` query value.
+            today (date): Today in the site's display timezone.
+
+        Returns:
+            DateRange: The period to pass to the service.
+
+        Raises:
+            DateRangeError: ``INVALID_DATE`` for a value that is not
+                ``YYYY-MM-DD``, ``END_BEFORE_START`` when ``end`` precedes
+                ``start``, ``TOO_LONG`` when the period exceeds ``max_days``.
+        """
+        try:
+            first = _parse_day(start)
+            last = _parse_day(end)
+        except ValueError as exc:
+            raise DateRangeError(
+                DateRangeProblemEnum.INVALID_DATE, self.max_days
+            ) from exc
+        if last is None:
+            last = today
+        if first is None:
+            first = last - timedelta(days=self.default_days - 1)
+        period = DateRange(first, last)
+        if last < first:
+            raise DateRangeError(DateRangeProblemEnum.END_BEFORE_START, self.max_days)
+        if period.days > self.max_days:
+            raise DateRangeError(DateRangeProblemEnum.TOO_LONG, self.max_days)
+        return period
+
+
 MetricsProvider = Callable[["AsyncSession"], Any]
 """Builds the service from the admin's database session.
 
@@ -194,17 +343,21 @@ class MetricsArea:
         schema (type[BaseModel]): The schema the method returns. Each field
             becomes a card: ``title`` is the label (the field name when
             unset), ``description`` the line under the value. A field typed
-            :class:`MetricValue`, :class:`MetricTrend` or
-            :class:`MetricPartition` renders as that card; a number renders
-            as a value card.
+            :class:`MetricValue`, :class:`MetricTrend`,
+            :class:`MetricPartition` or :class:`MetricSeries` renders as
+            that card; a number renders as a value card.
         provider (MetricsProvider): Builds the service from the admin's
             database session.
         method (str): The service method that returns ``schema``. Called
-            with no arguments; sync or ``async``.
+            with no arguments when ``date_range`` is ``None``, and with
+            ``start=`` / ``end=`` (:class:`datetime.date`, inclusive)
+            otherwise; sync or ``async``.
         thresholds (Mapping[str, Threshold]): Field name → bands. Applies to
             a number or to the current value of a :class:`MetricTrend`.
         units (Mapping[str, str]): Field name → unit shown after a number
             (``"BRL"``, ``"rides"``).
+        date_range (DateRangeFilter | None): When set, the page draws a
+            from/to form and the method receives the chosen period.
         slug (str): The URL segment, derived from ``title``.
 
     Raises:
@@ -219,6 +372,7 @@ class MetricsArea:
     method: str
     thresholds: Mapping[str, Threshold] = field(default_factory=dict)
     units: Mapping[str, str] = field(default_factory=dict)
+    date_range: DateRangeFilter | None = None
     slug: str = field(init=False)
 
     def __post_init__(self) -> None:
@@ -239,11 +393,15 @@ class MetricsArea:
                     f"{self.schema.__name__} fields {sorted(known)}"
                 )
 
-    async def collect(self, session: AsyncSession) -> BaseModel:
+    async def collect(
+        self, session: AsyncSession, period: DateRange | None = None
+    ) -> BaseModel:
         """Build the service and call the method.
 
         Args:
             session (AsyncSession): The admin's database session.
+            period (DateRange | None): The period to pass as ``start=`` /
+                ``end=``; ``None`` calls the method with no arguments.
 
         Returns:
             BaseModel: What the method returned.
@@ -255,7 +413,10 @@ class MetricsArea:
         service = self.provider(session)
         if inspect.isawaitable(service):
             service = await service
-        result = getattr(service, self.method)()
+        bound = getattr(service, self.method)
+        result = (
+            bound() if period is None else bound(start=period.start, end=period.end)
+        )
         if inspect.isawaitable(result):
             result = await result
         if not isinstance(result, self.schema):
@@ -282,7 +443,9 @@ class MetricsArea:
         for name, info in self.schema.model_fields.items():
             value = getattr(result, name)
             data: CardData
-            if isinstance(value, (MetricValue, MetricTrend, MetricPartition)):
+            if isinstance(
+                value, (MetricValue, MetricTrend, MetricPartition, MetricSeries)
+            ):
                 data = value
             else:
                 data = MetricValue(value, unit=self.units.get(name))
@@ -299,6 +462,10 @@ class MetricsArea:
 
 
 __all__: list[str] = [
+    "DateRange",
+    "DateRangeError",
+    "DateRangeFilter",
+    "DateRangeProblemEnum",
     "MetricLevelEnum",
     "MetricsArea",
     "MetricsProvider",

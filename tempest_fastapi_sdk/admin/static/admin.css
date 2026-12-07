@@ -1336,6 +1336,173 @@ input[type="file"] {
   font-variant-numeric: tabular-nums;
 }
 
+.tempest-admin-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin: 0 0 1.25rem;
+}
+
+.tempest-admin-period__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--tempest-fg-soft);
+}
+
+.tempest-admin-period__field input {
+  min-width: 10rem;
+}
+
+.tempest-admin-period__zone {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-size: 0.8125rem;
+  color: var(--tempest-fg-soft);
+}
+
+.tempest-admin-card--series {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.tempest-admin-series__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.tempest-admin-series__stat {
+  font-variant-numeric: tabular-nums;
+}
+
+.tempest-admin-series__stat strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.tempest-admin-series__stat small {
+  font-size: 0.8125rem;
+  color: var(--tempest-fg-soft);
+}
+
+.tempest-admin-series {
+  margin: 0.25rem 0 0;
+  min-width: 0;
+}
+
+.tempest-admin-series__plot {
+  position: relative;
+  height: 10rem;
+  padding-left: 0;
+}
+
+.tempest-admin-series__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tempest-admin-series__grid {
+  stroke: var(--tempest-border);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.tempest-admin-series__base {
+  stroke: var(--tempest-border-strong);
+  stroke-width: 1;
+}
+
+.tempest-admin-series__bar {
+  fill: var(--tempest-accent);
+}
+
+.tempest-admin-series__bar:hover {
+  fill: var(--tempest-accent-hover);
+}
+
+.tempest-admin-series__line {
+  fill: none;
+  stroke: var(--tempest-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tempest-admin-series__area {
+  fill: var(--tempest-accent-soft);
+  stroke: none;
+}
+
+.tempest-admin-series__dot {
+  fill: none;
+  stroke: var(--tempest-accent);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.tempest-admin-series__max {
+  position: absolute;
+  left: 0;
+  transform: translateY(-115%);
+  font-size: 0.75rem;
+  color: var(--tempest-fg-soft);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.tempest-admin-series__ticks {
+  position: relative;
+  height: 1.25rem;
+  margin-top: 0.35rem;
+}
+
+.tempest-admin-series__tick {
+  position: absolute;
+  top: 0;
+  font-size: 0.75rem;
+  color: var(--tempest-fg-soft);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tempest-admin-series__tick--middle {
+  transform: translateX(-50%);
+}
+
+.tempest-admin-series__tick--end {
+  transform: translateX(-100%);
+}
+
+.tempest-admin-series__data {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.tempest-admin-series__data summary {
+  cursor: pointer;
+  color: var(--tempest-accent);
+}
+
+.tempest-admin-series__data table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tempest-admin-series__data th,
+.tempest-admin-series__data td {
+  padding: 0.2rem 1rem 0.2rem 0;
+  text-align: left;
+  border-bottom: 1px solid var(--tempest-border);
+}
+
 .tempest-admin-models {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));

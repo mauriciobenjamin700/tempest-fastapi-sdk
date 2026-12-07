@@ -23,6 +23,55 @@
       {% if card.pct is not none %}{{ '%+.1f' | format(card.pct) }}%{% else %}—{% endif %}
       <small>{{ t("card.vs_before", previous=(card.previous | number) if card.previous is defined else '') }}</small>
     </span>
+    {% elif card.kind == 'series' %}
+    {% if card.total is not none or card.average is not none %}
+    <div class="tempest-admin-series__summary">
+      {% if card.total is not none %}<span class="tempest-admin-series__stat"><small>{{ t("card.series.total") }}</small> <strong>{{ card.total | number }}</strong>{% if card.unit %} <small>{{ card.unit }}</small>{% endif %}</span>{% endif %}
+      {% if card.average is not none %}<span class="tempest-admin-series__stat"><small>{{ t("card.series.average") }}</small> <strong>{{ card.average | number }}</strong>{% if card.unit %} <small>{{ card.unit }}</small>{% endif %}</span>{% endif %}
+    </div>
+    {% endif %}
+    {% if card.count %}
+    <figure class="tempest-admin-series tempest-admin-series--{{ card.chart }}" data-points="{{ card.count }}">
+      <div class="tempest-admin-series__plot">
+        <span class="tempest-admin-series__max" style="top: {{ card.max_y }}%">{{ card.max | number }}</span>
+        <svg class="tempest-admin-series__svg" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{{ tn('card.series.aria', card.count, label=card.label, min=(card.min | number), max=(card.max | number)) }}">
+          <line class="tempest-admin-series__grid" x1="0" x2="100" y1="{{ card.max_y }}" y2="{{ card.max_y }}" vector-effect="non-scaling-stroke"></line>
+          <line class="tempest-admin-series__base" x1="0" x2="100" y1="{{ card.baseline }}" y2="{{ card.baseline }}" vector-effect="non-scaling-stroke"></line>
+          {% if card.chart == 'bar' %}
+          {% for p in card.points %}
+          <rect class="tempest-admin-series__bar" x="{{ p.bar_x }}" y="{{ p.bar_y }}" width="{{ p.bar_w }}" height="{{ p.bar_h }}"><title>{{ p.full }}: {{ p.value | number }}{% if card.unit %} {{ card.unit }}{% endif %}</title></rect>
+          {% endfor %}
+          {% else %}
+          {% if card.area %}<path class="tempest-admin-series__area" d="{{ card.area }}"></path>{% endif %}
+          {% if card.count > 1 %}<path class="tempest-admin-series__line" d="{{ card.line }}" vector-effect="non-scaling-stroke"></path>{% endif %}
+          {% if card.markers %}
+          {% for p in card.points %}
+          <path class="tempest-admin-series__dot" d="M{{ p.x }} {{ p.y }} h0" vector-effect="non-scaling-stroke"><title>{{ p.full }}: {{ p.value | number }}{% if card.unit %} {{ card.unit }}{% endif %}</title></path>
+          {% endfor %}
+          {% endif %}
+          {% endif %}
+        </svg>
+      </div>
+      <div class="tempest-admin-series__ticks" aria-hidden="true">
+        {% for tick in card.ticks %}
+        <span class="tempest-admin-series__tick tempest-admin-series__tick--{{ tick.align }}" style="left: {{ tick.x }}%">{{ tick.label }}</span>
+        {% endfor %}
+      </div>
+      <details class="tempest-admin-series__data">
+        <summary>{{ t("card.series.data") }}</summary>
+        <table>
+          <thead><tr><th scope="col">{{ t("card.series.point") }}</th><th scope="col">{{ t("card.series.value") }}</th></tr></thead>
+          <tbody>
+            {% for p in card.points %}
+            <tr><td>{{ p.full }}</td><td>{{ p.value | number }}{% if card.unit %} {{ card.unit }}{% endif %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+    {% else %}
+    <span class="tempest-admin-card__help">{{ t("card.series.empty") }}</span>
+    {% endif %}
     {% else %}
     <ul class="tempest-admin-card__parts">
       {% for seg in card.segments %}

@@ -76,6 +76,18 @@ if TYPE_CHECKING:
         CreateHandlerFunc as CreateHandlerFunc,
     )
     from tempest_fastapi_sdk.admin import (
+        DateRange as DateRange,
+    )
+    from tempest_fastapi_sdk.admin import (
+        DateRangeError as DateRangeError,
+    )
+    from tempest_fastapi_sdk.admin import (
+        DateRangeFilter as DateRangeFilter,
+    )
+    from tempest_fastapi_sdk.admin import (
+        DateRangeProblemEnum as DateRangeProblemEnum,
+    )
+    from tempest_fastapi_sdk.admin import (
         FieldRef as FieldRef,
     )
     from tempest_fastapi_sdk.admin import (
@@ -95,6 +107,12 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.admin import (
         MetricsArea as MetricsArea,
+    )
+    from tempest_fastapi_sdk.admin import (
+        MetricSeries as MetricSeries,
+    )
+    from tempest_fastapi_sdk.admin import (
+        MetricSeriesKind as MetricSeriesKind,
     )
     from tempest_fastapi_sdk.admin import (
         MetricsProvider as MetricsProvider,
@@ -2766,6 +2784,12 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "MetricLevelEnum": "tempest_fastapi_sdk.admin",
     "BRLocationMap": "tempest_fastapi_sdk.admin",
     "MetricsArea": "tempest_fastapi_sdk.admin",
+    "DateRange": "tempest_fastapi_sdk.admin",
+    "DateRangeError": "tempest_fastapi_sdk.admin",
+    "DateRangeFilter": "tempest_fastapi_sdk.admin",
+    "DateRangeProblemEnum": "tempest_fastapi_sdk.admin",
+    "MetricSeries": "tempest_fastapi_sdk.admin",
+    "MetricSeriesKind": "tempest_fastapi_sdk.admin",
     "MetricsProvider": "tempest_fastapi_sdk.admin",
     "Threshold": "tempest_fastapi_sdk.admin",
     "OrderRef": "tempest_fastapi_sdk.admin",
@@ -3910,6 +3934,10 @@ __all__: list[str] = [
     "CursorPaginationSchema",
     "DatabaseBackup",
     "DatabaseSettings",
+    "DateRange",
+    "DateRangeError",
+    "DateRangeFilter",
+    "DateRangeProblemEnum",
     "DecimalPercentField",
     "DecimalRatioField",
     "DependencyHeadersMiddleware",
@@ -4078,6 +4106,8 @@ __all__: list[str] = [
     "MetricCard",
     "MetricLevelEnum",
     "MetricPartition",
+    "MetricSeries",
+    "MetricSeriesKind",
     "MetricTrend",
     "MetricValue",
     "MetricsArea",
