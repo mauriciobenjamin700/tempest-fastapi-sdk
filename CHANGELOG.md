@@ -42,6 +42,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   vaga; o `stream()` termina sozinho depois de drenar a fila. Retorna na
   hora e não descarta nenhum evento enfileirado.
 
+- **Segurança — export CSV do admin com fórmula depois de `;`** (#1050).
+  O `export.csv` só neutralizava a célula cujo **primeiro** caractere era
+  gatilho (`=`, `+`, `-`, `@`, tab, CR). O Excel com `;` como separador de
+  lista (pt-BR, de-DE) abre o arquivo separando no `;`, onde a aspa só vale
+  no começo do campo — então um valor `x;=cmd|' /C calc'!A0;` virava uma
+  célula começando com `=` (DDE). Agora o gatilho logo depois de `;`, `\r` ou
+  `\n` dentro do texto (passando por `"` que abriria campo citado) também
+  ganha `'`: a linha sai `x;'=cmd|' /C calc'!A0;,1`. Medido lendo a saída com
+  `csv.reader(delimiter=";")`, que separa como o Excel nesse modo: antes a
+  célula `=cmd|' /C calc'!A0` aparecia, agora nenhuma começa com gatilho.
+  Não verificado num Excel real. A primeira linha `sep=,` foi descartada: é
+  diretiva só do Excel, e qualquer outro leitor (o `csv` do Python, por
+  exemplo) a lê como registro.
+- **Export CSV do admin: `Decimal` negativo saía como texto** (#1050).
+  `Decimal("-7.25")` saía `'-7.25`, e o `float` igual saía `-7.25`. Agora
+  `Decimal` finito é número no CSV, como já era no `.xlsx`.
+- **`make_admin_router(export_max_rows=0)` era aceito** (#1050), e todo
+  export respondia `422` (`page_size must be at least 1`). Agora valor abaixo
+  de 1 levanta `ValueError` na construção, como `search_results_per_model`.
+- **Export do admin cortado sem aviso** (#1050). A docstring de
+  `export_max_rows` prometia um header/log do corte que não existia. Agora o
+  export que casou mais linhas que o teto responde com
+  `X-Export-Truncated: true` e `X-Total-Count: <total>` e loga um warning.
+
 ## [0.386.0] — 2026-12-06
 
 ### Added
