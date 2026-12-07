@@ -142,6 +142,34 @@ class TestTcp:
         assert (await player.until("echo"))["t"] == 1
         await player.close()
 
+    async def test_unhashable_relayed_type_is_refused_without_closing(self) -> None:
+        """A list or object ``data.type`` is a refused type, not a dropped link.
+
+        The allow-list check tested membership directly, so an unhashable
+        ``type`` raised ``TypeError`` out of the session and the server closed
+        the connection without answering (#1038).
+        """
+        registry = RoomRegistry(RoomPolicy(allowed_message_types=frozenset({"move"})))
+        server = await serve_game_rooms_tcp(registry, port=0)
+        port = server.sockets[0].getsockname()[1]
+        try:
+            player = await TcpPlayer.open(port)
+            await player.send({"type": "create"})
+            await player.until("welcome")
+            for kind in (["move"], {"name": "move"}):
+                await player.send({"type": "send", "data": {"type": kind}})
+                error = await player.until("error")
+                assert (error["code"], error["request"]) == (
+                    "message_not_allowed",
+                    "send",
+                )
+            await player.send({"type": "echo", "t": 1})
+            assert (await player.until("echo"))["t"] == 1
+            await player.close()
+        finally:
+            server.close()
+            await server.wait_closed()
+
     async def test_token_is_read_from_the_create_message(self) -> None:
         async def resolve(token: str) -> RoomIdentity | None:
             return RoomIdentity("user-7", "Ana") if token == "good" else None

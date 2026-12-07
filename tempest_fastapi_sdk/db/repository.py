@@ -1123,16 +1123,30 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         )
 
     def _check_page_size(self, page_size: int) -> None:
-        """Refuse a page size above this repository's ceiling.
+        """Refuse a page size below 1 or above this repository's ceiling.
+
+        The lower bound is unconditional: ``0`` reached ``paginate``'s
+        page count as a ``ZeroDivisionError``, and a negative size became a
+        negative ``LIMIT`` (every row on SQLite, a database error on
+        Postgres). It is a :class:`ValidationException`, like the ceiling,
+        so a router that forwards the value without its own bound answers
+        422 rather than 500.
 
         Args:
             page_size (int): The requested ``page_size`` or cursor
                 ``limit``.
 
         Raises:
+            ValidationException: When ``page_size`` is below 1.
             PageSizeTooLargeException: When ``max_page_size`` is set and
                 ``page_size`` exceeds it.
         """
+        if page_size < 1:
+            raise ValidationException(
+                message="page_size must be at least 1",
+                field="page_size",
+                details={"page_size": page_size},
+            )
         ceiling = self._max_page_size
         if ceiling is not None and page_size > ceiling:
             raise PageSizeTooLargeException(page_size, max_page_size=ceiling)
@@ -1952,9 +1966,18 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 ``orderable_columns``. It arrives from a query parameter,
                 so a bad value answers 422 rather than crashing the
                 request.
+            ValidationException: When ``page`` or ``page_size`` is below 1.
+                A negative ``OFFSET`` is a database error on Postgres, so
+                the refusal happens before the query is built.
             PageSizeTooLargeException: When ``max_page_size`` is set and
                 ``page_size`` exceeds it.
         """
+        if page < 1:
+            raise ValidationException(
+                message="page must be at least 1",
+                field="page",
+                details={"page": page},
+            )
         self._check_page_size(page_size)
         if query is None:
             query = select(self.model)
@@ -2047,7 +2070,8 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 value is a 422 and not a server error.
             PageSizeTooLargeException: When ``max_page_size`` is set and
                 ``limit`` exceeds it.
-            ValidationException: When ``cursor`` is malformed — not
+            ValidationException: When ``limit`` is below 1, or when
+                ``cursor`` is malformed — not
                 base64 JSON, missing ``value`` / ``id``, or carrying a
                 value that does not convert into the column's type. The
                 cursor comes from the client, so this is a 422 with
@@ -2203,7 +2227,8 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 set.
             PageSizeTooLargeException: When ``max_page_size`` is set and
                 ``limit`` exceeds it.
-            ValidationException: When ``cursor`` is malformed (422,
+            ValidationException: When ``limit`` is below 1, or when
+                ``cursor`` is malformed (422,
                 ``field="cursor"``).
             ValueError: When ``watermark_lag`` is negative.
         """

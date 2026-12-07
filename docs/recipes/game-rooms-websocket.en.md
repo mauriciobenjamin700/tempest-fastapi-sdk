@@ -275,7 +275,9 @@ Three things the server now does for the game:
   the whole room and letting the client filter;
 - with `RoomPolicy(allowed_message_types=frozenset({...}))`, a `data.type`
   off the list is refused with `message_not_allowed` — the allow list the
-  Node server keeps by hand. The list covers the JSON of `send`; binary
+  Node server keeps by hand. A `type` that is not a string (list, object,
+  number) is refused with `message_not_allowed` too, and the connection
+  stays open. The list covers the JSON of `send`; binary
   frames pass unread.
 
 ## An account instead of a guest
