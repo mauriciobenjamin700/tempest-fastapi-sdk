@@ -131,6 +131,12 @@ from tempest_fastapi_sdk.admin.mercado_pago_simulation import (
 from tempest_fastapi_sdk.admin.mercado_pago_simulation import (
     mercado_pago_simulation_actions as mercado_pago_simulation_actions,
 )
+from tempest_fastapi_sdk.admin.metrics import DateRange as DateRange
+from tempest_fastapi_sdk.admin.metrics import DateRangeError as DateRangeError
+from tempest_fastapi_sdk.admin.metrics import DateRangeFilter as DateRangeFilter
+from tempest_fastapi_sdk.admin.metrics import (
+    DateRangeProblemEnum as DateRangeProblemEnum,
+)
 from tempest_fastapi_sdk.admin.metrics import MetricLevelEnum as MetricLevelEnum
 from tempest_fastapi_sdk.admin.metrics import MetricsArea as MetricsArea
 from tempest_fastapi_sdk.admin.metrics import MetricsProvider as MetricsProvider
@@ -158,6 +164,8 @@ from tempest_fastapi_sdk.admin.router import (
     ADMIN_SEARCH_RESULTS_PER_MODEL as ADMIN_SEARCH_RESULTS_PER_MODEL,
 )
 from tempest_fastapi_sdk.admin.router import make_admin_router as make_admin_router
+from tempest_fastapi_sdk.admin.series import MetricSeries as MetricSeries
+from tempest_fastapi_sdk.admin.series import MetricSeriesKind as MetricSeriesKind
 from tempest_fastapi_sdk.admin.session import AdminLoginCSRF as AdminLoginCSRF
 from tempest_fastapi_sdk.admin.session import AdminSession as AdminSession
 from tempest_fastapi_sdk.admin.session import (
@@ -288,6 +296,10 @@ __all__: list[str] = [
     "BRLocationMap",
     "ChoiceSource",
     "CreateHandlerFunc",
+    "DateRange",
+    "DateRangeError",
+    "DateRangeFilter",
+    "DateRangeProblemEnum",
     "EditValidator",
     "FieldRef",
     "Inline",
@@ -295,6 +307,8 @@ __all__: list[str] = [
     "MetricCard",
     "MetricLevelEnum",
     "MetricPartition",
+    "MetricSeries",
+    "MetricSeriesKind",
     "MetricTrend",
     "MetricValue",
     "MetricsArea",

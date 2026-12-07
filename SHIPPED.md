@@ -4522,6 +4522,20 @@ para a macro `metric_card` (`_macros.html`) e o descritor para
 derivada de dois campos, cache. Testes: `tests/admin/test_metrics_area.py`.
 Receita: "Áreas de indicadores" em `docs/recipes/admin.md`.
 
+**Período e série (#822).** O seletor de período saiu:
+`MetricsArea(date_range=DateRangeFilter(default_days, max_days))` em
+`admin/metrics.py` (`DateRange`, `DateRangeError`, `DateRangeProblemEnum`),
+`?start=&end=`, "hoje" no `display_timezone`, recusa em `400` sem chamar o
+service, chamada sem argumento preservada sem filtro. A página é montada em
+`admin/metrics_page.py` (`build_metrics_page`), não no router.
+`admin/series.py`: `MetricSeries` (linha/barras, `show_total`/`show_average`)
+entra em `CardData`, desenhada em SVG inline pela macro `metric_card`
+(`series_view` calcula a geometria numa caixa 0..100; rótulos do eixo em HTML,
+no máximo `MAX_TICKS`=6; marcador até `MARKER_LIMIT`=31 pontos). Testes:
+`tests/admin/test_metrics_period.py`, `tests/admin/test_series.py`. Receita:
+`docs/recipes/admin/dashboard.md`. Ainda fora: tendência derivada de dois
+campos, cache, filtros além de data.
+
 ## `tempest generate --standard` (#718)
 
 `cli/standard.py` (`apply_standard`), ligado em `tempest generate --standard`

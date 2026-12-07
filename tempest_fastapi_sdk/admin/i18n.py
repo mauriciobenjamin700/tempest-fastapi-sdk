@@ -46,6 +46,16 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
         "card.level.green": "OK",
         "card.level.red": "Critical",
         "card.level.yellow": "Attention",
+        "card.series.aria.one": "{label}: {count} point, minimum {min}, maximum {max}",
+        "card.series.aria.other": (
+            "{label}: {count} points, minimum {min}, maximum {max}"
+        ),
+        "card.series.average": "Average",
+        "card.series.data": "Show data",
+        "card.series.empty": "No data in this period",
+        "card.series.point": "Point",
+        "card.series.total": "Total",
+        "card.series.value": "Value",
         "card.vs_before": "vs {previous} before",
         "common.delete": "Delete",
         "common.done": "Done",
@@ -269,6 +279,20 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
         "metrics.failed": (
             "These indicators could not be collected. The error is in the server log."
         ),
+        "metrics.range.apply": "Apply",
+        "metrics.range.end": "To",
+        "metrics.range.error.end_before_start": (
+            "Invalid period: the end date is before the start date."
+        ),
+        "metrics.range.error.invalid_date": (
+            "Invalid period: use dates in the YYYY-MM-DD format."
+        ),
+        "metrics.range.error.too_long": (
+            "Invalid period: choose at most {max_days} days."
+        ),
+        "metrics.range.legend": "Period",
+        "metrics.range.start": "From",
+        "metrics.range.timezone": "Dates in {zone}",
         "mfa.code": "Authentication code",
         "mfa.error.invalid": "Invalid code",
         "mfa.error.throttled": "Too many invalid codes, try again later",
@@ -471,6 +495,16 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
         "card.level.green": "OK",
         "card.level.red": "Crítico",
         "card.level.yellow": "Atenção",
+        "card.series.aria.one": "{label}: {count} ponto, mínimo {min}, máximo {max}",
+        "card.series.aria.other": (
+            "{label}: {count} pontos, mínimo {min}, máximo {max}"
+        ),
+        "card.series.average": "Média",
+        "card.series.data": "Ver dados",
+        "card.series.empty": "Sem dados no período",
+        "card.series.point": "Ponto",
+        "card.series.total": "Total",
+        "card.series.value": "Valor",
         "card.vs_before": "contra {previous} antes",
         "common.delete": "Excluir",
         "common.done": "Concluir",
@@ -706,6 +740,20 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
             "Não foi possível coletar estes indicadores. O erro está no log do"
             " servidor."
         ),
+        "metrics.range.apply": "Aplicar",
+        "metrics.range.end": "Até",
+        "metrics.range.error.end_before_start": (
+            "Período inválido: a data final é anterior à inicial."
+        ),
+        "metrics.range.error.invalid_date": (
+            "Período inválido: use datas no formato AAAA-MM-DD."
+        ),
+        "metrics.range.error.too_long": (
+            "Período inválido: escolha no máximo {max_days} dias."
+        ),
+        "metrics.range.legend": "Período",
+        "metrics.range.start": "De",
+        "metrics.range.timezone": "Datas em {zone}",
         "mfa.code": "Código de autenticação",
         "mfa.error.invalid": "Código inválido",
         "mfa.error.throttled": "Muitos códigos inválidos; tente mais tarde",
