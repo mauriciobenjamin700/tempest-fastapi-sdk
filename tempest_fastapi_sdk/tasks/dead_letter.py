@@ -213,7 +213,7 @@ class DbDeadLetterSink:
       :func:`~tempest_fastapi_sdk.redact_database_errors` (a database
       error's ``DETAIL``, with the row's values, is replaced) and the
       :class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy` (e-mail,
-      bearer, JWT and ``key=value`` secrets become ``***``);
+      bearer, JWT and ``key=value`` secrets become ``[REDACTED]``);
     * ``traceback`` — ``file:line in function`` frames, innermost last,
       never a source line nor a local variable;
     * ``args`` / ``kwargs`` — the whole call, so the admin's requeue can

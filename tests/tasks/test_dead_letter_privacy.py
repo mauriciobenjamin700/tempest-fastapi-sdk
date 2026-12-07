@@ -7,24 +7,35 @@ action refuses to rerun the row.
 
 from __future__ import annotations
 
+import html
 from collections.abc import AsyncGenerator
 from typing import Any
 
 import pytest_asyncio
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from taskiq import InMemoryBroker
 
-from tempest_fastapi_sdk import AdminActionContext
+from tempest_fastapi_sdk import (
+    AdminActionContext,
+    AdminSite,
+    BaseUserModel,
+    UserModelAuthBackend,
+    make_admin_router,
+)
 from tempest_fastapi_sdk.db import AsyncDatabaseManager, BaseRepository
 from tempest_fastapi_sdk.tasks import (
     BaseDeadLetterModel,
     DbDeadLetterSink,
     DeadLetter,
     TaskQueue,
+    make_dead_letter_admin_model,
     make_dead_letter_model,
     make_requeue_action,
 )
+from tempest_fastapi_sdk.testing import admin_login
 
 _DeadLetterModel = make_dead_letter_model(
     tablename="dl_privacy_test", class_name="DlPrivacyTestModel"
@@ -269,3 +280,50 @@ class TestRequeueSkipsPartialRows:
         assert result is not None
         assert "Skipped 1 (arguments not stored)" in result.message
         assert len(await _rows(db)) == 1
+
+
+class _PanelUser(BaseUserModel):
+    """Admin user table for the panel test."""
+
+    __tablename__ = "dl_privacy_panel_users"
+
+
+class TestPanelDetail:
+    """The receipt's claim: the traceback shows on the panel's detail view."""
+
+    async def test_detail_view_shows_the_traceback(
+        self, db: AsyncDatabaseManager
+    ) -> None:
+        """The stored frames render on ``/admin/m/<table>/<id>``."""
+        async with db.get_session_context() as session:
+            user = _PanelUser(
+                email="root@example.com", hashed_password="", is_admin=True
+            )
+            user.set_password("hunter2")
+            session.add(user)
+        await _run_failing_task(db, DbDeadLetterSink(db, _DeadLetterModel))
+        [row] = await _rows(db)
+        assert row.traceback is not None
+        site = AdminSite(title="Ops")
+        site.register(make_dead_letter_admin_model(_DeadLetterModel))
+        app = FastAPI()
+        app.include_router(
+            make_admin_router(
+                site,
+                db=db,
+                auth_backend=UserModelAuthBackend(_PanelUser),
+                secret_key="x" * 48,
+                cookie_secure=False,
+                show_metrics=False,
+            )
+        )
+        async with AsyncClient(
+            transport=ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            await admin_login(client, "root@example.com", "hunter2")
+            page = await client.get(
+                f"/admin/m/{_DeadLetterModel.__tablename__}/{row.id}"
+            )
+        assert page.status_code == 200
+        last_frame = row.traceback.splitlines()[-1]
+        assert html.escape(last_frame, quote=False) in page.text
