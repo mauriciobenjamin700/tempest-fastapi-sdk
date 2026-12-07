@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import inspect
 import json
+import re
 from collections.abc import (
     AsyncIterable,
     AsyncIterator,
@@ -57,6 +59,40 @@ event reaches the browser immediately; the other two stop
 intermediate proxies from caching the long-lived response.
 """
 
+_LINE_BREAK: re.Pattern[str] = re.compile(r"\r\n|\r|\n")
+"""The three line terminators the SSE parser recognizes.
+
+The WHATWG event-stream grammar ends a line at CRLF, a lone CR or a lone
+LF, and at nothing else. ``str.splitlines`` also splits on ``\\x0b``,
+``\\x0c``, ``\\x1c``-``\\x1e``, ``\\x85``, ``\\u2028`` and ``\\u2029``, which
+the browser keeps inside a line, so splitting ``data`` with it rewrote
+those characters into line feeds on the client.
+"""
+
+
+def _reject_line_break(field: str, value: str) -> None:
+    """Refuse a single-line SSE field value that would split the frame.
+
+    ``event`` and ``id`` are written as one ``name: value`` line. A CR or
+    LF inside the value ends that line early, and whatever follows is
+    parsed as a field of its own: ``event="a\\ndata: x"`` delivers a forged
+    ``data:`` line, ``id="1\\r\\nevent: admin"`` routes the frame to another
+    listener. Stripping the break would silently change the value the
+    caller routes on, so the value is refused instead.
+
+    Args:
+        field (str): The field name, for the error message.
+        value (str): The value to check.
+
+    Raises:
+        ValueError: When ``value`` contains ``\\r`` or ``\\n``.
+    """
+    if "\r" in value or "\n" in value:
+        raise ValueError(
+            f"SSE {field!r} must not contain a line break (CR or LF); "
+            f"it would inject fields into the frame: {value!r}",
+        )
+
 
 @dataclass(slots=True)
 class ServerSentEvent:
@@ -75,8 +111,14 @@ class ServerSentEvent:
             the browser to resume after a reconnect.
         retry (int | None): Reconnection delay (milliseconds) the
             browser should use after a connection drop.
-        comment (str | None): Optional comment line prepended to the
-            frame (renders as ``: comment``); useful for heartbeats.
+        comment (str | None): Optional comment prepended to the frame
+            (renders as ``: comment``); useful for heartbeats. A
+            multi-line comment renders one ``: `` line per line.
+
+    Raises:
+        ValueError: At construction and at :meth:`encode`, when
+            ``event`` or ``id`` contains a CR or LF, when ``id`` contains
+            NUL, or when ``retry`` is not a non-negative ``int``.
     """
 
     data: SSEData = ""
@@ -84,6 +126,48 @@ class ServerSentEvent:
     id: str | None = None
     retry: int | None = None
     comment: str | None = None
+
+    def __post_init__(self) -> None:
+        """Validate the single-line fields as soon as the frame is built.
+
+        Failing here puts the error at the ``publish`` call that carried
+        the bad value, instead of in the middle of a response that has
+        already started streaming.
+
+        Raises:
+            ValueError: See :meth:`_validate`.
+        """
+        self._validate()
+
+    def _validate(self) -> None:
+        """Check that ``event``, ``id`` and ``retry`` fit in one field line.
+
+        ``id`` also refuses NUL: the WHATWG parser ignores an ``id`` field
+        whose value contains U+0000, so the frame would reach the browser
+        without the id the caller meant to resume from. ``retry`` must be
+        a non-negative ``int`` (``bool`` excluded), because the parser
+        ignores a ``retry`` value that is not all ASCII digits.
+
+        Raises:
+            ValueError: When a field would break or be ignored on the wire.
+        """
+        if self.event is not None:
+            _reject_line_break("event", self.event)
+        if self.id is not None:
+            _reject_line_break("id", self.id)
+            if "\x00" in self.id:
+                raise ValueError(
+                    f"SSE 'id' must not contain NUL; the browser ignores it: "
+                    f"{self.id!r}",
+                )
+        if self.retry is not None and (
+            not isinstance(self.retry, int)
+            or isinstance(self.retry, bool)
+            or self.retry < 0
+        ):
+            raise ValueError(
+                f"SSE 'retry' must be a non-negative int, got {self.retry!r}",
+            )
 
     def encode(self) -> str:
         """Render the event as the wire-format string.
@@ -104,13 +188,23 @@ class ServerSentEvent:
         payload is empty, because a named event with an empty body is
         meant to dispatch; so does a bare ``ServerSentEvent()``.
 
+        ``data`` and ``comment`` are split on CRLF, CR and LF only — the
+        terminators the parser recognizes — into one ``data:`` / ``: ``
+        line each, so a multi-line value round-trips and cannot inject a
+        field. The fields are re-validated here because the dataclass is
+        mutable.
+
         Returns:
             str: The encoded event, including the trailing blank line
             that marks frame boundaries.
+
+        Raises:
+            ValueError: See :meth:`_validate`.
         """
+        self._validate()
         lines: list[str] = []
         if self.comment is not None:
-            lines.append(f": {self.comment}")
+            lines.extend(f": {line}" for line in _LINE_BREAK.split(self.comment))
         if self.event is not None:
             lines.append(f"event: {self.event}")
         if self.id is not None:
@@ -136,8 +230,7 @@ class ServerSentEvent:
             )
         )
         if not is_control_frame:
-            for chunk in payload.splitlines() or [""]:
-                lines.append(f"data: {chunk}")
+            lines.extend(f"data: {chunk}" for chunk in _LINE_BREAK.split(payload))
         return "\n".join(lines) + "\n\n"
 
 
@@ -161,10 +254,11 @@ class EventStream:
     so a slow or stalled client cannot make a busy producer grow the
     queue without limit and exhaust memory. When the queue fills, the
     ``overflow`` policy decides what gives — evict the oldest event
-    (default), drop the incoming one, or block the producer. The
-    :meth:`close` sentinel always gets through, evicting a queued event
-    if that is the only way to fit. :attr:`dropped_events` counts every
-    event lost to overflow so you can surface it in metrics / logs.
+    (default), drop the incoming one, or block the producer.
+    :meth:`close` never waits on the queue: it returns at once, and the
+    consumer still receives every event queued before it.
+    :attr:`dropped_events` counts every event lost to overflow so you can
+    surface it in metrics / logs.
 
     Attributes:
         heartbeat_seconds (float | None): Idle interval that triggers
@@ -225,6 +319,7 @@ class EventStream:
         self.max_queue: int = max_queue
         self.overflow: OverflowPolicy = overflow
         self._dropped: int = 0
+        self._closing: bool = False
 
     @property
     def dropped_events(self) -> int:
@@ -257,25 +352,20 @@ class EventStream:
                 self._dropped += 1
         self._queue.put_nowait(None)
 
-    async def _put(self, item: ServerSentEvent | None) -> None:
+    async def _put(self, item: ServerSentEvent) -> None:
         """Enqueue ``item`` honoring ``max_queue`` and ``overflow``.
 
-        The ``None`` close sentinel always gets in — if the queue is
-        full it evicts one queued event to make room, so a stream can
-        never be wedged open by a backlog.
-
         Args:
-            item (ServerSentEvent | None): The event, or ``None`` to
-                signal end-of-stream.
+            item (ServerSentEvent): The event to enqueue.
 
         Notes:
-            Three cases put straight through with no bound applied: the close
-            sentinel, ``"block"`` mode, and an unbounded stream. No data event
-            is ever dropped for them. Past the bound, ``"drop_newest"``
-            discards the incoming event and ``"drop_oldest"`` evicts the
-            stalest queued one to make room.
+            Two cases put straight through with no bound applied:
+            ``"block"`` mode and an unbounded stream. No data event is ever
+            dropped for them. Past the bound, ``"drop_newest"`` discards the
+            incoming event and ``"drop_oldest"`` evicts the stalest queued one
+            to make room.
         """
-        if item is None or self.max_queue <= 0 or self.overflow == "block":
+        if self.max_queue <= 0 or self.overflow == "block":
             await self._queue.put(item)
             return
         if self._queue.qsize() < self.max_queue:
@@ -306,6 +396,10 @@ class EventStream:
             event (str | None): Optional event name.
             id (str | None): Optional Last-Event-ID.
             retry (int | None): Optional reconnect hint in milliseconds.
+
+        Raises:
+            ValueError: When ``event`` / ``id`` / ``retry`` cannot be written
+                as one SSE field line (see :class:`ServerSentEvent`).
         """
         await self._put(
             ServerSentEvent(data=data, event=event, id=id, retry=retry),
@@ -320,8 +414,18 @@ class EventStream:
         await self._put(event)
 
     async def close(self) -> None:
-        """Signal the stream to end after draining queued events."""
-        await self._put(None)
+        """Signal the stream to end after draining queued events.
+
+        Never waits. Under ``"block"`` with a full queue, ``await
+        queue.put(None)`` used to wait for a slot that a consumer which
+        stopped reading never frees, so ``close`` hung forever. Now the
+        stream is marked closing and the sentinel goes in only if a slot
+        is free; when it does not fit, :meth:`stream` ends on its own
+        once it has drained the queue. No queued event is discarded.
+        """
+        self._closing = True
+        with contextlib.suppress(asyncio.QueueFull):
+            self._queue.put_nowait(None)
 
     def response(
         self,
@@ -383,6 +487,8 @@ class EventStream:
             bytes: An encoded SSE frame ready to write to the wire.
         """
         while True:
+            if self._closing and self._queue.empty():
+                return
             event: ServerSentEvent | None
             if self.heartbeat_seconds is not None:
                 try:
@@ -443,6 +549,10 @@ def sse_response(
     response. Caller-supplied ``headers`` are layered **below** the
     SSE defaults so the three critical headers above cannot be
     accidentally overridden — pass extra metadata, not replacements.
+    The override is case-insensitive, as HTTP header names are: a
+    caller's ``cache-control`` is replaced, not sent alongside
+    ``Cache-Control: no-cache``, which would let a proxy honor the
+    caller's ``max-age`` and cache the stream.
 
     Pass ``on_disconnect`` to run cleanup when the client goes away —
     the response generator's ``finally`` is the one place guaranteed to
@@ -462,7 +572,13 @@ def sse_response(
     Returns:
         StreamingResponse: A ready-to-return SSE response.
     """
-    merged: dict[str, str] = {**(headers or {}), **_SSE_HEADERS}
+    reserved: set[str] = {name.lower() for name in _SSE_HEADERS}
+    merged: dict[str, str] = {
+        name: value
+        for name, value in (headers or {}).items()
+        if name.lower() not in reserved
+    }
+    merged.update(_SSE_HEADERS)
     body: AsyncIterable[bytes] = (
         stream if on_disconnect is None else _guard_stream(stream, on_disconnect)
     )
