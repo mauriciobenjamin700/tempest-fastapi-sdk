@@ -1143,6 +1143,10 @@ reads it.
     `bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS` to
     `BucketRoutedMinIOClient`.
 
+## Store errors become `StorageException`
+
+Use this to answer a MinIO failure without importing `minio`: every `AsyncMinIOClient` method raises `StorageException` (#852) in place of `S3Error` and `urllib3` transport errors, `from` the original (the log keeps code, bucket and request id; the envelope has none of them, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, which is also a `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` or an endpoint that does not answer (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; anything else (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — the bucket comes from your settings, so it is not a `404`) → `502 STORAGE_ERROR`. The S3 code is in `exc.s3_code`. Measured against a MinIO server; `storage.client.<method>` called directly is not translated.
+
 ## Storage switched off (`STORAGE_ENABLED=false`)
 
 Going to production before the bucket exists? `STORAGE_ENABLED=false`
@@ -1180,6 +1184,7 @@ while the integration is off. The complete example is in
 - A store that binds each key to one bucket: `STORAGE_BUCKET_CREDENTIALS`
   makes `build_storage_client()` return the `BucketRoutedMinIOClient`, which
   signs each call with its bucket's key and falls back on the primary one.
+- A store failure answers `502`/`503`/`404` with a clean envelope (`StorageException`, `exc.s3_code`), no `except S3Error` in your route.
 - Anything outside the facade is not blocked: call `storage.client.<method>` and
   use `minio-py` directly, instead of waiting for the facade to grow.
 - To switch between local disk and MinIO by configuration, the pluggable upload

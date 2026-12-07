@@ -7,6 +7,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.389.0] — 2026-12-07
+
+### Added
+
+- **Filtro de período e cartão de série nas áreas de indicadores do admin**
+  (#822). `MetricsArea(date_range=DateRangeFilter(default_days=7,
+  max_days=90))` desenha um formulário De/Até na página, lê `?start=&end=`
+  e chama o método com `start=`/`end=` (`datetime.date`, inclusivos); sem
+  query string o período é o dos últimos `default_days` dias até hoje no
+  `display_timezone` do site. Período recusado (data fora de `YYYY-MM-DD`,
+  fim antes do início, mais de `max_days` dias) responde `400` com a
+  mensagem na página e o service não é chamado. Sem `date_range` o método
+  continua chamado sem argumento. `MetricSeries(points, kind="line" |
+  "bar", unit=, show_total=, show_average=)` é um card de série em SVG
+  inline, sem JavaScript, nas cores do tema, com no máximo seis rótulos no
+  eixo (primeiro e último sempre), um `aria-label` com contagem, mínimo e
+  máximo, e uma tabela "Ver dados" com todos os pontos. Novos:
+  `DateRangeFilter`, `DateRange`, `DateRangeError`, `DateRangeProblemEnum`,
+  `MetricSeries`, `MetricSeriesKind`; rótulos novos traduzidos em `pt-BR`.
+  Testes: `tests/admin/test_metrics_period.py`, `tests/admin/test_series.py`.
+  Receita: "Período" e "Série" em `docs/recipes/admin/dashboard.md`.
+
+### Changed
+
+- **`AsyncMinIOClient` não deixa mais vazar `minio.error.S3Error`** (#852).
+  Todo método (e o `BucketRoutedMinIOClient`, que passa pelos mesmos)
+  traduz `S3Error`, `ServerError`/`InvalidResponseError` do `minio` e todo
+  `urllib3.exceptions.HTTPError` para exceções novas do SDK, levantadas
+  `from` o original — o log do handler guarda o código, o bucket e o request
+  id; o envelope não leva nenhum deles (`details={}`):
+  `StorageObjectNotFoundException` (`404 STORAGE_OBJECT_NOT_FOUND`) para
+  `NoSuchKey`/`NoSuchObject`/`NoSuchVersion`, e também é `FileNotFoundError`
+  como o erro do store local e do fake; `StorageUnavailableException`
+  (`503 STORAGE_UNAVAILABLE`) para falha de transporte, resposta 5xx que não
+  é documento S3 e `ServiceUnavailable`/`SlowDown`/`InternalError`/
+  `RequestTimeout`/`XMinioServerNotInitialized`; `StorageException`
+  (`502 STORAGE_ERROR`) para o resto — `InvalidAccessKeyId`,
+  `SignatureDoesNotMatch`, `AccessDenied` e `NoSuchBucket` (o bucket vem do
+  settings do serviço, não da request, então é upstream mal configurado e
+  não `404`). O código S3 fica em `exc.s3_code` (`code` continua o do
+  envelope). Medido contra um servidor MinIO: `put_object` com access key
+  inexistente → `502`, `get_object_bytes`/`stat_object`/`stream_object` de
+  chave ausente → `404`, bucket ausente → `502`, endpoint que não responde →
+  `503` (`MaxRetryError`). **Quebra quem fazia `except S3Error`**: troque por
+  `except StorageException` (ou `FileNotFoundError` para chave ausente) e
+  leia `s3_code` no lugar de `code`. O navegador de storage do admin e o
+  `tempest storage` (que agora imprime o `S3Error` encadeado) já leem o novo
+  formato. `storage.client.<método>` chamado direto continua com os erros do
+  `minio`.
+- O log da área de indicadores que falha sai agora pelo logger
+  `tempest_fastapi_sdk.admin.metrics_page` (era
+  `tempest_fastapi_sdk.admin.router`); a montagem da página saiu do router
+  para esse módulo.
+
+### Notes
+
+- **Traceback duplicado do #852** (`Unhandled exception during ...` seguido
+  de `Exception in ASGI application` do uvicorn): reproduzido com uvicorn
+  servido programaticamente — é o contrato anterior ao #955 (v0.386.0), em
+  que o `ErrorEnvelopeMiddleware` sempre relançava. Hoje uma rota que levanta
+  loga um traceback só; com `reraise_server_exceptions=True`, dois. Ainda
+  duplicam, medido: stream que quebra depois de a resposta começar (de
+  propósito) e exceção de middleware do usuário fora da camada do envelope,
+  porque o `ServerErrorMiddleware` do Starlette sempre relança. Documentado
+  na arquitetura; sem mudança de código.
+
 ## [0.388.0] — 2026-12-07
 
 ### Added

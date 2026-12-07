@@ -8059,6 +8059,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#erros-do-store-viram-storageexception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Erros do store viram StorageException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#storage-desligado-storage_enabledfalse" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13867,6 +13878,8 @@ continua com uma credencial só. Para o roteamento, use
 <code>bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS</code> para
 <code>BucketRoutedMinIOClient</code>.</p>
 </div>
+<h2 id="erros-do-store-viram-storageexception">Erros do store viram <code>StorageException</code><a class="headerlink" href="#erros-do-store-viram-storageexception" title="Permanent link">&para;</a></h2>
+<p>Use para responder falha do MinIO sem importar <code>minio</code>: todo método do <code>AsyncMinIOClient</code> levanta <code>StorageException</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/852" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #852">#852</a>) no lugar de <code>S3Error</code> e de erro de transporte do <code>urllib3</code>, <code>from</code> o original (o log guarda código, bucket e request id; o envelope não leva nenhum deles, <code>details={}</code>). <code>NoSuchKey</code> → <code>StorageObjectNotFoundException</code>, <code>404 STORAGE_OBJECT_NOT_FOUND</code>, que também é <code>FileNotFoundError</code>; <code>ServiceUnavailable</code>, <code>SlowDown</code>, <code>InternalError</code>, <code>RequestTimeout</code> ou endpoint que não responde (<code>MaxRetryError</code>) → <code>StorageUnavailableException</code>, <code>503 STORAGE_UNAVAILABLE</code>; o resto (<code>InvalidAccessKeyId</code>, <code>SignatureDoesNotMatch</code>, <code>AccessDenied</code>, <code>NoSuchBucket</code> — o bucket vem do seu settings, então não é <code>404</code>) → <code>502 STORAGE_ERROR</code>. O código S3 fica em <code>exc.s3_code</code>. Medido contra um servidor MinIO; <code>storage.client.&lt;método&gt;</code> chamado direto não é traduzido.</p>
 <h2 id="storage-desligado-storage_enabledfalse">Storage desligado (<code>STORAGE_ENABLED=false</code>)<a class="headerlink" href="#storage-desligado-storage_enabledfalse" title="Permanent link">&para;</a></h2>
 <p>Subindo para produção antes de o bucket existir? <code>STORAGE_ENABLED=false</code>
 faz o guard de produção pular as regras de <code>STORAGE_*</code>, e o mesmo
@@ -13901,6 +13914,7 @@ enquanto a integração estiver desligada. O exemplo completo está em
 <li>Storage que amarra cada chave a um bucket: <code>STORAGE_BUCKET_CREDENTIALS</code>
   faz o <code>build_storage_client()</code> devolver o <code>BucketRoutedMinIOClient</code>, que
   assina cada chamada com a chave do bucket dela e cai na principal.</li>
+<li>Falha do store responde <code>502</code>/<code>503</code>/<code>404</code> com envelope limpo (<code>StorageException</code>, <code>exc.s3_code</code>), sem <code>except S3Error</code> na sua rota.</li>
 <li>Operação fora da fachada não é bloqueada: chame <code>storage.client.&lt;método&gt;</code> e
   use o <code>minio-py</code> direto, em vez de esperar que a fachada cresça.</li>
 <li>Para alternar disco local e MinIO por configuração, o backend pluggável de

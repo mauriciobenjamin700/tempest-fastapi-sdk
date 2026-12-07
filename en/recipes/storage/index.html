@@ -7893,6 +7893,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#store-errors-become-storageexception" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Store errors become StorageException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#storage-switched-off-storage_enabledfalse" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13878,6 +13889,8 @@ keeps a single credential. For routing, use
 <code>bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS</code> to
 <code>BucketRoutedMinIOClient</code>.</p>
 </div>
+<h2 id="store-errors-become-storageexception">Store errors become <code>StorageException</code><a class="headerlink" href="#store-errors-become-storageexception" title="Permanent link">&para;</a></h2>
+<p>Use this to answer a MinIO failure without importing <code>minio</code>: every <code>AsyncMinIOClient</code> method raises <code>StorageException</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/852" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #852">#852</a>) in place of <code>S3Error</code> and <code>urllib3</code> transport errors, <code>from</code> the original (the log keeps code, bucket and request id; the envelope has none of them, <code>details={}</code>). <code>NoSuchKey</code> → <code>StorageObjectNotFoundException</code>, <code>404 STORAGE_OBJECT_NOT_FOUND</code>, which is also a <code>FileNotFoundError</code>; <code>ServiceUnavailable</code>, <code>SlowDown</code>, <code>InternalError</code>, <code>RequestTimeout</code> or an endpoint that does not answer (<code>MaxRetryError</code>) → <code>StorageUnavailableException</code>, <code>503 STORAGE_UNAVAILABLE</code>; anything else (<code>InvalidAccessKeyId</code>, <code>SignatureDoesNotMatch</code>, <code>AccessDenied</code>, <code>NoSuchBucket</code> — the bucket comes from your settings, so it is not a <code>404</code>) → <code>502 STORAGE_ERROR</code>. The S3 code is in <code>exc.s3_code</code>. Measured against a MinIO server; <code>storage.client.&lt;method&gt;</code> called directly is not translated.</p>
 <h2 id="storage-switched-off-storage_enabledfalse">Storage switched off (<code>STORAGE_ENABLED=false</code>)<a class="headerlink" href="#storage-switched-off-storage_enabledfalse" title="Permanent link">&para;</a></h2>
 <p>Going to production before the bucket exists? <code>STORAGE_ENABLED=false</code>
 makes the production guard skip the <code>STORAGE_*</code> rules, and the same
@@ -13913,6 +13926,7 @@ while the integration is off. The complete example is in
 <li>A store that binds each key to one bucket: <code>STORAGE_BUCKET_CREDENTIALS</code>
   makes <code>build_storage_client()</code> return the <code>BucketRoutedMinIOClient</code>, which
   signs each call with its bucket's key and falls back on the primary one.</li>
+<li>A store failure answers <code>502</code>/<code>503</code>/<code>404</code> with a clean envelope (<code>StorageException</code>, <code>exc.s3_code</code>), no <code>except S3Error</code> in your route.</li>
 <li>Anything outside the facade is not blocked: call <code>storage.client.&lt;method&gt;</code> and
   use <code>minio-py</code> directly, instead of waiting for the facade to grow.</li>
 <li>To switch between local disk and MinIO by configuration, the pluggable upload

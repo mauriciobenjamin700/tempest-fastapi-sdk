@@ -155,12 +155,13 @@ peça:
   classe serve quando o `__init__` recebe a sessão; uma função de
   composição (`build_ride_metrics_service`) também. Pode ser sync ou
   `async`.
-- **`method`** é chamado **sem argumento** e devolve uma instância do
-  `schema`. Outra coisa vira erro na página.
+- **`method`** é chamado **sem argumento** (com `start=`/`end=` quando a
+  área tem `date_range`, abaixo) e devolve uma instância do `schema`.
+  Outra coisa vira erro na página.
 - **Cada campo vira um card**: `title` é o rótulo (o nome do campo quando
   falta), `description` a linha embaixo do valor. Número vira um card de
-  valor; um campo tipado `MetricValue`, `MetricTrend` ou `MetricPartition`
-  renderiza como esse card.
+  valor; um campo tipado `MetricValue`, `MetricTrend`, `MetricPartition`
+  ou `MetricSeries` renderiza como esse card.
 - **`units`** põe a unidade depois do número.
 
 ### Thresholds: verde, amarelo, vermelho
@@ -188,11 +189,101 @@ light e dark seguem consistentes.
     construção do `Threshold`. Um typo nunca vira um card que simplesmente
     não pinta.
 
+### Período: de/até na página (`date_range=`)
+
+Sem filtro, a página mostra sempre o mesmo recorte. Com
+`date_range=DateRangeFilter(...)`, ela ganha um formulário **De / Até**, lê
+`?start=&end=` da query string (o link pode ser compartilhado e o "voltar"
+do navegador funciona) e chama o método com `start=` e `end=`, os dois
+`datetime.date` e **inclusivos**:
+
+```python
+from datetime import date, timedelta
+
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import AdminSite, DateRangeFilter, MetricsArea, MetricSeries
+
+
+class AccessMetricsSchema(BaseModel):
+    accesses: MetricSeries = Field(title="Acessos por dia")
+    revenue: MetricSeries = Field(title="Receita")
+    accounts_created: int = Field(title="Contas criadas")
+
+
+class AccessMetricsService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def collect(self, start: date, end: date) -> AccessMetricsSchema:
+        days = (end - start).days + 1
+        points: list[tuple[str | date, float]] = [
+            (start + timedelta(days=offset), float(offset * 3)) for offset in range(days)
+        ]
+        return AccessMetricsSchema(
+            accesses=MetricSeries(points, kind="bar", unit="acessos", show_total=True),
+            revenue=MetricSeries(points, kind="line", unit="BRL", show_average=True),
+            accounts_created=days,
+        )
+
+
+site = AdminSite(
+    title="Transporte",
+    locale="pt-BR",
+    display_timezone="America/Sao_Paulo",
+    metrics_areas=[
+        MetricsArea(
+            "Acessos",
+            AccessMetricsSchema,
+            provider=AccessMetricsService,
+            method="collect",
+            date_range=DateRangeFilter(default_days=7, max_days=90),
+        )
+    ],
+)
+```
+
+- **Sem query string**, o período é o dos últimos `default_days` dias, hoje
+  incluído — e "hoje" é a data no `display_timezone` do site (UTC quando
+  não há um). Sem `end`, o fim é hoje; sem `start`, o início fica
+  `default_days - 1` dias antes do fim, para o período ter `default_days`
+  dias com os dois extremos.
+- **Período recusado** — data fora do formato `AAAA-MM-DD`, fim antes do
+  início, mais de `max_days` dias (os dois extremos contam) — responde
+  `400` com a mensagem na própria página e o formulário com o que foi
+  digitado. O service **não** é chamado.
+- **Sem `date_range`** nada muda: o método continua chamado sem argumento,
+  e `?start=` na URL é ignorado.
+
+### Série: linha ou barras (`MetricSeries`)
+
+Um campo tipado `MetricSeries` vira um gráfico em SVG desenhado pelo
+próprio template — sem JavaScript, sem biblioteca de gráfico, nas cores do
+tema (`--tempest-accent`), então claro e escuro seguem consistentes.
+
+- **`points`** são pares `(rótulo, valor)` na ordem de exibição. Um rótulo
+  `date` sai formatado pelo `locale` do site (`07/11` no eixo e
+  `07/11/2026` na tabela em `pt-BR`; `Nov 07` e `2026-11-07` em `en`);
+  uma string sai como veio.
+- **`kind`** é `"line"` (padrão) ou `"bar"`. A linha marca cada ponto com
+  um círculo até 31 pontos; acima disso fica só a linha.
+- **`show_total` / `show_average`** põem a soma e a média no topo do card,
+  com a `unit` ao lado.
+- O eixo mostra **no máximo seis rótulos**, espaçados, sempre com o
+  primeiro e o último ponto, seja qual for a quantidade de pontos.
+- **Acessibilidade:** o SVG tem `role="img"` e um `aria-label` com a
+  quantidade de pontos, o mínimo e o máximo; **Ver dados** abre uma tabela
+  com todos os pontos; cada barra ou ponto tem um `<title>` com o valor
+  (aparece ao passar o mouse).
+- Série vazia mostra "Sem dados no período" no lugar do gráfico. Valor
+  `NaN` ou infinito levanta `ValueError` na construção da `MetricSeries`.
+
 ### Quando o service falha
 
 Se o `provider` ou o método levantam, a página responde `200` com um
 aviso no lugar dos cards, e o traceback vai para o log
-(`logger.exception` em `tempest_fastapi_sdk.admin.router`, nomeando a
+(`logger.exception` em `tempest_fastapi_sdk.admin.metrics_page`, nomeando a
 área). Um service quebrado nunca vira `500` no painel.
 
 ### Quem vê

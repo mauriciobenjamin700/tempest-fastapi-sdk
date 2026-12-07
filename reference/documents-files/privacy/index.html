@@ -14861,11 +14861,11 @@ data omits <code>length</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the upload fails.</p>
+                <p>When the upload fails (<code>AsyncMinIOClient</code>).</p>
               </div>
             </td>
           </tr>
@@ -15599,14 +15599,24 @@ limits or <code>content_type</code> are invalid.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><span title="FileNotFoundError">FileNotFoundError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the object is missing or the request fails;
-propagated unchanged from the client
-(<code>FakeObjectStorageClient</code> raises
-:class:<code>FileNotFoundError</code> instead).</p>
+                <p>When the object is missing — from
+<code>AsyncMinIOClient</code> it is a
+<code>StorageObjectNotFoundException</code>, which is one.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request or cannot
+be reached (<code>AsyncMinIOClient</code>).</p>
               </div>
             </td>
           </tr>
@@ -15767,14 +15777,24 @@ reading the rest of it.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><span title="FileNotFoundError">FileNotFoundError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the object is missing or the request fails;
-propagated unchanged from the client
-(<code>FakeObjectStorageClient</code> raises
-:class:<code>FileNotFoundError</code> instead).</p>
+                <p>When the object is missing — from
+<code>AsyncMinIOClient</code> it is a
+<code>StorageObjectNotFoundException</code>, which is one.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request or cannot
+be reached (<code>AsyncMinIOClient</code>).</p>
               </div>
             </td>
           </tr>

@@ -9114,6 +9114,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.exceptions.storage.StorageException" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;StorageException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.exceptions.storage.StorageUnavailableException" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;StorageUnavailableException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;StorageObjectNotFoundException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.exceptions.storage.PresignedUrlUnsupportedException" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -17479,6 +17512,265 @@ never built from the object's name or contents.</p>
           </tr>
       </tbody>
     </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.exceptions.storage.StorageException" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">StorageException</span>
+
+
+<a href="#tempest_fastapi_sdk.exceptions.storage.StorageException" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StorageException</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">s3_code</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+
+
+
+        <p>Raised when the object store refuses or fails an operation.</p>
+<p>:class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code> (and
+:class:<code>~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient</code>) raise this
+hierarchy instead of letting <code>minio.error.S3Error</code> and the transport
+errors of <code>urllib3</code> escape, so a route that stores a file answers a
+clean envelope without importing <code>minio</code>. The original error is
+chained as <code>__cause__</code> and logged with the traceback by the exception
+handler; the response carries neither the bucket, the key, the endpoint
+nor the S3 message.</p>
+<p>This class itself is the <code>502</code>: the store answered, and refused —
+a rejected credential (<code>InvalidAccessKeyId</code>,
+<code>SignatureDoesNotMatch</code>), a policy that denies the call
+(<code>AccessDenied</code>), a bucket the deployment points at that does not
+exist (<code>NoSuchBucket</code>: the bucket comes from the service's settings,
+not from the end user's request, so it is a misconfigured upstream and
+not a <code>404</code>), or any other S3 code. The request reached this service
+fine; the storage behind it did not take it.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.exceptions.storage.StorageException.s3_code">s3_code</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The S3 error code (<code>"InvalidAccessKeyId"</code>,
+<code>"NoSuchKey"</code>…), or <code>None</code> when no S3 answer arrived. It is
+not <code>code</code>, which stays the envelope's identifier.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+        <p>Initialize the exception.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>s3_code</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The S3 error code, kept on the instance
+and out of the response body.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>message</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Override the message. Never built from
+the bucket, the key or the upstream message.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.exceptions.storage.StorageUnavailableException" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">StorageUnavailableException</span>
+
+
+<a href="#tempest_fastapi_sdk.exceptions.storage.StorageUnavailableException" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StorageUnavailableException</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">s3_code</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.storage.StorageException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code></p>
+
+
+
+        <p>Raised when the object store cannot be reached or is overloaded.</p>
+<p>A <code>503</code>: the connection is refused, times out or drops (every
+<code>urllib3.exceptions.HTTPError</code>, after the client's own retries), the
+store answers a 5xx that is not an S3 error document, or it answers an
+S3 code that says "try later" (<code>ServiceUnavailable</code>, <code>SlowDown</code>,
+<code>InternalError</code>, <code>RequestTimeout</code>,
+<code>XMinioServerNotInitialized</code>). Retrying the same request later can
+succeed, which is what tells it apart from :class:<code>StorageException</code>.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">StorageObjectNotFoundException</span>
+
+
+<a href="#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StorageObjectNotFoundException</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">s3_code</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.storage.StorageException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>, <code><span title="FileNotFoundError">FileNotFoundError</span></code></p>
+
+
+
+        <p>Raised when the object a call names is not in the bucket.</p>
+<p>A <code>404</code> for the S3 codes <code>NoSuchKey</code>, <code>NoSuchObject</code> and
+<code>NoSuchVersion</code>, on any operation that names a key (read, stat,
+stream, copy source). It is also a :class:<code>FileNotFoundError</code>, the
+error :class:<code>~tempest_fastapi_sdk.storage.LocalObjectStorageClient</code>
+and :class:<code>~tempest_fastapi_sdk.testing.fakes.FakeObjectStorageClient</code>
+raise for the same miss, so <code>except FileNotFoundError</code> keeps working
+the same way against all three stores.</p>
+<p>A missing <strong>bucket</strong> is not this exception: see
+:class:<code>StorageException</code>.</p>
 
 
 

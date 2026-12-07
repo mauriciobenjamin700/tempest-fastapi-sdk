@@ -14388,11 +14388,12 @@ refuse all of them at one point.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the bucket is missing or non-empty.</p>
+                <p>When the bucket is missing or non-empty, or
+the store cannot be reached (<code>StorageUnavailableException</code>).</p>
               </div>
             </td>
           </tr>
@@ -14607,12 +14608,14 @@ at least 5 MiB. Default 10 MiB.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the upload fails (auth, network, bucket
-missing, content rejected).</p>
+                <p>When the upload fails — a rejected
+credential, a missing bucket or refused content (<code>502</code>), or a
+store that cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -14790,11 +14793,13 @@ missing, content rejected).</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the upload fails.</p>
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -14909,12 +14914,23 @@ missing, content rejected).</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the object is missing or the request
-fails.</p>
+                <p>When the object is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -15044,12 +15060,23 @@ directories are created if missing.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the object is missing or the request
-fails.</p>
+                <p>When the object is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -15249,12 +15276,23 @@ against the older two-argument call keeps working.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the object is missing or the request
-fails.</p>
+                <p>When the object is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -15553,11 +15591,23 @@ named like a security default replaces that default.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the object is missing or the request fails.</p>
+                <p>When the object is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -15627,7 +15677,8 @@ empty response does not reach the client. They belong in the
 internal location, as <code>add_header ... always</code>; the storage
 recipe's nginx block carries them.</p>
 <p>No <code>stat</code> is made: a missing object surfaces as the store's
-<code>404</code> through nginx instead of an <code>S3Error</code> here.</p>
+<code>404</code> through nginx instead of a
+<code>StorageObjectNotFoundException</code> here.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -16108,12 +16159,24 @@ replaces that default.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Proxy mode, when the object is missing or the request
-fails.</p>
+                <p>Proxy mode, when the object is
+missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Proxy mode, when the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -16266,11 +16329,23 @@ fails.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>When the object is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -16513,12 +16588,12 @@ versioning enabled, the specific version to delete.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the delete fails for a reason other than
-"already gone" (deletes are idempotent on S3).</p>
+                <p>When the delete fails for a reason other
+than "already gone" (deletes are idempotent on S3).</p>
               </div>
             </td>
           </tr>
@@ -16662,12 +16737,13 @@ deletes are idempotent), so they never appear in the result.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When a whole batch request fails (auth, network,
-bucket missing).</p>
+                <p>When a whole batch request fails (a
+rejected credential, a missing bucket, or
+<code>StorageUnavailableException</code> for the network).</p>
               </div>
             </td>
           </tr>
@@ -16820,11 +16896,23 @@ to <code>default_bucket</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the source is missing or the copy fails.</p>
+                <p>When the source is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -17577,7 +17665,7 @@ first failure aborts the batch and propagates.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17750,11 +17838,13 @@ with file-like data omits <code>length</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When an upload fails.</p>
+                <p>When the store refuses an upload
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -17899,11 +17989,23 @@ individually via :meth:<code>stream_object</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When a download fails.</p>
+                <p>When a key is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the store refuses the request
+(<code>502</code>) or cannot be reached (<code>StorageUnavailableException</code>,
+<code>503</code>).</p>
               </div>
             </td>
           </tr>
@@ -18763,11 +18865,22 @@ over on that path, and the bytes cross the app.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="S3Error">S3Error</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the source is missing or either side refuses.</p>
+                <p>When the source is missing.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When either side refuses or cannot be
+reached.</p>
               </div>
             </td>
           </tr>

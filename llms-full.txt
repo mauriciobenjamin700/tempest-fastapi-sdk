@@ -1538,6 +1538,8 @@ True
 !!! tip "The 500 is not re-raised (since #955)"
     After sending the envelope the layer does **not** re-raise: the handler already logged it and called `on_server_error`. Re-raising, as Starlette's `ServerErrorMiddleware` does, made uvicorn log the same traceback again (`Exception in ASGI application`) and **close the keep-alive connection**, because the app raised after its response started. Measured on 2026-12-05 (uvicorn + uvloop + httptools, 1 worker, `oha -z 5s -c 64` against a route that always raises, shared machine): before 680 req/s with 65% success, 916 requests failing with `connection closed before message completed` and 2194 uvicorn tracebacks; after 1184 req/s, 100% success and no uvicorn traceback. For a `TestClient` with the default `raise_server_exceptions=True` to raise the exception in a test, register with `register_exception_handlers(app, reraise_server_exceptions=True)`.
 
+    Two cases still reach uvicorn's `Exception in ASGI application` after the handler's `Unhandled exception during ...` (measured on 2026-12-07, uvicorn served programmatically, one request each, counting records with a traceback; Starlette 1.10.0): a stream that breaks after the response started — on purpose, see below — and an exception raised by a **user middleware** outside this layer. That one is answered by Starlette's `ServerErrorMiddleware`, which always re-raises (`# We always continue to raise the exception.`, `starlette/middleware/errors.py`); avoiding it would mean replacing that middleware, so it stays. A route that raises logs one traceback; with `reraise_server_exceptions=True` it logs two, which is what #852 reported from a version before #955.
+
 !!! note "What stays the same"
     - The layer **does not decide CORS**. An origin outside the allow-list still gets no header, on the 500 too.
     - A failure after the response started (a stream that breaks mid-body) is re-raised with no second response, because the status is already on the wire and only the exception makes the server drop the connection. It is logged and reaches `on_server_error` once, like a plain 500.
@@ -6559,12 +6561,13 @@ Piece by piece:
 - **`provider`** builds the service from the admin's session. The class
   itself works when its `__init__` takes the session; a composition
   function (`build_ride_metrics_service`) works too. Sync or `async`.
-- **`method`** is called **with no argument** and returns an instance of
-  `schema`. Anything else becomes an error on the page.
+- **`method`** is called **with no argument** (with `start=`/`end=` when
+  the area has a `date_range`, below) and returns an instance of `schema`.
+  Anything else becomes an error on the page.
 - **Each field becomes a card**: `title` is the label (the field name when
   missing), `description` the line under the value. A number becomes a
-  value card; a field typed `MetricValue`, `MetricTrend` or
-  `MetricPartition` renders as that card.
+  value card; a field typed `MetricValue`, `MetricTrend`,
+  `MetricPartition` or `MetricSeries` renders as that card.
 - **`units`** puts the unit after the number.
 
 ### Thresholds: green, yellow, red
@@ -6592,11 +6595,102 @@ from the theme tokens (`--tempest-success`, `--tempest-warning`,
     when the `Threshold` is built. A typo never becomes a card that just
     does not paint.
 
+### Period: from/to on the page (`date_range=`)
+
+Without a filter the page always shows the same slice. With
+`date_range=DateRangeFilter(...)` it gets a **From / To** form, reads
+`?start=&end=` from the query string (the link can be shared and the
+browser's back button works) and calls the method with `start=` and
+`end=`, both `datetime.date` and **inclusive**:
+
+```python
+from datetime import date, timedelta
+
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk import AdminSite, DateRangeFilter, MetricsArea, MetricSeries
+
+
+class AccessMetricsSchema(BaseModel):
+    accesses: MetricSeries = Field(title="Accesses per day")
+    revenue: MetricSeries = Field(title="Revenue")
+    accounts_created: int = Field(title="Accounts created")
+
+
+class AccessMetricsService:
+    def __init__(self, session: AsyncSession) -> None:
+        self.session = session
+
+    async def collect(self, start: date, end: date) -> AccessMetricsSchema:
+        days = (end - start).days + 1
+        points: list[tuple[str | date, float]] = [
+            (start + timedelta(days=offset), float(offset * 3)) for offset in range(days)
+        ]
+        return AccessMetricsSchema(
+            accesses=MetricSeries(points, kind="bar", unit="accesses", show_total=True),
+            revenue=MetricSeries(points, kind="line", unit="BRL", show_average=True),
+            accounts_created=days,
+        )
+
+
+site = AdminSite(
+    title="Transport",
+    display_timezone="America/Sao_Paulo",
+    metrics_areas=[
+        MetricsArea(
+            "Accesses",
+            AccessMetricsSchema,
+            provider=AccessMetricsService,
+            method="collect",
+            date_range=DateRangeFilter(default_days=7, max_days=90),
+        )
+    ],
+)
+```
+
+- **Without a query string** the period is the last `default_days` days,
+  today included — and "today" is the date in the site's
+  `display_timezone` (UTC when there is none). Without `end`, the end is
+  today; without `start`, the start is
+  `default_days - 1` days before the end, so the period spans
+  `default_days` days counting both ends.
+- **A refused period** — a date not in `YYYY-MM-DD`, an end before the
+  start, more than `max_days` days (both ends count) — answers `400` with
+  the message on the page itself and the form holding what was typed. The
+  service is **not** called.
+- **Without `date_range`** nothing changes: the method is still called
+  with no argument, and `?start=` in the URL is ignored.
+
+### Series: line or bars (`MetricSeries`)
+
+A field typed `MetricSeries` becomes an SVG chart drawn by the template
+itself — no JavaScript, no chart library, in the theme colours
+(`--tempest-accent`), so light and dark stay consistent.
+
+- **`points`** are `(label, value)` pairs in display order. A `date` label
+  is formatted for the site `locale` (`Nov 07` on the axis and
+  `2026-11-07` in the table in `en`; `07/11` and `07/11/2026` in
+  `pt-BR`); a string is shown as given.
+- **`kind`** is `"line"` (default) or `"bar"`. The line marks each point
+  with a dot up to 31 points; above that only the line is drawn.
+- **`show_total` / `show_average`** head the card with the sum and the
+  mean, next to the `unit`.
+- The axis shows **at most six labels**, evenly spaced, always including
+  the first and the last point, whatever the number of points.
+- **Accessibility:** the SVG has `role="img"` and an `aria-label` with the
+  number of points, the minimum and the maximum; **Show data** opens a
+  table with every point; each bar or dot carries a `<title>` with its
+  value (shown on hover).
+- An empty series shows "No data in this period" instead of the chart. A
+  `NaN` or infinite value raises `ValueError` when the `MetricSeries` is
+  built.
+
 ### When the service fails
 
 If the `provider` or the method raises, the page answers `200` with a
 notice in place of the cards, and the traceback goes to the log
-(`logger.exception` on `tempest_fastapi_sdk.admin.router`, naming the
+(`logger.exception` on `tempest_fastapi_sdk.admin.metrics_page`, naming the
 area). A broken service never turns the panel into a `500`.
 
 ### Who sees it
@@ -87960,6 +88054,10 @@ reads it.
     `bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS` to
     `BucketRoutedMinIOClient`.
 
+## Store errors become `StorageException`
+
+Use this to answer a MinIO failure without importing `minio`: every `AsyncMinIOClient` method raises `StorageException` (#852) in place of `S3Error` and `urllib3` transport errors, `from` the original (the log keeps code, bucket and request id; the envelope has none of them, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, which is also a `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` or an endpoint that does not answer (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; anything else (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — the bucket comes from your settings, so it is not a `404`) → `502 STORAGE_ERROR`. The S3 code is in `exc.s3_code`. Measured against a MinIO server; `storage.client.<method>` called directly is not translated.
+
 ## Storage switched off (`STORAGE_ENABLED=false`)
 
 Going to production before the bucket exists? `STORAGE_ENABLED=false`
@@ -87997,6 +88095,7 @@ while the integration is off. The complete example is in
 - A store that binds each key to one bucket: `STORAGE_BUCKET_CREDENTIALS`
   makes `build_storage_client()` return the `BucketRoutedMinIOClient`, which
   signs each call with its bucket's key and falls back on the primary one.
+- A store failure answers `502`/`503`/`404` with a clean envelope (`StorageException`, `exc.s3_code`), no `except S3Error` in your route.
 - Anything outside the facade is not blocked: call `storage.client.<method>` and
   use `minio-py` directly, instead of waiting for the facade to grow.
 - To switch between local disk and MinIO by configuration, the pluggable upload
@@ -105162,6 +105261,72 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.389.0] — 2026-12-07
+
+### Added
+
+- **Filtro de período e cartão de série nas áreas de indicadores do admin**
+  (#822). `MetricsArea(date_range=DateRangeFilter(default_days=7,
+  max_days=90))` desenha um formulário De/Até na página, lê `?start=&end=`
+  e chama o método com `start=`/`end=` (`datetime.date`, inclusivos); sem
+  query string o período é o dos últimos `default_days` dias até hoje no
+  `display_timezone` do site. Período recusado (data fora de `YYYY-MM-DD`,
+  fim antes do início, mais de `max_days` dias) responde `400` com a
+  mensagem na página e o service não é chamado. Sem `date_range` o método
+  continua chamado sem argumento. `MetricSeries(points, kind="line" |
+  "bar", unit=, show_total=, show_average=)` é um card de série em SVG
+  inline, sem JavaScript, nas cores do tema, com no máximo seis rótulos no
+  eixo (primeiro e último sempre), um `aria-label` com contagem, mínimo e
+  máximo, e uma tabela "Ver dados" com todos os pontos. Novos:
+  `DateRangeFilter`, `DateRange`, `DateRangeError`, `DateRangeProblemEnum`,
+  `MetricSeries`, `MetricSeriesKind`; rótulos novos traduzidos em `pt-BR`.
+  Testes: `tests/admin/test_metrics_period.py`, `tests/admin/test_series.py`.
+  Receita: "Período" e "Série" em `docs/recipes/admin/dashboard.md`.
+
+### Changed
+
+- **`AsyncMinIOClient` não deixa mais vazar `minio.error.S3Error`** (#852).
+  Todo método (e o `BucketRoutedMinIOClient`, que passa pelos mesmos)
+  traduz `S3Error`, `ServerError`/`InvalidResponseError` do `minio` e todo
+  `urllib3.exceptions.HTTPError` para exceções novas do SDK, levantadas
+  `from` o original — o log do handler guarda o código, o bucket e o request
+  id; o envelope não leva nenhum deles (`details={}`):
+  `StorageObjectNotFoundException` (`404 STORAGE_OBJECT_NOT_FOUND`) para
+  `NoSuchKey`/`NoSuchObject`/`NoSuchVersion`, e também é `FileNotFoundError`
+  como o erro do store local e do fake; `StorageUnavailableException`
+  (`503 STORAGE_UNAVAILABLE`) para falha de transporte, resposta 5xx que não
+  é documento S3 e `ServiceUnavailable`/`SlowDown`/`InternalError`/
+  `RequestTimeout`/`XMinioServerNotInitialized`; `StorageException`
+  (`502 STORAGE_ERROR`) para o resto — `InvalidAccessKeyId`,
+  `SignatureDoesNotMatch`, `AccessDenied` e `NoSuchBucket` (o bucket vem do
+  settings do serviço, não da request, então é upstream mal configurado e
+  não `404`). O código S3 fica em `exc.s3_code` (`code` continua o do
+  envelope). Medido contra um servidor MinIO: `put_object` com access key
+  inexistente → `502`, `get_object_bytes`/`stat_object`/`stream_object` de
+  chave ausente → `404`, bucket ausente → `502`, endpoint que não responde →
+  `503` (`MaxRetryError`). **Quebra quem fazia `except S3Error`**: troque por
+  `except StorageException` (ou `FileNotFoundError` para chave ausente) e
+  leia `s3_code` no lugar de `code`. O navegador de storage do admin e o
+  `tempest storage` (que agora imprime o `S3Error` encadeado) já leem o novo
+  formato. `storage.client.<método>` chamado direto continua com os erros do
+  `minio`.
+- O log da área de indicadores que falha sai agora pelo logger
+  `tempest_fastapi_sdk.admin.metrics_page` (era
+  `tempest_fastapi_sdk.admin.router`); a montagem da página saiu do router
+  para esse módulo.
+
+### Notes
+
+- **Traceback duplicado do #852** (`Unhandled exception during ...` seguido
+  de `Exception in ASGI application` do uvicorn): reproduzido com uvicorn
+  servido programaticamente — é o contrato anterior ao #955 (v0.386.0), em
+  que o `ErrorEnvelopeMiddleware` sempre relançava. Hoje uma rota que levanta
+  loga um traceback só; com `reraise_server_exceptions=True`, dois. Ainda
+  duplicam, medido: stream que quebra depois de a resposta começar (de
+  propósito) e exceção de middleware do usuário fora da camada do envelope,
+  porque o `ServerErrorMiddleware` do Starlette sempre relança. Documentado
+  na arquitetura; sem mudança de código.
 
 ## [0.388.0] — 2026-12-07
 
