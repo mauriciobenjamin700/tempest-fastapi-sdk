@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.389.0] — 2026-12-07
+
 ### Added
 
 - **Filtro de período e cartão de série nas áreas de indicadores do admin**
@@ -45,7 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `SignatureDoesNotMatch`, `AccessDenied` e `NoSuchBucket` (o bucket vem do
   settings do serviço, não da request, então é upstream mal configurado e
   não `404`). O código S3 fica em `exc.s3_code` (`code` continua o do
-  envelope). Medido contra um servidor MinIO: `put_object` com chave
+  envelope). Medido contra um servidor MinIO: `put_object` com access key
   inexistente → `502`, `get_object_bytes`/`stat_object`/`stream_object` de
   chave ausente → `404`, bucket ausente → `502`, endpoint que não responde →
   `503` (`MaxRetryError`). **Quebra quem fazia `except S3Error`**: troque por

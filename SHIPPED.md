@@ -2323,7 +2323,7 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `_presign_client_for(bucket)` hooks, falling back on the primary key.
   Cross-credential `copy_object` reads through a temp file; the CLI builds
   the same client. Tests: `tests/storage/test_bucket_router.py`.
-  **(Unreleased, #852)** No `minio`/`urllib3` error escapes: every blocking
+  **(v0.389.0, #852)** No `minio`/`urllib3` error escapes: every blocking
   call goes through `storage._errors.run_s3`/`call_s3`, which raise
   `StorageException` (`502 STORAGE_ERROR`: credential, `AccessDenied`,
   `NoSuchBucket`, other codes), `StorageUnavailableException`
@@ -4522,7 +4522,7 @@ para a macro `metric_card` (`_macros.html`) e o descritor para
 derivada de dois campos, cache. Testes: `tests/admin/test_metrics_area.py`.
 Receita: "Áreas de indicadores" em `docs/recipes/admin.md`.
 
-**Período e série (#822).** O seletor de período saiu:
+**Período e série (v0.389.0, #822).** O seletor de período saiu:
 `MetricsArea(date_range=DateRangeFilter(default_days, max_days))` em
 `admin/metrics.py` (`DateRange`, `DateRangeError`, `DateRangeProblemEnum`),
 `?start=&end=`, "hoje" no `display_timezone`, recusa em `400` sem chamar o

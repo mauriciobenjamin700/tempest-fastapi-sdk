@@ -11,7 +11,7 @@ consistent.
 
 The geometry is computed here, in Python, on a ``0..100`` box the SVG
 stretches to the card width. The axis labels are HTML, not SVG text, so
-they keep their size on a 390px phone and on a wide monitor alike, and at
+they do not scale with the stretched box, and at
 most :data:`MAX_TICKS` of them are drawn, evenly spaced, whatever the
 number of points.
 

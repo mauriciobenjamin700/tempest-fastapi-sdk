@@ -228,7 +228,8 @@ class DateRangeFilter:
     Without ``?start=`` / ``?end=`` the period is the last ``default_days``
     days ending today, where "today" is the date in the site's
     ``display_timezone`` (UTC when unset). A missing ``end`` is today; a
-    missing ``start`` is ``default_days`` days before ``end``.
+    missing ``start`` is ``default_days - 1`` days before ``end``, so the
+    period spans ``default_days`` days counting both ends.
 
     Attributes:
         default_days (int): Length of the period shown on first open,

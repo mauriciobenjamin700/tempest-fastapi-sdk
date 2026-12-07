@@ -251,7 +251,9 @@ site = AdminSite(
 - **Without a query string** the period is the last `default_days` days,
   today included — and "today" is the date in the site's
   `display_timezone` (UTC when there is none). Without `end`, the end is
-  today; without `start`, the start is `default_days` days before the end.
+  today; without `start`, the start is
+  `default_days - 1` days before the end, so the period spans
+  `default_days` days counting both ends.
 - **A refused period** — a date not in `YYYY-MM-DD`, an end before the
   start, more than `max_days` days (both ends count) — answers `400` with
   the message on the page itself and the form holding what was typed. The
@@ -274,8 +276,7 @@ itself — no JavaScript, no chart library, in the theme colours
 - **`show_total` / `show_average`** head the card with the sum and the
   mean, next to the `unit`.
 - The axis shows **at most six labels**, evenly spaced, always including
-  the first and the last point — from 1 to 90 points the chart stays
-  legible, a 390px phone included.
+  the first and the last point, whatever the number of points.
 - **Accessibility:** the SVG has `role="img"` and an `aria-label` with the
   number of points, the minimum and the maximum; **Show data** opens a
   table with every point; each bar or dot carries a `<title>` with its

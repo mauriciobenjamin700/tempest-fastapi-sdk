@@ -251,7 +251,8 @@ site = AdminSite(
 - **Sem query string**, o período é o dos últimos `default_days` dias, hoje
   incluído — e "hoje" é a data no `display_timezone` do site (UTC quando
   não há um). Sem `end`, o fim é hoje; sem `start`, o início fica
-  `default_days` dias antes do fim.
+  `default_days - 1` dias antes do fim, para o período ter `default_days`
+  dias com os dois extremos.
 - **Período recusado** — data fora do formato `AAAA-MM-DD`, fim antes do
   início, mais de `max_days` dias (os dois extremos contam) — responde
   `400` com a mensagem na própria página e o formulário com o que foi
@@ -274,8 +275,7 @@ tema (`--tempest-accent`), então claro e escuro seguem consistentes.
 - **`show_total` / `show_average`** põem a soma e a média no topo do card,
   com a `unit` ao lado.
 - O eixo mostra **no máximo seis rótulos**, espaçados, sempre com o
-  primeiro e o último ponto — de 1 a 90 pontos o gráfico continua legível,
-  inclusive num celular de 390 px.
+  primeiro e o último ponto, seja qual for a quantidade de pontos.
 - **Acessibilidade:** o SVG tem `role="img"` e um `aria-label` com a
   quantidade de pontos, o mínimo e o máximo; **Ver dados** abre uma tabela
   com todos os pontos; cada barra ou ponto tem um `<title>` com o valor

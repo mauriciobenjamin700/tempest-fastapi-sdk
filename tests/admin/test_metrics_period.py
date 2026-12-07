@@ -122,8 +122,8 @@ class TestDateRangeFilter:
     ) -> None:
         """Cenário: só um dos lados informado.
 
-        Verifica: fim ausente é hoje; início ausente é ``default_days`` antes
-        do fim.
+        Verifica: fim ausente é hoje; início ausente fecha um período de
+        ``default_days`` dias com os dois extremos.
         """
         rule = DateRangeFilter(default_days=5)
         assert rule.resolve("2026-11-10", None, TODAY).end == TODAY
