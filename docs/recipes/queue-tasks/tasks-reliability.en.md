@@ -123,6 +123,67 @@ site.register(make_dead_letter_admin_model(DeadLetterModel, tq=tq))   # panel + 
 
 Passing `tq=` wires the **requeue** action: the operator selects rows, each call is re-enqueued with its stored `args` / `kwargs`, and the requeued rows are deleted.
 
+### What a row keeps — and the service under data-protection law
+
+By default, each `DbDeadLetterSink` row keeps:
+
+| Column | Content |
+| --- | --- |
+| `error` | The exception message after `redact_database_errors` (the Postgres `DETAIL`, with the row's values, goes) and the default `RedactionPolicy` (e-mail, `Bearer`, JWT, `token=`/`password=`…). |
+| `traceback` | The frames as `file:line in function`, innermost last — never a source line nor a local variable. Shown in the panel's detail view. |
+| `args` / `kwargs` | The whole call, so **requeue** can run it again. |
+| `requeueable` | `True` when `args`/`kwargs` are the whole call. |
+
+A task that receives user content takes that content to the table and to
+the admin screen. `store_arguments` decides what stays: `False` writes
+`[]`/`{}`, and a function receives the `DeadLetter` and returns the
+`(args, kwargs)` to keep — only the ids, for instance:
+
+```python
+from typing import Any
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.tasks import (
+    DbDeadLetterSink,
+    DeadLetter,
+    TaskQueue,
+    make_dead_letter_model,
+)
+
+DeadLetterModel = make_dead_letter_model()
+
+
+def only_ids(dead_letter: DeadLetter) -> tuple[list[Any], dict[str, Any]]:
+    return [], {"essay_id": dead_letter.kwargs.get("essay_id")}
+
+
+def wire_dead_letters(tq: TaskQueue, db: AsyncDatabaseManager) -> None:
+    tq.dead_letter(DbDeadLetterSink(db, DeadLetterModel, store_arguments=only_ids))
+```
+
+An `essays:grade(essay_id="e-42", text="my essay")` that raises
+`RuntimeError("falhou para ana@example.com token=abc")` becomes the row
+`error="falhou para [REDACTED] token=[REDACTED]"`, `args=[]`,
+`kwargs={"essay_id": "e-42"}`, `requeueable=False`, and its `traceback`
+ends in `...:16 in grade`. The essay's text never reaches the database.
+
+A row with `requeueable=False` is not re-enqueued: running the task with
+arguments that are not the call's is a different call. **Requeue** skips the
+row, keeps it in the table and says `Skipped 1 (arguments not stored).`
+
+The same sink works on `MessageBroker.dead_letter`, where the message body
+arrives in `kwargs["body"]` — `store_arguments=False` keeps the body out.
+
+`policy=None` stores the message without the `RedactionPolicy`, and
+`redact_exception=None` reads the exception as raised; both together
+reproduce the raw storage of before.
+
+!!! note "Migration"
+    `BaseDeadLetterModel` gained two columns: `traceback` (`Text`,
+    nullable) and `requeueable` (`Boolean`, `server_default` true). Generate
+    the migration with Alembic; existing rows get a null `traceback` and
+    `requeueable` true, which is what they were.
+
 !!! info "No Flower clone"
     TaskIQ exposes no live queue state (Flower is Celery-specific), so this panel does **not** try to show pending/in-flight jobs. It shows what is real and persisted: the terminal failures.
 

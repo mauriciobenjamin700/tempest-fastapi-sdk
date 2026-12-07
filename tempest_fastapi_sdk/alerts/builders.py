@@ -1,8 +1,9 @@
-"""Turn a failed request or a client crash report into an :class:`AlertSchema`.
+"""Turn a failed request, a crash report or a dead letter into an alert.
 
 What goes in is decided here, and so is what stays out. Never in an
 alert: request headers, query string, body, client address, ``user_id``,
-device identifier, source lines and frame locals. The exception message is
+device identifier, a task's arguments, a message's body, source lines and
+frame locals. The exception message is
 passed through :func:`~tempest_fastapi_sdk.redact_database_errors` and a
 :class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy`, the same two
 steps the SDK's 500 log uses.
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.alerts.notifier import AlertNotifier
     from tempest_fastapi_sdk.api.handlers import ServerErrorCallback
     from tempest_fastapi_sdk.app_errors.schemas import AppErrorResponseSchema
+    from tempest_fastapi_sdk.tasks.observability import DeadLetter
 
 ALERT_SUMMARY_MAX_LENGTH: Final[int] = 2000
 """Longest summary an alert carries; a stack trace sent as message is cut."""
@@ -38,7 +40,15 @@ ALERT_TRACEBACK_MAX_FRAMES: Final[int] = 20
 UNMATCHED_ROUTE: Final[str] = "<unmatched>"
 """Route label when the request matched no route (a middleware failed)."""
 
+UNNAMED_DEAD_LETTER: Final[str] = "<unknown>"
+"""Name label when a dead letter carries no task name (an undecodable message)."""
+
 _DEFAULT_POLICY: Final[RedactionPolicy] = RedactionPolicy()
+
+_DEAD_LETTER_LABELS: Final[dict[AlertSourceEnum, tuple[str, str, str, str]]] = {
+    AlertSourceEnum.TASK_FAILURE: ("task", "Task", "task_name", "task_id"),
+    AlertSourceEnum.CONSUMER_FAILURE: ("consumer", "Consumer", "channel", "message_id"),
+}
 
 
 def fingerprint_of(*parts: str) -> str:
@@ -273,11 +283,81 @@ def app_error_alert(
     )
 
 
+def dead_letter_alert(
+    dead_letter: DeadLetter,
+    *,
+    source: AlertSourceEnum = AlertSourceEnum.TASK_FAILURE,
+    policy: RedactionPolicy | None = None,
+    redact_exception: Callable[[BaseException], BaseException] = (
+        redact_database_errors
+    ),
+) -> AlertSchema:
+    """Build the alert for a task or a consumer that failed terminally.
+
+    The fingerprint is source + task name (the channel, for a consumer) +
+    exception type: one defect in one task. The task's ``args`` and
+    ``kwargs`` and the message's body never go in, for the same reason a
+    request's headers, query string and body stay out of the API alert —
+    they are the user's data, not the failure's.
+
+    The record is the one a
+    :class:`~tempest_fastapi_sdk.tasks.DeadLetterSink` receives. For a
+    consumer, :meth:`MessageBroker.dead_letter
+    <tempest_fastapi_sdk.queue.MessageBroker.dead_letter>` puts the channel
+    in ``task_name`` and the broker's message id in ``task_id``; the alert
+    labels them ``channel`` and ``message_id``.
+
+    Args:
+        dead_letter (DeadLetter): The terminal failure.
+        source (AlertSourceEnum): :attr:`AlertSourceEnum.TASK_FAILURE`
+            (default) or :attr:`AlertSourceEnum.CONSUMER_FAILURE`. Each has
+            its own ceiling in the :class:`AlertNotifier`.
+        policy (RedactionPolicy | None): Scrubs the message; ``None`` uses
+            the SDK defaults (e-mail, bearer, JWT, ``key=value`` secrets).
+        redact_exception (Callable[[BaseException], BaseException]):
+            Replaces a database error's text before it is read. Defaults to
+            :func:`~tempest_fastapi_sdk.redact_database_errors`.
+
+    Returns:
+        AlertSchema: The alert.
+
+    Raises:
+        ValueError: When ``source`` is not one of the two worker sources.
+    """
+    labels = _DEAD_LETTER_LABELS.get(AlertSourceEnum(source))
+    if labels is None:
+        raise ValueError(
+            "dead_letter_alert source must be TASK_FAILURE or CONSUMER_FAILURE"
+        )
+    prefix, noun, name_key, id_key = labels
+    scrub = policy if policy is not None else _DEFAULT_POLICY
+    exc = dead_letter.exception
+    kind = dotted_type_name(exc)
+    name = dead_letter.task_name or UNNAMED_DEAD_LETTER
+    message = scrub.redact_text(str(redact_exception(exc)))
+    details: dict[str, str] = {
+        name_key: name,
+        id_key: dead_letter.task_id or "-",
+        "retries": str(dead_letter.retries),
+        "exception": kind,
+    }
+    return AlertSchema(
+        source=AlertSourceEnum(source),
+        fingerprint=fingerprint_of(prefix, name, kind),
+        title=f"{noun} {name} failed: {kind}",
+        summary=_cut(message or kind),
+        details=details,
+        traceback=frames_of(exc),
+    )
+
+
 __all__: list[str] = [
     "ALERT_SUMMARY_MAX_LENGTH",
     "ALERT_TRACEBACK_MAX_FRAMES",
     "UNMATCHED_ROUTE",
+    "UNNAMED_DEAD_LETTER",
     "app_error_alert",
+    "dead_letter_alert",
     "fingerprint_of",
     "frames_of",
     "make_server_error_alert",

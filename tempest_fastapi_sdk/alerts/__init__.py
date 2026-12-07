@@ -13,7 +13,9 @@ Three pieces, each replaceable:
 Wiring: :func:`make_server_error_alert` is the ``on_server_error`` of
 :func:`~tempest_fastapi_sdk.register_exception_handlers`, and
 :class:`~tempest_fastapi_sdk.app_errors.AppErrorService` takes the notifier
-for crash reports at or above a severity.
+for crash reports at or above a severity. Outside the request,
+:class:`AlertingDeadLetterSink` alerts on a task (TaskIQ) or a consumer
+(FastStream) that failed terminally, composed with the sink that stores it.
 """
 
 from tempest_fastapi_sdk.alerts.builders import (
@@ -23,7 +25,11 @@ from tempest_fastapi_sdk.alerts.builders import (
     ALERT_TRACEBACK_MAX_FRAMES as ALERT_TRACEBACK_MAX_FRAMES,
 )
 from tempest_fastapi_sdk.alerts.builders import UNMATCHED_ROUTE as UNMATCHED_ROUTE
+from tempest_fastapi_sdk.alerts.builders import (
+    UNNAMED_DEAD_LETTER as UNNAMED_DEAD_LETTER,
+)
 from tempest_fastapi_sdk.alerts.builders import app_error_alert as app_error_alert
+from tempest_fastapi_sdk.alerts.builders import dead_letter_alert as dead_letter_alert
 from tempest_fastapi_sdk.alerts.builders import fingerprint_of as fingerprint_of
 from tempest_fastapi_sdk.alerts.builders import frames_of as frames_of
 from tempest_fastapi_sdk.alerts.builders import (
@@ -33,6 +39,9 @@ from tempest_fastapi_sdk.alerts.builders import route_of as route_of
 from tempest_fastapi_sdk.alerts.builders import server_error_alert as server_error_alert
 from tempest_fastapi_sdk.alerts.builders import status_of as status_of
 from tempest_fastapi_sdk.alerts.channels import EmailAlertChannel as EmailAlertChannel
+from tempest_fastapi_sdk.alerts.dead_letter import (
+    AlertingDeadLetterSink as AlertingDeadLetterSink,
+)
 from tempest_fastapi_sdk.alerts.notifier import (
     SUPPRESSED_COUNT_TTL_SECONDS as SUPPRESSED_COUNT_TTL_SECONDS,
 )
@@ -66,15 +75,18 @@ __all__: list[str] = [
     "DEFAULT_ALERT_WINDOW_SECONDS",
     "SUPPRESSED_COUNT_TTL_SECONDS",
     "UNMATCHED_ROUTE",
+    "UNNAMED_DEAD_LETTER",
     "AdminMailer",
     "AlertChannel",
     "AlertNotifier",
     "AlertRecipientsProvider",
     "AlertSchema",
     "AlertSourceEnum",
+    "AlertingDeadLetterSink",
     "EmailAlertChannel",
     "admin_recipients",
     "app_error_alert",
+    "dead_letter_alert",
     "fingerprint_of",
     "frames_of",
     "make_server_error_alert",

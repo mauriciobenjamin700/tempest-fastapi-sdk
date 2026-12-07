@@ -1,5 +1,5 @@
 ---
-description: "Use para avisar os admins por e-mail quando a API responde 5xx ou o app reporta crash; contém settings, deduplicação, teto por janela, destinatários do .env ou do banco e o que o e-mail nunca leva."
+description: "Use para avisar os admins por e-mail no 5xx da API, no crash do app e na task ou consumidor que falhou de vez; com deduplicação, teto por origem, destinatários e redação."
 ---
 
 # Alertas de falha crítica: o admin fica sabendo antes do usuário reclamar
@@ -7,8 +7,8 @@ description: "Use para avisar os admins por e-mail quando a API responde 5xx ou 
 A API respondeu `500` às três da manhã. O log tem o traceback, mas ninguém
 lê log às três da manhã. Você descobre de manhã, pelo suporte.
 
-Esta receita faz o `500` (e o crash que o app reporta) chegar por e-mail a
-quem precisa saber, **uma vez por defeito**, sem inundar a caixa no meio de
+Esta receita faz o `500` (e o crash que o app reporta, e a task que falhou de
+vez no worker) chegar por e-mail a quem precisa saber, **uma vez por defeito**, sem inundar a caixa no meio de
 um incidente.
 
 ## O que você vai construir
@@ -17,7 +17,7 @@ Três peças, cada uma trocável:
 
 | Peça | O que faz |
 | --- | --- |
-| `AlertNotifier` | Decide se o alerta sai: um por defeito por janela, teto por janela para cada origem (API, app), nunca levanta exceção. |
+| `AlertNotifier` | Decide se o alerta sai: um por defeito por janela, teto por janela para cada origem (API, app, task, consumidor), nunca levanta exceção. |
 | `EmailAlertChannel` | Entrega em texto puro por qualquer mailer com `send(to, subject, body)` — o `EmailUtils` serve como está. |
 | `static_recipients` / `admin_recipients` | Dizem para quem: a lista do `.env` ou os admins ativos da tabela de usuários. |
 
@@ -211,6 +211,90 @@ linha, e o e-mail sai.
     `server_default='error'`). Gere a migração com o Alembic; as linhas que
     já existem recebem `error` pelo próprio `server_default`.
 
+## Worker: alerta na task e no consumidor
+
+O `500` acontece no request; boa parte da falha de verdade acontece no
+worker — o relay do outbox, o pipeline de IA, a varredura da madrugada, o
+consumidor de evento. A task do TaskIQ que esgota as tentativas cai no
+`DeadLetterSink` do `TaskQueue.dead_letter`, e o consumidor do FastStream que
+falha de vez cai no do `MessageBroker.dead_letter`. O `AlertingDeadLetterSink`
+é um `DeadLetterSink` que manda o alerta **e** repassa para o sink que grava:
+
+```python
+from tempest_fastapi_sdk.alerts import (
+    AlertingDeadLetterSink,
+    AlertNotifier,
+    AlertSourceEnum,
+)
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.queue import MessageBroker
+from tempest_fastapi_sdk.tasks import (
+    DbDeadLetterSink,
+    TaskQueue,
+    make_dead_letter_model,
+)
+
+DeadLetterModel = make_dead_letter_model()
+
+
+def wire_worker_alerts(
+    tq: TaskQueue,
+    mq: MessageBroker,
+    db: AsyncDatabaseManager,
+    notifier: AlertNotifier,
+) -> None:
+    tq.dead_letter(
+        AlertingDeadLetterSink(
+            notifier,
+            source=AlertSourceEnum.TASK_FAILURE,
+            inner=DbDeadLetterSink(db, DeadLetterModel),
+        )
+    )
+    mq.dead_letter(
+        AlertingDeadLetterSink(
+            notifier,
+            source=AlertSourceEnum.CONSUMER_FAILURE,
+            inner=DbDeadLetterSink(db, DeadLetterModel, store_arguments=False),
+        )
+    )
+```
+
+Uma task `essays:grade` que levanta `RuntimeError(f"falhou para {email} token=abc123")`
+três vezes na mesma janela grava três linhas e manda **um** e-mail (trecho):
+
+```text
+[ALERT] [prod] Task essays:grade failed: RuntimeError
+
+falhou para [REDACTED] token=[REDACTED]
+
+source: task_failure
+environment: prod
+task_name: essays:grade
+task_id: 70e0c647b2424fe6856ea92ab1fd2831
+retries: 1
+exception: RuntimeError
+```
+
+seguido do traceback em `arquivo:linha in função`. No consumidor o assunto é
+`Consumer <canal> failed: <Tipo>`, e o corpo leva `channel` e `message_id` no
+lugar de `task_name` e `task_id`.
+
+O e-mail **nunca** leva os `args`/`kwargs` da task nem o corpo da mensagem,
+pela mesma regra que deixa header, query e corpo fora do alerta da API: são
+dado do usuário, não da falha. Os `ALERT_*` que você já configurou valem para
+as quatro origens; nenhuma variável nova.
+
+Os dois passos não se derrubam. Se o banco recusar a linha, o alerta sai
+mesmo assim e a exceção do `inner` é relançada depois, para o worker logar
+como sempre logou. Se o SMTP cair, a linha já está gravada e nada é
+relançado. Sem `inner=`, o sink só alerta.
+
+!!! tip "Alerta sem guardar o conteúdo"
+    O `DbDeadLetterSink` redige a mensagem e grava o traceback por padrão, e
+    `store_arguments=False` tira os argumentos da linha — o caminho para
+    serviço com LGPD está em
+    [Confiabilidade das tarefas](queue-tasks/tasks-reliability.md#painel-de-dead-letter-no-admin).
+
 ## Para quem vai o e-mail
 
 `static_recipients(settings.ALERT_EMAILS)` é a lista fixa: entradas em branco
@@ -247,6 +331,8 @@ O *fingerprint* decide o que é "o mesmo defeito":
 | --- | --- |
 | API | tipo da exceção + método + **template** da rota (`/orders/{order_id}`, nunca `/orders/42`) |
 | App | plataforma + `code` + `app_version` |
+| Task | nome da task + tipo da exceção |
+| Consumidor | canal + tipo da exceção |
 
 Dentro de `ALERT_WINDOW_SECONDS`, só a primeira ocorrência de cada
 fingerprint vira e-mail. As outras são contadas, e o próximo e-mail do mesmo
@@ -288,7 +374,8 @@ request falha.
 ## O que o e-mail nunca leva
 
 Nem headers, nem query string, nem corpo do request, nem IP, nem `user_id`,
-nem `device_id`, nem linha de código, nem variável local do traceback. A
+nem `device_id`, nem argumento de task, nem corpo de mensagem da fila, nem
+linha de código, nem variável local do traceback. A
 mensagem da exceção passa por `redact_database_errors` e pela
 `RedactionPolicy` padrão (e-mail, `Bearer`, JWT, `token=`/`password=`…), e a
 rota é o template, não o caminho com o id.
@@ -312,5 +399,8 @@ recusar o envio.
   filtra.
 - `AppErrorService(..., notifier=, alert_min_severity=)` alerta crash do app a
   partir de `fatal`; a coluna `severity` pede migração.
+- `AlertingDeadLetterSink(notifier, source=..., inner=DbDeadLetterSink(...))`
+  no `TaskQueue.dead_letter` e no `MessageBroker.dead_letter` alerta a task e o
+  consumidor que falharam de vez, sem argumento nem corpo no e-mail.
 - Um e-mail por defeito por janela, teto por origem, Redis para vários workers.
 - Destinatários do `.env` ou dos admins ativos do banco.

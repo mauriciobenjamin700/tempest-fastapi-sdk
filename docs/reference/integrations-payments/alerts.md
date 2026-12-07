@@ -1,10 +1,10 @@
 ---
-description: "Alertas por e-mail de falha crítica: 5xx da API e crash do app, com deduplicação, teto por janela e redação."
+description: "Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumidor que falhou de vez, com deduplicação, teto por janela e redação."
 ---
 
 # `tempest_fastapi_sdk.alerts`
 
-Alertas por e-mail de falha crítica: 5xx da API e crash do app, com deduplicação, teto por janela e redação.
+Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumidor que falhou de vez, com deduplicação, teto por janela e redação.
 
 [« Integrações e pagamentos](../integrations-payments.md)
 
@@ -21,6 +21,8 @@ Alertas por e-mail de falha crítica: 5xx da API e crash do app, com deduplicaç
 ::: tempest_fastapi_sdk.alerts.builders.make_server_error_alert
 ::: tempest_fastapi_sdk.alerts.builders.server_error_alert
 ::: tempest_fastapi_sdk.alerts.builders.app_error_alert
+::: tempest_fastapi_sdk.alerts.builders.dead_letter_alert
+::: tempest_fastapi_sdk.alerts.dead_letter.AlertingDeadLetterSink
 ::: tempest_fastapi_sdk.alerts.builders.fingerprint_of
 ::: tempest_fastapi_sdk.alerts.builders.frames_of
 ::: tempest_fastapi_sdk.alerts.builders.route_of
@@ -28,5 +30,6 @@ Alertas por e-mail de falha crítica: 5xx da API e crash do app, com deduplicaç
 ::: tempest_fastapi_sdk.alerts.builders.ALERT_SUMMARY_MAX_LENGTH
 ::: tempest_fastapi_sdk.alerts.builders.ALERT_TRACEBACK_MAX_FRAMES
 ::: tempest_fastapi_sdk.alerts.builders.UNMATCHED_ROUTE
+::: tempest_fastapi_sdk.alerts.builders.UNNAMED_DEAD_LETTER
 ::: tempest_fastapi_sdk.alerts.schemas.AlertSchema
 ::: tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum

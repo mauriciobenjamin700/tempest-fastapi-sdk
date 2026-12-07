@@ -62,10 +62,16 @@ from tempest_fastapi_sdk.tasks.cron import (
     weekly as weekly,
 )
 from tempest_fastapi_sdk.tasks.dead_letter import (
+    DEFAULT_DEAD_LETTER_POLICY as DEFAULT_DEAD_LETTER_POLICY,
+)
+from tempest_fastapi_sdk.tasks.dead_letter import (
     BaseDeadLetterModel as BaseDeadLetterModel,
 )
 from tempest_fastapi_sdk.tasks.dead_letter import (
     DbDeadLetterSink as DbDeadLetterSink,
+)
+from tempest_fastapi_sdk.tasks.dead_letter import (
+    DeadLetterArgumentsSelector as DeadLetterArgumentsSelector,
 )
 from tempest_fastapi_sdk.tasks.dead_letter import (
     TaskInfo as TaskInfo,
@@ -226,6 +232,7 @@ from tempest_fastapi_sdk.tasks.undeliverable import (
 
 __all__: list[str] = [
     "CANCELLABLE_JOB_STATUSES",
+    "DEFAULT_DEAD_LETTER_POLICY",
     "DEFAULT_HEARTBEAT_EVERY",
     "DEFAULT_LOCK_NAME",
     "DEFAULT_LOCK_TTL_SECONDS",
@@ -250,6 +257,7 @@ __all__: list[str] = [
     "CronOffsetEnum",
     "DbDeadLetterSink",
     "DeadLetter",
+    "DeadLetterArgumentsSelector",
     "DeadLetterSink",
     "HeartbeatLoop",
     "HeartbeatWriter",
