@@ -33,7 +33,7 @@ import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from starlette.responses import StreamingResponse
 
 from tempest_fastapi_sdk.agents.agent import Agent
@@ -368,14 +368,16 @@ def make_agent_router(
         )
         async def list_runs(
             principal: str | None = Depends(principal_of),
-            limit: int = 20,
+            limit: int = Query(default=20, ge=1),
         ) -> list[AgentRunResponseSchema]:
             """List the caller's most recent runs, newest first.
 
             Args:
                 principal (str | None): The caller, from the ``owner``
                     dependency.
-                limit (int): How many to return.
+                limit (int): How many to return; below 1 answers ``422``
+                    (a negative value used to slice from the end and drop
+                    the oldest runs).
 
             Returns:
                 list[AgentRunResponseSchema]: The kept runs this caller may

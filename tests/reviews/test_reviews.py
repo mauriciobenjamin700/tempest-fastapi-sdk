@@ -180,3 +180,18 @@ class TestReviewsRouter:
             json={"stars": 6},
         )
         assert resp.status_code == 422
+
+    @pytest.mark.parametrize(
+        "query",
+        ["page_size=0", "page_size=-1", "page_size=101", "page=0", "page=-1"],
+    )
+    async def test_out_of_range_paging_is_422(
+        self, client: AsyncClient, query: str
+    ) -> None:
+        """``page_size=0`` was a 500 and ``-1`` returned every comment (#1036)."""
+        target = uuid4()
+        await client.post(
+            f"/api/reviews/product/{target}/comments", json={"body": "nice"}
+        )
+        resp = await client.get(f"/api/reviews/product/{target}/comments?{query}")
+        assert resp.status_code == 422

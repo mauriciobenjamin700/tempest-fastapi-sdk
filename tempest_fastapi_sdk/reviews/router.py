@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
@@ -25,6 +25,7 @@ from tempest_fastapi_sdk.reviews.schemas import (
     RatingResponseSchema,
 )
 from tempest_fastapi_sdk.reviews.service import ReviewService
+from tempest_fastapi_sdk.schemas.pagination import DEFAULT_MAX_PAGE_SIZE
 
 
 def make_reviews_router(
@@ -117,8 +118,8 @@ def make_reviews_router(
     async def list_comments(
         target_type: str,
         target_id: UUID,
-        page: int = 1,
-        page_size: int = 20,
+        page: int = Query(default=1, ge=1),
+        page_size: int = Query(default=20, ge=1, le=DEFAULT_MAX_PAGE_SIZE),
         service: ReviewService = Depends(_service),
     ) -> dict[str, Any]:
         """Page a target's comments (oldest first).
@@ -126,8 +127,10 @@ def make_reviews_router(
         Args:
             target_type (str): The kind of target.
             target_id (UUID): The target id.
-            page (int): 1-indexed page number.
-            page_size (int): Comments per page.
+            page (int): 1-indexed page number; below 1 answers ``422``.
+            page_size (int): Comments per page, from 1 to
+                :data:`~tempest_fastapi_sdk.schemas.pagination.DEFAULT_MAX_PAGE_SIZE`;
+                outside that range answers ``422``.
             service (ReviewService): Request-scoped service.
 
         Returns:

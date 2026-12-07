@@ -782,7 +782,7 @@ app.include_router(
 | Route | What it does |
 | --- | --- |
 | `GET /api/wallet/balance` | the logged-in user's `WalletBalanceSchema` |
-| `GET /api/wallet/statement?page=1&page_size=20` | paginated ledger, newest first |
+| `GET /api/wallet/statement?page=1&page_size=20` | paginated ledger, newest first; `page >= 1` and `1 <= page_size <= 100`, else `422` |
 | `POST /api/wallet/withdraw` `{"amount_cents": 500}` | withdraws (without `amount_cents`, the whole available balance) |
 
 `current_user_id` and `pix_destination` are the two you replace with yours:

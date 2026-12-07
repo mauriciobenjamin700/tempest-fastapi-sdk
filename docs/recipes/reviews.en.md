@@ -151,7 +151,8 @@ Mounted endpoints:
 
 Commenting and rating require authentication; listing and aggregating are
 public. A score outside `0..5` is rejected with `422` by the
-`RatingField` validation.
+`RatingField` validation. The comment listing accepts `page >= 1` and
+`1 <= page_size <= 100` (`DEFAULT_MAX_PAGE_SIZE`); anything else is `422`.
 
 ## Recap
 

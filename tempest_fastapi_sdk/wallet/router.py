@@ -19,7 +19,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
@@ -27,7 +27,10 @@ from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.integrations.payment.base import (
     PayoutProvider,
 )
-from tempest_fastapi_sdk.schemas.pagination import BasePaginationSchema
+from tempest_fastapi_sdk.schemas.pagination import (
+    DEFAULT_MAX_PAGE_SIZE,
+    BasePaginationSchema,
+)
 from tempest_fastapi_sdk.utils.regex import PixKeyType
 from tempest_fastapi_sdk.wallet.schemas import (
     PixDestinationSchema,
@@ -118,16 +121,18 @@ def make_wallet_router(
         description=route_docs.description("wallet.get_statement"),
     )
     async def get_statement(
-        page: int = 1,
-        page_size: int = 20,
+        page: int = Query(default=1, ge=1),
+        page_size: int = Query(default=20, ge=1, le=DEFAULT_MAX_PAGE_SIZE),
         user_id: UUID = Depends(current_user_id),
         service: WalletService = Depends(_service),
     ) -> dict[str, Any]:
         """Page the caller's ledger, newest first.
 
         Args:
-            page (int): 1-indexed page number.
-            page_size (int): Lines per page.
+            page (int): 1-indexed page number; below 1 answers ``422``.
+            page_size (int): Lines per page, from 1 to
+                :data:`~tempest_fastapi_sdk.schemas.pagination.DEFAULT_MAX_PAGE_SIZE`;
+                outside that range answers ``422``.
             user_id (UUID): The authenticated user.
             service (WalletService): Request-scoped service.
 

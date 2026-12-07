@@ -305,60 +305,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **URL de webhook ilegível não derruba mais o `WebhookSender.send_many`**:
-  achado ao procurar, pela #1041, outros envios em lote em que uma exceção
-  derruba o lote. Uma URL que o `httpx` não consegue ler (`https://[::1`,
-  um caractere de controle) levantava `httpx.InvalidURL` de dentro do
-  `send`, e o `asyncio.gather` do `send_many` perdia todas as entregas.
-  Agora ela volta como `WebhookDelivery(delivered=False, attempts=0,
-  error="refused: invalid URL (InvalidURL)")` e as outras seguem. Medido na
-  `main` com `httpx.MockTransport`: as duas URLs acima levantam
-  `InvalidURL` do `send_many`; no branch a entrega válida do mesmo lote sai.
-
-- **Credencial FCM recusada não derruba mais o `notify_user` de todos os
-  aparelhos** (#1042): o `FCMTransport.send` capturava só
-  `FirebaseError`/`ValueError`, e o `google.auth.exceptions.RefreshError`
-  (`invalid_grant`, chave revogada, relógio errado) escapava do transporte
-  e do `DeviceService._deliver`; o `asyncio.gather` do `notify_user` perdia
-  então **todos** os aparelhos do usuário, os de Web Push inclusive, e quem
-  chamou recebia 500. Agora qualquer `GoogleAuthError` vira `PushError`
-  daquele aparelho (`"FCM credential refused ...: RefreshError"`), e a linha
-  é mantida: a falha é da credencial do serviço, não do aparelho. E o
-  `_deliver` passa a conter qualquer exceção fora de `PushError` que um
-  transport deixe passar — loga com traceback e marca só aquele aparelho
-  como falho, sem podar —, então um transport próprio que quebre o contrato
-  também não derruba o fan-out. Medido com um service account real cujo
-  `token_uri` aponta para um servidor local que responde
-  `400 invalid_grant`: na `main` o `send` levanta `RefreshError` (não é
-  `PushError`) e o `notify_user` de um usuário com um aparelho web e dois
-  mobile levanta; no branch o web recebe, os dois mobile voltam como falha
-  com `RefreshError` no `error` e as três linhas ficam.
-
-- **Um inscrito com dados ruins não derruba mais o fan-out do Web Push**
-  (#1041): no `WebPushDispatcher.send_many` (e no `notify_user` /
-  `notify_all`) **uma** inscrição abortava o lote e ninguém recebia; no
-  `DeviceService.notify_user`, pelo `WebPushTransport`, a chave inválida
-  fazia o mesmo com todos os aparelhos do usuário. Duas causas, as duas
-  alcançáveis pelo `/subscribe`. (1) Endpoint IPv6 literal ou com
-  `usuário:senha@`: o `pywebpush` monta o `aud` como `<scheme>://<netloc>`,
-  e a `py_vapid` só assina `aud` sem `:` fora da porta, então recusava com
-  `Missing 'aud' from claims` e o `send_many` relançava
-  `WebPushConfigurationError` para o lote; colchete não resolve, a regex
-  recusa o IPv6 de qualquer forma. Agora o `check_endpoint` recusa essa
-  origem como `WebPushEndpointRefusedError(permanent=True)` — `422
-  PUSH_ENDPOINT_NOT_PUBLIC` no registro, poda no envio, mesmo com
-  `allow_private_networks=True`. (2) `p256dh` fora da curva P-256 ou `auth`
-  que não é base64url escapavam como `ValueError` / `binascii.Error`; agora
-  viram `WebPushGoneError` (`status_code=None`, nenhuma requisição sai)
-  daquela inscrição, que é podada. Chave VAPID privada malformada continua
-  abortando o lote com o `ValueError` de antes: é configuração, falha igual
-  para todos. O schema não ganhou validação das chaves, porque o
-  `_to_schema` reconstrói o schema a partir das linhas gravadas, e uma linha
-  antiga recusada ali derrubaria o lote do mesmo jeito. Medido na `main` com
-  o `pywebpush` real e um lote de uma inscrição: IPv6 e `user:secret@` →
-  `WebPushConfigurationError`, `p256dh` fora da curva → `ValueError`,
-  `auth="a"` → `binascii.Error`; no branch, os quatro voltam em `gone` e,
-  misturados com uma inscrição válida, ela recebe o único `POST`.
+- **Perda de dados: `SubjectGraph.erase` apagava outros titulares** (#1037).
+  Uma entrada de `value_matches` na tabela raiz
+  (`{"users.email": "email"}`) era aceita sem violação, ignorada por
+  `export`/`count` (a raiz casa só pela PK) e usada pelo `erase` num
+  `DELETE FROM users WHERE email = ...` — apagar o titular 1 com o e-mail da
+  Bia apagava a Bia e, pela cascata, tudo dela, e o comprovante saía zerado.
+  Agora o construtor levanta `ValueError` para essa entrada, `violations()`
+  a reporta se ela for posta em `graph.value_matches` depois, e o `erase`
+  nunca aplica casamento por valor na raiz: dela só sai a linha de
+  `subject_id`, pela PK. Medido com o repro da issue: antes `users left: []`,
+  `posts left: []`; depois `users left: [2]`, `posts left: [2]`.
+  `violations()` também passa a reportar FK **da raiz** com
+  `ON DELETE CASCADE` para tabela do fecho (inclusive autorreferência como
+  `users.invited_by`): apagar a linha apontada — pelo `DELETE` da raiz ou por
+  `value_matches` — cascateava de volta para a raiz e apagava titulares que
+  `export`/`count` não enxergam. Medido com `users.team_id -> teams CASCADE`
+  e `teams.owner_id -> users CASCADE`: `erase` do titular 1 casando por valor
+  o time do titular 2 apagou o titular 3 (membro do time) com prova zerada.
+  Schema com essa FK passa a falhar em `assert_subject_graph_valid`.
 
 - **Header de dependency chega à `Response` própria da rota** (#978): o
   `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
@@ -1056,6 +1021,121 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   em 2,5 s, `<canal>.dead` vazia. O `DeadLetter.retries` passa a ser as
   tentativas de fato feitas antes desta (`entrega - 1`), não
   `max_attempts - 1`.
+
+- **Segurança — `IntrospectionAuth`: o gate de `required_app` não concede
+  mais por substring** (#1039): o `get_claims` testava
+  `required_app not in claim` sobre o valor cru que o provedor devolve.
+  Medido na `main` com `required_app="admin"`: a claim `"superadmin"` (texto)
+  respondia **200**, porque `in` em string testa substring; `{"admin":
+  false}` também respondia 200, porque `in` em dict testa a chave; `3`,
+  `1.5` e `true` respondiam `500` (`TypeError`). Agora a claim é comparada
+  por igualdade: lista de strings, ou uma string só como **um** nome de app.
+  Número, booleano, objeto e lista com item que não é string respondem
+  `403`. **Muda comportamento**: lista mista como `["admin", 1]`, que antes
+  concedia, agora é `403`.
+
+- **`IntrospectionAuth`: `200` com corpo que não é objeto JSON responde
+  `401`, não `500`** (#1039): uma página de manutenção em HTML, uma lista ou
+  `null` escapavam do `fetch_userinfo` (`JSONDecodeError`, ou
+  `AttributeError` no `.get` adiante) e a rota respondia `500`. Agora viram
+  `UnauthorizedException` e nada é cacheado.
+
+- **`FirebaseAuth.verify`: `exp`/`iat` não numérico responde `401`, não
+  `500`** (#1040): um ID token com assinatura válida e `exp` ou `iat` que não
+  é número (`"soon"`, `null`, lista, objeto) faz o `google-auth` levantar
+  `TypeError` ao comparar com o relógio, e o `firebase_admin` não o embrulha.
+  Medido na `main` com token assinado de verdade (só a origem dos
+  certificados trocada por uma chave local, `google-auth` 2.57.0 /
+  `firebase-admin` 7.5.0): `get_identity` e `get_optional_identity`
+  respondiam `500`. Agora o `TypeError` vira `FirebaseTokenInvalidError`
+  (`401 FIREBASE_TOKEN_INVALID`), e a dependency opcional trata o token como
+  anônimo. Só quem tem a chave de assinatura do projeto gera esse token.
+
+- **Paginação recusa `page`/`page_size` abaixo de 1** (#1036): o
+  `GET .../comments` do `make_reviews_router` recebia `page` e `page_size`
+  sem limite. Medido na `main` com três comentários: `page_size=0` levantava
+  `ZeroDivisionError` em `BaseRepository.paginate` (um `500`) e
+  `page_size=-1` devolvia os três com `pages = -1` no SQLite; no Postgres 16,
+  `LIMIT -1` e o `OFFSET` negativo de `page=0` são erro do banco. Agora a
+  rota declara `page >= 1` e `1 <= page_size <= 100`
+  (`DEFAULT_MAX_PAGE_SIZE`) e responde `422`. A varredura dos routers achou
+  a mesma classe em mais dois: o `GET /api/wallet/statement` do
+  `make_wallet_router` (mesmos limites) e o `GET /api/agent/runs` do
+  `make_agent_router`, onde `limit=-1` fatiava `[:-1]` e escondia a execução
+  mais antiga (agora `limit >= 1`). Os outros routers do pacote já validavam
+  (`chat`, `app_errors`, `logs`) ou fazem clamp (painel `/admin`). E a raiz
+  também recusa: `BaseRepository.paginate` com `page < 1` ou
+  `page_size < 1`, e `cursor_paginate` com `limit < 1`, levantam
+  `ValidationException` (`field="page"`/`"page_size"`), então rota do
+  consumidor que repassa o valor sem `ge=1` responde `422` em vez de `500`.
+  **Mudança de comportamento:** quem chamava `paginate(page=0)` no SQLite
+  recebia a primeira página; agora recebe a exceção.
+
+- **`data.type` que não é string não derruba mais a sala** (#1038): com
+  `RoomPolicy(allowed_message_types=...)`, o `relay_json` testava
+  `data.get("type") in allowed` direto, e um `type` lista ou objeto levantava
+  `TypeError: unhashable type` para fora do `RoomSession`. Medido na `main`
+  por TCP: o servidor fechava a conexão sem responder, o traceback ia para o
+  log e o assento entrava na janela de reconexão. Agora um `type` que não é
+  string recebe `message_not_allowed`, como qualquer tipo fora da lista, e a
+  conexão segue: o `echo` seguinte é respondido. O resto do protocolo já
+  conferia o tipo dos campos do cliente (`type` do envelope, `to`, `code`,
+  `name`, `version`, `token`); este era o único ponto que não conferia.
+
+- **URL de webhook ilegível não derruba mais o `WebhookSender.send_many`**:
+  achado ao procurar, pela #1041, outros envios em lote em que uma exceção
+  derruba o lote. Uma URL que o `httpx` não consegue ler (`https://[::1`,
+  um caractere de controle) levantava `httpx.InvalidURL` de dentro do
+  `send`, e o `asyncio.gather` do `send_many` perdia todas as entregas.
+  Agora ela volta como `WebhookDelivery(delivered=False, attempts=0,
+  error="refused: invalid URL (InvalidURL)")` e as outras seguem. Medido na
+  `main` com `httpx.MockTransport`: as duas URLs acima levantam
+  `InvalidURL` do `send_many`; no branch a entrega válida do mesmo lote sai.
+
+- **Credencial FCM recusada não derruba mais o `notify_user` de todos os
+  aparelhos** (#1042): o `FCMTransport.send` capturava só
+  `FirebaseError`/`ValueError`, e o `google.auth.exceptions.RefreshError`
+  (`invalid_grant`, chave revogada, relógio errado) escapava do transporte
+  e do `DeviceService._deliver`; o `asyncio.gather` do `notify_user` perdia
+  então **todos** os aparelhos do usuário, os de Web Push inclusive, e quem
+  chamou recebia 500. Agora qualquer `GoogleAuthError` vira `PushError`
+  daquele aparelho (`"FCM credential refused ...: RefreshError"`), e a linha
+  é mantida: a falha é da credencial do serviço, não do aparelho. E o
+  `_deliver` passa a conter qualquer exceção fora de `PushError` que um
+  transport deixe passar — loga com traceback e marca só aquele aparelho
+  como falho, sem podar —, então um transport próprio que quebre o contrato
+  também não derruba o fan-out. Medido com um service account real cujo
+  `token_uri` aponta para um servidor local que responde
+  `400 invalid_grant`: na `main` o `send` levanta `RefreshError` (não é
+  `PushError`) e o `notify_user` de um usuário com um aparelho web e dois
+  mobile levanta; no branch o web recebe, os dois mobile voltam como falha
+  com `RefreshError` no `error` e as três linhas ficam.
+
+- **Um inscrito com dados ruins não derruba mais o fan-out do Web Push**
+  (#1041): no `WebPushDispatcher.send_many` (e no `notify_user` /
+  `notify_all`) **uma** inscrição abortava o lote e ninguém recebia; no
+  `DeviceService.notify_user`, pelo `WebPushTransport`, a chave inválida
+  fazia o mesmo com todos os aparelhos do usuário. Duas causas, as duas
+  alcançáveis pelo `/subscribe`. (1) Endpoint IPv6 literal ou com
+  `usuário:senha@`: o `pywebpush` monta o `aud` como `<scheme>://<netloc>`,
+  e a `py_vapid` só assina `aud` sem `:` fora da porta, então recusava com
+  `Missing 'aud' from claims` e o `send_many` relançava
+  `WebPushConfigurationError` para o lote; colchete não resolve, a regex
+  recusa o IPv6 de qualquer forma. Agora o `check_endpoint` recusa essa
+  origem como `WebPushEndpointRefusedError(permanent=True)` — `422
+  PUSH_ENDPOINT_NOT_PUBLIC` no registro, poda no envio, mesmo com
+  `allow_private_networks=True`. (2) `p256dh` fora da curva P-256 ou `auth`
+  que não é base64url escapavam como `ValueError` / `binascii.Error`; agora
+  viram `WebPushGoneError` (`status_code=None`, nenhuma requisição sai)
+  daquela inscrição, que é podada. Chave VAPID privada malformada continua
+  abortando o lote com o `ValueError` de antes: é configuração, falha igual
+  para todos. O schema não ganhou validação das chaves, porque o
+  `_to_schema` reconstrói o schema a partir das linhas gravadas, e uma linha
+  antiga recusada ali derrubaria o lote do mesmo jeito. Medido na `main` com
+  o `pywebpush` real e um lote de uma inscrição: IPv6 e `user:secret@` →
+  `WebPushConfigurationError`, `p256dh` fora da curva → `ValueError`,
+  `auth="a"` → `binascii.Error`; no branch, os quatro voltam em `gone` e,
+  misturados com uma inscrição válida, ela recebe o único `POST`.
 
 ## [0.385.0] — 2026-12-04
 
