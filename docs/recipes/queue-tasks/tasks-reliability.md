@@ -63,7 +63,7 @@ Qualquer função `async` que receba um `DeadLetter` serve de sink, com o nome d
     `TaskQueue` trata essas duas antes do receiver: cada sink do
     `dead_letter` recebe um `DeadLetter` com `retries=0` (`exception` é o
     erro do formatter, com `task_name` vazio, ou um `UnknownTaskError`
-    nomeando a tarefa) e a mensagem recebe ack, com ou sem sink.
+    nomeando a tarefa) e a mensagem recebe ack.
 
     Medido com o receiver real contra containers, uma mensagem com corpo
     inválido, uma com tarefa desconhecida e uma válida: antes da correção o
@@ -72,11 +72,16 @@ Qualquer função `async` que receba um `DeadLetter` serve de sink, com o nome d
     para o próximo worker depois que o processo saía. Com a correção os dois
     brokers terminam com zero pendente e os dois `DeadLetter` chegam ao sink.
 
-    Sem sink a mensagem é só logada e confirmada, então se perde. Num deploy
-    gradual, um worker antigo que recebe uma tarefa nova também a confirma
-    como desconhecida em vez de deixá-la para um worker novo; registre um
-    sink (o `DbDeadLetterSink` abaixo, com a ação **requeue**) para poder
-    reenfileirar depois.
+    Sem sink, as duas se separam. Corpo que não decodifica não roda em
+    worker nenhum, então recebe ack mesmo assim. Tarefa desconhecida pode
+    ser uma que um worker mais novo conhece (deploy gradual), então fica
+    **sem ack**, como o receiver a deixa, e o SDK loga um warning uma vez
+    por nome de tarefa no processo. Medido do mesmo jeito sem sink: o
+    `RedisStreamBroker` ficou com 1 no `XPENDING` (a tarefa desconhecida) e
+    o `AioPikaBroker` com 1 sem ack, que voltou como `messages_ready` depois
+    que o worker saiu; o corpo inválido recebeu ack nos dois. Registre um
+    sink (o `DbDeadLetterSink` abaixo, com a ação **requeue**) para a
+    tarefa desconhecida sair da fila e poder ser reenfileirada depois.
 
 ## Métricas Prometheus por tarefa
 

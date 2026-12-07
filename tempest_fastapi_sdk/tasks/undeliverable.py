@@ -10,8 +10,10 @@ sink, because the dead-letter middleware only sees tasks that ran.
 
 :func:`install_undeliverable_guard` wraps the broker's ``listen`` so those
 messages are handed to the dead-letter sinks and acknowledged before the
-receiver sees them. :class:`~tempest_fastapi_sdk.tasks.TaskQueue` installs
-it on its broker, so the CLI worker and an in-process receiver both get it.
+receiver sees them. An unknown task is acknowledged only when a sink exists
+to keep it; without one it stays pending, since a newer worker may know it.
+:class:`~tempest_fastapi_sdk.tasks.TaskQueue` installs the guard on its
+broker, so the CLI worker and an in-process receiver both get it.
 """
 
 from __future__ import annotations
@@ -139,24 +141,30 @@ def install_undeliverable_guard(
     """Make ``broker.listen`` settle messages the receiver would skip.
 
     Every message ``listen`` yields is checked the way ``Receiver.callback``
-    checks it. One whose body does not load, or whose task is not
-    registered on ``broker``, goes to each sink in ``sinks`` as a
-    :class:`DeadLetter` (``exception`` is the formatter's error or an
-    :class:`UnknownTaskError`, ``retries`` is ``0``) and is acknowledged;
-    the receiver never sees it. Every other message passes through
-    unchanged. ``sinks`` is read on every message, so a sink appended after
-    installation is used.
+    checks it, and every message that passes goes through unchanged.
 
-    Each passing message is decoded twice, once here and once by the
-    receiver.
+    * A body that does not load is never runnable by any worker, so it goes
+      to each sink in ``sinks`` as a :class:`DeadLetter` (``exception`` is
+      the formatter's error, ``task_name`` is empty, ``retries`` is ``0``)
+      and is acknowledged, with or without a sink.
+    * A task name not registered on ``broker`` may be one a newer worker
+      knows (a rolling deploy), so it is acknowledged only when at least one
+      sink exists to keep it: the sinks get a :class:`DeadLetter` whose
+      ``exception`` is an :class:`UnknownTaskError`. With no sink it is left
+      unacknowledged, as the receiver leaves it, so the broker hands it to
+      another worker; a warning is logged once per task name per process.
+
+    ``sinks`` is read on every message, so a sink appended after
+    installation counts. Each passing message is decoded twice, once here
+    and once by the receiver.
 
     Args:
         broker (AsyncBroker): The broker to guard; its ``listen`` is
             replaced on the instance.
-        sinks (Sequence[DeadLetterSink]): The dead-letter sinks. Empty
-            means the message is only logged and acknowledged.
+        sinks (Sequence[DeadLetterSink]): The dead-letter sinks.
     """
     listen = broker.listen
+    warned: set[str] = set()
 
     async def guarded() -> AsyncGenerator[bytes | AckableMessage, None]:
         """Yield what ``listen`` yields, minus the undeliverable messages.
@@ -169,6 +177,17 @@ def install_undeliverable_guard(
                 letter: DeadLetter | None = _undeliverable(broker, message)
                 if letter is None:
                     yield message
+                    continue
+                if isinstance(letter.exception, UnknownTaskError) and not sinks:
+                    if letter.task_name not in warned:
+                        warned.add(letter.task_name)
+                        logger.warning(
+                            "Task %r is not registered on this worker and no "
+                            "dead-letter sink is set; leaving its messages "
+                            "unacknowledged for the broker to redeliver. "
+                            "Logged once per task name.",
+                            letter.task_name,
+                        )
                     continue
                 await _settle(message, letter, sinks)
 

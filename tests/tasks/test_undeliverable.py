@@ -155,15 +155,54 @@ class TestTaskQueueSettlesUndeliverable:
         assert unknown.task_id == "id-9"
         assert (unknown.args, unknown.kwargs, unknown.retries) == ([1], {"k": "v"}, 0)
 
-    async def test_acked_without_a_sink(self) -> None:
+    async def test_unreadable_body_acked_without_a_sink(self) -> None:
         tq, acked, _ = queue_with(
             lambda acked: [
                 ackable("garbage", b"\xff", acked),
-                ackable("unknown", body("probe:gone"), acked),
+                ackable("bad-json", b"{not json", acked),
             ]
         )
         await consume(tq.broker)
-        assert sorted(acked) == ["garbage", "unknown"]
+        assert sorted(acked) == ["bad-json", "garbage"]
+
+    async def test_unknown_task_left_pending_without_a_sink(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        tq, acked, _ = queue_with(
+            lambda acked: [
+                *(
+                    ackable(f"gone-{n}", body("probe:gone", f"id-{n}"), acked)
+                    for n in range(3)
+                ),
+                ackable("other", body("probe:other"), acked),
+            ]
+        )
+        with caplog.at_level(logging.WARNING, logger="tempest_fastapi_sdk.tasks"):
+            await consume(tq.broker)
+
+        assert acked == []
+        warnings: list[str] = [
+            record.getMessage()
+            for record in caplog.records
+            if record.name == "tempest_fastapi_sdk.tasks"
+            and "no dead-letter sink is set" in record.getMessage()
+        ]
+        assert len(warnings) == 2
+        assert sum("'probe:gone'" in text for text in warnings) == 1
+
+    async def test_sink_added_after_install_is_seen(self) -> None:
+        tq, acked, _ = queue_with(
+            lambda acked: [ackable("unknown", body("probe:gone"), acked)]
+        )
+        letters: list[DeadLetter] = []
+
+        async def sink(letter: DeadLetter) -> None:
+            letters.append(letter)
+
+        tq.dead_letter(sink)
+        await consume(tq.broker)
+        assert acked == ["unknown"]
+        assert [letter.task_name for letter in letters] == ["probe:gone"]
 
     async def test_failing_sink_still_acks(
         self, caplog: pytest.LogCaptureFixture

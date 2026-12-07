@@ -63,7 +63,7 @@ Any `async` function taking a `DeadLetter` is a sink, whatever you name the para
     both before the receiver does: each `dead_letter` sink gets a
     `DeadLetter` with `retries=0` (`exception` is the formatter's error,
     with an empty `task_name`, or an `UnknownTaskError` naming the task),
-    and the message is acknowledged, with or without a sink.
+    and the message is acknowledged.
 
     Measured with the real receiver against containers, with one message
     whose body is invalid, one naming an unknown task and one valid: before
@@ -73,11 +73,17 @@ Any `async` function taking a `DeadLetter` is a sink, whatever you name the para
     fix both brokers end with nothing pending and both `DeadLetter`s reach
     the sink.
 
-    Without a sink the message is only logged and acknowledged, so it is
-    lost. In a rolling deploy, an old worker that receives a new task also
-    acknowledges it as unknown instead of leaving it for a new worker;
-    register a sink (the `DbDeadLetterSink` below, with the **requeue**
-    action) so you can enqueue it again later.
+    Without a sink the two part ways. A body that does not decode runs on
+    no worker, so it is acknowledged anyway. An unknown task may be one a
+    newer worker knows (a rolling deploy), so it stays **unacknowledged**,
+    as the receiver leaves it, and the SDK logs a warning once per task
+    name per process. Measured the same way without a sink:
+    `RedisStreamBroker` kept 1 in `XPENDING` (the unknown task) and
+    `AioPikaBroker` kept 1 unacknowledged, which came back as
+    `messages_ready` once the worker exited; the invalid body was
+    acknowledged on both. Register a sink (the `DbDeadLetterSink` below,
+    with the **requeue** action) to take the unknown task off the queue and
+    enqueue it again later.
 
 ## Per-task Prometheus metrics
 

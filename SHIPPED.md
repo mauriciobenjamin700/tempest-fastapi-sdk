@@ -5810,7 +5810,8 @@ produção monta só as colunas que tem:
 - `tasks/undeliverable.py`: `install_undeliverable_guard(broker, sinks)`
   troca o `listen` da instância por um gerador que faz as duas checagens do
   `Receiver.callback` (formatter + `find_task`); a mensagem que falha vai a
-  cada sink como `DeadLetter(retries=0)` e recebe ack. `UnknownTaskError`
+  cada sink como `DeadLetter(retries=0)` e recebe ack; tarefa desconhecida
+  sem nenhum sink fica sem ack (warning uma vez por nome). `UnknownTaskError`
   (`LookupError`, com `task_name`). `TaskQueue.__init__` instala o guard e
   `TaskQueue.dead_letter` acrescenta o sink à lista que ele lê.
 - Testes: `tests/tasks/test_undeliverable.py` (receiver real sobre um broker

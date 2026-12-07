@@ -1183,9 +1183,11 @@ class TaskQueue:
         ``retries=0``: a body that does not decode (``exception`` is the
         formatter's error, ``task_name`` is empty) or a task name this
         worker never registered (``exception`` is
-        :class:`~tempest_fastapi_sdk.tasks.UnknownTaskError`). The queue
-        acknowledges those after the sinks run, with or without a sink,
-        instead of leaving them pending for the broker to hand back.
+        :class:`~tempest_fastapi_sdk.tasks.UnknownTaskError`). Both are
+        acknowledged after the sinks run. Without any sink, an undecodable
+        body is still acknowledged, while an unknown task is left pending
+        for the broker to redeliver (a newer worker may know it) and a
+        warning is logged once per task name.
 
         Args:
             sink (DeadLetterSink): Where dead letters go (a channel publisher,

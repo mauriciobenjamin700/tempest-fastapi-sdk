@@ -315,12 +315,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ao sink. Agora o `TaskQueue` instala `install_undeliverable_guard` no
   `listen` do broker: cada sink do `dead_letter` recebe um `DeadLetter` com
   `retries=0` (`exception` é o erro do formatter, com `task_name` vazio, ou
-  o novo `UnknownTaskError`) e a mensagem recebe ack; os dois brokers
-  terminam com zero pendente. Custo: cada mensagem válida é decodificada
+  o novo `UnknownTaskError`) e a mensagem recebe ack; com sink, os dois
+  brokers terminam com zero pendente. Custo: cada mensagem válida é decodificada
   duas vezes (5,6 µs por decodificação de uma mensagem pequena, N=200000).
-  **Mudança de comportamento:** sem sink, a mensagem é logada e confirmada,
-  e se perde; num deploy gradual, o worker antigo confirma como
-  desconhecida uma tarefa que só o novo registra.
+  Sem sink, corpo que não decodifica recebe ack mesmo assim (não roda em
+  worker nenhum), e tarefa desconhecida fica **sem ack**, como antes, para
+  um worker mais novo poder pegá-la num deploy gradual, com um warning por
+  nome de tarefa por processo. Medido sem sink: 1 no `XPENDING` do Redis e
+  1 sem ack no RabbitMQ (a tarefa desconhecida), corpo inválido confirmado
+  nos dois.
 
 - **Cron inválido é recusado no registro, não no tick** (#1034): uma
   string `cron` crua passava sem checagem por `tq.cron`,
