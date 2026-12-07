@@ -215,9 +215,13 @@ check fails, so it works as a deployment smoke test.
     Redis nobody set up is the kind of reassurance that costs an outage.
 
     The mixin default counts as unconfigured: `EmailSettings` ships
-    `SMTP_HOST=localhost` and `StorageSettings` ships
-    `STORAGE_ENDPOINT=localhost:9000`, so a service composing the mixin without
-    using the capability would look configured. The comparison is against
+    `SMTP_HOST=localhost`, `StorageSettings` ships
+    `STORAGE_ENDPOINT=localhost:9000`, `RedisSettings` ships
+    `REDIS_URL=redis://localhost:6379/0` and `RabbitMQSettings` ships
+    `RABBITMQ_URL=amqp://guest:guest@localhost:5672/`, so a service composing
+    the mixin without using the capability would look configured — and the
+    probe could answer `ok` from another project's Redis listening on 6379.
+    The line reads `SKIP  redis          REDIS_URL is still the mixin default`. The comparison is against
     `model_fields[field].default` — the same ruler `check_secrets` uses.
 
 The last line runs the static check registry (the one behind `check-config`),
