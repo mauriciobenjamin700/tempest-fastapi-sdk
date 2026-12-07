@@ -13,12 +13,14 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from fastapi import FastAPI, Request
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
@@ -108,13 +110,24 @@ class _Harness:
 
 
 async def _build(
+    database: Path,
     recheck: float | None,
     *,
     request_session: bool = False,
 ) -> tuple[_Harness, Any]:
     """Build the app, the client and the engine.
 
+    The database is a SQLite file, not ``:memory:``. An in-memory URL
+    gets a ``StaticPool``: every session shares one DBAPI connection, so
+    the ``ROLLBACK`` that closes a membership re-check's session also
+    discarded the test's removal when it landed between the test's
+    ``UPDATE`` and its ``COMMIT`` — the commit then committed nothing,
+    ``left_at`` stayed ``NULL`` and the stream never ended (#810). A
+    file gets a connection pool, one connection and one transaction per
+    session, as a server's database does.
+
     Args:
+        database (Path): The SQLite file to create.
         recheck (float | None): ``membership_recheck_seconds`` for the
             router.
         request_session (bool): Wire a ``get_session(request: Request)``
@@ -125,7 +138,7 @@ async def _build(
     Returns:
         tuple[_Harness, Any]: The harness and the engine to dispose.
     """
-    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    engine = create_async_engine(f"sqlite+aiosqlite:///{database}")
     async with engine.begin() as connection:
         await connection.run_sync(BaseModel.metadata.create_all)
     sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
@@ -186,42 +199,55 @@ async def _build(
 
 
 @pytest.fixture
-async def harness() -> AsyncIterator[_Harness]:
+async def harness(tmp_path: Path) -> AsyncIterator[_Harness]:
     """Yield a harness with the periodic re-check off.
 
     Only the removal event can close its streams, so a test that passes
     here proves the event path on its own.
 
+    Args:
+        tmp_path (Path): Where the SQLite file lives.
+
     Yields:
         _Harness: The app and its handles.
     """
-    built, engine = await _build(recheck=None)
+    built, engine = await _build(tmp_path / "chat.db", recheck=None)
     async with built.client:
         yield built
     await engine.dispose()
 
 
 @pytest.fixture
-async def rechecking() -> AsyncIterator[_Harness]:
+async def rechecking(tmp_path: Path) -> AsyncIterator[_Harness]:
     """Yield a harness whose stream re-reads membership on every frame.
 
+    Args:
+        tmp_path (Path): Where the SQLite file lives.
+
     Yields:
         _Harness: The app and its handles.
     """
-    built, engine = await _build(recheck=0.0)
+    built, engine = await _build(tmp_path / "chat.db", recheck=0.0)
     async with built.client:
         yield built
     await engine.dispose()
 
 
 @pytest.fixture
-async def rechecking_over_request_session() -> AsyncIterator[_Harness]:
+async def rechecking_over_request_session(
+    tmp_path: Path,
+) -> AsyncIterator[_Harness]:
     """Yield a re-checking harness whose ``get_session`` needs the request.
+
+    Args:
+        tmp_path (Path): Where the SQLite file lives.
 
     Yields:
         _Harness: The app and its handles.
     """
-    built, engine = await _build(recheck=0.0, request_session=True)
+    built, engine = await _build(
+        tmp_path / "chat.db", recheck=0.0, request_session=True
+    )
     async with built.client:
         yield built
     await engine.dispose()
@@ -354,6 +380,42 @@ async def _group(harness: _Harness) -> str:
     )
     assert response.status_code == 201, response.text
     return str(response.json()["id"])
+
+
+class TestHarnessIsolatesSessions:
+    """The harness database keeps one session's rollback out of another's write."""
+
+    async def test_a_closing_reader_does_not_discard_a_pending_write(
+        self,
+        rechecking: _Harness,
+    ) -> None:
+        """Force the interleaving that left ``left_at`` unset in #810.
+
+        A reader that already ran its ``SELECT`` — the membership
+        re-check — closes, and so rolls back, after the writer's
+        ``UPDATE`` and before its ``COMMIT``. On the ``:memory:`` engine
+        both shared one connection: the reader's ``ROLLBACK`` discarded
+        the ``UPDATE``, the ``COMMIT`` committed nothing and this read
+        ``None`` on every run.
+        """
+        conversation = await _group(rechecking)
+        match = (_Participant.conversation_id == UUID(conversation)) & (
+            _Participant.user_id == BRUNO
+        )
+        reader = rechecking.sessionmaker()
+        await reader.execute(select(_Participant.left_at).where(match))
+        async with rechecking.sessionmaker() as writer:
+            await writer.execute(
+                update(_Participant).where(match).values(left_at=utcnow()),
+            )
+            await reader.close()
+            await writer.commit()
+
+        async with rechecking.sessionmaker() as session:
+            left_at = (
+                await session.execute(select(_Participant.left_at).where(match))
+            ).scalar_one()
+        assert left_at is not None
 
 
 class TestStreamHoldsNoSession:
