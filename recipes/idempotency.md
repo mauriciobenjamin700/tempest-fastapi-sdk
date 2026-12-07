@@ -61,7 +61,10 @@ app.add_middleware(
 Use `principal_resolver=` quando a identidade vive em outro lugar, e derive-a de algo que o resolver **verifica** — o middleware roda antes de qualquer dependência de auth, então um header que o cliente escreve (um `x-tenant-id`) não isola ninguém. String vazia significa anônimo. Devolver uma constante ali restaura o compartilhamento entre chamadores e é **inseguro** em endpoint multi-tenant.
 
 !!! note "O que não é replicado"
-    Um `Set-Cookie` da resposta original fica **fora** da cópia guardada — reemitir a sessão do primeiro chamador num replay entregaria a sessão dele. O chamador original recebe seu cookie normalmente; só o replay não.
+    Um `Set-Cookie` da resposta original fica **fora** da cópia guardada — reemitir a sessão do primeiro chamador num replay entregaria a sessão dele. O chamador original recebe seu cookie normalmente — todos eles, quando o handler emite mais de um; só o replay não. Os demais headers repetidos (dois `Link`, por exemplo) são replicados na ordem e na quantidade em que o handler os emitiu.
+
+!!! note "Formato da chave no store"
+    A entrada é gravada sob `chamador:método:path:chave`, com `%` escapado como `%25` e `:` como `%3A` dentro de cada parte. Sem o escape, path `/a:b` com chave `c` e path `/a` com chave `b:c` caíam na mesma entrada, e o segundo pedido recebia `422`. Quando nenhuma parte tem `:` nem `%` — chave UUID, path comum, principal padrão (digest hex) — a chave é a mesma das versões anteriores, então as entradas já gravadas continuam valendo depois do upgrade. Uma entrada antiga cujo path, chave ou principal tinha `:` ou `%` deixa de ser encontrada: o retry dela dentro do `ttl_seconds` roda o handler mais uma vez.
 
 !!! tip "Erro 5xx não é cacheado"
     Por padrão respostas `>= 500` não entram no store, então o retry do cliente realmente chega ao handler. Uma falha transitória cacheada por `ttl_seconds` prenderia aquela chave no erro pelo tempo todo da entrada. Passe `cache_server_errors=True` se o seu caso exige o oposto.
@@ -88,6 +91,9 @@ app.add_middleware(
 
 !!! note "Estado process-local, volátil"
     O `MemoryIdempotencyStore` vive na memória do processo: cada réplica tem o seu próprio dict e ele é zerado em todo restart / redeploy. Chaves gravadas antes de reiniciar deixam de deduplicar depois. Use apenas em dev / single-replica; para persistência entre reinícios e entre réplicas, use o `RedisIdempotencyStore`.
+
+!!! tip "Chave expirada sai mesmo que ninguém a leia de novo"
+    A chave do `Idempotency-Key` é escolhida pelo cliente e quase nunca volta, então esperar a próxima leitura dela para descartar a entrada vencida deixava o dict crescer sem teto. A cada 1000 leituras ou escritas o store varre e descarta toda entrada expirada. Para um teto rígido, passe `MemoryIdempotencyStore(max_entries=10_000)`: gravar uma chave nova com a tabela cheia descarta primeiro as expiradas e, se ainda faltar espaço, a entrada gravada há mais tempo — um retry dessa chave depois disso roda o handler de novo, então dimensione acima das chaves que chegam dentro de um `ttl_seconds`.
 
 ## Setup produção (multi-réplica via Redis)
 

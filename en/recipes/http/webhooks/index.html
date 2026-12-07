@@ -4751,6 +4751,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Outbound webhook delivery — WebhookSender">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#egress-guard-on-by-default" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Egress guard (on by default)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -11766,6 +11783,8 @@
       
         
       
+        
+      
     
     
     
@@ -11828,6 +11847,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12476,7 +12523,53 @@ still exists and is optional: it declares <code>httpx</code> explicitly.</p>
 <p>Each delivery sends <code>X-Webhook-Event</code>, <code>X-Webhook-Id</code> (a unique uuid) and
 <code>X-Webhook-Timestamp</code> headers, plus the HMAC signature in the <code>signer</code>'s
 header. Returns a <code>WebhookDelivery</code> (<code>delivered</code>, <code>status_code</code>,
-<code>attempts</code>, <code>error</code>, <code>delivery_id</code>).</p>
+<code>attempts</code>, <code>error</code>, <code>delivery_id</code>). <code>attempts</code> counts the POSTs made.
+An extra header passed in <code>headers=</code> with the name of a header the sender
+writes (<code>Content-Type</code>, the three <code>X-Webhook-*</code>, the signature's), in any
+casing, or <code>Host</code>, is dropped: it neither replaces nor precedes the real
+one. A <code>LocalProtocolError</code> (an extra header with a newline) and a non-HTTP
+URL stop at the first attempt.</p>
+<h3 id="egress-guard-on-by-default">Egress guard (on by default)<a class="headerlink" href="#egress-guard-on-by-default" title="Permanent link">&para;</a></h3>
+<p>The subscriber URL almost always comes from the subscriber, so
+<code>WebhookSender</code> refuses any destination that is not a public address:
+loopback, RFC 1918, link-local (the <code>169.254.169.254</code> cloud metadata
+endpoint), CGNAT, ULA and the IPv6 spellings of those (IPv4-mapped, NAT64
+<code>64:ff9b::/96</code>, IPv4-compatible <code>::/96</code>, site-local <code>fec0::/10</code>). Short
+IPv4 spellings (<code>127.1</code>, <code>2130706433</code>, <code>0x7f000001</code>) go through
+<code>getaddrinfo</code> and are judged by the address they mean. The host is resolved
+once per attempt and the POST connects to the validated IP, keeping the
+name for <code>Host</code>, SNI and the certificate check — a DNS answer that changes
+after the check (DNS rebinding) never reaches the socket. Redirects are not
+followed: a <code>3xx</code> is an undelivered attempt, even with
+<code>follow_redirects=True</code> on the client.</p>
+<p>A refused destination opens no connection and comes back as a
+<code>WebhookDelivery</code> with <code>delivered=False</code>, <code>attempts=0</code> and
+<code>error="refused: non-public destination '...'"</code>. Measured against a local
+server on <code>127.0.0.1</code>: <code>127.0.0.1</code>, <code>localhost</code>, <code>127.1</code>, <code>2130706433</code>,
+<code>0x7f000001</code> and <code>[::ffff:127.0.0.1]</code> were refused with zero connections on
+the server. A URL <code>httpx</code> cannot parse (<code>https://[::1</code>, a control
+character) comes back the same way, with
+<code>error="refused: invalid URL (InvalidURL)"</code>; before the fix it raised
+<code>httpx.InvalidURL</code> out of <code>send_many</code> and the whole batch was lost, the good
+deliveries included.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">WebhookSender</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal_sender</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WebhookSender</span><span class="p">:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="sd">"""Sender for URLs from your own configuration, inside your network."""</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="k">return</span> <span class="n">WebhookSender</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">allow_private_networks</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title"><code>allow_private_networks=True</code> only for URLs you control</p>
+<p>It turns off the address check, the pinning and the redirect refusal
+(the client's <code>follow_redirects</code> applies). Use it to deliver to an
+internal service whose URL is in your configuration, never for a URL a
+subscriber registered. <code>resolver=</code> swaps <code>getaddrinfo</code> for an async
+lookup of your own (<code>async def resolver(host: str) -&gt; Sequence[str]</code>),
+for example in tests.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Pairs with the outbox</p>
 <p>Combine with <code>BaseOutboxModel</code> + <code>OutboxRelay</code>: write the event in

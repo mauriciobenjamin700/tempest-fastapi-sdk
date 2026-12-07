@@ -11880,6 +11880,8 @@
       
         
       
+        
+      
     
     
     
@@ -11942,6 +11944,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12551,7 +12581,7 @@ handler que aplica um evento e a rota:</p>
 </span><span id="__span-0-79"><a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
 </span><span id="__span-0-80"><a id="__codelineno-0-80" name="__codelineno-0-80" href="#__codelineno-0-80"></a>    <span class="n">make_revenuecat_webhook_router</span><span class="p">(</span>
 </span><span id="__span-0-81"><a id="__codelineno-0-81" name="__codelineno-0-81" href="#__codelineno-0-81"></a>        <span class="n">inbox</span><span class="o">=</span><span class="n">inbox</span><span class="p">,</span>
-</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a>        <span class="n">secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">REVENUECAT_WEBHOOK_SECRET</span><span class="p">,</span>
+</span><span id="__span-0-82"><a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a>        <span class="n">secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">REVENUECAT_WEBHOOK_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>
 </span><span id="__span-0-83"><a id="__codelineno-0-83" name="__codelineno-0-83" href="#__codelineno-0-83"></a>    <span class="p">)</span>
 </span><span id="__span-0-84"><a id="__codelineno-0-84" name="__codelineno-0-84" href="#__codelineno-0-84"></a><span class="p">)</span>
 </span></code></pre></div>
@@ -12669,8 +12699,8 @@ varredura pega.</p>
 </span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">settings</span> <span class="o">=</span> <span class="n">RevenueCatSettings</span><span class="p">()</span>
 </span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">router</span> <span class="o">=</span> <span class="n">make_revenuecat_webhook_router</span><span class="p">(</span>
 </span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">inbox</span><span class="o">=</span><span class="n">inbox</span><span class="p">,</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">REVENUECAT_WEBHOOK_SECRET</span><span class="p">,</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">signing_secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">REVENUECAT_WEBHOOK_SIGNING_SECRET</span><span class="p">,</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">REVENUECAT_WEBHOOK_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">signing_secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">REVENUECAT_WEBHOOK_SIGNING_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>
 </span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>Um segredo está configurado quando tem valor. Cada segredo preenchido é

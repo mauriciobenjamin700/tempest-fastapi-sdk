@@ -7639,6 +7639,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Listar BaseAppSettings por último">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#no-env-segue-o-shell" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ${…} no .env segue o shell
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -7657,6 +7674,17 @@
     <span class="md-ellipsis">
       
         Tabela de mixins
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#segredos-sao-secretstr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Segredos são SecretStr
       
     </span>
   </a>
@@ -11819,6 +11847,8 @@
       
         
       
+        
+      
     
     
     
@@ -11881,6 +11911,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12544,18 +12602,72 @@ configuração base.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="no-env-segue-o-shell"><code>${…}</code> no <code>.env</code> segue o shell<a class="headerlink" href="#no-env-segue-o-shell" title="Permanent link">&para;</a></h3>
+<p>O <code>.env</code> é lido pelo python-dotenv, que expande <code>${NOME}</code>. O
+<code>BaseAppSettings</code> aplica a regra do shell por cima: <strong>valor entre aspas
+simples fica literal</strong>; aspas duplas e valor sem aspas continuam
+expandindo.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">DB_PASSWORD</span><span class="o">=</span><span class="s1">'pa${ss}word'</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">API_KEY</span><span class="o">=</span><span class="s2">"k</span><span class="si">${</span><span class="nv">1</span><span class="si">}</span><span class="s2">x"</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nv">PLAIN</span><span class="o">=</span>a<span class="si">${</span><span class="nv">HOME_X</span><span class="si">}</span>b
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nv">REF</span><span class="o">=</span><span class="s2">"</span><span class="si">${</span><span class="nv">DB_PASSWORD</span><span class="si">}</span><span class="s2">"</span>
+</span></code></pre></div>
+<p>Medido com python-dotenv 0.21.0 (piso do <code>pydantic-settings&gt;=2.15.0</code>) e
+1.2.3, sem <code>ss</code>, <code>1</code> ou <code>HOME_X</code> no ambiente:</p>
+<table>
+<thead>
+<tr>
+<th>Chave</th>
+<th>Antes</th>
+<th>Agora</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DB_PASSWORD</code></td>
+<td><code>paword</code></td>
+<td><code>pa${ss}word</code></td>
+</tr>
+<tr>
+<td><code>API_KEY</code></td>
+<td><code>kx</code></td>
+<td><code>kx</code></td>
+</tr>
+<tr>
+<td><code>PLAIN</code></td>
+<td><code>ab</code></td>
+<td><code>ab</code></td>
+</tr>
+<tr>
+<td><code>REF</code></td>
+<td><code>paword</code></td>
+<td><code>pa${ss}word</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>${1}</code> entre aspas duplas vira vazio: o python-dotenv procura uma variável
+chamada <code>1</code>, e no shell é o parâmetro posicional, também vazio. <code>$nome</code> sem
+chaves nunca é expandido. Variável de ambiente de verdade (fora do <code>.env</code>)
+não é expandida, antes ou agora, e continua ganhando do arquivo.</p>
+<div class="admonition tip">
+<p class="admonition-title">Segredo com <code>${</code></p>
+<p>Escreva entre aspas simples. Num <code>env_file</code> que é FIFO (<code>/dev/fd/…</code>)
+o arquivo não pode ser relido e o resultado é o do python-dotenv. Um
+<code>settings_customise_sources</code> próprio que não chama <code>super()</code> também
+perde a regra.</p>
+</div>
 <h2 id="montar-clientes-com-_kwargs">Montar clientes com <code>*_kwargs()</code><a class="headerlink" href="#montar-clientes-com-_kwargs" title="Permanent link">&para;</a></h2>
 <p>Use o mapper do mixin para construir o cliente: a tradução campo → argumento
 fica num lugar só e o <code>TypedDict</code> deixa o mypy conferir o splat.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmailSettings</span><span class="p">,</span> <span class="n">EmailUtils</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">EmailSettings</span><span class="p">):</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">    </span><span class="sd">"""Só e-mail."""</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">mailer</span><span class="p">:</span> <span class="n">EmailUtils</span> <span class="o">=</span> <span class="n">EmailUtils</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">email_kwargs</span><span class="p">())</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmailSettings</span><span class="p">,</span> <span class="n">EmailUtils</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">EmailSettings</span><span class="p">):</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">    </span><span class="sd">"""Só e-mail."""</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">mailer</span><span class="p">:</span> <span class="n">EmailUtils</span> <span class="o">=</span> <span class="n">EmailUtils</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">email_kwargs</span><span class="p">())</span>
 </span></code></pre></div>
 <p><code>settings.email_kwargs()</code> devolve <code>EmailKwargs</code>, já com o par STARTTLS ×
 TLS implícito resolvido a partir de <code>SMTP_USE_TLS</code>/<code>SMTP_USE_SSL</code>. A coluna
@@ -12610,7 +12722,7 @@ a coluna "Extra" é o que o <strong>cliente</strong> que consome a configuraçã
 <tr>
 <td><code>EmailSettings</code></td>
 <td><code>[email]</code></td>
-<td><code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_FROM_ADDR</code>, <code>SMTP_USE_TLS</code> (9)</td>
+<td><code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_FROM_ADDR</code>, <code>SMTP_USE_TLS</code> (10)</td>
 <td><code>email_kwargs()</code> → <code>EmailKwargs</code></td>
 </tr>
 <tr>
@@ -12793,14 +12905,48 @@ a coluna "Extra" é o que o <strong>cliente</strong> que consome a configuraçã
 (<code>from tempest_fastapi_sdk import JWTSettings</code>). O nome do campo é o
 nome da variável de ambiente, sem prefixo. A lista completa de campos, com
 default e descrição, está na <a href="../../reference/top/">referência</a>.</p>
+<h2 id="segredos-sao-secretstr">Segredos são <code>SecretStr</code><a class="headerlink" href="#segredos-sao-secretstr" title="Permanent link">&para;</a></h2>
+<p>Todo segredo que um mixin declara — chave, secret, token, senha, chave
+privada, API key — é <code>pydantic.SecretStr</code>: <code>repr()</code>, <code>str()</code> e
+<code>model_dump()</code> mostram <code>**********</code>, então o settings pode ir para log de
+boot, relatório de erro ou debugger sem vazar o valor. Os <code>*_kwargs()</code>
+entregam o texto puro ao cliente; quem lê o campo direto chama
+<code>.get_secret_value()</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">SecretStr</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">StorageSettings</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">StorageSettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="sd">"""Settings do serviço."""</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">(</span><span class="n">STORAGE_SECRET_KEY</span><span class="o">=</span><span class="n">SecretStr</span><span class="p">(</span><span class="s2">"supersecret"</span><span class="p">))</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="nb">print</span><span class="p">(</span><span class="nb">repr</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">STORAGE_SECRET_KEY</span><span class="p">))</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="nb">print</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">STORAGE_SECRET_KEY</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">())</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="nb">print</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">()[</span><span class="s2">"secret_key"</span><span class="p">])</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>SecretStr('**********')
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>supersecret
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>supersecret
+</span></code></pre></div>
+<p>Até a 0.385.0, 28 desses campos eram <code>str</code> (ou <code>str | None</code>, ou
+<code>dict[str, str]</code>) e apareciam em claro no <code>repr</code> — contados nos <code>model_fields</code>
+dos mixins de <code>tempest_fastapi_sdk.settings</code>, campo cuja anotação passou a
+conter <code>SecretStr</code>; <code>SMTP_PASSWORD</code> está entre eles. A lista e o que muda para
+quem lê o campo estão no <a href="../../changelog/">CHANGELOG</a> e na
+<a href="../../migration/0-38x/">Migração 0.38x</a>.</p>
+<p>No construtor, o pydantic converte o <code>str</code> sozinho, mas com o plugin
+<code>pydantic.mypy</code> e <code>init_typed = true</code> (o que o <code>tempest new</code> configura) o
+mypy pede <code>SecretStr("...")</code>, como no exemplo acima.</p>
 <h2 id="recusar-valor-de-desenvolvimento-em-producao">Recusar valor de desenvolvimento em produção<a class="headerlink" href="#recusar-valor-de-desenvolvimento-em-producao" title="Permanent link">&para;</a></h2>
 <p>Use <code>EnvironmentSettings</code> para o boot falhar quando <code>ENV=production</code> ainda
 carrega um default de desenvolvimento.</p>
 <p>Com o exemplo do topo, <code>ENV=production</code> e o <code>JWT_SECRET</code> placeholder:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  Value error, ENV=production refuses development values:
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>- DATABASE_URL: points at SQLite (the development default)
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>- JWT_SECRET: still the public placeholder declared by JWTSettings [type=value_error]
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  Value error, ENV=production refuses development values:
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>- DATABASE_URL: points at SQLite (the development default)
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>- JWT_SECRET: still the public placeholder declared by JWTSettings [type=value_error]
 </span></code></pre></div>
 <p>O guard só checa os mixins que a classe lista — cada um declara o que é
 valor de desenvolvimento para ele.</p>

@@ -66,6 +66,8 @@ Gere a migration como sempre — `tempest db revision -m "webauthn credentials"`
 ```python
 # src/core/settings.py
 
+from pydantic import SecretStr
+
 from tempest_fastapi_sdk import BaseAppSettings
 from tempest_fastapi_sdk.settings.mixins import (
     AuthSettings,
@@ -86,7 +88,7 @@ class Settings(
 
 
 settings = Settings(
-    JWT_SECRET="change-me-32-chars-minimum-secret",
+    JWT_SECRET=SecretStr("change-me-32-chars-minimum-secret"),
     AUTH_WEBAUTHN_ENABLED=True,
     AUTH_WEBAUTHN_RP_ID="example.com",
     AUTH_WEBAUTHN_RP_NAME="Acme",
@@ -252,7 +254,7 @@ const tokens = await fetch("/auth/webauthn/authenticate/complete", {
 | --- | --- | --- |
 | Assinatura + origem + `rp_id` | `fido2` | O núcleo da resistência a phishing. |
 | Desafio usado uma vez só | `WebAuthnChallengeStore.pop` | Uma resposta capturada não se repete. |
-| Contador de assinatura avançou | `authenticate_complete` | Sinal de autenticador clonado, previsto na spec. Autenticadores que sempre reportam `0` (a maioria das passkeys de plataforma) ficam de fora — para eles o contador não carrega informação. |
+| Contador de assinatura avançou | `authenticate_complete` | Sinal de autenticador clonado, previsto na spec (§7.2, passo 21): recusa quando o contador recebido ou o gravado é diferente de zero e o recebido não é maior. Um `0` depois de um valor gravado também é recusado, então não zera o contador nem reabre valores já usados. Autenticadores que sempre reportam `0` (a maioria das passkeys de plataforma) continuam passando: o gravado nunca sai de `0`, e para eles o contador não carrega informação. |
 | Credencial já registrada | `register_complete` | Unicidade é da tabela, não da conta: a mesma chave em duas contas viraria duas linhas indistinguíveis. |
 | Conta ativa | `authenticate_complete` | Desativar o usuário precisa fechar o caminho da passkey também. |
 | Delete escopado ao dono | `delete_credential` | Um ID de outra conta responde 404 igual a um que não existe. |

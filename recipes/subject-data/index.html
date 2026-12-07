@@ -11908,6 +11908,8 @@
       
         
       
+        
+      
     
     
     
@@ -11970,6 +11972,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12605,6 +12635,10 @@ ordenada):</p>
 <td>entrada de <code>retained</code> que não casa com FK nenhuma</td>
 <td>allowlist velha, de tabela que já saiu</td>
 </tr>
+<tr>
+<td>FK <strong>da raiz</strong> com <code>CASCADE</code> para tabela do titular (inclusive a própria raiz, como <code>users.invited_by</code>)</td>
+<td>apagar a linha apontada cascateia de volta para a raiz e apaga <strong>outros</strong> titulares, que nem <code>export</code> nem <code>count</code> enxergam</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition tip">
@@ -12825,6 +12859,17 @@ casadas por valor, depois a raiz (o banco cascateia o resto), e devolve o
 <code>count</code> — sem <code>commit</code>, para você reverter se a prova não vier limpa. Entrada
 de <code>value_matches</code> fora do fecho ou com coluna inexistente aparece em
 <code>violations()</code>.</p>
+<div class="admonition danger">
+<p class="admonition-title">A raiz casa só pela chave primária</p>
+<p><code>value_matches</code> não aceita coluna da tabela raiz:
+<code>SubjectGraph(..., value_matches={"users.email": "email"})</code> levanta
+<code>ValueError</code>. Até a 0.385.0 a entrada era aceita, <code>export</code> e <code>count</code> a
+ignoravam, e <code>erase(session, 1, values={"email": "bia@x.io"})</code> apagava
+<strong>a Bia</strong> (e, pela cascata, tudo dela) com um comprovante zerado. Hoje o
+<code>erase</code> apaga da raiz só a linha de <code>subject_id</code>, mesmo que a entrada seja
+enfiada em <code>graph.value_matches</code> depois da construção — e <code>violations()</code>
+a reporta.</p>
+</div>
 <h2 id="os-arquivos-do-titular">Os arquivos do titular<a class="headerlink" href="#os-arquivos-do-titular" title="Permanent link">&para;</a></h2>
 <p>Linha apagada com o arquivo ainda no bucket não é exclusão. A forma barata de
 achar "todos os arquivos da Ana" é a <strong>chave</strong> dizer isso:

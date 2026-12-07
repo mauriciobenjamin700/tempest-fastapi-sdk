@@ -11947,6 +11947,8 @@
       
         
       
+        
+      
     
     
     
@@ -12009,6 +12011,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13046,10 +13076,10 @@ todo envio confere de novo.</p>
 <p>Se o <code>send_many</code> devolve um endpoint recusado para poda depende do que decidiu
 a recusa (<code>WebPushEndpointRefusedError.permanent</code>):</p>
 <ul>
-<li><strong>a própria URL</strong> — não é <code>https</code>, ou o host é um IP literal não público
-  (<code>https://10.0.0.1/...</code>): nenhuma tentativa futura funciona, então o
-  endpoint entra na lista devolvida e o <code>notify_user</code> / <code>notify_all</code> o
-  apagam;</li>
+<li><strong>a própria URL</strong> — não é <code>https</code>, host IP literal não público, ou origem
+  cujo <code>aud</code> a <code>py_vapid</code> não assina (IPv6 literal, <code>usuário:senha@</code>; <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1041" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1041">#1041</a>):
+  nada futuro funciona, e o endpoint vai para a lista que o <code>notify_user</code> /
+  <code>notify_all</code> apagam;</li>
 <li><strong>uma resposta de DNS</strong> — um nome que resolveu para endereço interno:
   resposta muda, então a primeira recusa só vai para o log. Se o mesmo
   endpoint for recusado assim <code>prune_after_dns_refusals</code> vezes seguidas
@@ -13201,8 +13231,8 @@ devolve os endpoints mortos para você podar:</p>
 </span></code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">A lista que volta é só de inscrição morta</p>
-<p><code>send_many</code> devolve <strong>apenas</strong> os endpoints que o push service reportou
-como mortos — é exatamente o que se pode apagar. Falha transitória
+<p><code>send_many</code> devolve <strong>apenas</strong> inscrição morta — o push service disse, ou
+<code>p256dh</code>/<code>auth</code> não cifra (<code>WebPushGoneError</code>, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1041" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1041">#1041</a>). Falha transitória
 (timeout, <code>503</code>) é logada e fica de fora: uma entrega que falhou uma vez
 não é um aparelho que sumiu, e apagá-lo desinscreveria um usuário ativo.</p>
 </div>

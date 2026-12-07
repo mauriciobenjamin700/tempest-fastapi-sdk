@@ -11833,6 +11833,8 @@
       
         
       
+        
+      
     
     
     
@@ -11895,6 +11897,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12524,6 +12554,23 @@ installed (the <code>[otel]</code> extra ships both). If they are missing,
 <code>setup_tracing</code> silently skips that instrumentation instead of breaking
 boot. <code>instrument_sqlalchemy_engine</code>, being an explicit request, raises
 <code>ImportError</code> in that case.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">The <code>register_exception_handlers</code> 500 reaches the span with its detail</p>
+<p><code>ErrorEnvelopeMiddleware</code> answers an unhandled exception before it
+reaches the <code>FastAPIInstrumentor</code> middleware, so the request span used to
+end <code>ERROR</code> but <strong>without</strong> the <code>exception</code> event (type, message,
+stacktrace). The layer now records the exception on the current span
+(<code>record_exception</code> + <code>ERROR</code> status) before sending the envelope: with
+<code>opentelemetry-instrumentation-fastapi</code> 0.66b2 and <code>InMemorySpanExporter</code>,
+a route raising <code>RuntimeError("kaboom")</code> leaves <strong>one</strong> <code>exception</code> event
+on the span, with or without the SDK handlers and also with
+<code>reraise_server_exceptions=True</code> — there the instrumentor does not record
+it again, because the span already ended once the whole envelope went
+out. On a stream that breaks mid-body the layer records nothing: the
+exception is re-raised and the instrumentor records it as it would
+without the handlers. With no OpenTelemetry in the process nothing is
+imported and the 500 is unchanged.</p>
 </div>
 <h2 id="slow-query-logger">Slow query logger<a class="headerlink" href="#slow-query-logger" title="Permanent link">&para;</a></h2>
 <p><code>SlowQueryLogger</code> registers a listener on the SQLAlchemy engine events and

@@ -595,9 +595,9 @@ turn a browser away, and every send checks again.
 Whether `send_many` reports a refused endpoint for pruning depends on what
 decided the refusal (`WebPushEndpointRefusedError.permanent`):
 
-- **the URL itself** — not `https`, or a host that is a non-public IP literal
-  (`https://10.0.0.1/...`): no later attempt can succeed, so the endpoint is
-  in the returned list and `notify_user` / `notify_all` delete it;
+- **the URL itself** — not `https`, a non-public IP-literal host, or an origin
+  whose `aud` `py_vapid` won't sign (IPv6 literal, `user:password@`; #1041):
+  nothing later can succeed, so `notify_user` / `notify_all` delete it;
 - **a DNS answer** — a name that resolved to an internal address: answers
   change, so the first refusal is only logged. If the same endpoint is
   refused that way `prune_after_dns_refusals` times in a row (default `3`,
@@ -759,10 +759,10 @@ async def broadcast(
 ```
 
 !!! warning "The returned list holds dead subscriptions only"
-    `send_many` returns **only** the endpoints the push service reported as
-    dead — exactly what is safe to delete. A transient failure (timeout,
-    `503`) is logged and left out: a delivery that failed once is not a
-    device that went away, and deleting it would unsubscribe an active user.
+    `send_many` returns **only** dead subscriptions — the push service said
+    so, or `p256dh`/`auth` cannot encrypt (`WebPushGoneError`, #1041). A
+    transient failure (timeout, `503`) is logged and left out: a delivery that
+    failed once is not a lost device, and deleting it would unsubscribe a user.
 
 !!! tip "Edge does not say 404 — it says 400"
     The standard reserves `404` and `410` for "this subscription is dead",

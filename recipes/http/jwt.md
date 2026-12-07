@@ -29,7 +29,7 @@ Quatro factories de dependência vivem em `tempest_fastapi_sdk.api.dependencies.
 
     def handle_job(payload: dict[str, str]) -> None:
         """Reject the job unless it carries the shared secret."""
-        require_x_token(settings.TOKEN_SECRET, payload.get("token", ""))
+        require_x_token(settings.TOKEN_SECRET.get_secret_value(), payload.get("token", ""))
     ```
 
 !!! tip "Usa o flow bundled? Pule o `load_user`"
@@ -54,7 +54,7 @@ from src.db.repositories import UserRepository
 
 
 tokens = JWTUtils(
-    secret=settings.JWT_SECRET,
+    secret=settings.JWT_SECRET.get_secret_value(),
     algorithm=settings.JWT_ALGORITHM,
 )
 

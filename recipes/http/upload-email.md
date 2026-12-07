@@ -239,7 +239,11 @@ mailer = EmailUtils(
     port=settings.SMTP_PORT,
     from_addr=settings.SMTP_FROM_ADDR,
     username=settings.SMTP_USERNAME,
-    password=settings.SMTP_PASSWORD,
+    password=(
+        settings.SMTP_PASSWORD.get_secret_value()
+        if settings.SMTP_PASSWORD is not None
+        else None
+    ),
     use_starttls=True,
 )
 ```
@@ -303,6 +307,6 @@ class PasswordResetService:
         if payload.get("typ") != "password_reset":
             raise InvalidTokenException()
         user = await self.repo.get_by_id(UUID(payload["sub"]))
-        user.password_hash = passwords.hash(new_password)
+        user.password_hash = await passwords.hash_async(new_password)
         await self.repo.update(user)
 ```

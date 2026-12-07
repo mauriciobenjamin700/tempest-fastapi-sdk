@@ -229,8 +229,10 @@ mais, a linha sai do banco — mas cada provedor fala isso do seu jeito:
 | Provedor | Sinal | Vira |
 | --- | --- | --- |
 | Web Push | HTTP 404 / 410 | `PushDeviceGoneError` → linha apagada |
+| Web Push | `p256dh` fora da curva P-256 ou `auth` que não é base64url; endpoint IPv6 literal ou com `usuário:senha@` (a `py_vapid` não assina o `aud`) | `PushDeviceGoneError` → linha apagada (#1041) |
 | FCM | `UnregisteredError` | `PushDeviceGoneError` → linha apagada |
 | FCM | `SenderIdMismatchError` (token de outro projeto) | `PushDeviceGoneError` → linha apagada |
+| FCM | credencial recusada pelo Google (`RefreshError` de `invalid_grant`, chave revogada, relógio errado) | `PushError` → linha **mantida**: a culpa é do serviço, não do aparelho (#1042) |
 | Qualquer um | qualquer outra falha | `PushError` → linha **mantida**, tenta de novo |
 
 !!! danger "`InvalidArgumentError` do FCM **não** poda — de propósito"
@@ -245,7 +247,11 @@ mais, a linha sai do banco — mas cada provedor fala isso do seu jeito:
 ### Falha de um aparelho não aborta os outros
 
 As entregas rodam concorrentes e independentes. O resultado diz o que
-aconteceu com cada uma:
+aconteceu com cada uma. Isso vale também para um transport que levante
+algo fora de `PushError` (um transport seu, ou o `FCMTransport` antes da
+#1042, que deixava escapar o `RefreshError` e derrubava até os aparelhos
+web): o `DeviceService` loga a exceção com traceback e marca só aquele
+aparelho como falho, sem apagar a linha.
 
 ```python
 import asyncio

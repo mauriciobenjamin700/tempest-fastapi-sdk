@@ -121,6 +121,9 @@ async def legacy() -> dict[str, bool]:
 
 `status_code`, `detail` e `code` são configuráveis — use `status_code=403` quando quiser sinalizar "existe mas é proibido" em vez de esconder com `404`.
 
+!!! note "O gate responde antes do erro do FastAPI"
+    O FastAPI lê e decodifica o corpo **antes** de resolver as dependências. Sem cuidado, uma rota desligada responderia `422 json_invalid` a um JSON malformado, `400` a um multipart quebrado, `405` a um método errado e `401` a uma dependência de auth declarada antes do gate — e cada um revela que a rota existe. Com `register_exception_handlers` instalado, os handlers de `HTTPException` e de `RequestValidationError` checam os gates da rota casada primeiro e respondem o erro do gate quando ele falha: a rota desligada responde o mesmo `404` (ou o `status_code` configurado) qualquer que seja o corpo. Com o flag ligado, os erros do FastAPI saem como antes.
+
 ## Recapitulando
 
 - `FeatureFlags(backend, default=False)` — `is_enabled` / `enable` / `disable` / `set` / `all`.

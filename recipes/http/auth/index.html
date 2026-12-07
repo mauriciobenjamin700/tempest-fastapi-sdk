@@ -11808,6 +11808,8 @@
       
         
       
+        
+      
     
     
     
@@ -11870,6 +11872,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12395,7 +12425,7 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">passwords</span> <span class="o">=</span> <span class="n">PasswordUtils</span><span class="p">(</span><span class="n">rounds</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">tokens</span> <span class="o">=</span> <span class="n">JWTUtils</span><span class="p">(</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_SECRET</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">algorithm</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_ALGORITHM</span><span class="p">,</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">default_ttl</span><span class="o">=</span><span class="n">timedelta</span><span class="p">(</span><span class="n">seconds</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_ACCESS_TTL_SECONDS</span><span class="p">),</span>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">issuer</span><span class="o">=</span><span class="s2">"my-app"</span><span class="p">,</span>
@@ -12403,7 +12433,13 @@
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Hashes legados do <code>passlib</code> / <code>bcrypt &lt; 5</code></p>
-<p>Por padrão (<code>truncate_legacy_bcrypt=True</code>), <code>PasswordUtils.verify</code> trunca a senha nos primeiros 72 bytes UTF-8 antes de chamar <code>bcrypt.checkpw</code>, mantendo compatíveis hashes antigos gerados por <code>passlib</code> ou <code>bcrypt &lt; 5</code> com senhas acima de 72 bytes no <code>bcrypt &gt;= 5.0.0</code>. <code>PasswordUtils.hash</code> continua recusando senhas acima de 72 bytes com <code>ValueError</code>. Para recusar tentativas acima de 72 bytes também na verificação em projetos sem hashes legados, use <code>PasswordUtils(rounds=12, truncate_legacy_bcrypt=False)</code>.</p>
+<p>Por padrão (<code>truncate_legacy_bcrypt=True</code>), <code>PasswordUtils.verify</code> trunca a senha nos primeiros 72 bytes UTF-8 antes de chamar <code>bcrypt.checkpw</code>, mantendo compatíveis hashes antigos gerados por <code>passlib</code> ou <code>bcrypt &lt; 5</code> com senhas acima de 72 bytes no <code>bcrypt &gt;= 5.0.0</code>. <code>PasswordUtils.hash</code> continua recusando senhas acima de 72 bytes, com <code>PasswordTooLongException</code>: sob <code>register_exception_handlers</code> responde <strong>422</strong> (<code>VALIDATION_ERROR</code>, <code>details={"max_bytes": 72, "length_bytes": n}</code>), não 500, e por herdar de <code>ValueError</code> um <code>except ValueError</code> antigo continua pegando. Para recusar tentativas acima de 72 bytes também na verificação em projetos sem hashes legados, use <code>PasswordUtils(rounds=12, truncate_legacy_bcrypt=False)</code>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Dentro de <code>async def</code>, use <code>hash_async</code> / <code>verify_async</code> / <code>dummy_verify_async</code></p>
+<p>O bcrypt é CPU puro: com <code>rounds=12</code>, cada <code>hash</code> ou <code>verify</code> ocupa a thread por ~150 ms. Chamado direto de uma coroutine, ele trava o event loop do worker inteiro durante esse tempo — nenhuma outra request anda. <code>hash_async</code>, <code>verify_async</code> e <code>dummy_verify_async</code> rodam a mesma chamada em <code>asyncio.to_thread</code>; o <code>bcrypt</code> solta o GIL enquanto calcula, então o loop segue atendendo e vários logins andam em paralelo. O retorno e as exceções são os mesmos das versões síncronas, e um <code>PasswordUtils</code> subclasseado que sobrescreve <code>hash</code>/<code>verify</code> continua valendo, porque as variantes chamam esses métodos.</p>
+<p>Medido com <code>UserAuthService.login</code>, <code>rounds=12</code>, 100 logins com 4 em voo, SQLite em memória, numa máquina de 24 núcleos compartilhada: <strong>6,3–6,6 logins/s</strong> com o bcrypt no loop (a mesma vazão do serial) contra <strong>19,6–25,3 logins/s</strong> com as variantes async; a maior pausa de um heartbeat de 5 ms no loop caiu de ~605 ms para 6–24 ms. O <code>UserAuthService</code>, o <code>SessionAuth</code>, o login do <code>/admin</code> e o CLI <code>tempest user</code> já usam as variantes async.</p>
+<p><code>dummy_verify_async</code> mantém a defesa de timing: e-mail desconhecido paga o mesmo bcrypt que senha errada (mediana de 10 logins seriais de cada, em quatro rodadas: os dois ramos entre 151 e 162 ms, nunca mais de 2 ms um do outro).</p>
 </div>
 <h2 id="signup">Signup<a class="headerlink" href="#signup" title="Permanent link">&para;</a></h2>
 <p>Reutilize o <code>UserService.create</code> definido no tutorial — ele já faz hash da senha.</p>
@@ -12445,7 +12481,7 @@
 </span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
 </span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">login</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">LoginSchema</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">TokenResponseSchema</span><span class="p">:</span>
 </span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a>        <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">repo</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">({</span><span class="s2">"email"</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">email</span><span class="p">})</span>
-</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>        <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">passwords</span><span class="o">.</span><span class="n">verify</span><span class="p">(</span>
+</span><span id="__span-2-23"><a id="__codelineno-2-23" name="__codelineno-2-23" href="#__codelineno-2-23"></a>        <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">passwords</span><span class="o">.</span><span class="n">verify_async</span><span class="p">(</span>
 </span><span id="__span-2-24"><a id="__codelineno-2-24" name="__codelineno-2-24" href="#__codelineno-2-24"></a>            <span class="n">data</span><span class="o">.</span><span class="n">password</span><span class="p">,</span> <span class="n">user</span><span class="o">.</span><span class="n">password_hash</span>
 </span><span id="__span-2-25"><a id="__codelineno-2-25" name="__codelineno-2-25" href="#__codelineno-2-25"></a>        <span class="p">):</span>
 </span><span id="__span-2-26"><a id="__codelineno-2-26" name="__codelineno-2-26" href="#__codelineno-2-26"></a>            <span class="c1"># Same error for both cases — don't leak which one failed.</span>
@@ -12487,7 +12523,7 @@
 </span></code></pre></div>
 <h2 id="proteja-uma-rota-dependencia-jwt">Proteja uma rota — dependência JWT<a class="headerlink" href="#proteja-uma-rota-dependencia-jwt" title="Permanent link">&para;</a></h2>
 <p>Use <code>make_jwt_user_dependency</code> para conectar o esquema bearer + decode do JWT + carga do usuário em uma chamada. A única costura é o <code>user_loader</code>, um callable async que mapeia o claim de subject do JWT para o seu <code>UserModel</code> de domínio — chamado como <code>user_loader(subject)</code> por default, ou <code>user_loader(subject, session)</code> quando você passa <code>session_dependency=</code> (recomendado: assim o usuário volta <em>attached</em> na sessão do request e pode ser mutado sem <code>InvalidRequestError</code>).</p>
-<p>O token é procurado em <strong>header → cookie → query string</strong>, primeiro hit ganha: <code>Authorization: Bearer</code> sempre, mais o cookie de <code>cookie_name=</code> e o parâmetro de <code>query_param=</code> quando você os habilita (ambos <code>None</code> por default). <code>subject_claim=</code> troca o claim lido (default <code>"sub"</code>) e <code>error_message=</code> o texto do 401.</p>
+<p>O token é procurado em <strong>header → cookie → query string</strong>, primeiro hit ganha: <code>Authorization: Bearer</code> sempre, mais o cookie de <code>cookie_name=</code> e o parâmetro de <code>query_param=</code> quando você os habilita (ambos <code>None</code> por default). Valor vazio (ou só espaço) conta como ausente em cada fonte, então um <code>access_token=</code> vazio no cookie não impede o token válido da query; sem token em nenhuma fonte a resposta é 401 <code>UNAUTHORIZED</code> com <code>WWW-Authenticate: Bearer</code>, e token recusado sai com <code>Bearer error="invalid_token"</code>. <code>subject_claim=</code> troca o claim lido (default <code>"sub"</code>) e <code>error_message=</code> o texto do 401.</p>
 <div class="admonition warning">
 <p class="admonition-title">Devolver <code>None</code> do <code>user_loader</code> recusa a request (v0.252.0)</p>
 <p>O loader é o lugar natural para recusar um usuário — conta desativada, subject que não existe mais, id malformado. Com <code>soft=False</code> (default), <code>None</code> vira <strong>401</strong>, a mesma resposta que o subject ausente já dava.</p>

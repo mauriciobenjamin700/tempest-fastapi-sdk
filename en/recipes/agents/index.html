@@ -11948,6 +11948,8 @@
       
         
       
+        
+      
     
     
     
@@ -12010,6 +12012,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -13391,7 +13421,7 @@ tools without touching them.</p>
 </tr>
 <tr>
 <td><code>GET /api/agent/runs</code></td>
-<td>Recent runs of <strong>the caller</strong> (only with a <code>run_store</code>)</td>
+<td>Recent runs of <strong>the caller</strong> (only with a <code>run_store</code>); <code>?limit=</code> (default <code>20</code>) below <code>1</code> is <code>422</code></td>
 </tr>
 <tr>
 <td><code>GET /api/agent/runs/{run_id}/artifacts/{name}</code></td>

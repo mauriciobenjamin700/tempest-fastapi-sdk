@@ -11946,6 +11946,8 @@
       
         
       
+        
+      
     
     
     
@@ -12008,6 +12010,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13387,7 +13417,7 @@ chat pipeline, sem tocar nelas.</p>
 </tr>
 <tr>
 <td><code>GET /api/agent/runs</code></td>
-<td>Execuções recentes de <strong>quem chama</strong> (só com <code>run_store</code>)</td>
+<td>Execuções recentes de <strong>quem chama</strong> (só com <code>run_store</code>); <code>?limit=</code> (default <code>20</code>) abaixo de <code>1</code> é <code>422</code></td>
 </tr>
 <tr>
 <td><code>GET /api/agent/runs/{run_id}/artifacts/{nome}</code></td>

@@ -3090,6 +3090,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Entrega de webhooks de saída — WebhookSender">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#guard-de-egress-ligado-por-padrao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Guard de egress (ligado por padrão)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -11764,6 +11781,8 @@
       
         
       
+        
+      
     
     
     
@@ -11826,6 +11845,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12473,7 +12520,50 @@ continua existindo e é opcional: declara o <code>httpx</code> de forma explíci
 <p>Cada entrega envia os headers <code>X-Webhook-Event</code>, <code>X-Webhook-Id</code> (uuid
 único) e <code>X-Webhook-Timestamp</code>, mais a assinatura HMAC no header do
 <code>signer</code>. Devolve um <code>WebhookDelivery</code> (<code>delivered</code>, <code>status_code</code>,
-<code>attempts</code>, <code>error</code>, <code>delivery_id</code>).</p>
+<code>attempts</code>, <code>error</code>, <code>delivery_id</code>). <code>attempts</code> conta os POSTs feitos.
+Header extra passado em <code>headers=</code> com o nome de um header que o sender
+escreve (<code>Content-Type</code>, os três <code>X-Webhook-*</code>, o da assinatura), em
+qualquer caixa, ou <code>Host</code>, é descartado: não substitui nem antecede o
+verdadeiro. <code>LocalProtocolError</code> (header extra com quebra de linha) e URL
+que não é HTTP param na primeira tentativa.</p>
+<h3 id="guard-de-egress-ligado-por-padrao">Guard de egress (ligado por padrão)<a class="headerlink" href="#guard-de-egress-ligado-por-padrao" title="Permanent link">&para;</a></h3>
+<p>A URL do assinante quase sempre vem do próprio assinante, então o
+<code>WebhookSender</code> recusa destino que não seja endereço público: loopback,
+RFC 1918, link-local (o <code>169.254.169.254</code> de metadados da nuvem), CGNAT,
+ULA e as grafias IPv6 desses (IPv4-mapeado, NAT64 <code>64:ff9b::/96</code>,
+IPv4-compatível <code>::/96</code>, site-local <code>fec0::/10</code>). Grafias curtas do IPv4
+(<code>127.1</code>, <code>2130706433</code>, <code>0x7f000001</code>) passam pelo <code>getaddrinfo</code> e são
+julgadas pelo endereço que significam. O host é resolvido uma vez por
+tentativa e o POST conecta no IP validado, mantendo o nome no <code>Host</code>, no
+SNI e na checagem do certificado — resposta de DNS que muda depois da
+checagem (DNS rebinding) não chega ao socket. Redirect não é seguido: um
+<code>3xx</code> é entrega não feita, mesmo com <code>follow_redirects=True</code> no client.</p>
+<p>Destino recusado não abre conexão e volta como <code>WebhookDelivery</code> com
+<code>delivered=False</code>, <code>attempts=0</code> e <code>error="refused: non-public destination
+'...'"</code>. Medido contra um servidor local em <code>127.0.0.1</code>: <code>127.0.0.1</code>,
+<code>localhost</code>, <code>127.1</code>, <code>2130706433</code>, <code>0x7f000001</code> e <code>[::ffff:127.0.0.1]</code>
+foram recusados com zero conexões no servidor. URL que o <code>httpx</code> não
+consegue ler (<code>https://[::1</code>, um caractere de controle) volta do mesmo
+jeito, com <code>error="refused: invalid URL (InvalidURL)"</code>; até a correção ela
+levantava <code>httpx.InvalidURL</code> de dentro do <code>send_many</code> e o lote inteiro se
+perdia, as entregas boas inclusive.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">WebhookSender</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">internal_sender</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">WebhookSender</span><span class="p">:</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">    </span><span class="sd">"""Sender para URLs da sua própria configuração, dentro da rede."""</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="k">return</span> <span class="n">WebhookSender</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">allow_private_networks</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title"><code>allow_private_networks=True</code> só para URL que você controla</p>
+<p>Desliga a checagem de endereço, o pinning e a recusa de redirect (vale o
+<code>follow_redirects</code> do client). Use para entregar a um serviço interno
+cuja URL está na sua configuração, nunca para URL cadastrada por
+assinante. <code>resolver=</code> troca o <code>getaddrinfo</code> por um lookup async seu
+(<code>async def resolver(host: str) -&gt; Sequence[str]</code>), por exemplo em teste.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Casa com o outbox</p>
 <p>Pareie com <code>BaseOutboxModel</code> + <code>OutboxRelay</code>: grave o evento na mesma

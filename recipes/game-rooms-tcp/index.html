@@ -7479,6 +7479,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#jogador-que-parou-de-ler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jogador que parou de ler
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11819,6 +11830,8 @@
       
         
       
+        
+      
     
     
     
@@ -11881,6 +11894,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12599,6 +12640,13 @@ com <code>SSLSocket</code>, ou prefira o <a href="../game-rooms-websocket/">WebS
   por WebSocket — medido: um jogador TCP que caiu retomou o slot pelo
   WebSocket.</li>
 </ul>
+<h2 id="jogador-que-parou-de-ler">Jogador que parou de ler<a class="headerlink" href="#jogador-que-parou-de-ler" title="Permanent link">&para;</a></h2>
+<p>O mesmo <code>send_timeout</code> do <code>RoomRegistry</code> vale para jogador TCP (veja
+<a href="../game-rooms-websocket/#jogador-que-parou-de-ler">Jogador que parou de ler</a>).
+Como o stream cru não tem código de fechamento e o buffer cheio não deixa a
+despedida <code>{"type": "close", ...}</code> passar, a conexão é abortada: medido, o
+cliente parado lê os frames que já estavam no buffer dele e então recebe
+fim de stream.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>serve_game_rooms_tcp(registry, ...)</code> serve o mesmo protocolo de salas em

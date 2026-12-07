@@ -11814,6 +11814,8 @@
       
         
       
+        
+      
     
     
     
@@ -11876,6 +11878,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12491,6 +12521,10 @@
 </span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
 </span></code></pre></div>
 <p><code>status_code</code>, <code>detail</code> e <code>code</code> são configuráveis — use <code>status_code=403</code> quando quiser sinalizar "existe mas é proibido" em vez de esconder com <code>404</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">O gate responde antes do erro do FastAPI</p>
+<p>O FastAPI lê e decodifica o corpo <strong>antes</strong> de resolver as dependências. Sem cuidado, uma rota desligada responderia <code>422 json_invalid</code> a um JSON malformado, <code>400</code> a um multipart quebrado, <code>405</code> a um método errado e <code>401</code> a uma dependência de auth declarada antes do gate — e cada um revela que a rota existe. Com <code>register_exception_handlers</code> instalado, os handlers de <code>HTTPException</code> e de <code>RequestValidationError</code> checam os gates da rota casada primeiro e respondem o erro do gate quando ele falha: a rota desligada responde o mesmo <code>404</code> (ou o <code>status_code</code> configurado) qualquer que seja o corpo. Com o flag ligado, os erros do FastAPI saem como antes.</p>
+</div>
 <h2 id="recapitulando">Recapitulando<a class="headerlink" href="#recapitulando" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>FeatureFlags(backend, default=False)</code> — <code>is_enabled</code> / <code>enable</code> / <code>disable</code> / <code>set</code> / <code>all</code>.</li>

@@ -11775,6 +11775,8 @@
       
         
       
+        
+      
     
     
     
@@ -11837,6 +11839,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12392,7 +12422,7 @@
 </tr>
 <tr>
 <td><a href="body-cache/">Limite de body e cache HTTP (ETag / 304)</a></td>
-<td>Use para recusar corpo grande com 413 antes do parse e responder 304 com ETag sem misturar requisições autenticadas.</td>
+<td>Use para recusar corpo grande com 413 antes do parse, responder 304 com ETag sem misturar requisições autenticadas e manter o <code>no-store</code> de rota protegida que devolve <code>Response</code> própria.</td>
 </tr>
 <tr>
 <td><a href="webhooks/">Webhooks: verificar e enviar</a></td>

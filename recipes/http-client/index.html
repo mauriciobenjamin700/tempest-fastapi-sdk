@@ -11831,6 +11831,8 @@
       
         
       
+        
+      
     
     
     
@@ -11893,6 +11895,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12459,13 +12489,24 @@ devolvendo um <code>httpx.Response</code>.</p>
 </span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>        <span class="o">...</span>
 </span></code></pre></div>
 <ul>
-<li><strong>Retry</strong>: refeito em erros transitórios (timeouts, 5xx, falhas de conexão)
-  até <code>max_attempts</code>, com backoff exponencial limitado por <code>backoff_max_seconds</code>.
+<li><strong>Retry</strong>: refeito em erros transitórios (todo timeout do <code>httpx</code>,
+  inclusive o <code>ConnectTimeout</code> de um host que engole o SYN; falha de conexão;
+  conexão derrubada pelo servidor — <code>RemoteProtocolError</code>, <code>ReadError</code>,
+  <code>WriteError</code>; e os status de <code>retry_statuses</code>, 5xx e <code>429</code>) até
+  <code>max_attempts</code>, com backoff exponencial limitado por <code>backoff_max_seconds</code>.
   <code>RetryPolicy(retry_on_read_timeout=False)</code> tira o <code>ReadTimeout</code> dessa lista
-  e mantém o resto — veja o aviso abaixo.</li>
-<li><strong>Circuit-breaker</strong>: após <code>failure_threshold</code> falhas consecutivas o circuito
-  <strong>abre</strong> e as chamadas levantam <code>CircuitOpenError</code> imediatamente (sem tocar
-  a rede) até passar <code>recovery_seconds</code>, quando entra em meio-aberto pra testar.</li>
+  e mantém o resto — veja o aviso abaixo. Request que o <code>httpx</code> recusa montar
+  (<code>LocalProtocolError</code>, como um header com quebra de linha) não é refeito.
+  <code>max_attempts</code> abaixo de <code>1</code> é <code>ValueError</code> na construção.</li>
+<li><strong>Circuit-breaker</strong>: após <code>failure_threshold</code> falhas consecutivas (status de
+  <code>retry_statuses</code> ou erro de transporte, depois dos retries; um 4xx não
+  conta, nem no <code>request()</code> nem no <code>stream()</code>) o circuito <strong>abre</strong> e as
+  chamadas levantam <code>CircuitOpenError</code> imediatamente (sem tocar a rede) até
+  passar <code>recovery_seconds</code>. Aí ele fica meio-aberto: <strong>uma</strong> chamada passa
+  como sonda e as concorrentes continuam recebendo <code>CircuitOpenError</code>; sonda
+  com sucesso fecha o circuito, sonda com falha reabre.</li>
+<li><strong>URL relativa</strong>: resolvida contra o <code>base_url</code> (<code>get("health")</code> e
+  <code>get("/health")</code> vão para o mesmo host).</li>
 <li><strong>Request-ID</strong>: com <code>propagate_request_id=True</code>, o <code>X-Request-ID</code> do request
   em curso (via <code>RequestIDMiddleware</code>) é repassado ao upstream, costurando os
   logs ponta-a-ponta.</li>

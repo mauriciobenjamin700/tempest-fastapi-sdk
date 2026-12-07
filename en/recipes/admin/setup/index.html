@@ -11866,6 +11866,8 @@
       
         
       
+        
+      
     
     
     
@@ -11928,6 +11930,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12586,7 +12616,7 @@ register it by hand <strong>before</strong> <code>automap</code> (with the defau
 </span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="n">site</span><span class="p">,</span>
 </span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>        <span class="n">db</span><span class="o">=</span><span class="n">db</span><span class="p">,</span>
 </span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>        <span class="n">auth_backend</span><span class="o">=</span><span class="n">UserModelAuthBackend</span><span class="p">(</span><span class="n">UserModel</span><span class="p">),</span>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>        <span class="n">secret_key</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_SECRET</span><span class="p">,</span>          <span class="c1"># scaffold reuses JWT_SECRET — at least 32 bytes</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>        <span class="n">secret_key</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>          <span class="c1"># scaffold reuses JWT_SECRET — at least 32 bytes</span>
 </span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>        <span class="n">prefix</span><span class="o">=</span><span class="s2">"/admin"</span><span class="p">,</span>
 </span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>        <span class="n">cookie_secure</span><span class="o">=</span><span class="ow">not</span> <span class="n">settings</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">,</span>        <span class="c1"># True in production HTTPS</span>
 </span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>        <span class="n">show_logs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>                          <span class="c1"># enables the logs page + sidebar entry</span>
@@ -12755,7 +12785,7 @@ so a concurrent burst cannot all slip through a "not blocked yet" read.</p>
 </span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="n">site</span><span class="p">,</span>
 </span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="n">db</span><span class="o">=</span><span class="n">db</span><span class="p">,</span>
 </span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>    <span class="n">auth_backend</span><span class="o">=</span><span class="n">UserModelAuthBackend</span><span class="p">(</span><span class="n">UserModel</span><span class="p">),</span>
-</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>    <span class="n">secret_key</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_SECRET</span><span class="p">,</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>    <span class="n">secret_key</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">JWT_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>
 </span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>    <span class="n">login_throttle</span><span class="o">=</span><span class="n">AttemptThrottle</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">max_attempts</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">window_seconds</span><span class="o">=</span><span class="mi">900</span><span class="p">),</span>
 </span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>    <span class="n">login_ip_throttle</span><span class="o">=</span><span class="n">AttemptThrottle</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">max_attempts</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">window_seconds</span><span class="o">=</span><span class="mi">900</span><span class="p">),</span>
 </span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>    <span class="n">trusted_ip_header</span><span class="o">=</span><span class="s2">"x-real-ip"</span><span class="p">,</span>

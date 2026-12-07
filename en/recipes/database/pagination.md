@@ -235,6 +235,14 @@ PAGE_SIZE_TOO_LARGE {'page_size': 51, 'max_page_size': 50}
   internal callers such as the `/admin` panel export page by the thousand.
   Once declared, it applies to `paginate`, `cursor_paginate` (over `limit`)
   and `GeoRepositoryMixin.paginate_nearby`.
+- The floor always applies, with or without `max_page_size`: `page < 1` or
+  `page_size < 1` in `paginate`, and `limit < 1` in `cursor_paginate`, raise
+  `ValidationException` (`field="page"` or `field="page_size"`). A route that
+  forwards the value without `ge=1` answers `422` once the SDK handler is
+  registered. Before, `page_size=0` was a `ZeroDivisionError` (a `500`), and
+  `page_size=-1` became `LIMIT -1`: on SQLite, every row in one page with
+  `pages == -1`; on Postgres, a database error, like the negative `OFFSET` of
+  a `page=0`.
 
 !!! tip "The repository's set governs every path"
     `orderable_columns` on the repository covers `paginate`, `cursor_paginate`
@@ -365,6 +373,30 @@ async def list_users(
     a **wrong** page: measured, a 7-row walk in pages of 3 repeated `r02`
     and skipped `r05`. A text column is left untouched, and so is a
     `TypeDecorator` that declares no `python_type`.
+
+!!! warning "The cursor needs a `NOT NULL` column"
+    The keyset is `col < :last OR (col = :last AND id < :last_id)`, and no
+    comparison with `NULL` is true. Ordered by a nullable column, the walk
+    lost rows: `price` equal to `30, 20, NULL, 10, NULL` in pages of 2
+    returned 3 of the 5 rows on SQLite (measured through a FastAPI
+    endpoint) and a **500** on PostgreSQL. So `cursor_paginate` refuses a
+    `nullable` column with **422** `ORDER_BY_NOT_ALLOWED` and
+    `details["reason"] == "nullable"`; with `orderable_columns` declared,
+    `details["allowed"]` lists only the non-nullable columns. `created_at`
+    and `id` qualify. Offset `paginate` still accepts a nullable column.
+
+!!! info "An invalid cursor is a 422, not a 500"
+    The cursor comes from the client. Base64 that does not decode, JSON
+    without `value` / `id`, or a value that does not convert into the
+    column's type raises
+    `ValidationException(message="Invalid cursor", field="cursor")`. With
+    `register_exception_handlers`, the measured response is:
+
+    ```text
+    GET /items?cursor=!!!  ->  422 {"detail":"Invalid cursor","code":"VALIDATION_ERROR","details":{},"field":"cursor"}
+    ```
+
+    `decode_cursor`, called directly, still raises `ValueError`.
 
 !!! tip "For offline-first sync there's a third mode"
     `changes_since` + `SyncPaginationSchema` do delta pagination (rows

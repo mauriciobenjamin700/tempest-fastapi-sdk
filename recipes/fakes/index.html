@@ -11902,6 +11902,8 @@
       
         
       
+        
+      
     
     
     
@@ -11964,6 +11966,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12623,7 +12653,11 @@ recusa de cartão (<code>402</code>), releitura da order no webhook.</p>
 <code>capture</code>, <code>refund</code>, <code>decline_next_card()</code> e <code>lose_next_answer()</code>. Cada
 movimento devolve a notificação <strong>assinada</strong> que o anuncia, pronta para a sua
 rota de webhook. Ele não tem <code>fail_next</code>, e <code>calls</code> guarda <code>(método, path)</code> de
-cada requisição em vez de nomes de método. Receita completa, com o teste
+cada requisição em vez de nomes de método. <code>snapshot()</code> / <code>restore()</code> copiam
+e devolvem o estado durável (orders, respostas de idempotência, contador de
+ids) como <code>FakeOrdersSnapshot</code>; <code>make_fake_orders_app(api, state_file=...)</code> os
+usa com o <code>SqliteOrdersStateStore</code> para o servidor sobreviver a reinício.
+Receita completa, com o teste
 manual contra o serviço rodando (<code>tempest mercado-pago fake-api</code> e
 <code>simulate-webhook</code>):
 <a href="../mercado-pago-webhooks/#nivel-1-simulado-pelo-sdk-sem-rede">Mercado Pago: testando webhooks »</a>.</p>

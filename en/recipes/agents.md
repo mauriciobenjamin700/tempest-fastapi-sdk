@@ -842,7 +842,7 @@ uvicorn app:app --reload
 | --- | --- |
 | `POST /api/agent/run` | Runs to completion, returns the record with its `run_id` |
 | `POST /api/agent/run/stream` | Each step as an SSE event, then a `done` carrying `{"run_id": ...}` |
-| `GET /api/agent/runs` | Recent runs of **the caller** (only with a `run_store`) |
+| `GET /api/agent/runs` | Recent runs of **the caller** (only with a `run_store`); `?limit=` (default `20`) below `1` is `422` |
 | `GET /api/agent/runs/{run_id}/artifacts/{name}` | Downloads an artifact (only with `run_store`); `name` may contain `/` (`illustrator/bike.png`) |
 
 A kept run is addressed by its `run_id`, a stable id — never by its position

@@ -146,6 +146,7 @@ ordenada):
 | entrada de `retained` cuja FK não é `SET NULL` | a justificativa não descreve o schema |
 | entrada de `retained` em coluna `NOT NULL` | o `SET NULL` falha na hora do `DELETE` |
 | entrada de `retained` que não casa com FK nenhuma | allowlist velha, de tabela que já saiu |
+| FK **da raiz** com `CASCADE` para tabela do titular (inclusive a própria raiz, como `users.invited_by`) | apagar a linha apontada cascateia de volta para a raiz e apaga **outros** titulares, que nem `export` nem `count` enxergam |
 
 !!! tip "Tabela nova entra sozinha"
     Uma tabela criada depois com FK em cascata para qualquer tabela do
@@ -378,6 +379,16 @@ casadas por valor, depois a raiz (o banco cascateia o resto), e devolve o
 `count` — sem `commit`, para você reverter se a prova não vier limpa. Entrada
 de `value_matches` fora do fecho ou com coluna inexistente aparece em
 `violations()`.
+
+!!! danger "A raiz casa só pela chave primária"
+    `value_matches` não aceita coluna da tabela raiz:
+    `SubjectGraph(..., value_matches={"users.email": "email"})` levanta
+    `ValueError`. Até a 0.385.0 a entrada era aceita, `export` e `count` a
+    ignoravam, e `erase(session, 1, values={"email": "bia@x.io"})` apagava
+    **a Bia** (e, pela cascata, tudo dela) com um comprovante zerado. Hoje o
+    `erase` apaga da raiz só a linha de `subject_id`, mesmo que a entrada seja
+    enfiada em `graph.value_matches` depois da construção — e `violations()`
+    a reporta.
 
 ## Os arquivos do titular
 

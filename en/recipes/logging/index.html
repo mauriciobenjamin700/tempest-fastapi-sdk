@@ -11982,6 +11982,8 @@
       
         
       
+        
+      
     
     
     
@@ -12044,6 +12046,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -13129,7 +13159,12 @@ belongs to your domain. What it does:</p>
   <code>/password-reset/&lt;token&gt;</code>, <code>/email-change/&lt;token&gt;</code>, <code>/email-verify/&lt;token&gt;</code>
   — it reads <code>/password-reset/[REDACTED]</code>), plus <code>key=value</code> / <code>key: value</code> when the key is
   sensitive (<code>?token=abc</code> in a query, <code>{'password': 'x'}</code> quoted in an
-  exception).</li>
+  exception). The value runs to the real delimiter — whitespace, quotes,
+  <code>,</code>, <code>;</code>, <code>&amp;</code> or the end —, so a <code>]</code> inside the secret does not cut the
+  redaction short: <code>password=ab]cdef</code> becomes <code>password=[REDACTED]</code>. A <code>]</code>
+  that closes the surrounding structure stays outside (<code>[token=abc]</code> becomes
+  <code>[token=[REDACTED]]</code>); that is why a secret ending in an unpaired <code>]</code> or
+  <code>}</code> keeps that last character visible.</li>
 <li><strong><code>extra_keys</code> / <code>extra_patterns</code></strong> add without restating the defaults;
   <code>keys</code> / <code>patterns</code> replace them. String patterns are compiled at
   construction.</li>
@@ -13260,7 +13295,7 @@ the loggers and clears the "root already configured" latch, so the next
 </span><span id="__span-28-8"><a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>
 </span><span id="__span-28-9"><a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>
 </span><span id="__span-28-10"><a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
-</span><span id="__span-28-11"><a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>    <span class="n">make_logs_router</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">,</span> <span class="n">token_secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="p">),</span>
+</span><span id="__span-28-11"><a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>    <span class="n">make_logs_router</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">,</span> <span class="n">token_secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">()),</span>
 </span><span id="__span-28-12"><a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition info">
@@ -13351,6 +13386,14 @@ and without the bound a multi-gigabyte log directory went into memory whole
 on every request, taking the worker down before it answered. Tune it with
 <code>make_logs_router(max_records_per_file=...)</code>; when the cap bites, a
 <code>WARNING</code> is logged naming the <code>source</code>.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">One bad line does not take the page down</p>
+<p>A line that is not JSON or does not validate as a <code>LogEntrySchema</code> (no
+<code>logger</code>, a <code>level</code> that is not text) is left out of the page and of
+<code>total</code>, with one <code>WARNING</code> per request counting the skipped lines. A
+timestamp without an offset is read as UTC, and a byte that is not UTF-8
+becomes <code>U+FFFD</code> (<code>caf\xe9</code> comes out as <code>"caf�"</code>).</p>
 </div>
 <h3 id="clearing-delete-logs">Clearing — <code>DELETE /logs</code><a class="headerlink" href="#clearing-delete-logs" title="Permanent link">&para;</a></h3>
 <p>The same router mounts the opposite verb, behind the same <code>X-Token</code>:</p>
@@ -13529,9 +13572,10 @@ loop with <code>asyncio.to_thread</code>:</p>
 <p>and the <code>DELETE</code> answered <code>["error.log"]</code>.</p>
 <ul>
 <li><code>read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)</code>
-  returns a <code>LogReadResult</code>: <code>entries</code>, already filtered and newest first, and
-  <code>truncated</code>, which says whether the cap cut any file. Nothing matched?
-  <code>entries</code> is <code>[]</code>.</li>
+  returns a <code>LogReadResult</code>: <code>entries</code>, already filtered and newest first,
+  <code>truncated</code>, which says whether the cap cut any file, and <code>skipped</code>, how many
+  lines of the files read were not a valid record and were left out. Nothing
+  matched? <code>entries</code> is <code>[]</code>.</li>
 <li><code>clear_log_files(log_dir, source="all")</code> truncates in place and returns the
   names it emptied. For <code>"all"</code>, <code>500.log</code> is included — the same rule as
   <code>DELETE /logs</code>.</li>
@@ -13579,10 +13623,28 @@ header it stamps on the response. Measured:</p>
 </span><span id="__span-38-3"><a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a>AccessLogMiddleware outside RequestIDMiddleware  context variable: cleared
 </span><span id="__span-38-4"><a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a>                                                 response header:  present
 </span></code></pre></div>
-<p><code>RequestIDMiddleware</code> is a <code>BaseHTTPMiddleware</code>: it stamps the header
-<strong>after</strong> the app returns, so an inner middleware's <code>send</code> wrapper has
-already run; and it clears the context variable as it unwinds, so an outer
-one finds nothing there. Reading both covers both.</p>
+<p><code>RequestIDMiddleware</code> stamps the header in its own <code>send</code> wrapper, which
+an inner middleware's <code>send</code> reaches only after reading the message, so
+the inner one never sees it; and it clears the context variable as it
+unwinds, so an outer one, which writes the line after the app returned,
+finds nothing there. Reading both covers both.</p>
+<p>The <code>500</code> of an exception that escaped is the case neither covered alone
+(<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/964" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #964">#964</a>): without <code>register_exception_handlers</code>, Starlette's
+<code>ServerErrorMiddleware</code> answers it, outside every middleware, so no header
+ever went through the access log's <code>send</code> — and, outside
+<code>RequestIDMiddleware</code>, the line had no <code>request_id</code> and the client got the
+<code>500</code> without <code>x-request-id</code>. Now <code>RequestIDMiddleware</code> keeps the id in
+<code>scope["tempest.request_id"]</code>, which the access log reads as a third
+source, and, when the app is in Starlette's default configuration (no
+<code>debug</code>, no handler of its own for <code>500</code>/<code>Exception</code>), it sends the same
+plain-text <code>Internal Server Error</code> itself, header included, and re-raises.
+Measured with a <code>/boom</code> raising <code>RuntimeError</code>, in both orders, with and
+without <code>register_exception_handlers</code>: all eight combinations (with and
+without an inbound <code>X-Request-ID</code>) carry the same id in the header and in
+the line. With <code>debug=True</code> or an <code>Exception</code> handler of your own, the
+response still comes from <code>ServerErrorMiddleware</code> and has no header — the
+line keeps the id; for the header, use <code>register_exception_handlers</code>,
+which sends the envelope from inside the stack.</p>
 <p>Up to v0.276.0 this was a <code>!!! danger</code> telling you to register in the right
 order. A warning about a mechanical step with one right answer is code that
 was not written — the repository's own rule caught the SDK itself.</p>

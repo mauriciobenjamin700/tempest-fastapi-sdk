@@ -11968,6 +11968,8 @@
       
         
       
+        
+      
     
     
     
@@ -12030,6 +12032,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12554,7 +12584,9 @@
 
 
 <a href="#tempest_fastapi_sdk.websockets.hub.WebSocketHub" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">WebSocketHub</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">max_per_user</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">5</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">WebSocketHub</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">max_per_user</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span> <span class="n">send_timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.websockets.hub._DEFAULT_SEND_TIMEOUT_SECONDS">_DEFAULT_SEND_TIMEOUT_SECONDS</span></span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -12586,6 +12618,10 @@ sessions when WebSocket fan-out matters.</p>
 <p>The hub is safe to share across handlers in the same FastAPI
 app — all mutators take an <code>asyncio.Lock</code> so concurrent
 register/unregister calls do not corrupt the internal state.</p>
+<p>Every delivery encodes each envelope to JSON once and writes the
+sockets concurrently, each bounded by <code>send_timeout</code>: a client
+that stops reading is dropped (close code <code>1013</code>) instead of
+holding the frame back from everyone else.</p>
 
         <p>Initialize the hub.</p>
 
@@ -12619,6 +12655,54 @@ is registered.</p>
             </td>
             <td>
                   <code>5</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>send_timeout</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds one socket may take to
+accept one frame in :meth:<code>send_to</code>, :meth:<code>send_many</code>
+and :meth:<code>broadcast</code>. Sockets are written concurrently,
+so a client that stops reading delays a fan-out by at
+most this bound (plus up to 1 s to attempt the close)
+instead of parking it for every other recipient. A
+socket that exceeds it is unregistered and closed with
+code <code>1013</code> (<em>Try Again Later</em>). Defaults to <code>5.0</code>.
+<code>None</code> disables the bound and lets a stalled peer hold
+the fan-out for as long as it does not read.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.websockets.hub._DEFAULT_SEND_TIMEOUT_SECONDS">_DEFAULT_SEND_TIMEOUT_SECONDS</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>send_timeout</code> is not positive.</p>
+              </div>
             </td>
           </tr>
       </tbody>
@@ -13076,7 +13160,7 @@ connection.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>frame. Dead connections are evicted transparently and do</p>
+                <p>frame. Dead connections, and connections that do not take</p>
               </div>
             </td>
           </tr>
@@ -13086,7 +13170,42 @@ connection.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>not count.</p>
+                <p>the frame within <code>send_timeout</code>, are evicted transparently</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>and do not count.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>envelope.data</code> holds a value
+<code>json.dumps</code> cannot encode. Raised before any socket
+is written.</p>
               </div>
             </td>
           </tr>
@@ -13124,8 +13243,13 @@ send_to</code> calls in the caller, each waiting on the previous
 socket's write.</p>
 <p>Here every user's sockets are dispatched in parallel via
 <code>asyncio.gather</code>, so the wall-clock cost is the slowest
-socket rather than the sum of all of them. Dead connections
-are evicted transparently, exactly as in :meth:<code>send_to</code>.</p>
+socket rather than the sum of all of them, and that socket is
+bounded by <code>send_timeout</code>. Each envelope is JSON-encoded once,
+however many sockets its user holds, and every envelope is
+encoded before the first write, so an unencodable one fails the
+call without delivering a partial set. Dead and stalled
+connections are evicted transparently, exactly as in
+:meth:<code>send_to</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -13177,6 +13301,30 @@ connection are skipped silently.</p>
             <td>
               <div class="doc-md-description">
                 <p>Total number of sockets that received their frame.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When any envelope's <code>data</code> holds a value
+<code>json.dumps</code> cannot encode.</p>
               </div>
             </td>
           </tr>
@@ -13276,6 +13424,31 @@ everyone.</p>
             <td>
               <div class="doc-md-description">
                 <p>Number of successful sends. See :meth:<code>send_to</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="TypeError">TypeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>envelope.data</code> holds a value
+<code>json.dumps</code> cannot encode. Raised before any socket
+is written.</p>
               </div>
             </td>
           </tr>

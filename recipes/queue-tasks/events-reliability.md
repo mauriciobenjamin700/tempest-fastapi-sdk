@@ -28,20 +28,23 @@ O sink é o **mesmo** protocolo do caminho de tarefas, então `DbDeadLetterSink`
 O mapeamento é deliberado: `task_name` carrega o **canal**, `task_id` o message id do broker, e `kwargs["body"]` o corpo bruto.
 
 !!! tip "Reporta uma vez, não a cada tentativa"
-    O sink é chamado só na entrega que esgota o `max_attempts`, lido do header `x-death`. Alertar em toda tentativa transforma uma mensagem ruim num fluxo de alertas.
+    O sink é chamado uma vez por mensagem: na [cadeia de retry](#retry-com-atraso-feito-pelo-broker), na entrega que esgota o `max_attempts`, lido do header `x-death`. Alertar em toda tentativa transforma uma mensagem ruim num fluxo de alertas.
+
+Sem cadeia de retry, a primeira falha já é a última: o `x-death` só cresce quando a mensagem volta para a mesma fila, e só a cadeia a devolve. Então, numa fila com DLQ simples (`QueueSpec.consumer(..., dead_letter_exchange=...)`) ou sem dead-letter, o `dead_letter()` chama o sink na primeira falha, com `retries=0`, e a mensagem segue para a DLQ (ou é descartada, sem dead-letter). Medido no RabbitMQ 4 com o `max_attempts=3` padrão e um handler que sempre levanta: 1 entrega, 1 chamada do sink, 1 mensagem na DLQ.
 
 ## Retry com atraso, feito pelo broker
 
 O AMQP não tem atraso por mensagem. O jeito portátil é um par de filas: a principal manda a rejeitada para uma fila que só a segura, e o TTL dessa fila a devolve para a exchange principal ao expirar.
 
 ```python
-from tempest_fastapi_sdk.queue import ConsumerRetryPolicy, retry_queues
+from pydantic import BaseModel
 
 from tempest_fastapi_sdk.queue import (
     ConsumerRetryPolicy,
     MessageBroker,
     retry_queues,
 )
+from tempest_fastapi_sdk.tasks import DbDeadLetterSink
 
 TOPOLOGY = retry_queues(
     "orders.paid",
@@ -52,22 +55,46 @@ TOPOLOGY = retry_queues(
 )
 
 
-async def wire_retry(mq: MessageBroker) -> None:
-    """Declara e liga as três filas da cadeia de retry.
+class OrderPaid(BaseModel):
+    """O evento consumido."""
+
+    order_id: str
+
+
+def wire_retry(mq: MessageBroker, sink: DbDeadLetterSink) -> None:
+    """Assina a cadeia de retry e manda o que esgotar o orçamento para o sink.
 
     Args:
-        mq (MessageBroker): O broker, já conectado.
+        mq (MessageBroker): O broker, antes do connect().
+        sink (DbDeadLetterSink): Onde o evento morto é gravado.
     """
-    await mq.declare_retry_topology(TOPOLOGY)
+    mq.dead_letter(sink, max_attempts=3)
+
+    @mq.on(TOPOLOGY)
+    async def handle(event: OrderPaid) -> None:
+        """Processa o pedido pago; levantar manda a mensagem para o retry.
+
+        Args:
+            event (OrderPaid): O evento decodificado.
+        """
 ```
 
+`mq.on(TOPOLOGY)` assina a fila principal e registra a cadeia: o `connect()` declara e liga as três filas antes dos assinantes, e o `dead_letter()` passa a saber qual é a `dead_exchange`. Quem só publica, ou declara a topologia fora do worker, chama `await mq.declare_retry_topology(TOPOLOGY)` depois do `connect()` — faz a mesma declaração, e é idempotente.
+
 !!! danger "Declarar sem ligar descarta a mensagem"
-    Só declarar as filas não basta: cada uma precisa estar **ligada** à sua exchange. Sem os bindings, a rejeitada é roteada para uma exchange sem nada atrás — e o RabbitMQ descarta em silêncio. Medido contra um broker real: com os bindings a mensagem volta pontualmente (intervalos de 1,5s para um TTL de 1,5s); sem eles, é entregue uma vez e some. `declare_retry_topology()` faz as duas coisas.
+    Só declarar as filas não basta: cada uma precisa estar **ligada** à sua exchange. Sem os bindings, a rejeitada é roteada para uma exchange sem nada atrás — e o RabbitMQ descarta em silêncio. Medido contra um broker real: com os bindings a mensagem volta pontualmente (intervalos de 1,5s para um TTL de 1,5s); sem eles, é entregue uma vez e some. O `on(TOPOLOGY)` e o `declare_retry_topology()` fazem as duas coisas.
 
 Quem espera é o **broker**, então restart do worker no meio não muda nada. A alternativa é o plugin `rabbitmq_delayed_message_exchange`, mais simples de declarar e que **exige o plugin** — indisponível em várias ofertas gerenciadas, incluindo o plano free do CloudAMQP.
 
 !!! warning "A topologia sozinha retenta para sempre"
     O AMQP conta redelivery no `x-death` mas não para sozinho. Quem enforce o `max_attempts` é o middleware do `dead_letter()`. Declarar a topologia sem instalar o middleware dá retry infinito — por isso os dois estão documentados juntos.
+
+Na entrega que esgota o orçamento, o middleware **tira a mensagem da cadeia**: publica na `dead_exchange` sob a chave do canal, confirma (ack) a original e chama o sink uma vez. Rejeitar não serviria — a dead-letter exchange da fila principal é a fila de retry, e a mensagem voltaria. O que viaja para a fila `.dead`: o corpo, `message_id`, `correlation_id`, `content_type`, `content_encoding`, `priority`, `timestamp`, `type`, `reply_to` e os headers, **com** o `x-death` (o histórico de falhas, que o `replay_dead_letters()` remove ao devolver a mensagem).
+
+Medido no RabbitMQ 4 com `ConsumerRetryPolicy(max_attempts=2, delay_ms=200)` e um handler que sempre levanta: o handler roda duas vezes, o sink é chamado uma vez e a fila `.dead` recebe uma mensagem, com o `x-death` registrando uma rejeição na fila principal. Sem esta correção (#1026, medido na `main` de 2026-12-06), em 2,5 s a mesma mensagem foi entregue 13 vezes, o sink chamado 12, e a fila `.dead` continuava vazia.
+
+!!! warning "Assine `TOPOLOGY`, não `TOPOLOGY.main`"
+    Assinando só a fila principal, o broker não conhece a cadeia e não tem para onde mandar a mensagem esgotada: rejeita, e ela volta para o retry. Medido no RabbitMQ 4 com a cadeia declarada por outro processo, `max_attempts=2` e retry de 200 ms: 13 entregas e 12 chamadas do sink em 2,5 s, `.dead` vazia — e um warning no log, uma vez por fila, nomeando a fila e a saída. Numa fila com dead-letter exchange sem `DeadLetterSpec.queue`, o broker não distingue uma DLQ simples de uma cadeia que ele não viu; por isso conta o orçamento e avisa, em vez de adivinhar.
 
 ??? info "Como o `x-death` é lido (e por que a entrada `expired` não conta)"
     O RabbitMQ guarda **uma entrada por par (fila, motivo)**, e a cadeia de retry dead-letta duas vezes por rodada: `rejected` saindo da fila principal e `expired` saindo da fila de espera quando o TTL dispara. Somar todas as entradas avança o contador de dois em dois — com `max_attempts=3` a mensagem era descartada depois de **duas** execuções. `delivery_attempt()` conta só o que é entrega falha, ignorando `expired`.
@@ -181,6 +208,9 @@ Marcação em **duas fases**: a primeira entrega marca `in_flight` e roda; suces
 
 !!! warning "Entrega concorrente é rejeitada, não ackada"
     Se outro worker está com a claim, a cópia levanta `ConcurrentDeliveryError` e o broker rejeita. Ackar seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.
+
+!!! note "`MemoryDedupStore` em teste e em réplica única"
+    Message id é único por construção, então quase nenhuma marca é lida duas vezes. A cada 1000 operações o `MemoryDedupStore` descarta toda marca expirada, e a tabela fica nas marcas ainda dentro do TTL. `MemoryDedupStore(max_entries=50_000)` põe teto rígido: com a tabela cheia, sai primeiro o que expirou e depois a marca gravada há mais tempo — uma redelivery dessa mensagem é tratada como nova e roda o handler de novo.
 
 ## Tracing e request id atravessando a fila
 

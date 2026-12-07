@@ -37,6 +37,18 @@ The response is the SDK's canonical envelope:
 `{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
 with HTTP 413.
 
+In the streaming case (and with a lying `Content-Length`, which falls into the
+same count), the middleware answers `413` and hands `http.disconnect` to the
+app, so a handler that reads the body (`await request.body()`) gets
+`ClientDisconnect`. Since #973 that exception is not a server error: the
+middleware drops it, and the `ErrorEnvelopeMiddleware` from
+`register_exception_handlers` lets it through with no log and no
+`on_server_error`. Measured with uvicorn and a 25-byte `chunked` upload against
+`max_bytes=10`: before, `ERROR: Exception in ASGI application` with a traceback
+(no handlers) or `Unhandled exception during POST /echo` (with handlers); now
+only the `413`. A `ClientDisconnect` that did not come from the `413` still
+surfaces as before.
+
 !!! info "`exclude_paths` matches by prefix"
     The match is `startswith`, so the more specific the prefix the better —
     `("/api/files",)` exempts everything under `/api/files`. Use it for the
@@ -87,6 +99,9 @@ Only safe methods (`GET`/`HEAD`) and successful responses (`200` by default) are
 
 !!! tip "Cache key"
     The key is `method|path|query` plus the headers listed in `vary=`. Pass `cacheable=<predicate>` to exclude specific requests, or `exempt_paths=(...)` to skip exact paths. The store mirrors the idempotency one (memory or Redis with a raw client), so it composes with the service's existing Redis.
+
+!!! tip "Bounding `MemoryResponseCacheStore`"
+    With the query string in the key, every distinct URL is an entry. Every 1000 reads or writes the in-memory store drops every expired entry, and `MemoryResponseCacheStore(max_entries=5_000)` sets a hard ceiling: a write into a full table drops the expired entries and then, if still full, the entry stored longest ago, which is a `MISS` on its next request and is stored again.
 
 ### A stream is never drained (and `exempt_paths` is equality)
 
@@ -156,7 +171,7 @@ def create_app() -> FastAPI:
 
 Notice what the key does **not** contain: who asked. If two people's `GET /api/me` land on the same key, the first stored response is served to the second — and to any anonymous caller hitting the same path.
 
-So a request carrying `Authorization`, `Cookie`, `X-Token` or `X-API-Key` **bypasses the shared store**. It still gets an `ETag` and a `304` (both per-response, and safe); it just never enters a cache someone else can read. If your auth reads another header, pass the list in `credential_headers=`. A route gated by `make_token_dependency` also answers `Cache-Control: no-store`, so it stays out of the store even with a `header_name=` the list does not know.
+So a request carrying `Authorization`, `Cookie`, `X-Token` or `X-API-Key` **bypasses the shared store**. It still gets an `ETag` and a `304` (both per-response, and safe); it just never enters a cache someone else can read. If your auth reads another header, pass the list in `credential_headers=`. A route gated by `make_token_dependency` also answers `Cache-Control: no-store`, so it stays out of the store even with a `header_name=` the list does not know — as long as the header reaches the response: if the route returns a `Response` of its own, see [the section below](#dependency-headers-on-a-route-that-returns-a-response).
 
 ```python
 from typing import Any
@@ -181,3 +196,30 @@ With `cache_credentialed=True` a digest of the credential headers joins the key,
 
 !!! warning "`Cache-Control` defaults to `private`"
     The emitted default is `private, max-age=<max_age>`. The middleware cannot know whether a route's body is personalized, and a wrong `public` there makes a shared proxy serve one user's response to another. Pass `cache_control="public, max-age=…"` **deliberately**, on a router that only serves shared content.
+
+## Dependency headers on a route that returns a `Response`
+
+Use it when a route behind `make_token_dependency`, `make_rate_limit_dependency` or `make_csrf_token_dependency` returns a `Response` of its own (`JSONResponse`, `StreamingResponse`, `RedirectResponse`…). Those dependencies write headers to the `Response` FastAPI injects into them, and FastAPI copies those headers onto the final response only when the route returns **data**. With a `Response` of its own they are dropped: `make_token_dependency`'s `Cache-Control: no-store`, the per-route limit's `RateLimit-*` and the CSRF token's `Set-Cookie`. Without `no-store`, a cache in front of the app can store the secret-gated response and serve it to someone without the secret.
+
+`DependencyHeadersMiddleware` puts those headers on the response actually sent:
+
+```python
+# src/api/app.py
+from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
+
+from tempest_fastapi_sdk import DependencyHeadersMiddleware, make_token_dependency
+
+app: FastAPI = FastAPI()
+app.add_middleware(DependencyHeadersMiddleware)
+
+
+@app.get("/internal/report", dependencies=[Depends(make_token_dependency("s3cr3t"))])
+async def report() -> JSONResponse:
+    """Return the report as a response built by hand."""
+    return JSONResponse({"ok": True})
+```
+
+Measured with `httpx.ASGITransport` (`tests/api/test_dependency_headers.py`): without the middleware, `GET /internal/report` with the right token goes out **without** `Cache-Control`; with it, it goes out with `no-store`, and so does the `401` of a wrong token. The same holds for `StreamingResponse`: the middleware only adds headers to the start message, and the body passes as it came. A route that returns data still gets a single `no-store`: the middleware does not repeat a name/value pair the response already has. A `Cache-Control` the route wrote with another value stays, and `no-store` goes next to it — a cache that sees `no-store` in any of them does not store.
+
+The middleware's position in the stack does not matter. A dependency of yours that writes a header to the injected `Response` gets the same treatment by calling `carry_dependency_headers(request, response)`; without the middleware installed that call does nothing.

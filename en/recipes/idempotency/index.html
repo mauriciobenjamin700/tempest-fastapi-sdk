@@ -11882,6 +11882,8 @@
       
         
       
+        
+      
     
     
     
@@ -11944,6 +11946,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12488,7 +12518,11 @@
 <p>Use <code>principal_resolver=</code> when identity lives elsewhere, and derive it from something the resolver <strong>verifies</strong> — the middleware runs before any auth dependency, so a header the client writes (an <code>x-tenant-id</code>) isolates nobody. An empty string means anonymous. Returning a constant there restores cross-caller sharing and is <strong>unsafe</strong> on a multi-tenant endpoint.</p>
 <div class="admonition note">
 <p class="admonition-title">What is not replayed</p>
-<p>A <code>Set-Cookie</code> from the original response is left <strong>out</strong> of the stored copy — re-issuing the first caller's session on a replay would hand that session over. The original caller still gets its cookie; only the replay does not.</p>
+<p>A <code>Set-Cookie</code> from the original response is left <strong>out</strong> of the stored copy — re-issuing the first caller's session on a replay would hand that session over. The original caller still gets its cookie — every one of them when the handler emits more than one; only the replay does not. Other repeated headers (two <code>Link</code>, say) are replayed in the order and number the handler emitted them.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Key format in the store</p>
+<p>The entry is stored under <code>caller:method:path:key</code>, with <code>%</code> escaped as <code>%25</code> and <code>:</code> as <code>%3A</code> inside each part. Without the escape, path <code>/a:b</code> with key <code>c</code> and path <code>/a</code> with key <code>b:c</code> landed on the same entry, and the second request got a <code>422</code>. When no part contains <code>:</code> or <code>%</code> — a UUID key, an ordinary path, the default principal (a hex digest) — the key is the same as in earlier releases, so entries already stored keep working after the upgrade. An old entry whose path, key or principal contained <code>:</code> or <code>%</code> is no longer found: a retry of it within <code>ttl_seconds</code> runs the handler once more.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">5xx is not cached</p>
@@ -12513,6 +12547,10 @@
 <div class="admonition note">
 <p class="admonition-title">Process-local, volatile state</p>
 <p><code>MemoryIdempotencyStore</code> lives in process memory: each replica has its own dict and it is wiped on every restart / redeploy. Keys stored before a restart stop deduplicating afterwards. Use it only in dev / single-replica; for persistence across restarts and across replicas, use <code>RedisIdempotencyStore</code>.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">An expired key leaves even if nobody reads it again</p>
+<p>The <code>Idempotency-Key</code> value is chosen by the client and almost never comes back, so waiting for its next read to drop the expired entry let the dict grow without bound. Every 1000 reads or writes the store sweeps and drops every expired entry. For a hard ceiling, pass <code>MemoryIdempotencyStore(max_entries=10_000)</code>: storing a new key in a full table drops the expired entries first and then, if still full, the entry stored longest ago — a retry of that key afterwards runs the handler again, so size it above the keys that arrive inside one <code>ttl_seconds</code>.</p>
 </div>
 <h2 id="production-setup-multi-replica-via-redis">Production setup (multi-replica via Redis)<a class="headerlink" href="#production-setup-multi-replica-via-redis" title="Permanent link">&para;</a></h2>
 <div class="admonition info">

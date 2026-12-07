@@ -11788,6 +11788,8 @@
       
         
       
+        
+      
     
     
     
@@ -11850,6 +11852,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12434,7 +12464,7 @@
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Tests without a broker</p>
-<p><code>TaskQueue.memory()</code> uses TaskIQ's in-memory broker: <code>enqueue()</code> runs the task <strong>immediately, in-process</strong>. No worker, no connection. <code>run()</code> always works, even without <code>connect()</code>.</p>
+<p><code>TaskQueue.memory()</code> uses TaskIQ's in-memory broker: the task runs in this process, with no worker and no connection, but <strong>after</strong> <code>enqueue()</code> returns — the broker schedules it on the event loop. In a test, await <code>wait_result()</code> on the handle before asserting on side effects. <code>run()</code> awaits the function inline and always works, even without <code>connect()</code>.</p>
 </div>
 <h2 id="enqueue-by-name-enqueue_by_name">Enqueue by name — <code>enqueue_by_name</code><a class="headerlink" href="#enqueue-by-name-enqueue_by_name" title="Permanent link">&para;</a></h2>
 <p><code>send_welcome.enqueue(...)</code> requires importing the task module in the API

@@ -12091,6 +12091,8 @@
       
         
       
+        
+      
     
     
     
@@ -12153,6 +12155,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14567,6 +14597,16 @@ to gate an endpoint behind a flag. When the flag's state differs
 from <code>enabled</code>, the dependency raises an :class:<code>AppException</code>
 rendered through the SDK envelope — <code>404</code> by default so a disabled
 feature simply looks absent.</p>
+<p>FastAPI reads and decodes the request body <strong>before</strong> it resolves
+dependencies, so malformed JSON (<code>422</code>), an unparseable form
+(<code>400</code>) or a dependency declared before the gate that raises an
+<code>HTTPException</code> would answer before the gate runs and reveal that
+the route exists. With
+:func:<code>~tempest_fastapi_sdk.register_exception_handlers</code> installed,
+the <code>HTTPException</code> and <code>RequestValidationError</code> handlers check
+the gates of the matched route first and answer the gate's error
+when one fails, so a closed route answers the same status whatever
+the body.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

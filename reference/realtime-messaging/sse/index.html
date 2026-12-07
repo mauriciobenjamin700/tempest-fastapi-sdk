@@ -12062,6 +12062,8 @@
       
         
       
+        
+      
     
     
     
@@ -12124,6 +12126,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12953,7 +12983,7 @@ always be terminated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>since the stream was created. Always <code>0</code> under <code>"block"</code></p>
+                <p>since the stream was created. Under <code>"block"</code> or an unbounded</p>
               </div>
             </td>
           </tr>
@@ -12963,7 +12993,27 @@ always be terminated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>or an unbounded queue.</p>
+                <p>queue it only counts the events still queued when</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>class:<code>~tempest_fastapi_sdk.SSEBroker</code> drops the stream for</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>exceeding its <code>publish_timeout</code>.</p>
               </div>
             </td>
           </tr>
@@ -13393,7 +13443,8 @@ is as valid as one returning <code>None</code>.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.sse.event_stream.OverflowPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.sse.event_stream.OverflowPolicy">OverflowPolicy</a></span> <span class="o">=</span> <span class="s2">"drop_oldest"</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">publish_timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.sse.broker._DEFAULT_PUBLISH_TIMEOUT_SECONDS">_DEFAULT_PUBLISH_TIMEOUT_SECONDS</span></span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -13585,6 +13636,57 @@ Defaults to <code>"drop_oldest"</code>.</p>
             </td>
             <td>
                   <code>&#39;drop_oldest&#39;</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>publish_timeout</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds one stream may hold a
+fan-out under <code>overflow="block"</code>, the only policy where an
+enqueue waits. Streams are filled concurrently, so a client
+that stopped reading delays :meth:<code>publish</code> and
+:meth:<code>broadcast</code> by at most this bound instead of stopping
+them for every subscriber. A stream that exceeds it is
+unregistered and ended: its queued events are discarded
+(counted in <code>dropped_events</code>) and the stream ends once
+the client reads again, which per the SSE spec makes an
+<code>EventSource</code> reconnect (sending <code>Last-Event-ID</code> when
+events carry an <code>id</code>) rather than silently miss events.
+Defaults to <code>5.0</code>. <code>None</code> lets a stalled stream hold the
+fan-out indefinitely. Ignored by the drop policies.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.sse.broker._DEFAULT_PUBLISH_TIMEOUT_SECONDS">_DEFAULT_PUBLISH_TIMEOUT_SECONDS</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>publish_timeout</code> is not positive.</p>
+              </div>
             </td>
           </tr>
       </tbody>

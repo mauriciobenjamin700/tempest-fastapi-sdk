@@ -11871,6 +11871,8 @@
       
         
       
+        
+      
     
     
     
@@ -11933,6 +11935,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12702,7 +12732,7 @@ rules in its <code>production_violations()</code> method:</p>
 </tr>
 <tr>
 <td><code>CORSSettings</code></td>
-<td><code>"*"</code> in <code>CORS_ORIGINS</code>; with <code>CORS_ALLOW_CREDENTIALS=true</code>, also <code>"null"</code> in <code>CORS_ORIGINS</code> and a <code>CORS_ORIGIN_REGEX</code> that matches a reserved <code>.invalid</code> origin (<code>.*</code>, <code>https://.*</code>; a partly anchored regex such as <code>https://.*example\.com</code> is not detected) — Starlette echoes the caller's own <code>Origin</code> with <code>Access-Control-Allow-Credentials: true</code></td>
+<td><code>"*"</code> in <code>CORS_ORIGINS</code>; with <code>CORS_ALLOW_CREDENTIALS=true</code>, also <code>"null"</code> in <code>CORS_ORIGINS</code> and a <code>CORS_ORIGIN_REGEX</code> that accepts a probe origin: a reserved <code>.invalid</code> one, <code>https://evil.com</code> and a subdomain of it, and, for each listed origin, a look-alike with a suffix appended (<code>https://app.example.com.evil.net</code>), a prefix glued to the domain (<code>https://evilexample.com</code>) or the TLD swapped (<code>https://app.example.evil</code>). They catch <code>.*</code>, <code>https://.*\.com</code>, <code>https://app\.example\.com.*</code> and <code>https://.*example\.com</code>; the message names the probe that got through. No end anchor (<code>$</code>) is required: Starlette applies the regex with <code>fullmatch</code> (from 1.6.0, the floor of <code>fastapi&gt;=0.165.0</code>, to 1.10.0), so <code>https://([a-z]+\.)?example\.com</code> already rejects the look-alikes. A shared-hosting suffix (<code>https://.*\.vercel\.app</code>) passes — Starlette echoes the caller's own <code>Origin</code> with <code>Access-Control-Allow-Credentials: true</code></td>
 </tr>
 <tr>
 <td><code>TokenSettings</code></td>

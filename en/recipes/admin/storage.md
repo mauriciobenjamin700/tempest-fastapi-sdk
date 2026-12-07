@@ -30,7 +30,7 @@ db: AsyncDatabaseManager = AsyncDatabaseManager(settings.DATABASE_URL)
 store: LocalObjectStorageClient = LocalObjectStorageClient(
     "/var/lib/app/storage",
     public_url="https://api.example.com",
-    signing_secret=settings.JWT_SECRET,
+    signing_secret=settings.JWT_SECRET.get_secret_value(),
 )
 
 app.include_router(

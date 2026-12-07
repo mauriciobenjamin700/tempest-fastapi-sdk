@@ -191,7 +191,11 @@ The service schedules the e-mail with `AlertNotifier.dispatch` and answers
 without waiting for SMTP: the app that just crashed is not left hanging on
 the send. The subject reads `[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH`,
 and the body carries the `report_id` so you can open the full report in the
-listing.
+listing. The `code` comes from the client, so the subject collapses every run
+of whitespace — `\r` and `\n` included — to one space: a `code` of
+`E\r\nBcc: x@evil.test` gives the subject
+`[ALERT] App fatal on android 2.1.0: E Bcc: x@evil.test`, on one line, and the
+e-mail goes out.
 
 !!! warning "The severity comes from the client"
     The `POST` is public. Anyone can send `fatal` — which is why every app

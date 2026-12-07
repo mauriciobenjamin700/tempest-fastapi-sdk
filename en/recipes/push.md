@@ -232,8 +232,10 @@ way:
 | Provider | Signal | Becomes |
 | --- | --- | --- |
 | Web Push | HTTP 404 / 410 | `PushDeviceGoneError` → row deleted |
+| Web Push | `p256dh` off the P-256 curve or `auth` that is not base64url; IPv6-literal endpoint or one with `user:password@` (`py_vapid` does not sign its `aud`) | `PushDeviceGoneError` → row deleted (#1041) |
 | FCM | `UnregisteredError` | `PushDeviceGoneError` → row deleted |
 | FCM | `SenderIdMismatchError` (token from another project) | `PushDeviceGoneError` → row deleted |
+| FCM | credential refused by Google (`RefreshError` for `invalid_grant`, a revoked key, a skewed clock) | `PushError` → row **kept**: the service is at fault, not the device (#1042) |
 | Either | any other failure | `PushError` → row **kept**, retried next time |
 
 !!! danger "FCM's `InvalidArgumentError` does **not** prune — deliberately"
@@ -248,7 +250,11 @@ way:
 ### One device failing never aborts the others
 
 Deliveries run concurrently and independently. The result says what
-happened to each one:
+happened to each one. This also holds for a transport that raises something
+other than `PushError` (one of your own, or `FCMTransport` before #1042,
+which let `RefreshError` escape and took the web devices down with it):
+`DeviceService` logs the exception with its traceback and marks only that
+device as failed, without deleting the row.
 
 ```python
 import asyncio

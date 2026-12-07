@@ -320,7 +320,7 @@ from src.core.settings import settings
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 verified = make_mercado_pago_webhook_dependency(
-    settings.MERCADOPAGO_WEBHOOK_SECRET,
+    settings.MERCADOPAGO_WEBHOOK_SECRET.get_secret_value(),
 )
 
 

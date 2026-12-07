@@ -15864,6 +15864,8 @@
       
         
       
+        
+      
     
     
     
@@ -15926,6 +15928,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -56125,6 +56155,9 @@ with no result, breaks the pairing the OpenAI chat format requires
 between a call and its results, and strict providers refuse it.
 If the most recent turn is such a tool result, its whole group (the call
 plus every result) is what is always kept.</p>
+<p>Each message is tokenized once, so the cost is linear in the history:
+the running total drops by a group's cost as the group is dropped,
+instead of re-encoding what is left after every drop.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

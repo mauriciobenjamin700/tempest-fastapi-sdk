@@ -11880,6 +11880,8 @@
       
         
       
+        
+      
     
     
     
@@ -11942,6 +11944,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12530,9 +12560,13 @@ pra que virem os status HTTP certos em vez de 500.</p>
 <li>lê o bearer via <code>HTTPBearer(auto_error=False)</code> — <strong>sem</strong> header →
    <code>UnauthorizedException</code>;</li>
 <li>chama <code>fetch_userinfo(token)</code> (com cache), que com <code>audiences</code> recusa
-   resposta de token emitido para outro cliente;</li>
-<li>se <code>required_app</code> estiver setado, exige que ele esteja em
-   <code>claims.get(app_claim) or []</code>, senão <code>ForbiddenException</code>;</li>
+   resposta de token emitido para outro cliente, e recusa com 401 o <code>200</code>
+   cujo corpo não é um objeto JSON (uma página de manutenção, uma lista);</li>
+<li>se <code>required_app</code> estiver setado, exige que <code>claims.get(app_claim)</code> o
+   nomeie, senão <code>ForbiddenException</code>. A claim pode ser lista de strings ou
+   uma string só (um nome de app), e a comparação é por <strong>igualdade</strong>: a
+   claim <code>"superadmin"</code> não concede <code>required_app="admin"</code>. Número,
+   booleano, objeto ou lista com item que não é string recebem 403;</li>
 <li>devolve o dict de claims.</li>
 </ol>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>

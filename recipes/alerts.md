@@ -188,7 +188,11 @@ O app manda a gravidade no corpo do `POST`:
 O serviço agenda o e-mail com `AlertNotifier.dispatch` e responde sem
 esperar o SMTP: o app que acabou de quebrar não fica pendurado no envio.
 O assunto fica `[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH`, e o corpo
-leva o `report_id` para você abrir o relato completo na listagem.
+leva o `report_id` para você abrir o relato completo na listagem. O `code` vem
+do cliente, então o assunto colapsa toda sequência de espaço em branco —
+`\r` e `\n` inclusive — num espaço só: um `code` `E\r\nBcc: x@evil.test`
+vira o assunto `[ALERT] App fatal on android 2.1.0: E Bcc: x@evil.test`, numa
+linha, e o e-mail sai.
 
 !!! warning "A gravidade vem do cliente"
     O `POST` é público. Quem quiser pode mandar `fatal` — por isso todo alerta

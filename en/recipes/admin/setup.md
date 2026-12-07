@@ -171,7 +171,7 @@ app.include_router(
         site,
         db=db,
         auth_backend=UserModelAuthBackend(UserModel),
-        secret_key=settings.JWT_SECRET,          # scaffold reuses JWT_SECRET — at least 32 bytes
+        secret_key=settings.JWT_SECRET.get_secret_value(),          # scaffold reuses JWT_SECRET — at least 32 bytes
         prefix="/admin",
         cookie_secure=not settings.DEBUG,        # True in production HTTPS
         show_logs=True,                          # enables the logs page + sidebar entry
@@ -337,7 +337,7 @@ router = make_admin_router(
     site,
     db=db,
     auth_backend=UserModelAuthBackend(UserModel),
-    secret_key=settings.JWT_SECRET,
+    secret_key=settings.JWT_SECRET.get_secret_value(),
     login_throttle=AttemptThrottle(redis, max_attempts=5, window_seconds=900),
     login_ip_throttle=AttemptThrottle(redis, max_attempts=20, window_seconds=900),
     trusted_ip_header="x-real-ip",

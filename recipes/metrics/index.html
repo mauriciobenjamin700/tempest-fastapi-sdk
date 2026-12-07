@@ -11842,6 +11842,8 @@
       
         
       
+        
+      
     
     
     
@@ -11904,6 +11906,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12440,6 +12470,11 @@ colisão com outros usuários globais do <code>prometheus-client</code>. O
 <code>X-Token: &lt;metrics_token&gt;</code>, responde <code>200</code>. O segredo viaja no header, nunca
 na URL, então não cai no log de acesso. Leia o <code>metrics_token</code> do seu
 <code>Settings</code>, não escreva no código.</p>
+<p>O <code>200</code> do scrape protegido sai com <code>Cache-Control: no-store</code>, o header que o
+<code>make_token_dependency</code> escreve para nenhum cache na frente da app guardar a
+resposta. Até a versão anterior ele se perdia, porque a rota devolve uma
+<code>Response</code> própria. O <code>401</code> sai sem ele, a menos que o app tenha o
+<a href="../http/body-cache/#header-de-dependency-em-rota-que-devolve-response"><code>DependencyHeadersMiddleware</code></a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Sem <code>dependencies=</code>, o <code>/metrics</code> é público</p>
 <p>O default do <code>make_prometheus_router</code> é <strong>sem autenticação nenhuma</strong>:
@@ -12565,7 +12600,10 @@ então tudo sai no mesmo <code>GET /metrics</code>.</p>
 </span></code></pre></div>
 <p>Sai no <code>/metrics</code> como <code>shop_orders_total{status="paid"}</code>, <code>shop_queue_depth</code>,
 <code>shop_job_seconds_bucket</code>. Criar duas vezes com o mesmo nome devolve a
-<strong>mesma</strong> métrica (sem <code>Duplicated timeseries</code> em reload/testes).</p>
+<strong>mesma</strong> métrica (sem <code>Duplicated timeseries</code> em reload/testes). Pedir um
+nome já usado por <strong>outro</strong> tipo (<code>gauge("x")</code> depois de <code>counter("x")</code>)
+levanta <code>ValueError</code> nomeando os dois tipos, em vez de devolver o <code>Counter</code> em
+cache, que quebrava depois no <code>.set()</code> com <code>AttributeError</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Sem mágica</p>
 <p>Os objetos retornados são os <code>Counter</code>/<code>Gauge</code>/<code>Histogram</code> de verdade do

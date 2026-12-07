@@ -162,9 +162,9 @@ Os quatro só são montados quando `AUTH_MFA_ENABLED=True`:
 | Método | Path | Auth | Body / Output | Comportamento |
 |--------|------|------|---------------|---------------|
 | POST | `/auth/mfa/enroll` | Bearer JWT | — → `MFAEnrollResponseSchema` | Gera segredo + URI do QR + o QR desenhado (`provisioning_qr`) + N recovery codes. **Mostrados só uma vez.** Não ativa MFA ainda. Com MFA já ativo, responde `409` (`MFA_ALREADY_ENROLLED`) e não muda nada. |
-| POST | `/auth/mfa/confirm` | Bearer JWT | `MFAConfirmSchema` → `LoginResponseSchema` | Confirma o enrollment com o primeiro código. A partir daqui MFA está ativo. Revoga os refresh tokens do usuário e devolve um par novo com `amr` de MFA ([detalhes](#confirmar-o-mfa-encerra-as-outras-sessoes)). |
+| POST | `/auth/mfa/confirm` | Bearer JWT | `MFAConfirmSchema` → `LoginResponseSchema` | Confirma o enrollment com o primeiro código. A partir daqui MFA está ativo. Revoga os refresh tokens do usuário e devolve um par novo com `amr` de MFA ([detalhes](#confirmar-o-mfa-encerra-as-outras-sessoes)). Com MFA já ativo responde `409` `MFA_ALREADY_ENROLLED`; códigos errados gastam o [limite de tentativas](#limite-de-tentativas). |
 | POST | `/auth/mfa/verify` | — | `MFAVerifySchema` → `LoginResponseSchema` | Passo 2 do login: troca `mfa_token` + código pelo JWT pair. Cinco códigos errados por conta em 15 min dão `429` ([limite de tentativas](#limite-de-tentativas)). |
-| POST | `/auth/mfa/disable` | Bearer JWT | `MFADisableSchema` | Desliga MFA. Exige senha **e** código ativo (TOTP ou recovery). |
+| POST | `/auth/mfa/disable` | Bearer JWT | `MFADisableSchema` | Desliga MFA. Exige senha **e** código ativo (TOTP ou recovery). Códigos errados gastam o [limite de tentativas](#limite-de-tentativas). |
 
 ### Fluxo de enrollment
 
@@ -553,6 +553,10 @@ A resposta leva o header `Retry-After` com os segundos que faltam para a janela 
 
 A chave é a conta porque o `mfa_token` não segura nada: quem tem a senha pede outro em `POST /auth/login` quando quiser. Um token novo continua recebendo `429` até a janela passar. Um código certo antes do limite loga normalmente e zera a contagem, então quem erra um dígito duas vezes não fica devendo nada.
 
+O mesmo orçamento vale para `POST /auth/mfa/confirm` e `POST /auth/mfa/disable`, com a mesma chave `mfa:{user_id}`: os erros nas três rotas somam. Sem isso, quem tem o access token e a senha testava códigos no `disable` sem limite até acertar um e desligar o fator. Oito códigos errados seguidos no `disable` respondem `401` cinco vezes e `429` três vezes, com o mesmo corpo `MFA_THROTTLED` de cima. No `disable` a senha é conferida antes, então senha errada responde `401` sem gastar o orçamento do código.
+
+O `confirm` também recusa um fator que já está ativo: responde `409` com o mesmo corpo do `enroll` ([`MFA_ALREADY_ENROLLED`](#trocar-o-segredo-disable-e-depois-enroll)) antes de olhar o código, e não emite par. Antes, um código válido num fator ativo respondia `200` com um par novo de `amr == ["pwd", "otp"]` a partir de um access token só de senha.
+
 !!! warning "Mais de um worker? Passe o Redis"
     O limite padrão guarda o contador num `InMemoryThrottleBackend`, que vive **no processo**. Com `uvicorn --workers 4`, gunicorn ou mais de um pod, cada processo tem o seu contador, e a conta chega a `5 * processos` tentativas por janela. Nesse caso, passe um `AttemptThrottle` sobre o Redis que os processos compartilham:
 
@@ -632,9 +636,9 @@ Superfície completa:
 | `is_mfa_enrolled` | `(user) -> bool` | `True` se MFA ativo (e kill-switch ligado). |
 | `issue_mfa_token` | `(user) -> str` | JWT curto que liga passo 1 e passo 2. |
 | `mfa_enroll` | `(session, *, user, recovery_code_model) -> tuple[str, str, list[str]]` | `(secret, provisioning_uri, recovery_codes)`. Levanta `MFAAlreadyEnrolledException` com MFA ativo. |
-| `mfa_confirm` | `(session, *, user, code) -> None` | Ativa MFA. |
+| `mfa_confirm` | `(session, *, user, code, revoke_sessions=True, throttle=None) -> None` | Ativa MFA. Levanta `MFAAlreadyEnrolledException` com o fator já ativo. |
 | `mfa_verify` | `(session, *, mfa_token, code, recovery_code_model, throttle=None) -> UserModel` | Usuário autenticado (mint o JWT depois). |
-| `mfa_disable` | `(session, *, user, password, code, recovery_code_model) -> None` | Limpa segredo + códigos. |
+| `mfa_disable` | `(session, *, user, password, code, recovery_code_model, throttle=None) -> None` | Limpa segredo + códigos. |
 | `mfa_reset` | `(session, *, user, recovery_code_model, revoke_sessions=True, revoke_passkeys=True) -> int` | Limpa segredo + códigos **sem prova**, revoga as sessões e apaga as passkeys; devolve quantas sessões caíram. Caminho de operador — veja [Conta que perdeu o segundo fator](#mfa-reset). |
 | `change_password_with_mfa` | `(session, *, user, code, new_password, recovery_code_model=None, revoke_sessions=True, throttle=None) -> UserModel` | Troca a senha provando o fator. Levanta `MFANotEnrolledException` em conta sem MFA. |
 
@@ -881,7 +885,7 @@ um `ActivationWithheld` (link retido). Só o `None` autoriza emitir JWT.
 - **Segredo TOTP persistido no `UserModel`.** Considere criptografar a coluna `totp_secret` em repouso (Postgres `pgcrypto` ou um wrapper Fernet no nível da aplicação).
 - **O QR code é o segredo.** `provisioning_qr` e a URI saem só na resposta do `enroll`, e o SDK não os loga; mostre uma vez e não guarde a imagem ([QR code](#qr-code-no-terminal-e-na-resposta)).
 - **Recovery codes guardados como hash SHA-256.** O plaintext sai uma única vez no enrollment; vazamento da tabela não rende códigos usáveis.
-- **Recovery codes são single-use.** `used_at` é carimbado no consume; replay rejeitado.
+- **Recovery codes são single-use.** `used_at` é carimbado no consume por um `UPDATE ... WHERE used_at IS NULL` condicional, e o número de linhas é o veredito: duas sessões concorrentes com o mesmo código aceitam-no uma vez só; replay rejeitado.
 - **`disable` exige senha + código, e `enroll` não é um atalho para ele.** Uma sessão sequestrada não consegue desligar MFA sozinha — precisa da senha **e** de um fator ativo. `enroll` sobre MFA ativo responde `409` em vez de apagar os recovery codes, então o access token sozinho não reinicia o fator.
 - **`mfa_token` é curto e bound ao usuário.** TTL de 5 min por padrão; carrega `purpose: "mfa_pending"` + o `sub`. Tokens de outro propósito são rejeitados em `mfa_verify`.
 - **Verificação em tempo constante.** `TOTPHelper.matching_step` (e o `verify`, que o chama) compara o código de cada passo da janela com `hmac.compare_digest`.
@@ -913,8 +917,9 @@ um `ActivationWithheld` (link retido). Só o `None` autoriza emitir JWT.
   passkeys apagadas.
 - O segredo TOTP fica no `UserModel` — considere criptografar a coluna em
   repouso.
-- `/auth/mfa/verify` responde `429` depois de cinco códigos errados por conta
-  em 15 minutos, e cada código TOTP vale um login. Com mais de um worker,
+- `/auth/mfa/verify`, `/auth/mfa/confirm` e `/auth/mfa/disable` respondem
+  `429` depois de cinco códigos errados por conta em 15 minutos, somados entre
+  as três, e cada código TOTP vale um login. Com mais de um worker,
   passe `mfa_throttle=` sobre o Redis.
 - O access token diz como a sessão começou (`amr`), e
   `make_mfa_required_dependency` recusa com `403` `MFA_REQUIRED` a que não

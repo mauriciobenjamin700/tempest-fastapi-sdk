@@ -72,7 +72,7 @@ async def login(email: str, password: str) -> User:
     await throttle.reserve(key)  # gasta 1 tentativa antes de verificar; 429 se estourou
 
     user = await users_repo.get_or_none({"email": email})
-    if user is None or not password_utils.verify(password, user.hashed_password):
+    if user is None or not await password_utils.verify_async(password, user.hashed_password):
         raise UnauthorizedException(message="Invalid credentials.")
 
     await throttle.reset(key)  # zera contagem no sucesso
@@ -138,26 +138,43 @@ require_refresh = make_bearer_token_dependency(
 
 !!! warning "Se o **seu** serviço já emitia o tipo com outro nome de claim"
     O default acima é seguro para token que o SDK mintou, e furado para token
-    que você mintou. Um serviço que separava access de refresh com um claim
-    próprio (`type`, `token_type`) não tem `typ` em nenhum token legado e não
-    tem nenhum dos dois marcadores do SDK — então **todos** caem no "aceita" e
-    um refresh token autoriza chamada de API pela vida inteira do refresh.
+    que você mintou com um claim de tipo próprio: sem `typ` e sem nenhum dos
+    dois marcadores do SDK, o token cai no "aceita" e um refresh token
+    autoriza chamada de API pela vida inteira do refresh.
 
-    Duas chaves fecham isso, e as duas são keyword-only:
+    Os dois nomes mais comuns, `type` e `token_type`, são lidos **por
+    padrão** (`DEFAULT_LEGACY_TYPE_CLAIMS`), sempre depois de `typ`:
 
     ```python
     from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, token_type_allowed
 
-    legado = {"sub": "u1", "type": "refresh"}
+    token_type_allowed({"sub": "u1", "type": "refresh"}, [ACCESS_TOKEN_TYPE])
+    # False — `type` é lido, e refresh não é access
+
+    token_type_allowed(
+        {"sub": "u1", "type": "refresh"},
+        [ACCESS_TOKEN_TYPE],
+        legacy_claims=(),
+    )
+    # True  — `legacy_claims` explícito substitui o default; `()` não lê nenhum
+    ```
+
+    Claim com **outro** nome continua invisível. Para ele, as duas chaves
+    keyword-only fecham o buraco:
+
+    ```python
+    from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, token_type_allowed
+
+    legado = {"sub": "u1", "kind": "refresh"}
 
     token_type_allowed(legado, [ACCESS_TOKEN_TYPE])
-    # True  — o SDK não conhece o claim `type`, e sem tipo declarado aceita
+    # True  — o SDK não conhece o claim `kind`, e sem tipo declarado aceita
 
     token_type_allowed(
         legado,
         [ACCESS_TOKEN_TYPE],
         strict=True,
-        legacy_claims=("type",),
+        legacy_claims=("kind",),
     )
     # False — lê o tipo do claim que é seu, e recusa o que continua sem tipo
     ```
@@ -167,10 +184,7 @@ require_refresh = make_bearer_token_dependency(
     sem classificação, mas **não** desliga os marcadores antigos do SDK:
     `refresh: True` continua sendo refresh, inclusive sob `strict`.
 
-    **As factories repassam os dois desde a v0.274.0.** Antes, a única forma de
-    alcançar o modo estrito era não usar as factories — o consumidor
-    reimplementava a verificação inteira para chegar num parâmetro que já
-    existia. Agora as três portas aceitam:
+    As factories repassam os dois:
 
     ```python
     from tempest_fastapi_sdk import make_bearer_token_dependency, JWTUtils
@@ -179,23 +193,50 @@ require_refresh = make_bearer_token_dependency(
     claims_dependency = make_bearer_token_dependency(
         tokens,
         strict=True,
-        legacy_claims=("type",),
+        legacy_claims=("kind",),
     )
     ```
 
     O mesmo par vale em `make_jwt_user_dependency`, em
+    `make_mfa_required_dependency`, em
     `UserAuthService.current_user_dependency` e — como `token_strict=` /
     `token_legacy_claims=` — em `make_auth_router`, que é quem guarda
     `/auth/me`, `/auth/password-change` e o resto das rotas autenticadas do
-    fluxo bundled. Medido, com um refresh token legado (`{"type": "refresh"}`)
-    apresentado como bearer:
+    fluxo bundled. Medido com `make_bearer_token_dependency`, token apresentado
+    como bearer:
 
     ```text
-    default (strict=False)               -> HTTP 200
-    strict=True                          -> HTTP 401
-    strict=True, legacy_claims=('type',) -> HTTP 401
-    o access legado, mesmas opções       -> HTTP 200
+    {"type": "refresh"}, default                       -> HTTP 401
+    {"type": "refresh"}, legacy_claims=()              -> HTTP 200
+    {"type": "access"},  default                       -> HTTP 200
+    {"kind": "refresh"}, default                       -> HTTP 200
+    {"kind": "refresh"}, strict=True                   -> HTTP 401
+    {"kind": "refresh"}, strict=True, legacy=("kind",) -> HTTP 401
+    {"kind": "access"},  strict=True, legacy=("kind",) -> HTTP 200
     ```
+
+    !!! note "Mudou: `type` e `token_type` lidos por padrão"
+        Até a versão anterior o default de `legacy_claims` era `()`, e
+        `{"type": "refresh"}` passava como access (HTTP 200). Se os **seus**
+        access tokens carregam `type`/`token_type` com valor diferente de
+        `"access"`, eles passam a ser recusados: passe `legacy_claims=()` (ou
+        inclua o valor em `accepted_typ`) para manter a leitura antiga.
+
+!!! info "`WWW-Authenticate` no 401"
+    Todo 401 das dependencies de bearer (`make_bearer_token_dependency`,
+    `make_jwt_user_dependency`, `make_mfa_required_dependency`) carrega o
+    desafio da RFC 6750 §3. Medido com as três dependencies montadas sob
+    `register_exception_handlers`:
+
+    ```text
+    sem token                   -> 401 UNAUTHORIZED  WWW-Authenticate: Bearer
+    token malformado            -> 401 INVALID_TOKEN WWW-Authenticate: Bearer error="invalid_token"
+    token expirado              -> 401 TOKEN_EXPIRED WWW-Authenticate: Bearer error="invalid_token"
+    ```
+
+    Tipo recusado por `accepted_typ` e subject recusado pelo `user_loader`
+    também saem com `error="invalid_token"`. O 403 `MFA_REQUIRED` (token válido
+    sem segundo fator) não leva o header.
 
 ## Tokens opacos single-use
 
@@ -328,10 +369,15 @@ divergindo, a resposta é `403` no envelope canônico do SDK. `GET`/`HEAD`/
     já é a assinatura. O match de `exclude_paths` é por prefixo (`startswith`).
 
 Pra emitir o token, monte `make_csrf_token_dependency()` na rota que renderiza a
-página — ela **grava o cookie** quando falta e devolve o valor pro template. As
+página — ela **grava o cookie** quando falta (ou chega vazio, `csrf_token=`) e
+devolve o valor pro template. As
 duas metades são necessárias: o double-submit compara cookie e header, então uma
 dependency que só devolvesse o valor deixaria o cookie ausente e o `POST`
 seguinte — justamente aquele pra que a página foi renderizada — cairia com 403.
+Se a rota devolve uma `Response` própria em vez de dados, o FastAPI descarta o
+`Set-Cookie` da dependency; instale o
+[`DependencyHeadersMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http/body-cache.md#header-de-dependency-em-rota-que-devolve-response)
+pra ele chegar à resposta.
 
 ```python
 # src/api/routers/pages.py
@@ -657,6 +703,11 @@ mesmo NAT), então a lista evita o que um cliente honesto pede:
 Até a 0.334.1 o `patterns=` era casado contra `path?query`. Padrão próprio que
 mira a query vai para `query_patterns=`.
 
+Os dois lados são casados separadamente: `patterns=` contra o path já
+decodificado e `query_patterns=` contra a query string crua. Um `%3F` no path
+continua sendo path — `GET /a%3F/.env` é recusado e bane, e `GET /foo%3F-d+x`
+não é lido como a query `-d+x`.
+
 ### Falha aberta, por padrão
 
 Toda chamada ao store é guardada. Store que levanta vira `WARNING` no log e o
@@ -666,6 +717,12 @@ A falha continua visível no log em vez de ser engolida.
 
 O único efeito de uma queda do store no caminho de escrita é que o ban não é
 gravado: o request ofensor é recusado do mesmo jeito.
+
+O mesmo vale quando o IP não resolve — sem peer de transporte (socket Unix) e
+sem `trusted_ip_header` presente, o resolvedor devolve `"unknown"` para todo
+cliente. A sonda é recusada com `403`, mas nenhum ban é gravado nem consultado
+para essa chave: banir `"unknown"` recusaria todo cliente sem IP resolvido por
+`ban_seconds`.
 
 !!! danger "O IP tem que vir de um header que só o edge escreve"
     Atrás de Nginx, `X-Forwarded-For` é **acrescentado** ao que o cliente

@@ -148,7 +148,8 @@ Endpoints montados:
 
 Comentar e avaliar exigem autenticação; listar e agregar são públicos.
 Uma nota fora de `0..5` é rejeitada com `422` pela validação de
-`RatingField`.
+`RatingField`. A listagem de comentários aceita `page >= 1` e
+`1 <= page_size <= 100` (`DEFAULT_MAX_PAGE_SIZE`); fora disso é `422`.
 
 ## Recapitulando
 

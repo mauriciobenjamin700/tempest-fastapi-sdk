@@ -12079,6 +12079,8 @@
       
         
       
+        
+      
     
     
     
@@ -12141,6 +12143,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13346,6 +13376,11 @@ in an admin's inbox.</p>
     <div class="doc doc-contents ">
 
         <p>Build the subject line.</p>
+<p>Every run of whitespace — <code>\r</code> and <code>\n</code> included — collapses
+to one space. The title of an app crash alert carries the <code>code</code> a
+client sent to a public endpoint, and a <code>\r</code> left in it made
+<code>EmailMessage</code> refuse the <code>Subject</code> header, so a client could
+keep its own report from being e-mailed (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/992" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #992">#992</a>).</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

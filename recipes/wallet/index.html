@@ -11891,6 +11891,8 @@
       
         
       
+        
+      
     
     
     
@@ -11953,6 +11955,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13219,7 +13249,7 @@ expondo <code>credit</code>, <code>balance</code> e os demais por delegação.</
 </tr>
 <tr>
 <td><code>GET /api/wallet/statement?page=1&amp;page_size=20</code></td>
-<td>extrato paginado, mais novo primeiro</td>
+<td>extrato paginado, mais novo primeiro; <code>page &gt;= 1</code> e <code>1 &lt;= page_size &lt;= 100</code>, fora disso <code>422</code></td>
 </tr>
 <tr>
 <td><code>POST /api/wallet/withdraw</code> <code>{"amount_cents": 500}</code></td>

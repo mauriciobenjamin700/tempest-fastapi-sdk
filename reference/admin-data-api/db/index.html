@@ -9807,6 +9807,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label=" build_filter_condition">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.expressions.build_filter_condition--944-the-pattern-operators-like-ilike-iexact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        944). The pattern operators ( F &para; F(name: str, _builder: Callable[[type[Any]], SQLColumnExpression[Any]] | None = None) A lazily-resolved reference to a model column, plus arithmetic. F("stock") resolves to the model's stock column; F("stock") - 1 resolves to stock - 1. Arithmetic accepts plain values or other F instances (F("price") * F("qty")) and works from either side (10 - F("stock")). Pass the result as a value in :meth:BaseRepository.bulk_update to compute the new value in the database. Initialize a column reference. Parameters: Name Type Description Default name str The column name on the target model. required _builder Callable[[type[Any]], SQLColumnExpression[Any]] | None Internal — the expression builder; defaults to reading the column. None resolve &para; resolve(model: type[Any]) -&gt; SQLColumnExpression[Any] Resolve to a SQLAlchemy column expression against model. Parameters: Name Type Description Default model type[Any] The model class to bind the column to. required Returns: Type Description SQLColumnExpression[Any] SQLColumnExpression[Any]: The mapped attribute for a bare SQLColumnExpression[Any] F("name"), or the arithmetic expression built on it. Both SQLColumnExpression[Any] the ORM attribute and a core ColumnElement are SQLColumnExpression[Any] SQLColumnExpression. / Q &para; Q(**conditions: Any) A composable set of filter conditions. Q(status="open", priority__gte=5) is the AND of those two conditions (same conventions as a repository filter dict). Combine with &amp; / | and negate with ~ to build arbitrary boolean trees: Q(status="open") | Q(status="pending") # OR Q(active=True) &amp; ~Q(role="guest") # AND NOT Pass the tree as where= to a repository read; it resolves to a single SQLAlchemy clause against the repository's model. Build a leaf node from keyword conditions. Parameters: Name Type Description Default **conditions Any Filter key/value pairs, ANDed together. {} resolve &para; resolve(model: type[Any]) -&gt; ColumnElement[bool] | None Resolve the tree to a SQLAlchemy clause against model. Every condition goes through :func:build_filter_condition, so a Q tree reads exactly like the repository's filter dict: None on a bare column is col IS NULL and on __ne is col IS NOT NULL. An unknown column or an unknown operator raises :class:UnknownFilterKeyException — on ~Q(usr_id=1) a dropped condition would otherwise have negated nothing. A value that cannot express its operator raises :class:InvalidFilterValueException. What is still skipped is a None given to an operator that cannot express it (__gt, __between, __in and friends), with a :class:DroppedFilterWarning naming the key. A node whose conditions all resolve to nothing returns None. Parameters: Name Type Description Default model type[Any] The model class to bind columns to. required Returns: Type Description ColumnElement[bool] | None ColumnElement[bool] | None: The combined clause, or None ColumnElement[bool] | None when the node carries no usable condition. Raises: Type Description UnknownFilterKeyException When a condition names a column model does not have, or an unknown operator. InvalidFilterValueException When a condition's value does not have the shape its operator requires. / build_filter_condition &para; build_filter_condition( model: type[Any], field: str, value: object ) -&gt; ColumnElement[bool] | None Build one WHERE condition from a field/value pair. Implements the shared filter conventions used by both BaseRepository dict filters and :class:Q: &lt;column&gt;__&lt;op&gt; suffix operator, one of: gt / gte / lt / lte / ne (comparison), in / notin / not_in (membership; value is any non-string iterable — list / set / tuple / generator — not_in is an alias of notin; a bare scalar is wrapped in a one-item list), between (col BETWEEN lo AND hi; value is an ordered two-item (lo, hi) list / tuple), iexact (case-insensitive equality), like / ilike (raw, un-escaped LIKE with caller wildcards), isnull (IS NULL when truthy, IS NOT NULL when falsy), contains / icontains / startswith / endswith (case-insensitive ILIKE substring / prefix / suffix, escaped). None on a bare column → col IS NULL; on __ne → col IS NOT NULL. name (string) → case-insensitive ILIKE %value%. bool → .is_(value). date → func.date(column) == value whole-day match. non-string iterable (list / set / tuple / frozenset / range / generator / dict view) → .in_(value). otherwise → equality. An unknown column or an unknown operator raises :class:UnknownFilterKeyException naming the key. Both used to yield None, which the caller skipped: {"usr_id": 1234} matched every row on a read, and every row in the table on bulk_update / delete_many (measured on SQLite, #465). A typo has no safe reading, so it is refused before any statement is built. A value that cannot express its operator raises :class:InvalidFilterValueException for the same reason: a malformed between pair used to be dropped, so {"created_at__between": x} with the wrong shape widened bulk_update / delete_many / update_returning to every row the filter did not name (measured on SQLite, #484). A shape error is refused before any statement is built. Every comparison value — the scalar of gt / lt / equality, each member of in, each bound of between — is first converted into the column's Python type: "30" becomes 30 for an Integer, an ISO string a datetime, "true" a bool, a number a str for a text column. A string that does not convert ({"price": "abc"}) raises :class:InvalidFilterValueException. Unconverted, it answered [] on SQLite and 500 on PostgreSQL, which refused even {"price": "30"} (measured on postgres:17-alpine, 944). The pattern operators (like / ilike / iexact /&para; contains / startswith / endswith) keep their value as is. None used to be dropped the same way, which was the wrong default in the worst direction: {"left_at": None} — the obvious spelling of "still a member" — silently matched every row, so the query returned more than asked for. Measured in a consumer, that meant someone who had left a group kept receiving its messages. A filter that errs toward fewer rows shows up as an empty screen on the first manual test; this one shows up as data nobody looks at twice. None now means IS NULL, as in any ORM. Where it has no reading at all — __gt, __between, __in and friends — the condition is still dropped, but with a :class:DroppedFilterWarning naming the key, because silence is what made the original defect expensive. Parameters: Name Type Description Default model type[Any] The model class the field belongs to. required field str The filter key, optionally &lt;column&gt;__&lt;op&gt;. required value object The value to compare against. required Returns: Type Description ColumnElement[bool] | None ColumnElement[bool] | None: The condition, or None to skip — only for None on an operator that cannot express it. Raises: Type Description UnknownFilterKeyException When the column (the part before __) is not an SQL-expressible attribute of model, or the suffix is not in :data:FILTER_OPERATORS. InvalidFilterValueException When the value does not have the shape the operator requires (between without a two-item pair), or a string does not convert into the column's Python type. Notes isnull is handled first, because it legitimately carries a boolean that may be False — and {"col__isnull": False} must stay IS NOT NULL rather than being read as "no filter". /
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -11405,6 +11422,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;enable_sqlite_savepoints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.connection.enable_sqlite_unicode_case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;enable_sqlite_unicode_case
       
     </span>
   </a>
@@ -15348,6 +15376,8 @@
       
         
       
+        
+      
     
     
     
@@ -15410,6 +15440,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -18689,6 +18747,25 @@ page by the thousand — applies no ceiling.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.repository.BaseRepository.reload_after_insert">reload_after_insert</span></code></td>
+            <td>
+                  <code><span title="typing.ClassVar">ClassVar</span>[<span title="bool">bool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether :meth:<code>add</code>,
+:meth:<code>add_all</code>, :meth:<code>save_with_outbox</code> and
+:meth:<code>add_audited</code> re-read every inserted row after the
+commit. <code>False</code> — the default — re-reads only rows the flush
+left with an unloaded column, which under
+:class:<code>AsyncDatabaseManager</code> sessions is none. Set it on a
+subclass whose table has a trigger that rewrites a column the
+ORM sent a value for: the flush cannot know about that write,
+so without the re-read the instance keeps the value it sent.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -19708,7 +19785,7 @@ as mapped attributes (<code>UserModel.name</code>).</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19905,7 +19982,7 @@ Pass the same mapping to :meth:<code>full_text_search</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21489,7 +21566,7 @@ order by; use :meth:<code>full_text_search</code> for that.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21824,7 +21901,7 @@ relevance ranking. Leave it <code>None</code> to rank.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22108,6 +22185,18 @@ request.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>page</code> or <code>page_size</code> is below 1.
+A negative <code>OFFSET</code> is a database error on Postgres, so
+the refusal happens before the query is built.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PageSizeTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.PageSizeTooLargeException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.PageSizeTooLargeException">PageSizeTooLargeException</a></code>
             </td>
             <td>
@@ -22235,7 +22324,11 @@ raises <code>UnknownFilterKeyException</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Column to sort by. Must exist on the model.</p>
+                <p>Column to sort by. Must be a mapped,
+<code>NOT NULL</code> column: the keyset comparison skips <code>NULL</code>,
+so a nullable column is refused with
+<code>OrderByNotAllowedException</code> (<code>details["reason"]</code> is
+<code>"nullable"</code>). <code>created_at</code> and <code>id</code> qualify.</p>
               </div>
             </td>
             <td>
@@ -22334,9 +22427,9 @@ clauses are applied on top of it.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>order_by</code> is not a mapped
-column on the model, or is outside <code>orderable_columns</code> —
-it comes from a query parameter, so a bad value is a 422
-and not a server error.</p>
+column on the model, is outside <code>orderable_columns</code>, or
+is nullable — it comes from a query parameter, so a bad
+value is a 422 and not a server error.</p>
               </div>
             </td>
           </tr>
@@ -22353,11 +22446,16 @@ and not a server error.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="ValueError">ValueError</span></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>cursor</code> is malformed.</p>
+                <p>When <code>limit</code> is below 1, or when
+<code>cursor</code> is malformed — not
+base64 JSON, missing <code>value</code> / <code>id</code>, or carrying a
+value that does not convert into the column's type. The
+cursor comes from the client, so this is a 422 with
+<code>field="cursor"</code>, not a server error.</p>
               </div>
             </td>
           </tr>
@@ -22682,12 +22780,23 @@ set.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>limit</code> is below 1, or when
+<code>cursor</code> is malformed (422,
+<code>field="cursor"</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
                   <code><span title="ValueError">ValueError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>cursor</code> is malformed, or
-<code>watermark_lag</code> is negative.</p>
+                <p>When <code>watermark_lag</code> is negative.</p>
               </div>
             </td>
           </tr>
@@ -22765,7 +22874,7 @@ set.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The same instance after <code>refresh</code> so the</p>
+                <p>The same instance with the <code>id</code>, the timestamp</p>
               </div>
             </td>
           </tr>
@@ -22775,7 +22884,37 @@ set.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>id</code> and timestamp columns are populated.</p>
+                <p>columns and every other database-generated value loaded.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="tempest_fastapi_sdk.db.repository.ModelType">ModelType</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Values the flush already brought back are not re-read; only</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="tempest_fastapi_sdk.db.repository.ModelType">ModelType</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>what is still unloaded costs a <code>SELECT</code> (see</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="tempest_fastapi_sdk.db.repository.ModelType">ModelType</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>meth:<code>_load_server_values</code>).</p>
               </div>
             </td>
           </tr>
@@ -22882,7 +23021,7 @@ constraint, FK error, etc.).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>list[ModelType]: The same list after every instance is</p>
+                <p>list[ModelType]: The same list, every instance with its</p>
               </div>
             </td>
           </tr>
@@ -22892,7 +23031,37 @@ constraint, FK error, etc.).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>refreshed.</p>
+                <p>database-generated values loaded. Instances the flush left</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="typing.List">List</span>[<span title="tempest_fastapi_sdk.db.repository.ModelType">ModelType</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>complete cost no <code>SELECT</code>; the rest are re-read together,</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="typing.List">List</span>[<span title="tempest_fastapi_sdk.db.repository.ModelType">ModelType</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>one <code>SELECT</code> per mapped class and batch of keys, instead of</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="typing.List">List</span>[<span title="tempest_fastapi_sdk.db.repository.ModelType">ModelType</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>one per row (see :meth:<code>_load_server_values</code>).</p>
               </div>
             </td>
           </tr>
@@ -28417,6 +28586,16 @@ so it is refused before any statement is built.</p>
 with the wrong shape widened <code>bulk_update</code> / <code>delete_many</code> /
 <code>update_returning</code> to every row the filter did not name (measured on
 SQLite, <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/484" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #484">#484</a>). A shape error is refused before any statement is built.</p>
+<p>Every comparison value — the scalar of <code>gt</code> / <code>lt</code> / equality,
+each member of <code>in</code>, each bound of <code>between</code> — is first converted
+into the column's Python type: <code>"30"</code> becomes <code>30</code> for an
+<code>Integer</code>, an ISO string a <code>datetime</code>, <code>"true"</code> a <code>bool</code>, a
+number a <code>str</code> for a text column. A string that does not convert
+(<code>{"price": "abc"}</code>) raises :class:<code>InvalidFilterValueException</code>.
+Unconverted, it answered <code>[]</code> on SQLite and 500 on PostgreSQL, which
+refused even <code>{"price": "30"}</code> (measured on <code>postgres:17-alpine</code>,</p>
+<h3 id="tempest_fastapi_sdk.db.expressions.build_filter_condition--944-the-pattern-operators-like-ilike-iexact">944). The pattern operators (<code>like</code> / <code>ilike</code> / <code>iexact</code> /<a class="headerlink" href="#tempest_fastapi_sdk.db.expressions.build_filter_condition--944-the-pattern-operators-like-ilike-iexact" title="Permanent link">&para;</a></h3>
+<p><code>contains</code> / <code>startswith</code> / <code>endswith</code>) keep their value as is.</p>
 <p><code>None</code> used to be dropped the same way, which was the wrong
 default in the worst direction: <code>{"left_at": None}</code> — the obvious
 spelling of "still a member" — silently matched <strong>every</strong> row, so
@@ -28547,8 +28726,8 @@ the suffix is not in :data:<code>FILTER_OPERATORS</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the value does not have the shape
-the operator requires (<code>in</code> without an iterable, <code>between</code>
-without a two-item pair).</p>
+the operator requires (<code>between</code> without a two-item pair), or
+a string does not convert into the column's Python type.</p>
               </div>
             </td>
           </tr>
@@ -32435,7 +32614,9 @@ same file" work at all — see :func:<code>enable_sqlite_wal</code> for the
 measurement and for the one contention WAL does <strong>not</strong> fix. They
 also enforce foreign keys (:func:<code>enable_sqlite_foreign_keys</code>), so
 an orphan row or a missing <code>ON DELETE CASCADE</code> fails the way it
-does on PostgreSQL.</p>
+does on PostgreSQL, and register Unicode <code>lower</code> / <code>upper</code>
+(:func:<code>enable_sqlite_unicode_case</code>), so <code>icontains</code> / <code>iexact</code>
+fold accents the way PostgreSQL does.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -41560,13 +41741,13 @@ not refreshed — pass an instance whose attributes are already loaded.</p>
     <table>
       <thead>
         <tr>
-          <th>Type</th>
+<th>Name</th>          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td>
+<td></td>            <td>
                   <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]]</code>
             </td>
             <td>
@@ -41576,7 +41757,7 @@ not refreshed — pass an instance whose attributes are already loaded.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td>
+<td></td>            <td>
                   <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]]</code>
             </td>
             <td>
@@ -41586,12 +41767,42 @@ not refreshed — pass an instance whose attributes are already loaded.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td>
+<td></td>            <td>
                   <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>sets; a field absent on one side reads as <code>None</code>).</p>
+                <p>sets; a field absent on one side reads as <code>None</code>). The order is</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td><code>deterministic</code></td>            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the keys of <code>before</code> in their order, then the keys</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>only <code>after</code> has, in theirs, so the same update stores the same</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>changes</code> in every process whatever its <code>PYTHONHASHSEED</code>.</p>
               </div>
             </td>
           </tr>
@@ -42802,6 +43013,85 @@ the one that regressed silently before this existed.
 <code>tests/db/test_sqlite_failed_commit.py</code> pins the failed
 <code>COMMIT</code> path.</p>
 </details>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.db.connection.enable_sqlite_unicode_case" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">enable_sqlite_unicode_case</span>
+
+
+<a href="#tempest_fastapi_sdk.db.connection.enable_sqlite_unicode_case" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">enable_sqlite_unicode_case</span><span class="p">(</span><span class="n">engine</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.AsyncEngine">AsyncEngine</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Replace SQLite's ASCII-only <code>lower</code> / <code>upper</code> with Unicode ones.</p>
+<p>SQLite's built-in <code>lower()</code> and <code>upper()</code> fold only <code>A</code>-<code>Z</code>
+unless the library was compiled with ICU, and SQLAlchemy compiles
+<code>ilike</code> on SQLite to <code>lower(col) LIKE lower(?)</code>. So every
+case-insensitive filter — <code>icontains</code>, <code>ilike</code>, <code>iexact</code>,
+<code>contains</code>, <code>startswith</code>, <code>endswith</code> and the <code>{"name": ...}</code>
+shortcut — ignored accents on the dev/test backend while PostgreSQL
+folded them (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/945" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #945">#945</a>). Measured on SQLite 3.47.1 against
+<code>postgres:17-alpine</code>, rows <code>Café</code> / <code>CAFÉ</code> / <code>Ação</code>:</p>
+<p>===============================  ==================  ==================
+Filter                           SQLite, built-in    PostgreSQL
+===============================  ==================  ==================
+<code>{"name__icontains": "CAFÉ"}</code>  <code>['CAFÉ']</code>        <code>['CAFÉ', 'Café']</code>
+<code>{"name": "AÇÃO"}</code>             <code>[]</code>              <code>['Ação']</code>
+<code>{"name__iexact": "CAFÉ"}</code>     <code>['CAFÉ']</code>        <code>['CAFÉ', 'Café']</code>
+===============================  ==================  ==================</p>
+<p>With this listener SQLite answers the PostgreSQL column for each.
+Both functions are registered per connection, from a <code>connect</code>
+listener, with <code>deterministic=True</code> so SQLite may still use them
+in an index expression or a partial-index <code>WHERE</code>.</p>
+<p>Scope: plain <code>LIKE</code> (the <code>like</code> operator) does not call
+<code>lower</code> and keeps SQLite's own ASCII-only case folding. And the
+folding is Python's <code>str.lower</code> / <code>str.upper</code>, which differ from
+PostgreSQL's locale-driven ones on special cases —
+<code>upper('straße')</code> is <code>'STRASSE'</code> here and <code>'STRAẞE'</code> on
+<code>postgres:17-alpine</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>engine</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.ext.asyncio.AsyncEngine">AsyncEngine</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The SQLite engine to configure. Calling
+<code>create_function</code> on another backend's driver connection
+would fail, so callers building their own engine must gate on
+the backend.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
 
     </div>
 

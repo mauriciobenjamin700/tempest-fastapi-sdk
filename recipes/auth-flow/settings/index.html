@@ -11902,6 +11902,8 @@
       
         
       
+        
+      
     
     
     
@@ -11964,6 +11966,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12521,7 +12551,7 @@
 <tbody>
 <tr>
 <td><code>JWT_SECRET</code></td>
-<td><code>str</code> (≥32 bytes)</td>
+<td><code>SecretStr</code> (≥32 bytes)</td>
 <td><code>change-me-…-32</code></td>
 <td>Segredo HMAC que assina o JWT. <strong>Obrigatório trocar em produção.</strong></td>
 </tr>
@@ -12629,7 +12659,7 @@
 </div>
 <div class="admonition danger">
 <p class="admonition-title">O teto conta bytes, não caracteres</p>
-<p><code>AUTH_PASSWORD_MAX_BYTES</code> existe porque bcrypt <strong>recusa</strong> entrada acima de 72 bytes: <code>hashpw</code> levanta <code>ValueError</code>, e sem esse teto o erro subia como <strong>500</strong> no signup / reset / troca de senha. Bytes é a unidade que o hash vê, e 72 bytes chegam bem antes de 72 caracteres em texto não-ASCII — um emoji custa 4 bytes, uma letra acentuada 2, então <code>"🔒" * 19</code> (19 caracteres) já passa do limite e responde <strong>422</strong>. Só aumente o valor se você trocar o hasher por um sem esse limite.</p>
+<p><code>AUTH_PASSWORD_MAX_BYTES</code> existe porque bcrypt <strong>recusa</strong> entrada acima de 72 bytes: <code>hashpw</code> levanta <code>ValueError</code>, e sem esse teto o erro subia como <strong>500</strong> no signup / reset / troca de senha. Hoje <code>PasswordUtils.hash</code> confere o tamanho antes do bcrypt e levanta <code>PasswordTooLongException</code> (422, mesma chave <code>PASSWORD_TOO_LONG</code>) para quem o chama fora do <code>UserAuthService</code>. Bytes é a unidade que o hash vê, e 72 bytes chegam bem antes de 72 caracteres em texto não-ASCII — um emoji custa 4 bytes, uma letra acentuada 2, então <code>"🔒" * 19</code> (19 caracteres) já passa do limite e responde <strong>422</strong>. Só aumente o valor se você trocar o hasher por um sem esse limite.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Compatibilidade com hashes legados do <code>passlib</code> / <code>bcrypt &lt; 5</code></p>
@@ -13039,7 +13069,7 @@ as respostas medidas, está em
 </tr>
 <tr>
 <td><code>OAUTH_GOOGLE_CLIENT_ID</code> / <code>OAUTH_GOOGLE_CLIENT_SECRET</code></td>
-<td><code>str</code></td>
+<td><code>str</code> / <code>SecretStr</code></td>
 <td><code>""</code></td>
 <td>Credenciais do console do Google. <code>google_kwargs()</code> monta o client.</td>
 </tr>
@@ -13051,7 +13081,7 @@ as respostas medidas, está em
 </tr>
 <tr>
 <td><code>OAUTH_GITHUB_CLIENT_ID</code> / <code>OAUTH_GITHUB_CLIENT_SECRET</code></td>
-<td><code>str</code></td>
+<td><code>str</code> / <code>SecretStr</code></td>
 <td><code>""</code></td>
 <td>Credenciais do OAuth app do GitHub. <code>github_kwargs()</code> monta o client.</td>
 </tr>

@@ -236,6 +236,7 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 - [`tempest_fastapi_sdk.db.alembic_env.DEFAULT_REVISION_HOOKS`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.alembic_env.DEFAULT_REVISION_HOOKS)
 - [`tempest_fastapi_sdk.db.connection.enable_sqlite_foreign_keys`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.connection.enable_sqlite_foreign_keys)
 - [`tempest_fastapi_sdk.db.connection.enable_sqlite_savepoints`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.connection.enable_sqlite_savepoints)
+- [`tempest_fastapi_sdk.db.connection.enable_sqlite_unicode_case`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.connection.enable_sqlite_unicode_case)
 - [`tempest_fastapi_sdk.db.connection.enable_sqlite_wal`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.connection.enable_sqlite_wal)
 - [`tempest_fastapi_sdk.db.connection.is_memory_sqlite_url`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.connection.is_memory_sqlite_url)
 - [`tempest_fastapi_sdk.db.connection.shared_memory_url`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.connection.shared_memory_url)

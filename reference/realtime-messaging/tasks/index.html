@@ -12820,6 +12820,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.UnknownTaskError" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;UnknownTaskError
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.tasks.run_cancellable" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12901,6 +12912,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;normalize_schedule
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.validate_cron" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;validate_cron
       
     </span>
   </a>
@@ -13088,6 +13110,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;task_method
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.install_undeliverable_guard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;install_undeliverable_guard
       
     </span>
   </a>
@@ -14291,6 +14324,8 @@
       
         
       
+        
+      
     
     
     
@@ -14353,6 +14388,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -25435,8 +25498,12 @@ project pinned to <code>[tasks-redis]</code> still reading the
     <div class="doc doc-contents ">
 
         <p>Build an in-memory task queue for tests.</p>
-<p><code>enqueue</code> runs the task <strong>synchronously in-process</strong>, so tests
-need no worker and no broker connection. The in-memory broker
+<p>The task runs in this process, so tests need no worker and no
+broker connection — but <strong>not inside</strong> <code>enqueue</code>: the broker
+schedules it on the running event loop, and <code>enqueue</code> returns
+before the task body ran. Await <code>wait_result()</code> on the returned
+handle (or call :meth:<code>Task.run</code>, which awaits the function inline)
+before asserting on its side effects. The in-memory broker
 runs the client <strong>and</strong> worker lifecycle events on
 :meth:<code>connect</code>, so worker-scoped hooks fire here too — which is
 what makes them testable without a worker process.</p>
@@ -25763,9 +25830,10 @@ of <code>options</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When an entry's <code>cron_offset</code> is a string that
-is neither a <code>"±HH:MM"</code> offset nor a resolvable time
-zone key.</p>
+                <p>When an entry's <code>cron</code> is not an expression
+:func:<code>~tempest_fastapi_sdk.tasks.validate_cron</code> accepts, or
+its <code>cron_offset</code> is a string that is neither a
+<code>"±HH:MM"</code> offset nor a resolvable time zone key.</p>
               </div>
             </td>
           </tr>
@@ -26176,6 +26244,15 @@ sets no <code>max_retries</code> of its own.</p>
 <p>A task that fails with no retry configured, or after its retries are
 exhausted, is handed to <code>sink</code> exactly once. Call it <strong>before</strong>
 :meth:<code>connect</code>.</p>
+<p>A message the worker cannot run at all reaches <code>sink</code> too, with
+<code>retries=0</code>: a body that does not decode (<code>exception</code> is the
+formatter's error, <code>task_name</code> is empty) or a task name this
+worker never registered (<code>exception</code> is
+:class:<code>~tempest_fastapi_sdk.tasks.UnknownTaskError</code>). Both are
+acknowledged after the sinks run. Without any sink, an undecodable
+body is still acknowledged, while an unknown task is left pending
+for the broker to redeliver (a newer worker may know it) and a
+warning is logged once per task name.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -26536,6 +26613,32 @@ or a :class:<code>~datetime.timedelta</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>returning the wrapped :class:<code>Task</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>expr</code> is not an expression
+:func:<code>~tempest_fastapi_sdk.tasks.validate_cron</code> accepts, or
+<code>cron_offset</code> is a string that is neither a <code>"±HH:MM"</code>
+offset nor a resolvable time zone key.</p>
               </div>
             </td>
           </tr>
@@ -27829,6 +27932,32 @@ offset applied to <code>expr</code> (<code>"-03:00"</code> or a
     </table>
 
 
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>expr</code> is not an expression
+:func:<code>~tempest_fastapi_sdk.tasks.validate_cron</code> accepts, or
+<code>cron_offset</code> is a string that is neither a <code>"±HH:MM"</code>
+offset nor a resolvable time zone key.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
     </div>
 
 </div>
@@ -28114,9 +28243,10 @@ name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When an entry's <code>cron_offset</code> is a string that
-is neither a <code>"±HH:MM"</code> offset nor a resolvable time
-zone key.</p>
+                <p>When an entry's <code>cron</code> is not an expression
+:func:<code>~tempest_fastapi_sdk.tasks.validate_cron</code> accepts, or
+its <code>cron_offset</code> is a string that is neither a
+<code>"±HH:MM"</code> offset nor a resolvable time zone key.</p>
               </div>
             </td>
           </tr>
@@ -28281,9 +28411,10 @@ name.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When an entry's <code>cron_offset</code> is a string that
-is neither a <code>"±HH:MM"</code> offset nor a resolvable time
-zone key.</p>
+                <p>When an entry's <code>cron</code> is not an expression
+:func:<code>~tempest_fastapi_sdk.tasks.validate_cron</code> accepts, or
+its <code>cron_offset</code> is a string that is neither a
+<code>"±HH:MM"</code> offset nor a resolvable time zone key.</p>
               </div>
             </td>
           </tr>
@@ -29875,6 +30006,117 @@ without naming a column.</p>
 
 </div>
 
+<div class="doc doc-object doc-class">
+
+
+
+<h3 id="tempest_fastapi_sdk.tasks.UnknownTaskError" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">UnknownTaskError</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.UnknownTaskError" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">UnknownTaskError</span><span class="p">(</span><span class="n">task_name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="LookupError">LookupError</span></code></p>
+
+
+
+        <p>A message named a task this worker has not registered.</p>
+<p>Handed to the dead-letter sinks as :attr:<code>DeadLetter.exception</code>, so the
+persisted row reads <code>UnknownTaskError</code> and names the task. The usual
+causes are a task renamed or removed in a deploy while old messages were
+still queued, or a producer on a newer version than the worker.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.tasks.UnknownTaskError.task_name">task_name</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The task name the message carried.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+        <p>Build the error for <code>task_name</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>task_name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The task name the message carried.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
 
 <div class="doc doc-object doc-function">
 
@@ -30689,11 +30931,12 @@ does: on an image without one, <code>ZoneInfo("UTC")</code> already raises.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Return <code>spec</code> with every entry's <code>cron_offset</code> normalized.</p>
-<p>Applies :func:<code>normalize_cron_offset</code> to each entry that declares
-one, so a raw schedule spec reaches the broker in the form TaskIQ
-applies. Entries are shallow-copied, leaving the caller's list and
-dicts untouched.</p>
+        <p>Return <code>spec</code> with every entry's <code>cron</code> checked and offset normalized.</p>
+<p>Applies :func:<code>validate_cron</code> to each entry's <code>cron</code> and
+:func:<code>normalize_cron_offset</code> to each entry that declares an offset,
+so a raw schedule spec reaches the broker in a form TaskIQ's
+scheduler loop can evaluate without stopping. Entries are
+shallow-copied, leaving the caller's list and dicts untouched.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -30767,8 +31010,126 @@ one of <code>cron</code>, <code>interval</code> or <code>time</code>, and option
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When an entry's <code>cron_offset</code> is a string that is
-neither a <code>"±HH:MM"</code> offset nor a resolvable time zone key.</p>
+                <p>When an entry's <code>cron</code> is not an expression
+:func:<code>validate_cron</code> accepts, or its <code>cron_offset</code> is a
+string that is neither a <code>"±HH:MM"</code> offset nor a resolvable
+time zone key.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.tasks.validate_cron" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">validate_cron</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.validate_cron" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">validate_cron</span><span class="p">(</span><span class="n">expr</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return <code>expr</code> once it is a cron expression the scheduler can run.</p>
+<p>TaskIQ's scheduler evaluates cron with <code>pycron.is_now</code> on every
+tick and guards the call with <code>except ValueError</code> only (measured on
+taskiq 0.12.6 and pycron 3.2.0). A zero step (<code>"*/0 * * * *"</code>)
+raises <code>ZeroDivisionError</code> there, which escapes the guard and ends
+the scheduler loop: every schedule in the process stops firing, not
+only the broken one. Other mistakes are quieter: pycron reads
+<code>"60 * * * *"</code>, <code>"* * * JAN *"</code> or <code>"* * * * 7"</code> without error
+and simply never matches. Checking here moves every one of those to
+declaration time, where the traceback names the caller.</p>
+<p>The accepted grammar is what pycron evaluates: five fields separated
+by single spaces (minute <code>0</code>-<code>59</code>, hour <code>0</code>-<code>23</code>, day of
+month <code>1</code>-<code>31</code>, month <code>1</code>-<code>12</code>, day of week <code>0</code>-<code>6</code> with
+Sunday as <code>0</code>); each field is <code>*</code> or a comma-separated list of
+<code>N</code>, <code>A-B</code>, <code>A-B/S</code> or <code>*/S</code> with <code>S &gt;= 1</code> and <code>A &lt;= B</code>;
+the day of week also takes weekday names (<code>MON</code>, <code>monday</code>)
+outside stepped ranges. Month names, <code>7</code> for Sunday, <code>L</code>, <code>#</code>,
+<code>?</code> and macros such as <code>@daily</code> are refused because pycron does
+not evaluate them.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>expr</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The cron expression, or a :class:<code>CronEnum</code> member.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>str</code></td>            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>expr</code> unchanged.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>expr</code> is not a string or does not follow the
+grammar above; the message names the field and the token.</p>
               </div>
             </td>
           </tr>
@@ -32697,6 +33058,93 @@ task registration.</p>
               <div class="doc-md-description">
                 <p>The same method, tagged so <code>register</code> can find it.</p>
               </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.tasks.install_undeliverable_guard" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">install_undeliverable_guard</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.install_undeliverable_guard" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">install_undeliverable_guard</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">broker</span><span class="p">:</span> <span class="n"><span title="taskiq.AsyncBroker">AsyncBroker</span></span><span class="p">,</span> <span class="n">sinks</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetterSink&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetterSink&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DeadLetterSink">DeadLetterSink</a></span><span class="p">]</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Make <code>broker.listen</code> settle messages the receiver would skip.</p>
+<p>Every message <code>listen</code> yields is checked the way <code>Receiver.callback</code>
+checks it, and every message that passes goes through unchanged.</p>
+<ul>
+<li>A body that does not load is never runnable by any worker, so it goes
+  to each sink in <code>sinks</code> as a :class:<code>DeadLetter</code> (<code>exception</code> is
+  the formatter's error, <code>task_name</code> is empty, <code>retries</code> is <code>0</code>)
+  and is acknowledged, with or without a sink.</li>
+<li>A task name not registered on <code>broker</code> may be one a newer worker
+  knows (a rolling deploy), so it is acknowledged only when at least one
+  sink exists to keep it: the sinks get a :class:<code>DeadLetter</code> whose
+  <code>exception</code> is an :class:<code>UnknownTaskError</code>. With no sink it is left
+  unacknowledged, as the receiver leaves it, so the broker hands it to
+  another worker; a warning is logged once per task name per process.</li>
+</ul>
+<p><code>sinks</code> is read on every message, so a sink appended after
+installation counts. Each passing message is decoded twice, once here
+and once by the receiver.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>broker</code>
+            </td>
+            <td>
+                  <code><span title="taskiq.AsyncBroker">AsyncBroker</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The broker to guard; its <code>listen</code> is
+replaced on the instance.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>sinks</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetterSink&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetterSink&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DeadLetterSink">DeadLetterSink</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The dead-letter sinks.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
             </td>
           </tr>
       </tbody>

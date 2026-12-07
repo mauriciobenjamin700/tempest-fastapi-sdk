@@ -11910,6 +11910,8 @@
       
         
       
+        
+      
     
     
     
@@ -11972,6 +11974,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12607,6 +12637,10 @@ sorted):</p>
 <td><code>retained</code> entry matching no FK</td>
 <td>stale allowlist, from a table that is gone</td>
 </tr>
+<tr>
+<td><code>CASCADE</code> FK <strong>from the root</strong> to a subject table (the root itself included, as in <code>users.invited_by</code>)</td>
+<td>deleting the row it points at cascades back into the root and erases <strong>other</strong> subjects, which neither <code>export</code> nor <code>count</code> see</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition tip">
@@ -12827,6 +12861,17 @@ value, then the root (the database cascades the rest), and returns <code>count</
 without committing, so you can roll back when the proof is not clean. A
 <code>value_matches</code> entry outside the closure or naming a missing column shows up
 in <code>violations()</code>.</p>
+<div class="admonition danger">
+<p class="admonition-title">The root matches by primary key only</p>
+<p><code>value_matches</code> does not accept a column of the root table:
+<code>SubjectGraph(..., value_matches={"users.email": "email"})</code> raises
+<code>ValueError</code>. Up to 0.385.0 the entry was accepted, <code>export</code> and <code>count</code>
+ignored it, and <code>erase(session, 1, values={"email": "bia@x.io"})</code> deleted
+<strong>Bia</strong> (and, through the cascade, everything of hers) with an all-zero
+proof. Now <code>erase</code> deletes from the root only <code>subject_id</code>'s row, even when
+the entry is pushed into <code>graph.value_matches</code> after construction — and
+<code>violations()</code> reports it.</p>
+</div>
 <h2 id="the-subjects-files">The subject's files<a class="headerlink" href="#the-subjects-files" title="Permanent link">&para;</a></h2>
 <p>A deleted row whose file is still in the bucket is not erasure. The cheap way
 to find "all of Ana's files" is for the <strong>key</strong> to say so:

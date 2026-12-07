@@ -11875,6 +11875,8 @@
       
         
       
+        
+      
     
     
     
@@ -11937,6 +11939,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12811,6 +12841,9 @@ faz nada:</p>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>kept TOKEN_SECRET (already set)
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>Nothing to do.
 </span></code></pre></div>
+<p>Uma linha <code>export JWT_SECRET=...</code> é a mesma chave: com valor real, ela é
+mantida e nenhuma segunda <code>JWT_SECRET=</code> entra no fim do arquivo; com o
+placeholder, o valor novo entra na própria linha, com o <code>export</code> preservado.</p>
 <p>Isso é o que separa o <code>init</code> do <code>rotate</code>: o <code>init</code> é seguro de rodar em
 qualquer momento — inclusive num script de setup — porque nunca destrói
 segredo em uso. Pra substituir valor real, é opt-in explícito, e aí ele faz

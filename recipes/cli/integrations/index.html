@@ -11819,6 +11819,8 @@
       
         
       
+        
+      
     
     
     
@@ -11881,6 +11883,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12443,11 +12473,18 @@ plantão.</p>
 </ul>
 <h2 id="mercado-pago-simulado-tempest-mercado-pago">Mercado Pago simulado — <code>tempest mercado-pago</code><a class="headerlink" href="#mercado-pago-simulado-tempest-mercado-pago" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>tempest<span class="w"> </span>mercado-pago<span class="w"> </span>fake-api<span class="w">                </span><span class="c1"># API de Orders simulada em 127.0.0.1:8090</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>tempest<span class="w"> </span>mercado-pago<span class="w"> </span>simulate-webhook<span class="w"> </span>--fake-api<span class="w"> </span>http://127.0.0.1:8090<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span>--order-id<span class="w"> </span>ORDFAKE…<span class="w"> </span>--transition<span class="w"> </span>pay<span class="w">     </span><span class="c1"># move a order e entrega a notificação assinada</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>tempest<span class="w"> </span>mercado-pago<span class="w"> </span>fake-api<span class="w"> </span>--state-file<span class="w"> </span>data/mp-fake.sqlite<span class="w">   </span><span class="c1"># idem, sobrevive a reinício</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>tempest<span class="w"> </span>mercado-pago<span class="w"> </span>simulate-webhook<span class="w"> </span>--fake-api<span class="w"> </span>http://127.0.0.1:8090<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span>--order-id<span class="w"> </span>ORDFAKE…<span class="w"> </span>--transition<span class="w"> </span>pay<span class="w">     </span><span class="c1"># move a order e entrega a notificação assinada</span>
 </span></code></pre></div>
-<p>O <code>fake-api</code> serve a <code>FakeMercadoPagoOrdersAPI</code> (estado em memória); o
-serviço aponta para ela com <code>MERCADOPAGO_BASE_URL=http://127.0.0.1:8090</code>. O
+<p>O <code>fake-api</code> serve a <code>FakeMercadoPagoOrdersAPI</code>; o serviço aponta para ela
+com <code>MERCADOPAGO_BASE_URL=http://127.0.0.1:8090</code>. Sem <code>--state-file</code> o
+estado fica em memória e some quando o processo para — um Pix pendente vira
+<code>404</code> para o serviço que o criou. Com <code>--state-file &lt;arquivo&gt;</code>, as orders, as
+respostas de idempotência e o contador de ids vão para um SQLite depois de
+cada <code>POST</code> e voltam na partida (<code>SqliteOrdersStateStore</code>, só <code>sqlite3</code> da
+biblioteca padrão): o Pix criado antes do reinício é lido e pago depois
+dele. Num container, monte um volume no diretório do arquivo. O
 <code>simulate-webhook</code> assina a notificação com o segredo lido de
 <code>--secret-env</code> (default <code>MERCADOPAGO_WEBHOOK_SECRET</code>) ou <code>--secret-file</code> —
 nunca de um argumento —, posta na rota (<code>--url</code>, default

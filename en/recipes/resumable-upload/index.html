@@ -11904,6 +11904,8 @@
       
         
       
+        
+      
     
     
     
@@ -11966,6 +11968,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12588,8 +12618,9 @@ upload, inside the request of the last <code>PATCH</code></strong>, under the up
 <li><code>upload.metadata</code> holds the decoded <code>Upload-Metadata</code> (base64 → UTF-8), as the client
   sent it — <code>nota-ação.webm</code> arrives with its accent.</li>
 <li><code>upload.filename</code> is the <strong>sanitized</strong> name: only the last path component, letters,
-  digits and <code>-_. ()</code>. <code>../../etc/passwd</code> becomes <code>passwd</code>. Use it, never
-  <code>metadata["filename"]</code>, to build a path.</li>
+  digits, combining marks (<code>Mn</code>/<code>Mc</code>) right after a letter or digit, and <code>-_. ()</code>.
+  <code>../../etc/passwd</code> becomes <code>passwd</code>; <code>किताब.pdf</code> arrives whole, vowel signs included.
+  Use it, never <code>metadata["filename"]</code>, to build a path.</li>
 <li><code>store.stream(upload.id)</code> reads the bytes from any store; <code>LocalTusStore.data_path</code> and
   <code>S3TusStore.object_key</code> give the path and the key, to move without copying through the
   process.</li>
@@ -12620,8 +12651,9 @@ probe, continue or delete that upload; anyone else gets <code>404 TUS_UPLOAD_NOT
 same <code>404</code> as an id that does not exist, so it never confirms the id is real.</p>
 <p>Without <code>current_user_id</code>, the upload is anonymous and the URL is the only credential.
 The id carries 192 random bits (<code>secrets.token_urlsafe(24)</code>, 32 characters), and the store
-treats any id outside <code>[A-Za-z0-9_-]{16,128}</code> as absent: there is no <code>/</code>, <code>.</code> or <code>\</code>, so a
-<code>LocalTusStore</code> path never leaves its directory.</p>
+treats any id outside <code>[A-Za-z0-9_-]{16,128}</code> as absent, checked against the whole id (a
+trailing <code>\n</code> is refused too): there is no <code>/</code>, <code>.</code> or <code>\</code>, so a <code>LocalTusStore</code> path
+never leaves its directory.</p>
 <h2 id="idempotency-key-on-creation"><code>Idempotency-Key</code> on creation<a class="headerlink" href="#idempotency-key-on-creation" title="Permanent link">&para;</a></h2>
 <p>The client generates one key per upload and repeats it when the <code>201</code> is lost. The router
 keeps <code>sha256(owner + key) → id</code> in the store itself:</p>

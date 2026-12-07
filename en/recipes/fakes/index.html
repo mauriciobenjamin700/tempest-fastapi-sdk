@@ -11904,6 +11904,8 @@
       
         
       
+        
+      
     
     
     
@@ -11966,6 +11968,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12625,7 +12655,11 @@ decline (<code>402</code>), the order re-read on the webhook.</p>
 <code>cancel</code>, <code>capture</code>, <code>refund</code>, <code>decline_next_card()</code> and
 <code>lose_next_answer()</code>. Each move returns the <strong>signed</strong> notification
 announcing it, ready for your webhook route. It has no <code>fail_next</code>, and
-<code>calls</code> records <code>(method, path)</code> of each request instead of method names. The
+<code>calls</code> records <code>(method, path)</code> of each request instead of method names.
+<code>snapshot()</code> / <code>restore()</code> copy out and put back the durable state (orders,
+idempotency replies, id counter) as a <code>FakeOrdersSnapshot</code>;
+<code>make_fake_orders_app(api, state_file=...)</code> uses them with
+<code>SqliteOrdersStateStore</code> so the server survives a restart. The
 full recipe, with manual testing against the running service
 (<code>tempest mercado-pago fake-api</code> and <code>simulate-webhook</code>):
 <a href="../mercado-pago-webhooks/#level-1-simulated-by-the-sdk-no-network">Mercado Pago: testing webhooks »</a>.</p>

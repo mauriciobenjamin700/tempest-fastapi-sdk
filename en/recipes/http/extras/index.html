@@ -11799,6 +11799,8 @@
       
         
       
+        
+      
     
     
     
@@ -11861,6 +11863,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12374,7 +12404,7 @@
 <p>Use to emit the pagination <code>Link</code> header, expose <code>/tool-spec</code>, start uvicorn with <code>run_server</code> and compose settings from mixins.</p>
 <p>Part of the <a href="../">HTTP layer</a> recipe.</p>
 <h2 id="pagination-link-headers">Pagination Link headers<a class="headerlink" href="#pagination-link-headers" title="Permanent link">&para;</a></h2>
-<p><code>build_pagination_link_header</code> emits an RFC 8288 <code>Link</code> header with <code>first</code> / <code>prev</code> / <code>next</code> / <code>last</code> rels — pair it with (or use instead of) the <code>BasePaginationSchema</code> body wrapper for REST clients that expect GitHub-style headers. Existing query parameters on the base URL are preserved.</p>
+<p><code>build_pagination_link_header</code> emits an RFC 8288 <code>Link</code> header with <code>first</code> / <code>prev</code> / <code>next</code> / <code>last</code> rels — pair it with (or use instead of) the <code>BasePaginationSchema</code> body wrapper for REST clients that expect GitHub-style headers. Existing query parameters on the base URL are preserved in order, repeated keys included, and decoded before being re-encoded: passing <code>str(request.url)</code>, which is already percent-encoded, does not encode the value twice (<code>?q=a%20b</code> comes out as <code>q=a+b</code>, which the server reads as <code>"a b"</code>). A <code>page</code> / <code>page_size</code> already on the URL is replaced, not duplicated.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">Request</span><span class="p">,</span> <span class="n">Response</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BasePaginationSchema</span><span class="p">,</span> <span class="n">build_pagination_link_header</span>
@@ -12561,7 +12591,7 @@
 </tr>
 <tr>
 <td><code>EmailSettings</code></td>
-<td><code>EMAIL_ENABLED</code>, <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_FROM_ADDR</code>, <code>SMTP_USE_TLS</code>, <code>SMTP_USE_SSL</code>, <code>SMTP_TIMEOUT_SECONDS</code></td>
+<td><code>EMAIL_ENABLED</code>, <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USERNAME</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_FROM_ADDR</code>, <code>SMTP_USE_TLS</code>, <code>SMTP_USE_SSL</code>, <code>SMTP_TIMEOUT_SECONDS</code>, <code>EMAIL_REQUIRE_TLS</code></td>
 </tr>
 <tr>
 <td><code>UploadSettings</code></td>

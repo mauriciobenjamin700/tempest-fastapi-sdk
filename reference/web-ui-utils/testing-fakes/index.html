@@ -12294,6 +12294,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.snapshot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;snapshot
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;restore
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.find_order_id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13280,6 +13302,8 @@
       
         
       
+        
+      
     
     
     
@@ -13342,6 +13366,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -25622,6 +25674,115 @@ and <code>date_of_expiration</code>. Defaults to the current UTC time.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.snapshot" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">snapshot</span>
+
+
+<a href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.snapshot" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">snapshot</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeOrdersSnapshot">FakeOrdersSnapshot</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Copy the state that must survive a restart.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>FakeOrdersSnapshot</code></td>            <td>
+                  <code><span title="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeOrdersSnapshot">FakeOrdersSnapshot</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A deep copy; changing it changes nothing</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><span title="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeOrdersSnapshot">FakeOrdersSnapshot</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>here.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.restore" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">restore</span>
+
+
+<a href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.restore" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">restore</span><span class="p">(</span><span class="n">snapshot</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeOrdersSnapshot">FakeOrdersSnapshot</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Replace this simulator's orders with a snapshot's.</p>
+<p>Orders, idempotency replies and the id counter are taken from
+<code>snapshot</code>; a retry of a request answered before the snapshot
+replays the same answer, and the next minted id does not collide
+with a restored one.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>snapshot</code>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeOrdersSnapshot">FakeOrdersSnapshot</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The state to take, as
+:meth:<code>snapshot</code> returned it (or a store loaded it).</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI.find_order_id" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">find_order_id</span>
 
@@ -27962,7 +28123,9 @@ the constructor.</p>
 
 
 <a href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.server.make_fake_orders_app" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">make_fake_orders_app</span><span class="p">(</span><span class="n">api</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FakeMercadoPagoOrdersAPI&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI&lt;/code&gt;)" href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI">FakeMercadoPagoOrdersAPI</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.FastAPI">FastAPI</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">make_fake_orders_app</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">api</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FakeMercadoPagoOrdersAPI&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI&lt;/code&gt;)" href="#tempest_fastapi_sdk.testing.fakes.mercado_pago.orders_api.FakeMercadoPagoOrdersAPI">FakeMercadoPagoOrdersAPI</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">state_file</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.FastAPI">FastAPI</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -27984,6 +28147,10 @@ the constructor.</p>
   <code>tempest mercado-pago simulate-webhook</code> (or the simulation routes of
   <code>make_mercado_pago_router(simulation_url=...)</code>) signs and sends it.</li>
 </ul>
+<p>With <code>state_file</code>, the orders survive a restart: the app loads the
+file's state into <code>api</code> when built and saves <code>api</code>'s state after
+every <code>POST</code> (:class:<code>SqliteOrdersStateStore</code>). Without it the state
+lives in memory, as before.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -28012,6 +28179,23 @@ serves; keep a reference to drive it from the same process.</p>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>state_file</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>SQLite file that keeps the orders
+across restarts; <code>None</code> keeps them in memory only.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>

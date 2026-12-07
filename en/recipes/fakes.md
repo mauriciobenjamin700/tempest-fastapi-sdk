@@ -114,7 +114,11 @@ Its steering is what only the provider does: `pay`, `expire`, `fail`,
 `cancel`, `capture`, `refund`, `decline_next_card()` and
 `lose_next_answer()`. Each move returns the **signed** notification
 announcing it, ready for your webhook route. It has no `fail_next`, and
-`calls` records `(method, path)` of each request instead of method names. The
+`calls` records `(method, path)` of each request instead of method names.
+`snapshot()` / `restore()` copy out and put back the durable state (orders,
+idempotency replies, id counter) as a `FakeOrdersSnapshot`;
+`make_fake_orders_app(api, state_file=...)` uses them with
+`SqliteOrdersStateStore` so the server survives a restart. The
 full recipe, with manual testing against the running service
 (`tempest mercado-pago fake-api` and `simulate-webhook`):
 [Mercado Pago: testing webhooks »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mercado-pago-webhooks.md#level-1-simulated-by-the-sdk-no-network).

@@ -7557,6 +7557,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#jogador-que-parou-de-ler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Jogador que parou de ler
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#latencia" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11891,6 +11902,8 @@
       
         
       
+        
+      
     
     
     
@@ -11953,6 +11966,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12776,7 +12817,9 @@ mensagem do jogo vira o <code>data</code> de um <code>send</code>:</p>
   sala inteira e deixar o cliente filtrar;</li>
 <li>com <code>RoomPolicy(allowed_message_types=frozenset({...}))</code>, um <code>data.type</code>
   fora da lista é recusado com <code>message_not_allowed</code> — a whitelist que o
-  servidor Node mantém à mão. A lista vale para o JSON do <code>send</code>; frames
+  servidor Node mantém à mão. Um <code>type</code> que não é string (lista, objeto,
+  número) também é recusado com <code>message_not_allowed</code>, e a conexão segue
+  aberta. A lista vale para o JSON do <code>send</code>; frames
   binários passam sem leitura.</li>
 </ul>
 <h2 id="conta-em-vez-de-convidado">Conta em vez de convidado<a class="headerlink" href="#conta-em-vez-de-convidado" title="Permanent link">&para;</a></h2>
@@ -12828,6 +12871,29 @@ sala) até a partida acabar. Se a conexão cair, abra outra e mande:</p>
 lugar é liberado (<code>player_left</code>) e o <code>resume</code> responde <code>resume_rejected</code>.
 Se a conexão antiga ainda estiver aberta (o servidor não percebeu a queda),
 ela é fechada com <code>4409</code>.</p>
+<h2 id="jogador-que-parou-de-ler">Jogador que parou de ler<a class="headerlink" href="#jogador-que-parou-de-ler" title="Permanent link">&para;</a></h2>
+<p>Um envio espera a janela TCP do destinatário. Um celular que congelou sem
+fechar a conexão para de ler, o buffer do socket enche e a escrita seguinte
+fica parada até ele voltar a ler, o que pode nunca acontecer. O
+<code>RoomRegistry</code> escreve para todos os jogadores ao mesmo tempo e limita cada
+escrita a <code>send_timeout</code> (padrão <code>5.0</code> segundos, o mesmo do
+<code>WebSocketHub</code>). Quem estoura é fechado com <code>SLOW_CONSUMER_CLOSE_CODE</code>
+(<code>1013</code>, <em>Try Again Later</em>) e <strong>sai da sala na hora</strong>, sem janela de
+reconexão: os outros recebem <code>player_left</code> e, se era o anfitrião,
+<code>host_changed</code>. Uma mensagem que essa conexão ainda mande responde
+<code>not_in_room</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.rooms</span><span class="w"> </span><span class="kn">import</span> <span class="n">RoomRegistry</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">registry</span><span class="p">:</span> <span class="n">RoomRegistry</span> <span class="o">=</span> <span class="n">RoomRegistry</span><span class="p">(</span><span class="n">send_timeout</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Medido em loopback por TCP (Python 3.12.7): anfitrião mandando 400 frames
+binários de 64 KiB para a sala, com dois jogadores lendo e um que não lê
+nada. Sem o limite, depois de cerca de 50 frames (o buffer do jogador
+parado cheio), o relay travou e os dois jogadores saudáveis não receberam
+mais nada pelos 26,7 s restantes da janela de 30 s. Com o padrão, uma única
+chamada esperou 5,0 s, o jogador parado saiu da sala e os 400 frames
+chegaram aos outros dois. <code>send_timeout=None</code> volta a esperar pelo tempo que
+a escrita levar.</p>
 <h2 id="latencia">Latência<a class="headerlink" href="#latencia" title="Permanent link">&para;</a></h2>
 <p>O servidor acrescenta muito pouco à latência da rede. Medido em loopback
 (mesma máquina, 12 núcleos, Python 3.12.7, uvicorn 0.52.4), <code>echo</code> de ida e
@@ -12872,6 +12938,8 @@ sala. Reiniciar o processo encerra as salas abertas.</p>
 <li>Versão, limite de jogadores, sala em partida, limite de taxa e de tamanho
   e heartbeat são do servidor, com recusas de <code>code</code> estável.</li>
 <li>Quem cai volta no mesmo slot com <code>resume</code> dentro da janela de reconexão.</li>
+<li>Quem para de ler sai da sala depois de <code>send_timeout</code> (padrão 5 s), fechado
+  com <code>1013</code>, sem segurar quem enviou.</li>
 <li>Com <code>identity_resolver</code>, a sala exige conta; sem ele, todo mundo é
   convidado.</li>
 <li>Tudo vive num processo: uma réplica (ou sticky por sala) para o servidor

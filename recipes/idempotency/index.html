@@ -11880,6 +11880,8 @@
       
         
       
+        
+      
     
     
     
@@ -11942,6 +11944,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12486,7 +12516,11 @@
 <p>Use <code>principal_resolver=</code> quando a identidade vive em outro lugar, e derive-a de algo que o resolver <strong>verifica</strong> — o middleware roda antes de qualquer dependência de auth, então um header que o cliente escreve (um <code>x-tenant-id</code>) não isola ninguém. String vazia significa anônimo. Devolver uma constante ali restaura o compartilhamento entre chamadores e é <strong>inseguro</strong> em endpoint multi-tenant.</p>
 <div class="admonition note">
 <p class="admonition-title">O que não é replicado</p>
-<p>Um <code>Set-Cookie</code> da resposta original fica <strong>fora</strong> da cópia guardada — reemitir a sessão do primeiro chamador num replay entregaria a sessão dele. O chamador original recebe seu cookie normalmente; só o replay não.</p>
+<p>Um <code>Set-Cookie</code> da resposta original fica <strong>fora</strong> da cópia guardada — reemitir a sessão do primeiro chamador num replay entregaria a sessão dele. O chamador original recebe seu cookie normalmente — todos eles, quando o handler emite mais de um; só o replay não. Os demais headers repetidos (dois <code>Link</code>, por exemplo) são replicados na ordem e na quantidade em que o handler os emitiu.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Formato da chave no store</p>
+<p>A entrada é gravada sob <code>chamador:método:path:chave</code>, com <code>%</code> escapado como <code>%25</code> e <code>:</code> como <code>%3A</code> dentro de cada parte. Sem o escape, path <code>/a:b</code> com chave <code>c</code> e path <code>/a</code> com chave <code>b:c</code> caíam na mesma entrada, e o segundo pedido recebia <code>422</code>. Quando nenhuma parte tem <code>:</code> nem <code>%</code> — chave UUID, path comum, principal padrão (digest hex) — a chave é a mesma das versões anteriores, então as entradas já gravadas continuam valendo depois do upgrade. Uma entrada antiga cujo path, chave ou principal tinha <code>:</code> ou <code>%</code> deixa de ser encontrada: o retry dela dentro do <code>ttl_seconds</code> roda o handler mais uma vez.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Erro 5xx não é cacheado</p>
@@ -12511,6 +12545,10 @@
 <div class="admonition note">
 <p class="admonition-title">Estado process-local, volátil</p>
 <p>O <code>MemoryIdempotencyStore</code> vive na memória do processo: cada réplica tem o seu próprio dict e ele é zerado em todo restart / redeploy. Chaves gravadas antes de reiniciar deixam de deduplicar depois. Use apenas em dev / single-replica; para persistência entre reinícios e entre réplicas, use o <code>RedisIdempotencyStore</code>.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Chave expirada sai mesmo que ninguém a leia de novo</p>
+<p>A chave do <code>Idempotency-Key</code> é escolhida pelo cliente e quase nunca volta, então esperar a próxima leitura dela para descartar a entrada vencida deixava o dict crescer sem teto. A cada 1000 leituras ou escritas o store varre e descarta toda entrada expirada. Para um teto rígido, passe <code>MemoryIdempotencyStore(max_entries=10_000)</code>: gravar uma chave nova com a tabela cheia descarta primeiro as expiradas e, se ainda faltar espaço, a entrada gravada há mais tempo — um retry dessa chave depois disso roda o handler de novo, então dimensione acima das chaves que chegam dentro de um <code>ttl_seconds</code>.</p>
 </div>
 <h2 id="setup-producao-multi-replica-via-redis">Setup produção (multi-réplica via Redis)<a class="headerlink" href="#setup-producao-multi-replica-via-redis" title="Permanent link">&para;</a></h2>
 <div class="admonition info">

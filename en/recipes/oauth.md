@@ -490,6 +490,15 @@ account to have proven the address: the `email_verified_at` column of
 `OAUTH_EMAIL_TAKEN`). `is_active` is not enough, because an account becomes
 active through paths that never touched the mailbox.
 
+An account holds **one** identity per provider (`UNIQUE(user_id, provider)`
+on the link table). When the verified e-mail arrives on a new identity
+(another `subject`) of a provider the account already links, linking is
+refused too, with **409** `OAUTH_EMAIL_TAKEN`, before the `INSERT`, and the
+`detail` reads
+`"Email already registered to an account linked to another identity of this provider"`.
+The person's next step is to sign in with the identity already linked. Before,
+this case hit the constraint and answered `500 INTERNAL_SERVER_ERROR`.
+
 The SDK sets the column only where it saw the proof itself:
 
 | Path | `email_verified_at` |
@@ -886,7 +895,7 @@ What the callback answers, by cause:
 | **403** | `OAUTH_REGISTRATION_DISABLED` | New identity and account creation is off |
 | **404** | `OAUTH_PROVIDER_NOT_CONFIGURED` | `{provider}` is not registered |
 | **404** | `OAUTH_ACCOUNT_NOT_LINKED` | Unlinking a provider this account never linked |
-| **409** | `OAUTH_EMAIL_TAKEN` | The email belongs to another account and automatic linking is not allowed |
+| **409** | `OAUTH_EMAIL_TAKEN` | The email belongs to another account and automatic linking is not allowed, or that account already links another identity of the same provider |
 | **409** | `OAUTH_EMAIL_UNVERIFIED` | Linking allowed, but the provider did not state it verified the email |
 | **422** | `OAUTH_EMAIL_MISSING` | The provider returned no email |
 | **422** | `OAUTH_CODE_MISSING` | The callback carried neither a `code` nor an `error` |

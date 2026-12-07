@@ -11886,6 +11886,8 @@
       
         
       
+        
+      
     
     
     
@@ -11948,6 +11950,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12645,7 +12675,11 @@ está em <code>ALERT_APP_MIN_SEVERITY</code> ou acima vira e-mail:</p>
 <p>O serviço agenda o e-mail com <code>AlertNotifier.dispatch</code> e responde sem
 esperar o SMTP: o app que acabou de quebrar não fica pendurado no envio.
 O assunto fica <code>[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH</code>, e o corpo
-leva o <code>report_id</code> para você abrir o relato completo na listagem.</p>
+leva o <code>report_id</code> para você abrir o relato completo na listagem. O <code>code</code> vem
+do cliente, então o assunto colapsa toda sequência de espaço em branco —
+<code>\r</code> e <code>\n</code> inclusive — num espaço só: um <code>code</code> <code>E\r\nBcc: x@evil.test</code>
+vira o assunto <code>[ALERT] App fatal on android 2.1.0: E Bcc: x@evil.test</code>, numa
+linha, e o e-mail sai.</p>
 <div class="admonition warning">
 <p class="admonition-title">A gravidade vem do cliente</p>
 <p>O <code>POST</code> é público. Quem quiser pode mandar <code>fatal</code> — por isso todo alerta

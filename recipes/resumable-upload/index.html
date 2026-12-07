@@ -11902,6 +11902,8 @@
       
         
       
+        
+      
     
     
     
@@ -11964,6 +11966,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12585,8 +12615,9 @@ upload, dentro da requisição do último <code>PATCH</code></strong>, sob o loc
 <li><code>upload.metadata</code> traz o <code>Upload-Metadata</code> decodificado (base64 → UTF-8), como o
   cliente mandou — <code>nota-ação.webm</code> chega com o acento.</li>
 <li><code>upload.filename</code> é o nome <strong>saneado</strong>: só o último componente do caminho, letras,
-  dígitos e <code>-_. ()</code>. <code>../../etc/passwd</code> vira <code>passwd</code>. Use este, nunca
-  <code>metadata["filename"]</code>, para montar caminho.</li>
+  dígitos, marcas combinantes (<code>Mn</code>/<code>Mc</code>) logo depois de uma letra ou dígito, e
+  <code>-_. ()</code>. <code>../../etc/passwd</code> vira <code>passwd</code>; <code>किताब.pdf</code> chega inteiro, com os sinais
+  vocálicos. Use este, nunca <code>metadata["filename"]</code>, para montar caminho.</li>
 <li><code>store.stream(upload.id)</code> lê os bytes em qualquer store; <code>LocalTusStore.data_path</code> e
   <code>S3TusStore.object_key</code> dão o caminho e a chave, para mover sem copiar pelo processo.</li>
 <li><code>await store.delete(upload.id)</code> dentro do callback é permitido: o router não recria o
@@ -12615,8 +12646,9 @@ ou apaga aquele upload; qualquer outro recebe <code>404 TUS_UPLOAD_NOT_FOUND</co
 de um id inexistente, para não confirmar que o id existe.</p>
 <p>Sem <code>current_user_id</code>, o upload é anônimo e a URL é a única credencial. O id tem 192 bits
 aleatórios (<code>secrets.token_urlsafe(24)</code>, 32 caracteres), e o store recusa como ausente
-qualquer id fora de <code>[A-Za-z0-9_-]{16,128}</code>: não há <code>/</code>, <code>.</code> nem <code>\</code>, então o caminho do
-<code>LocalTusStore</code> nunca sai do diretório.</p>
+qualquer id fora de <code>[A-Za-z0-9_-]{16,128}</code>, conferido contra o id inteiro (um <code>\n</code> no
+fim também é recusado): não há <code>/</code>, <code>.</code> nem <code>\</code>, então o caminho do <code>LocalTusStore</code> nunca
+sai do diretório.</p>
 <h2 id="idempotency-key-na-criacao"><code>Idempotency-Key</code> na criação<a class="headerlink" href="#idempotency-key-na-criacao" title="Permanent link">&para;</a></h2>
 <p>O cliente gera uma chave por upload e a repete se o <code>201</code> se perder. O router guarda
 <code>sha256(dono + chave) → id</code> no próprio store:</p>

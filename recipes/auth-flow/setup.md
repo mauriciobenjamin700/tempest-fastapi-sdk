@@ -12,7 +12,7 @@ Requer:
 - `[email]` (aiosmtplib + Jinja2 + email-validator) — opcional; quando ausente, os links vão no body da resposta em vez de e-mail.
 
 ```bash
-uv add "tempest-fastapi-sdk[auth,email]>=0.151.1"
+uv add "tempest-fastapi-sdk[auth,email]>=0.386.0"
 ```
 
 São dois arquivos, e a ordem entre eles importa. Os objetos compartilhados
@@ -35,7 +35,11 @@ emails = EmailUtils(
     host=settings.SMTP_HOST,
     port=settings.SMTP_PORT,
     username=settings.SMTP_USERNAME,
-    password=settings.SMTP_PASSWORD,
+    password=(
+        settings.SMTP_PASSWORD.get_secret_value()
+        if settings.SMTP_PASSWORD is not None
+        else None
+    ),
     from_addr=settings.SMTP_FROM_ADDR,
     template_dir="emails",  # diretório onde seus templates custom moram
 )

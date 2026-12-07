@@ -70,6 +70,10 @@ def create_app() -> FastAPI:
 
 O store padrão (`MemoryRateLimitStore`) conta **em processo** — correto para um único worker. Para deploys multi-réplica, passe `store=RedisRateLimitStore(redis)`: cada chave vira um sorted set e um único script Lua poda os expirados, conta e adiciona o novo hit **atomicamente** (sem corrida entre contar e adicionar). Em erro do Redis, `fail_open=True` (default) libera a requisição em vez de derrubar todo mundo.
 
+Nessa liberação o `RateLimit-Remaining` sai como `max_requests - 1` — o mesmo que o primeiro hit de uma janela vazia, e o mesmo que o `FailOpenRateLimitStore` devolve quando envolve qualquer outro store —, então o header durante a queda não depende de qual dos dois absorveu a falha.
+
+`max_requests` e `window_seconds` precisam ser números finitos: `float("nan")` e `float("inf")` levantam `ValueError` na construção do `RateLimitMiddleware`, do `make_rate_limit_dependency` e do `RateLimitRule` (o `burst` também). Até aqui `window_seconds=float("nan")` passava na validação e a request que batia no limite respondia `500` com `ValueError: cannot convert float NaN to integer`.
+
 ```python
 # src/api/app.py
 
@@ -109,6 +113,49 @@ A semântica de janela deslizante é idêntica nos dois stores; só muda onde os
     exige `await connect()` e cabe onde há contexto async: client via
     `Depends(cache.client_dependency)`, ou o `SSEBroker` montado no lifespan.
     Os dois precisam do extra `[cache]` (o pacote `redis`).
+
+### Quanto o store em memória guarda
+
+O `MemoryRateLimitStore` varre as chaves cuja janela esvaziou a cada 1000
+hits — a mesma varredura amortizada do `MemoryQuotaStore`. Só sai a chave cujo
+último hit já caiu da janela, então ela volta exatamente como uma chave nunca
+vista: ninguém ganha capacidade com a varredura. Antes disso, chave que não
+voltava (um IP de varredura, um bot) ficava na memória pela vida do processo.
+
+Medido (Python 3.12, cinco rodadas de 100 000 IPs distintos com janela de 1 s,
+cada uma seguida de 2000 hits numa chave quente): antes, o store terminava com
+500 001 chaves e o RSS subia **+435 MiB**, 87 MiB por rodada; agora termina
+cada rodada com 1 chave e o RSS fica em **+62 MiB** depois da primeira — a
+memória liberada volta para o alocador do processo e é reaproveitada pela
+rodada seguinte, não para o sistema operacional. O pouco que ainda cresce
+(~1 MiB por rodada) são os timestamps da chave quente, que continuam dentro
+da janela de 60 s.
+
+A varredura não cobre uma enxurrada de chaves distintas que ainda estão dentro
+da janela. Para isso existe `max_entries`:
+
+```python
+# src/api/app.py
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import MemoryRateLimitStore, RateLimitMiddleware
+
+
+def create_app() -> FastAPI:
+    app = FastAPI()
+    app.add_middleware(
+        RateLimitMiddleware,
+        max_requests=60,
+        window_seconds=60.0,
+        store=MemoryRateLimitStore(max_entries=100_000),
+    )
+    return app
+```
+
+Com o store cheio, um hit de chave nova despeja a chave que está há mais tempo
+sem hit, e o próximo hit dela recomeça com a janela vazia. É a troca explícita:
+memória com teto, ao custo de esquecer o cliente mais antigo durante a
+enxurrada. `None` (default) não põe teto.
 
 ### Rajada tolerada: token bucket
 
@@ -284,9 +331,9 @@ a mais apertada.
 
 !!! info "Por que o middleware não levanta a exceção"
     Seria a saída óbvia — levantar `TooManyRequestsException` e deixar o
-    handler registrado formatar. Não funciona: `BaseHTTPMiddleware` adicionado
-    por `add_middleware` fica **fora** do `ExceptionMiddleware` do Starlette,
-    então exceção levantada no `dispatch` não encontra handler e vira 500. Por
+    handler registrado formatar. Não funciona: middleware adicionado por
+    `add_middleware` fica **fora** do `ExceptionMiddleware` do Starlette,
+    então exceção levantada nele não encontra handler e vira 500. Por
     isso o middleware monta a resposta ele mesmo, lendo o `code` default da
     própria exceção para os dois não divergirem.
 
@@ -551,3 +598,10 @@ e o `GET` da mesma URL continua livre. Pedaço por pedaço:
 !!! tip "Multi-réplica"
     Troque `MemoryRateLimitStore()` por `RedisRateLimitStore(redis)` e todas as
     réplicas dividem os contadores, exatamente como no middleware.
+
+!!! tip "Rota que devolve `Response` própria"
+    Numa requisição aceita, `RateLimit-Limit` e `RateLimit-Remaining` vão pela
+    `Response` que o FastAPI injeta na dependency, e o FastAPI só os copia
+    quando a rota devolve dados. Para uma rota que devolve `JSONResponse` ou
+    `StreamingResponse`, instale o
+    [`DependencyHeadersMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http/body-cache.md#header-de-dependency-em-rota-que-devolve-response).

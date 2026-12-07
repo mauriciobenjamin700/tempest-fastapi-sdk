@@ -11953,6 +11953,8 @@
       
         
       
+        
+      
     
     
     
@@ -12015,6 +12017,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12888,8 +12918,8 @@ passar um.</p>
 <div class="admonition note">
 <p class="admonition-title">O 429 do rate limiter também é esse envelope (v0.256.0)</p>
 <p>O <code>RateLimitMiddleware</code> não levanta <code>TooManyRequestsException</code> — não
-poderia: <code>BaseHTTPMiddleware</code> adicionado por <code>add_middleware</code> fica fora do
-<code>ExceptionMiddleware</code> do Starlette, e exceção levantada no <code>dispatch</code> não
+poderia: middleware adicionado por <code>add_middleware</code> fica fora do
+<code>ExceptionMiddleware</code> do Starlette, e exceção levantada nele não
 encontraria handler nenhum (viraria 500). Ele <strong>monta</strong> o <code>JSONResponse</code> do
 429 com esse mesmo shape.</p>
 <p>Consequência para esta receita: documente o 429 com

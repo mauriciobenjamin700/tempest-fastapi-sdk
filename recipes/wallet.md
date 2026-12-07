@@ -771,7 +771,7 @@ app.include_router(
 | Rota | O que faz |
 | --- | --- |
 | `GET /api/wallet/balance` | `WalletBalanceSchema` de quem está logado |
-| `GET /api/wallet/statement?page=1&page_size=20` | extrato paginado, mais novo primeiro |
+| `GET /api/wallet/statement?page=1&page_size=20` | extrato paginado, mais novo primeiro; `page >= 1` e `1 <= page_size <= 100`, fora disso `422` |
 | `POST /api/wallet/withdraw` `{"amount_cents": 500}` | saca (sem `amount_cents`, todo o disponível) |
 
 `current_user_id` e `pix_destination` são os dois que você troca pelos

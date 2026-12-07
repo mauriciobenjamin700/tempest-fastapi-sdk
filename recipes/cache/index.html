@@ -11870,6 +11870,8 @@
       
         
       
+        
+      
     
     
     
@@ -11932,6 +11934,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12612,6 +12642,10 @@
 <div class="admonition warning">
 <p class="admonition-title">Use o mesmo <code>key_prefix</code></p>
 <p>O <code>CacheInvalidator</code> precisa do <strong>mesmo <code>key_prefix</code></strong> dos decorators <code>@cached</code> que ele invalida — é assim que os nomes dos SETs de registro batem. Os SETs de registro herdam o TTL da entrada, então se auto-limpam depois do membro mais novo expirar; apagar uma chave já expirada é no-op inofensivo.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Gravação concorrente com a invalidação</p>
+<p>O <code>@cached</code> grava a entrada e as inscrições dela nos SETs de registro numa transação só (<code>MULTI</code>/<code>EXEC</code>), e o <code>CacheInvalidator</code> lê os SETs, apaga as entradas e apaga os SETs num script Lua só. Uma gravação que corre junto com a invalidação cai inteira antes dela (e é apagada) ou inteira depois (e fica inscrita num SET novo, alcançável pela próxima invalidação); se a transação da gravação falha, nem a entrada é gravada. O que continua possível é o valor que a função calculou <strong>antes</strong> da mutação ser gravado <strong>depois</strong> da invalidação: a ordem entre ler a fonte e gravar no cache é da sua aplicação.</p>
 </div>
 <h2 id="receitas-reais">Receitas reais<a class="headerlink" href="#receitas-reais" title="Permanent link">&para;</a></h2>
 <h3 id="cache-aside-num-service">Cache-aside num service<a class="headerlink" href="#cache-aside-num-service" title="Permanent link">&para;</a></h3>

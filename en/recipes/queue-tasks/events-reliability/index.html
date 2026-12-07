@@ -11821,6 +11821,8 @@
       
         
       
+        
+      
     
     
     
@@ -11883,6 +11885,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12414,43 +12444,67 @@
 <p>The mapping is deliberate: <code>task_name</code> carries the <strong>channel</strong>, <code>task_id</code> the broker's message id, and <code>kwargs["body"]</code> the raw body.</p>
 <div class="admonition tip">
 <p class="admonition-title">Reported once, not per attempt</p>
-<p>The sink fires only on the delivery that exhausts <code>max_attempts</code>, read from the <code>x-death</code> header. Alerting on every attempt turns one bad message into a stream of alerts.</p>
+<p>The sink fires once per message: on the <a href="#delayed-retry-performed-by-the-broker">retry chain</a>, on the delivery that exhausts <code>max_attempts</code>, read from the <code>x-death</code> header. Alerting on every attempt turns one bad message into a stream of alerts.</p>
 </div>
+<p>Without a retry chain, the first failure is already the last: <code>x-death</code> only grows when the message comes back to the same queue, and only the chain sends it back. So on a queue with a plain DLQ (<code>QueueSpec.consumer(..., dead_letter_exchange=...)</code>) or no dead-letter at all, <code>dead_letter()</code> calls the sink on the first failure, with <code>retries=0</code>, and the message goes on to the DLQ (or is dropped, with no dead-letter). Measured on RabbitMQ 4 with the default <code>max_attempts=3</code> and a handler that always raises: 1 delivery, 1 sink call, 1 message in the DLQ.</p>
 <h2 id="delayed-retry-performed-by-the-broker">Delayed retry, performed by the broker<a class="headerlink" href="#delayed-retry-performed-by-the-broker" title="Permanent link">&para;</a></h2>
 <p>AMQP has no per-message delay. The portable way is a pair of queues: the main one sends the rejected message to a queue whose only job is to hold it, and that queue's TTL returns it to the main exchange when it expires.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.queue</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConsumerRetryPolicy</span><span class="p">,</span> <span class="n">retry_queues</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.queue</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">ConsumerRetryPolicy</span><span class="p">,</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="n">MessageBroker</span><span class="p">,</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>    <span class="n">retry_queues</span><span class="p">,</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="p">)</span>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">TOPOLOGY</span> <span class="o">=</span> <span class="n">retry_queues</span><span class="p">(</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="s2">"orders.paid"</span><span class="p">,</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">ConsumerRetryPolicy</span><span class="p">(</span><span class="n">max_attempts</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">delay_ms</span><span class="o">=</span><span class="mi">30_000</span><span class="p">),</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">retry_exchange</span><span class="o">=</span><span class="s2">"orders.retry"</span><span class="p">,</span>
-</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">main_exchange</span><span class="o">=</span><span class="s2">"orders"</span><span class="p">,</span>
-</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">dead_exchange</span><span class="o">=</span><span class="s2">"orders.dead"</span><span class="p">,</span>
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="p">)</span>
-</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">DbDeadLetterSink</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">TOPOLOGY</span> <span class="o">=</span> <span class="n">retry_queues</span><span class="p">(</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="s2">"orders.paid"</span><span class="p">,</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">ConsumerRetryPolicy</span><span class="p">(</span><span class="n">max_attempts</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">delay_ms</span><span class="o">=</span><span class="mi">30_000</span><span class="p">),</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">retry_exchange</span><span class="o">=</span><span class="s2">"orders.retry"</span><span class="p">,</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">main_exchange</span><span class="o">=</span><span class="s2">"orders"</span><span class="p">,</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="n">dead_exchange</span><span class="o">=</span><span class="s2">"orders.dead"</span><span class="p">,</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">)</span>
 </span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
-</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">wire_retry</span><span class="p">(</span><span class="n">mq</span><span class="p">:</span> <span class="n">MessageBroker</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="sd">"""Declare and bind the three queues of the retry chain.</span>
-</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
-</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="sd">    Args:</span>
-</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="sd">        mq (MessageBroker): The broker, already connected.</span>
-</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="sd">    """</span>
-</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>    <span class="k">await</span> <span class="n">mq</span><span class="o">.</span><span class="n">declare_retry_topology</span><span class="p">(</span><span class="n">TOPOLOGY</span><span class="p">)</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="k">class</span><span class="w"> </span><span class="nc">OrderPaid</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">    </span><span class="sd">"""The consumed event."""</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="n">order_id</span><span class="p">:</span> <span class="nb">str</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>
+</span><span id="__span-1-25"><a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="k">def</span><span class="w"> </span><span class="nf">wire_retry</span><span class="p">(</span><span class="n">mq</span><span class="p">:</span> <span class="n">MessageBroker</span><span class="p">,</span> <span class="n">sink</span><span class="p">:</span> <span class="n">DbDeadLetterSink</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-1-26"><a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">    </span><span class="sd">"""Subscribe to the retry chain and send what spends its budget to the sink.</span>
+</span><span id="__span-1-27"><a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>
+</span><span id="__span-1-28"><a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="sd">    Args:</span>
+</span><span id="__span-1-29"><a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="sd">        mq (MessageBroker): The broker, before connect().</span>
+</span><span id="__span-1-30"><a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="sd">        sink (DbDeadLetterSink): Where the dead event is stored.</span>
+</span><span id="__span-1-31"><a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="sd">    """</span>
+</span><span id="__span-1-32"><a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span><span class="n">sink</span><span class="p">,</span> <span class="n">max_attempts</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-1-33"><a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>
+</span><span id="__span-1-34"><a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>    <span class="nd">@mq</span><span class="o">.</span><span class="n">on</span><span class="p">(</span><span class="n">TOPOLOGY</span><span class="p">)</span>
+</span><span id="__span-1-35"><a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">event</span><span class="p">:</span> <span class="n">OrderPaid</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-1-36"><a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="w">        </span><span class="sd">"""Process the paid order; raising sends the message to the retry.</span>
+</span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>
+</span><span id="__span-1-38"><a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="sd">        Args:</span>
+</span><span id="__span-1-39"><a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="sd">            event (OrderPaid): The decoded event.</span>
+</span><span id="__span-1-40"><a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="sd">        """</span>
 </span></code></pre></div>
+<p><code>mq.on(TOPOLOGY)</code> subscribes to the main queue and registers the chain: <code>connect()</code> declares and binds the three queues before the subscribers start, and <code>dead_letter()</code> learns which <code>dead_exchange</code> to use. A process that only publishes, or that declares the topology outside the worker, calls <code>await mq.declare_retry_topology(TOPOLOGY)</code> after <code>connect()</code> — the same declaration, and idempotent.</p>
 <div class="admonition danger">
 <p class="admonition-title">Declaring without binding discards the message</p>
-<p>Declaring the queues is not enough: each has to be <strong>bound</strong> to its exchange. Without the bindings, a rejected message is routed into an exchange with nothing behind it — and RabbitMQ drops it silently. Measured against a real broker: with the bindings the message comes back on schedule (1.5s gaps for a 1.5s TTL); without them it is delivered once and vanishes. <code>declare_retry_topology()</code> does both.</p>
+<p>Declaring the queues is not enough: each has to be <strong>bound</strong> to its exchange. Without the bindings, a rejected message is routed into an exchange with nothing behind it — and RabbitMQ drops it silently. Measured against a real broker: with the bindings the message comes back on schedule (1.5s gaps for a 1.5s TTL); without them it is delivered once and vanishes. <code>on(TOPOLOGY)</code> and <code>declare_retry_topology()</code> each do both.</p>
 </div>
 <p>The <strong>broker</strong> does the waiting, so a worker restart in the meantime changes nothing. The alternative is the <code>rabbitmq_delayed_message_exchange</code> plugin, simpler to declare and <strong>requiring the plugin</strong> — unavailable on several managed offerings, including the free CloudAMQP tier.</p>
 <div class="admonition warning">
 <p class="admonition-title">The topology alone retries forever</p>
 <p>AMQP counts redeliveries in <code>x-death</code> but will not stop on its own. What enforces <code>max_attempts</code> is the <code>dead_letter()</code> middleware. Declaring the topology without installing the middleware yields infinite retries — which is why they are documented together.</p>
+</div>
+<p>On the delivery that spends the budget, the middleware <strong>takes the message off the chain</strong>: it publishes it to the <code>dead_exchange</code> under the channel's key, acknowledges the original and calls the sink once. Rejecting would not do — the main queue's dead-letter exchange is the retry queue, and the message would come back. What travels to the <code>.dead</code> queue: the body, <code>message_id</code>, <code>correlation_id</code>, <code>content_type</code>, <code>content_encoding</code>, <code>priority</code>, <code>timestamp</code>, <code>type</code>, <code>reply_to</code> and the headers, <strong>with</strong> <code>x-death</code> (the failure history, which <code>replay_dead_letters()</code> strips when it returns the message).</p>
+<p>Measured on RabbitMQ 4 with <code>ConsumerRetryPolicy(max_attempts=2, delay_ms=200)</code> and a handler that always raises: the handler runs twice, the sink is called once and the <code>.dead</code> queue receives one message, its <code>x-death</code> recording one rejection on the main queue. Without this fix (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1026" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1026">#1026</a>, measured on <code>main</code> on 2026-12-06), the same message was delivered 13 times in 2.5 s, the sink called 12 times, and the <code>.dead</code> queue stayed empty.</p>
+<div class="admonition warning">
+<p class="admonition-title">Subscribe to <code>TOPOLOGY</code>, not <code>TOPOLOGY.main</code></p>
+<p>Subscribed to the main queue alone, the broker does not know the chain and has nowhere to send the spent message: it rejects, and the message goes back to the retry queue. Measured on RabbitMQ 4 with the chain declared by another process, <code>max_attempts=2</code> and a 200 ms retry: 13 deliveries and 12 sink calls in 2.5 s, <code>.dead</code> empty — and one warning in the log per queue, naming the queue and the way out. On a queue with a dead-letter exchange and no <code>DeadLetterSpec.queue</code>, the broker cannot tell a plain DLQ from a chain it never saw, so it counts the budget and warns instead of guessing.</p>
 </div>
 <details class="info">
 <summary>How <code>x-death</code> is read (and why the <code>expired</code> entry does not count)</summary>
@@ -12552,6 +12606,10 @@ what the type checker sees.</p>
 <div class="admonition warning">
 <p class="admonition-title">A concurrent delivery is rejected, not acknowledged</p>
 <p>If another worker holds the claim, this copy raises <code>ConcurrentDeliveryError</code> and the broker rejects it. Acknowledging would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title"><code>MemoryDedupStore</code> in tests and on a single replica</p>
+<p>Message ids are unique by design, so almost no mark is read twice. Every 1000 operations <code>MemoryDedupStore</code> drops every expired mark, keeping the table at the marks still inside their TTL. <code>MemoryDedupStore(max_entries=50_000)</code> sets a hard ceiling: with the table full, expired marks go first and then the mark written longest ago — a redelivery of that message is treated as new and runs the handler again.</p>
 </div>
 <h2 id="tracing-and-request-id-across-the-queue">Tracing and request id across the queue<a class="headerlink" href="#tracing-and-request-id-across-the-queue" title="Permanent link">&para;</a></h2>
 <p>The request opens a trace, publishes an event and answers 201 — and the consumer that charges the card, writes the ledger and sends the mail showed up as <strong>three orphan traces</strong>, with no parent and no relation to each other.</p>

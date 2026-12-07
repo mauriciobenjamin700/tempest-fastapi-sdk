@@ -11882,6 +11882,8 @@
       
         
       
+        
+      
     
     
     
@@ -11944,6 +11946,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12532,9 +12562,13 @@ does) so they become the right HTTP statuses instead of 500.</p>
 <li>reads the bearer via <code>HTTPBearer(auto_error=False)</code> — <strong>no</strong> header →
    <code>UnauthorizedException</code>;</li>
 <li>calls <code>fetch_userinfo(token)</code> (cached), which with <code>audiences</code> refuses
-   the response for a token issued to another client;</li>
-<li>if <code>required_app</code> is set, requires it to be in
-   <code>claims.get(app_claim) or []</code>, otherwise <code>ForbiddenException</code>;</li>
+   the response for a token issued to another client, and refuses with 401
+   a <code>200</code> whose body is not a JSON object (a maintenance page, a list);</li>
+<li>if <code>required_app</code> is set, requires <code>claims.get(app_claim)</code> to name it,
+   otherwise <code>ForbiddenException</code>. The claim may be a list of strings or a
+   single string (one app name), and it is compared by <strong>equality</strong>: a
+   <code>"superadmin"</code> claim does not grant <code>required_app="admin"</code>. A number, a
+   boolean, an object or a list with a non-string item gets 403;</li>
 <li>returns the claims dict.</li>
 </ol>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>

@@ -13142,6 +13142,8 @@
       
         
       
+        
+      
     
     
     
@@ -13204,6 +13206,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14750,7 +14780,12 @@ settings.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.topology.QueueSpec&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.topology.QueueSpec">QueueSpec</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.topology.QueueSpec&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.topology.QueueSpec">QueueSpec</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryTopology&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.reliability.RetryTopology&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.reliability.RetryTopology">RetryTopology</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">/</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">prefetch</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -14794,17 +14829,28 @@ async def handle(event: OrderPaid) -&gt; None:
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.topology.QueueSpec&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.topology.QueueSpec">QueueSpec</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.topology.QueueSpec&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.topology.QueueSpec">QueueSpec</a> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryTopology&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.reliability.RetryTopology&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.reliability.RetryTopology">RetryTopology</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The logical channel to subscribe
-to. Maps to a queue (RabbitMQ), topic (Kafka), subject
-(NATS) or channel (Redis) under the hood. A spec with a
-:class:<code>~tempest_fastapi_sdk.queue.ExchangeBinding</code>
+                <p>The logical channel
+to subscribe to. Maps to a queue (RabbitMQ), topic (Kafka),
+subject (NATS) or channel (Redis) under the hood. A spec
+with a :class:<code>~tempest_fastapi_sdk.queue.ExchangeBinding</code>
 (see :meth:<code>QueueSpec.consumer
 &lt;tempest_fastapi_sdk.queue.QueueSpec.consumer&gt;</code>) declares
-its exchange and binds the queue to it.</p>
+its exchange and binds the queue to it. A
+:class:<code>~tempest_fastapi_sdk.queue.RetryTopology</code> subscribes
+to its <code>main</code> queue and registers the chain, so
+:meth:<code>connect</code> declares and binds it and
+:meth:<code>dead_letter</code> moves the message that spends its budget
+to the <code>dead</code> queue — no :meth:<code>declare_retry_topology</code>
+call needed in the worker. RabbitMQ only.</p>
               </div>
             </td>
             <td>
@@ -14972,6 +15018,18 @@ set.</p>
                 <p>When <code>prefetch</code> is set on a
 transport without it, or <code>group_id</code> /
 <code>auto_offset_reset</code> on one other than Kafka.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="NotImplementedError">NotImplementedError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>channel</code> is a
+:class:<code>~tempest_fastapi_sdk.queue.RetryTopology</code> on a
+transport without exchanges.</p>
               </div>
             </td>
           </tr>
@@ -15304,6 +15362,12 @@ is delivered once and disappears.</p>
 or queue with the same properties is a no-op, and re-binding an
 existing binding does nothing.</p>
 <p>Call it after :meth:<code>connect</code>, since it needs a live channel.</p>
+<p>It also tells :meth:<code>dead_letter</code> about the chain: once the budget
+is spent, a message consumed from <code>topology.main</code> is published
+to <code>topology.dead_exchange</code> and acknowledged, instead of being
+rejected back into the retry queue. A worker does not need to
+call it: subscribing with <code>on(topology)</code> registers the chain
+and has :meth:<code>connect</code> declare it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15390,6 +15454,24 @@ declare nothing and report success.</p>
 <p>Without this, a handler that raises loses its message: the ack
 policy rejects it and, unless the queue declares a dead-letter
 exchange, the broker discards it with no error surface at all.</p>
+<p>On the main queue of a chain registered through :meth:<code>on</code> or
+:meth:<code>declare_retry_topology</code>, the delivery that spends
+<code>max_attempts</code> is published to the chain's <code>dead_exchange</code>
+under its channel, the original is acknowledged, and the sink is
+called once.</p>
+<p>On a queue the broker will not deliver again — no dead-letter
+exchange, or one feeding the dead-letter queue its
+:class:<code>~tempest_fastapi_sdk.queue.DeadLetterSpec</code> names, as
+:meth:<code>QueueSpec.consumer
+&lt;tempest_fastapi_sdk.queue.QueueSpec.consumer&gt;</code> builds — the
+<strong>first</strong> failure is terminal: the sink is called once and the
+message is rejected, so the queue's own dead-letter setting
+decides where it goes. <code>max_attempts</code> does not apply there,
+since nothing would ever count past one.</p>
+<p>On a queue with a dead-letter exchange the broker cannot see
+behind, the budget is counted from <code>x-death</code> as on a chain, a
+warning is logged once for that queue, and the sink is called on
+every delivery at or past the budget.</p>
 <p>The sink is the <strong>same</strong>
 :class:<code>~tempest_fastapi_sdk.tasks.DeadLetterSink</code> protocol the
 task path uses, so <code>DbDeadLetterSink</code> and the admin panel work
@@ -16073,6 +16155,10 @@ the exchange is declared, and a spec whose
 <code>queue</code> gets that queue declared and bound under its routing
 key. :meth:<code>connect</code> calls this before the subscribers start,
 unless the broker was built with <code>declare_topology=False</code>.</p>
+<p>A :class:<code>~tempest_fastapi_sdk.queue.RetryTopology</code> subscribed
+through :meth:<code>on</code> is declared and bound here as well, as
+:meth:<code>declare_retry_topology</code> would, so the worker that consumes
+the chain needs no step of its own.</p>
 <p>Idempotent: declaring an exchange that already exists with the
 same properties is a no-op in AMQP. Only durable topic exchanges
 are declared, which is what a dead-letter exchange should be —
@@ -16115,7 +16201,7 @@ with it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>asked for dead-lettering.</p>
+                <p>asked for dead-lettering and no chain is registered.</p>
               </div>
             </td>
           </tr>
@@ -17766,7 +17852,11 @@ call rather than a get followed by a set.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.queue.MemoryDedupStore" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MemoryDedupStore</span><span class="p">(</span><span class="n">entries</span><span class="p">:</span> <span class="n"><span title="collections.abc.MutableMapping">MutableMapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">())</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MemoryDedupStore</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">entries</span><span class="p">:</span> <span class="n"><span title="collections.abc.MutableMapping">MutableMapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">(),</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">max_entries</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17778,6 +17868,10 @@ call rather than a get followed by a set.</p>
 replicas each keep their own table and neither sees the other's
 claims, so a redelivery routed to the sibling runs the handler again.
 Use :class:<code>RedisDedupStore</code> for anything with more than one worker.</p>
+<p>Message ids are unique by design, so almost no key is read twice: an
+expired mark is dropped when its key is read, and every 1000 claims,
+completions or releases a sweep drops every other expired mark, which
+keeps the table at the marks still inside their TTL.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -17799,6 +17893,45 @@ Use :class:<code>RedisDedupStore</code> for anything with more than one worker.<
               <div class="doc-md-description">
                 <p>Key to
 <code>(marker, expires_at)</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.queue.MemoryDedupStore.max_entries">max_entries</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The most marks kept at once. <code>None</code>
+(default) bounds the table only by expiry. When set, writing a
+new key into a full table drops the expired marks and then, if
+still full, the mark written longest ago — a redelivery of that
+message is then treated as new and runs the handler again, so
+size it above the messages expected inside one TTL.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>max_entries</code> is not positive.</p>
               </div>
             </td>
           </tr>
@@ -24717,7 +24850,11 @@ the message is acknowledged.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.queue.dedup.MemoryDedupStore" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MemoryDedupStore</span><span class="p">(</span><span class="n">entries</span><span class="p">:</span> <span class="n"><span title="collections.abc.MutableMapping">MutableMapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">())</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MemoryDedupStore</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">entries</span><span class="p">:</span> <span class="n"><span title="collections.abc.MutableMapping">MutableMapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">(),</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">max_entries</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -24729,6 +24866,10 @@ the message is acknowledged.</p>
 replicas each keep their own table and neither sees the other's
 claims, so a redelivery routed to the sibling runs the handler again.
 Use :class:<code>RedisDedupStore</code> for anything with more than one worker.</p>
+<p>Message ids are unique by design, so almost no key is read twice: an
+expired mark is dropped when its key is read, and every 1000 claims,
+completions or releases a sweep drops every other expired mark, which
+keeps the table at the marks still inside their TTL.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -24750,6 +24891,45 @@ Use :class:<code>RedisDedupStore</code> for anything with more than one worker.<
               <div class="doc-md-description">
                 <p>Key to
 <code>(marker, expires_at)</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.queue.dedup.MemoryDedupStore.max_entries">max_entries</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The most marks kept at once. <code>None</code>
+(default) bounds the table only by expiry. When set, writing a
+new key into a full table drops the expired marks and then, if
+still full, the mark written longest ago — a redelivery of that
+message is then treated as new and runs the handler again, so
+size it above the messages expected inside one TTL.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>max_entries</code> is not positive.</p>
               </div>
             </td>
           </tr>

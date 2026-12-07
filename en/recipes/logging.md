@@ -612,7 +612,12 @@ belongs to your domain. What it does:
   `/password-reset/<token>`, `/email-change/<token>`, `/email-verify/<token>`
   — it reads `/password-reset/[REDACTED]`), plus `key=value` / `key: value` when the key is
   sensitive (`?token=abc` in a query, `{'password': 'x'}` quoted in an
-  exception).
+  exception). The value runs to the real delimiter — whitespace, quotes,
+  `,`, `;`, `&` or the end —, so a `]` inside the secret does not cut the
+  redaction short: `password=ab]cdef` becomes `password=[REDACTED]`. A `]`
+  that closes the surrounding structure stays outside (`[token=abc]` becomes
+  `[token=[REDACTED]]`); that is why a secret ending in an unpaired `]` or
+  `}` keeps that last character visible.
 - **`extra_keys` / `extra_patterns`** add without restating the defaults;
   `keys` / `patterns` replace them. String patterns are compiled at
   construction.
@@ -765,7 +770,7 @@ app = FastAPI()
 
 
 app.include_router(
-    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET),
+    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET.get_secret_value()),
 )
 ```
 
@@ -839,6 +844,13 @@ Query parameters:
     on every request, taking the worker down before it answered. Tune it with
     `make_logs_router(max_records_per_file=...)`; when the cap bites, a
     `WARNING` is logged naming the `source`.
+
+!!! info "One bad line does not take the page down"
+    A line that is not JSON or does not validate as a `LogEntrySchema` (no
+    `logger`, a `level` that is not text) is left out of the page and of
+    `total`, with one `WARNING` per request counting the skipped lines. A
+    timestamp without an offset is read as UTC, and a byte that is not UTF-8
+    becomes `U+FFFD` (`caf\xe9` comes out as `"caf�"`).
 
 ### Clearing — `DELETE /logs`
 
@@ -1021,9 +1033,10 @@ With a `logger.error("payment gateway timeout")` on disk, an admin's
 and the `DELETE` answered `["error.log"]`.
 
 - `read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)`
-  returns a `LogReadResult`: `entries`, already filtered and newest first, and
-  `truncated`, which says whether the cap cut any file. Nothing matched?
-  `entries` is `[]`.
+  returns a `LogReadResult`: `entries`, already filtered and newest first,
+  `truncated`, which says whether the cap cut any file, and `skipped`, how many
+  lines of the files read were not a valid record and were left out. Nothing
+  matched? `entries` is `[]`.
 - `clear_log_files(log_dir, source="all")` truncates in place and returns the
   names it emptied. For `"all"`, `500.log` is included — the same rule as
   `DELETE /logs`.
@@ -1076,10 +1089,29 @@ filter on them.
                                                      response header:  present
     ```
 
-    `RequestIDMiddleware` is a `BaseHTTPMiddleware`: it stamps the header
-    **after** the app returns, so an inner middleware's `send` wrapper has
-    already run; and it clears the context variable as it unwinds, so an outer
-    one finds nothing there. Reading both covers both.
+    `RequestIDMiddleware` stamps the header in its own `send` wrapper, which
+    an inner middleware's `send` reaches only after reading the message, so
+    the inner one never sees it; and it clears the context variable as it
+    unwinds, so an outer one, which writes the line after the app returned,
+    finds nothing there. Reading both covers both.
+
+    The `500` of an exception that escaped is the case neither covered alone
+    (#964): without `register_exception_handlers`, Starlette's
+    `ServerErrorMiddleware` answers it, outside every middleware, so no header
+    ever went through the access log's `send` — and, outside
+    `RequestIDMiddleware`, the line had no `request_id` and the client got the
+    `500` without `x-request-id`. Now `RequestIDMiddleware` keeps the id in
+    `scope["tempest.request_id"]`, which the access log reads as a third
+    source, and, when the app is in Starlette's default configuration (no
+    `debug`, no handler of its own for `500`/`Exception`), it sends the same
+    plain-text `Internal Server Error` itself, header included, and re-raises.
+    Measured with a `/boom` raising `RuntimeError`, in both orders, with and
+    without `register_exception_handlers`: all eight combinations (with and
+    without an inbound `X-Request-ID`) carry the same id in the header and in
+    the line. With `debug=True` or an `Exception` handler of your own, the
+    response still comes from `ServerErrorMiddleware` and has no header — the
+    line keeps the id; for the header, use `register_exception_handlers`,
+    which sends the envelope from inside the stack.
 
     Up to v0.276.0 this was a `!!! danger` telling you to register in the right
     order. A warning about a mechanical step with one right answer is code that

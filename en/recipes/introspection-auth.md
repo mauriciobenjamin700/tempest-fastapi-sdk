@@ -102,9 +102,13 @@ provider gets **401**; a user without `famacha` in `access_apps` gets
 1. reads the bearer via `HTTPBearer(auto_error=False)` — **no** header →
    `UnauthorizedException`;
 2. calls `fetch_userinfo(token)` (cached), which with `audiences` refuses
-   the response for a token issued to another client;
-3. if `required_app` is set, requires it to be in
-   `claims.get(app_claim) or []`, otherwise `ForbiddenException`;
+   the response for a token issued to another client, and refuses with 401
+   a `200` whose body is not a JSON object (a maintenance page, a list);
+3. if `required_app` is set, requires `claims.get(app_claim)` to name it,
+   otherwise `ForbiddenException`. The claim may be a list of strings or a
+   single string (one app name), and it is compared by **equality**: a
+   `"superadmin"` claim does not grant `required_app="admin"`. A number, a
+   boolean, an object or a list with a non-string item gets 403;
 4. returns the claims dict.
 
 ```python

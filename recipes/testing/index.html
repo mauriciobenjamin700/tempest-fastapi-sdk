@@ -11953,6 +11953,8 @@
       
         
       
+        
+      
     
     
     
@@ -12015,6 +12017,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12655,7 +12685,7 @@ entra no lifespan: a migração não roda e o banco fica vazio. Medido em
 <tr>
 <td>só <code>ASGITransport</code></td>
 <td>não</td>
-<td><code>client.post</code> <strong>levanta</strong> <code>sqlite3.OperationalError: no such table: users</code></td>
+<td><code>500</code> com <code>code</code> <code>INTERNAL_SERVER_ERROR</code>; o <code>sqlite3.OperationalError: no such table: users</code> vai para o log</td>
 </tr>
 <tr>
 <td><code>lifespan_context</code> + <code>ASGITransport</code></td>
@@ -12664,8 +12694,12 @@ entra no lifespan: a migração não roda e o banco fica vazio. Medido em
 </tr>
 </tbody>
 </table>
-<p>O erro sai do <code>client.post</code>, não vira resposta <code>500</code>: o <code>ASGITransport</code>
-repassa a exceção do app por padrão.</p>
+<p>O erro vira resposta <code>500</code>, não exceção no <code>client.post</code>: desde o <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/955" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #955">#955</a> o
+<code>register_exception_handlers</code> responde o envelope e não relança a exceção
+(medido em 2026-12-05 com o app do <code>tempest new</code> e uma rota que consulta
+<code>users</code> sem o lifespan). Para o teste levantar a causa no <code>client.post</code>,
+registre com <code>register_exception_handlers(app, reraise_server_exceptions=True)</code>
+— o <code>ASGITransport</code> repassa a exceção que escapa do app.</p>
 <div class="admonition info">
 <p class="admonition-title">E o <code>asgi-lifespan</code>?</p>
 <p>O <code>LifespanManager</code> do pacote <code>asgi-lifespan</code> também abre o lifespan, mas
@@ -12691,7 +12725,7 @@ chama a rota protegida com o token.</p>
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">require_token</span> <span class="o">=</span> <span class="n">make_token_dependency</span><span class="p">(</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="p">,</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="n">allow_unauthenticated</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">ENV</span> <span class="o">!=</span> <span class="s2">"production"</span><span class="p">,</span>
 </span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="p">)</span>
 </span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>

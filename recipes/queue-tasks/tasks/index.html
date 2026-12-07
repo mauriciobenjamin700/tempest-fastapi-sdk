@@ -11786,6 +11786,8 @@
       
         
       
+        
+      
     
     
     
@@ -11848,6 +11850,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12433,7 +12463,7 @@ envio.</p>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Testes sem broker</p>
-<p><code>TaskQueue.memory()</code> usa o broker in-memory do TaskIQ: <code>enqueue()</code> roda a tarefa <strong>na hora, no mesmo processo</strong>. Zero worker, zero conexão. <code>run()</code> funciona sempre, mesmo sem <code>connect()</code>.</p>
+<p><code>TaskQueue.memory()</code> usa o broker in-memory do TaskIQ: a tarefa roda no mesmo processo, sem worker e sem conexão, mas <strong>depois</strong> que <code>enqueue()</code> retorna — o broker agenda no event loop. Em teste, aguarde <code>wait_result()</code> no handle antes de conferir efeitos colaterais. <code>run()</code> aguarda a função inline e funciona sempre, mesmo sem <code>connect()</code>.</p>
 </div>
 <h2 id="enfileirar-pelo-nome-enqueue_by_name">Enfileirar pelo nome — <code>enqueue_by_name</code><a class="headerlink" href="#enfileirar-pelo-nome-enqueue_by_name" title="Permanent link">&para;</a></h2>
 <p><code>send_welcome.enqueue(...)</code> exige importar o módulo da tarefa no processo da

@@ -11869,6 +11869,8 @@
       
         
       
+        
+      
     
     
     
@@ -11931,6 +11933,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12701,7 +12731,7 @@ regras no método <code>production_violations()</code>:</p>
 </tr>
 <tr>
 <td><code>CORSSettings</code></td>
-<td><code>"*"</code> em <code>CORS_ORIGINS</code>; com <code>CORS_ALLOW_CREDENTIALS=true</code>, também <code>"null"</code> em <code>CORS_ORIGINS</code> e um <code>CORS_ORIGIN_REGEX</code> que casa com uma origem reservada <code>.invalid</code> (<code>.*</code>, <code>https://.*</code>; regex parcialmente ancorado como <code>https://.*example\.com</code> não é detectado) — o Starlette devolve a própria <code>Origin</code> do chamador com <code>Access-Control-Allow-Credentials: true</code></td>
+<td><code>"*"</code> em <code>CORS_ORIGINS</code>; com <code>CORS_ALLOW_CREDENTIALS=true</code>, também <code>"null"</code> em <code>CORS_ORIGINS</code> e um <code>CORS_ORIGIN_REGEX</code> que aceita uma origem de sonda: uma reservada <code>.invalid</code>, <code>https://evil.com</code> e um subdomínio dele, e, para cada origem listada, um sósia com sufixo anexado (<code>https://app.example.com.evil.net</code>), prefixo colado ao domínio (<code>https://evilexample.com</code>) ou TLD trocado (<code>https://app.example.evil</code>). Pegam <code>.*</code>, <code>https://.*\.com</code>, <code>https://app\.example\.com.*</code> e <code>https://.*example\.com</code>; a mensagem nomeia a sonda aceita. Âncora final (<code>$</code>) não é exigida: o Starlette aplica o regex com <code>fullmatch</code> (do 1.6.0, piso do <code>fastapi&gt;=0.165.0</code>, ao 1.10.0), então <code>https://([a-z]+\.)?example\.com</code> já recusa os sósias. Sufixo de hospedagem compartilhada (<code>https://.*\.vercel\.app</code>) passa — o Starlette devolve a própria <code>Origin</code> do chamador com <code>Access-Control-Allow-Credentials: true</code></td>
 </tr>
 <tr>
 <td><code>TokenSettings</code></td>

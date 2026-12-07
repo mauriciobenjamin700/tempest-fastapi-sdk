@@ -12084,6 +12084,8 @@
       
         
       
+        
+      
     
     
     
@@ -12146,6 +12148,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14877,7 +14907,11 @@ when they don't exist (first / last page).</p>
               <div class="doc-md-description">
                 <p>Absolute or relative URL of the collection
 endpoint (e.g. <code>"https://api.example.com/api/users"</code> or
-<code>"/api/users"</code>). Existing query parameters are preserved.</p>
+<code>"/api/users"</code>). Existing query parameters are preserved
+in order, repeated keys included, and decoded before being
+re-encoded so a percent-encoded value (<code>str(request.url)</code>)
+is not encoded twice. An existing <code>page_param</code> /
+<code>size_param</code> is replaced in place, never duplicated.</p>
               </div>
             </td>
             <td>

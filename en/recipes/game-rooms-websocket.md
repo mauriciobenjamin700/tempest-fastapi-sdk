@@ -271,7 +271,9 @@ Three things the server now does for the game:
   the whole room and letting the client filter;
 - with `RoomPolicy(allowed_message_types=frozenset({...}))`, a `data.type`
   off the list is refused with `message_not_allowed` — the allow list the
-  Node server keeps by hand. The list covers the JSON of `send`; binary
+  Node server keeps by hand. A `type` that is not a string (list, object,
+  number) is refused with `message_not_allowed` too, and the connection
+  stays open. The list covers the JSON of `send`; binary
   frames pass unread.
 
 ## An account instead of a guest
@@ -334,6 +336,33 @@ seat is freed (`player_left`) and `resume` answers `resume_rejected`. If the
 old connection is still open (the server has not noticed the drop), it is
 closed with `4409`.
 
+## A player who stopped reading
+
+A send waits on the recipient's TCP window. A phone that froze without
+closing the connection stops reading, its socket buffer fills, and the next
+write parks until it reads again, which may be never. `RoomRegistry` writes
+to every player at once and bounds each write by `send_timeout` (default
+`5.0` seconds, the same as `WebSocketHub`). A player who exceeds it is
+closed with `SLOW_CONSUMER_CLOSE_CODE` (`1013`, *Try Again Later*) and
+**leaves the room at once**, without a reconnect window: the others get
+`player_left` and, if it was the host, `host_changed`. A message that
+connection still sends answers `not_in_room`.
+
+```python
+from tempest_fastapi_sdk.rooms import RoomRegistry
+
+registry: RoomRegistry = RoomRegistry(send_timeout=2.0)
+```
+
+Measured on loopback over TCP (Python 3.12.7): a host sending 400 binary
+frames of 64 KiB to the room, with two players reading and one reading
+nothing. Without the bound, after about 50 frames (the stalled player's
+buffer full) the relay stalled and the two healthy players got nothing more
+for the remaining 26.7 s of a 30 s window. With the default, a single call
+waited 5.0 s, the stalled player left the room and all 400 frames reached
+the other two. `send_timeout=None` waits again for as long as the write
+takes.
+
 ## Latency
 
 The server adds very little to the network's latency. Measured on loopback
@@ -367,6 +396,8 @@ not from the server.
   belong to the server, with stable-`code` refusals.
 - A player who drops comes back to the same slot with `resume` within the
   reconnect window.
+- A player who stops reading leaves the room after `send_timeout` (default
+  5 s), closed with `1013`, without holding the sender.
 - With `identity_resolver`, the room requires an account; without it,
   everyone is a guest.
 - Everything lives in one process: one replica (or sticky by room) for the

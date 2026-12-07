@@ -121,6 +121,9 @@ async def legacy() -> dict[str, bool]:
 
 `status_code`, `detail` and `code` are configurable — use `status_code=403` to signal "exists but forbidden" instead of hiding it with `404`.
 
+!!! note "The gate answers before FastAPI's error"
+    FastAPI reads and decodes the body **before** it resolves dependencies. Left alone, a closed route would answer `422 json_invalid` to malformed JSON, `400` to a broken multipart body, `405` to a wrong method and `401` to an auth dependency declared before the gate — and each one reveals that the route exists. With `register_exception_handlers` installed, the `HTTPException` and `RequestValidationError` handlers check the matched route's gates first and answer the gate's error when one fails: a closed route answers the same `404` (or the configured `status_code`) whatever the body. With the flag on, FastAPI's errors go out as before.
+
 ## Recap
 
 - `FeatureFlags(backend, default=False)` — `is_enabled` / `enable` / `disable` / `set` / `all`.

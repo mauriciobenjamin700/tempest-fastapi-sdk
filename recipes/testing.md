@@ -121,11 +121,15 @@ entra no lifespan: a migração não roda e o banco fica vazio. Medido em
 
 | Forma | Lifespan entrou? | `POST /auth/signup` |
 | --- | --- | --- |
-| só `ASGITransport` | não | `client.post` **levanta** `sqlite3.OperationalError: no such table: users` |
+| só `ASGITransport` | não | `500` com `code` `INTERNAL_SERVER_ERROR`; o `sqlite3.OperationalError: no such table: users` vai para o log |
 | `lifespan_context` + `ASGITransport` | sim | `201` |
 
-O erro sai do `client.post`, não vira resposta `500`: o `ASGITransport`
-repassa a exceção do app por padrão.
+O erro vira resposta `500`, não exceção no `client.post`: desde o #955 o
+`register_exception_handlers` responde o envelope e não relança a exceção
+(medido em 2026-12-05 com o app do `tempest new` e uma rota que consulta
+`users` sem o lifespan). Para o teste levantar a causa no `client.post`,
+registre com `register_exception_handlers(app, reraise_server_exceptions=True)`
+— o `ASGITransport` repassa a exceção que escapa do app.
 
 !!! info "E o `asgi-lifespan`?"
     O `LifespanManager` do pacote `asgi-lifespan` também abre o lifespan, mas
@@ -155,7 +159,7 @@ from src.db.models import UserModel, UserTokenModel
 from .resources import db
 
 require_token = make_token_dependency(
-    settings.TOKEN_SECRET,
+    settings.TOKEN_SECRET.get_secret_value(),
     allow_unauthenticated=settings.ENV != "production",
 )
 

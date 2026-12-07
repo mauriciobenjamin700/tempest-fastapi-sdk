@@ -386,6 +386,10 @@ kept TOKEN_SECRET (already set)
 Nothing to do.
 ```
 
+An `export JWT_SECRET=...` line is the same key: holding a real value, it is
+kept and no second `JWT_SECRET=` lands at the end of the file; holding the
+placeholder, the new value goes on that same line, `export` preserved.
+
 That is what separates `init` from `rotate`: `init` is safe to run at any
 moment — including from a setup script — because it never destroys a secret
 in use. Replacing a real value is explicit opt-in, and then it backs the

@@ -119,7 +119,7 @@ register_exception_handlers(app)
 app.include_router(
     make_revenuecat_webhook_router(
         inbox=inbox,
-        secret=settings.REVENUECAT_WEBHOOK_SECRET,
+        secret=settings.REVENUECAT_WEBHOOK_SECRET.get_secret_value(),
     )
 )
 ```
@@ -238,8 +238,8 @@ from src.billing import inbox
 settings = RevenueCatSettings()
 router = make_revenuecat_webhook_router(
     inbox=inbox,
-    secret=settings.REVENUECAT_WEBHOOK_SECRET,
-    signing_secret=settings.REVENUECAT_WEBHOOK_SIGNING_SECRET,
+    secret=settings.REVENUECAT_WEBHOOK_SECRET.get_secret_value(),
+    signing_secret=settings.REVENUECAT_WEBHOOK_SIGNING_SECRET.get_secret_value(),
 )
 ```
 

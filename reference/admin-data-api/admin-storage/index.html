@@ -12139,6 +12139,8 @@
       
         
       
+        
+      
     
     
     
@@ -12201,6 +12203,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14386,7 +14416,7 @@ fits :attr:<code>StorageBrowserService.max_text_bytes</code>.</p>
 &gt;&gt;&gt; store = LocalObjectStorageClient(
 ...     "/var/lib/app/storage",
 ...     public_url="https://api.example.com",
-...     signing_secret=settings.JWT_SECRET,
+...     signing_secret=settings.JWT_SECRET.get_secret_value(),
 ... )
 &gt;&gt;&gt; browser = StorageBrowserService(store)
 &gt;&gt;&gt; make_admin_router(site, ..., storage=browser)

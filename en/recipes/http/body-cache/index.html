@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use to refuse a large body with 413 before parsing and answer 304 with ETag without mixing authenticated requests.">
+        <meta name="description" content="Use to refuse a large body with 413 before parsing, answer 304 with ETag without mixing authenticated requests and keep a gated route's no-store.">
       
       
       
@@ -4621,6 +4621,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dependency-headers-on-a-route-that-returns-a-response" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependency headers on a route that returns a Response
+      
+    </span>
+  </a>
   
 </li>
       
@@ -11805,6 +11816,8 @@
       
         
       
+        
+      
     
     
     
@@ -11867,6 +11880,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12407,6 +12448,17 @@ at the door:</p>
 <p>The response is the SDK's canonical envelope:
 <code>{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}</code>
 with HTTP 413.</p>
+<p>In the streaming case (and with a lying <code>Content-Length</code>, which falls into the
+same count), the middleware answers <code>413</code> and hands <code>http.disconnect</code> to the
+app, so a handler that reads the body (<code>await request.body()</code>) gets
+<code>ClientDisconnect</code>. Since <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/973" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #973">#973</a> that exception is not a server error: the
+middleware drops it, and the <code>ErrorEnvelopeMiddleware</code> from
+<code>register_exception_handlers</code> lets it through with no log and no
+<code>on_server_error</code>. Measured with uvicorn and a 25-byte <code>chunked</code> upload against
+<code>max_bytes=10</code>: before, <code>ERROR: Exception in ASGI application</code> with a traceback
+(no handlers) or <code>Unhandled exception during POST /echo</code> (with handlers); now
+only the <code>413</code>. A <code>ClientDisconnect</code> that did not come from the <code>413</code> still
+surfaces as before.</p>
 <div class="admonition info">
 <p class="admonition-title"><code>exclude_paths</code> matches by prefix</p>
 <p>The match is <code>startswith</code>, so the more specific the prefix the better —
@@ -12450,6 +12502,10 @@ never ship that to production.</p>
 <div class="admonition tip">
 <p class="admonition-title">Cache key</p>
 <p>The key is <code>method|path|query</code> plus the headers listed in <code>vary=</code>. Pass <code>cacheable=&lt;predicate&gt;</code> to exclude specific requests, or <code>exempt_paths=(...)</code> to skip exact paths. The store mirrors the idempotency one (memory or Redis with a raw client), so it composes with the service's existing Redis.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Bounding <code>MemoryResponseCacheStore</code></p>
+<p>With the query string in the key, every distinct URL is an entry. Every 1000 reads or writes the in-memory store drops every expired entry, and <code>MemoryResponseCacheStore(max_entries=5_000)</code> sets a hard ceiling: a write into a full table drops the expired entries and then, if still full, the entry stored longest ago, which is a <code>MISS</code> on its next request and is stored again.</p>
 </div>
 <h3 id="a-stream-is-never-drained-and-exempt_paths-is-equality">A stream is never drained (and <code>exempt_paths</code> is equality)<a class="headerlink" href="#a-stream-is-never-drained-and-exempt_paths-is-equality" title="Permanent link">&para;</a></h3>
 <p>Caching means <strong>reading the body to the end</strong> to hash and store it. In a
@@ -12510,7 +12566,7 @@ limit</strong>, and <code>exempt_paths=("/health",)</code> would start exempting
 </div>
 <h3 id="a-credentialed-request-does-not-share-a-cache-entry">A credentialed request does not share a cache entry<a class="headerlink" href="#a-credentialed-request-does-not-share-a-cache-entry" title="Permanent link">&para;</a></h3>
 <p>Notice what the key does <strong>not</strong> contain: who asked. If two people's <code>GET /api/me</code> land on the same key, the first stored response is served to the second — and to any anonymous caller hitting the same path.</p>
-<p>So a request carrying <code>Authorization</code>, <code>Cookie</code>, <code>X-Token</code> or <code>X-API-Key</code> <strong>bypasses the shared store</strong>. It still gets an <code>ETag</code> and a <code>304</code> (both per-response, and safe); it just never enters a cache someone else can read. If your auth reads another header, pass the list in <code>credential_headers=</code>. A route gated by <code>make_token_dependency</code> also answers <code>Cache-Control: no-store</code>, so it stays out of the store even with a <code>header_name=</code> the list does not know.</p>
+<p>So a request carrying <code>Authorization</code>, <code>Cookie</code>, <code>X-Token</code> or <code>X-API-Key</code> <strong>bypasses the shared store</strong>. It still gets an <code>ETag</code> and a <code>304</code> (both per-response, and safe); it just never enters a cache someone else can read. If your auth reads another header, pass the list in <code>credential_headers=</code>. A route gated by <code>make_token_dependency</code> also answers <code>Cache-Control: no-store</code>, so it stays out of the store even with a <code>header_name=</code> the list does not know — as long as the header reaches the response: if the route returns a <code>Response</code> of its own, see <a href="#dependency-headers-on-a-route-that-returns-a-response">the section below</a>.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
@@ -12533,6 +12589,26 @@ limit</strong>, and <code>exempt_paths=("/health",)</code> would start exempting
 <p class="admonition-title"><code>Cache-Control</code> defaults to <code>private</code></p>
 <p>The emitted default is <code>private, max-age=&lt;max_age&gt;</code>. The middleware cannot know whether a route's body is personalized, and a wrong <code>public</code> there makes a shared proxy serve one user's response to another. Pass <code>cache_control="public, max-age=…"</code> <strong>deliberately</strong>, on a router that only serves shared content.</p>
 </div>
+<h2 id="dependency-headers-on-a-route-that-returns-a-response">Dependency headers on a route that returns a <code>Response</code><a class="headerlink" href="#dependency-headers-on-a-route-that-returns-a-response" title="Permanent link">&para;</a></h2>
+<p>Use it when a route behind <code>make_token_dependency</code>, <code>make_rate_limit_dependency</code> or <code>make_csrf_token_dependency</code> returns a <code>Response</code> of its own (<code>JSONResponse</code>, <code>StreamingResponse</code>, <code>RedirectResponse</code>…). Those dependencies write headers to the <code>Response</code> FastAPI injects into them, and FastAPI copies those headers onto the final response only when the route returns <strong>data</strong>. With a <code>Response</code> of its own they are dropped: <code>make_token_dependency</code>'s <code>Cache-Control: no-store</code>, the per-route limit's <code>RateLimit-*</code> and the CSRF token's <code>Set-Cookie</code>. Without <code>no-store</code>, a cache in front of the app can store the secret-gated response and serve it to someone without the secret.</p>
+<p><code>DependencyHeadersMiddleware</code> puts those headers on the response actually sent:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONResponse</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">DependencyHeadersMiddleware</span><span class="p">,</span> <span class="n">make_token_dependency</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">DependencyHeadersMiddleware</span><span class="p">)</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/internal/report"</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">make_token_dependency</span><span class="p">(</span><span class="s2">"s3cr3t"</span><span class="p">))])</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">report</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">JSONResponse</span><span class="p">:</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">    </span><span class="sd">"""Return the report as a response built by hand."""</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>    <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">({</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">})</span>
+</span></code></pre></div>
+<p>Measured with <code>httpx.ASGITransport</code> (<code>tests/api/test_dependency_headers.py</code>): without the middleware, <code>GET /internal/report</code> with the right token goes out <strong>without</strong> <code>Cache-Control</code>; with it, it goes out with <code>no-store</code>, and so does the <code>401</code> of a wrong token. The same holds for <code>StreamingResponse</code>: the middleware only adds headers to the start message, and the body passes as it came. A route that returns data still gets a single <code>no-store</code>: the middleware does not repeat a name/value pair the response already has. A <code>Cache-Control</code> the route wrote with another value stays, and <code>no-store</code> goes next to it — a cache that sees <code>no-store</code> in any of them does not store.</p>
+<p>The middleware's position in the stack does not matter. A dependency of yours that writes a header to the injected <code>Response</code> gets the same treatment by calling <code>carry_dependency_headers(request, response)</code>; without the middleware installed that call does nothing.</p>
 
 
 

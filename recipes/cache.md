@@ -219,6 +219,9 @@ O `CacheInvalidator` expõe `invalidate_namespace(ns)`, `invalidate_tag(tag)`, `
 !!! warning "Use o mesmo `key_prefix`"
     O `CacheInvalidator` precisa do **mesmo `key_prefix`** dos decorators `@cached` que ele invalida — é assim que os nomes dos SETs de registro batem. Os SETs de registro herdam o TTL da entrada, então se auto-limpam depois do membro mais novo expirar; apagar uma chave já expirada é no-op inofensivo.
 
+!!! note "Gravação concorrente com a invalidação"
+    O `@cached` grava a entrada e as inscrições dela nos SETs de registro numa transação só (`MULTI`/`EXEC`), e o `CacheInvalidator` lê os SETs, apaga as entradas e apaga os SETs num script Lua só. Uma gravação que corre junto com a invalidação cai inteira antes dela (e é apagada) ou inteira depois (e fica inscrita num SET novo, alcançável pela próxima invalidação); se a transação da gravação falha, nem a entrada é gravada. O que continua possível é o valor que a função calculou **antes** da mutação ser gravado **depois** da invalidação: a ordem entre ler a fonte e gravar no cache é da sua aplicação.
+
 ## Receitas reais
 
 ### Cache-aside num service

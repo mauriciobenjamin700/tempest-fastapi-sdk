@@ -12007,6 +12007,8 @@
       
         
       
+        
+      
     
     
     
@@ -12069,6 +12071,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13173,7 +13203,9 @@ attach to the push request (forwarded to pywebpush).</p>
                 <p>When the push service reports the
 subscription as dead — <code>404</code>/<code>410</code> anywhere, plus
 <code>400</code> from WNS, which is how Edge's push service spells
-it. See :func:<code>_is_gone</code>.</p>
+it (see :func:<code>_is_gone</code>) — or when the subscription's
+<code>p256dh</code>/<code>auth</code> cannot be used to encrypt; no request
+is sent in that case.</p>
               </div>
             </td>
           </tr>
@@ -13184,8 +13216,9 @@ it. See :func:<code>_is_gone</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the egress check refuses the
-endpoint (non-public address, not <code>https</code>); no request is
-sent.</p>
+endpoint (non-public address, not <code>https</code>, or an origin
+<code>py_vapid</code> cannot sign for, such as an IPv6 literal); no
+request is sent.</p>
               </div>
             </td>
           </tr>
@@ -13246,12 +13279,15 @@ connection error.</p>
     <div class="doc doc-contents ">
 
         <p>Fan out a single payload to many subscriptions.</p>
-<p>Dispatches run concurrently via :func:<code>asyncio.gather</code>. Only
-subscriptions that can never be delivered are returned — the ones
-the push service reports as dead, and the ones the egress check
-refuses permanently (see
-:attr:<code>WebPushEndpointRefusedError.permanent</code>: not <code>https</code>, or an
-IP-literal host that is not public). The list is what
+<p>Dispatches run concurrently via :func:<code>asyncio.gather</code>, and a
+failure that belongs to one subscription never stops the others
+(<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1041" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1041">#1041</a>): it is either returned or logged. Only subscriptions that
+can never be delivered are returned — the ones the push service
+reports as dead, the ones whose <code>p256dh</code>/<code>auth</code> keys cannot be
+encrypted for, and the ones the egress check refuses permanently
+(see :attr:<code>WebPushEndpointRefusedError.permanent</code>: not <code>https</code>,
+an IP-literal host that is not public, or an origin <code>py_vapid</code>
+cannot sign for, such as an IPv6 literal). The list is what
 :meth:<code>prune</code> consumes, so an endpoint that failed for a transient
 reason must not be in it: a refusal decided by a DNS answer is
 logged and kept, because the answer can change -- until it repeats
@@ -15620,9 +15656,13 @@ request was made.</p>
 
 
 
-        <p>Raised when the push service reports the subscription is gone.</p>
-<p>Maps to HTTP 404/410. Receivers should delete the subscription
-from their store and stop attempting delivery.</p>
+        <p>Raised when a subscription can never be delivered to again.</p>
+<p>Maps to HTTP 404/410 from the push service (and WNS's <code>400</code>). Also
+raised, with <code>status_code</code> <code>None</code> and no request sent, when the
+subscription's own <code>p256dh</code> is not a point on P-256 or its <code>auth</code>
+is not base64url: the payload cannot be encrypted for those keys on any
+attempt (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1041" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1041">#1041</a>). Receivers should delete the subscription from their
+store and stop attempting delivery.</p>
 
 
 

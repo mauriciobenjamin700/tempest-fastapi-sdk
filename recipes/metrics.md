@@ -52,6 +52,12 @@ colisão com outros usuários globais do `prometheus-client`. O
 na URL, então não cai no log de acesso. Leia o `metrics_token` do seu
 `Settings`, não escreva no código.
 
+O `200` do scrape protegido sai com `Cache-Control: no-store`, o header que o
+`make_token_dependency` escreve para nenhum cache na frente da app guardar a
+resposta. Até a versão anterior ele se perdia, porque a rota devolve uma
+`Response` própria. O `401` sai sem ele, a menos que o app tenha o
+[`DependencyHeadersMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http/body-cache.md#header-de-dependency-em-rota-que-devolve-response).
+
 !!! warning "Sem `dependencies=`, o `/metrics` é público"
     O default do `make_prometheus_router` é **sem autenticação nenhuma**:
     `make_prometheus_router(registry=registry)` responde `200` a qualquer um
@@ -195,7 +201,10 @@ asyncio.run(main())
 
 Sai no `/metrics` como `shop_orders_total{status="paid"}`, `shop_queue_depth`,
 `shop_job_seconds_bucket`. Criar duas vezes com o mesmo nome devolve a
-**mesma** métrica (sem `Duplicated timeseries` em reload/testes).
+**mesma** métrica (sem `Duplicated timeseries` em reload/testes). Pedir um
+nome já usado por **outro** tipo (`gauge("x")` depois de `counter("x")`)
+levanta `ValueError` nomeando os dois tipos, em vez de devolver o `Counter` em
+cache, que quebrava depois no `.set()` com `AttributeError`.
 
 !!! note "Sem mágica"
     Os objetos retornados são os `Counter`/`Gauge`/`Histogram` de verdade do

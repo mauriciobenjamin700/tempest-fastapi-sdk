@@ -11954,6 +11954,8 @@
       
         
       
+        
+      
     
     
     
@@ -12016,6 +12018,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12750,6 +12780,11 @@ way:</p>
 <td><code>PushDeviceGoneError</code> → row deleted</td>
 </tr>
 <tr>
+<td>Web Push</td>
+<td><code>p256dh</code> off the P-256 curve or <code>auth</code> that is not base64url; IPv6-literal endpoint or one with <code>user:password@</code> (<code>py_vapid</code> does not sign its <code>aud</code>)</td>
+<td><code>PushDeviceGoneError</code> → row deleted (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1041" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1041">#1041</a>)</td>
+</tr>
+<tr>
 <td>FCM</td>
 <td><code>UnregisteredError</code></td>
 <td><code>PushDeviceGoneError</code> → row deleted</td>
@@ -12758,6 +12793,11 @@ way:</p>
 <td>FCM</td>
 <td><code>SenderIdMismatchError</code> (token from another project)</td>
 <td><code>PushDeviceGoneError</code> → row deleted</td>
+</tr>
+<tr>
+<td>FCM</td>
+<td>credential refused by Google (<code>RefreshError</code> for <code>invalid_grant</code>, a revoked key, a skewed clock)</td>
+<td><code>PushError</code> → row <strong>kept</strong>: the service is at fault, not the device (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1042" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1042">#1042</a>)</td>
 </tr>
 <tr>
 <td>Either</td>
@@ -12778,7 +12818,11 @@ original proposal in issue <a class="magiclink magiclink-github magiclink-issue"
 </div>
 <h3 id="one-device-failing-never-aborts-the-others">One device failing never aborts the others<a class="headerlink" href="#one-device-failing-never-aborts-the-others" title="Permanent link">&para;</a></h3>
 <p>Deliveries run concurrently and independently. The result says what
-happened to each one:</p>
+happened to each one. This also holds for a transport that raises something
+other than <code>PushError</code> (one of your own, or <code>FCMTransport</code> before <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1042" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1042">#1042</a>,
+which let <code>RefreshError</code> escape and took the web devices down with it):
+<code>DeviceService</code> logs the exception with its traceback and marks only that
+device as failed, without deleting the row.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">UUID</span>

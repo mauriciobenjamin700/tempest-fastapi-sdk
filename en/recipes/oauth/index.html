@@ -11976,6 +11976,8 @@
       
         
       
+        
+      
     
     
     
@@ -12038,6 +12040,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -13091,6 +13121,14 @@ account to have proven the address: the <code>email_verified_at</code> column of
 <code>BaseUserModel</code> must be set. Without it the link is refused (<strong>409</strong>,
 <code>OAUTH_EMAIL_TAKEN</code>). <code>is_active</code> is not enough, because an account becomes
 active through paths that never touched the mailbox.</p>
+<p>An account holds <strong>one</strong> identity per provider (<code>UNIQUE(user_id, provider)</code>
+on the link table). When the verified e-mail arrives on a new identity
+(another <code>subject</code>) of a provider the account already links, linking is
+refused too, with <strong>409</strong> <code>OAUTH_EMAIL_TAKEN</code>, before the <code>INSERT</code>, and the
+<code>detail</code> reads
+<code>"Email already registered to an account linked to another identity of this provider"</code>.
+The person's next step is to sign in with the identity already linked. Before,
+this case hit the constraint and answered <code>500 INTERNAL_SERVER_ERROR</code>.</p>
 <p>The SDK sets the column only where it saw the proof itself:</p>
 <table>
 <thead>
@@ -13590,7 +13628,7 @@ the canonical <code>{detail, code, details}</code> envelope.</p>
 <tr>
 <td><strong>409</strong></td>
 <td><code>OAUTH_EMAIL_TAKEN</code></td>
-<td>The email belongs to another account and automatic linking is not allowed</td>
+<td>The email belongs to another account and automatic linking is not allowed, or that account already links another identity of the same provider</td>
 </tr>
 <tr>
 <td><strong>409</strong></td>

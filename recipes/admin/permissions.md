@@ -43,7 +43,7 @@ app.include_router(
         site,
         db=db,
         auth_backend=UserModelAuthBackend(UserModel),
-        secret_key=settings.JWT_SECRET,
+        secret_key=settings.JWT_SECRET.get_secret_value(),
         access_policy=policy,
     ),
 )
@@ -122,7 +122,7 @@ app.include_router(
         site,
         db=db,
         auth_backend=UserModelAuthBackend(UserModel),
-        secret_key=settings.JWT_SECRET,
+        secret_key=settings.JWT_SECRET.get_secret_value(),
         access_policy=policy,
         action_policy=action_policy,
     ),
@@ -180,7 +180,7 @@ app.include_router(
         site,
         db=db,
         auth_backend=UserModelAuthBackend(UserModel),
-        secret_key=settings.JWT_SECRET,
+        secret_key=settings.JWT_SECRET.get_secret_value(),
         access_policy=policy,
         surface_policy=surfaces,
         sql_shell=SqlShellService(db),
@@ -380,7 +380,7 @@ from src.core.settings import settings
 from src.db.models import AuditLog, UserModel
 
 app = FastAPI()
-tokens = JWTUtils(settings.JWT_SECRET)
+tokens = JWTUtils(settings.JWT_SECRET.get_secret_value())
 
 site.register(
     AdminModel(
@@ -472,7 +472,7 @@ site.register(
     AdminModel(
         model=MembershipModel,
         impersonate=make_jwt_impersonation_handler(
-            JWTUtils(settings.JWT_SECRET),
+            JWTUtils(settings.JWT_SECRET.get_secret_value()),
             redirect_url="https://app.example.com/impersonate#token={token}",
         ),
         impersonate_account=lambda membership: membership.user,

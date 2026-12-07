@@ -11888,6 +11888,8 @@
       
         
       
+        
+      
     
     
     
@@ -11950,6 +11952,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12650,7 +12680,11 @@ at <code>ALERT_APP_MIN_SEVERITY</code> or above becomes an e-mail:</p>
 without waiting for SMTP: the app that just crashed is not left hanging on
 the send. The subject reads <code>[ALERT] App fatal on android 2.1.0: CHECKOUT_CRASH</code>,
 and the body carries the <code>report_id</code> so you can open the full report in the
-listing.</p>
+listing. The <code>code</code> comes from the client, so the subject collapses every run
+of whitespace — <code>\r</code> and <code>\n</code> included — to one space: a <code>code</code> of
+<code>E\r\nBcc: x@evil.test</code> gives the subject
+<code>[ALERT] App fatal on android 2.1.0: E Bcc: x@evil.test</code>, on one line, and the
+e-mail goes out.</p>
 <div class="admonition warning">
 <p class="admonition-title">The severity comes from the client</p>
 <p>The <code>POST</code> is public. Anyone can send <code>fatal</code> — which is why every app

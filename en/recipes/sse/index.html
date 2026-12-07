@@ -11982,6 +11982,8 @@
       
         
       
+        
+      
     
     
     
@@ -12044,6 +12046,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12819,14 +12849,14 @@ classic memory leak. So the queue is <strong>bounded</strong>: <code>max_queue</
 </tr>
 </tbody>
 </table>
-<div class="admonition danger">
-<p class="admonition-title"><code>block</code> can stall a shared producer</p>
-<p>With <code>overflow="block"</code>, a slow client <strong>holds</strong> <code>publish()</code>. If the
-same producer feeds many clients (fan-out), one bad client stalls them
-all. Only use <code>block</code> when the producer serves <strong>one</strong> connection.</p>
+<div class="admonition warning">
+<p class="admonition-title"><code>block</code> on your own <code>EventStream</code> holds the producer</p>
+<p>With <code>overflow="block"</code>, a slow client <strong>holds</strong> <code>publish()</code>. In
+<code>SSEBroker</code> that is bounded: <code>publish_timeout</code> (default <code>5.0</code> s) drops
+the stream that does not drain without stalling the others (see below).</p>
 </div>
-<p>The <code>close()</code> sentinel is <strong>never</strong> dropped or blocked — the stream always
-terminates. <code>stream.dropped_events</code> counts how many events were lost to
+<p>Under the drop policies the <code>close()</code> sentinel is <strong>never</strong> dropped or
+blocked; under <code>block</code> it waits for a slot like any event. <code>stream.dropped_events</code> counts how many events were lost to
 overflow, so you can surface it in metrics/logs:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">logging</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
@@ -12927,12 +12957,12 @@ channel and returns the stream. One line does it all: <code>broker.response(chan
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Why <code>broker.response()</code> doesn't leak streams</p>
-<p>The three steps (register → stream → unregister) are tied together in one
-call. The <code>unregister</code> runs in the response generator's <code>finally</code> — the one
-point that fires on disconnect — so there's no <code>try/finally</code> for you to
-forget: every client that leaves cleans up its own registration. And
-<code>SSEBroker(max_queue=..., overflow=...)</code> applies the same backpressure
-policy (see above) to every stream the broker opens.</p>
+<p>The three steps (register → stream → unregister) are tied together in one call. The <code>unregister</code> runs in the response generator's <code>finally</code> — the
+one point that fires on disconnect — so there's no <code>try/finally</code> for you to forget: every client that leaves cleans up its own registration. And
+<code>SSEBroker(max_queue=..., overflow=...)</code> applies the same backpressure policy (see above) to every stream the broker opens. Under <code>block</code>, the
+broker fills the streams concurrently and, when one does not free a slot within <code>publish_timeout</code> seconds (default <code>5.0</code>; <code>None</code> disables it),
+drops it from the channel and ends it: its queue is discarded (counted in <code>dropped_events</code>) and the stream ends, which per the spec makes an
+<code>EventSource</code> reconnect (sending <code>Last-Event-ID</code> when events carry an <code>id</code>), instead of silently missing events or stalling every <code>publish()</code>.</p>
 </div>
 <h3 id="a-global-notice-broadcast">A global notice: <code>broadcast()</code><a class="headerlink" href="#a-global-notice-broadcast" title="Permanent link">&para;</a></h3>
 <p><code>publish(channel, ...)</code> resolves one channel to N connections. The orthogonal

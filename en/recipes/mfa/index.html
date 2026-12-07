@@ -12099,6 +12099,8 @@
       
         
       
+        
+      
     
     
     
@@ -12161,6 +12163,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12814,7 +12844,7 @@ In development: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Details in
 <td><code>/auth/mfa/confirm</code></td>
 <td>Bearer JWT</td>
 <td><code>MFAConfirmSchema</code> → <code>LoginResponseSchema</code></td>
-<td>Confirms enrollment with the first code. From here MFA is active. Revokes the user's refresh tokens and returns a new pair carrying the MFA <code>amr</code> (<a href="#confirming-mfa-ends-the-other-sessions">details</a>).</td>
+<td>Confirms enrollment with the first code. From here MFA is active. Revokes the user's refresh tokens and returns a new pair carrying the MFA <code>amr</code> (<a href="#confirming-mfa-ends-the-other-sessions">details</a>). With MFA already active it answers <code>409</code> <code>MFA_ALREADY_ENROLLED</code>; wrong codes spend the <a href="#attempt-limit">attempt limit</a>.</td>
 </tr>
 <tr>
 <td>POST</td>
@@ -12828,7 +12858,7 @@ In development: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Details in
 <td><code>/auth/mfa/disable</code></td>
 <td>Bearer JWT</td>
 <td><code>MFADisableSchema</code></td>
-<td>Disables MFA. Requires password <strong>and</strong> an active code (TOTP or recovery).</td>
+<td>Disables MFA. Requires password <strong>and</strong> an active code (TOTP or recovery). Wrong codes spend the <a href="#attempt-limit">attempt limit</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -13268,6 +13298,8 @@ dependency above refuses it.</p>
 </span></code></pre></div>
 <p>The response carries a <code>Retry-After</code> header with the seconds left in the window. That is the body with <code>register_exception_handlers</code> mounted.</p>
 <p>The key is the account because the <code>mfa_token</code> holds nothing back: whoever has the password asks <code>POST /auth/login</code> for another one at will. A fresh token keeps getting <code>429</code> until the window passes. A right code before the limit logs in normally and clears the count, so someone who mistypes a digit twice owes nothing.</p>
+<p>The same budget covers <code>POST /auth/mfa/confirm</code> and <code>POST /auth/mfa/disable</code>, under the same <code>mfa:{user_id}</code> key: failures on the three routes add up. Without it, whoever held the access token and the password could try codes at <code>disable</code> with no limit until one hit and switched the factor off. Eight wrong codes in a row at <code>disable</code> answer <code>401</code> five times and <code>429</code> three times, with the same <code>MFA_THROTTLED</code> body as above. At <code>disable</code> the password is checked first, so a wrong password answers <code>401</code> without spending the code budget.</p>
+<p><code>confirm</code> also refuses a factor that is already active: it answers <code>409</code> with the same body as <code>enroll</code> (<a href="#rotating-the-secret-disable-then-enroll"><code>MFA_ALREADY_ENROLLED</code></a>) before looking at the code, and issues no pair. Before, a valid code on an active factor answered <code>200</code> with a fresh pair carrying <code>amr == ["pwd", "otp"]</code>, starting from a password-only access token.</p>
 <div class="admonition warning">
 <p class="admonition-title">More than one worker? Pass Redis</p>
 <p>The default limit keeps the counter in an <code>InMemoryThrottleBackend</code>, which lives <strong>in the process</strong>. With <code>uvicorn --workers 4</code>, gunicorn or more than one pod, each process has its own counter, and the account reaches <code>5 * processes</code> attempts per window. In that case, pass an <code>AttemptThrottle</code> over the Redis your processes share:</p>
@@ -13357,8 +13389,8 @@ dependency above refuses it.</p>
 </tr>
 <tr>
 <td><code>mfa_confirm</code></td>
-<td><code>(session, *, user, code) -&gt; None</code></td>
-<td>Activates MFA.</td>
+<td><code>(session, *, user, code, revoke_sessions=True, throttle=None) -&gt; None</code></td>
+<td>Activates MFA. Raises <code>MFAAlreadyEnrolledException</code> when the factor is already active.</td>
 </tr>
 <tr>
 <td><code>mfa_verify</code></td>
@@ -13367,7 +13399,7 @@ dependency above refuses it.</p>
 </tr>
 <tr>
 <td><code>mfa_disable</code></td>
-<td><code>(session, *, user, password, code, recovery_code_model) -&gt; None</code></td>
+<td><code>(session, *, user, password, code, recovery_code_model, throttle=None) -&gt; None</code></td>
 <td>Clears secret + codes.</td>
 </tr>
 <tr>
@@ -13602,7 +13634,7 @@ applies.</p>
 <li><strong>TOTP secret persisted on the <code>UserModel</code>.</strong> Consider encrypting the <code>totp_secret</code> column at rest (Postgres <code>pgcrypto</code> or an application-level Fernet wrapper).</li>
 <li><strong>The QR code is the secret.</strong> <code>provisioning_qr</code> and the URI leave only in the <code>enroll</code> response, and the SDK does not log them; show them once and do not store the image (<a href="#qr-code-in-the-terminal-and-in-the-response">QR code</a>).</li>
 <li><strong>Recovery codes stored as SHA-256 hashes.</strong> The plaintext leaves only once at enrollment; a table leak yields no usable codes.</li>
-<li><strong>Recovery codes are single-use.</strong> <code>used_at</code> is stamped on consume; replay is rejected.</li>
+<li><strong>Recovery codes are single-use.</strong> <code>used_at</code> is stamped on consume by a conditional <code>UPDATE ... WHERE used_at IS NULL</code>, and the row count is the verdict: two concurrent sessions with the same code accept it once; replay is rejected.</li>
 <li><strong><code>disable</code> requires password + code, and <code>enroll</code> is not a shortcut around it.</strong> A hijacked session cannot disable MFA on its own — it needs the password <strong>and</strong> an active factor. <code>enroll</code> over active MFA answers <code>409</code> instead of wiping the recovery codes, so the access token alone cannot reset the factor.</li>
 <li><strong><code>mfa_token</code> is short and user-bound.</strong> 5-min TTL by default; carries <code>purpose: "mfa_pending"</code> + the <code>sub</code>. Tokens of any other purpose are rejected in <code>mfa_verify</code>.</li>
 <li><strong>Constant-time verification.</strong> <code>TOTPHelper.matching_step</code> (and <code>verify</code>, which calls it) compares the code of each step in the window with <code>hmac.compare_digest</code>.</li>
@@ -13633,8 +13665,9 @@ applies.</p>
   transaction, the sessions revoked and the passkeys deleted.</li>
 <li>The TOTP secret lives on <code>UserModel</code> — consider encrypting that column at
   rest.</li>
-<li><code>/auth/mfa/verify</code> answers <code>429</code> after five wrong codes per account in 15
-  minutes, and each TOTP code is worth one login. With more than one worker,
+<li><code>/auth/mfa/verify</code>, <code>/auth/mfa/confirm</code> and <code>/auth/mfa/disable</code> answer
+  <code>429</code> after five wrong codes per account in 15 minutes, added up across the
+  three, and each TOTP code is worth one login. With more than one worker,
   pass <code>mfa_throttle=</code> over Redis.</li>
 <li>The access token says how the session started (<code>amr</code>), and
   <code>make_mfa_required_dependency</code> refuses with <code>403</code> <code>MFA_REQUIRED</code> the one

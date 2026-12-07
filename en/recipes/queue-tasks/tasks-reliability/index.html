@@ -11799,6 +11799,8 @@
       
         
       
+        
+      
     
     
     
@@ -11861,6 +11863,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12411,6 +12441,34 @@
 <div class="admonition tip">
 <p class="admonition-title">Pair it with retry</p>
 <p>Pass the <strong>same</strong> <code>default_max_retries</code> to <code>enable_retries</code> and <code>dead_letter</code> so the "retries exhausted" point lines up for tasks that set no explicit <code>max_retries</code>. Install order does not matter — the dead-letter middleware decides on its own by reading the message labels.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">A message the worker cannot run is dead-lettered too</p>
+<p>TaskIQ's <code>Receiver</code> returns <strong>without acking</strong> when the body does not
+decode or the message names a task the worker never registered (a task
+renamed in a deploy, a producer on a newer version). <code>TaskQueue</code> handles
+both before the receiver does: each <code>dead_letter</code> sink gets a
+<code>DeadLetter</code> with <code>retries=0</code> (<code>exception</code> is the formatter's error,
+with an empty <code>task_name</code>, or an <code>UnknownTaskError</code> naming the task),
+and the message is acknowledged.</p>
+<p>Measured with the real receiver against containers, with one message
+whose body is invalid, one naming an unknown task and one valid: before
+the fix <code>RedisStreamBroker</code> left <strong>2</strong> in <code>XPENDING</code> while the worker
+was alive, and <code>AioPikaBroker</code> left 2 unacknowledged, which came back as
+<code>messages_ready</code> for the next worker once the process exited. With the
+fix both brokers end with nothing pending and both <code>DeadLetter</code>s reach
+the sink.</p>
+<p>Without a sink the two part ways. A body that does not decode runs on
+no worker, so it is acknowledged anyway. An unknown task may be one a
+newer worker knows (a rolling deploy), so it stays <strong>unacknowledged</strong>,
+as the receiver leaves it, and the SDK logs a warning once per task
+name per process. Measured the same way without a sink:
+<code>RedisStreamBroker</code> kept 1 in <code>XPENDING</code> (the unknown task) and
+<code>AioPikaBroker</code> kept 1 unacknowledged, which came back as
+<code>messages_ready</code> once the worker exited; the invalid body was
+acknowledged on both. Register a sink (the <code>DbDeadLetterSink</code> below,
+with the <strong>requeue</strong> action) to take the unknown task off the queue and
+enqueue it again later.</p>
 </div>
 <h2 id="per-task-prometheus-metrics">Per-task Prometheus metrics<a class="headerlink" href="#per-task-prometheus-metrics" title="Permanent link">&para;</a></h2>
 <p><code>TaskMetrics</code> counts executions (by status) and a duration histogram, labelled by task, into the <strong>same</strong> <code>/metrics</code> the SDK already serves (pass the shared <code>registry</code>):</p>

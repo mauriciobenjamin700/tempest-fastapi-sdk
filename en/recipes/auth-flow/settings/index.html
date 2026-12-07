@@ -11904,6 +11904,8 @@
       
         
       
+        
+      
     
     
     
@@ -11966,6 +11968,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12523,7 +12553,7 @@
 <tbody>
 <tr>
 <td><code>JWT_SECRET</code></td>
-<td><code>str</code> (≥32 bytes)</td>
+<td><code>SecretStr</code> (≥32 bytes)</td>
 <td><code>change-me-…-32</code></td>
 <td>HMAC secret that signs the JWT. <strong>Must be overridden in production.</strong></td>
 </tr>
@@ -12631,7 +12661,7 @@
 </div>
 <div class="admonition danger">
 <p class="admonition-title">The ceiling counts bytes, not characters</p>
-<p><code>AUTH_PASSWORD_MAX_BYTES</code> exists because bcrypt <strong>refuses</strong> input over 72 bytes: <code>hashpw</code> raises <code>ValueError</code>, and without the ceiling that surfaced as a <strong>500</strong> on signup / reset / password change. Bytes is the unit the hash sees, and 72 bytes arrive well before 72 characters on non-ASCII text — an emoji costs 4 bytes, an accented letter 2, so <code>"🔒" * 19</code> (19 characters) is already over the limit and answers <strong>422</strong>. Only raise the value if you swap the hasher for one without the limit.</p>
+<p><code>AUTH_PASSWORD_MAX_BYTES</code> exists because bcrypt <strong>refuses</strong> input over 72 bytes: <code>hashpw</code> raises <code>ValueError</code>, and without the ceiling that surfaced as a <strong>500</strong> on signup / reset / password change. <code>PasswordUtils.hash</code> now checks the length before bcrypt and raises <code>PasswordTooLongException</code> (422, same <code>PASSWORD_TOO_LONG</code> key) for callers outside <code>UserAuthService</code>. Bytes is the unit the hash sees, and 72 bytes arrive well before 72 characters on non-ASCII text — an emoji costs 4 bytes, an accented letter 2, so <code>"🔒" * 19</code> (19 characters) is already over the limit and answers <strong>422</strong>. Only raise the value if you swap the hasher for one without the limit.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Compatibility with legacy <code>passlib</code> / <code>bcrypt &lt; 5</code> hashes</p>
@@ -13042,7 +13072,7 @@ by step, with measured responses, is in
 </tr>
 <tr>
 <td><code>OAUTH_GOOGLE_CLIENT_ID</code> / <code>OAUTH_GOOGLE_CLIENT_SECRET</code></td>
-<td><code>str</code></td>
+<td><code>str</code> / <code>SecretStr</code></td>
 <td><code>""</code></td>
 <td>Credentials from the Google console. <code>google_kwargs()</code> builds the client.</td>
 </tr>
@@ -13054,7 +13084,7 @@ by step, with measured responses, is in
 </tr>
 <tr>
 <td><code>OAUTH_GITHUB_CLIENT_ID</code> / <code>OAUTH_GITHUB_CLIENT_SECRET</code></td>
-<td><code>str</code></td>
+<td><code>str</code> / <code>SecretStr</code></td>
 <td><code>""</code></td>
 <td>Credentials of the GitHub OAuth app. <code>github_kwargs()</code> builds the client.</td>
 </tr>

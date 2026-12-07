@@ -10295,6 +10295,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.mixins.SessionSettings.production_violations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;production_violations
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.settings.mixins.SessionSettings.session_cookie_kwargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13954,6 +13965,8 @@
       
         
       
+        
+      
     
     
     
@@ -14016,6 +14029,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14563,7 +14604,11 @@ with the actionable message raised by :class:<code>AppSettingsMeta</code>.</p>
 <p>The defaults:</p>
 <ul>
 <li><code>env_file=".env"</code> — load environment variables from a local
-  <code>.env</code> file when present.</li>
+  <code>.env</code> file when present. Interpolation follows the shell: a
+  single-quoted value (<code>DB_PASSWORD='pa${ss}word'</code>) stays literal,
+  while double-quoted and unquoted values still expand <code>${NAME}</code>
+  as python-dotenv does. Process environment variables are never
+  expanded.</li>
 <li><code>extra="ignore"</code> — silently drop unexpected env vars instead
   of raising at startup.</li>
 <li><code>case_sensitive=True</code> — env var names are matched exactly.</li>
@@ -14708,6 +14753,11 @@ per class and collected across the whole MRO.</p>
     <div class="doc doc-contents ">
 
         <p>Keep pydantic-settings' default sources plus deprecated env resolution.</p>
+<p>The <code>.env</code> source is re-read so that single-quoted values are
+not interpolated (<code>'pa${ss}word'</code> stays literal; python-dotenv
+alone loads it as <code>paword</code>). Double-quoted and unquoted values
+keep python-dotenv's <code>${NAME}</code> expansion. A FIFO <code>env_file</code>
+cannot be read twice and keeps python-dotenv's result.</p>
 <p>The source order is pydantic-settings' own (init kwargs, process
 environment, <code>.env</code> file), followed by
 :class:<code>DeprecatedEnvAliasesSettingsSource</code> (which validates
@@ -16323,6 +16373,18 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
               <div class="doc-md-description">
                 <p>Negotiate STARTTLS after connect
 (<code>SMTP_USE_TLS</code>).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.kwargs.EmailKwargs.require_tls">require_tls</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Refuse a session without TLS
+(<code>EMAIL_REQUIRE_TLS</code>).</p>
               </div>
             </td>
           </tr>
@@ -19930,7 +19992,7 @@ that sets it (matched case-sensitively, no prefix).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.JWTSettings.JWT_SECRET">JWT_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20306,11 +20368,21 @@ answers an accepted origin with that exact <code>Origin</code> plus
 <code>Access-Control-Allow-Credentials: true</code>. Any rule that accepts
 origins nobody listed therefore hands credentialed cross-origin
 reads to arbitrary sites: <code>"*"</code> in <code>CORS_ORIGINS</code>, a
-<code>CORS_ORIGIN_REGEX</code> that fully matches a reserved <code>.invalid</code>
-probe origin (:data:<code>_CORS_PROBE_ORIGINS</code>), and the <code>"null"</code>
-origin that sandboxed iframes and <code>data:</code> documents send. A
-regex that does not compile is left to the middleware, which
-raises on it.</p>
+<code>CORS_ORIGIN_REGEX</code> that fully matches an untrusted probe
+origin (:func:<code>_cors_regex_probe_origins</code>: reserved <code>.invalid</code>
+hosts, <code>https://evil.com</code> and its subdomain, and look-alikes of
+each listed origin with a suffix appended, a prefix glued or the
+top-level label swapped), and the <code>"null"</code> origin that sandboxed
+iframes and <code>data:</code> documents send. The entry names the probe
+the regex accepted. A regex that does not compile is left to the
+middleware, which raises on it.</p>
+<p>No end anchor (<code>$</code>) is required: Starlette's <code>CORSMiddleware</code>
+applies the regex with <code>re.Pattern.fullmatch</code> (starlette 1.6.0,
+the floor <code>fastapi&gt;=0.165.0</code> admits, through 1.10.0), so
+<code>https://([a-z]+\.)?example\.com</code> already rejects
+<code>https://example.com.evil.net</code>. What lets a look-alike through
+is an open-ended tail such as <code>.*</code>, which the probes catch with
+or without the anchor.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -20420,11 +20492,12 @@ auth. Default: <code>None</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.EmailSettings.SMTP_PASSWORD">SMTP_PASSWORD</span></code></td>
             <td>
-                  <code><span title="str">str</span> | None</code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Auth password, paired with the username.
+                <p>Auth password, paired with the
+username. <code>email_kwargs()</code> hands the plain text to <code>EmailUtils</code>.
 Default: <code>None</code>.</p>
               </div>
             </td>
@@ -20478,6 +20551,20 @@ Default: <code>30.0</code>.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.EmailSettings.EMAIL_REQUIRE_TLS">EMAIL_REQUIRE_TLS</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Refuse to send when the server does not
+advertise STARTTLS, instead of going on in clear text. Maps to
+<code>EmailUtils(require_tls=...)</code>. Default: <code>False</code>, so a
+development catcher without TLS keeps working.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.EmailSettings.EMAIL_ENABLED">EMAIL_ENABLED</span></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
@@ -20518,9 +20605,14 @@ be a development setup:</p>
   (implicit TLS against the STARTTLS port — the handshake fails with
   <code>[SSL: WRONG_VERSION_NUMBER]</code> on every send); <code>SMTP_USE_TLS=true</code>
   on <code>465</code> (STARTTLS against a port that expects TLS from the first
-  byte). Other ports are not judged: a custom relay picks its own.</li>
+  byte). Other ports are not judged: a custom relay picks its own;</li>
+<li>a session that may go in clear text: neither <code>SMTP_USE_SSL</code> nor
+  <code>EMAIL_REQUIRE_TLS</code> on, with a <code>SMTP_HOST</code> that is not loopback.
+  Opportunistic STARTTLS lets anyone on the path strip the keyword from
+  the <code>EHLO</code> reply and read the <code>AUTH</code> and the message.</li>
 </ul>
-<p>Gmail (<code>smtp.gmail.com:587</code>, STARTTLS, an app password in
+<p>Gmail (<code>smtp.gmail.com:587</code>, <code>SMTP_USE_TLS</code> plus
+<code>EMAIL_REQUIRE_TLS</code>, an app password in
 <code>SMTP_USERNAME</code>/<code>SMTP_PASSWORD</code>, a real <code>SMTP_FROM_ADDR</code>)
 produces no violation.</p>
 
@@ -20567,6 +20659,7 @@ names, so this method bridges the two:</p>
   <code>use_starttls</code>.</li>
 <li><code>SMTP_USE_SSL</code> (implicit TLS from connect, port 465) maps to
   <code>use_tls</code>.</li>
+<li><code>EMAIL_REQUIRE_TLS</code> maps to <code>require_tls</code>.</li>
 </ul>
 <p>With <code>EMAIL_ENABLED</code> off the dictionary also carries
 <code>enabled=False</code>, so the same construction line builds a mailer
@@ -20630,14 +20723,15 @@ deployment that never touches the flag is unchanged.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Refuse a dev mail catcher, a placeholder sender or a TLS mismatch.</p>
+        <p>Refuse a dev catcher, a placeholder sender, or a weak or wrong TLS mode.</p>
 <p>Skipped entirely when <code>EMAIL_ENABLED</code> is off. The declared
 defaults compared against are read from
 <code>EmailSettings.model_fields</code>, not copied literals. <code>localhost</code>
 is refused only paired with port <code>1025</code> or as the untouched
 default without <code>SMTP_USERNAME</code>, so an authenticated local relay
-(or one addressed as <code>127.0.0.1</code>) keeps booting. The rule is
-listed in the class docstring.</p>
+(or one addressed as <code>127.0.0.1</code>) keeps booting, and a loopback
+host is the one exemption from requiring TLS. The rule is listed in
+the class docstring.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -20926,7 +21020,7 @@ that sets it (matched case-sensitively, no prefix).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.TokenSettings.TOKEN_SECRET">TOKEN_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21075,7 +21169,7 @@ Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.WebPushSettings.VAPID_PRIVATE_KEY">VAPID_PRIVATE_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21318,7 +21412,7 @@ file. Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.FirebaseSettings.FIREBASE_CREDENTIALS_JSON">FIREBASE_CREDENTIALS_JSON</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21597,7 +21691,7 @@ platform names the push recipe uses.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.PushSettings.VAPID_PRIVATE_KEY">VAPID_PRIVATE_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21655,7 +21749,7 @@ platform names the push recipe uses.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.PushSettings.FIREBASE_CREDENTIALS_JSON">FIREBASE_CREDENTIALS_JSON</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22917,7 +23011,7 @@ shown in the email header instead of the name. Empty
             <td>
               <div class="doc-md-description">
                 <p>Minimum accepted password length.
-Default: <code>12</code>.</p>
+Default: <code>8</code>.</p>
               </div>
             </td>
           </tr>
@@ -23357,6 +23451,288 @@ callback may create a user row. Default: <code>None</code>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_REVEAL_INACTIVE_ACCOUNT">AUTH_REVEAL_INACTIVE_ACCOUNT</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Answer the right password on
+a deactivated account with <code>403</code> <code>ACCOUNT_INACTIVE</code> instead
+of the wrong-password <code>401</code>. Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_SEND_EMAILS_IN_BACKGROUND">AUTH_SEND_EMAILS_IN_BACKGROUND</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Send the auth e-mails from
+the request's <code>BackgroundTasks</code> instead of inline.
+Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_DEFAULT_LOCALE">AUTH_DEFAULT_LOCALE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Last-resort language of the bundled
+e-mails and pages (<code>pt-BR</code> or <code>en-US</code>). Default: <code>"pt-BR"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_STAMP_LOCALE_IN_LINK">AUTH_STAMP_LOCALE_IN_LINK</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Stamp the resolved locale onto
+the e-mailed links. Default: <code>True</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_CHANGE_TTL_SECONDS">AUTH_EMAIL_CHANGE_TTL_SECONDS</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How long an e-mail change
+token stays valid. Default: <code>3600</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_VERIFICATION_TTL_SECONDS">AUTH_EMAIL_VERIFICATION_TTL_SECONDS</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How long an e-mail
+verification token stays valid. Default: <code>86400</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_CHANGE_URL_TEMPLATE">AUTH_EMAIL_CHANGE_URL_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Front-end e-mail change
+confirmation URL; <code>{token}</code> is substituted.
+Default: <code>"http://localhost:3000/confirm-email?token={token}"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_VERIFICATION_URL_TEMPLATE">AUTH_EMAIL_VERIFICATION_URL_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Front-end e-mail
+verification URL; <code>{token}</code> is substituted.
+Default: <code>"http://localhost:3000/verify-email?token={token}"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_CHANGE_TEMPLATE">AUTH_EMAIL_CHANGE_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>E-mail change confirmation
+e-mail template. Default: <code>"email_change.html"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_VERIFICATION_TEMPLATE">AUTH_EMAIL_VERIFICATION_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>E-mail verification
+e-mail template. Default: <code>"email_verification.html"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_CHANGED_NOTICE_TEMPLATE">AUTH_EMAIL_CHANGED_NOTICE_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Security notice sent to
+the old address. Default: <code>"email_changed_notice.html"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_CHANGE_NOTIFY_OLD">AUTH_EMAIL_CHANGE_NOTIFY_OLD</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Send that notice after a
+confirmed change. Default: <code>True</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_RECOVERY_ENABLED">AUTH_EMAIL_RECOVERY_ENABLED</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Mount the unauthenticated
+<code>POST /auth/email-recovery/request</code>. Default: <code>False</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_CHANGE_SUCCESS_TEMPLATE">AUTH_EMAIL_CHANGE_SUCCESS_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Backend e-mail change
+success page. Default: <code>"email_change_success.html"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_CHANGE_ERROR_TEMPLATE">AUTH_EMAIL_CHANGE_ERROR_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Backend e-mail change
+error page. Default: <code>"email_change_error.html"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_VERIFICATION_SUCCESS_TEMPLATE">AUTH_EMAIL_VERIFICATION_SUCCESS_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Backend e-mail
+verification success page.
+Default: <code>"email_verification_success.html"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_EMAIL_VERIFICATION_ERROR_TEMPLATE">AUTH_EMAIL_VERIFICATION_ERROR_TEMPLATE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Backend e-mail
+verification error page.
+Default: <code>"email_verification_error.html"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_TOKEN_DELIVERY">AUTH_TOKEN_DELIVERY</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How the token pair is delivered
+(<code>bearer</code>, <code>cookie</code> or <code>both</code>). Default: <code>"bearer"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_COOKIE_SECURE">AUTH_COOKIE_SECURE</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>Secure</code> flag on the auth cookies.
+Default: <code>True</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_COOKIE_SAMESITE">AUTH_COOKIE_SAMESITE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>SameSite</code> policy of the auth
+cookies (<code>lax</code>/<code>strict</code>/<code>none</code>). Default: <code>"lax"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_COOKIE_DOMAIN">AUTH_COOKIE_DOMAIN</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Explicit cookie <code>Domain</code>;
+<code>None</code> binds to the issuing host. Default: <code>None</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_ACCESS_COOKIE_NAME">AUTH_ACCESS_COOKIE_NAME</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Cookie carrying the access token.
+Default: <code>"access_token"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.mixins.AuthSettings.AUTH_REFRESH_COOKIE_NAME">AUTH_REFRESH_COOKIE_NAME</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Cookie carrying the refresh token.
+Default: <code>"refresh_token"</code>.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -23550,7 +23926,7 @@ Cloud console. Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.OAuthSettings.OAUTH_GOOGLE_CLIENT_SECRET">OAUTH_GOOGLE_CLIENT_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23587,7 +23963,7 @@ app. Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.OAuthSettings.OAUTH_GITHUB_CLIENT_SECRET">OAUTH_GITHUB_CLIENT_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -24031,7 +24407,7 @@ behind an HTTPS public endpoint).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.StorageSettings.STORAGE_SECRET_KEY">STORAGE_SECRET_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -24204,7 +24580,7 @@ mounted at, as the app sees it. Default: <code>"/storage"</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.StorageSettings.STORAGE_LOCAL_SIGNING_SECRET">STORAGE_LOCAL_SIGNING_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -24229,7 +24605,7 @@ production.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.StorageSettings.STORAGE_LOCAL_ENCRYPTION_KEYS">STORAGE_LOCAL_ENCRYPTION_KEYS</span></code></td>
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="str">str</span>]</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="pydantic.SecretStr">SecretStr</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -24309,7 +24685,9 @@ with an empty one, refuses to build. The secrets are
   </span>
 
 <a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.decode_local_encryption_keys" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">decode_local_encryption_keys</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">decode_local_encryption_keys</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">value</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.SecretStr">SecretStr</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">],</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -24333,11 +24711,12 @@ with an empty one, refuses to build. The secrets are
                 <code>value</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="str">str</span>]</code>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="pydantic.SecretStr">SecretStr</span>] | <span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="str">str</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Key id to base64 key.</p>
+                <p>Key id to
+base64 key, masked (as the field holds it) or plain.</p>
               </div>
             </td>
             <td>
@@ -24779,8 +25158,12 @@ instead, each time the production guard runs.</p>
 <p>Private means a single-label hostname (a Docker service name such
 as <code>bucket</code>, or <code>localhost</code>), or an IP in
 :data:<code>_PRIVATE_STORAGE_NETWORKS</code> (RFC 1918, loopback, link-local,
-IPv6 ULA). A scheme and a path, if present, are ignored; an IPv6
-address may come bracketed (<code>[fd00::1]:9000</code>).</p>
+IPv6 ULA), including the shorthand IPv4 forms
+:func:<code>_parse_ip_host</code> reads (<code>10.1</code>, <code>127.1</code>). A scheme and a
+path, if present, are ignored; an IPv6 address may come bracketed
+(<code>[fd00::1]:9000</code>). More than one <code>:</code> outside brackets is read
+as a bare IPv6 address, and anything that is not one
+(<code>bucket:9000:1</code>) is not private.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -25107,7 +25490,7 @@ reads <code>settings.MINIO_ENDPOINT</code> working until it moves to the
   </span>
 
 <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_SECRET_KEY" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_SECRET_KEY</span><span class="p">:</span> <span class="n"><span title="str">str</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_SECRET_KEY</span><span class="p">:</span> <span class="n"><span title="pydantic.SecretStr">SecretStr</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -25125,12 +25508,12 @@ reads <code>settings.MINIO_ENDPOINT</code> working until it moves to the
       </thead>
       <tbody>
           <tr class="doc-section-item">
-<td><code>str</code></td>            <td>
-                  <code><span title="str">str</span></code>
+<td><code>SecretStr</code></td>            <td>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The secret key.</p>
+                <p>The secret key, masked like the field it reads.</p>
               </div>
             </td>
           </tr>
@@ -25836,6 +26219,58 @@ response.delete_cookie(**settings.session_cookie_delete_kwargs())
 <div class="doc doc-object doc-function">
 
 
+<h4 id="tempest_fastapi_sdk.settings.mixins.SessionSettings.production_violations" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">production_violations</span>
+
+
+<a href="#tempest_fastapi_sdk.settings.mixins.SessionSettings.production_violations" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">production_violations</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Refuse a session cookie without <code>Secure</code> or <code>HttpOnly</code> in production.</p>
+<ul>
+<li><code>SESSION_COOKIE_SECURE=False</code> lets the browser send the session
+  id over plain HTTP, where anyone on the path reads it;</li>
+<li><code>SESSION_COOKIE_HTTPONLY=False</code> hands the session id to every
+  script on the page, so one XSS steals the session.</li>
+</ul>
+<p><code>SameSite=none</code> without <code>Secure</code> is refused at construction in
+every environment (see <code>_check_samesite_none_needs_secure</code>), so
+it never reaches this list.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>list[str]: The parent's entries plus one per flag turned off.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h4 id="tempest_fastapi_sdk.settings.mixins.SessionSettings.session_cookie_kwargs" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">session_cookie_kwargs</span>
 
@@ -26164,7 +26599,7 @@ network. Default: <code>False</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.GenAISettings.GENAI_HF_TOKEN">GENAI_HF_TOKEN</span></code></td>
             <td>
-                  <code><span title="str">str</span> | None</code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26275,7 +26710,7 @@ on it, and :meth:<code>openai_kwargs</code> raises when <code>OPENAI_MODEL</code
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.HostedGenAISettings.ANTHROPIC_API_KEY">ANTHROPIC_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26309,7 +26744,7 @@ Default: <code>"https://api.anthropic.com"</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.HostedGenAISettings.OPENAI_API_KEY">OPENAI_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26357,7 +26792,7 @@ the same <code>OPENAI_API_KEY</code>. No default. Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.HostedGenAISettings.DEEPSEEK_API_KEY">DEEPSEEK_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26391,7 +26826,7 @@ the same <code>OPENAI_API_KEY</code>. No default. Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.HostedGenAISettings.GOOGLE_API_KEY">GOOGLE_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26440,7 +26875,7 @@ Default: <code>None</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.HostedGenAISettings.GENAI_API_KEY">GENAI_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27189,7 +27624,8 @@ lazy so <code>import tempest_fastapi_sdk</code> never pays for 373 generated nam
 has a single source of truth.</p>
 <p>Deliberately no <code>enabled</code> property, unlike the push mixins: three of them
 already define one, and a service that takes Pix <strong>and</strong> sends push would
-inherit a collision. Check <code>bool(settings.OPENPIX_APP_ID)</code> instead.</p>
+inherit a collision. Check
+<code>bool(settings.OPENPIX_APP_ID.get_secret_value())</code> instead.</p>
 <p>Each attribute below is also the name of the environment variable that sets
 it (matched case-sensitively, no prefix).</p>
 
@@ -27207,7 +27643,7 @@ it (matched case-sensitively, no prefix).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.OpenPixSettings.OPENPIX_APP_ID">OPENPIX_APP_ID</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27367,7 +27803,7 @@ sets it (matched case-sensitively, no prefix).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.MercadoPagoSettings.MERCADOPAGO_ACCESS_TOKEN">MERCADOPAGO_ACCESS_TOKEN</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27380,7 +27816,7 @@ be rejected).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.MercadoPagoSettings.MERCADOPAGO_WEBHOOK_SECRET">MERCADOPAGO_WEBHOOK_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27483,7 +27919,27 @@ token travels to whatever host this names.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>access token is sent to that host on every call.</p>
+                <p>access token is sent to that host on every call. Empty is not</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>a violation: :meth:<code>mercado_pago_kwargs</code> falls back to</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>DEFAULT_BASE_URL</code> for it, so the token goes to the provider.</p>
               </div>
             </td>
           </tr>
@@ -27607,7 +28063,7 @@ sets it (matched case-sensitively, no prefix).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.RevenueCatSettings.REVENUECAT_WEBHOOK_SECRET">REVENUECAT_WEBHOOK_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27622,7 +28078,7 @@ every one.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.RevenueCatSettings.REVENUECAT_WEBHOOK_SIGNING_SECRET">REVENUECAT_WEBHOOK_SIGNING_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27636,7 +28092,7 @@ empty too, every delivery is refused.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.mixins.RevenueCatSettings.REVENUECAT_API_KEY">REVENUECAT_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -28213,9 +28669,13 @@ rule of :class:<code>AuthSettings</code>.</p>
 travels in the URL, so two things are refused: a scheme other than
 <code>https</code> (<code>http://</code> exposes the token on the wire), and a host
 nobody else can reach — empty, <code>localhost</code>, a loopback or
-unspecified IP (<code>127.0.0.1</code>, <code>::1</code>, <code>0.0.0.0</code>), or a reserved
-name (:func:<code>is_reserved_domain</code>). The <code>{token}</code> placeholder is
-replaced before parsing.</p>
+unspecified IP (<code>127.0.0.1</code>, <code>::1</code>, <code>0.0.0.0</code>, and the shorthand
+forms :func:<code>_parse_ip_host</code> reads, such as <code>127.1</code> or
+<code>2130706433</code>), or a reserved name (:func:<code>is_reserved_domain</code>). The
+<code>{token}</code> placeholder is replaced before parsing. A template
+<code>urlsplit</code> cannot parse (<code>https://[::1</code>) is reported as a
+violation instead of raising, so it does not hide the other entries
+of the boot error.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -28780,7 +29240,7 @@ key file. Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings.GOOGLE_DRIVE_CREDENTIALS_JSON">GOOGLE_DRIVE_CREDENTIALS_JSON</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -29070,7 +29530,7 @@ below and appends <code>"google_places"</code> to
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.google_places.GooglePlacesSettings.GOOGLE_PLACES_API_KEY">GOOGLE_PLACES_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -29897,7 +30357,7 @@ it to <code>False</code> skips the production check below and appends
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.apify.ApifySettings.APIFY_API_TOKEN">APIFY_API_TOKEN</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -30265,7 +30725,7 @@ LinkedIn Developer Portal. Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.linkedin.LinkedInSettings.LINKEDIN_CLIENT_SECRET">LINKEDIN_CLIENT_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -30932,7 +31392,7 @@ skips the production checks below and lists <code>"zap"</code> in
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.zap.ZapSettings.ZAP_API_KEY">ZAP_API_KEY</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -30944,7 +31404,7 @@ Default: <code>""</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.settings.zap.ZapSettings.ZAP_WEBHOOK_SECRET">ZAP_WEBHOOK_SECRET</span></code></td>
             <td>
-                  <code><span title="str">str</span></code>
+                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
             </td>
             <td>
               <div class="doc-md-description">

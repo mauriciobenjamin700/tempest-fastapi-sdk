@@ -5949,6 +5949,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-player-who-stopped-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A player who stopped reading
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#latency" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11893,6 +11904,8 @@
       
         
       
+        
+      
     
     
     
@@ -11955,6 +11968,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12778,7 +12819,9 @@ message becomes the <code>data</code> of a <code>send</code>:</p>
   the whole room and letting the client filter;</li>
 <li>with <code>RoomPolicy(allowed_message_types=frozenset({...}))</code>, a <code>data.type</code>
   off the list is refused with <code>message_not_allowed</code> — the allow list the
-  Node server keeps by hand. The list covers the JSON of <code>send</code>; binary
+  Node server keeps by hand. A <code>type</code> that is not a string (list, object,
+  number) is refused with <code>message_not_allowed</code> too, and the connection
+  stays open. The list covers the JSON of <code>send</code>; binary
   frames pass unread.</li>
 </ul>
 <h2 id="an-account-instead-of-a-guest">An account instead of a guest<a class="headerlink" href="#an-account-instead-of-a-guest" title="Permanent link">&para;</a></h2>
@@ -12831,6 +12874,28 @@ code) until the match ends. If the connection drops, open another and send:</p>
 seat is freed (<code>player_left</code>) and <code>resume</code> answers <code>resume_rejected</code>. If the
 old connection is still open (the server has not noticed the drop), it is
 closed with <code>4409</code>.</p>
+<h2 id="a-player-who-stopped-reading">A player who stopped reading<a class="headerlink" href="#a-player-who-stopped-reading" title="Permanent link">&para;</a></h2>
+<p>A send waits on the recipient's TCP window. A phone that froze without
+closing the connection stops reading, its socket buffer fills, and the next
+write parks until it reads again, which may be never. <code>RoomRegistry</code> writes
+to every player at once and bounds each write by <code>send_timeout</code> (default
+<code>5.0</code> seconds, the same as <code>WebSocketHub</code>). A player who exceeds it is
+closed with <code>SLOW_CONSUMER_CLOSE_CODE</code> (<code>1013</code>, <em>Try Again Later</em>) and
+<strong>leaves the room at once</strong>, without a reconnect window: the others get
+<code>player_left</code> and, if it was the host, <code>host_changed</code>. A message that
+connection still sends answers <code>not_in_room</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.rooms</span><span class="w"> </span><span class="kn">import</span> <span class="n">RoomRegistry</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">registry</span><span class="p">:</span> <span class="n">RoomRegistry</span> <span class="o">=</span> <span class="n">RoomRegistry</span><span class="p">(</span><span class="n">send_timeout</span><span class="o">=</span><span class="mf">2.0</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Measured on loopback over TCP (Python 3.12.7): a host sending 400 binary
+frames of 64 KiB to the room, with two players reading and one reading
+nothing. Without the bound, after about 50 frames (the stalled player's
+buffer full) the relay stalled and the two healthy players got nothing more
+for the remaining 26.7 s of a 30 s window. With the default, a single call
+waited 5.0 s, the stalled player left the room and all 400 frames reached
+the other two. <code>send_timeout=None</code> waits again for as long as the write
+takes.</p>
 <h2 id="latency">Latency<a class="headerlink" href="#latency" title="Permanent link">&para;</a></h2>
 <p>The server adds very little to the network's latency. Measured on loopback
 (same machine, 12 cores, Python 3.12.7, uvicorn 0.52.4), <code>echo</code> round trip,
@@ -12877,6 +12942,8 @@ process ends the open rooms.</p>
   belong to the server, with stable-<code>code</code> refusals.</li>
 <li>A player who drops comes back to the same slot with <code>resume</code> within the
   reconnect window.</li>
+<li>A player who stops reading leaves the room after <code>send_timeout</code> (default
+  5 s), closed with <code>1013</code>, without holding the sender.</li>
 <li>With <code>identity_resolver</code>, the room requires an account; without it,
   everyone is a guest.</li>
 <li>Everything lives in one process: one replica (or sticky by room) for the

@@ -35,6 +35,17 @@ A resposta é o envelope canônico do SDK:
 `{"detail": "Request body too large.", "code": "REQUEST_BODY_TOO_LARGE", "details": {"max_bytes": 1048576}}`
 com HTTP 413.
 
+No caso do streaming (e do `Content-Length` mentiroso, que cai na mesma
+contagem), o middleware responde `413` e entrega `http.disconnect` à app, então
+um handler que lê o corpo (`await request.body()`) recebe `ClientDisconnect`.
+Desde o #973 essa exceção não vira erro de servidor: o middleware a descarta,
+e o `ErrorEnvelopeMiddleware` de `register_exception_handlers` a deixa passar
+sem log e sem `on_server_error`. Medido com uvicorn e upload `chunked` de 25
+bytes contra `max_bytes=10`: antes, `ERROR: Exception in ASGI application` com
+traceback (sem handlers) ou `Unhandled exception during POST /echo` (com
+handlers); agora só o `413`. Um `ClientDisconnect` que não veio do `413`
+continua aparecendo como antes.
+
 !!! info "`exclude_paths` casa por prefixo"
     O match é `startswith`, então quanto mais específico o prefixo, melhor —
     `("/api/files",)` libera tudo abaixo de `/api/files`. Use pra rota que
@@ -85,6 +96,9 @@ Só métodos seguros (`GET`/`HEAD`) e respostas de sucesso (`200` por padrão) s
 
 !!! tip "Chave de cache"
     A chave é `método|path|query` mais os headers listados em `vary=`. Passe `cacheable=<predicado>` pra excluir requisições específicas, ou `exempt_paths=(...)` pra pular paths exatos. O store espelha o do idempotency (memória ou Redis com client cru), então compõe com o mesmo Redis do serviço.
+
+!!! tip "Teto do `MemoryResponseCacheStore`"
+    Com a query string na chave, cada URL diferente vira uma entrada. A cada 1000 leituras ou escritas o store em memória descarta toda entrada expirada, e `MemoryResponseCacheStore(max_entries=5_000)` põe um teto rígido: gravar com a tabela cheia descarta as expiradas e, se ainda faltar espaço, a entrada gravada há mais tempo, que vira `MISS` no próximo pedido e é guardada de novo.
 
 ### Stream nunca é drenado (e `exempt_paths` é igualdade)
 
@@ -153,7 +167,7 @@ def create_app() -> FastAPI:
 
 Repare no que a chave **não** tem: quem pediu. Se `GET /api/me` de duas pessoas cai na mesma chave, a primeira resposta guardada é servida pra segunda — e pra qualquer anônimo que peça o mesmo path.
 
-Por isso uma requisição que carrega `Authorization`, `Cookie`, `X-Token` ou `X-API-Key` **passa por fora do store compartilhado**. Ela continua ganhando `ETag` e `304` (que são por resposta, e seguros); só não entra num cache que outra pessoa pode ler. Se a sua auth lê outro header, passe a lista em `credential_headers=`. Rota protegida por `make_token_dependency` também responde `Cache-Control: no-store`, então fica fora do store mesmo com um `header_name=` que a lista não conhece.
+Por isso uma requisição que carrega `Authorization`, `Cookie`, `X-Token` ou `X-API-Key` **passa por fora do store compartilhado**. Ela continua ganhando `ETag` e `304` (que são por resposta, e seguros); só não entra num cache que outra pessoa pode ler. Se a sua auth lê outro header, passe a lista em `credential_headers=`. Rota protegida por `make_token_dependency` também responde `Cache-Control: no-store`, então fica fora do store mesmo com um `header_name=` que a lista não conhece — desde que o header chegue à resposta: se a rota devolve uma `Response` própria, veja [a seção abaixo](#header-de-dependency-em-rota-que-devolve-response).
 
 ```python
 from typing import Any
@@ -178,3 +192,30 @@ Com `cache_credentialed=True` um digest dos headers de credencial entra na chave
 
 !!! warning "`Cache-Control` padrão é `private`"
     O default emitido é `private, max-age=<max_age>`. O middleware não tem como saber se o corpo de uma rota é personalizado, e um `public` errado ali faz um proxy compartilhado servir a resposta de um usuário pra outro. Passe `cache_control="public, max-age=…"` **de propósito**, num router que só serve conteúdo compartilhado.
+
+## Header de dependency em rota que devolve `Response`
+
+Use quando uma rota atrás de `make_token_dependency`, `make_rate_limit_dependency` ou `make_csrf_token_dependency` devolve uma `Response` própria (`JSONResponse`, `StreamingResponse`, `RedirectResponse`…). Essas dependencies escrevem header na `Response` que o FastAPI injeta nelas, e o FastAPI só copia esses headers para a resposta final quando a rota devolve **dados**. Com uma `Response` própria eles somem: o `Cache-Control: no-store` do `make_token_dependency`, o `RateLimit-*` do limite por rota e o `Set-Cookie` do token CSRF. Sem o `no-store`, um cache na frente da app pode guardar a resposta protegida por segredo e servi-la a quem não tem o segredo.
+
+`DependencyHeadersMiddleware` põe esses headers na resposta que de fato sai:
+
+```python
+# src/api/app.py
+from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
+
+from tempest_fastapi_sdk import DependencyHeadersMiddleware, make_token_dependency
+
+app: FastAPI = FastAPI()
+app.add_middleware(DependencyHeadersMiddleware)
+
+
+@app.get("/internal/report", dependencies=[Depends(make_token_dependency("s3cr3t"))])
+async def report() -> JSONResponse:
+    """Return the report as a response built by hand."""
+    return JSONResponse({"ok": True})
+```
+
+Medido com `httpx.ASGITransport` (`tests/api/test_dependency_headers.py`): sem o middleware, `GET /internal/report` com o token certo sai **sem** `Cache-Control`; com ele, sai com `no-store`, e o `401` de um token errado também. Vale igual para `StreamingResponse`: o middleware só acrescenta header na mensagem de início, e o corpo passa como veio. Rota que devolve dados continua com um `no-store` só: o middleware não repete um par nome/valor que a resposta já tem. Um `Cache-Control` que a rota escreveu com outro valor fica, e o `no-store` vai ao lado — um cache que vê `no-store` em qualquer um deles não guarda.
+
+A posição do middleware na pilha não importa. Uma dependency sua que escreve header na `Response` injetada ganha o mesmo tratamento chamando `carry_dependency_headers(request, response)`; sem o middleware instalado essa chamada não faz nada.

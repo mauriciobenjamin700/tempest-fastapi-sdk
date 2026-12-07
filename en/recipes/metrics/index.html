@@ -11844,6 +11844,8 @@
       
         
       
+        
+      
     
     
     
@@ -11906,6 +11908,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12442,6 +12472,11 @@ without <code>X-Token</code>, or with the wrong value, <code>GET /metrics</code>
 <code>X-Token: &lt;metrics_token&gt;</code>, it answers <code>200</code>. The secret travels in the
 header, never in the URL, so it stays out of access logs. Read
 <code>metrics_token</code> from your <code>Settings</code>; don't hard-code it.</p>
+<p>The <code>200</code> of a gated scrape carries <code>Cache-Control: no-store</code>, the header
+<code>make_token_dependency</code> writes so no cache in front of the app keeps the
+response. Up to the previous release it was lost, because the route returns a
+<code>Response</code> of its own. The <code>401</code> goes out without it unless the app installs
+<a href="../http/body-cache/#dependency-headers-on-a-route-that-returns-a-response"><code>DependencyHeadersMiddleware</code></a>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Without <code>dependencies=</code>, <code>/metrics</code> is public</p>
 <p><code>make_prometheus_router</code> defaults to <strong>no authentication at all</strong>:
@@ -12570,7 +12605,10 @@ all shows up on the same <code>GET /metrics</code>.</p>
 </span></code></pre></div>
 <p>Shows on <code>/metrics</code> as <code>shop_orders_total{status="paid"}</code>, <code>shop_queue_depth</code>,
 <code>shop_job_seconds_bucket</code>. Creating the same name twice returns the <strong>same</strong>
-metric (no <code>Duplicated timeseries</code> on reload/tests).</p>
+metric (no <code>Duplicated timeseries</code> on reload/tests). Asking for a name already
+taken by <strong>another</strong> type (<code>gauge("x")</code> after <code>counter("x")</code>) raises
+<code>ValueError</code> naming both types, instead of handing back the cached <code>Counter</code>,
+which then broke on <code>.set()</code> with <code>AttributeError</code>.</p>
 <div class="admonition note">
 <p class="admonition-title">No magic</p>
 <p>The returned objects are the real <code>prometheus_client</code>

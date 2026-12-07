@@ -23,6 +23,7 @@ import asyncio
 
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
@@ -53,7 +54,7 @@ UserTokenModel = make_user_token_model(user_table="users")
 settings: Settings = Settings(
     EMAIL_ENABLED=False,
     AUTH_AUTO_ACTIVATE=False,
-    JWT_SECRET="troque-por-um-segredo-longo-de-verdade-0123456789",
+    JWT_SECRET=SecretStr("troque-por-um-segredo-longo-de-verdade-0123456789"),
 )
 db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
 auth_service: UserAuthService = UserAuthService(
@@ -129,6 +130,7 @@ import asyncio
 
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
 
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
@@ -161,7 +163,7 @@ settings: Settings = Settings(
     SMTP_PORT=2525,
     SMTP_TIMEOUT_SECONDS=5.0,
     AUTH_AUTO_ACTIVATE=False,
-    JWT_SECRET="troque-por-um-segredo-longo-de-verdade-0123456789",
+    JWT_SECRET=SecretStr("troque-por-um-segredo-longo-de-verdade-0123456789"),
 )
 db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
 auth_service: UserAuthService = UserAuthService(

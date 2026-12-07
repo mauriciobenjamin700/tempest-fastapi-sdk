@@ -13688,6 +13688,8 @@
       
         
       
+        
+      
     
     
     
@@ -13750,6 +13752,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -16188,7 +16218,9 @@ an account nobody can recover.</p>
               <div class="doc-md-description">
                 <p>When the email already belongs to
 another account and linking is not allowed, or this
-service's activation does not prove mailbox control.</p>
+service's activation does not prove mailbox control, or
+that account already links another identity of the same
+provider.</p>
               </div>
             </td>
           </tr>
@@ -16441,7 +16473,8 @@ placeholder display name of a created account.</p>
               <div class="doc-md-description">
                 <p>When the email belongs to another
 account and linking is not allowed, or this service's
-activation does not prove mailbox control.</p>
+activation does not prove mailbox control, or that account
+already links another identity of the same provider.</p>
               </div>
             </td>
           </tr>
@@ -17596,7 +17629,13 @@ to the previous address.</p>
 <p><code>email_verified_at</code> follows the new address: stamped now when
 the link reached its holder only by mail to that address
 (:meth:<code>_links_prove_mailbox</code>), cleared otherwise, because the
-proof the account had belonged to the previous address.</p>
+proof the account had belonged to the previous address. The column
+is flagged as written even when the new stamp equals the old one
+(a frozen clock, two proofs in the same instant): an equal value
+records no attribute history, and the <code>before_update</code> hook of
+:class:<code>~tempest_fastapi_sdk.BaseUserModel</code> would read the moved
+<code>email</code> as a change without proof and reset it to <code>None</code>
+(<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1009" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1009">#1009</a>).</p>
 <p>The address is where the password reset goes, so moving it is a
 credential change: by default every session of the user is
 revoked in the same transaction (:meth:<code>revoke_user_sessions</code>), as
@@ -19542,7 +19581,12 @@ open a session on its own.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">cookie_name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">query_param</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">strict</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">legacy_claims</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">legacy_claims</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LEGACY_TYPE_CLAIMS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS">DEFAULT_LEGACY_TYPE_CLAIMS</a></span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">require_active</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">inactive_exception</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;GuardException&lt;/span&gt;
 
@@ -19688,12 +19732,14 @@ short-lived access tokens (never a refresh token).</p>
                 <p>Refuse a token that carries no recognizable
 type marker. <code>False</code> (default) accepts it, which is
 the compatibility window for sessions minted before the
-<code>typ</code> claim existed. A service whose legacy tokens
-declared their type under a claim of their own has no
-<code>typ</code> and no SDK fallback marker on any of them, so
-under the default each of its refresh tokens authorizes
-any route for the length of its TTL — that service wants
-<code>strict=True</code>.</p>
+<code>typ</code> claim existed. Legacy tokens typed under <code>type</code>
+or <code>token_type</code> are classified by the default
+<code>legacy_claims</code>. A service whose legacy tokens use
+another claim name has no <code>typ</code> and no SDK fallback
+marker on any of them, so under the default each of its
+refresh tokens authorizes any route for the length of its
+TTL — that service wants <code>strict=True</code> plus
+<code>legacy_claims</code>.</p>
               </div>
             </td>
             <td>
@@ -19709,14 +19755,20 @@ any route for the length of its TTL — that service wants
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Extra claim names to read
-the token type from when <code>typ</code> is absent, in order.
-Pair with <code>strict=True</code>. See
+                <p>Claim names to read the token
+type from when <code>typ</code> is absent, in order. Defaults to
+:data:<code>~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS</code>
+(<code>type</code>, <code>token_type</code>); <code>()</code> reads none. See
 :func:<code>~tempest_fastapi_sdk.token_type_allowed</code>.</p>
               </div>
             </td>
             <td>
-                  <code>()</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LEGACY_TYPE_CLAIMS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS">DEFAULT_LEGACY_TYPE_CLAIMS</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -19870,7 +19922,12 @@ the English phrase reached the end user.</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">session_dependency</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">strict</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">legacy_claims</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">legacy_claims</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LEGACY_TYPE_CLAIMS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS">DEFAULT_LEGACY_TYPE_CLAIMS</a></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">allow_access_token_query</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">access_token_param</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"access_token"</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">channel_for</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -19979,7 +20036,12 @@ token's type; see :meth:<code>current_user_dependency</code>.</p>
               </div>
             </td>
             <td>
-                  <code>()</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LEGACY_TYPE_CLAIMS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS">DEFAULT_LEGACY_TYPE_CLAIMS</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -21570,7 +21632,8 @@ new one.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">user</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_model.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">code</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">revoke_sessions</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21672,6 +21735,27 @@ with <code>"otp"</code>.</p>
                   <code>True</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>throttle</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Failure budget for the
+code, keyed on <code>f"mfa:{user_id}"</code> like
+:meth:<code>mfa_verify</code>, so the routes that check a TOTP code
+share one budget per account. <code>None</code> (default) leaves the
+call unthrottled — the bundled router passes its
+<code>mfa_throttle</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -21685,6 +21769,19 @@ with <code>"otp"</code>.</p>
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MFAAlreadyEnrolledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.exceptions.MFAAlreadyEnrolledException&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.exceptions.MFAAlreadyEnrolledException">MFAAlreadyEnrolledException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When MFA is already active for
+<code>user</code> (409, code <code>MFA_ALREADY_ENROLLED</code>). Checked
+before the code, so an active factor is neither re-confirmed
+nor probed through this method, and no budget is spent.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td>
                   <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UnauthorizedException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.UnauthorizedException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.unauthorized.UnauthorizedException">UnauthorizedException</a></code>
@@ -21705,6 +21802,17 @@ pending secret, or when its step was already spent
               <div class="doc-md-description">
                 <p>When no secret is staged (caller
 must run :meth:<code>mfa_enroll</code> first).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MfaThrottledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.exceptions.MfaThrottledException&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.exceptions.MfaThrottledException">MfaThrottledException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>throttle</code> has the account's
+attempt budget spent. Raised before the code is checked.</p>
               </div>
             </td>
           </tr>
@@ -21964,7 +22072,8 @@ attempt budget spent. Raised before the code is checked.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">password</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">code</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">recovery_code_model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserRecoveryCodeModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.user_recovery_code_model.BaseUserRecoveryCodeModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_recovery_code_model.BaseUserRecoveryCodeModel">BaseUserRecoveryCodeModel</a></span><span class="p">],</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -22068,6 +22177,26 @@ because disabling MFA wipes every code.</p>
                 <em>required</em>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>throttle</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Failure budget for the
+code, keyed on <code>f"mfa:{user_id}"</code> like
+:meth:<code>mfa_verify</code>, and spent only once the password
+matched. <code>None</code> (default) leaves the call unthrottled —
+the bundled router passes its <code>mfa_throttle</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -22100,6 +22229,17 @@ code.</p>
               <div class="doc-md-description">
                 <p>When MFA is not active in the
 first place.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MfaThrottledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.exceptions.MfaThrottledException&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.exceptions.MfaThrottledException">MfaThrottledException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>throttle</code> has the account's
+attempt budget spent. Raised before the code is checked.</p>
               </div>
             </td>
           </tr>
@@ -23180,8 +23320,11 @@ may be passed and picked up lazily / per request.</p>
             <td>
               <div class="doc-md-description">
                 <p>When provided, the caller's
-<code>app_claim</code> list must contain this value, otherwise access
-is forbidden. Defaults to <code>None</code> (no app gate).</p>
+<code>app_claim</code> must name this value, otherwise access is
+forbidden. The claim may be a list of strings or a single
+string (one application name); either is compared by
+equality, and any other shape is forbidden. Defaults to
+<code>None</code> (no app gate).</p>
               </div>
             </td>
             <td>
@@ -23409,8 +23552,10 @@ audience check is never cached.</p>
                 <p>When the upstream is unreachable
 (:class:<code>httpx.HTTPError</code>), returns <code>401</code> / <code>403</code> (the
 token is also evicted from the cache), returns any other
-non-<code>200</code> status, or — with :attr:<code>audiences</code> set —
-answers for a token issued to another client.</p>
+non-<code>200</code> status, answers <code>200</code> with a body that is not
+a JSON object (a maintenance page, a list, <code>null</code>), or —
+with :attr:<code>audiences</code> set — answers for a token issued to
+another client.</p>
               </div>
             </td>
           </tr>
@@ -23539,8 +23684,9 @@ a client outside :attr:<code>audiences</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>required_app</code> is configured and is
-absent from the caller's <code>app_claim</code> list.</p>
+                <p>When <code>required_app</code> is configured and the
+caller's <code>app_claim</code> does not name it — a claim that is
+neither a string nor a list of strings included.</p>
               </div>
             </td>
           </tr>
@@ -24128,6 +24274,14 @@ async-first convention.</p>
 subclasses of <code>InvalidIdTokenError</code> (measured on
 <code>firebase-admin</code> 7.5.0). Catching the parent first would
 collapse all three into <code>FIREBASE_TOKEN_INVALID</code>.</p>
+<p><code>TypeError</code> is mapped to <code>FIREBASE_TOKEN_INVALID</code> alongside
+<code>ValueError</code>: a correctly signed token whose <code>exp</code> or <code>iat</code>
+is not a number (<code>"soon"</code>, <code>null</code>, a list) makes
+<code>google.auth.jwt</code> raise <code>TypeError</code> while comparing it with the
+clock (measured on <code>google-auth</code> 2.57.0 / <code>firebase-admin</code>
+7.5.0), and <code>firebase_admin</code> does not wrap it. Uncaught, it
+answered <code>500</code> and :meth:<code>get_optional_identity</code> could not
+degrade to anonymous.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -24259,8 +24413,8 @@ not be fetched.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the token is malformed, has a
-bad signature, targets another project, or carries no
-subject claim.</p>
+bad signature, targets another project, carries no
+subject claim, or carries a non-numeric <code>exp</code> / <code>iat</code>.</p>
               </div>
             </td>
           </tr>
@@ -26458,7 +26612,12 @@ instead of silently creating a second app.</p>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">webauthn</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WebAuthnService&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.webauthn.WebAuthnService&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.webauthn.WebAuthnService">WebAuthnService</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">oauth_clients</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OAuthClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.oauth.OAuthClient&lt;/code&gt;)" href="../api/#tempest_fastapi_sdk.api.oauth.OAuthClient">OAuthClient</a></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">token_strict</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">token_legacy_claims</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">token_legacy_claims</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LEGACY_TYPE_CLAIMS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS">DEFAULT_LEGACY_TYPE_CLAIMS</a></span><span class="p">,</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">mfa_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">login_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="kc">False</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n">login_ip_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -26828,12 +26987,14 @@ is.</p>
                 <p>Whether the router's authenticated routes
 refuse an access token carrying no recognizable type marker.
 <code>False</code> (default) accepts it — the compatibility window
-for sessions minted before the <code>typ</code> claim existed. A
-service whose legacy tokens declared their type under a
-claim of their own has no <code>typ</code> and no SDK fallback marker
-on any of them, so under the default each of its refresh
-tokens authorizes <code>/auth/me</code>, <code>/auth/password-change</code>
-and every other guarded route for the length of its TTL.</p>
+for sessions minted before the <code>typ</code> claim existed. Legacy
+tokens typed under <code>type</code> or <code>token_type</code> are classified
+by the default <code>token_legacy_claims</code>. A service whose
+legacy tokens use another claim name has no <code>typ</code> and no
+SDK fallback marker on any of them, so under the default each
+of its refresh tokens authorizes <code>/auth/me</code>,
+<code>/auth/password-change</code> and every other guarded route for
+the length of its TTL.</p>
               </div>
             </td>
             <td>
@@ -26849,15 +27010,22 @@ and every other guarded route for the length of its TTL.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Extra claim names to read
-the token type from when <code>typ</code> is absent, in order. Pair
-with <code>token_strict=True</code>: the claims classify the old
+                <p>Claim names to read the
+token type from when <code>typ</code> is absent, in order. Defaults to
+:data:<code>~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS</code>
+(<code>type</code>, <code>token_type</code>); <code>()</code> reads none. Pair a custom
+name with <code>token_strict=True</code>: the claims classify the old
 tokens, strict refuses whatever stays unclassified. See
 :func:<code>~tempest_fastapi_sdk.token_type_allowed</code>.</p>
               </div>
             </td>
             <td>
-                  <code>()</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LEGACY_TYPE_CLAIMS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.token_types.DEFAULT_LEGACY_TYPE_CLAIMS">DEFAULT_LEGACY_TYPE_CLAIMS</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -26870,11 +27038,14 @@ tokens, strict refuses whatever stays unclassified. See
             <td>
               <div class="doc-md-description">
                 <p>Failure budget for
-<code>POST /auth/mfa/verify</code>, keyed per account
-(<code>f"mfa:{user_id}"</code>), so a fresh <code>mfa_token</code> from a new
-<code>/auth/login</code> does not reset it. Once the budget is spent
-the endpoint answers <code>429</code> with <code>Retry-After</code> before the
-code is checked; a successful verification clears the key.
+every route of this router that checks a TOTP or recovery
+code (<code>POST /auth/mfa/verify</code>, <code>/auth/mfa/confirm</code> and
+<code>/auth/mfa/disable</code> among them), keyed per account
+(<code>f"mfa:{user_id}"</code>) and shared between them, so a fresh
+<code>mfa_token</code> from a new <code>/auth/login</code> does not reset it.
+Once the budget is spent the endpoint answers <code>429</code> with
+<code>Retry-After</code> before the code is checked; a successful
+verification clears the key.
 <code>None</code> (default) builds one over an
 :class:<code>~tempest_fastapi_sdk.InMemoryThrottleBackend</code> with
 <code>MFA_THROTTLE_MAX_ATTEMPTS</code> (5) wrong codes per
@@ -31600,9 +31771,13 @@ endpoint into a way to enumerate accounts.</p>
         <p>Verify the assertion and return the authenticated user.</p>
 <p>The signature counter is checked here rather than by <code>fido2</code>:
 a counter that did not advance since the last assertion is the
-spec's cloned-authenticator signal. Authenticators that always
-report <code>0</code> (most platform passkeys) are exempt, since for them
-a non-advancing counter carries no information.</p>
+spec's cloned-authenticator signal (WebAuthn §7.2, step 21: refused
+when either the received or the stored counter is non-zero and the
+received one is not greater). A <code>0</code> after a stored non-zero value
+is refused too, so it can never reset the stored counter and reopen
+values already used. Authenticators that always report <code>0</code> (most
+platform passkeys) keep passing, because their stored counter never
+leaves <code>0</code> and for them the counter carries no information.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -31710,7 +31885,7 @@ response, serialized as WebAuthn JSON.</p>
               <div class="doc-md-description">
                 <p>When the challenge is unknown, the
 credential is not registered, the assertion does not
-verify, the counter went backwards, or the account is
+verify, the counter did not advance, or the account is
 inactive.</p>
               </div>
             </td>

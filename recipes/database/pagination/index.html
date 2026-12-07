@@ -11786,6 +11786,8 @@
       
         
       
+        
+      
     
     
     
@@ -11848,6 +11850,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12574,6 +12604,14 @@ como atributo de classe <strong>ou</strong> argumento do construtor (o construto
   chamadores internos como o export do painel <code>/admin</code> paginam aos milhares.
   Declarado, vale para <code>paginate</code>, <code>cursor_paginate</code> (sobre <code>limit</code>) e
   <code>GeoRepositoryMixin.paginate_nearby</code>.</li>
+<li>O piso vale sempre, com ou sem <code>max_page_size</code>: <code>page &lt; 1</code> ou
+  <code>page_size &lt; 1</code> no <code>paginate</code>, e <code>limit &lt; 1</code> no <code>cursor_paginate</code>,
+  levantam <code>ValidationException</code> (<code>field="page"</code> ou <code>field="page_size"</code>).
+  Uma rota que repassa o valor sem <code>ge=1</code> responde <code>422</code> com o handler do
+  SDK registrado. Antes, <code>page_size=0</code> era <code>ZeroDivisionError</code> (um <code>500</code>), e
+  <code>page_size=-1</code> virava <code>LIMIT -1</code>: no SQLite, todas as linhas numa página
+  com <code>pages == -1</code>; no Postgres, erro do banco, como o <code>OFFSET</code> negativo de
+  um <code>page=0</code>.</li>
 </ul>
 <div class="admonition tip">
 <p class="admonition-title">O conjunto do repository vale para todo caminho</p>
@@ -12695,6 +12733,28 @@ página:</p>
 página <strong>errada</strong>: medido, o passeio de 7 linhas em páginas de 3
 repetia <code>r02</code> e perdia <code>r05</code>. Coluna de texto continua intocada; um
 <code>TypeDecorator</code> que não declara <code>python_type</code> também.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">O cursor exige coluna <code>NOT NULL</code></p>
+<p>O keyset é <code>col &lt; :last OR (col = :last AND id &lt; :last_id)</code>, e nenhuma
+comparação com <code>NULL</code> é verdadeira. Ordenado por coluna anulável, o
+passeio perdia linhas: <code>price</code> igual a <code>30, 20, NULL, 10, NULL</code> em
+páginas de 2 devolvia 3 das 5 linhas no SQLite (medido por endpoint
+FastAPI) e <strong>500</strong> no PostgreSQL. Por isso <code>cursor_paginate</code> recusa
+coluna <code>nullable</code> com <strong>422</strong> <code>ORDER_BY_NOT_ALLOWED</code> e
+<code>details["reason"] == "nullable"</code>; com <code>orderable_columns</code> declarado,
+<code>details["allowed"]</code> lista só as colunas não nulas. <code>created_at</code> e <code>id</code>
+servem. O <code>paginate</code> por offset continua aceitando coluna anulável.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Cursor inválido é 422, não 500</p>
+<p>O cursor vem do cliente. Base64 que não decodifica, JSON sem <code>value</code> /
+<code>id</code>, ou valor que não converte para o tipo da coluna levanta
+<code>ValidationException(message="Invalid cursor", field="cursor")</code>. Com
+<code>register_exception_handlers</code>, a resposta medida é:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>GET /items?cursor=!!!  -&gt;  422 {"detail":"Invalid cursor","code":"VALIDATION_ERROR","details":{},"field":"cursor"}
+</span></code></pre></div>
+<p><code>decode_cursor</code>, chamado direto, continua levantando <code>ValueError</code>.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Para sincronização offline-first, há um terceiro modo</p>

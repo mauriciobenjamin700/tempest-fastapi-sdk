@@ -234,10 +234,12 @@ print(response.json()["details"]["request_id"] == response.headers["x-request-id
 True
 ```
 
+!!! tip "O 500 não é relançado (desde o #955)"
+    Depois de enviar o envelope, a camada **não** relança a exceção: o handler já logou e chamou o `on_server_error`. Relançar, como o `ServerErrorMiddleware` do Starlette faz, levava o uvicorn a logar o mesmo traceback de novo (`Exception in ASGI application`) e a **fechar a conexão keep-alive**, porque a app levantou depois de a resposta começar. Medido em 2026-12-05 (uvicorn + uvloop + httptools, 1 worker, `oha -z 5s -c 64` numa rota que sempre levanta, máquina compartilhada): antes 680 req/s com 65% de sucesso, 916 requests caindo em `connection closed before message completed` e 2194 tracebacks do uvicorn; depois 1184 req/s, 100% de sucesso e nenhum traceback do uvicorn. Para o `TestClient` com o default `raise_server_exceptions=True` levantar a exceção no teste, registre com `register_exception_handlers(app, reraise_server_exceptions=True)`.
+
 !!! note "O que continua igual"
     - A camada **não decide CORS**. Uma origem fora da lista continua sem o header, também no 500.
-    - Depois de enviar o envelope, a exceção é **re-levantada**, como o Starlette já fazia: o servidor ASGI continua logando, e um `TestClient` com o default `raise_server_exceptions=True` continua levantando no seu teste.
-    - Uma falha depois que a resposta começou (stream quebrado no meio) é re-levantada sem segunda resposta, porque o status já foi para a rede. Ela é logada e chega ao `on_server_error` uma vez, como o 500 comum.
+    - Uma falha depois que a resposta começou (stream quebrado no meio) é re-levantada sem segunda resposta, porque o status já foi para a rede e só a exceção faz o servidor derrubar a conexão. Ela é logada e chega ao `on_server_error` uma vez, como o 500 comum.
     - `register_exception_handlers` precisa rodar **antes** de a aplicação subir; depois disso a pilha está montada e ele levanta `RuntimeError`.
 
 ## Para onde ir agora
@@ -325,7 +327,7 @@ class UserService(BaseService[UserRepository, UserResponse]):
             {
                 "name": data.name,
                 "email": data.email,
-                "password_hash": password_utils.hash(data.password),
+                "password_hash": await password_utils.hash_async(data.password),
             },
         )
         created = await self.repository.add(instance)

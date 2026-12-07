@@ -128,7 +128,7 @@ Cinco endpoints bundled cobrindo o ciclo todo:
 | POST | `/auth/session/logout` | — → `204 No Content` | Revoga a sessão atual + limpa cookie. Idempotente. |
 | GET | `/auth/session/me` | — → `Session` | Retorna a sessão atual (`user_id`, timestamps, ip, user_agent, data). `401` quando sem cookie. |
 | GET | `/auth/session/list` | — → `list[SessionSummarySchema]` | Lista todas as sessões ativas do usuário (UI "dispositivos ativos"). Marca a atual com `is_current=True`. |
-| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revoga uma sessão específica pelo public id (32 chars do hash). Se for a própria, limpa o cookie. |
+| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revoga uma sessão específica pelo public id (32 chars do hash). O id casa inteiro: prefixo, ou o hash completo de 64 chars, responde `404` e não revoga nada. Se for a própria, limpa o cookie. |
 
 ---
 
@@ -158,6 +158,30 @@ SESSION_ROTATE_ON_LOGIN=true           # anti-fixation
 ```
 
 `SESSION_COOKIE_SAMESITE` é `Literal["lax", "strict", "none"]` (alias `SessionCookieSameSite`). Valor fora disso — `Strict`, `LAX`, `lax;` — derruba a construção do `Settings()` com `literal_error`, no boot, e não na primeira resposta. Espaço em volta (`lax `) é aparado, como antes.
+
+`SESSION_COOKIE_SAMESITE=none` exige `SESSION_COOKIE_SECURE=true` em **qualquer**
+ambiente: o browser descarta o cookie `SameSite=None` sem `Secure` assim que
+ele chega. Medido no Chromium 156 servindo os três cookies por HTTP: guardou o
+`lax` sem `Secure` e o `none` com `Secure`, e jogou fora o `none` sem `Secure`.
+O `TestClient` guarda os três (o httpx não aplica a regra), por isso o erro
+passava na suíte e só aparecia como "o login não segura a sessão". Agora a
+combinação derruba a construção:
+
+```text
+Value error, SESSION_COOKIE_SAMESITE=none requires SESSION_COOKIE_SECURE=true: browsers drop a SameSite=None cookie without Secure
+```
+
+Com `EnvironmentSettings` composto e `ENV=production`, `SESSION_COOKIE_SECURE=false`
+e `SESSION_COOKIE_HTTPONLY=false` entram na lista do guard de produção:
+
+```text
+1 validation error for Settings
+  Value error, ENV=production refuses development values:
+- SESSION_COOKIE_HTTPONLY: off, so page scripts (and any XSS) can read the session cookie
+- SESSION_COOKIE_SECURE: off, so the session cookie travels over plain HTTP [type=value_error]
+```
+
+Em `development` e `test` os dois continuam aceitos, para rodar em HTTP local.
 
 Para escrever e apagar o cookie, use os dois mappers em vez de repetir sete settings no `set_cookie` e três no `delete_cookie`:
 
@@ -223,7 +247,7 @@ session_store = RedisSessionStore(
 Schema interno:
 
 - `myapp:sess:<sha256-hex>` — JSON da `Session`, TTL = `expires_at - now`
-- `myapp:user:<user-uuid>` — Redis SET de hashes das sessões do user (índice pra `list_by_user` / `delete_by_user`)
+- `myapp:user:<user-uuid>` — Redis SET de hashes das sessões do user (índice pra `list_by_user` / `delete_by_user`). O TTL do índice só sobe: cada `set`/`touch` o leva ao TTL da sessão escrita quando esse é maior, nunca o reduz, então o índice vive tanto quanto a sessão mais longa dele. Regravar uma sessão mais antiga não encolhe mais o índice e não esconde do `revoke_all` uma sessão ainda válida (#1006).
 
 TTL é gerenciado pelo Redis automaticamente — sem janitor process.
 
@@ -392,8 +416,8 @@ GET /admin com cookie revogado: 303 /login
 !!! tip "Outro backend de credencial"
     `from_credentials` é um atalho. Qualquer objeto com `async def authenticate(self, username: str, password: str, /) -> UUID` que levante `UnauthorizedException` na recusa satisfaz o protocolo `SessionAuthenticator` — LDAP, uma API upstream — e entra em `SessionAuth(authenticator=..., store=..., settings=...)`. Passe `user_model=` **ou** `authenticator=`, nunca os dois. O `make_session_router` (login JSON por e-mail) exige `user_model=` e recusa na montagem um serviço montado com `authenticator=`.
 
-!!! warning "`SessionMiddleware` é `BaseHTTPMiddleware` e fica no caminho de toda resposta"
-    O middleware envolve o app inteiro, e o `BaseHTTPMiddleware` do Starlette repassa cada pedaço do corpo da resposta por um stream em memória. Medido aqui (Starlette 1.6.0, chamada ASGI direta com `send` vazio, mediana de 7 execuções): um `StreamingResponse` de 256 MiB em pedaços de 64 KiB levou **~4 ms** sem middleware e **~64 ms** com `SessionMiddleware` — cerca de 15 µs por pedaço, pagos por **toda** rota, inclusive o upload/download que nunca lê a sessão. Num serviço que faz streaming de arquivo e usa sessão em três rotas, prefira a dependency com `session_auth=`: só as rotas que a declaram pagam a resolução. Se o middleware estiver montado mesmo assim, a dependency reaproveita a sessão que ele resolveu em vez de resolver de novo.
+!!! note "Middleware ou dependency"
+    O `SessionMiddleware` é ASGI puro: resolve o cookie e passa o `receive` e o `send` originais adiante, sem stream intermediário. Medido (Python 3.12, Starlette 1.10.0, chamada ASGI direta com `send` vazio, mediana de 7 execuções): um `StreamingResponse` de 256 MiB em pedaços de 64 KiB levou o mesmo com e sem o middleware (3,4 ms × 3,2 ms numa rodada); até a versão anterior, quando ele era `BaseHTTPMiddleware`, a mesma resposta levava 157,8 ms contra 4,0 ms sem middleware. O que sobra de custo é a resolução da sessão em toda requisição HTTP que traz o cookie. Se só três rotas usam sessão, a dependency com `session_auth=` faz só essas rotas pagarem a resolução; se o middleware estiver montado mesmo assim, a dependency reaproveita a sessão que ele resolveu em vez de resolver de novo.
 
 ### `SessionAuth` montado depois do import
 

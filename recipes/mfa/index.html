@@ -12097,6 +12097,8 @@
       
         
       
+        
+      
     
     
     
@@ -12159,6 +12161,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12812,7 +12842,7 @@ desenvolvimento: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Detalhes 
 <td><code>/auth/mfa/confirm</code></td>
 <td>Bearer JWT</td>
 <td><code>MFAConfirmSchema</code> → <code>LoginResponseSchema</code></td>
-<td>Confirma o enrollment com o primeiro código. A partir daqui MFA está ativo. Revoga os refresh tokens do usuário e devolve um par novo com <code>amr</code> de MFA (<a href="#confirmar-o-mfa-encerra-as-outras-sessoes">detalhes</a>).</td>
+<td>Confirma o enrollment com o primeiro código. A partir daqui MFA está ativo. Revoga os refresh tokens do usuário e devolve um par novo com <code>amr</code> de MFA (<a href="#confirmar-o-mfa-encerra-as-outras-sessoes">detalhes</a>). Com MFA já ativo responde <code>409</code> <code>MFA_ALREADY_ENROLLED</code>; códigos errados gastam o <a href="#limite-de-tentativas">limite de tentativas</a>.</td>
 </tr>
 <tr>
 <td>POST</td>
@@ -12826,7 +12856,7 @@ desenvolvimento: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Detalhes 
 <td><code>/auth/mfa/disable</code></td>
 <td>Bearer JWT</td>
 <td><code>MFADisableSchema</code></td>
-<td>Desliga MFA. Exige senha <strong>e</strong> código ativo (TOTP ou recovery).</td>
+<td>Desliga MFA. Exige senha <strong>e</strong> código ativo (TOTP ou recovery). Códigos errados gastam o <a href="#limite-de-tentativas">limite de tentativas</a>.</td>
 </tr>
 </tbody>
 </table>
@@ -13261,6 +13291,8 @@ TTL curto acabar, mas também é <code>["pwd"]</code>, então a dependência aci
 </span></code></pre></div>
 <p>A resposta leva o header <code>Retry-After</code> com os segundos que faltam para a janela fechar. Esse é o corpo com o <code>register_exception_handlers</code> montado.</p>
 <p>A chave é a conta porque o <code>mfa_token</code> não segura nada: quem tem a senha pede outro em <code>POST /auth/login</code> quando quiser. Um token novo continua recebendo <code>429</code> até a janela passar. Um código certo antes do limite loga normalmente e zera a contagem, então quem erra um dígito duas vezes não fica devendo nada.</p>
+<p>O mesmo orçamento vale para <code>POST /auth/mfa/confirm</code> e <code>POST /auth/mfa/disable</code>, com a mesma chave <code>mfa:{user_id}</code>: os erros nas três rotas somam. Sem isso, quem tem o access token e a senha testava códigos no <code>disable</code> sem limite até acertar um e desligar o fator. Oito códigos errados seguidos no <code>disable</code> respondem <code>401</code> cinco vezes e <code>429</code> três vezes, com o mesmo corpo <code>MFA_THROTTLED</code> de cima. No <code>disable</code> a senha é conferida antes, então senha errada responde <code>401</code> sem gastar o orçamento do código.</p>
+<p>O <code>confirm</code> também recusa um fator que já está ativo: responde <code>409</code> com o mesmo corpo do <code>enroll</code> (<a href="#trocar-o-segredo-disable-e-depois-enroll"><code>MFA_ALREADY_ENROLLED</code></a>) antes de olhar o código, e não emite par. Antes, um código válido num fator ativo respondia <code>200</code> com um par novo de <code>amr == ["pwd", "otp"]</code> a partir de um access token só de senha.</p>
 <div class="admonition warning">
 <p class="admonition-title">Mais de um worker? Passe o Redis</p>
 <p>O limite padrão guarda o contador num <code>InMemoryThrottleBackend</code>, que vive <strong>no processo</strong>. Com <code>uvicorn --workers 4</code>, gunicorn ou mais de um pod, cada processo tem o seu contador, e a conta chega a <code>5 * processos</code> tentativas por janela. Nesse caso, passe um <code>AttemptThrottle</code> sobre o Redis que os processos compartilham:</p>
@@ -13350,8 +13382,8 @@ TTL curto acabar, mas também é <code>["pwd"]</code>, então a dependência aci
 </tr>
 <tr>
 <td><code>mfa_confirm</code></td>
-<td><code>(session, *, user, code) -&gt; None</code></td>
-<td>Ativa MFA.</td>
+<td><code>(session, *, user, code, revoke_sessions=True, throttle=None) -&gt; None</code></td>
+<td>Ativa MFA. Levanta <code>MFAAlreadyEnrolledException</code> com o fator já ativo.</td>
 </tr>
 <tr>
 <td><code>mfa_verify</code></td>
@@ -13360,7 +13392,7 @@ TTL curto acabar, mas também é <code>["pwd"]</code>, então a dependência aci
 </tr>
 <tr>
 <td><code>mfa_disable</code></td>
-<td><code>(session, *, user, password, code, recovery_code_model) -&gt; None</code></td>
+<td><code>(session, *, user, password, code, recovery_code_model, throttle=None) -&gt; None</code></td>
 <td>Limpa segredo + códigos.</td>
 </tr>
 <tr>
@@ -13592,7 +13624,7 @@ consumidor continuar reagindo ao que já conhece. A tradução do corpo
 <li><strong>Segredo TOTP persistido no <code>UserModel</code>.</strong> Considere criptografar a coluna <code>totp_secret</code> em repouso (Postgres <code>pgcrypto</code> ou um wrapper Fernet no nível da aplicação).</li>
 <li><strong>O QR code é o segredo.</strong> <code>provisioning_qr</code> e a URI saem só na resposta do <code>enroll</code>, e o SDK não os loga; mostre uma vez e não guarde a imagem (<a href="#qr-code-no-terminal-e-na-resposta">QR code</a>).</li>
 <li><strong>Recovery codes guardados como hash SHA-256.</strong> O plaintext sai uma única vez no enrollment; vazamento da tabela não rende códigos usáveis.</li>
-<li><strong>Recovery codes são single-use.</strong> <code>used_at</code> é carimbado no consume; replay rejeitado.</li>
+<li><strong>Recovery codes são single-use.</strong> <code>used_at</code> é carimbado no consume por um <code>UPDATE ... WHERE used_at IS NULL</code> condicional, e o número de linhas é o veredito: duas sessões concorrentes com o mesmo código aceitam-no uma vez só; replay rejeitado.</li>
 <li><strong><code>disable</code> exige senha + código, e <code>enroll</code> não é um atalho para ele.</strong> Uma sessão sequestrada não consegue desligar MFA sozinha — precisa da senha <strong>e</strong> de um fator ativo. <code>enroll</code> sobre MFA ativo responde <code>409</code> em vez de apagar os recovery codes, então o access token sozinho não reinicia o fator.</li>
 <li><strong><code>mfa_token</code> é curto e bound ao usuário.</strong> TTL de 5 min por padrão; carrega <code>purpose: "mfa_pending"</code> + o <code>sub</code>. Tokens de outro propósito são rejeitados em <code>mfa_verify</code>.</li>
 <li><strong>Verificação em tempo constante.</strong> <code>TOTPHelper.matching_step</code> (e o <code>verify</code>, que o chama) compara o código de cada passo da janela com <code>hmac.compare_digest</code>.</li>
@@ -13623,8 +13655,9 @@ consumidor continuar reagindo ao que já conhece. A tradução do corpo
   passkeys apagadas.</li>
 <li>O segredo TOTP fica no <code>UserModel</code> — considere criptografar a coluna em
   repouso.</li>
-<li><code>/auth/mfa/verify</code> responde <code>429</code> depois de cinco códigos errados por conta
-  em 15 minutos, e cada código TOTP vale um login. Com mais de um worker,
+<li><code>/auth/mfa/verify</code>, <code>/auth/mfa/confirm</code> e <code>/auth/mfa/disable</code> respondem
+  <code>429</code> depois de cinco códigos errados por conta em 15 minutos, somados entre
+  as três, e cada código TOTP vale um login. Com mais de um worker,
   passe <code>mfa_throttle=</code> sobre o Redis.</li>
 <li>O access token diz como a sessão começou (<code>amr</code>), e
   <code>make_mfa_required_dependency</code> recusa com <code>403</code> <code>MFA_REQUIRED</code> a que não

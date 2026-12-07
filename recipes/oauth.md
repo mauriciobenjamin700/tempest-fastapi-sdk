@@ -484,6 +484,14 @@ A palavra do provedor cobre só o lado dele. Ligar exige também que a conta
 (**409**, `OAUTH_EMAIL_TAKEN`). `is_active` não basta, porque uma conta fica
 ativa por caminhos que nunca passaram pela caixa de entrada.
 
+Uma conta guarda **uma** identidade por provedor (`UNIQUE(user_id, provider)`
+na tabela de vínculos). Se o e-mail verificado chega numa identidade nova
+(outro `subject`) de um provedor que a conta já liga, a ligação também é
+recusada com **409** `OAUTH_EMAIL_TAKEN`, antes do `INSERT`, e o `detail` diz
+`"Email already registered to an account linked to another identity of this provider"`.
+O próximo passo da pessoa é entrar com a identidade que já está ligada. Antes,
+esse caso batia na constraint e respondia `500 INTERNAL_SERVER_ERROR`.
+
 O SDK preenche a coluna só onde ele mesmo viu a prova:
 
 | Caminho | `email_verified_at` |
@@ -876,7 +884,7 @@ O que o callback — e o token-in-hand — respondem, por causa:
 | **403** | `OAUTH_REGISTRATION_DISABLED` | Identidade nova e criação de conta desligada |
 | **404** | `OAUTH_PROVIDER_NOT_CONFIGURED` | `{provider}` não registrado |
 | **404** | `OAUTH_ACCOUNT_NOT_LINKED` | Unlink de um provedor que esta conta não ligou |
-| **409** | `OAUTH_EMAIL_TAKEN` | E-mail já é de outra conta e o vínculo automático não é permitido |
+| **409** | `OAUTH_EMAIL_TAKEN` | E-mail já é de outra conta e o vínculo automático não é permitido, ou essa conta já liga outra identidade do mesmo provedor |
 | **409** | `OAUTH_EMAIL_UNVERIFIED` | Vínculo permitido, mas o provedor não afirmou ter verificado o e-mail |
 | **422** | `OAUTH_EMAIL_MISSING` | Provedor não devolveu e-mail |
 | **422** | `OAUTH_CODE_MISSING` | Callback sem `code` e sem `error` |

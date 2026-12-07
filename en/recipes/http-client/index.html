@@ -11833,6 +11833,8 @@
       
         
       
+        
+      
     
     
     
@@ -11895,6 +11897,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12463,14 +12493,24 @@ never wrap each call of a shared singleton in <code>async with</code>.</p>
 </span><span id="__span-1-37"><a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>        <span class="o">...</span>
 </span></code></pre></div>
 <ul>
-<li><strong>Retry</strong>: retried on transient errors (timeouts, 5xx, connection
-  failures) up to <code>max_attempts</code>, with exponential backoff capped by
-  <code>backoff_max_seconds</code>. <code>RetryPolicy(retry_on_read_timeout=False)</code> takes
-  <code>ReadTimeout</code> off that list and keeps the rest — see the warning below.</li>
-<li><strong>Circuit-breaker</strong>: after <code>failure_threshold</code> consecutive failures the
-  circuit <strong>opens</strong> and calls raise <code>CircuitOpenError</code> immediately (without
-  touching the network) until <code>recovery_seconds</code> elapse, then it half-opens
-  to probe.</li>
+<li><strong>Retry</strong>: retried on transient errors (every <code>httpx</code> timeout, including
+  the <code>ConnectTimeout</code> of a host that swallows the SYN; connection failures;
+  a connection the server dropped — <code>RemoteProtocolError</code>, <code>ReadError</code>,
+  <code>WriteError</code>; and the <code>retry_statuses</code>, 5xx and <code>429</code>) up to
+  <code>max_attempts</code>, with exponential backoff capped by <code>backoff_max_seconds</code>.
+  <code>RetryPolicy(retry_on_read_timeout=False)</code> takes <code>ReadTimeout</code> off that
+  list and keeps the rest — see the warning below. A request <code>httpx</code> refuses
+  to build (<code>LocalProtocolError</code>, such as a header with a newline) is not
+  retried. <code>max_attempts</code> below <code>1</code> is a <code>ValueError</code> at construction.</li>
+<li><strong>Circuit-breaker</strong>: after <code>failure_threshold</code> consecutive failures (a
+  <code>retry_statuses</code> status or a transport error, after the retries; a 4xx
+  does not count, in <code>request()</code> or in <code>stream()</code>) the circuit <strong>opens</strong> and
+  calls raise <code>CircuitOpenError</code> immediately (without touching the network)
+  until <code>recovery_seconds</code> elapse. Then it is half-open: <strong>one</strong> call goes
+  through as the probe while concurrent ones keep getting <code>CircuitOpenError</code>;
+  a successful probe closes the circuit, a failed one re-opens it.</li>
+<li><strong>Relative URL</strong>: resolved against <code>base_url</code> (<code>get("health")</code> and
+  <code>get("/health")</code> reach the same host).</li>
 <li><strong>Request-ID</strong>: with <code>propagate_request_id=True</code>, the in-flight request's
   <code>X-Request-ID</code> (from <code>RequestIDMiddleware</code>) is forwarded to the upstream,
   stitching logs end-to-end.</li>

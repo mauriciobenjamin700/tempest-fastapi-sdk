@@ -44,7 +44,7 @@ Controls the signing and lifetime of the tokens login returns. **It's the same `
 
 | Env var | Type | Default | What it does |
 |---------|------|---------|--------------|
-| `JWT_SECRET` | `str` (≥32 bytes) | `change-me-…-32` | HMAC secret that signs the JWT. **Must be overridden in production.** |
+| `JWT_SECRET` | `SecretStr` (≥32 bytes) | `change-me-…-32` | HMAC secret that signs the JWT. **Must be overridden in production.** |
 | `JWT_ALGORITHM` | `str` | `HS256` | JOSE algorithm. `HS256`/`HS512` (symmetric secret) or `RS256` (key pair). |
 | `JWT_ACCESS_TTL_SECONDS` | `int` (≥1) | `3600` | **Access token** lifetime (1 h). Short by design — renew via refresh. |
 | `JWT_REFRESH_TTL_SECONDS` | `int` (≥1) | `604800` | **Refresh token** lifetime (7 days). |
@@ -79,7 +79,7 @@ Decision table:
     The request schemas (`SignupSchema`, `PasswordResetConfirmSchema`) impose **no** length bound of their own — they delegate to these two vars. Lowering `AUTH_PASSWORD_MIN_LENGTH` to `4` genuinely relaxes validation on the route too. There is no hidden second limit in the schema "protecting" you.
 
 !!! danger "The ceiling counts bytes, not characters"
-    `AUTH_PASSWORD_MAX_BYTES` exists because bcrypt **refuses** input over 72 bytes: `hashpw` raises `ValueError`, and without the ceiling that surfaced as a **500** on signup / reset / password change. Bytes is the unit the hash sees, and 72 bytes arrive well before 72 characters on non-ASCII text — an emoji costs 4 bytes, an accented letter 2, so `"🔒" * 19` (19 characters) is already over the limit and answers **422**. Only raise the value if you swap the hasher for one without the limit.
+    `AUTH_PASSWORD_MAX_BYTES` exists because bcrypt **refuses** input over 72 bytes: `hashpw` raises `ValueError`, and without the ceiling that surfaced as a **500** on signup / reset / password change. `PasswordUtils.hash` now checks the length before bcrypt and raises `PasswordTooLongException` (422, same `PASSWORD_TOO_LONG` key) for callers outside `UserAuthService`. Bytes is the unit the hash sees, and 72 bytes arrive well before 72 characters on non-ASCII text — an emoji costs 4 bytes, an accented letter 2, so `"🔒" * 19` (19 characters) is already over the limit and answers **422**. Only raise the value if you swap the hasher for one without the limit.
 
 !!! note "Compatibility with legacy `passlib` / `bcrypt < 5` hashes"
     The `[auth]` extra requires `bcrypt >= 5.0.0`, where both `hashpw` and `checkpw` raise `ValueError` past 72 UTF-8 bytes — unlike `passlib` and `bcrypt < 5` (measured on `bcrypt 4.3.0`), which silently truncated inputs to the first 72 UTF-8 bytes.
@@ -208,9 +208,9 @@ There's a whole section dedicated to this, explained step by step:
 | `AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL` | `bool` | `false` | `true` attaches a new identity to an existing account whose email matches — **only** when `email_verified is True` and the local account has `email_verified_at`. Off by default because this is the knob that turns a provider's word about an email into control of an account. |
 | `AUTH_OAUTH_ALLOW_ACCOUNT_CREATION` | `bool` or empty | empty | Whether the callback may create an account. Empty inherits `AUTH_SIGNUP_ENABLED`, so closing signup closes this door with it. |
 | `OAUTH_REDIRECT_BASE_URL` | `str` | `""` | Public origin of the service. The redirect URI is derived from it by `oauth_redirect_uri(provider)`. |
-| `OAUTH_GOOGLE_CLIENT_ID` / `OAUTH_GOOGLE_CLIENT_SECRET` | `str` | `""` | Credentials from the Google console. `google_kwargs()` builds the client. |
+| `OAUTH_GOOGLE_CLIENT_ID` / `OAUTH_GOOGLE_CLIENT_SECRET` | `str` / `SecretStr` | `""` | Credentials from the Google console. `google_kwargs()` builds the client. |
 | `OAUTH_GOOGLE_EXTRA_AUDIENCES` | `list[str]` | `[]` | **This** project's other client ids (Android, iOS). Without them every mobile login through `POST /auth/oauth/google/token` is refused as another application's token. |
-| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` | `str` | `""` | Credentials of the GitHub OAuth app. `github_kwargs()` builds the client. |
+| `OAUTH_GITHUB_CLIENT_ID` / `OAUTH_GITHUB_CLIENT_SECRET` | `str` / `SecretStr` | `""` | Credentials of the GitHub OAuth app. `github_kwargs()` builds the client. |
 
 ## Group 11 — One link at a time (`AuthSettings`) *(v0.274.0+)*
 

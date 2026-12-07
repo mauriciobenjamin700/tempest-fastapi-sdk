@@ -11678,6 +11678,8 @@
       
         
       
+        
+      
     
     
     
@@ -11741,6 +11743,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12908,7 +12938,7 @@ Pago, zap-api, <code>StripeEvent</code>) ficam com o nome da especificação.</p
 <tr>
 <td><code>make_token_dependency</code>, <code>require_x_token</code></td>
 <td>Segredo vazio (ou só espaço) levanta <code>ValueError</code> em vez de desligar a checagem</td>
-<td>Configure o segredo (<code>tempest secrets init</code>); para rodar local sem gate, passe <code>allow_unauthenticated=True</code>. Projeto gerado pelo <code>tempest new</code>: troque a linha de <code>src/api/dependencies/auth.py</code> por <code>make_token_dependency(settings.TOKEN_SECRET, allow_unauthenticated=settings.ENV != "production")</code></td>
+<td>Configure o segredo (<code>tempest secrets init</code>); para rodar local sem gate, passe <code>allow_unauthenticated=True</code>. Projeto gerado pelo <code>tempest new</code>: troque a linha de <code>src/api/dependencies/auth.py</code> por <code>make_token_dependency(settings.TOKEN_SECRET.get_secret_value(), allow_unauthenticated=settings.ENV != "production")</code></td>
 </tr>
 </tbody>
 </table>

@@ -5871,6 +5871,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-player-who-stopped-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A player who stopped reading
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11821,6 +11832,8 @@
       
         
       
+        
+      
     
     
     
@@ -11883,6 +11896,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12602,6 +12643,13 @@ any HTTP proxy.</p>
   back over TCP or over WebSocket — measured: a TCP player that dropped
   resumed its slot through the WebSocket.</li>
 </ul>
+<h2 id="a-player-who-stopped-reading">A player who stopped reading<a class="headerlink" href="#a-player-who-stopped-reading" title="Permanent link">&para;</a></h2>
+<p>The same <code>RoomRegistry</code> <code>send_timeout</code> applies to a TCP player (see
+<a href="../game-rooms-websocket/#a-player-who-stopped-reading">A player who stopped reading</a>).
+Since a raw stream has no close code and the full buffer keeps the
+<code>{"type": "close", ...}</code> goodbye from getting through, the connection is
+aborted: measured, the stalled client reads the frames already in its buffer
+and then gets end of stream.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>serve_game_rooms_tcp(registry, ...)</code> serves the same room protocol on raw

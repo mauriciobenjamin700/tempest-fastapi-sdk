@@ -8,7 +8,7 @@ anexos, e renderização de templates Jinja2. Requer o extra `[email]`
 
 `EmailSettings` traz os campos SMTP prontos (`SMTP_HOST`, `SMTP_PORT`,
 `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS`,
-`SMTP_USE_SSL`, `SMTP_TIMEOUT_SECONDS`). Componha no seu `Settings` e use
+`SMTP_USE_SSL`, `SMTP_TIMEOUT_SECONDS`, `EMAIL_REQUIRE_TLS`). Componha no seu `Settings` e use
 `email_kwargs()` para construir o utilitário sem mapear campo a campo:
 
 ```python
@@ -23,7 +23,15 @@ mailer = EmailUtils(**settings.email_kwargs())
 
 `email_kwargs()` faz a ponte dos nomes SMTP para os do `EmailUtils`:
 `SMTP_USE_TLS` (STARTTLS, porta 587) → `use_starttls`; `SMTP_USE_SSL`
-(TLS desde o início, porta 465) → `use_tls`.
+(TLS desde o início, porta 465) → `use_tls`; `EMAIL_REQUIRE_TLS` →
+`require_tls`.
+
+Com `SMTP_USERNAME` preenchido, `send` e `send_many` fazem login do mesmo
+jeito: depois de conectar (e depois do STARTTLS, quando ele acontece). Sem
+`SMTP_PASSWORD`, o login vai com senha vazia — é a regra do `aiosmtplib`
+(lida no 5.1.2, que é o piso declarado e a versão do lock), agora aplicada
+nos dois caminhos; até a 0.385.0 o `send_many` pulava o login nesse caso.
+Sem `SMTP_USERNAME`, nenhum `AUTH` é enviado.
 
 ### `SMTP_USE_TLS` ou `SMTP_USE_SSL`: quem manda é a porta
 
@@ -53,6 +61,36 @@ guard **recusa o boot** nas três combinações que não funcionam:
     (desde a v0.38.1). Para forçar texto puro sem nem tentar o upgrade,
     use `SMTP_USE_TLS=false`; o `.env.example` gerado pelo `tempest new`
     com `[email]` já vem assim para o MailHog.
+
+### `EMAIL_REQUIRE_TLS`: STARTTLS obrigatório
+
+O STARTTLS oportunístico tem o outro lado: quem está no caminho apaga o
+`STARTTLS` da resposta do `EHLO` e a sessão segue em texto claro — `AUTH`
+incluído. Contra um servidor SMTP de teste que não anuncia STARTTLS, o
+default manda `AUTH PLAIN AHUAc2VncmVkbw==`, que é `\0u\0segredo` em
+base64: usuário e senha legíveis por quem estiver no meio.
+
+`EMAIL_REQUIRE_TLS=true` (`EmailUtils(require_tls=True)`) torna o STARTTLS
+obrigatório: no mesmo servidor, `send` e `send_many` levantam
+`EmailDeliveryException` (`503 EMAIL_UNAVAILABLE`) com
+`SMTPException: SMTP STARTTLS extension not supported by server.` como
+`__cause__`, antes de qualquer `AUTH` ou `MAIL FROM` sair. Com
+`SMTP_USE_SSL=true` a conexão já é TLS desde o primeiro byte e a flag não
+muda nada. `require_tls=True` com `use_tls` e `use_starttls` os dois
+desligados é `ValueError` na construção: não sobra modo TLS para exigir.
+
+O default é `false` para o MailHog/Mailpit de desenvolvimento, que não falam
+TLS, continuarem funcionando. Em `ENV=production`, com o e-mail ligado, o
+guard **recusa o boot** quando nem `SMTP_USE_SSL` nem `EMAIL_REQUIRE_TLS`
+estão ligados — exceto com `SMTP_HOST` em loopback (`localhost`,
+`127.0.0.1`, `::1`): um relay local não sai da máquina, então não há
+caminho onde apagar o `STARTTLS`.
+
+```ini
+# .env de produção na 587
+SMTP_USE_TLS=true
+EMAIL_REQUIRE_TLS=true
+```
 
 ## Produção: SMTP real e credenciais
 
@@ -102,6 +140,7 @@ SMTP_USERNAME=seu_email@example.com
 SMTP_PASSWORD="sua_app_password"
 SMTP_FROM_ADDR=seu_email@example.com
 SMTP_USE_TLS=true        # STARTTLS na 587
+EMAIL_REQUIRE_TLS=true   # recusa enviar se o STARTTLS sumir do EHLO
 SMTP_USE_SSL=false       # use true (e PORT=465) para TLS implícito
 ```
 
@@ -166,6 +205,17 @@ traceback. Antes de levantar, o `EmailUtils` loga uma vez em `ERROR` com
 `smtp_host`, `smtp_port`, `smtp_error` e `smtp_code` (o código SMTP da
 recusa), nunca o destinatário. Erro que é seu — um anexo que não existe, argumento
 inválido — sai com o tipo original.
+
+`to`, `cc`, `bcc` e `from_addr` aceitam a forma `Nome <endereço>`. O
+envelope SMTP (`MAIL FROM` / `RCPT TO`) leva só o endereço, e o nome vai no
+header codificado em RFC 2047. Contra um servidor que não anuncia
+`SMTPUTF8`, `to="Bia Ção <bia@acme.com>"` sai com `RCPT TO:<bia@acme.com>`
+e `To: Bia =?utf-8?b?w4fDo28=?= <bia@acme.com>`; até a 0.385.0 o nome ia
+parar no envelope e o envio falhava com `503 EMAIL_UNAVAILABLE`. O
+`SMTPUTF8` só é exigido quando o **endereço** não é ASCII
+(`ção@acme.com`): servidor sem a extensão recusa com
+`EmailDeliveryException`, servidor com ela recebe
+`MAIL FROM:<...> SMTPUTF8`. `send_many` segue a mesma regra.
 
 !!! warning "Quem pegava `aiosmtplib.SMTPException` precisa pegar a nova"
     `send` não deixa mais escapar erro do `aiosmtplib`. Um
@@ -413,9 +463,11 @@ ser desenvolvimento: host `mailpit`/`mailhog`, `localhost` na porta `1025`,
 o `SMTP_HOST` default (`localhost`) sem `SMTP_USERNAME`, `SMTP_FROM_ADDR`
 default (`noreply@example.com`), vazio ou com domínio reservado, e o modo
 TLS trocado com a porta (veja
-[quem manda é a porta](#smtp_use_tls-ou-smtp_use_ssl-quem-manda-e-a-porta)). Um relay
-local autenticado passa, e o Gmail (`smtp.gmail.com:587`, STARTTLS, senha
-de app, remetente real) também.
+[quem manda é a porta](#smtp_use_tls-ou-smtp_use_ssl-quem-manda-e-a-porta)), e
+um host fora do loopback sem `SMTP_USE_SSL` nem `EMAIL_REQUIRE_TLS` (veja
+[STARTTLS obrigatório](#email_require_tls-starttls-obrigatorio)). Um relay
+local autenticado passa, e o Gmail (`smtp.gmail.com:587`, STARTTLS
+obrigatório, senha de app, remetente real) também.
 
 Ainda sem SMTP? `EMAIL_ENABLED=false` pula essas regras, e o mesmo
 `EmailUtils(**settings.email_kwargs())` passa a recusar `send` e
@@ -435,4 +487,6 @@ fluxo de auth recusa o cadastro **antes** de criar a conta — veja
 - `render_template()` (com `template_dir`) gera o HTML a partir de Jinja2.
 - O fluxo bundled de auth já envia ativação/reset com templates sobrescrevíveis.
 - Porta `587` pede `SMTP_USE_TLS=true`; `465` pede `SMTP_USE_SSL=true` — o guard de produção recusa o par trocado.
+- Em produção, `EMAIL_REQUIRE_TLS=true` (ou `SMTP_USE_SSL=true`): sem isso o STARTTLS é oportunístico e o guard recusa o boot.
+- Nome de exibição não ASCII (`"Ana Ção <ana@acme.com>"`) vai codificado em RFC 2047 no header; `SMTPUTF8` só é exigido quando o **endereço** não é ASCII.
 - Falha de SMTP levanta `EmailDeliveryException` (`503 EMAIL_UNAVAILABLE`); veja [SMTP fora do ar](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/email-failures.md#smtp-fora-do-ar) para o que cada rota de auth responde.

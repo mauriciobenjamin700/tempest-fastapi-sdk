@@ -11830,6 +11830,8 @@
       
         
       
+        
+      
     
     
     
@@ -11892,6 +11894,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12596,9 +12626,13 @@ quando qualquer checagem falha, então serve de smoke test de deploy.</p>
 para um Redis que nunca foi montado é o tipo de tranquilidade que custa um
 incidente.</p>
 <p>O default do mixin conta como "não configurado": o <code>EmailSettings</code> nasce
-com <code>SMTP_HOST=localhost</code> e o <code>StorageSettings</code> com
-<code>STORAGE_ENDPOINT=localhost:9000</code>, então o serviço que compõe o mixin sem
-usar a capacidade pareceria configurado. A comparação é contra
+com <code>SMTP_HOST=localhost</code>, o <code>StorageSettings</code> com
+<code>STORAGE_ENDPOINT=localhost:9000</code>, o <code>RedisSettings</code> com
+<code>REDIS_URL=redis://localhost:6379/0</code> e o <code>RabbitMQSettings</code> com
+<code>RABBITMQ_URL=amqp://guest:guest@localhost:5672/</code>, então o serviço que
+compõe o mixin sem usar a capacidade pareceria configurado — e a sonda
+podia responder <code>ok</code> com o Redis de outro projeto ouvindo na 6379. A
+linha sai <code>SKIP  redis          REDIS_URL is still the mixin default</code>. A comparação é contra
 <code>model_fields[campo].default</code> — a mesma régua do <code>check_secrets</code>.</p>
 </div>
 <p>A última linha roda o registry de checagens estáticas (o mesmo do

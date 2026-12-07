@@ -11974,6 +11974,8 @@
       
         
       
+        
+      
     
     
     
@@ -12036,6 +12038,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13083,6 +13113,13 @@ verificação.</p>
 <code>BaseUserModel</code> precisa estar preenchida. Sem ela, a ligação é recusada
 (<strong>409</strong>, <code>OAUTH_EMAIL_TAKEN</code>). <code>is_active</code> não basta, porque uma conta fica
 ativa por caminhos que nunca passaram pela caixa de entrada.</p>
+<p>Uma conta guarda <strong>uma</strong> identidade por provedor (<code>UNIQUE(user_id, provider)</code>
+na tabela de vínculos). Se o e-mail verificado chega numa identidade nova
+(outro <code>subject</code>) de um provedor que a conta já liga, a ligação também é
+recusada com <strong>409</strong> <code>OAUTH_EMAIL_TAKEN</code>, antes do <code>INSERT</code>, e o <code>detail</code> diz
+<code>"Email already registered to an account linked to another identity of this provider"</code>.
+O próximo passo da pessoa é entrar com a identidade que já está ligada. Antes,
+esse caso batia na constraint e respondia <code>500 INTERNAL_SERVER_ERROR</code>.</p>
 <p>O SDK preenche a coluna só onde ele mesmo viu a prova:</p>
 <table>
 <thead>
@@ -13578,7 +13615,7 @@ Com <code>register_exception_handlers</code> montado, ela já sai no envelope ca
 <tr>
 <td><strong>409</strong></td>
 <td><code>OAUTH_EMAIL_TAKEN</code></td>
-<td>E-mail já é de outra conta e o vínculo automático não é permitido</td>
+<td>E-mail já é de outra conta e o vínculo automático não é permitido, ou essa conta já liga outra identidade do mesmo provedor</td>
 </tr>
 <tr>
 <td><strong>409</strong></td>

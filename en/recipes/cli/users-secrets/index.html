@@ -11877,6 +11877,8 @@
       
         
       
+        
+      
     
     
     
@@ -11939,6 +11941,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12815,6 +12845,9 @@ nothing:</p>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>kept TOKEN_SECRET (already set)
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>Nothing to do.
 </span></code></pre></div>
+<p>An <code>export JWT_SECRET=...</code> line is the same key: holding a real value, it is
+kept and no second <code>JWT_SECRET=</code> lands at the end of the file; holding the
+placeholder, the new value goes on that same line, <code>export</code> preserved.</p>
 <p>That is what separates <code>init</code> from <code>rotate</code>: <code>init</code> is safe to run at any
 moment — including from a setup script — because it never destroys a secret
 in use. Replacing a real value is explicit opt-in, and then it backs the

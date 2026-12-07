@@ -7344,85 +7344,8 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#skipped-nao-e-pruned" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        skipped não é pruned
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#recortar-o-fan-out" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recortar o fan-out
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#registro-e-idempotente-por-token" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Registro é idempotente por token
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#configuracao" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Configuração
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#testando" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Testando
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#push-mobile-desligado-firebase_enabledfalse" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Push mobile desligado (FIREBASE_ENABLED=false)
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#recap" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recap
-      
-    </span>
-  </a>
   
 </li>
       
@@ -11952,6 +11875,8 @@
       
         
       
+        
+      
     
     
     
@@ -12014,6 +11939,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12745,6 +12698,11 @@ mais, a linha sai do banco — mas cada provedor fala isso do seu jeito:</p>
 <td><code>PushDeviceGoneError</code> → linha apagada</td>
 </tr>
 <tr>
+<td>Web Push</td>
+<td><code>p256dh</code> fora da curva P-256 ou <code>auth</code> que não é base64url; endpoint IPv6 literal ou com <code>usuário:senha@</code> (a <code>py_vapid</code> não assina o <code>aud</code>)</td>
+<td><code>PushDeviceGoneError</code> → linha apagada (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1041" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1041">#1041</a>)</td>
+</tr>
+<tr>
 <td>FCM</td>
 <td><code>UnregisteredError</code></td>
 <td><code>PushDeviceGoneError</code> → linha apagada</td>
@@ -12753,6 +12711,11 @@ mais, a linha sai do banco — mas cada provedor fala isso do seu jeito:</p>
 <td>FCM</td>
 <td><code>SenderIdMismatchError</code> (token de outro projeto)</td>
 <td><code>PushDeviceGoneError</code> → linha apagada</td>
+</tr>
+<tr>
+<td>FCM</td>
+<td>credencial recusada pelo Google (<code>RefreshError</code> de <code>invalid_grant</code>, chave revogada, relógio errado)</td>
+<td><code>PushError</code> → linha <strong>mantida</strong>: a culpa é do serviço, não do aparelho (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1042" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1042">#1042</a>)</td>
 </tr>
 <tr>
 <td>Qualquer um</td>
@@ -12773,7 +12736,11 @@ original da issue <a class="magiclink magiclink-github magiclink-issue" href="ht
 </div>
 <h3 id="falha-de-um-aparelho-nao-aborta-os-outros">Falha de um aparelho não aborta os outros<a class="headerlink" href="#falha-de-um-aparelho-nao-aborta-os-outros" title="Permanent link">&para;</a></h3>
 <p>As entregas rodam concorrentes e independentes. O resultado diz o que
-aconteceu com cada uma:</p>
+aconteceu com cada uma. Isso vale também para um transport que levante
+algo fora de <code>PushError</code> (um transport seu, ou o <code>FCMTransport</code> antes da</p>
+<h1 id="1042-que-deixava-escapar-o-refresherror-e-derrubava-ate-os-aparelhos">1042, que deixava escapar o <code>RefreshError</code> e derrubava até os aparelhos<a class="headerlink" href="#1042-que-deixava-escapar-o-refresherror-e-derrubava-ate-os-aparelhos" title="Permanent link">&para;</a></h1>
+<p>web): o <code>DeviceService</code> loga a exceção com traceback e marca só aquele
+aparelho como falho, sem apagar a linha.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">UUID</span>

@@ -233,6 +233,15 @@ connection took the seat over: do not `resume` again).
   back over TCP or over WebSocket — measured: a TCP player that dropped
   resumed its slot through the WebSocket.
 
+## A player who stopped reading
+
+The same `RoomRegistry` `send_timeout` applies to a TCP player (see
+[A player who stopped reading](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-websocket.md#a-player-who-stopped-reading)).
+Since a raw stream has no close code and the full buffer keeps the
+`{"type": "close", ...}` goodbye from getting through, the connection is
+aborted: measured, the stalled client reads the frames already in its buffer
+and then gets end of stream.
+
 ## Recap
 
 - `serve_game_rooms_tcp(registry, ...)` serves the same room protocol on raw

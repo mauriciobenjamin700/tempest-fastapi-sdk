@@ -126,7 +126,7 @@ Five bundled endpoints cover the entire lifecycle:
 | POST | `/auth/session/logout` | — → `204 No Content` | Revokes the current session and clears the cookie. Idempotent. |
 | GET | `/auth/session/me` | — → `Session` | Returns the live session (`user_id`, timestamps, ip, user_agent, data). `401` when no cookie. |
 | GET | `/auth/session/list` | — → `list[SessionSummarySchema]` | Lists every live session the user owns ("active devices" UI). Flags the current row with `is_current=True`. |
-| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). Clearing the cookie too when the user revokes their own session. |
+| DELETE | `/auth/session/{id}` | — → `204 No Content` | Revokes one specific session by its public id (first 32 chars of the hash). The id must match whole: a prefix, or the full 64-char hash, answers `404` and revokes nothing. Clearing the cookie too when the user revokes their own session. |
 
 ---
 
@@ -156,6 +156,31 @@ SESSION_ROTATE_ON_LOGIN=true           # anti-fixation
 ```
 
 `SESSION_COOKIE_SAMESITE` is `Literal["lax", "strict", "none"]` (alias `SessionCookieSameSite`). Any other value — `Strict`, `LAX`, `lax;` — fails `Settings()` construction with `literal_error`, at boot rather than on the first response. Surrounding whitespace (`lax `) is trimmed, as before.
+
+`SESSION_COOKIE_SAMESITE=none` requires `SESSION_COOKIE_SECURE=true` in **every**
+environment: the browser drops a `SameSite=None` cookie without `Secure` as
+soon as it arrives. Measured on Chromium 156 serving the three cookies over
+HTTP: it kept the `lax` one without `Secure` and the `none` one with `Secure`,
+and discarded the `none` one without `Secure`. `TestClient` keeps all three
+(httpx does not apply the rule), which is why the mistake passed a test suite
+and only showed up as "login does not keep the session". The combination now
+fails construction:
+
+```text
+Value error, SESSION_COOKIE_SAMESITE=none requires SESSION_COOKIE_SECURE=true: browsers drop a SameSite=None cookie without Secure
+```
+
+With `EnvironmentSettings` composed and `ENV=production`, `SESSION_COOKIE_SECURE=false`
+and `SESSION_COOKIE_HTTPONLY=false` join the production guard's list:
+
+```text
+1 validation error for Settings
+  Value error, ENV=production refuses development values:
+- SESSION_COOKIE_HTTPONLY: off, so page scripts (and any XSS) can read the session cookie
+- SESSION_COOKIE_SECURE: off, so the session cookie travels over plain HTTP [type=value_error]
+```
+
+In `development` and `test` both stay accepted, for local plain-HTTP runs.
 
 To write and delete the cookie, use the two mappers instead of repeating seven settings in `set_cookie` and three in `delete_cookie`:
 
@@ -221,7 +246,7 @@ session_store = RedisSessionStore(
 Internal schema:
 
 - `myapp:sess:<sha256-hex>` — JSON of the `Session`, TTL = `expires_at - now`
-- `myapp:user:<user-uuid>` — Redis SET of session hashes (index for `list_by_user` / `delete_by_user`)
+- `myapp:user:<user-uuid>` — Redis SET of session hashes (index for `list_by_user` / `delete_by_user`). The index TTL only goes up: each `set`/`touch` raises it to the written session's TTL when that is longer, never lowers it, so the index lives as long as its longest session. Rewriting an older session no longer shrinks the index and no longer hides a still-valid session from `revoke_all` (#1006).
 
 Redis handles TTL automatically — no janitor process needed.
 
@@ -392,8 +417,8 @@ GET /admin com cookie revogado: 303 /login
 !!! tip "Another credential backend"
     `from_credentials` is a shortcut. Any object with `async def authenticate(self, username: str, password: str, /) -> UUID` that raises `UnauthorizedException` on refusal satisfies the `SessionAuthenticator` protocol — LDAP, an upstream API — and goes into `SessionAuth(authenticator=..., store=..., settings=...)`. Pass `user_model=` **or** `authenticator=`, never both. `make_session_router` (JSON login by e-mail) needs `user_model=` and refuses, at build time, a service built with `authenticator=`.
 
-!!! warning "`SessionMiddleware` is a `BaseHTTPMiddleware` and sits in the path of every response"
-    The middleware wraps the whole app, and Starlette's `BaseHTTPMiddleware` relays every chunk of the response body through an in-memory stream. Measured here (Starlette 1.6.0, direct ASGI call with an empty `send`, median of 7 runs): a 256 MiB `StreamingResponse` in 64 KiB chunks took **~4 ms** with no middleware and **~64 ms** with `SessionMiddleware` — about 15 µs per chunk, paid by **every** route, including the upload/download that never reads the session. In a service that streams files and uses a session on three routes, prefer the dependency with `session_auth=`: only the routes that declare it pay for the lookup. If the middleware is mounted anyway, the dependency reuses the session it resolved instead of resolving again.
+!!! note "Middleware or dependency"
+    `SessionMiddleware` is plain ASGI: it resolves the cookie and hands the original `receive` and `send` down, with no stream in between. Measured (Python 3.12, Starlette 1.10.0, direct ASGI call with an empty `send`, median of 7 runs): a 256 MiB `StreamingResponse` in 64 KiB chunks took the same with and without the middleware (3.4 ms vs 3.2 ms in one round); up to the previous version, when it was a `BaseHTTPMiddleware`, the same response took 157.8 ms against 4.0 ms with no middleware. The cost left is resolving the session on every HTTP request that carries the cookie. If only three routes use a session, the dependency with `session_auth=` makes only those routes pay for the lookup; if the middleware is mounted anyway, the dependency reuses the session it resolved instead of resolving again.
 
 ### `SessionAuth` built after import
 

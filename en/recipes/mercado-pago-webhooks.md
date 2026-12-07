@@ -216,7 +216,7 @@ settings = MercadoPagoSettings()
 provider = MercadoPagoPixProvider(HTTPClient(**settings.mercado_pago_kwargs()))
 app = FastAPI()
 webhook_dependency = make_mercado_pago_webhook_delivery_dependency(
-    settings.MERCADOPAGO_WEBHOOK_SECRET, provider
+    settings.MERCADOPAGO_WEBHOOK_SECRET.get_secret_value(), provider
 )
 
 
@@ -704,7 +704,7 @@ class Settings(EnvironmentSettings, MercadoPagoSettings):
 settings = Settings()
 provider = mercado_pago_provider_for(settings, simulate=True)
 verify = make_mercado_pago_webhook_delivery_dependency(
-    settings.MERCADOPAGO_WEBHOOK_SECRET, provider
+    settings.MERCADOPAGO_WEBHOOK_SECRET.get_secret_value(), provider
 )
 app = FastAPI()
 
@@ -908,7 +908,7 @@ settings = Settings()
 db = AsyncDatabaseManager("sqlite+aiosqlite:///servico.db")
 provider = mercado_pago_provider_for(settings)
 verify = make_mercado_pago_webhook_delivery_dependency(
-    settings.MERCADOPAGO_WEBHOOK_SECRET, provider
+    settings.MERCADOPAGO_WEBHOOK_SECRET.get_secret_value(), provider
 )
 app = FastAPI()
 

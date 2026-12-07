@@ -11980,6 +11980,8 @@
       
         
       
+        
+      
     
     
     
@@ -12042,6 +12044,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13123,7 +13153,12 @@ isso num parâmetro:</p>
   na URL (<code>/activate/&lt;token&gt;</code>, <code>/password-reset/&lt;token&gt;</code>,
   <code>/email-change/&lt;token&gt;</code>, <code>/email-verify/&lt;token&gt;</code> — fica
   <code>/password-reset/[REDACTED]</code>), mais <code>chave=valor</code> / <code>chave: valor</code> quando a chave é sensível
-  (<code>?token=abc</code> na query, <code>{'password': 'x'}</code> citado numa exceção).</li>
+  (<code>?token=abc</code> na query, <code>{'password': 'x'}</code> citado numa exceção). O valor vai
+  até o delimitador real — espaço, aspas, <code>,</code>, <code>;</code>, <code>&amp;</code> ou fim —, então um
+  <code>]</code> no meio do segredo não corta a redação: <code>password=ab]cdef</code> sai
+  <code>password=[REDACTED]</code>. O <code>]</code> que fecha a estrutura fica de fora
+  (<code>[token=abc]</code> sai <code>[token=[REDACTED]]</code>); por isso um segredo que termina
+  num <code>]</code> ou <code>}</code> sem par deixa esse último caractere visível.</li>
 <li><strong><code>extra_keys</code> / <code>extra_patterns</code></strong> acrescentam sem repetir os defaults;
   <code>keys</code> / <code>patterns</code> substituem. Padrão em string é compilado na
   construção.</li>
@@ -13255,7 +13290,7 @@ próximo <code>LogUtils(...)</code> volta a instalar handlers.</p>
 </span><span id="__span-28-8"><a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a>
 </span><span id="__span-28-9"><a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a>
 </span><span id="__span-28-10"><a id="__codelineno-28-10" name="__codelineno-28-10" href="#__codelineno-28-10"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
-</span><span id="__span-28-11"><a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>    <span class="n">make_logs_router</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">,</span> <span class="n">token_secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="p">),</span>
+</span><span id="__span-28-11"><a id="__codelineno-28-11" name="__codelineno-28-11" href="#__codelineno-28-11"></a>    <span class="n">make_logs_router</span><span class="p">(</span><span class="n">log_dir</span><span class="o">=</span><span class="s2">"logs"</span><span class="p">,</span> <span class="n">token_secret</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">()),</span>
 </span><span id="__span-28-12"><a id="__codelineno-28-12" name="__codelineno-28-12" href="#__codelineno-28-12"></a><span class="p">)</span>
 </span></code></pre></div>
 <div class="admonition info">
@@ -13348,6 +13383,13 @@ log de vários gigabytes ia inteiro pra memória a cada request, derrubando o
 worker antes de responder. Ajuste com
 <code>make_logs_router(max_records_per_file=...)</code>; quando o corte acontece, um
 <code>WARNING</code> é logado nomeando o <code>source</code>.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Uma linha ruim não derruba a página</p>
+<p>Linha que não é JSON ou não valida como <code>LogEntrySchema</code> (sem <code>logger</code>,
+<code>level</code> que não é texto) fica de fora da página e do <code>total</code>, com um
+<code>WARNING</code> por request contando as puladas. Timestamp sem offset é lido
+como UTC, e byte que não é UTF-8 vira <code>U+FFFD</code> (<code>caf\xe9</code> sai <code>"caf�"</code>).</p>
 </div>
 <h3 id="limpando-delete-logs">Limpando — <code>DELETE /logs</code><a class="headerlink" href="#limpando-delete-logs" title="Permanent link">&para;</a></h3>
 <p>O mesmo router monta o verbo oposto, atrás do mesmo <code>X-Token</code>:</p>
@@ -13530,8 +13572,9 @@ event loop com <code>asyncio.to_thread</code>:</p>
 <ul>
 <li><code>read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)</code>
   devolve um <code>LogReadResult</code>: <code>entries</code> já filtrados e do mais novo pro mais
-  antigo, e <code>truncated</code>, que diz se o teto cortou algum arquivo. Nada casou?
-  <code>entries</code> vem <code>[]</code>.</li>
+  antigo, <code>truncated</code>, que diz se o teto cortou algum arquivo, e <code>skipped</code>,
+  quantas linhas dos arquivos lidos não eram registro válido e ficaram de
+  fora. Nada casou? <code>entries</code> vem <code>[]</code>.</li>
 <li><code>clear_log_files(log_dir, source="all")</code> trunca no lugar e devolve os nomes
   esvaziados. Em <code>"all"</code>, o <code>500.log</code> entra — a mesma regra do <code>DELETE /logs</code>.</li>
 </ul>
@@ -13578,10 +13621,28 @@ que ele carimba na resposta. Medido:</p>
 </span><span id="__span-38-3"><a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a>AccessLogMiddleware por fora do RequestIDMiddleware     context var: limpo
 </span><span id="__span-38-4"><a id="__codelineno-38-4" name="__codelineno-38-4" href="#__codelineno-38-4"></a>                                                        header:      presente
 </span></code></pre></div>
-<p>O <code>RequestIDMiddleware</code> é um <code>BaseHTTPMiddleware</code>: carimba o header
-<strong>depois</strong> que a app retorna, então o wrapper de <code>send</code> de um middleware
-interno já rodou; e limpa o context var ao desenrolar, então um externo
-não acha nada lá. Ler as duas cobre as duas.</p>
+<p>O <code>RequestIDMiddleware</code> carimba o header no próprio wrapper de <code>send</code>, ao
+qual o <code>send</code> de um middleware interno só chega depois de ler a mensagem,
+então o interno nunca o vê; e limpa o context var ao desenrolar, então um
+externo, que escreve a linha depois que a app retornou, não acha nada lá.
+Ler as duas cobre as duas.</p>
+<p>O <code>500</code> de uma exceção que escapou é o caso que nenhuma das duas cobria
+sozinha (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/964" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #964">#964</a>): sem <code>register_exception_handlers</code>, quem responde é o
+<code>ServerErrorMiddleware</code> do Starlette, por fora de todo middleware, então
+não passava header nenhum pelo <code>send</code> do access log — e, por fora do
+<code>RequestIDMiddleware</code>, a linha saía sem <code>request_id</code> e o cliente recebia o
+<code>500</code> sem <code>x-request-id</code>. Agora o <code>RequestIDMiddleware</code> guarda o id em
+<code>scope["tempest.request_id"]</code>, que o access log lê como terceira fonte, e,
+quando a app está na configuração padrão do Starlette (sem <code>debug</code>, sem
+handler próprio para <code>500</code>/<code>Exception</code>), ele mesmo envia o mesmo
+<code>Internal Server Error</code> em texto puro, já com o header, e relança. Medido
+com <code>/boom</code> levantando <code>RuntimeError</code>, nas duas ordens, com e sem
+<code>register_exception_handlers</code>: as oito combinações (com e sem
+<code>X-Request-ID</code> na entrada) saem com o mesmo id no header e na linha. Com
+<code>debug=True</code> ou um handler de <code>Exception</code> seu, a resposta continua vindo
+do <code>ServerErrorMiddleware</code> e sai sem o header — a linha mantém o id; para
+o header, use <code>register_exception_handlers</code>, que envia o envelope de
+dentro da pilha.</p>
 <p>Até a v0.276.0 isto era um <code>!!! danger</code> dizendo para registrar na ordem
 certa. Aviso sobre passo mecânico com uma resposta certa é código não
 escrito — a regra do repositório pegou o próprio SDK.</p>

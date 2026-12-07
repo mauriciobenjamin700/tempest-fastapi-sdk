@@ -11944,6 +11944,8 @@
       
         
       
+        
+      
     
     
     
@@ -12006,6 +12008,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12756,12 +12786,15 @@ origin as the API. The two live together:
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>500 https://front.example
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>True
 </span></code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">The 500 is not re-raised (since <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/955" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #955">#955</a>)</p>
+<p>After sending the envelope the layer does <strong>not</strong> re-raise: the handler already logged it and called <code>on_server_error</code>. Re-raising, as Starlette's <code>ServerErrorMiddleware</code> does, made uvicorn log the same traceback again (<code>Exception in ASGI application</code>) and <strong>close the keep-alive connection</strong>, because the app raised after its response started. Measured on 2026-12-05 (uvicorn + uvloop + httptools, 1 worker, <code>oha -z 5s -c 64</code> against a route that always raises, shared machine): before 680 req/s with 65% success, 916 requests failing with <code>connection closed before message completed</code> and 2194 uvicorn tracebacks; after 1184 req/s, 100% success and no uvicorn traceback. For a <code>TestClient</code> with the default <code>raise_server_exceptions=True</code> to raise the exception in a test, register with <code>register_exception_handlers(app, reraise_server_exceptions=True)</code>.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title">What stays the same</p>
 <ul>
 <li>The layer <strong>does not decide CORS</strong>. An origin outside the allow-list still gets no header, on the 500 too.</li>
-<li>After sending the envelope the exception is <strong>re-raised</strong>, as Starlette already did: the ASGI server still logs it, and a <code>TestClient</code> with the default <code>raise_server_exceptions=True</code> still raises it in your test.</li>
-<li>A failure after the response started (a stream that breaks mid-body) is re-raised with no second response, because the status is already on the wire. It is logged and reaches <code>on_server_error</code> once, like a plain 500.</li>
+<li>A failure after the response started (a stream that breaks mid-body) is re-raised with no second response, because the status is already on the wire and only the exception makes the server drop the connection. It is logged and reaches <code>on_server_error</code> once, like a plain 500.</li>
 <li><code>register_exception_handlers</code> must run <strong>before</strong> the application starts; after that the stack is built and it raises <code>RuntimeError</code>.</li>
 </ul>
 </div>
@@ -12932,7 +12965,7 @@ origin as the API. The two live together:
 </span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>            <span class="p">{</span>
 </span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>                <span class="s2">"name"</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
 </span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>                <span class="s2">"email"</span><span class="p">:</span> <span class="n">data</span><span class="o">.</span><span class="n">email</span><span class="p">,</span>
-</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>                <span class="s2">"password_hash"</span><span class="p">:</span> <span class="n">password_utils</span><span class="o">.</span><span class="n">hash</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">password</span><span class="p">),</span>
+</span><span id="__span-5-20"><a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>                <span class="s2">"password_hash"</span><span class="p">:</span> <span class="k">await</span> <span class="n">password_utils</span><span class="o">.</span><span class="n">hash_async</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">password</span><span class="p">),</span>
 </span><span id="__span-5-21"><a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>            <span class="p">},</span>
 </span><span id="__span-5-22"><a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a>        <span class="p">)</span>
 </span><span id="__span-5-23"><a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>        <span class="n">created</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">repository</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">instance</span><span class="p">)</span>

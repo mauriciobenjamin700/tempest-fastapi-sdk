@@ -82,13 +82,24 @@ async def call() -> None:
         ...
 ```
 
-- **Retry**: refeito em erros transitórios (timeouts, 5xx, falhas de conexão)
-  até `max_attempts`, com backoff exponencial limitado por `backoff_max_seconds`.
+- **Retry**: refeito em erros transitórios (todo timeout do `httpx`,
+  inclusive o `ConnectTimeout` de um host que engole o SYN; falha de conexão;
+  conexão derrubada pelo servidor — `RemoteProtocolError`, `ReadError`,
+  `WriteError`; e os status de `retry_statuses`, 5xx e `429`) até
+  `max_attempts`, com backoff exponencial limitado por `backoff_max_seconds`.
   `RetryPolicy(retry_on_read_timeout=False)` tira o `ReadTimeout` dessa lista
-  e mantém o resto — veja o aviso abaixo.
-- **Circuit-breaker**: após `failure_threshold` falhas consecutivas o circuito
-  **abre** e as chamadas levantam `CircuitOpenError` imediatamente (sem tocar
-  a rede) até passar `recovery_seconds`, quando entra em meio-aberto pra testar.
+  e mantém o resto — veja o aviso abaixo. Request que o `httpx` recusa montar
+  (`LocalProtocolError`, como um header com quebra de linha) não é refeito.
+  `max_attempts` abaixo de `1` é `ValueError` na construção.
+- **Circuit-breaker**: após `failure_threshold` falhas consecutivas (status de
+  `retry_statuses` ou erro de transporte, depois dos retries; um 4xx não
+  conta, nem no `request()` nem no `stream()`) o circuito **abre** e as
+  chamadas levantam `CircuitOpenError` imediatamente (sem tocar a rede) até
+  passar `recovery_seconds`. Aí ele fica meio-aberto: **uma** chamada passa
+  como sonda e as concorrentes continuam recebendo `CircuitOpenError`; sonda
+  com sucesso fecha o circuito, sonda com falha reabre.
+- **URL relativa**: resolvida contra o `base_url` (`get("health")` e
+  `get("/health")` vão para o mesmo host).
 - **Request-ID**: com `propagate_request_id=True`, o `X-Request-ID` do request
   em curso (via `RequestIDMiddleware`) é repassado ao upstream, costurando os
   logs ponta-a-ponta.

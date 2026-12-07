@@ -11292,6 +11292,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.rooms.websocket.WebSocketRoomPeer.send_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;send_text
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.rooms.websocket.WebSocketRoomPeer.send_bytes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11390,6 +11401,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;send_json
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.rooms.tcp.TCPRoomPeer.send_text" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;send_text
       
     </span>
   </a>
@@ -12603,6 +12625,8 @@
       
         
       
+        
+      
     
     
     
@@ -12665,6 +12689,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13204,7 +13256,8 @@
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.IdentityResolver&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.IdentityResolver">IdentityResolver</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">clock</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[],</span> <span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="time.monotonic">monotonic</span></span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">send_timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.rooms.registry.DEFAULT_SEND_TIMEOUT_SECONDS">DEFAULT_SEND_TIMEOUT_SECONDS</span></span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -13237,6 +13290,17 @@
             <td>
               <div class="doc-md-description">
                 <p>The rules every room follows.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomRegistry.send_timeout">send_timeout</span></code></td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Bound on one write to one player.</p>
               </div>
             </td>
           </tr>
@@ -13317,6 +13381,52 @@ limit (tests).</p>
             </td>
             <td>
                   <code><span title="time.monotonic">monotonic</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>send_timeout</code>
+            </td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Seconds one write to one player may
+take. Every broadcast writes to the players concurrently,
+each bounded by this, so a player who stopped reading costs
+the sender at most <code>send_timeout</code>; that player is then
+closed with :data:<code>SLOW_CONSUMER_CLOSE_CODE</code> and removed from
+the room at once (no grace window, <code>player_left</code> goes
+out). <code>None</code> waits for as long as the write takes.
+Defaults to <code>5.0</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.rooms.registry.DEFAULT_SEND_TIMEOUT_SECONDS">DEFAULT_SEND_TIMEOUT_SECONDS</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>send_timeout</code> is not positive.</p>
+              </div>
             </td>
           </tr>
       </tbody>
@@ -14738,7 +14848,11 @@ to every other connected player, or only to <code>to</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When an allow list is set and <code>data</code> is
-not an object with an allowed <code>type</code>.</p>
+not an object whose <code>type</code> is an allowed string. A <code>type</code>
+of any other JSON kind (list, object, number) is refused the
+same way instead of reaching the set lookup, where an
+unhashable value raised <code>TypeError</code> and dropped the
+connection.</p>
               </div>
             </td>
           </tr>
@@ -14749,6 +14863,17 @@ not an object with an allowed <code>type</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>to</code> is not in the room.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NotInRoomError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.errors.NotInRoomError&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.errors.NotInRoomError">NotInRoomError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the sender is no longer seated (removed for
+not reading within <code>send_timeout</code>).</p>
               </div>
             </td>
           </tr>
@@ -14905,6 +15030,17 @@ not an object with an allowed <code>type</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>slot</code> is empty.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NotInRoomError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.errors.NotInRoomError&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.errors.NotInRoomError">NotInRoomError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the sender is no longer seated (removed for
+not reading within <code>send_timeout</code>).</p>
               </div>
             </td>
           </tr>
@@ -17251,6 +17387,61 @@ string falls back to the room's <code>"Player &lt;n&gt;"</code>.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="tempest_fastapi_sdk.rooms.websocket.WebSocketRoomPeer.send_text" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">send_text</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.rooms.websocket.WebSocketRoomPeer.send_text" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Send one control message already encoded as JSON text.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The JSON text.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="tempest_fastapi_sdk.rooms.websocket.WebSocketRoomPeer.send_bytes" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">send_bytes</span>
 
@@ -18019,6 +18210,61 @@ closes the connection.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="tempest_fastapi_sdk.rooms.tcp.TCPRoomPeer.send_text" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">send_text</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.rooms.tcp.TCPRoomPeer.send_text" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">send_text</span><span class="p">(</span><span class="n">text</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Send one control message already encoded as JSON text.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>text</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The JSON text.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="tempest_fastapi_sdk.rooms.tcp.TCPRoomPeer.send_bytes" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">send_bytes</span>
 
@@ -18091,7 +18337,11 @@ closes the connection.</p>
         <p>Say why, then close the stream.</p>
 <p>Sends <code>{"type": "close", "code": code, "reason": reason}</code> as a JSON
 frame, because a raw stream has no close code of its own, and then
-closes; a write failure is ignored, the stream closes anyway.</p>
+closes; a write failure is ignored, the stream closes anyway. When
+the write buffer still holds data (the client stopped reading, or
+the caller cancelled the wait for the goodbye), the stream is
+aborted instead: the goodbye could only arrive after that data, and
+a graceful close would wait for the buffer to drain.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

@@ -20,7 +20,7 @@ from src.core.settings import settings
 passwords = PasswordUtils(rounds=12)
 
 tokens = JWTUtils(
-    secret=settings.JWT_SECRET,
+    secret=settings.JWT_SECRET.get_secret_value(),
     algorithm=settings.JWT_ALGORITHM,
     default_ttl=timedelta(seconds=settings.JWT_ACCESS_TTL_SECONDS),
     issuer="my-app",
@@ -28,7 +28,14 @@ tokens = JWTUtils(
 ```
 
 !!! note "Hashes legados do `passlib` / `bcrypt < 5`"
-    Por padrão (`truncate_legacy_bcrypt=True`), `PasswordUtils.verify` trunca a senha nos primeiros 72 bytes UTF-8 antes de chamar `bcrypt.checkpw`, mantendo compatíveis hashes antigos gerados por `passlib` ou `bcrypt < 5` com senhas acima de 72 bytes no `bcrypt >= 5.0.0`. `PasswordUtils.hash` continua recusando senhas acima de 72 bytes com `ValueError`. Para recusar tentativas acima de 72 bytes também na verificação em projetos sem hashes legados, use `PasswordUtils(rounds=12, truncate_legacy_bcrypt=False)`.
+    Por padrão (`truncate_legacy_bcrypt=True`), `PasswordUtils.verify` trunca a senha nos primeiros 72 bytes UTF-8 antes de chamar `bcrypt.checkpw`, mantendo compatíveis hashes antigos gerados por `passlib` ou `bcrypt < 5` com senhas acima de 72 bytes no `bcrypt >= 5.0.0`. `PasswordUtils.hash` continua recusando senhas acima de 72 bytes, com `PasswordTooLongException`: sob `register_exception_handlers` responde **422** (`VALIDATION_ERROR`, `details={"max_bytes": 72, "length_bytes": n}`), não 500, e por herdar de `ValueError` um `except ValueError` antigo continua pegando. Para recusar tentativas acima de 72 bytes também na verificação em projetos sem hashes legados, use `PasswordUtils(rounds=12, truncate_legacy_bcrypt=False)`.
+
+!!! warning "Dentro de `async def`, use `hash_async` / `verify_async` / `dummy_verify_async`"
+    O bcrypt é CPU puro: com `rounds=12`, cada `hash` ou `verify` ocupa a thread por ~150 ms. Chamado direto de uma coroutine, ele trava o event loop do worker inteiro durante esse tempo — nenhuma outra request anda. `hash_async`, `verify_async` e `dummy_verify_async` rodam a mesma chamada em `asyncio.to_thread`; o `bcrypt` solta o GIL enquanto calcula, então o loop segue atendendo e vários logins andam em paralelo. O retorno e as exceções são os mesmos das versões síncronas, e um `PasswordUtils` subclasseado que sobrescreve `hash`/`verify` continua valendo, porque as variantes chamam esses métodos.
+
+    Medido com `UserAuthService.login`, `rounds=12`, 100 logins com 4 em voo, SQLite em memória, numa máquina de 24 núcleos compartilhada: **6,3–6,6 logins/s** com o bcrypt no loop (a mesma vazão do serial) contra **19,6–25,3 logins/s** com as variantes async; a maior pausa de um heartbeat de 5 ms no loop caiu de ~605 ms para 6–24 ms. O `UserAuthService`, o `SessionAuth`, o login do `/admin` e o CLI `tempest user` já usam as variantes async.
+
+    `dummy_verify_async` mantém a defesa de timing: e-mail desconhecido paga o mesmo bcrypt que senha errada (mediana de 10 logins seriais de cada, em quatro rodadas: os dois ramos entre 151 e 162 ms, nunca mais de 2 ms um do outro).
 
 ## Signup
 
@@ -76,7 +83,7 @@ class AuthService:
 
     async def login(self, data: LoginSchema) -> TokenResponseSchema:
         user = await self.repo.get_or_none({"email": data.email})
-        if user is None or not self.passwords.verify(
+        if user is None or not await self.passwords.verify_async(
             data.password, user.password_hash
         ):
             # Same error for both cases — don't leak which one failed.
@@ -125,7 +132,7 @@ async def login(
 
 Use `make_jwt_user_dependency` para conectar o esquema bearer + decode do JWT + carga do usuário em uma chamada. A única costura é o `user_loader`, um callable async que mapeia o claim de subject do JWT para o seu `UserModel` de domínio — chamado como `user_loader(subject)` por default, ou `user_loader(subject, session)` quando você passa `session_dependency=` (recomendado: assim o usuário volta *attached* na sessão do request e pode ser mutado sem `InvalidRequestError`).
 
-O token é procurado em **header → cookie → query string**, primeiro hit ganha: `Authorization: Bearer` sempre, mais o cookie de `cookie_name=` e o parâmetro de `query_param=` quando você os habilita (ambos `None` por default). `subject_claim=` troca o claim lido (default `"sub"`) e `error_message=` o texto do 401.
+O token é procurado em **header → cookie → query string**, primeiro hit ganha: `Authorization: Bearer` sempre, mais o cookie de `cookie_name=` e o parâmetro de `query_param=` quando você os habilita (ambos `None` por default). Valor vazio (ou só espaço) conta como ausente em cada fonte, então um `access_token=` vazio no cookie não impede o token válido da query; sem token em nenhuma fonte a resposta é 401 `UNAUTHORIZED` com `WWW-Authenticate: Bearer`, e token recusado sai com `Bearer error="invalid_token"`. `subject_claim=` troca o claim lido (default `"sub"`) e `error_message=` o texto do 401.
 
 !!! warning "Devolver `None` do `user_loader` recusa a request (v0.252.0)"
     O loader é o lugar natural para recusar um usuário — conta desativada, subject que não existe mais, id malformado. Com `soft=False` (default), `None` vira **401**, a mesma resposta que o subject ausente já dava.

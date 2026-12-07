@@ -11955,6 +11955,8 @@
       
         
       
+        
+      
     
     
     
@@ -12017,6 +12019,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12890,9 +12920,9 @@ already requires), and <code>detail</code> comes from the class <code>message</c
 <div class="admonition note">
 <p class="admonition-title">The rate limiter's 429 is this envelope too (v0.256.0)</p>
 <p><code>RateLimitMiddleware</code> does not raise <code>TooManyRequestsException</code> -- it
-could not: a <code>BaseHTTPMiddleware</code> added through <code>add_middleware</code> sits
-outside Starlette's <code>ExceptionMiddleware</code>, and an exception raised in
-<code>dispatch</code> would find no handler at all (it would become a 500). It
+could not: a middleware added through <code>add_middleware</code> sits outside
+Starlette's <code>ExceptionMiddleware</code>, and an exception raised in it would
+find no handler at all (it would become a 500). It
 <strong>builds</strong> the 429 <code>JSONResponse</code> with that same shape.</p>
 <p>What that means for this recipe: document the 429 with
 <code>error_responses(TooManyRequestsException)</code> and the real body will match

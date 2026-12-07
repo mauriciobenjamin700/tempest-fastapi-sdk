@@ -8905,6 +8905,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;PasswordTooLongException
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.exceptions.validation.PushEndpointNotPublicException" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12721,6 +12732,8 @@
       
         
       
+        
+      
     
     
     
@@ -12783,6 +12796,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14421,7 +14462,9 @@ for downstream rules that only the service layer can enforce.</p>
 
 
 <a href="#tempest_fastapi_sdk.exceptions.validation.OrderByNotAllowedException" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">OrderByNotAllowedException</span><span class="p">(</span><span class="n">order_by</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allowed</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">OrderByNotAllowedException</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">order_by</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allowed</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n">reason</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14510,6 +14553,26 @@ ValidationException</code> keeps catching it; only the <code>code</code> is new.
               <div class="doc-md-description">
                 <p>The columns the listing
 sorts by. <code>None</code> omits <code>allowed</code> from <code>details</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>reason</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Why a column the listing could
+otherwise sort by is refused — <code>"nullable"</code> from
+:meth:<code>~tempest_fastapi_sdk.BaseRepository.cursor_paginate</code>,
+whose keyset skips <code>NULL</code>. <code>None</code> omits <code>reason</code>
+from <code>details</code>.</p>
               </div>
             </td>
             <td>
@@ -14691,6 +14754,153 @@ line for callers that reach the repository without one.</p>
 
 
 
+<h2 id="tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">PasswordTooLongException</span>
+
+
+<a href="#tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">PasswordTooLongException</span><span class="p">(</span><span class="n">length_bytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">max_bytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">72</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>, <code><span title="ValueError">ValueError</span></code></p>
+
+
+
+        <p>Raised when a password is above bcrypt's 72-byte input limit.</p>
+<p>:meth:<code>~tempest_fastapi_sdk.PasswordUtils.hash</code> raises it instead of
+letting bcrypt's own <code>ValueError</code> escape, which reached the client
+as a <code>500</code> whenever a caller hashed a password without running
+:func:<code>~tempest_fastapi_sdk.check_password_policy</code> first (a seed
+script, an admin action, a hand-written signup). The limit is in
+UTF-8 <strong>bytes</strong>, so an accented letter costs two and an emoji four.</p>
+<p>The response is the one :class:<code>~tempest_fastapi_sdk.UserAuthService</code>
+already gives for the same violation: status <code>422</code>, code
+<code>VALIDATION_ERROR</code>, catalog key <code>PASSWORD_TOO_LONG</code> and
+<code>details={"max_bytes": 72, "length_bytes": &lt;n&gt;}</code>.</p>
+<p>Also subclasses :class:<code>ValueError</code>, the type <code>hash</code> raised before,
+so an existing <code>except ValueError</code> around the call keeps catching it.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException.max_bytes">max_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The limit that was crossed.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException.length_bytes">length_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The password's length in UTF-8 bytes.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+        <p>Initialize the refusal with the measured length.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>length_bytes</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The password's length in UTF-8 bytes.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_bytes</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The limit that was crossed. Defaults to
+bcrypt's <code>72</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>72</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h2 id="tempest_fastapi_sdk.exceptions.validation.PushEndpointNotPublicException" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">PushEndpointNotPublicException</span>
 
@@ -14720,7 +14930,10 @@ line for callers that reach the repository without one.</p>
 resolve to public addresses (unless it was built with
 <code>allow_private_networks=True</code>). An endpoint pointing inside the
 server's own network is refused at registration with this exception
-instead of being stored and refused on every send.</p>
+instead of being stored and refused on every send. So is an endpoint
+whose origin <code>py_vapid</code> cannot sign a VAPID <code>aud</code> claim for (an IPv6
+literal, or <code>user:password@</code> in the URL), which could never be
+delivered to (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1041" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1041">#1041</a>).</p>
 <p><code>details</code> is empty on purpose: which address the host resolved to is
 exactly what a caller probing the internal network wants to learn.</p>
 <p>Subclasses :class:<code>ValidationException</code>, so <code>except

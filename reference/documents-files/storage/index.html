@@ -13066,6 +13066,8 @@
       
         
       
+        
+      
     
     
     
@@ -13128,6 +13130,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -18813,7 +18843,7 @@ goes under :class:<code>~tempest_fastapi_sdk.privacy.SubjectObjectStorage</code>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; client = LocalObjectStorageClient(
 ...     "/var/lib/app/storage",
 ...     public_url="https://api.example.com",
-...     signing_secret=settings.JWT_SECRET,
+...     signing_secret=settings.JWT_SECRET.get_secret_value(),
 ... )
 &gt;&gt;&gt; await client.put_object("a.txt", b"hi", content_type="text/plain")
 '49f68a5c8493ec2c0bf489821c21fc3b'
@@ -19009,7 +19039,8 @@ Default <code>"uploads"</code>.</p>
               <div class="doc-md-description">
                 <p>Path the signed routes are mounted at, as the
 app sees it in <code>request.scope["path"]</code> — include any parent
-prefix (<code>"/api/storage"</code>). Must start with <code>/</code>.</p>
+prefix (<code>"/api/storage"</code>). Must start with <code>/</code> and not
+be the root <code>/</code>.</p>
               </div>
             </td>
             <td>
@@ -19128,7 +19159,8 @@ Ignored without keys.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>public_url</code> has no <code>http(s)://</code> scheme,
-<code>route_prefix</code> does not start with <code>/</code>, the default
+<code>route_prefix</code> does not start with <code>/</code> or is the root
+path <code>/</code>, the default
 bucket is not a single valid segment, <code>max_upload_bytes</code>
 is not positive, <code>signing_secret</code> is empty (only
 checked when <code>enabled</code>), or a key id or key in
@@ -20702,7 +20734,9 @@ fails.</p>
             <td>
               <div class="doc-md-description">
                 <p><code>403</code> when the signature is
-missing, malformed or does not match.</p>
+missing, malformed or does not match, or <code>expires</code> has
+more digits than Python converts to <code>int</code> (4300 by
+default, <code>sys.set_int_max_str_digits</code>).</p>
               </div>
             </td>
           </tr>

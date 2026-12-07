@@ -11799,6 +11799,8 @@
       
         
       
+        
+      
     
     
     
@@ -11861,6 +11863,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12511,7 +12541,8 @@ there are no ratings), <code>count</code> and <code>distribution</code> (count p
 </table>
 <p>Commenting and rating require authentication; listing and aggregating are
 public. A score outside <code>0..5</code> is rejected with <code>422</code> by the
-<code>RatingField</code> validation.</p>
+<code>RatingField</code> validation. The comment listing accepts <code>page &gt;= 1</code> and
+<code>1 &lt;= page_size &lt;= 100</code> (<code>DEFAULT_MAX_PAGE_SIZE</code>); anything else is <code>422</code>.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Polymorphic target <code>(target_type, target_id)</code> — one pair of tables

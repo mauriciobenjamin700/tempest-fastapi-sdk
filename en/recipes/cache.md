@@ -219,6 +219,9 @@ async def update_profile(user_id: int, data: dict[str, Any]) -> None:
 !!! warning "Use the same `key_prefix`"
     `CacheInvalidator` needs the **same `key_prefix`** as the `@cached` decorators it invalidates — that is how the registry set names line up. The registry sets inherit the entry TTL, so they self-prune after their newest member expires; deleting an already-expired key is a harmless no-op.
 
+!!! note "Writes racing an invalidation"
+    `@cached` writes the entry and its registry memberships in one transaction (`MULTI`/`EXEC`), and `CacheInvalidator` reads the registry sets, deletes the entries and deletes the sets in one Lua script. A write racing an invalidation lands entirely before it (and is deleted) or entirely after it (and stays registered in a fresh set, reachable by the next invalidation); if the write's transaction fails, the entry is not stored either. What remains possible is a value the function computed **before** the mutation being written **after** the invalidation: the ordering between reading the source and writing the cache belongs to your application.
+
 ## Real-world recipes
 
 ### Cache-aside in a service

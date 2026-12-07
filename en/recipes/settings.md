@@ -169,6 +169,41 @@ configuration comes from.
 | `frozen=True` | `settings` is immutable once built |
 | `hide_input_in_errors=True` | a validation error does not echo the environment into the log |
 
+### `${…}` in `.env` follows the shell
+
+The `.env` is read by python-dotenv, which expands `${NAME}`.
+`BaseAppSettings` applies the shell rule on top: **a single-quoted value
+stays literal**; double-quoted and unquoted values keep expanding.
+
+```bash
+DB_PASSWORD='pa${ss}word'
+API_KEY="k${1}x"
+PLAIN=a${HOME_X}b
+REF="${DB_PASSWORD}"
+```
+
+Measured with python-dotenv 0.21.0 (the floor of `pydantic-settings>=2.15.0`)
+and 1.2.3, with no `ss`, `1` or `HOME_X` in the environment:
+
+| Key | Before | Now |
+| --- | --- | --- |
+| `DB_PASSWORD` | `paword` | `pa${ss}word` |
+| `API_KEY` | `kx` | `kx` |
+| `PLAIN` | `ab` | `ab` |
+| `REF` | `paword` | `pa${ss}word` |
+
+`${1}` inside double quotes becomes empty: python-dotenv looks up a variable
+named `1`, and in a shell it is the positional parameter, empty as well.
+`$name` without braces is never expanded. A real environment variable
+(outside the `.env`) is not expanded, before or now, and still wins over the
+file.
+
+!!! tip "Secret containing `${`"
+    Write it in single quotes. With a FIFO `env_file` (`/dev/fd/…`) the
+    file cannot be read twice and the result is python-dotenv's. A custom
+    `settings_customise_sources` that does not call `super()` also loses
+    the rule.
+
 ## Build clients with `*_kwargs()`
 
 Use the mixin's mapper to build the client: the field → argument translation
@@ -208,7 +243,7 @@ configuration needs.
 | `AuthSettings` | `[auth]` (`[mfa]`, `[webauthn]` optional) | `AUTH_SIGNUP_ENABLED`, `AUTH_AUTO_ACTIVATE`, `AUTH_TOKEN_DELIVERY`, `AUTH_MFA_ENABLED` (73) | — |
 | `CORSSettings` | — | `CORS_ORIGINS`, `CORS_ALLOW_CREDENTIALS`, `CORS_ALLOW_METHODS` (7) | — |
 | `DatabaseSettings` | `[sqlite]` or `[postgres]` | `DATABASE_URL`, `DATABASE_ECHO`, `DATABASE_POOL_SIZE` (8) | `database_kwargs()` → `DatabaseKwargs` |
-| `EmailSettings` | `[email]` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS` (9) | `email_kwargs()` → `EmailKwargs` |
+| `EmailSettings` | `[email]` | `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_ADDR`, `SMTP_USE_TLS` (10) | `email_kwargs()` → `EmailKwargs` |
 | `EnvironmentSettings` | — | `ENV` (1, required) | — |
 | `FirebaseSettings` | `[firebase]` | `FIREBASE_PROJECT_ID`, `FIREBASE_CREDENTIALS_PATH` (4) | `firebase_kwargs()` → `FirebaseKwargs` |
 | `GenAISettings` | `[genai]` | `GENAI_CACHE_DIR`, `GENAI_OFFLINE`, `GENAI_HF_TOKEN` (3) | — |
@@ -243,6 +278,48 @@ They all import from `tempest_fastapi_sdk.settings` and from the root too
 (`from tempest_fastapi_sdk import JWTSettings`). The field name is the
 environment variable name, with no prefix. The full field list, with defaults
 and descriptions, is in the [reference](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/reference/top.md).
+
+## Secrets are `SecretStr`
+
+Every secret a mixin declares — key, secret, token, password, private key,
+API key — is a `pydantic.SecretStr`: `repr()`, `str()` and `model_dump()`
+show `**********`, so the settings object can go to a boot log, an error
+report or a debugger without leaking the value. The `*_kwargs()` hand the
+clear text to the client; code that reads the field directly calls
+`.get_secret_value()`:
+
+```python
+from pydantic import SecretStr
+
+from tempest_fastapi_sdk import BaseAppSettings, StorageSettings
+
+
+class Settings(StorageSettings, BaseAppSettings):
+    """The service settings."""
+
+
+settings = Settings(STORAGE_SECRET_KEY=SecretStr("supersecret"))
+print(repr(settings.STORAGE_SECRET_KEY))
+print(settings.STORAGE_SECRET_KEY.get_secret_value())
+print(settings.storage_kwargs()["secret_key"])
+```
+
+```text
+SecretStr('**********')
+supersecret
+supersecret
+```
+
+Up to 0.385.0, 28 of these fields were `str` (or `str | None`, or
+`dict[str, str]`) and printed in clear text in `repr` — counted over the
+`model_fields` of the `tempest_fastapi_sdk.settings` mixins, as the fields whose
+annotation now contains `SecretStr`; `SMTP_PASSWORD` is one of them. The list,
+and what changes for code that reads a field, is in the
+[CHANGELOG](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/changelog.md) and in [Migration 0.38x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-38x.md).
+
+At the constructor pydantic converts a `str` on its own, but with the
+`pydantic.mypy` plugin and `init_typed = true` (what `tempest new`
+configures) mypy asks for `SecretStr("...")`, as in the example above.
 
 ## Refuse development values in production
 

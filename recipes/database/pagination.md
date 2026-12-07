@@ -233,6 +233,14 @@ PAGE_SIZE_TOO_LARGE {'page_size': 51, 'max_page_size': 50}
   chamadores internos como o export do painel `/admin` paginam aos milhares.
   Declarado, vale para `paginate`, `cursor_paginate` (sobre `limit`) e
   `GeoRepositoryMixin.paginate_nearby`.
+- O piso vale sempre, com ou sem `max_page_size`: `page < 1` ou
+  `page_size < 1` no `paginate`, e `limit < 1` no `cursor_paginate`,
+  levantam `ValidationException` (`field="page"` ou `field="page_size"`).
+  Uma rota que repassa o valor sem `ge=1` responde `422` com o handler do
+  SDK registrado. Antes, `page_size=0` era `ZeroDivisionError` (um `500`), e
+  `page_size=-1` virava `LIMIT -1`: no SQLite, todas as linhas numa página
+  com `pages == -1`; no Postgres, erro do banco, como o `OFFSET` negativo de
+  um `page=0`.
 
 !!! tip "O conjunto do repository vale para todo caminho"
     `orderable_columns` no repository governa `paginate`, `cursor_paginate` e
@@ -363,6 +371,29 @@ async def list_users(
     página **errada**: medido, o passeio de 7 linhas em páginas de 3
     repetia `r02` e perdia `r05`. Coluna de texto continua intocada; um
     `TypeDecorator` que não declara `python_type` também.
+
+!!! warning "O cursor exige coluna `NOT NULL`"
+    O keyset é `col < :last OR (col = :last AND id < :last_id)`, e nenhuma
+    comparação com `NULL` é verdadeira. Ordenado por coluna anulável, o
+    passeio perdia linhas: `price` igual a `30, 20, NULL, 10, NULL` em
+    páginas de 2 devolvia 3 das 5 linhas no SQLite (medido por endpoint
+    FastAPI) e **500** no PostgreSQL. Por isso `cursor_paginate` recusa
+    coluna `nullable` com **422** `ORDER_BY_NOT_ALLOWED` e
+    `details["reason"] == "nullable"`; com `orderable_columns` declarado,
+    `details["allowed"]` lista só as colunas não nulas. `created_at` e `id`
+    servem. O `paginate` por offset continua aceitando coluna anulável.
+
+!!! info "Cursor inválido é 422, não 500"
+    O cursor vem do cliente. Base64 que não decodifica, JSON sem `value` /
+    `id`, ou valor que não converte para o tipo da coluna levanta
+    `ValidationException(message="Invalid cursor", field="cursor")`. Com
+    `register_exception_handlers`, a resposta medida é:
+
+    ```text
+    GET /items?cursor=!!!  ->  422 {"detail":"Invalid cursor","code":"VALIDATION_ERROR","details":{},"field":"cursor"}
+    ```
+
+    `decode_cursor`, chamado direto, continua levantando `ValueError`.
 
 !!! tip "Para sincronização offline-first, há um terceiro modo"
     `changes_since` + `SyncPaginationSchema` fazem paginação de delta

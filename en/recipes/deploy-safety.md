@@ -209,14 +209,13 @@ uvicorn does **not** use (`SIGUSR1`) and send it from `preStop`:
 import signal
 
 from fastapi import FastAPI
-from starlette.middleware.base import BaseHTTPMiddleware
 
 from tempest_fastapi_sdk import GracefulShutdownMiddleware
 
 shutdown: GracefulShutdownMiddleware = GracefulShutdownMiddleware(drain_timeout=25.0)
 
 app: FastAPI = FastAPI()
-app.add_middleware(BaseHTTPMiddleware, dispatch=shutdown.dispatch)
+app.add_middleware(shutdown.wrap)
 shutdown.install_signal_handlers((signal.SIGUSR1,))
 
 
@@ -232,6 +231,14 @@ lifecycle:
     exec:
       command: ["sh", "-c", "kill -USR1 1 && sleep 15"]
 ```
+
+!!! info "`wrap` is pure ASGI; `dispatch` still works"
+    `app.add_middleware(shutdown.wrap)` registers the layer as pure ASGI: a
+    request counts as in flight until its last body chunk is sent, streamed
+    responses included. The older wiring,
+    `app.add_middleware(BaseHTTPMiddleware, dispatch=shutdown.dispatch)`, is
+    still accepted, but pays `BaseHTTPMiddleware`'s per-request cost and
+    releases the count as soon as the headers are ready.
 
 Measured with the same app, sending `SIGUSR1` before `SIGTERM`:
 

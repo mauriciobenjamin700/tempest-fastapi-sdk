@@ -5,6 +5,1207 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.386.0] — 2026-12-06
+
+### Added
+
+- **`tempest mercado-pago fake-api --state-file <arquivo>`**: o Mercado Pago
+  simulado guarda as orders num SQLite e as recarrega na partida. Antes o
+  estado vivia só em memória, e reiniciar o `fake-api` (um `docker compose
+  restart`, um reboot da máquina) deixava todo Pix pendente sem order — o
+  serviço recebia `404` ao reler e a cobrança não podia mais ser paga nem
+  estornada. Salva depois de cada `POST` as orders, as respostas de
+  idempotência (um retry depois do reinício repete a resposta) e o contador
+  de ids (id novo não colide com um restaurado). Superfície:
+  `make_fake_orders_app(api, state_file=...)`, `SqliteOrdersStateStore`,
+  `FakeOrdersSnapshot`, `FakeMercadoPagoOrdersAPI.snapshot()`/`restore()`.
+  Só `sqlite3` da biblioteca padrão, sem dependência nova. Medido com dois
+  processos `fake-api` sobre o mesmo arquivo: a order criada no primeiro foi
+  listada e paga (`order.processed`) no segundo.
+
+- **`GracefulShutdownMiddleware.wrap`** (#948): registra a drenagem como
+  camada ASGI pura, `app.add_middleware(shutdown.wrap)`. A request conta
+  como em voo até o último chunk do corpo sair, inclusive em resposta
+  streamada; websocket e lifespan não são contados nem recusados. O
+  `dispatch` continua aceito para a fiação antiga com `BaseHTTPMiddleware`,
+  que libera a contagem quando os headers ficam prontos. A receita
+  `deploy-safety` passa a usar `wrap` (medido de novo com uvicorn: `503` +
+  `Retry-After` depois do `SIGUSR1`, request em voo termina com `200`).
+
+- **`BaseRepository.reload_after_insert`** (`ClassVar[bool]`, default
+  `False`): ligado na subclasse, `add`/`add_all`/`save_with_outbox`/
+  `add_audited` releem toda linha inserida — um `SELECT` por lote em vez de
+  um por linha — para tabelas com trigger que reescreve coluna.
+
+- **`paginate` conta sem `ORDER BY`** (#952): a subquery do `COUNT(*)` não
+  carrega mais a ordenação, que fazia o banco ordenar todas as linhas só para
+  contá-las. Num `EXPLAIN ANALYZE` sobre 10 000 linhas no PostgreSQL 16 a
+  contagem foi de 5,9 ms (com `Sort`) para 0,8 ms. A ordenação fica quando a
+  query recebida já tem `LIMIT`, `OFFSET` ou `FETCH`.
+
+- **`MemoryRateLimitStore(max_entries=)`** (#949): teto opcional de chaves
+  rastreadas ao mesmo tempo. Com o store cheio, um hit de chave nova despeja a
+  chave que está há mais tempo sem hit, e o próximo hit dela recomeça com a
+  janela vazia. `None` (default) não põe teto.
+
+- **Variantes async do bcrypt em `PasswordUtils` (#950)**: `hash_async`,
+  `verify_async` e `dummy_verify_async` rodam `hash`/`verify`/`dummy_verify`
+  em `asyncio.to_thread`, com o mesmo retorno e as mesmas exceções; um
+  `PasswordUtils` subclasseado que sobrescreve `hash`/`verify` continua
+  valendo, porque as variantes chamam esses métodos.
+
+- **`EmailUtils(require_tls=True)` / `EMAIL_REQUIRE_TLS`** (#987): torna o
+  STARTTLS obrigatório. Contra um servidor SMTP de teste que não anuncia
+  `STARTTLS`, o default manda `AUTH PLAIN` com usuário e senha em texto
+  claro; com a flag, `send` e `send_many` levantam `EmailDeliveryException`
+  (`503`, `SMTPException: SMTP STARTTLS extension not supported by server.`
+  em `__cause__`) antes de qualquer `AUTH` ou `MAIL FROM`. Com `use_tls`
+  (465) não muda nada. `require_tls=True` com `use_tls` e `use_starttls`
+  desligados é `ValueError` na construção (`EmailUtils: require_tls=True
+  needs use_tls=True (port 465) or use_starttls=True (port 587); both are
+  off`); com `require_tls=False`, a mesma combinação continua construindo,
+  como antes. Default `False`, para MailHog/Mailpit sem TLS
+  continuarem funcionando. `email_kwargs()` repassa a chave `require_tls`.
+
+- **`DependencyHeadersMiddleware` e `carry_dependency_headers`** (#978):
+  middleware ASGI puro que acrescenta à resposta da rota os headers que as
+  dependencies escreveram na `Response` injetada pelo FastAPI, quando a rota
+  devolve uma `Response` própria; `carry_dependency_headers(connection,
+  response)` faz uma dependency do consumidor participar. O defeito que eles
+  corrigem está em **Fixed**.
+
+- **`MessageBroker.on(topology)` aceita a `RetryTopology`** (#1029): assina a
+  fila principal, registra a cadeia e o `connect()` a declara e liga antes dos
+  assinantes, então o worker não precisa mais chamar
+  `declare_retry_topology()` para o `dead_letter()` saber qual é a
+  `dead_exchange`. Medido no RabbitMQ 4 num vhost sem a cadeia declarada,
+  `max_attempts=2`, retry de 200 ms: 2 entregas, 1 chamada do sink e 1
+  mensagem em `<canal>.dead`. É o registro que a correção do laço de retry
+  (#1026, em **Fixed**) usa para achar a `dead_exchange`.
+  `make_dead_letter_middleware` ganhou o parâmetro keyword-only `terminal`,
+  que diz se a fila consumida entrega a mensagem de novo (o que o #1029, em
+  **Fixed**, usa para reportar a primeira falha).
+
+### Changed
+
+- **O 500 não é mais relançado** (#955): `register_exception_handlers` e
+  `ErrorEnvelopeMiddleware` respondem o envelope e encerram a request, em
+  vez de relançar a exceção depois da resposta como o `ServerErrorMiddleware`
+  do Starlette. O handler já logava e chamava o `on_server_error`; relançar
+  fazia o uvicorn logar o mesmo traceback de novo e **fechar a conexão
+  keep-alive** de toda request que falhava. Medido (uvicorn + uvloop +
+  httptools, 1 worker, `oha -z 5s -c 64` numa rota que sempre levanta,
+  máquina compartilhada): 680 → 1184 req/s, sucesso de 65% → 100% (antes 916
+  requests caíam em `connection closed before message completed`), 2194 → 0
+  tracebacks do uvicorn. **Muda o teste**: um `TestClient` com o default
+  `raise_server_exceptions=True` (ou `httpx.ASGITransport`) recebe o `500`
+  em vez de a exceção; quem quer o contrato antigo passa
+  `register_exception_handlers(app, reraise_server_exceptions=True)` (ou
+  `ErrorEnvelopeMiddleware(..., reraise=True)`). Stream que quebra depois de
+  a resposta começar continua relançado, para o servidor derrubar a conexão
+  em vez de o cliente aceitar um corpo truncado.
+
+- **`RequestIDMiddleware`, `PrometheusMiddleware` e
+  `GracefulShutdownMiddleware` em ASGI puro** (#948): os dois primeiros
+  deixam de herdar de `BaseHTTPMiddleware` (que roda a app numa task filha e
+  reconstrói a resposta a cada request) e passam a envolver o `send`. Mesmos
+  parâmetros de construtor, mesmos headers e mesmas séries. Mudanças
+  observáveis, cada uma fixada em `tests/api/test_asgi_observability.py`: o
+  `RequestIDMiddleware` mantém o request id no context var enquanto a
+  resposta sai, então o wrapper de `send` de um middleware externo o enxerga
+  (antes via `None`); o `http_request_duration_seconds` do
+  `PrometheusMiddleware` passa a cobrir o corpo streamado inteiro (antes
+  parava quando os headers ficavam prontos); lifespan e websocket passam
+  direto pelos dois. `isinstance(m, BaseHTTPMiddleware)` e subclasse que
+  sobrescreve `dispatch` deixam de funcionar nessas duas classes; nenhuma
+  doc, teste ou template fazia isso.
+
+- **`BaseRepository.add`/`add_all` sem `SELECT` por linha** (#952): o
+  `session.refresh` depois do commit saiu de `add`, `add_all`,
+  `save_with_outbox` e `add_audited`. O contrato continua — a instância volta
+  com `id`, timestamps e valores do servidor carregados — mas só o que o flush
+  deixou descarregado é relido, num único `SELECT ... WHERE pk IN (...)` por
+  classe e lote de 500 chaves. Com a sessão do `AsyncDatabaseManager`
+  (`expire_on_commit=False`) um `add_all` de 100 linhas foi de 101 statements
+  para 1 no PostgreSQL 16 (asyncpg) e de 103 para 2 no SQLite (aiosqlite),
+  p50 de 92,5 ms para 7,3 ms e de 71,1 ms para 7,3 ms (N=60 lotes por banco,
+  máquina compartilhada); sessão com `expire_on_commit=True` relê o lote em 1
+  `SELECT`. Mudança observável: coluna que um **trigger** reescreve depois de
+  o ORM mandar valor não é mais relida (medido no SQLite com trigger
+  `AFTER INSERT` e no PostgreSQL com `BEFORE INSERT`: antes a instância via
+  `'trigger'`, agora vê o valor Python que mandou).
+
+- **`RateLimitMiddleware`, `CSRFMiddleware` e `SessionMiddleware` são ASGI
+  puro** (#948): não herdam mais de `BaseHTTPMiddleware`, então a rota roda na
+  task de quem chamou e o corpo passa sem stream em memória. Parâmetros,
+  headers (`RateLimit-*`, `Retry-After`), status 429/403, envelopes e
+  propagação de exceção continuam iguais; lifespan e WebSocket passam direto.
+  O método `dispatch` deixou de existir nas três classes (nenhuma doc o
+  oferecia como ponto de extensão). Medido in-process (Python 3.12, Starlette
+  1.10.0, chamada ASGI direta de `GET /ping` no FastAPI, N=100 000, mediana de
+  3 execuções, máquina compartilhada): `RateLimitMiddleware` abaixo do limite
+  passou de 117,9 µs/req (FastAPI puro: 24,1) para 35,2 µs/req (puro: 23,9);
+  `CSRFMiddleware` num `POST` que passa, de 136,0 para 33,3 µs/req. Um
+  `StreamingResponse` de 256 MiB atrás do `SessionMiddleware` foi de 157,8 ms
+  para 3,4 ms (sem middleware: 4,0 e 3,2 ms).
+
+- **`ResponseCacheMiddleware` e `IdempotencyMiddleware` são ASGI puro**
+  (#948). Saíram de `BaseHTTPMiddleware`, que criava uma task e um stream
+  de memória por requisição mesmo quando o corpo nem era lido; agora o
+  middleware envolve o `send` e decide no `http.response.start` se segura o
+  corpo (resposta com `Content-Length` e media type que termina) ou deixa
+  passar (SSE, sem `Content-Length`, `trailers`). ETag/`304`,
+  `Cache-Control`/`Vary`, chave de cache, replay (status, headers, corpo),
+  `422` de chave reutilizada, serialização de requisição concorrente,
+  stream sem buffer, exceção chegando ao `500` e lifespan/websocket
+  passando direto seguem iguais. Medido in-process (FastAPI 0.165.0,
+  Starlette 1.10.0, Python 3.12, N=100 000 por cenário, menor de 3 rodadas
+  numa máquina de 24 núcleos com load average 40–58): cache hit em memória
+  90,5 → 32,4 µs/req; miss com ETag sem store 279,9 → 96,8; replay
+  idempotente 95,4 → 44,3; `POST` com o middleware de idempotência e sem
+  `Idempotency-Key` 301,4 → 63,3 (o mesmo `POST` sem middleware: 49,0).
+  **Quebra para subclasse:** quem sobrescrevia `dispatch(request,
+  call_next)` desses dois middlewares (não documentado) precisa passar para
+  `__call__(scope, receive, send)`.
+
+- **`type` e `token_type` lidos como tipo do token por padrão** (#972): o
+  default de `legacy_claims` passa de `()` para `DEFAULT_LEGACY_TYPE_CLAIMS`
+  (`("type", "token_type")`, novo em `tempest_fastapi_sdk`) em
+  `token_type_allowed`, `make_bearer_token_dependency`,
+  `make_jwt_user_dependency`, `make_mfa_required_dependency`,
+  `UserAuthService.current_user_dependency` / `sse_router` e
+  `make_auth_router(token_legacy_claims=...)`; o resolvedor de bearer do
+  websocket herda pelo default de `token_type_allowed`. Com o `strict=False`
+  de sempre, um refresh token `{"type": "refresh"}` de serviço migrado
+  passava como access (HTTP 200) por todo o TTL do refresh; agora responde
+  401. `{"type": "access"}` continua 200, `typ` continua lido antes, e todo
+  token que o SDK minta carrega `typ`, então nada muda para ele. **Efeito
+  para quem migra:** access token próprio com `type`/`token_type` de valor
+  diferente de `"access"` passa a ser recusado — passe `legacy_claims=()`
+  (leitura antiga) ou inclua o valor em `accepted_typ`; quem já passava
+  `legacy_claims` explícito não é afetado, porque o valor explícito
+  substitui o default.
+
+- **`RoomRegistry(send_timeout=)`** (#969): toda escrita da sala para um
+  jogador tem limite (padrão `5.0` s, `DEFAULT_SEND_TIMEOUT_SECONDS`, o mesmo
+  do `WebSocketHub`); `None` espera sem limite. O jogador que estoura é
+  fechado com `SLOW_CONSUMER_CLOSE_CODE` (`1013`) e sai da sala na hora, sem
+  janela de reconexão (`player_left` e, se era o anfitrião, `host_changed`);
+  relay que essa conexão ainda mande responde `not_in_room`. Medido em
+  loopback por TCP, 400 frames de 64 KiB com um jogador que não lê: antes, o
+  relay travou depois de cerca de 50 frames e os jogadores saudáveis ficaram
+  26,7 s sem receber nada numa janela de 30 s; agora uma chamada espera 5,0 s
+  e os 400 frames chegam. A mensagem de controle de um broadcast é
+  serializada uma vez para a sala (os dois peers embarcados ganharam
+  `send_text`; peer próprio sem ele continua recebendo o `dict` em
+  `send_json`). O `TCPRoomPeer.close` aborta o stream quando o buffer de
+  escrita ainda tem dados, em vez de esperar um flush que não vem.
+
+- **`cursor_paginate` recusa `order_by` em coluna anulável** (#947): o keyset
+  `col < :last OR (col = :last AND id < :last_id)` nunca casa `NULL`, então o
+  passeio perdia linhas — `price` `30, 20, NULL, 10, NULL` em páginas de 2
+  devolvia 3 das 5 no SQLite e 500 no PostgreSQL. Agora é 422
+  `ORDER_BY_NOT_ALLOWED` com `details["reason"] == "nullable"` (e
+  `details["allowed"]` só com as colunas não nulas, quando declaradas).
+  `OrderByNotAllowedException` ganha o keyword `reason`. `created_at` e `id`
+  continuam aceitos; o `paginate` por offset não muda.
+
+- **Produção recusa SMTP com STARTTLS oportunístico** (#987): com
+  `ENV=production` e o e-mail ligado, `EmailSettings.production_violations()`
+  acusa `EMAIL_REQUIRE_TLS` quando nem `SMTP_USE_SSL` nem `EMAIL_REQUIRE_TLS`
+  estão ligados e o `SMTP_HOST` não é loopback (`localhost`, `127.0.0.1`,
+  `::1`). Quem roda na 587 (Gmail, SES, SendGrid) precisa acrescentar
+  `EMAIL_REQUIRE_TLS=true` ao `.env` de produção, ou o boot falha.
+
+- **Segredos dos settings viraram `SecretStr`** (#993): `repr()`, `str()` e
+  `model_dump()` do settings mostravam em claro 28 segredos — contados como
+  campos de `model_fields` das subclasses de `BaseSettings` em
+  `tempest_fastapi_sdk.settings` cuja anotação contém `SecretStr` agora e não
+  continha na 0.385.0 (eram 3 na 0.385.0, `HOST_BRIDGE_TOKEN` e os dois
+  `KAFKA_*`; são 31 agora). Medido:
+  `"supersecret" in repr(StorageSettings(STORAGE_SECRET_KEY="supersecret"))`
+  era `True`, agora é `False`. Passam a `SecretStr`: `JWT_SECRET`,
+  `TOKEN_SECRET`, `VAPID_PRIVATE_KEY`, `FIREBASE_CREDENTIALS_JSON`,
+  `STORAGE_SECRET_KEY`, `STORAGE_LOCAL_SIGNING_SECRET`,
+  `OAUTH_GOOGLE_CLIENT_SECRET`, `OAUTH_GITHUB_CLIENT_SECRET`,
+  `GENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`,
+  `GOOGLE_API_KEY`, `OPENPIX_APP_ID`, `MERCADOPAGO_ACCESS_TOKEN`,
+  `MERCADOPAGO_WEBHOOK_SECRET`, `REVENUECAT_WEBHOOK_SECRET`,
+  `REVENUECAT_WEBHOOK_SIGNING_SECRET`, `REVENUECAT_API_KEY`, `ZAP_API_KEY`,
+  `ZAP_WEBHOOK_SECRET`, `APIFY_API_TOKEN`, `GOOGLE_PLACES_API_KEY`,
+  `GOOGLE_DRIVE_CREDENTIALS_JSON` e `LINKEDIN_CLIENT_SECRET`;
+  `GENAI_HF_TOKEN` e `SMTP_PASSWORD` viram `SecretStr | None` e
+  `STORAGE_LOCAL_ENCRYPTION_KEYS` vira `dict[str, SecretStr]`. O
+  `MINIO_SECRET_KEY` depreciado devolve `SecretStr` como o campo que lê. **Quebra para quem lê o campo direto**:
+  `settings.JWT_SECRET` agora é `SecretStr`, e passar isso a um parâmetro
+  `str` (`JWTUtils(secret=...)`, `make_token_dependency(...)`,
+  `make_admin_router(secret_key=...)`) precisa de `.get_secret_value()` —
+  mypy acusa `arg-type`; sem checker, `JWTUtils(secret=settings.JWT_SECRET)`
+  constrói e o primeiro `encode` levanta `TypeError: Expected a string or
+  bytes value` (medido com `JWTSettings()` default). Com `pydantic.mypy` e
+  `init_typed = true`, `Settings(JWT_SECRET="...")` também passa a pedir
+  `SecretStr("...")` (em runtime o `str` continua aceito). Os
+  `*_kwargs()` já entregam o texto puro e não mudam, e o ambiente/`.env`
+  continuam iguais. O `app.py` e o `dependencies/auth.py` que o `tempest new`
+  gera passam a chamar `.get_secret_value()`; serviço já gerado precisa da
+  mesma troca. Novo guard,
+  `tests/test_settings_secret_type_guard.py`, recusa campo de segredo `str`
+  nos mixins. No mesmo tema: `LINKEDIN_API_VERSION` recusa dígito não-ASCII
+  (`２０２５０５` carregava e o `httpx` levantava `UnicodeEncodeError` ao
+  montar o header); `StorageSettings.is_private_endpoint("bucket:9000:1")`
+  devolve `False` (era `True`); e `MERCADOPAGO_BASE_URL=""` deixa de ser
+  violação de produção, porque o `mercado_pago_kwargs()` já caía no host
+  padrão para ele.
+
+- **`WebhookSender` recusa destino não público por padrão (SSRF)** (#1000).
+  **Quebra quem entrega webhook para a rede interna**: passe
+  `WebhookSender(..., allow_private_networks=True)` quando a URL vem da sua
+  configuração, não do assinante. Medido contra um servidor local em
+  `127.0.0.1`, na `main` e no branch:
+  - na `main`, `http://127.0.0.1:<porta>/`, `localhost`, `127.1`,
+    `2130706433`, `0x7f000001` e `[::ffff:127.0.0.1]` eram entregues (uma
+    conexão cada) e `http://169.254.169.254/` saía para a rede (o
+    `wait_for` de 3 s da medição estourou com a conexão pendente);
+    agora todos voltam `delivered=False`, `attempts=0`,
+    `error="refused: non-public destination '...'"` e o servidor recebe zero
+    conexões. `0177.0.0.1` já levantava `InvalidURL` no `httpx` nas duas;
+  - o host é resolvido uma vez por tentativa e o POST conecta no IP
+    validado, com `Host` e SNI no nome: um resolver que responde IP público
+    e depois `127.0.0.1` entrega a primeira (em `http://93.184.216.34/h`) e
+    recusa a segunda. Todo endereço da resposta tem de ser público. Redirect
+    não é seguido (um `307` para `127.0.0.1` volta `status_code=307`, mesmo
+    com `follow_redirects=True` no client). Falha de DNS é transitória e
+    repete; `resolver=` troca o `getaddrinfo`;
+  - `is_public_address("64:ff9b::a9fe:a9fe")` (NAT64 para
+    `169.254.169.254`), `"::127.0.0.1"` (IPv4-compatível) e `"fec0::1"`
+    (site-local) davam `True`; agora `False`. O NAT64 é julgado pelo IPv4
+    que carrega (`64:ff9b::808:808` continua público); `::/96` e
+    `fec0::/10` são recusados inteiros;
+  - `headers={"x-webhook-event": "spoofed", "X-SIGNATURE": "forged",
+    "Content-Type": "text/plain"}` saía no fio **antes** dos headers
+    verdadeiros (medido: seis linhas, as três forjadas primeiro); agora
+    header extra com nome de header do sender, em qualquer caixa, ou `Host`,
+    é descartado;
+  - o pinning saiu do `ContentExtractor` e do `WebPushDispatcher` para
+    `utils/_egress.py` (`pin_public_address`, `tls_name_matches`), que os
+    três usam — e por isso os dois também passam a recusar as grafias IPv6
+    acima.
+
+- **`AppException(message="")` mantém a mensagem vazia** (#1005): o
+  construtor caía na mensagem da classe (`message or cls.message`), então
+  `AppException(message="")` virava `"Internal server error"`; agora só
+  `None` cai no default, e `detail=""` responde `"detail": ""` (medido:
+  `AppException(message="").message` era `'Internal server error'` na 0.385.0
+  e é `''` agora). Quem usava `""` para pedir a mensagem padrão passa
+  `None` ou omite o argumento.
+
+- **`SessionAuth.revoke_by_public_id` devolve a `Session` revogada** (#1007):
+  a anotação era `-> None`; agora é `-> Session`, para o router saber se a
+  sessão revogada era a do chamador.
+
+### Fixed
+
+- **Mensagem que o worker não consegue rodar recebe ack e vai ao
+  dead-letter** (#1035): o `Receiver.callback` do TaskIQ volta sem ack
+  quando o corpo não decodifica ou a tarefa não está registrada no worker.
+  Medido com o receiver real contra containers (uma mensagem inválida, uma
+  de tarefa desconhecida e uma válida): na `main` o `RedisStreamBroker`
+  deixava 2 no `XPENDING` e o `AioPikaBroker` deixava 2 sem ack, que
+  voltavam como `messages_ready` depois que o worker saía; nenhuma chegava
+  ao sink. Agora o `TaskQueue` instala `install_undeliverable_guard` no
+  `listen` do broker: cada sink do `dead_letter` recebe um `DeadLetter` com
+  `retries=0` (`exception` é o erro do formatter, com `task_name` vazio, ou
+  o novo `UnknownTaskError`) e a mensagem recebe ack; com sink, os dois
+  brokers terminam com zero pendente. Custo: cada mensagem válida é decodificada
+  duas vezes (5,6 µs por decodificação de uma mensagem pequena, N=200000).
+  Sem sink, corpo que não decodifica recebe ack mesmo assim (não roda em
+  worker nenhum), e tarefa desconhecida fica **sem ack**, como antes, para
+  um worker mais novo poder pegá-la num deploy gradual, com um warning por
+  nome de tarefa por processo. Medido sem sink: 1 no `XPENDING` do Redis e
+  1 sem ack no RabbitMQ (a tarefa desconhecida), corpo inválido confirmado
+  nos dois.
+
+- **Cron inválido é recusado no registro, não no tick** (#1034): uma
+  string `cron` crua passava sem checagem por `tq.cron`,
+  `tq.task(schedule=...)` e `AsyncTaskScheduler.cron`/`.schedule`/
+  `.register`. Com passo zero (`"*/0 * * * *"`), o `pycron.is_now` levanta
+  `ZeroDivisionError`, que o `SchedulerLoop` do TaskIQ não captura (guarda só
+  `CronValueError`). Medido na `main` com `run_in_background()`: o loop
+  terminava 0,361 s depois do startup e `health_check()` virava `False`,
+  parando também a task saudável declarada ao lado. O novo `validate_cron`
+  (exportado em `tempest_fastapi_sdk.tasks`) roda em toda porta pelo
+  `normalize_schedule` e levanta `ValueError` nomeando campo e token. Ele
+  também recusa o que o `pycron` 3.2.0 avalia sem erro e nunca dispara
+  (`"60 * * * *"`, `"* * * JAN *"`, `"* * * * 7"`, intervalo invertido como
+  `SAT-SUN`, que o `pycron` não dá a volta) e o que ele mesmo recusa com
+  `ValueError` (`"* * * *"`, `"*/x * * * *"`, `"1-5/0 * * * *"`). **Mudança de
+  comportamento:** um desses schedules, que antes importava e nunca rodava,
+  agora quebra o import com `ValueError`.
+
+- **Header de dependency chega à `Response` própria da rota** (#978): o
+  `make_token_dependency` escreve `Cache-Control: no-store` na `Response`
+  que o FastAPI injeta, e o FastAPI só copia esses headers quando a rota
+  devolve dados. Medido na `main`: rota que devolve `JSONResponse` ou
+  `StreamingResponse` saía **sem** `Cache-Control`, e um cache na frente da
+  app podia guardar a resposta protegida por segredo. O mesmo valia para o
+  `RateLimit-*` do `make_rate_limit_dependency` e o `Set-Cookie` do
+  `make_csrf_token_dependency`. Nenhuma dependency vê a resposta que o
+  endpoint monta, então a correção é o novo `DependencyHeadersMiddleware`
+  (em **Added**): as três dependencies registram a sub-resposta no scope, e o
+  middleware acrescenta no `http.response.start` todo header dela que a
+  mensagem ainda não tem. Com ele, `JSONResponse` e `StreamingResponse`
+  saem com `no-store`, o `401` de token errado também, e rota que devolve
+  dados continua com um `no-store` só. **Sem o middleware instalado nada
+  muda**: a rota que devolve `Response` própria continua sem esses headers.
+
+- **`GET /logs` não responde mais `500` por causa de uma linha ruim**
+  (#1028): medido com um `info.log` de um registro bom mais uma linha
+  problemática, quatro casos derrubavam a página inteira com `500` — registro
+  sem `logger` e `level` numérico (`ValidationError` ao montar a página),
+  timestamp sem fuso com filtro `start` (`TypeError` na comparação) e byte que
+  não é UTF-8 (`UnicodeDecodeError`). Agora os quatro respondem `200`: o
+  registro que não valida como `LogEntrySchema` fica de fora da página e do
+  `total`, timestamp sem fuso é lido como UTC (a regra que o `start`/`end` já
+  seguia) e o arquivo é decodificado com `errors="replace"`, então o byte
+  inválido vira `U+FFFD` e o registro continua na página. Um `WARNING` por
+  request diz quantas linhas foram puladas, e `LogReadResult` ganhou
+  `skipped` com a contagem. Vale também para `read_log_entries` e para a
+  página de logs do admin, que usam a mesma leitura.
+
+- **`/metrics` protegido por `make_token_dependency` volta a sair com
+  `Cache-Control: no-store`** (#1028): a rota do `make_prometheus_router`
+  devolve uma `Response` própria, e o FastAPI só copia os headers de
+  dependency quando a rota devolve dados. A rota agora copia os headers da
+  sub-resposta das dependencies para a resposta que devolve. Medido: o `200`
+  com `X-Token` certo saía sem `Cache-Control`; agora sai com `no-store` uma
+  vez só, também com o `DependencyHeadersMiddleware` instalado. O `401`
+  continua sem o header, a menos que o middleware esteja instalado.
+
+- **`BusinessMetrics` recusa nome já usado por outro tipo** (#1028):
+  `gauge("x")` depois de `counter("x")` devolvia o `Counter` em cache, e o
+  `.set()` levantava `AttributeError` longe da causa. Agora levanta
+  `ValueError` (`Metric 'x' is already registered as a Counter; it cannot
+  also be a Gauge. Pick another name.`). O mesmo tipo com o mesmo nome
+  continua devolvendo a métrica em cache.
+
+- **`dead_letter()` tira da cadeia de retry a mensagem que esgotou o
+  orçamento** (#1026): com `retry_queues(...)` e
+  `broker.dead_letter(sink, max_attempts=N)`, o middleware chamava o sink e
+  relançava; o reject ia para a dead-letter exchange da fila principal, que é
+  a fila de retry, e a mensagem voltava para sempre. Medido no RabbitMQ 4 com
+  `max_attempts=2` e retry de 200 ms: em 2,5 s, 13 entregas, `x-death` com
+  `count: 12` na rejeição, 12 chamadas do sink e a fila `<canal>.dead` vazia.
+  Agora, na fila principal de uma cadeia que o processo registrou — assinada
+  com `on(topology)` (#1029, em **Added**) ou declarada com
+  `declare_retry_topology()` —, a entrega que esgota o orçamento é publicada
+  na `dead_exchange` sob a chave do canal (corpo, `message_id`,
+  `correlation_id`, `content_type` e as demais propriedades, headers com o
+  `x-death`), a original recebe ack e o sink é chamado uma vez: na mesma
+  medição, 2 entregas, 1 chamada do sink e 1 mensagem em `<canal>.dead`.
+  Fila sem cadeia segue a regra do #1029 (abaixo): sem dead-letter ou com DLQ
+  simples, a primeira falha é terminal; com uma dead-letter exchange que o
+  broker não sabe classificar, o orçamento continua contado e um warning
+  nomeia a saída.
+  `make_dead_letter_middleware` ganhou o parâmetro keyword-only `route`, e
+  `AckMessage`/`NackMessage`/`RejectMessage` levantados pelo handler deixam de
+  contar como falha.
+
+- **WebAuthn recusa contador `0` depois de um contador gravado** (#1024):
+  `authenticate_complete` só recusava quando o contador recebido era diferente
+  de zero, e depois gravava o recebido. Medido na `main` com uma credencial em
+  `sign_count = 5`: a asserção com contador `0` passava e gravava `0`, e a
+  seguinte com `3` passava e gravava `3`, reabrindo valores já usados e
+  desligando a detecção de clone da WebAuthn §7.2, passo 21. Agora recusa
+  quando o recebido ou o gravado é diferente de zero e o recebido não é maior,
+  com o mesmo `401` (`UnauthorizedException`, "authenticator signature counter
+  did not advance"); as duas asserções são recusadas e o gravado fica em `5`.
+  Autenticador que sempre manda `0` continua passando, porque o gravado nunca
+  sai de `0`.
+
+- **Id de upload do tus terminado em `\n` é recusado, e outras validações por
+  regex também** (#1023): o `$` de `TUS_UPLOAD_ID_PATTERN` casa antes de uma
+  quebra de linha final, então `valid_upload_id("a" * 16 + "\n")` era `True` e
+  `LocalTusStore.data_path` montava um nome de arquivo com `\n` (medido na
+  `main`). O padrão passa a `\A[A-Za-z0-9_-]{16,128}\Z` e a checagem usa
+  `fullmatch`; um `HEAD` com `%0A` no id continua respondendo `404`, agora sem o
+  store montar caminho. A mesma classe (`$` com `match` validando um valor
+  inteiro) foi corrigida onde era alcançável pela API pública, todas medidas na
+  `main` aceitando o `\n`: o `gid` de `google_sheet_export_url` (`gid=5%0A`
+  chegava cru na URL de export), `normalize_cron_offset("+03:00\n")` (virava
+  `+3h`), `ORDER_ID_PATTERN` do Mercado Pago (`data.id` `"ORD1\n"` era
+  buscado em `/v1/orders/`) e a chave do `Upload-Metadata`. Também passaram a
+  `fullmatch`, sem caminho alcançável hoje porque a entrada já chega sem
+  espaço: o id de planilha do Google, o usuário do Instagram e o segmento de
+  `actor_id` do Apify.
+
+- **`TusUpload.filename` preserva marcas combinantes** (#1023):
+  `sanitize_upload_filename` só aceitava `str.isalnum`, que é falso para as
+  categorias `Mn`/`Mc`, então `किताब.pdf` virava `कतब.pdf` (medido na `main`).
+  Agora uma marca fica quando vem logo depois de uma letra, dígito ou outra
+  marca mantida; marca sem base (no início, depois de `-_. ()` ou de um
+  caractere descartado) continua sendo descartada. `किताब.pdf`, `கடிதம்.txt` e
+  `หนังสือ.pdf` saem inteiros.
+
+- **`diff_snapshots` devolve `changes` numa ordem determinística** (#1022):
+  as chaves eram iteradas como `set`, então a ordem do `changes` de uma
+  entrada de `update` dependia do `PYTHONHASHSEED`. Medido na `main` com o
+  mesmo par de snapshots: seeds 1, 2, 3 e 4 deram quatro ordens diferentes.
+  Agora vêm as chaves de `before` na ordem delas e depois as que só `after`
+  tem; o mesmo par dá a mesma ordem nas seeds 0 a 3. O conteúdo do diff não
+  muda.
+
+- **Lote do `AsyncMinIOClient` com `max_concurrency` inválido não deixa
+  corrotina sem `await`** (#1019): `presigned_get_urls`, `put_objects` e
+  `get_objects_bytes` montavam uma corrotina por chave antes de validar o
+  teto, então o `ValueError` de `max_concurrency=0` vinha acompanhado, na
+  coleta de lixo, de um `RuntimeWarning: coroutine '...' was never awaited`
+  por chave (medido na `main`: três avisos para três chaves). Agora cada
+  operação só é criada quando ganha vaga no semáforo; o mesmo `ValueError`
+  sai sem nenhum aviso.
+
+- **Login social com `AUTH_OAUTH_LINK_BY_VERIFIED_EMAIL` responde `409` a uma
+  segunda identidade do mesmo provedor** (#1017): um callback com outro
+  `subject` cujo e-mail verificado é de uma conta que já liga uma identidade
+  desse provedor chegava ao `INSERT` do vínculo e quebrava o
+  `UNIQUE(user_id, provider)`. Medido na `main`: `IntegrityError` no log e
+  `500 INTERNAL_SERVER_ERROR` ao cliente a cada tentativa. Agora o serviço
+  confere o vínculo existente antes e levanta `OAuthEmailTakenException`
+  (`409` `OAUTH_EMAIL_TAKEN`, `details` com `email` e `provider`), com o
+  `detail` "Email already registered to an account linked to another
+  identity of this provider"; nenhuma linha é inserida. Outro provedor
+  continua ligando na mesma conta.
+
+- **MFA: código de recuperação gasto uma vez sob concorrência,
+  `/auth/mfa/disable` e `/auth/mfa/confirm` com limite de tentativas, e
+  `confirm` recusa fator já ativo** (#1012). Três pontos, medidos na `main`
+  contra app FastAPI sobre SQLite em arquivo:
+  - O código de recuperação era lido com `SELECT` e carimbado `used_at`
+    depois. Duas `AsyncSession` que verificavam o mesmo código antes de
+    qualquer commit aceitavam as duas. Agora o carimbo é um
+    `UPDATE ... WHERE used_at IS NULL` e o `rowcount == 1` é o veredito,
+    como na rotação do refresh token: a segunda sessão é recusada e só uma
+    linha fica com `used_at`.
+  - Oito códigos errados no `/auth/mfa/disable` respondiam `401` oito vezes,
+    e o mesmo no `/auth/mfa/confirm` de um cadastro pendente. Os dois agora
+    gastam o `mfa_throttle` do `/auth/mfa/verify`, com a mesma chave
+    `mfa:{user_id}`: `[401, 401, 401, 401, 401, 429, 429, 429]` com o
+    limite padrão. No `disable` a senha é conferida antes; senha errada
+    responde `401` sem gastar o orçamento. `mfa_confirm` e `mfa_disable`
+    ganham `throttle: AttemptThrottle | None = None`; um override que não
+    aceita o parâmetro continua sendo chamado sem ele, com um aviso no log.
+  - Com o MFA já ativo, um código TOTP válido e ainda não gasto no
+    `/auth/mfa/confirm`, autenticado por um access token só de senha
+    (`amr == ["pwd"]`), respondia `200` e emitia um par novo com
+    `amr == ["pwd", "otp"]` (medido). Agora
+    `mfa_confirm` levanta `MFAAlreadyEnrolledException` (`409`
+    `MFA_ALREADY_ENROLLED`) antes de olhar o código, sem gastar o passo
+    TOTP nem emitir par. As duas rotas declaram os novos `409`/`429` no
+    OpenAPI.
+
+- **`confirm_email_change` mantém `email_verified_at` quando a prova cai no
+  mesmo instante do carimbo anterior** (#1009): regravar um `datetime` igual
+  não gera histórico no SQLAlchemy, e o hook `before_update` do
+  `BaseUserModel` lia o `email` movido como mudança "sem prova" e zerava o
+  campo. Medido com `utcnow` congelado: usuário verificado em `T`, troca de
+  e-mail confirmada em `T` deixava `email_verified_at = None`; agora fica `T`.
+  O fluxo marca a coluna como escrita (`flag_modified`) ao gravar a prova, e
+  o hook continua zerando o carimbo para quem move o `email` por fora.
+
+- **`DELETE /auth/session/{id}` casa o id público inteiro, não um prefixo**
+  (#1007): `SessionAuth.revoke_by_public_id` revogava a primeira sessão cujo
+  hash *começava* pelo parâmetro, e o router limpava o cookie do chamador
+  quando o hash dele também começava. Medido na `main`: com duas sessões do
+  mesmo usuário cujos hashes começam pelo mesmo caractere, `DELETE
+  /auth/session/<1 caractere>` respondia `204`, revogava a sessão mais
+  antiga (a outra) e mandava `Set-Cookie` com `Max-Age=0` ao chamador, cuja
+  sessão continuava viva; no serviço, `""` revogava qualquer sessão. Agora o
+  id precisa ser igual aos 32 primeiros caracteres do hash: prefixo, `""` ou o
+  hash completo de 64 caracteres levantam `NotFoundException` (`404`) sem
+  revogar nada, e o router limpa o cookie só quando a sessão revogada é a do
+  chamador (o novo retorno de `revoke_by_public_id` está em **Changed**).
+
+- **`RedisSessionStore`: o TTL do índice do usuário só sobe** (#1006): `set`
+  e `touch` rodavam `EXPIRE` no índice `tempest:user:<id>` com o TTL da
+  sessão escrita, o que também **reduzia** o TTL. Regravar uma sessão mais
+  antiga encolhia o índice e, quando ele expirava, `delete_by_user`
+  (`revoke_all`, troca de senha) e `list_by_user` deixavam de ver uma sessão
+  mais nova, que seguia autenticando. Agora um script Lua lê o `TTL` e só
+  chama `EXPIRE` quando o novo é maior, numa operação atômica que não depende
+  das flags `NX`/`GT` do Redis 7. Medido contra Redis 7.4.12 e `fakeredis`:
+  sessão B com 2600 s e A regravada com 1 s deixavam o índice com TTL `1` na
+  `main` (2 s depois, `list_by_user` vazio e `delete_by_user` devolvendo `0`);
+  agora o índice fica com `2599`, `list_by_user` mostra B e `delete_by_user`
+  a revoga.
+
+- **`make_auth_router`: `sub` que não é UUID responde `401`, não `500`**
+  (#1004): o loader de usuário do router chamava `UUID(user_id)` sem tratar
+  o `ValueError`, e `GET /auth/me` com token bem assinado e
+  `sub="not-a-uuid"` (ou `""`, ou `"1234"`) respondia `500
+  INTERNAL_SERVER_ERROR`. Agora o loader recusa o subject e a dependência
+  responde `401` com `WWW-Authenticate: Bearer`. Os outros pontos que
+  convertem `sub` já recusavam: `current_user_dependency` (`401`),
+  `mfa_verify` (`401`), `IntrospectionAuth.get_user_id` (`401`) e o
+  resolvedor do websocket (handshake recusado).
+
+- **Rate limit recusa janela e limite não finitos, e o `RateLimit-Remaining`
+  do fail-open é um só** (#982):
+  - a remoção de chave expirada do `MemoryRateLimitStore` que a issue pede
+    já estava na `main`: com 3000 chaves de janela de 1 ms, depois da janela
+    e de mais 1000 hits (um ciclo de varredura), restava 1 chave;
+  - `window_seconds=float("nan")` passava (`nan <= 0` é falso) e a request
+    que batia no limite respondia `500` com `ValueError: cannot convert
+    float NaN to integer`; `inf` também passava. `RateLimitMiddleware`,
+    `make_rate_limit_dependency` e `RateLimitRule` (inclusive o `burst`)
+    agora validam com `math.isfinite` e levantam `ValueError` na
+    construção, também para `max_requests` não finito;
+  - em fail-open, o `FailOpenRateLimitStore` devolvia
+    `remaining=max_requests` e o `RedisRateLimitStore(fail_open=True)`
+    `max_requests - 1`. Os dois agora devolvem `max_requests - 1`, o que um
+    store saudável responde ao primeiro hit de uma janela vazia e o que o
+    fail-open do `RedisQuotaStore` já devolvia.
+
+- **`IdempotencyMiddleware`: `Link` repetido no replay, chave sem colisão e
+  lock que não some com requisição esperando** (#981):
+  - a perda de `Set-Cookie` repetido descrita na issue já não reproduzia na
+    `main`, porque a reescrita em ASGI puro do #948 a corrigiu antes (entrada
+    própria, abaixo): a primeira resposta sai com os dois cookies, e o replay
+    não reemite cookie, de propósito; um teste fixa isso. Mas o replay ainda
+    montava os headers num `dict` e entregava só o último `Link` de dois;
+    agora repassa a lista de pares e sai com os dois;
+  - a chave `principal:método:path:chave` colidia com `:` nas partes (path
+    `/a:b` + chave `c` × path `/a` + chave `b:c` dava `422
+    IDEMPOTENCY_KEY_REUSED` ao mesmo chamador). Cada parte agora escapa `%`
+    e `:` antes da junção. Parte sem `:` nem `%` gera a mesma chave de antes,
+    então entrada já gravada continua sendo achada; entrada antiga cujas
+    partes tinham `:` ou `%` não é mais achada e o retry dela, dentro do
+    TTL, roda o handler uma vez;
+  - `_release_lock` apagava o lock assim que o dono soltava, com uma
+    requisição acordada mas ainda sem rodar; uma terceira criava lock novo
+    e rodava junto. Agora o lock conta quem o pegou e só sai quando ninguém
+    o segura nem espera.
+
+- **`HoneypotBanMiddleware` não bane mais `"unknown"`** (#980): sem peer de
+  transporte (socket Unix) e sem header confiável, todo cliente resolve para
+  a mesma chave `"unknown"`, e uma sonda dela bania todos por `ban_seconds`
+  (24 h por padrão). Agora a sonda continua recusada com `403`, mas nenhum ban
+  é gravado nem consultado para essa chave: a request honesta seguinte, ainda
+  sem IP, recebe `200`, inclusive quando um ban de `"unknown"` gravado por
+  versão anterior ainda está no store. O log diz `refused unresolved` em vez
+  de `banned`.
+
+- **`%3F` no path não engana mais o `HoneypotBanMiddleware`** (#979): o
+  middleware montava `path?query` com o `scope["path"]` já decodificado e
+  cortava no primeiro `?`, então `%3F` virava fronteira. Com rota catch-all,
+  `GET /a%3F/.env` era servido com `200` sem ban, e `GET /foo%3F-d+x` bania
+  um IP inocente pela regra de query do PHP-CGI. Agora os `patterns=` casam
+  contra o path e os `query_patterns=` contra a query string, cada um no seu
+  lado: as duas requests dão `403` com ban e `200` sem ban. Padrão próprio
+  não muda de lugar. Novo `matches_request(path, query)`; `matches(target)`
+  continua aceitando o alvo cru.
+
+- **Upload em streaming acima do limite não loga mais erro de servidor**
+  (#973): o `BodySizeLimitMiddleware` respondia `413` e entregava
+  `http.disconnect` à app, e o handler que lia o corpo recebia
+  `ClientDisconnect`, que subia como exceção não tratada — com uvicorn,
+  `ERROR: Exception in ASGI application` com traceback; com
+  `register_exception_handlers`, `Unhandled exception during POST /echo` e
+  `on_server_error` disparado. Um cliente gerava um erro de servidor por
+  requisição. Agora o middleware descarta o `ClientDisconnect` que nasce
+  depois do próprio `413`, e o `ErrorEnvelopeMiddleware` o deixa passar sem
+  log. O cliente continua recebendo o `413`. Medido com corpo `chunked` e com
+  `Content-Length` mentiroso, com e sem `register_exception_handlers`. O
+  literal `body` morto em `_reject`, que documentava `"details":{}` em vez do
+  `max_bytes` real, saiu.
+
+- **O `500` de exceção não tratada mantém o `request_id`** (#964): com
+  `AccessLogMiddleware` por fora do `RequestIDMiddleware` e sem
+  `register_exception_handlers`, a linha do access log saía sem `request_id`,
+  e nas duas ordens o cliente recebia o `500` sem `x-request-id` — quem
+  responde é o `ServerErrorMiddleware` do Starlette, por fora de todo
+  middleware. O `RequestIDMiddleware` agora guarda o id em
+  `scope["tempest.request_id"]` (terceira fonte do access log) e, com a app na
+  configuração padrão do Starlette (sem `debug`, sem handler de
+  `500`/`Exception`), envia ele mesmo o `Internal Server Error` em texto puro
+  com o header e relança. Medido nas duas ordens, com e sem
+  `register_exception_handlers`, com e sem `X-Request-ID` na entrada: as oito
+  combinações saem com o mesmo id no header e na linha. Com `debug=True` ou
+  handler de `Exception` próprio, a linha mantém o id e a resposta continua
+  sem o header.
+
+- **O marcador de redação sai literal** (#963): `RedactionPolicy.replacement`
+  e o `replacement=` de `redact_capability_url` eram passados ao `re.sub` como
+  modelo de substituição. Com `replacement=r"\o/"` toda chamada de log que
+  passava pelo `RedactionFilter` levantava `re.error: bad escape \o`;
+  `"x\\ny"` virava quebra de linha nos padrões e ficava literal no par
+  `chave=valor`; e `r"\g<0>"` devolvia o próprio e-mail em vez de escondê-lo.
+  Agora o marcador é escrito como texto nos dois caminhos e a segunda passada
+  continua idempotente (medido com `\o/`, `x\ny`, `\g<0>`, `\` e `\1`).
+
+- **`MemoryRateLimitStore` esquece chave expirada** (#949): varre as chaves
+  cuja janela esvaziou a cada 1000 hits, como o `MemoryQuotaStore`. Antes, chave
+  que não voltava ficava para sempre. Medido (Python 3.12, cinco rodadas de
+  100 000 IPs distintos com janela de 1 s, cada uma seguida de 2000 hits numa
+  chave quente): antes 500 001 chaves e **+435 MiB** de RSS; agora 1 chave por
+  rodada e o RSS para em **+62 MiB** depois da primeira (a memória liberada é
+  reaproveitada pelo processo, não devolvida ao sistema).
+
+- **`truncate_messages` é linear no histórico** (#953): cada mensagem é
+  tokenizada uma vez e o total cai pelo custo do grupo descartado, em vez de
+  re-tokenizar o que sobra a cada descarte. Medido com tokenizer de
+  `split()` e orçamento de 2000 tokens: 1000 turnos passam de 499 510
+  chamadas a `encode` para 1000, e 5000 turnos de 12 501 510 para 5000
+  (22,6 s → 7,7 ms numa máquina compartilhada). O corte escolhido é o mesmo.
+
+- **`TaskQueue.memory` não promete mais `enqueue` síncrono** (#954): a
+  docstring, o aviso de `from_settings` sem `TASKIQ_BROKER_URL`, o README e a
+  receita de tasks diziam que `enqueue` rodava a tarefa na hora; o broker
+  in-memory agenda no event loop e `enqueue` volta antes do corpo rodar. A
+  prosa agora manda aguardar `wait_result()` antes de conferir efeitos, e um
+  teste fixa esse comportamento.
+
+- **`IdempotencyMiddleware` entregava só um `Set-Cookie`** quando o handler
+  definia vários (#948, na reescrita em ASGI puro, antes do #981): a
+  resposta era reconstruída de `dict(raw_headers)`. Medido na 0.385.0 com
+  `Authorization` (sem chamador identificado o middleware não guarda a
+  resposta e não a reconstrói): handler com `set_cookie("a")` e
+  `set_cookie("b")` respondia só `b=2`; agora os headers do handler chegam ao
+  cliente como saíram, duplicados incluídos. O replay continua sem
+  `Set-Cookie`. É por isso que o #981, medido depois, não reproduziu a perda.
+
+- **`MemoryIdempotencyStore`, `MemoryResponseCacheStore` e
+  `MemoryDedupStore` expulsam chave expirada** (#949). Antes uma entrada
+  vencida só saía quando a mesma chave era lida de novo, e chave que não
+  volta (idempotency key, query string, message id) ficava para sempre:
+  20 000 chaves expiradas mais 5 vivas ficavam 20 005 entradas. Agora, a cada 1000
+  operações, uma varredura descarta toda entrada expirada (o padrão do
+  `MemoryQuotaStore`); medido, as mesmas 20 000 expiradas mais 5 vivas
+  terminam em 5. Novo `max_entries: int | None = None` keyword-only nos
+  três: com a tabela cheia, gravar uma chave nova descarta primeiro as
+  expiradas e depois a gravada há mais tempo.
+
+- **`WebSocketHub`: um cliente que para de ler não trava mais a entrega
+  para os outros (#951)**. `send_to`, `send_many` e `broadcast` escreviam
+  socket por socket, sem teto: o buffer TCP do cliente parado enchia e a
+  chamada ficava presa. Medido com uvicorn real, 1 cliente parado + 20
+  saudáveis, frames de 64 KiB: antes, o 15º `broadcast` ficou preso mais de
+  15 s com 0/20 saudáveis recebendo; agora os 80 broadcasts terminam, 20/20
+  recebem todos, e o que pega o travado leva 6,0 s. Os sockets são escritos
+  em paralelo, cada um com teto de `send_timeout` (novo parâmetro
+  keyword-only do construtor, default `5.0`; `None` desliga); quem estoura
+  sai do registry e recebe close `1013`. O envelope vira JSON uma vez por
+  chamada (`send_text` com o mesmo texto que o `send_json` do Starlette
+  mandaria, conferido no 1.6.0 e no 1.10.0), não uma vez por socket: com
+  N=100 e 64 KiB, de 69–246 µs para 6–11 µs por socket (máquina
+  compartilhada, p50 de 20 rodadas, 3–4 execuções). Mudança de
+  comportamento: `data` que o `json.dumps` não serializa levanta
+  `TypeError` antes de qualquer escrita (antes, todo destinatário era
+  removido do registry e a chamada devolvia `0`); e o hub chama
+  `ws.send_text`, então um fake de teste com só `send_json` precisa ganhar
+  `send_text`.
+
+- **`SSEBroker` com `overflow="block"`: um stream que não drena não trava
+  mais o `publish`/`broadcast` dos outros**. Medido com 1 stream parado + 20
+  drenando e `max_queue=4`: antes o 5º `publish` ficou preso mais de 10 s;
+  agora os 20 terminam em 5,2 s e 20/20 recebem todos. Novo parâmetro
+  `publish_timeout` (default `5.0`, `None` desliga, ignorado pelas
+  políticas de descarte): o broker enche os streams em paralelo e o que
+  estoura sai do canal e é encerrado, com a fila descartada contada em
+  `dropped_events`.
+
+- **O login não trava mais o event loop (#950)**: `UserAuthService` (login,
+  signup, troca/reset de senha, troca de e-mail, recuperação, reauth,
+  `mfa_disable`), `SessionAuth.authenticate`, o login do `/admin`
+  (`UserModelAuthBackend.authenticate`), o hash dos campos de senha no
+  create/edit do admin e o CLI `tempest user` chamavam o bcrypt direto na
+  coroutine — ~150 ms por chamada com `rounds=12`, durante os quais nenhuma
+  outra request do worker andava. Agora rodam em thread. Medido com
+  `UserAuthService.login`, `rounds=12`, 100 logins com 4 em voo, SQLite em
+  memória, máquina de 24 núcleos compartilhada: 6,3–6,6 logins/s antes (a
+  vazão do serial) contra 19,6–25,3 logins/s depois; a maior pausa de um
+  heartbeat de 5 ms no loop caiu de ~605 ms para 6–24 ms. E-mail
+  desconhecido continua pagando o mesmo bcrypt que senha errada (medianas
+  seriais entre 151 e 162 ms, nunca mais de 2 ms uma da outra).
+
+- **`PasswordUtils.hash` responde 422, não 500, acima de 72 bytes** (#967):
+  a senha é medida em bytes UTF-8 antes do bcrypt e levanta
+  `PasswordTooLongException` (nova em `tempest_fastapi_sdk`), a mesma
+  resposta que o `UserAuthService` dá para `PASSWORD_TOO_LONG`: status 422,
+  code `VALIDATION_ERROR`, chave `PASSWORD_TOO_LONG` e
+  `details={"max_bytes": 72, "length_bytes": n}`. Antes o `ValueError` do
+  bcrypt escapava e virava 500 para quem chamava `hash` fora do serviço
+  (seed, admin, CLI, fluxo próprio). A exceção herda também de `ValueError`,
+  então `except ValueError` existente continua pegando; `hash_async` herda o
+  comportamento.
+
+- **`JWTUtils.encode(ttl=timedelta(0))` respeita o zero** (#968): o código
+  usava `ttl or self.default_ttl`, e `timedelta(0)` é falsy, então o token
+  saía com o TTL padrão (1 h). Agora só `None` cai no default; com zero,
+  `exp == iat` e o `decode` responde `TOKEN_EXPIRED`.
+
+- **401 das dependências de bearer com `WWW-Authenticate`** (#970): sem
+  token, `WWW-Authenticate: Bearer`; token malformado, expirado, de tipo
+  recusado ou cujo subject o `user_loader` recusou,
+  `Bearer error="invalid_token"` (RFC 6750 §3). Vale para
+  `make_bearer_token_dependency`, `make_jwt_user_dependency` e
+  `make_mfa_required_dependency`; o 403 `MFA_REQUIRED` não leva o header.
+  Antes nenhum 401 carregava o desafio.
+
+- **Token vazio no cookie ou na query conta como ausente** (#971): valor
+  vazio ou só espaço em qualquer fonte deixa a busca header → cookie →
+  query seguir. `Cookie: access_token=` e `?access_token=` respondiam
+  `401 INVALID_TOKEN` e um cookie vazio escondia o token válido da query;
+  agora respondem o mesmo `401 UNAUTHORIZED` do header vazio, e o cookie
+  vazio cai na query.
+
+- **Guard de produção do `CORSSettings` recusa `CORS_ORIGIN_REGEX` frouxa**
+  (#965): com `CORS_ALLOW_CREDENTIALS=true`, além das origens `.invalid`, o
+  regex é testado contra `https://evil.com`, um subdomínio dele e sósias de
+  cada origem de `CORS_ORIGINS` (sufixo anexado, prefixo colado ao domínio,
+  TLD trocado). Medido com `CORS_ORIGINS=["https://app.example.com"]`:
+  `https://.*\.com`, `https://app\.example\.com.*`, `https://.*example\.com`
+  e `https://app\.example\.[a-z]+` davam `[]` e agora geram violação que nomeia
+  a origem aceita; o Starlette devolvia essas origens com
+  `Access-Control-Allow-Credentials: true`. Âncora final (`$`) não é exigida:
+  o `CORSMiddleware` aplica o regex com `fullmatch` no starlette 1.6.0 (piso
+  de `fastapi>=0.165.0`) e no 1.10.0, e `https://([a-z]+\.)?example\.com`, com
+  ou sem `$`, recusa os mesmos sósias e continua sem violação.
+
+- **`.env` não expande `${…}` entre aspas simples** (#966): o
+  `BaseAppSettings` relê o `.env` com a regra do shell — valor entre aspas
+  simples fica literal, aspas duplas e valor sem aspas continuam expandindo
+  pelo python-dotenv. Medido com python-dotenv 0.21.0 (piso do
+  `pydantic-settings>=2.15.0`) e 1.2.3: `DB_PASSWORD='pa${ss}word'` carregava
+  `paword` e agora carrega `pa${ss}word`; `API_KEY="k${1}x"` continua `kx`; um
+  `REF="${DB_PASSWORD}"` recebe o valor literal. Variável de ambiente real
+  nunca foi expandida e não muda. `env_file` FIFO não pode ser relido e fica
+  com o resultado do python-dotenv; `settings_customise_sources` próprio sem
+  `super()` não ganha a regra.
+
+- **`build_pagination_link_header` não codifica mais duas vezes o query da
+  `base_url`** (#943). Os pares eram guardados ainda percent-encoded e
+  passavam de novo pelo `urlencode`: com `str(request.url)`, `?q=a%20b`
+  virava `q=a%2520b` no link `next` e a página 2 buscava `"a%20b"`. Agora o
+  query é decodificado com `parse_qsl(keep_blank_values=True)` antes de
+  recodificar — `q=a%20b`, `q=a+b` e `name=Jo%C3%A3o` voltam como `"a b"`,
+  `"a b"` e `"João"` no `parse_qs` do link. A ordem dos parâmetros e as
+  chaves repetidas (`?tag=a&tag=b`, que antes perdia o `a`) são mantidas, e
+  `page`/`page_size` já presentes são trocados no lugar em vez de duplicados.
+  Muda a ordem do query gerado: os parâmetros da `base_url` vêm antes dos de
+  `extra_params` que ela não tem (antes, `extra_params` vinham primeiro).
+
+- **Valor de filtro é convertido pelo tipo da coluna** (#944): cada valor de
+  comparação (escalar, membro de `in`, ponta de `between`) passa pelo
+  `python_type` da coluna antes do statement. `{"price": "30"}` acha a linha
+  nos dois backends — antes o PostgreSQL recusava com `operator does not
+  exist: integer = character varying` (500) — e `{"price": "abc"}` vira 422
+  `INVALID_FILTER_VALUE` em vez de `[]` no SQLite e 500 no PostgreSQL. Medido
+  em SQLite em memória e `postgres:17-alpine`. A conversão é a mesma tabela
+  que o cursor já usava, agora com `bool` estrito e enum por valor ou nome.
+
+- **Filtro sem diferenciar maiúscula dobra acento no SQLite** (#945): todo
+  engine SQLite do `AsyncDatabaseManager` e do `create_test_engine` registra
+  `lower`/`upper` com Unicode (`deterministic=True`) no `connect`, ao lado do
+  WAL e das foreign keys. `{"name__icontains": "CAFÉ"}` e `{"name": "AÇÃO"}`
+  devolvem no SQLite o mesmo que no PostgreSQL. A função também é pública,
+  `enable_sqlite_unicode_case`, para quem monta o próprio engine. `like` puro
+  não usa `lower` e segue dobrando só ASCII no SQLite.
+
+- **Cursor inválido em `cursor_paginate` é 422** (#946): base64 que não
+  decodifica, JSON sem `value`/`id` ou valor que não converte levantava
+  `ValueError` e virava 500; agora é
+  `ValidationException(message="Invalid cursor", field="cursor")`.
+  `decode_cursor` chamado direto continua levantando `ValueError`.
+
+- **`send` e `send_many` autenticam pela mesma regra** (#985): com
+  `username` e sem `password`, o `send` fazia login com senha vazia (regra do
+  `aiosmtplib`, lida no 5.1.2 — piso e lock) e o `send_many` não fazia login
+  nenhum. Os dois passam a montar a conexão pelo mesmo
+  `_connection_options()` e deixam o `aiosmtplib` logar no connect: login
+  sempre que há `username`, com `password or ""`.
+
+- **Nome de exibição não ASCII não exige mais `SMTPUTF8`** (#985):
+  `to`/`cc`/`bcc` na forma `"Bia Ção <bia@acme.com>"` iam crus para o
+  envelope, e contra um servidor sem `SMTPUTF8` o envio virava
+  `503 EMAIL_UNAVAILABLE`. O envelope (`RCPT TO`) leva agora só o endereço e
+  o nome vai no header em RFC 2047 (`To: Bia =?utf-8?b?w4fDo28=?=
+  <bia@acme.com>`). `SMTPUTF8` só é exigido quando o endereço é não ASCII. O
+  `from_addr` com nome não ASCII já passava antes — medido. No `send_many`,
+  a recusa de um destinatário reporta a string como foi passada.
+
+- **O 500 do `register_exception_handlers` não apaga mais o evento
+  `exception` do span OTel** (#994): o `ErrorEnvelopeMiddleware` respondia a
+  exceção antes de ela chegar ao middleware do `FastAPIInstrumentor`, e o span
+  da requisição terminava `ERROR` sem o evento `exception` (tipo, mensagem,
+  stacktrace). Agora a camada chama `record_exception` e põe o status `ERROR`
+  no span corrente antes de mandar o envelope. Medido com
+  `opentelemetry-instrumentation-fastapi` 0.66b2 e `InMemorySpanExporter`
+  numa rota que levanta `RuntimeError("kaboom")`: sem handlers, um evento;
+  com handlers, de nenhum para um; com `reraise_server_exceptions=True`, de
+  nenhum para um — o instrumentor não duplica porque o span já terminou
+  quando o envelope saiu inteiro, então a mudança do #955 não alterava o
+  quadro. Stream que quebra no meio do corpo não ganha evento extra (fica
+  igual a sem handlers). O `opentelemetry.trace` é procurado em
+  `sys.modules`, sem import: sem OpenTelemetry nada muda.
+
+- **Alerta por e-mail com `\r` no título não some mais** (#992): o
+  `EmailAlertChannel.subject` só trocava `\n`, e um título com `\r` — o
+  `code` de um relato de crash vem do `POST` público — fazia o `EmailMessage`
+  recusar o `Subject` com `ValueError: Header values may not contain linefeed
+  or carriage return characters`; o `AlertNotifier` logava
+  `alert ... could not be delivered` em `ERROR` e o e-mail não saía, então um
+  cliente conseguia suprimir o próprio alerta. Agora toda sequência de espaço
+  em branco do assunto vira um espaço só: `E\r\nBcc: x@evil.test` sai
+  `E Bcc: x@evil.test`, numa linha, e o prefixo `"[ALERTA]\n"` deixa de gerar
+  espaço duplo.
+
+- **Segredo com `]` não vaza mais o resto na redação** (#989): o valor de
+  `chave=valor` / `chave: valor` parava no primeiro `]` (ou `}`), então
+  `RedactionPolicy().redact_text("password=ab]cdef")` saía
+  `password=[REDACTED]]cdef`, e no Sentry `make_sentry_before_send()` deixava
+  `password=[Filtered]]cdef`. Agora o valor vai até o delimitador real
+  (espaço, `"`, `'`, `,`, `;`, `&` ou fim) e sai `password=[REDACTED]` /
+  `password=[Filtered]`; um grupo `[...]` dentro do valor é uma unidade, então
+  `token=[REDACTED]` no Sentry vira `token=[Filtered]` em vez de
+  `token=[Filtered]]`. O `]` que fecha a estrutura continua fora
+  (`[token=abc]` → `[token=[REDACTED]]`), e por isso um segredo que **termina**
+  em `]`/`}` sem par deixa esse último caractere em claro. A segunda passada é
+  idempotente com `[REDACTED]`, `***`, `[secret]`, `<hidden>` e `[Filtered]`.
+
+- **Cookie `csrf_token` vazio é renovado** (#983): `make_csrf_token_dependency`
+  reaproveitava o cookie `csrf_token=` e devolvia `""` sem `Set-Cookie`; o
+  `CSRFMiddleware` recusa token vazio como ausente, então todo `POST`
+  seguinte respondia `403` até o cliente apagar o cookie à mão. Agora o
+  cookie vazio conta como ausente: a dependency gera token novo e emite
+  `Set-Cookie`, e o `POST` seguinte com esse token responde `200`. O
+  middleware já tratava vazio como ausente (`403` "CSRF token missing.") e
+  continua igual.
+
+- **Docstring de `TOTPHelper.generate_secret` diz o tamanho real** (#986):
+  dizia 16 caracteres/80 bits; o método gera 32 caracteres base32, 160 bits
+  (medido com `pyotp` 2.10.0, o piso: 1000 chamadas, todas com 32). O
+  tamanho passa a ser pedido explicitamente (`random_base32(length=32)`), e
+  um teste fixa o tamanho e a frase da docstring.
+
+- **Código TOTP e hash opaco não ASCII devolvem inválido, não `TypeError`**
+  (#984): `TOTPHelper.verify`/`matching_step` validavam o código com
+  `str.isdigit()`, que aceita `"١٢٣٤٥٦"` e `"12345²"`, e a comparação
+  seguinte levantava `TypeError` — endpoint de MFA virava `500` com input do
+  cliente. Agora exigem seis dígitos ASCII e devolvem `False`/`None`.
+  `verify_opaque_token("abc", "é" * 64)` levantava `TypeError`; agora
+  devolve `False`.
+
+- **Comparação de segredo com texto não ASCII responde 401/403, não 500**
+  (#977): `hmac.compare_digest` levanta `TypeError` com `str` não ASCII, e o
+  Starlette decodifica header e cookie como latin-1, então um byte acima de
+  `0x7f` enviado pelo cliente virava `500`. Medido na `main`: `POST` no
+  `CSRFMiddleware` com `X-CSRF-Token: \xe9` → `500`, agora `403`;
+  `X-Token: caf\xe9` no `make_token_dependency` → `500`, agora `401`;
+  `require_x_token("s", "é")` levantava `TypeError`, agora
+  `UnauthorizedException`. Com um segredo acentuado, toda requisição dava
+  `500`; agora o token certo passa quando chega com os bytes latin-1 do
+  segredo (é o que o Starlette decodifica de volta para o mesmo texto), e os
+  mesmos caracteres enviados em UTF-8 respondem `401`. As outras comparações
+  com um lado vindo do cliente passam pelo mesmo helper. Medido que devolvem
+  `False` com valor não ASCII em vez de levantar: `WebhookSignatureVerifier.verify`,
+  `verify_signature` da Stripe, da RevenueCat e do Mercado Pago,
+  `FormCSRF.verify` e o cookie do `FlashMiddleware`. Trocadas pelo helper sem
+  teste próprio: o CSRF do login e dos formulários do admin, o `state` do
+  OAuth no `make_auth_router` e o `resume_token` das salas.
+
+- **Guard dos links de e-mail do `AuthSettings` lê o host como o browser**
+  (#991): `https://127.1/`, `https://2130706433/`, `https://0177.0.0.1/` e
+  `https://0x7f.1/` passavam por `production_violations()`, e o Chromium 156
+  resolve os quatro para `127.0.0.1`. O host agora cai em `socket.inet_aton`
+  quando o `ipaddress` não o reconhece, e um IPv6 mapeado
+  (`::ffff:127.0.0.1`) é desembrulhado. `017.0.0.1` continua aceito: é octal,
+  `15.0.0.1`, no Chromium e no `inet_aton`. Um template que o `urlsplit` não
+  parseia (`https://[::1`) virava `ValueError` e escondia as outras violações;
+  agora entra na lista como `e-mailed link is not a parseable URL`. A mesma
+  leitura vale para `StorageSettings.is_private_endpoint`, que tratava
+  `10.1:9000` como host público. A docstring do `AuthSettings` corrige o
+  default de `AUTH_PASSWORD_MIN_LENGTH` (`8`, não `12`) e lista os campos que
+  faltavam.
+
+- **`SessionSettings` ganhou regra de produção** (#990): com
+  `EnvironmentSettings` e `ENV=production`, `SESSION_COOKIE_SECURE=false`
+  (o id de sessão trafega em HTTP claro) e `SESSION_COOKIE_HTTPONLY=false`
+  (script da página lê o cookie) entram na lista do guard; até aqui
+  `production_violations()` devolvia `[]`. E `SESSION_COOKIE_SAMESITE=none`
+  sem `SESSION_COOKIE_SECURE=true` passa a derrubar a construção em **qualquer**
+  ambiente: medido no Chromium 156, o browser descarta esse cookie ao recebê-lo,
+  enquanto o `TestClient` o guarda, então o login parecia funcionar na suíte e
+  perdia a sessão no browser. Quem tinha essa combinação liga
+  `SESSION_COOKIE_SECURE=true` ou troca o `SameSite`.
+
+- **O `repr` do `client_proxy` do `AsyncRedisManager` mascara a senha**
+  (#997). `repr(AsyncRedisManager("redis://:s3cret@cache.internal:6379/0").client_proxy)`
+  era `<redis client proxy redis://:s3cret@cache.internal:6379/0>`; agora é
+  `<redis client proxy redis://:***@cache.internal:6379/0>`, pelo mesmo
+  `mask_url_password` do `db_url_safe` (senha com `@` e `?password=` também
+  saem mascarados). Conferido no mesmo comando: o `repr`/`str` de
+  `AsyncRedisManager`, do client conectado, de `AsyncDatabaseManager` e do
+  engine, de `MessageBroker.rabbitmq` e do broker interno, de
+  `TaskQueue.rabbitmq`/`.redis` e do broker interno, de
+  `RedisSchedulerLock.from_url` e de `AsyncMinIOClient` não continham a
+  senha; o proxy era o único.
+
+- **`HTTPClient`: `ConnectTimeout` e conexão derrubada repetem e abrem o
+  breaker, URL relativa sem barra, meia-abertura com sonda única** (#1001).
+  Medido na `main` e no branch contra servidor local:
+  - um servidor que lê o request e fecha o socket dava
+    `RemoteProtocolError` sem retry (3 chamadas, 3 conexões) e o breaker
+    nunca abria; agora são 3 tentativas por chamada e, com
+    `failure_threshold=2`, a terceira chamada recebe `CircuitOpenError`. Os
+    loops passam a capturar todo `httpx.TimeoutException`, `NetworkError`
+    (`ConnectError`, `ReadError`, `WriteError`) e `RemoteProtocolError`. Um
+    `ConnectTimeout` real (listener com backlog cheio, `timeout=0.3`) levava
+    0,31 s e não contava no breaker; agora leva 0,62 s com
+    `max_attempts=2` e abre o circuito. O `Timeout(connect=5.0)` do client
+    interno saiu: toda chamada passa `timeout=` e ele nunca valia;
+  - `HTTPClient(base_url="http://h:8000").get("health")` levantava
+    `InvalidURL: Invalid port: '8000health'` antes de sair para a rede, e sem
+    porta a chave do breaker virava `api.x.comhealth`. A chave agora sai de
+    `URL(base_url).join(url)`;
+  - `stream()` com `404` contava como falha e abria o breaker na terceira
+    chamada; agora só status de `retry_statuses` conta, como no `request()`;
+  - na meia-abertura, 5 chamadas concorrentes chegavam as 5 ao upstream;
+    agora passa uma sonda e as outras 4 recebem `CircuitOpenError`. Sonda
+    cujo resultado nunca é registrado (cancelada) deixa de bloquear depois
+    de mais `recovery_seconds`;
+  - `RetryPolicy(max_attempts=0)` dava `AssertionError` na primeira
+    chamada; agora é `ValueError` na construção do `HTTPClient`;
+  - o `WebhookSender` com header extra inválido (`"a\nb"`) repetia o
+    `LocalProtocolError` `max_attempts` vezes (3 conexões abertas, nenhum
+    byte enviado); `LocalProtocolError` e `UnsupportedProtocol` agora param
+    na primeira tentativa.
+
+- **`LocalObjectStorageClient`: `expires` gigante responde `403`, e
+  `route_prefix="/"` diz o problema certo** (#1008):
+  - `GET /storage/uploads/a.txt?expires=<5000 noves>&signature=x` passava pelo
+    `isdigit()` e o `int(expires)` levantava `ValueError: Exceeds the limit
+    (4300 digits)`, que respondia `500 INTERNAL_SERVER_ERROR`; agora responde
+    `403 SIGNED_URL_INVALID`, como o `make_signed_url_dependency` já fazia
+    (medido com `TestClient`, 4301 e 5000 dígitos);
+  - `route_prefix="/"` (ou `"//"`) continua recusado, mas a mensagem dizia
+    `route_prefix must start with '/', got '/'`; agora é
+    `route_prefix cannot be the root path, got '/': mount the signed routes
+    under a sub-path such as '/storage'`.
+
+- **Rota desligada por `make_flag_dependency` não se revela mais pelo erro do
+  FastAPI** (#1005):
+  - o FastAPI decodifica o corpo antes de resolver dependências, então com o
+    flag desligado um `POST` com `{not json` respondia `422 json_invalid` e um
+    com `{}` respondia `404 FEATURE_DISABLED`. Agora os handlers de
+    `HTTPException` e de `RequestValidationError` que o
+    `register_exception_handlers` instala checam os gates da rota casada antes
+    e respondem o erro do gate quando ele falha. Medido com `TestClient`: JSON
+    malformado, multipart quebrado (`400`), `GET` numa rota `POST` (`405`) e
+    `401` de dependência declarada antes do gate respondem todos o mesmo
+    `404` (ou o `status_code` configurado). Com o flag ligado e em rota sem
+    gate, os erros do FastAPI não mudam. Sem `envelope_validation_errors`, o
+    handler de validação embrulha o que o app já tinha registrado (o default
+    do FastAPI, ou um seu registrado antes da chamada);
+  - a parte de `detail=""` está em **Changed**.
+
+- **`CacheInvalidator` não perde mais a inscrição de entrada gravada durante
+  a invalidação** (#998): o `_purge` lia os SETs de registro (`SUNION`),
+  apagava as entradas e só depois apagava os SETs, em três comandos; uma
+  gravação do `@cached` entre o primeiro e o terceiro se inscrevia num SET que
+  o purge apagava em seguida, e a entrada (com `ttl=0`, eterna) ficava fora do
+  alcance de qualquer invalidação. Agora os três passos rodam num script Lua,
+  com as entradas apagadas em lotes de 1000. Do lado do `@cached`, o `SET` da
+  entrada entrou na mesma transação `MULTI`/`EXEC` das inscrições: uma falha
+  entre os dois deixava uma entrada sem registro. Reproduzido com a
+  intercalação forçada por `asyncio.Event` (`fakeredis`); o script foi rodado
+  também num Redis 7 real, apagando 20 000 entradas de uma tag.
+
+- **`dead_letter()` reporta a primeira falha numa fila sem cadeia de retry**
+  (#1029; completa o #1026, acima, para as filas que não são de cadeia): o
+  orçamento é contado pelo `x-death`, que só cresce quando a
+  mensagem volta para a mesma fila — o que só a cadeia de `retry_queues()`
+  faz. Numa fila com DLQ simples (`QueueSpec.consumer(...,
+  dead_letter_exchange=...)`) ou sem dead-letter, a primeira rejeição era a
+  última entrega, e com o `max_attempts=3` padrão o sink nunca era chamado.
+  Medido no RabbitMQ 4: DLQ simples, 1 entrega, **0** chamadas do sink, 1
+  mensagem na DLQ; fila sem dead-letter, 1 entrega, 0 chamadas. Agora a
+  primeira falha nessas filas é terminal: 1 chamada do sink (com
+  `retries=0`), e a mensagem segue para a DLQ como antes. Fila cuja
+  dead-letter exchange o broker não sabe classificar (um `DeadLetterSpec` sem
+  `queue`, ou `topology.main` assinada sem a cadeia registrada) mantém o
+  orçamento e passa a logar um warning, uma vez por fila, nomeando a saída
+  (`on(topology)`, `declare_retry_topology()` ou `DeadLetterSpec(queue=...)`)
+  — antes o laço infinito era silencioso: 13 entregas e 12 chamadas do sink
+  em 2,5 s, `<canal>.dead` vazia. O `DeadLetter.retries` passa a ser as
+  tentativas de fato feitas antes desta (`entrega - 1`), não
+  `max_attempts - 1`.
+
+- **CLI: três desvios de `secrets init`, `doctor` e `user create`** (#1044).
+  `tempest secrets init` lia `export JWT_SECRET=...` como a chave
+  `export JWT_SECRET`, achava `JWT_SECRET` ausente e acrescentava uma segunda
+  linha no fim do `.env`, que vence na maioria dos loaders; agora o prefixo
+  `export` é reconhecido: valor real é mantido (`kept JWT_SECRET`) e
+  placeholder é trocado na própria linha, com o `export` preservado.
+  `tempest doctor` sondava o `REDIS_URL` default do `RedisSettings`
+  (`redis://localhost:6379/0`) como se estivesse configurado; ele e o
+  `RABBITMQ_URL` default do `RabbitMQSettings` agora saem `skip` com
+  `... is still the mixin default`, como já acontecia com SMTP e MinIO
+  (medido num projeto que compõe os dois mixins sem definir as URLs). E
+  `tempest user create -e Ana@Example.com` imprime
+  `Created user: ana@example.com`, o e-mail como foi gravado e como o
+  `user list` mostra.
+
+- **Admin: identidade que não cabe na coluna responde como linha ausente**
+  (#1043): o valor de texto que chega pela URL (`/m/<slug>/<identity>` e
+  toda rota que lê a linha pelo mesmo `_get_scoped`: edit, delete,
+  duplicate, restore, impersonate, upload), pelos
+  `ids` de uma ação em lote, pela chave de linha de um inline editável e pelo
+  `filter_<fk>` da listagem é convertido para o tipo **da coluna** que ele
+  consulta, com a mesma conversão dos filtros do repositório. Antes, só UUID
+  era reconhecido. Medido na `main` com `not-a-uuid` contra coluna `Uuid`:
+  detail, edit, duplicate e delete respondiam `422`, o inline também, a ação
+  em lote `delete` respondia `500` (o `delete_batch` mandava o texto ao
+  driver) e `deactivate` respondia `422`. Agora detail, edit (`GET` e
+  `POST`), duplicate e delete respondem `404`, com o mesmo corpo de um UUID
+  válido que não existe;
+  o lote ignora o id e redireciona com `303`; o inline ignora a linha; e o
+  filtro de FK lista zero linhas com `200`. Um `identity_field` de texto
+  cujo valor parece UUID continua achando a própria linha.
+
+- **Perda de dados: `SubjectGraph.erase` apagava outros titulares** (#1037).
+  Uma entrada de `value_matches` na tabela raiz
+  (`{"users.email": "email"}`) era aceita sem violação, ignorada por
+  `export`/`count` (a raiz casa só pela PK) e usada pelo `erase` num
+  `DELETE FROM users WHERE email = ...` — apagar o titular 1 com o e-mail da
+  Bia apagava a Bia e, pela cascata, tudo dela, e o comprovante saía zerado.
+  Agora o construtor levanta `ValueError` para essa entrada, `violations()`
+  a reporta se ela for posta em `graph.value_matches` depois, e o `erase`
+  nunca aplica casamento por valor na raiz: dela só sai a linha de
+  `subject_id`, pela PK. Medido com o repro da issue: antes `users left: []`,
+  `posts left: []`; depois `users left: [2]`, `posts left: [2]`.
+  `violations()` também passa a reportar FK **da raiz** com
+  `ON DELETE CASCADE` para tabela do fecho (inclusive autorreferência como
+  `users.invited_by`): apagar a linha apontada — pelo `DELETE` da raiz ou por
+  `value_matches` — cascateava de volta para a raiz e apagava titulares que
+  `export`/`count` não enxergam. Medido com `users.team_id -> teams CASCADE`
+  e `teams.owner_id -> users CASCADE`: `erase` do titular 1 casando por valor
+  o time do titular 2 apagou o titular 3 (membro do time) com prova zerada.
+  Schema com essa FK passa a falhar em `assert_subject_graph_valid`.
+
+- **Segurança — `IntrospectionAuth`: o gate de `required_app` não concede
+  mais por substring** (#1039): o `get_claims` testava
+  `required_app not in claim` sobre o valor cru que o provedor devolve.
+  Medido na `main` com `required_app="admin"`: a claim `"superadmin"` (texto)
+  respondia **200**, porque `in` em string testa substring; `{"admin":
+  false}` também respondia 200, porque `in` em dict testa a chave; `3`,
+  `1.5` e `true` respondiam `500` (`TypeError`). Agora a claim é comparada
+  por igualdade: lista de strings, ou uma string só como **um** nome de app.
+  Número, booleano, objeto e lista com item que não é string respondem
+  `403`. **Muda comportamento**: lista mista como `["admin", 1]`, que antes
+  concedia, agora é `403`.
+
+- **`IntrospectionAuth`: `200` com corpo que não é objeto JSON responde
+  `401`, não `500`** (#1039): uma página de manutenção em HTML, uma lista ou
+  `null` escapavam do `fetch_userinfo` (`JSONDecodeError`, ou
+  `AttributeError` no `.get` adiante) e a rota respondia `500`. Agora viram
+  `UnauthorizedException` e nada é cacheado.
+
+- **`FirebaseAuth.verify`: `exp`/`iat` não numérico responde `401`, não
+  `500`** (#1040): um ID token com assinatura válida e `exp` ou `iat` que não
+  é número (`"soon"`, `null`, lista, objeto) faz o `google-auth` levantar
+  `TypeError` ao comparar com o relógio, e o `firebase_admin` não o embrulha.
+  Medido na `main` com token assinado de verdade (só a origem dos
+  certificados trocada por uma chave local, `google-auth` 2.57.0 /
+  `firebase-admin` 7.5.0): `get_identity` e `get_optional_identity`
+  respondiam `500`. Agora o `TypeError` vira `FirebaseTokenInvalidError`
+  (`401 FIREBASE_TOKEN_INVALID`), e a dependency opcional trata o token como
+  anônimo. Só quem tem a chave de assinatura do projeto gera esse token.
+
+- **Paginação recusa `page`/`page_size` abaixo de 1** (#1036): o
+  `GET .../comments` do `make_reviews_router` recebia `page` e `page_size`
+  sem limite. Medido na `main` com três comentários: `page_size=0` levantava
+  `ZeroDivisionError` em `BaseRepository.paginate` (um `500`) e
+  `page_size=-1` devolvia os três com `pages = -1` no SQLite; no Postgres 16,
+  `LIMIT -1` e o `OFFSET` negativo de `page=0` são erro do banco. Agora a
+  rota declara `page >= 1` e `1 <= page_size <= 100`
+  (`DEFAULT_MAX_PAGE_SIZE`) e responde `422`. A varredura dos routers achou
+  a mesma classe em mais dois: o `GET /api/wallet/statement` do
+  `make_wallet_router` (mesmos limites) e o `GET /api/agent/runs` do
+  `make_agent_router`, onde `limit=-1` fatiava `[:-1]` e escondia a execução
+  mais antiga (agora `limit >= 1`). Os outros routers do pacote já validavam
+  (`chat`, `app_errors`, `logs`) ou fazem clamp (painel `/admin`). E a raiz
+  também recusa: `BaseRepository.paginate` com `page < 1` ou
+  `page_size < 1`, e `cursor_paginate` com `limit < 1`, levantam
+  `ValidationException` (`field="page"`/`"page_size"`), então rota do
+  consumidor que repassa o valor sem `ge=1` responde `422` em vez de `500`.
+  **Mudança de comportamento:** quem chamava `paginate(page=0)` no SQLite
+  recebia a primeira página; agora recebe a exceção.
+
+- **`data.type` que não é string não derruba mais a sala** (#1038): com
+  `RoomPolicy(allowed_message_types=...)`, o `relay_json` testava
+  `data.get("type") in allowed` direto, e um `type` lista ou objeto levantava
+  `TypeError: unhashable type` para fora do `RoomSession`. Medido na `main`
+  por TCP: o servidor fechava a conexão sem responder, o traceback ia para o
+  log e o assento entrava na janela de reconexão. Agora um `type` que não é
+  string recebe `message_not_allowed`, como qualquer tipo fora da lista, e a
+  conexão segue: o `echo` seguinte é respondido. O resto do protocolo já
+  conferia o tipo dos campos do cliente (`type` do envelope, `to`, `code`,
+  `name`, `version`, `token`); este era o único ponto que não conferia.
+
+- **URL de webhook ilegível não derruba mais o `WebhookSender.send_many`**:
+  achado ao procurar, pela #1041, outros envios em lote em que uma exceção
+  derruba o lote. Uma URL que o `httpx` não consegue ler (`https://[::1`,
+  um caractere de controle) levantava `httpx.InvalidURL` de dentro do
+  `send`, e o `asyncio.gather` do `send_many` perdia todas as entregas.
+  Agora ela volta como `WebhookDelivery(delivered=False, attempts=0,
+  error="refused: invalid URL (InvalidURL)")` e as outras seguem. Medido na
+  `main` com `httpx.MockTransport`: as duas URLs acima levantam
+  `InvalidURL` do `send_many`; no branch a entrega válida do mesmo lote sai.
+
+- **Credencial FCM recusada não derruba mais o `notify_user` de todos os
+  aparelhos** (#1042): o `FCMTransport.send` capturava só
+  `FirebaseError`/`ValueError`, e o `google.auth.exceptions.RefreshError`
+  (`invalid_grant`, chave revogada, relógio errado) escapava do transporte
+  e do `DeviceService._deliver`; o `asyncio.gather` do `notify_user` perdia
+  então **todos** os aparelhos do usuário, os de Web Push inclusive, e quem
+  chamou recebia 500. Agora qualquer `GoogleAuthError` vira `PushError`
+  daquele aparelho (`"FCM credential refused ...: RefreshError"`), e a linha
+  é mantida: a falha é da credencial do serviço, não do aparelho. E o
+  `_deliver` passa a conter qualquer exceção fora de `PushError` que um
+  transport deixe passar — loga com traceback e marca só aquele aparelho
+  como falho, sem podar —, então um transport próprio que quebre o contrato
+  também não derruba o fan-out. Medido com um service account real cujo
+  `token_uri` aponta para um servidor local que responde
+  `400 invalid_grant`: na `main` o `send` levanta `RefreshError` (não é
+  `PushError`) e o `notify_user` de um usuário com um aparelho web e dois
+  mobile levanta; no branch o web recebe, os dois mobile voltam como falha
+  com `RefreshError` no `error` e as três linhas ficam.
+
+- **Um inscrito com dados ruins não derruba mais o fan-out do Web Push**
+  (#1041): no `WebPushDispatcher.send_many` (e no `notify_user` /
+  `notify_all`) **uma** inscrição abortava o lote e ninguém recebia; no
+  `DeviceService.notify_user`, pelo `WebPushTransport`, a chave inválida
+  fazia o mesmo com todos os aparelhos do usuário. Duas causas, as duas
+  alcançáveis pelo `/subscribe`. (1) Endpoint IPv6 literal ou com
+  `usuário:senha@`: o `pywebpush` monta o `aud` como `<scheme>://<netloc>`,
+  e a `py_vapid` só assina `aud` sem `:` fora da porta, então recusava com
+  `Missing 'aud' from claims` e o `send_many` relançava
+  `WebPushConfigurationError` para o lote; colchete não resolve, a regex
+  recusa o IPv6 de qualquer forma. Agora o `check_endpoint` recusa essa
+  origem como `WebPushEndpointRefusedError(permanent=True)` — `422
+  PUSH_ENDPOINT_NOT_PUBLIC` no registro, poda no envio, mesmo com
+  `allow_private_networks=True`. (2) `p256dh` fora da curva P-256 ou `auth`
+  que não é base64url escapavam como `ValueError` / `binascii.Error`; agora
+  viram `WebPushGoneError` (`status_code=None`, nenhuma requisição sai)
+  daquela inscrição, que é podada. Chave VAPID privada malformada continua
+  abortando o lote com o `ValueError` de antes: é configuração, falha igual
+  para todos. O schema não ganhou validação das chaves, porque o
+  `_to_schema` reconstrói o schema a partir das linhas gravadas, e uma linha
+  antiga recusada ali derrubaria o lote do mesmo jeito. Medido na `main` com
+  o `pywebpush` real e um lote de uma inscrição: IPv6 e `user:secret@` →
+  `WebPushConfigurationError`, `p256dh` fora da curva → `ValueError`,
+  `auth="a"` → `binascii.Error`; no branch, os quatro voltam em `gone` e,
+  misturados com uma inscrição válida, ela recebe o único `POST`.
+
 ## [0.385.0] — 2026-12-04
 
 ### Added

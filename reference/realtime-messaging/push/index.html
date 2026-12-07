@@ -12091,6 +12091,8 @@
       
         
       
+        
+      
     
     
     
@@ -12153,6 +12155,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14398,6 +14428,15 @@ also raises it for a malformed payload, and pruning on that would
 delete an entire user's fleet the first time a notification body
 is wrong. A bad token then costs one failed attempt per fan-out
 until the client re-registers, which is the cheaper mistake.</p>
+<p>A credential Google refuses (<code>google.auth.exceptions.GoogleAuthError</code>:
+<code>RefreshError</code> for <code>invalid_grant</code>, a revoked key or a skewed
+clock, <code>TransportError</code> when the token endpoint is unreachable)
+is the service's fault, not the device's: it becomes a
+:class:<code>PushError</code> and the token is kept. Before <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1042" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1042">#1042</a> it escaped
+untyped and <code>DeviceService.notify_user</code> lost every device of the
+user, Web Push ones included. <code>google-auth</code> is a dependency of
+<code>firebase-admin</code>, so the <code>[firebase]</code> extra that built this
+transport already installed it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -14489,7 +14528,8 @@ here in that case, because the transport claims no platform.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>For any other delivery failure.</p>
+                <p>For any other delivery failure, a refused service
+account credential included.</p>
               </div>
             </td>
           </tr>

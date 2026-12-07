@@ -84,14 +84,24 @@ async def call() -> None:
         ...
 ```
 
-- **Retry**: retried on transient errors (timeouts, 5xx, connection
-  failures) up to `max_attempts`, with exponential backoff capped by
-  `backoff_max_seconds`. `RetryPolicy(retry_on_read_timeout=False)` takes
-  `ReadTimeout` off that list and keeps the rest — see the warning below.
-- **Circuit-breaker**: after `failure_threshold` consecutive failures the
-  circuit **opens** and calls raise `CircuitOpenError` immediately (without
-  touching the network) until `recovery_seconds` elapse, then it half-opens
-  to probe.
+- **Retry**: retried on transient errors (every `httpx` timeout, including
+  the `ConnectTimeout` of a host that swallows the SYN; connection failures;
+  a connection the server dropped — `RemoteProtocolError`, `ReadError`,
+  `WriteError`; and the `retry_statuses`, 5xx and `429`) up to
+  `max_attempts`, with exponential backoff capped by `backoff_max_seconds`.
+  `RetryPolicy(retry_on_read_timeout=False)` takes `ReadTimeout` off that
+  list and keeps the rest — see the warning below. A request `httpx` refuses
+  to build (`LocalProtocolError`, such as a header with a newline) is not
+  retried. `max_attempts` below `1` is a `ValueError` at construction.
+- **Circuit-breaker**: after `failure_threshold` consecutive failures (a
+  `retry_statuses` status or a transport error, after the retries; a 4xx
+  does not count, in `request()` or in `stream()`) the circuit **opens** and
+  calls raise `CircuitOpenError` immediately (without touching the network)
+  until `recovery_seconds` elapse. Then it is half-open: **one** call goes
+  through as the probe while concurrent ones keep getting `CircuitOpenError`;
+  a successful probe closes the circuit, a failed one re-opens it.
+- **Relative URL**: resolved against `base_url` (`get("health")` and
+  `get("/health")` reach the same host).
 - **Request-ID**: with `propagate_request_id=True`, the in-flight request's
   `X-Request-ID` (from `RequestIDMiddleware`) is forwarded to the upstream,
   stitching logs end-to-end.

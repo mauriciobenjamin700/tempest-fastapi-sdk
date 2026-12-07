@@ -11872,6 +11872,8 @@
       
         
       
+        
+      
     
     
     
@@ -11934,6 +11936,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12614,6 +12644,10 @@
 <div class="admonition warning">
 <p class="admonition-title">Use the same <code>key_prefix</code></p>
 <p><code>CacheInvalidator</code> needs the <strong>same <code>key_prefix</code></strong> as the <code>@cached</code> decorators it invalidates — that is how the registry set names line up. The registry sets inherit the entry TTL, so they self-prune after their newest member expires; deleting an already-expired key is a harmless no-op.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Writes racing an invalidation</p>
+<p><code>@cached</code> writes the entry and its registry memberships in one transaction (<code>MULTI</code>/<code>EXEC</code>), and <code>CacheInvalidator</code> reads the registry sets, deletes the entries and deletes the sets in one Lua script. A write racing an invalidation lands entirely before it (and is deleted) or entirely after it (and stays registered in a fresh set, reachable by the next invalidation); if the write's transaction fails, the entry is not stored either. What remains possible is a value the function computed <strong>before</strong> the mutation being written <strong>after</strong> the invalidation: the ordering between reading the source and writing the cache belongs to your application.</p>
 </div>
 <h2 id="real-world-recipes">Real-world recipes<a class="headerlink" href="#real-world-recipes" title="Permanent link">&para;</a></h2>
 <h3 id="cache-aside-in-a-service">Cache-aside in a service<a class="headerlink" href="#cache-aside-in-a-service" title="Permanent link">&para;</a></h3>

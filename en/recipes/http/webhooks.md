@@ -154,7 +154,57 @@ asyncio.run(main())
 Each delivery sends `X-Webhook-Event`, `X-Webhook-Id` (a unique uuid) and
 `X-Webhook-Timestamp` headers, plus the HMAC signature in the `signer`'s
 header. Returns a `WebhookDelivery` (`delivered`, `status_code`,
-`attempts`, `error`, `delivery_id`).
+`attempts`, `error`, `delivery_id`). `attempts` counts the POSTs made.
+An extra header passed in `headers=` with the name of a header the sender
+writes (`Content-Type`, the three `X-Webhook-*`, the signature's), in any
+casing, or `Host`, is dropped: it neither replaces nor precedes the real
+one. A `LocalProtocolError` (an extra header with a newline) and a non-HTTP
+URL stop at the first attempt.
+
+### Egress guard (on by default)
+
+The subscriber URL almost always comes from the subscriber, so
+`WebhookSender` refuses any destination that is not a public address:
+loopback, RFC 1918, link-local (the `169.254.169.254` cloud metadata
+endpoint), CGNAT, ULA and the IPv6 spellings of those (IPv4-mapped, NAT64
+`64:ff9b::/96`, IPv4-compatible `::/96`, site-local `fec0::/10`). Short
+IPv4 spellings (`127.1`, `2130706433`, `0x7f000001`) go through
+`getaddrinfo` and are judged by the address they mean. The host is resolved
+once per attempt and the POST connects to the validated IP, keeping the
+name for `Host`, SNI and the certificate check — a DNS answer that changes
+after the check (DNS rebinding) never reaches the socket. Redirects are not
+followed: a `3xx` is an undelivered attempt, even with
+`follow_redirects=True` on the client.
+
+A refused destination opens no connection and comes back as a
+`WebhookDelivery` with `delivered=False`, `attempts=0` and
+`error="refused: non-public destination '...'"`. Measured against a local
+server on `127.0.0.1`: `127.0.0.1`, `localhost`, `127.1`, `2130706433`,
+`0x7f000001` and `[::ffff:127.0.0.1]` were refused with zero connections on
+the server. A URL `httpx` cannot parse (`https://[::1`, a control
+character) comes back the same way, with
+`error="refused: invalid URL (InvalidURL)"`; before the fix it raised
+`httpx.InvalidURL` out of `send_many` and the whole batch was lost, the good
+deliveries included.
+
+```python
+import httpx
+
+from tempest_fastapi_sdk import WebhookSender
+
+
+def internal_sender(client: httpx.AsyncClient) -> WebhookSender:
+    """Sender for URLs from your own configuration, inside your network."""
+    return WebhookSender(client, allow_private_networks=True)
+```
+
+!!! warning "`allow_private_networks=True` only for URLs you control"
+    It turns off the address check, the pinning and the redirect refusal
+    (the client's `follow_redirects` applies). Use it to deliver to an
+    internal service whose URL is in your configuration, never for a URL a
+    subscriber registered. `resolver=` swaps `getaddrinfo` for an async
+    lookup of your own (`async def resolver(host: str) -> Sequence[str]`),
+    for example in tests.
 
 !!! tip "Pairs with the outbox"
     Combine with `BaseOutboxModel` + `OutboxRelay`: write the event in

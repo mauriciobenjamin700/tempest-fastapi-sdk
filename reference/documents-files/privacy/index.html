@@ -12156,6 +12156,8 @@
       
         
       
+        
+      
     
     
     
@@ -12218,6 +12220,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -13122,7 +13152,9 @@ the key of the <code>values</code> mapping that :meth:<code>condition</code>,
 (<code>{"invites.to_email": "email"}</code> with
 <code>values={"email": "ana@example.com"}</code>). An entry outside
 the closure or naming a missing column is reported by
-:meth:<code>violations</code>.</p>
+:meth:<code>violations</code>. The root table cannot be listed: it
+matches its primary key only, because a by-value delete of
+root rows erases every <em>other</em> subject that shares the value.</p>
               </div>
             </td>
             <td>
@@ -13159,7 +13191,8 @@ the closure or naming a missing column is reported by
             <td>
               <div class="doc-md-description">
                 <p>When the root table does not have exactly one
-primary-key column.</p>
+primary-key column, or when <code>value_matches</code> lists a column
+of the root table.</p>
               </div>
             </td>
           </tr>
@@ -13249,6 +13282,12 @@ be a nullable <code>SET NULL</code> key listed in <code>retained</code>. Anythin
 (<code>NO ACTION</code>, <code>RESTRICT</code>, an unlisted <code>SET NULL</code>) makes the
 root delete fail or leaves the subject's id behind. Stale
 <code>retained</code> entries are reported too, so the allowlist cannot rot.</p>
+<p>A cascading foreign key <em>from the root</em> into the closure is
+reported as well: deleting the closure row it points at (the root
+delete or a <code>value_matches</code> delete reaches it) cascades into the
+root table and erases other subjects, which neither :meth:<code>export</code>
+nor :meth:<code>count</code> see. So is a <code>value_matches</code> entry on the root
+table, outside the closure, or naming a missing column.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -13965,10 +14004,12 @@ values, for the tables in <code>value_matches</code>.</p>
 
         <p>Delete one subject's rows and return the proof.</p>
 <p>Deletes the rows each <code>value_matches</code> entry selects (the database
-cascades from them), then the root row (the database cascades the
-rest of the closure), flushes, and returns :meth:<code>count</code> — which
-should be <code>0</code> everywhere. It does not commit: the caller decides,
-and can roll back when the proof is not clean.</p>
+cascades from them), then the root row by its primary key alone (the
+database cascades the rest of the closure), flushes, and returns
+:meth:<code>count</code> — which should be <code>0</code> everywhere. No root row other
+than <code>subject_id</code>'s is ever deleted by a statement of its own. It
+does not commit: the caller decides, and can roll back when the
+proof is not clean.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

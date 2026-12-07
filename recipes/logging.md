@@ -608,7 +608,12 @@ Saída (capturada rodando o exemplo, Python 3.11):
   na URL (`/activate/<token>`, `/password-reset/<token>`,
   `/email-change/<token>`, `/email-verify/<token>` — fica
   `/password-reset/[REDACTED]`), mais `chave=valor` / `chave: valor` quando a chave é sensível
-  (`?token=abc` na query, `{'password': 'x'}` citado numa exceção).
+  (`?token=abc` na query, `{'password': 'x'}` citado numa exceção). O valor vai
+  até o delimitador real — espaço, aspas, `,`, `;`, `&` ou fim —, então um
+  `]` no meio do segredo não corta a redação: `password=ab]cdef` sai
+  `password=[REDACTED]`. O `]` que fecha a estrutura fica de fora
+  (`[token=abc]` sai `[token=[REDACTED]]`); por isso um segredo que termina
+  num `]` ou `}` sem par deixa esse último caractere visível.
 - **`extra_keys` / `extra_patterns`** acrescentam sem repetir os defaults;
   `keys` / `patterns` substituem. Padrão em string é compilado na
   construção.
@@ -762,7 +767,7 @@ app = FastAPI()
 
 
 app.include_router(
-    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET),
+    make_logs_router(log_dir="logs", token_secret=settings.TOKEN_SECRET.get_secret_value()),
 )
 ```
 
@@ -838,6 +843,12 @@ Parâmetros de query:
     worker antes de responder. Ajuste com
     `make_logs_router(max_records_per_file=...)`; quando o corte acontece, um
     `WARNING` é logado nomeando o `source`.
+
+!!! info "Uma linha ruim não derruba a página"
+    Linha que não é JSON ou não valida como `LogEntrySchema` (sem `logger`,
+    `level` que não é texto) fica de fora da página e do `total`, com um
+    `WARNING` por request contando as puladas. Timestamp sem offset é lido
+    como UTC, e byte que não é UTF-8 vira `U+FFFD` (`caf\xe9` sai `"caf�"`).
 
 ### Limpando — `DELETE /logs`
 
@@ -1024,8 +1035,9 @@ e o `DELETE` respondeu `["error.log"]`.
 
 - `read_log_entries(log_dir, source="all", *, q, start, end, max_records_per_file)`
   devolve um `LogReadResult`: `entries` já filtrados e do mais novo pro mais
-  antigo, e `truncated`, que diz se o teto cortou algum arquivo. Nada casou?
-  `entries` vem `[]`.
+  antigo, `truncated`, que diz se o teto cortou algum arquivo, e `skipped`,
+  quantas linhas dos arquivos lidos não eram registro válido e ficaram de
+  fora. Nada casou? `entries` vem `[]`.
 - `clear_log_files(log_dir, source="all")` trunca no lugar e devolve os nomes
   esvaziados. Em `"all"`, o `500.log` entra — a mesma regra do `DELETE /logs`.
 
@@ -1077,10 +1089,29 @@ conseguir filtrar por elas.
                                                             header:      presente
     ```
 
-    O `RequestIDMiddleware` é um `BaseHTTPMiddleware`: carimba o header
-    **depois** que a app retorna, então o wrapper de `send` de um middleware
-    interno já rodou; e limpa o context var ao desenrolar, então um externo
-    não acha nada lá. Ler as duas cobre as duas.
+    O `RequestIDMiddleware` carimba o header no próprio wrapper de `send`, ao
+    qual o `send` de um middleware interno só chega depois de ler a mensagem,
+    então o interno nunca o vê; e limpa o context var ao desenrolar, então um
+    externo, que escreve a linha depois que a app retornou, não acha nada lá.
+    Ler as duas cobre as duas.
+
+    O `500` de uma exceção que escapou é o caso que nenhuma das duas cobria
+    sozinha (#964): sem `register_exception_handlers`, quem responde é o
+    `ServerErrorMiddleware` do Starlette, por fora de todo middleware, então
+    não passava header nenhum pelo `send` do access log — e, por fora do
+    `RequestIDMiddleware`, a linha saía sem `request_id` e o cliente recebia o
+    `500` sem `x-request-id`. Agora o `RequestIDMiddleware` guarda o id em
+    `scope["tempest.request_id"]`, que o access log lê como terceira fonte, e,
+    quando a app está na configuração padrão do Starlette (sem `debug`, sem
+    handler próprio para `500`/`Exception`), ele mesmo envia o mesmo
+    `Internal Server Error` em texto puro, já com o header, e relança. Medido
+    com `/boom` levantando `RuntimeError`, nas duas ordens, com e sem
+    `register_exception_handlers`: as oito combinações (com e sem
+    `X-Request-ID` na entrada) saem com o mesmo id no header e na linha. Com
+    `debug=True` ou um handler de `Exception` seu, a resposta continua vindo
+    do `ServerErrorMiddleware` e sai sem o header — a linha mantém o id; para
+    o header, use `register_exception_handlers`, que envia o envelope de
+    dentro da pilha.
 
     Até a v0.276.0 isto era um `!!! danger` dizendo para registrar na ordem
     certa. Aviso sobre passo mecânico com uma resposta certa é código não

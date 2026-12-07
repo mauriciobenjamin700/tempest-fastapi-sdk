@@ -11955,6 +11955,8 @@
       
         
       
+        
+      
     
     
     
@@ -12017,6 +12019,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 0.38x
   
 
     
@@ -12658,7 +12688,7 @@ empty. Measured on 2026-11-27 (httpx 0.28.1, FastAPI 0.165.0, Starlette
 <tr>
 <td><code>ASGITransport</code> alone</td>
 <td>no</td>
-<td><code>client.post</code> <strong>raises</strong> <code>sqlite3.OperationalError: no such table: users</code></td>
+<td><code>500</code> with <code>code</code> <code>INTERNAL_SERVER_ERROR</code>; the <code>sqlite3.OperationalError: no such table: users</code> goes to the log</td>
 </tr>
 <tr>
 <td><code>lifespan_context</code> + <code>ASGITransport</code></td>
@@ -12667,8 +12697,13 @@ empty. Measured on 2026-11-27 (httpx 0.28.1, FastAPI 0.165.0, Starlette
 </tr>
 </tbody>
 </table>
-<p>The error comes out of <code>client.post</code>; it does not become a <code>500</code> response:
-<code>ASGITransport</code> re-raises the app's exception by default.</p>
+<p>The error becomes a <code>500</code> response, not an exception out of <code>client.post</code>:
+since <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/955" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #955">#955</a> <code>register_exception_handlers</code> answers the envelope and does not
+re-raise (measured on 2026-12-05 with the <code>tempest new</code> app and a route that
+queries <code>users</code> without the lifespan). For the test to raise the cause out of
+<code>client.post</code>, register with
+<code>register_exception_handlers(app, reraise_server_exceptions=True)</code> —
+<code>ASGITransport</code> passes on an exception that escapes the app.</p>
 <div class="admonition info">
 <p class="admonition-title">What about <code>asgi-lifespan</code>?</p>
 <p>The <code>LifespanManager</code> from the <code>asgi-lifespan</code> package also opens the
@@ -12695,7 +12730,7 @@ generated), <code>AuthSettings</code> in <code>Settings</code>, the <code>UserAu
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">require_token</span> <span class="o">=</span> <span class="n">make_token_dependency</span><span class="p">(</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="p">,</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">settings</span><span class="o">.</span><span class="n">TOKEN_SECRET</span><span class="o">.</span><span class="n">get_secret_value</span><span class="p">(),</span>
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="n">allow_unauthenticated</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">ENV</span> <span class="o">!=</span> <span class="s2">"production"</span><span class="p">,</span>
 </span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="p">)</span>
 </span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>

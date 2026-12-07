@@ -9081,23 +9081,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label=" SessionMiddleware">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.sessions.middleware.SessionMiddleware.dispatch" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;dispatch
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -12350,6 +12333,8 @@
       
         
       
+        
+      
     
     
     
@@ -12412,6 +12397,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -14386,16 +14399,19 @@ on the matching row.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.sessions.service.SessionAuth.revoke_by_public_id" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">revoke_by_public_id</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="n"><span title="uuid.UUID">UUID</span></span><span class="p">,</span> <span class="n">public_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">revoke_by_public_id</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="n"><span title="uuid.UUID">UUID</span></span><span class="p">,</span> <span class="n">public_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Session&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.sessions.schemas.Session&lt;/code&gt;)" href="#tempest_fastapi_sdk.sessions.schemas.Session">Session</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Revoke one session belonging to <code>user_id</code> via its public id.</p>
 <p>The public id is the 32-char prefix of the hashed session
-id (see :class:<code>SessionSummarySchema</code>). The match scans the
-user's live sessions — fast in practice because users
-rarely have more than a handful.</p>
+id (see :class:<code>SessionSummarySchema</code>), and it must match
+<strong>whole</strong>: an earlier version revoked the first session whose
+hash merely <em>started with</em> <code>public_id</code>, so <code>"3"</code> (or <code>""</code>)
+revoked whichever of the user's sessions sorted first (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1007" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1007">#1007</a>).
+The match scans the user's live sessions — fast in practice
+because users rarely have more than a handful.</p>
 
 
 <p><span class="doc-section-title">Raises:</span></p>
@@ -14414,7 +14430,7 @@ rarely have more than a handful.</p>
             <td>
               <div class="doc-md-description">
                 <p>When no live session of <code>user_id</code>
-matches <code>public_id</code>.</p>
+has exactly <code>public_id</code> as its public id.</p>
               </div>
             </td>
           </tr>
@@ -14463,6 +14479,30 @@ matches <code>public_id</code>.</p>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>Session</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Session&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.sessions.schemas.Session&lt;/code&gt;)" href="#tempest_fastapi_sdk.sessions.schemas.Session">Session</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The revoked session, so the caller can tell whether
+it was its own.</p>
+              </div>
             </td>
           </tr>
       </tbody>
@@ -15140,8 +15180,6 @@ whose default is <code>"en-US"</code>.</p>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
-            <p class="doc doc-class-bases">
-              Bases: <code><span title="starlette.middleware.base.BaseHTTPMiddleware">BaseHTTPMiddleware</span></code></p>
 
 
 
@@ -15160,6 +15198,57 @@ authentication should depend on
 :func:<code>make_session_dependency</code> instead of poking
 <code>request.state</code> directly so missing sessions raise a clean
 <code>401</code> envelope.</p>
+<p>It is a plain ASGI middleware: after resolving the cookie it hands
+the original <code>receive</code> and <code>send</code> to the wrapped app, so a
+streaming response passes through untouched. Lifespan and WebSocket
+connections pass straight through without a lookup.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.sessions.middleware.SessionMiddleware.app">app</span></code></td>
+            <td>
+                  <code><span title="starlette.types.ASGIApp">ASGIApp</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The wrapped ASGI app.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.sessions.middleware.SessionMiddleware.session_auth">session_auth</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionAuth&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.sessions.service.SessionAuth&lt;/code&gt;)" href="#tempest_fastapi_sdk.sessions.service.SessionAuth">SessionAuth</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Service that resolves cookies.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.sessions.middleware.SessionMiddleware.settings">settings</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SessionSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.mixins.SessionSettings&lt;/code&gt;)" href="../settings/#tempest_fastapi_sdk.settings.mixins.SessionSettings">SessionSettings</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Source of the cookie name.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
         <p>Initialize the middleware.</p>
 
@@ -15248,103 +15337,6 @@ resolve cookies into sessions.</p>
 
 
 
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.sessions.middleware.SessionMiddleware.dispatch" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">dispatch</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-async"><code>async</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.sessions.middleware.SessionMiddleware.dispatch" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">dispatch</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">request</span><span class="p">:</span> <span class="n"><span title="starlette.requests.Request">Request</span></span><span class="p">,</span> <span class="n">call_next</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="starlette.requests.Request">Request</span></span><span class="p">],</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="starlette.responses.Response">Response</span></span><span class="p">]]</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="starlette.responses.Response">Response</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Resolve the cookie before delegating to the route handler.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>request</code>
-            </td>
-            <td>
-                  <code><span title="starlette.requests.Request">Request</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The inbound request.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>call_next</code>
-            </td>
-            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="starlette.requests.Request">Request</span>], <span title="collections.abc.Awaitable">Awaitable</span>[<span title="starlette.responses.Response">Response</span>]]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The next
-handler in the middleware chain.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>Response</code></td>            <td>
-                  <code><span title="starlette.responses.Response">Response</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The downstream response, after this middleware ran.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
 
 
 
@@ -15437,10 +15429,8 @@ handler in the middleware chain.</p>
 <li><strong>With</strong> <code>session_auth</code> the dependency reads the cookie and
   resolves it itself (sliding the TTL like the middleware does), so
   no middleware is needed. Only the routes that declare the
-  dependency pay for the lookup, and a streaming route elsewhere in
-  the app is not wrapped by a <code>BaseHTTPMiddleware</code>. When the
-  middleware did run for the request, its result is reused instead
-  of resolving twice.</li>
+  dependency pay for the lookup. When the middleware did run for the
+  request, its result is reused instead of resolving twice.</li>
 </ul>
 <p><code>session_auth</code> may also be a :data:<code>SessionAuthFactory</code> — a callable
 taking the request — for a service whose <code>SessionAuth</code> only exists
@@ -17275,9 +17265,9 @@ expired.</p>
 
 <details class="notes" open>
   <summary>Notes</summary>
-  <p>The user-index TTL is bumped to track the longest-lived
-session it points at, so the index never expires while a
-session it references is valid.</p>
+  <p>The user-index TTL is only ever raised, never lowered, so it
+tracks the longest-lived session it points at and the index
+never expires while a session it references is valid.</p>
 </details>
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -17341,8 +17331,8 @@ session it references is valid.</p>
 and the update are one atomic Redis command: a key removed
 by :meth:<code>delete</code> or :meth:<code>delete_by_user</code> after the caller
 read it stays removed. The session is never re-added to the
-user index; that index's TTL is only bumped, and <code>EXPIRE</code>
-on a missing key is a no-op.</p>
+user index; that index's TTL is only ever raised, and
+<code>EXPIRE</code> on a missing key is a no-op.</p>
 </details>
 
 <p><span class="doc-section-title">Parameters:</span></p>

@@ -217,6 +217,93 @@ of ids), and the error is no place to repeat all of it.
     that silence now gets a 422; fix the shape of the `(lo, hi)` pair. A scalar
     in `in` is still wrapped in a one-item list, as it always was.
 
+## The value is converted to the column's type
+
+A value from the query string arrives as a `str`. Before building the
+`WHERE`, the engine converts every comparison value — the scalar of
+`gt`/`lt`/equality, each member of `in`, each bound of `between` — into the
+column's Python type: `"30"` becomes `30` for an `Integer`, an ISO string a
+`datetime` (aware or naive, following the column),
+`"true"`/`"false"`/`"1"`/`"0"`/`"yes"`/`"no"`/`"on"`/`"off"` a `bool`, a
+member's value **or** name the enum member, and a number becomes a `str` for a
+text column. A value that does not convert raises
+`InvalidFilterValueException` (**422** `INVALID_FILTER_VALUE`). The pattern
+operators (`like`, `ilike`, `iexact`, `contains`, `startswith`,
+`endswith`) keep the value as it came.
+
+```python
+import asyncio
+
+from sqlalchemy import String
+from sqlalchemy.orm import Mapped, mapped_column
+from tempest_fastapi_sdk import (
+    AsyncDatabaseManager,
+    BaseModel,
+    BaseRepository,
+    InvalidFilterValueException,
+)
+
+
+class ProductModel(BaseModel):
+    __tablename__ = "products_typed_filter_demo"
+
+    name: Mapped[str] = mapped_column(String(100))
+    price: Mapped[int]
+
+
+async def main() -> None:
+    """Run this example."""
+    db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    await db.connect()
+    async with db.engine.begin() as conn:
+        await conn.run_sync(ProductModel.__table__.create)
+    async with db.get_session_context() as session:
+        repo: BaseRepository[ProductModel] = BaseRepository(
+            session, model=ProductModel
+        )
+        await repo.add(ProductModel(name="Café", price=30))
+        await repo.add(ProductModel(name="Ação", price=10))
+        print([p.name for p in await repo.list(filters={"price__gte": "20"})])
+        print([p.name for p in await repo.list(filters={"name__icontains": "CAFÉ"})])
+        try:
+            await repo.list(filters={"price": "abc"})
+        except InvalidFilterValueException as exc:
+            print(exc.status_code, exc.code, exc.details)
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+Output:
+
+```text
+['Café']
+['Café']
+422 INVALID_FILTER_VALUE {'filter': 'price', 'value': "'abc'"}
+```
+
+Integer parsing is strict: `"1.5"` for an `Integer` column is refused, not
+truncated.
+
+!!! warning "Behavior change (#944)"
+    Up to 0.385.0 the value reached the database unconverted, and each
+    backend answered differently. On SQLite, `{"price": "abc"}` returned
+    `[]` with no error; on PostgreSQL (`postgres:17-alpine`), even
+    `{"price": "30"}` failed with
+    `operator does not exist: integer = character varying`, which reached the
+    client as a **500**. Both now return the same rows, and a value that does
+    not convert is a 422 on both.
+
+!!! info "Case-insensitive search folds accents on SQLite too (#945)"
+    SQLite's built-in `lower()` knows only A–Z, and SQLAlchemy compiles
+    `ilike` to `lower(col) LIKE lower(?)`. `AsyncDatabaseManager` (and
+    `create_test_engine`) register a Unicode `lower` and `upper` on every
+    SQLite connection (`enable_sqlite_unicode_case`), so
+    `{"name__icontains": "CAFÉ"}` finds `Café` on SQLite as on PostgreSQL —
+    the second line of the output above, which was `[]` before. Plain `like`
+    does not call `lower` and still folds ASCII only on SQLite.
+
 ## Every paginated listing inherits the operators
 
 Because `get_conditions()` only strips the pagination keys (`page`,

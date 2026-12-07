@@ -265,13 +265,13 @@ stream = EventStream(max_queue=500, overflow="drop_oldest")
 | `"drop_newest"` | Descarta o evento que **chegou** | O começo do fluxo importa mais que o fim. |
 | `"block"` | Segura o `publish()` até abrir vaga | Produtor dedicado a **uma** conexão e perder evento é inaceitável. |
 
-!!! danger "`block` pode travar um produtor compartilhado"
-    Com `overflow="block"`, um cliente lento **segura** o `publish()`. Se
-    o mesmo produtor alimenta vários clientes (fan-out), um cliente ruim
-    trava todos. Só use `block` quando o produtor serve **uma** conexão.
+!!! warning "`block` num `EventStream` seu segura o produtor"
+    Com `overflow="block"`, um cliente lento **segura** o `publish()`. No
+    `SSEBroker` isso tem teto: `publish_timeout` (default `5.0` s) derruba o
+    stream que não drena, sem travar os outros (veja abaixo).
 
-O sentinela de `close()` **nunca** é descartado nem bloqueado — o stream
-sempre encerra. `stream.dropped_events` conta quantos eventos caíram por
+Nas políticas de descarte o sentinela de `close()` **nunca** é descartado
+nem bloqueado; em `block` ele espera vaga como qualquer evento. `stream.dropped_events` conta quantos eventos caíram por
 overflow, pra você jogar em métrica/log:
 
 ```python
@@ -382,12 +382,13 @@ Passo a passo do que acontece a cada `GET /feed`:
        quando o cliente cai.
 
 !!! tip "Por que `broker.response()` não vaza stream"
-    Os três passos (register → stream → unregister) ficam amarrados numa
-    chamada. O `unregister` roda no `finally` do gerador da resposta — o único
-    ponto que dispara na desconexão — então não tem `try/finally` pra você
-    esquecer: cada cliente que sai limpa o próprio registro. E
-    `SSEBroker(max_queue=..., overflow=...)` aplica a mesma política de
-    backpressure (veja acima) a todo stream que o broker abre.
+    Os três passos (register → stream → unregister) ficam amarrados numa chamada. O `unregister` roda no `finally` do gerador da resposta —
+    o único ponto que dispara na desconexão — então não tem `try/finally` pra você esquecer: cada cliente que sai limpa o próprio registro.
+    E `SSEBroker(max_queue=..., overflow=...)` aplica a mesma política de backpressure (veja acima) a todo stream que o broker abre. Em
+    `block`, o broker enche os streams em paralelo e, se um não abre vaga em `publish_timeout` segundos (default `5.0`; `None` desliga), ele
+    sai do canal e é encerrado: a fila dele é descartada (conta em `dropped_events`) e o stream termina, o que pela spec faz um
+    `EventSource` reconectar (mandando `Last-Event-ID` quando os eventos têm `id`), em vez de perder evento calado ou travar o `publish()`
+    de todo mundo.
 
 ### Aviso global: `broadcast()`
 

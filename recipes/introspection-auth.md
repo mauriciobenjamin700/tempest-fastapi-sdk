@@ -102,9 +102,13 @@ provedor recebe **401**; um usuário sem `famacha` no `access_apps` recebe
 1. lê o bearer via `HTTPBearer(auto_error=False)` — **sem** header →
    `UnauthorizedException`;
 2. chama `fetch_userinfo(token)` (com cache), que com `audiences` recusa
-   resposta de token emitido para outro cliente;
-3. se `required_app` estiver setado, exige que ele esteja em
-   `claims.get(app_claim) or []`, senão `ForbiddenException`;
+   resposta de token emitido para outro cliente, e recusa com 401 o `200`
+   cujo corpo não é um objeto JSON (uma página de manutenção, uma lista);
+3. se `required_app` estiver setado, exige que `claims.get(app_claim)` o
+   nomeie, senão `ForbiddenException`. A claim pode ser lista de strings ou
+   uma string só (um nome de app), e a comparação é por **igualdade**: a
+   claim `"superadmin"` não concede `required_app="admin"`. Número,
+   booleano, objeto ou lista com item que não é string recebem 403;
 4. devolve o dict de claims.
 
 ```python

@@ -11797,6 +11797,8 @@
       
         
       
+        
+      
     
     
     
@@ -11859,6 +11861,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/0-38x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 0.38x
   
 
     
@@ -12409,6 +12439,32 @@
 <div class="admonition tip">
 <p class="admonition-title">Combine com o retry</p>
 <p>Passe o <strong>mesmo</strong> <code>default_max_retries</code> pro <code>enable_retries</code> e pro <code>dead_letter</code>: assim o ponto de "retries esgotados" bate pras tarefas que não definem <code>max_retries</code> próprio. A ordem de instalação não importa — o dead-letter decide sozinho lendo as labels da mensagem.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Mensagem que o worker não consegue rodar também vira dead-letter</p>
+<p>O <code>Receiver</code> do TaskIQ volta <strong>sem ack</strong> quando o corpo não decodifica
+ou quando a mensagem nomeia uma tarefa que o worker não registrou
+(tarefa renomeada num deploy, produtor numa versão mais nova). O
+<code>TaskQueue</code> trata essas duas antes do receiver: cada sink do
+<code>dead_letter</code> recebe um <code>DeadLetter</code> com <code>retries=0</code> (<code>exception</code> é o
+erro do formatter, com <code>task_name</code> vazio, ou um <code>UnknownTaskError</code>
+nomeando a tarefa) e a mensagem recebe ack.</p>
+<p>Medido com o receiver real contra containers, uma mensagem com corpo
+inválido, uma com tarefa desconhecida e uma válida: antes da correção o
+<code>RedisStreamBroker</code> deixava <strong>2</strong> no <code>XPENDING</code> com o worker vivo, e o
+<code>AioPikaBroker</code> deixava 2 sem ack, que voltavam como <code>messages_ready</code>
+para o próximo worker depois que o processo saía. Com a correção os dois
+brokers terminam com zero pendente e os dois <code>DeadLetter</code> chegam ao sink.</p>
+<p>Sem sink, as duas se separam. Corpo que não decodifica não roda em
+worker nenhum, então recebe ack mesmo assim. Tarefa desconhecida pode
+ser uma que um worker mais novo conhece (deploy gradual), então fica
+<strong>sem ack</strong>, como o receiver a deixa, e o SDK loga um warning uma vez
+por nome de tarefa no processo. Medido do mesmo jeito sem sink: o
+<code>RedisStreamBroker</code> ficou com 1 no <code>XPENDING</code> (a tarefa desconhecida) e
+o <code>AioPikaBroker</code> com 1 sem ack, que voltou como <code>messages_ready</code> depois
+que o worker saiu; o corpo inválido recebeu ack nos dois. Registre um
+sink (o <code>DbDeadLetterSink</code> abaixo, com a ação <strong>requeue</strong>) para a
+tarefa desconhecida sair da fila e poder ser reenfileirada depois.</p>
 </div>
 <h2 id="metricas-prometheus-por-tarefa">Métricas Prometheus por tarefa<a class="headerlink" href="#metricas-prometheus-por-tarefa" title="Permanent link">&para;</a></h2>
 <p><code>TaskMetrics</code> conta execuções (por status) e histograma de duração, rotulados por tarefa, no <strong>mesmo</strong> <code>/metrics</code> do SDK (passe o <code>registry</code> compartilhado):</p>
