@@ -90,7 +90,10 @@ def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
     Raises:
         typer.Exit: Exit code 2 when the ``[minio]`` extra is missing;
             code 1 when the store refuses the call, carrying its own
-            message (``NoSuchBucket`` names the fix, "failed" does not).
+            message (``NoSuchBucket`` names the fix, "failed" does not):
+            for a translated ``StorageException`` with an ``s3_code``,
+            the chained ``S3Error`` is printed, since the envelope message
+            alone hides the code on purpose.
     """
     kwargs = _client_kwargs()
 
@@ -118,8 +121,10 @@ def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
         )
         raise typer.Exit(2) from exc
     except Exception as exc:
+        cause = exc.__cause__ if getattr(exc, "s3_code", None) else None
+        reason = f"{type(cause).__name__}: {cause}" if cause else f"{exc}"
         typer.echo(
-            f"error: {kwargs['endpoint']} — {type(exc).__name__}: {exc}",
+            f"error: {kwargs['endpoint']} — {type(exc).__name__}: {reason}",
             err=True,
         )
         raise typer.Exit(1) from exc

@@ -345,6 +345,38 @@ class TestStorage:
         assert result.exit_code == 0, result.stdout + result.stderr
         assert result.stdout.strip() == ""
 
+    def test_a_translated_store_error_still_names_the_s3_code(
+        self,
+        minio_project: Path,
+        store: type[_FakeStore],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Cenário: o client traduz ``S3Error`` para ``StorageException`` (#852).
+
+        Esperado: o CLI imprime o ``S3Error`` encadeado — ``NoSuchBucket``
+        diz o que consertar; a mensagem genérica do envelope não.
+        """
+        from minio.error import S3Error
+
+        from tempest_fastapi_sdk import StorageException
+
+        async def _refuse(self: object, *args: object, **kwargs: object) -> list[str]:
+            upstream = S3Error(
+                None,  # type: ignore[arg-type]
+                "NoSuchBucket",
+                "The specified bucket does not exist",
+                "/absent",
+                "REQ",
+                "HOST",
+            )
+            raise StorageException(s3_code="NoSuchBucket") from upstream
+
+        monkeypatch.setattr(_FakeStore, "list_objects", _refuse)
+        result = runner.invoke(app, ["storage", "ls"])
+        assert result.exit_code == 1
+        assert "StorageException: S3Error:" in result.stderr
+        assert "NoSuchBucket" in result.stderr
+
     def test_put_of_a_missing_file_is_a_usage_error(
         self,
         minio_project: Path,

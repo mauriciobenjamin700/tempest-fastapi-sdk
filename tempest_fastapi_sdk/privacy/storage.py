@@ -391,7 +391,7 @@ class SubjectObjectStorage:
         Raises:
             ValueError: When the subject id or name is invalid, or file-like
                 data omits ``length``.
-            S3Error: When the upload fails.
+            StorageException: When the upload fails (``AsyncMinIOClient``).
         """
         key = self.key(subject_id, name)
         await self.client.put_object(
@@ -547,10 +547,11 @@ class SubjectObjectStorage:
 
         Raises:
             ValueError: When the subject id or name is invalid.
-            S3Error: When the object is missing or the request fails;
-                propagated unchanged from the client
-                (``FakeObjectStorageClient`` raises
-                :class:`FileNotFoundError` instead).
+            FileNotFoundError: When the object is missing — from
+                ``AsyncMinIOClient`` it is a
+                ``StorageObjectNotFoundException``, which is one.
+            StorageException: When the store refuses the request or cannot
+                be reached (``AsyncMinIOClient``).
             IntegrationDisabledException: When the client was built with
                 ``enabled=False``.
         """
@@ -590,10 +591,11 @@ class SubjectObjectStorage:
         Raises:
             ValueError: When the subject id or name is invalid, or
                 ``max_bytes`` is not positive.
-            S3Error: When the object is missing or the request fails;
-                propagated unchanged from the client
-                (``FakeObjectStorageClient`` raises
-                :class:`FileNotFoundError` instead).
+            FileNotFoundError: When the object is missing — from
+                ``AsyncMinIOClient`` it is a
+                ``StorageObjectNotFoundException``, which is one.
+            StorageException: When the store refuses the request or cannot
+                be reached (``AsyncMinIOClient``).
             IntegrationDisabledException: When the client was built with
                 ``enabled=False``.
         """

@@ -7,7 +7,8 @@ id shares the prefix (``"7"`` vs ``"77"``) nor another subject loses an
 object. The direct-upload trio is measured too: a ``PUT`` to the URL
 ``presign_put`` signs lands under the subject prefix, ``stat`` reports it,
 ``read(max_bytes=...)`` sends a ``Range`` and gets only that slice back, and
-a missing object surfaces as the client's ``S3Error`` (``NoSuchKey``).
+a missing object surfaces as the client's ``StorageObjectNotFoundException``
+(``s3_code="NoSuchKey"``, #852).
 """
 
 from __future__ import annotations
@@ -19,9 +20,12 @@ from collections.abc import Iterator
 
 import httpx
 import pytest
-from minio.error import S3Error
 
-from tempest_fastapi_sdk import AsyncMinIOClient, PutObjectItem
+from tempest_fastapi_sdk import (
+    AsyncMinIOClient,
+    PutObjectItem,
+    StorageObjectNotFoundException,
+)
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
@@ -196,10 +200,10 @@ async def test_direct_upload_is_verified_with_a_bounded_read(
     assert head == payload[:101]
     assert whole == payload
     assert ranges == [{"offset": 0, "length": 101}, {}]
-    with pytest.raises(S3Error) as missing:
+    with pytest.raises(StorageObjectNotFoundException) as missing:
         await storage.stat(42, "ev/never.bin")
-    assert missing.value.code == "NoSuchKey"
-    with pytest.raises(S3Error) as missing_read:
+    assert missing.value.s3_code == "NoSuchKey"
+    with pytest.raises(StorageObjectNotFoundException) as missing_read:
         await storage.read(42, "ev/never.bin", max_bytes=10)
-    assert missing_read.value.code == "NoSuchKey"
+    assert missing_read.value.s3_code == "NoSuchKey"
     assert await storage.delete_all(42) == 1

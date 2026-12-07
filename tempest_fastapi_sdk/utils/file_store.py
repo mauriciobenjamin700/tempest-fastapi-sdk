@@ -282,7 +282,8 @@ class FileStoreUtils:
         Raises:
             NotFoundException: Local mode, when the path escapes the base
                 directory or the file is missing.
-            S3Error: MinIO mode, when the object is missing.
+            StorageObjectNotFoundException: MinIO mode, when the object is
+                missing (a :class:`FileNotFoundError`).
         """
         return await self.downloader.download(
             key,

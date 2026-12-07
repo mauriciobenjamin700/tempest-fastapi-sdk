@@ -692,6 +692,11 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         "STORAGE_INTEGRITY_ERROR": (
             "O arquivo guardado não passou na verificação de integridade"
         ),
+        "STORAGE_ERROR": "O armazenamento de arquivos recusou a requisição",
+        "STORAGE_UNAVAILABLE": (
+            "O armazenamento de arquivos está indisponível; tente de novo mais tarde"
+        ),
+        "STORAGE_OBJECT_NOT_FOUND": "O arquivo solicitado não foi encontrado",
         "PRESIGNED_URL_UNSUPPORTED": (
             "Este backend de armazenamento não gera URL pré-assinada"
         ),
@@ -881,6 +886,9 @@ _BUILTIN_TRANSLATIONS: dict[str, dict[str, str]] = {
         ),
         "ZAP_SEND_FAILED": "The WhatsApp gateway refused the message",
         "STORAGE_INTEGRITY_ERROR": "The stored object failed its integrity check",
+        "STORAGE_ERROR": "The storage backend refused the request",
+        "STORAGE_UNAVAILABLE": "The storage backend is unavailable; try again later",
+        "STORAGE_OBJECT_NOT_FOUND": "The requested object was not found",
         "PRESIGNED_URL_UNSUPPORTED": "This storage backend cannot mint presigned URLs",
         "GOOGLE_DRIVE_ERROR": "Google Drive refused the request",
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
