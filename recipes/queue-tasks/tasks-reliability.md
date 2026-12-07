@@ -117,6 +117,67 @@ site.register(make_dead_letter_admin_model(DeadLetterModel, tq=tq))   # painel +
 
 O `tq=` liga a ação **requeue**: o operador seleciona linhas, reenfileira cada chamada com os `args`/`kwargs` guardados e as linhas reprocessadas são apagadas.
 
+### O que a linha guarda — e o serviço com LGPD
+
+Por padrão, cada linha do `DbDeadLetterSink` guarda:
+
+| Coluna | Conteúdo |
+| --- | --- |
+| `error` | A mensagem da exceção depois do `redact_database_errors` (o `DETAIL` do Postgres, com o valor da linha, sai) e da `RedactionPolicy` padrão (e-mail, `Bearer`, JWT, `token=`/`password=`…). |
+| `traceback` | Os frames em `arquivo:linha in função`, o mais interno por último — nunca linha de código nem variável local. Aparece no detalhe do painel. |
+| `args` / `kwargs` | A chamada inteira, para o **requeue** poder rodá-la de novo. |
+| `requeueable` | `True` quando `args`/`kwargs` são a chamada inteira. |
+
+Task que recebe conteúdo do usuário leva esse conteúdo para a tabela e para
+a tela do admin. `store_arguments` decide o que fica: `False` grava `[]`/`{}`,
+e uma função recebe o `DeadLetter` e devolve o `(args, kwargs)` a guardar —
+só os ids, por exemplo:
+
+```python
+from typing import Any
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.tasks import (
+    DbDeadLetterSink,
+    DeadLetter,
+    TaskQueue,
+    make_dead_letter_model,
+)
+
+DeadLetterModel = make_dead_letter_model()
+
+
+def only_ids(dead_letter: DeadLetter) -> tuple[list[Any], dict[str, Any]]:
+    return [], {"essay_id": dead_letter.kwargs.get("essay_id")}
+
+
+def wire_dead_letters(tq: TaskQueue, db: AsyncDatabaseManager) -> None:
+    tq.dead_letter(DbDeadLetterSink(db, DeadLetterModel, store_arguments=only_ids))
+```
+
+Uma `essays:grade(essay_id="e-42", text="minha redação")` que levanta
+`RuntimeError("falhou para ana@example.com token=abc")` vira a linha
+`error="falhou para [REDACTED] token=[REDACTED]"`, `args=[]`,
+`kwargs={"essay_id": "e-42"}`, `requeueable=False`, e o `traceback` termina
+em `...:16 in grade`. O texto da redação não chega ao banco.
+
+Linha com `requeueable=False` não é reenfileirada: rodar a task com
+argumentos que não são os da chamada é outra chamada. O **requeue** pula a
+linha, mantém-na na tabela e diz `Skipped 1 (arguments not stored).`
+
+O mesmo sink serve no `MessageBroker.dead_letter`, onde o corpo da mensagem
+vem em `kwargs["body"]` — `store_arguments=False` deixa o corpo fora.
+
+`policy=None` grava a mensagem sem a `RedactionPolicy`, e
+`redact_exception=None` lê a exceção como foi levantada; os dois juntos
+reproduzem a gravação crua de antes.
+
+!!! note "Migração"
+    `BaseDeadLetterModel` ganhou duas colunas: `traceback` (`Text`,
+    nullable) e `requeueable` (`Boolean`, `server_default` verdadeiro). Gere
+    a migração com o Alembic; as linhas que já existem ficam com
+    `traceback` nulo e `requeueable` verdadeiro, que é o que elas eram.
+
 !!! info "Sem clonar o Flower"
     O TaskIQ não expõe estado vivo da fila (o Flower é específico do Celery), então este painel **não** tenta mostrar jobs pendentes/em execução. Ele mostra o que é real e persistido: as falhas terminais.
 

@@ -4550,6 +4550,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Painel de dead-letter no admin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#o-que-a-linha-guarda-e-o-servico-com-lgpd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        O que a linha guarda — e o serviço com LGPD
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -12495,18 +12512,90 @@ tarefa desconhecida sair da fila e poder ser reenfileirada depois.</p>
 </span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="n">site</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">make_dead_letter_admin_model</span><span class="p">(</span><span class="n">DeadLetterModel</span><span class="p">,</span> <span class="n">tq</span><span class="o">=</span><span class="n">tq</span><span class="p">))</span>   <span class="c1"># painel + requeue</span>
 </span></code></pre></div>
 <p>O <code>tq=</code> liga a ação <strong>requeue</strong>: o operador seleciona linhas, reenfileira cada chamada com os <code>args</code>/<code>kwargs</code> guardados e as linhas reprocessadas são apagadas.</p>
+<h3 id="o-que-a-linha-guarda-e-o-servico-com-lgpd">O que a linha guarda — e o serviço com LGPD<a class="headerlink" href="#o-que-a-linha-guarda-e-o-servico-com-lgpd" title="Permanent link">&para;</a></h3>
+<p>Por padrão, cada linha do <code>DbDeadLetterSink</code> guarda:</p>
+<table>
+<thead>
+<tr>
+<th>Coluna</th>
+<th>Conteúdo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>error</code></td>
+<td>A mensagem da exceção depois do <code>redact_database_errors</code> (o <code>DETAIL</code> do Postgres, com o valor da linha, sai) e da <code>RedactionPolicy</code> padrão (e-mail, <code>Bearer</code>, JWT, <code>token=</code>/<code>password=</code>…).</td>
+</tr>
+<tr>
+<td><code>traceback</code></td>
+<td>Os frames em <code>arquivo:linha in função</code>, o mais interno por último — nunca linha de código nem variável local. Aparece no detalhe do painel.</td>
+</tr>
+<tr>
+<td><code>args</code> / <code>kwargs</code></td>
+<td>A chamada inteira, para o <strong>requeue</strong> poder rodá-la de novo.</td>
+</tr>
+<tr>
+<td><code>requeueable</code></td>
+<td><code>True</code> quando <code>args</code>/<code>kwargs</code> são a chamada inteira.</td>
+</tr>
+</tbody>
+</table>
+<p>Task que recebe conteúdo do usuário leva esse conteúdo para a tabela e para
+a tela do admin. <code>store_arguments</code> decide o que fica: <code>False</code> grava <code>[]</code>/<code>{}</code>,
+e uma função recebe o <code>DeadLetter</code> e devolve o <code>(args, kwargs)</code> a guardar —
+só os ids, por exemplo:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDatabaseManager</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">DbDeadLetterSink</span><span class="p">,</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">DeadLetter</span><span class="p">,</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">TaskQueue</span><span class="p">,</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">make_dead_letter_model</span><span class="p">,</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">DeadLetterModel</span> <span class="o">=</span> <span class="n">make_dead_letter_model</span><span class="p">()</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">only_ids</span><span class="p">(</span><span class="n">dead_letter</span><span class="p">:</span> <span class="n">DeadLetter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="k">return</span> <span class="p">[],</span> <span class="p">{</span><span class="s2">"essay_id"</span><span class="p">:</span> <span class="n">dead_letter</span><span class="o">.</span><span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"essay_id"</span><span class="p">)}</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="k">def</span><span class="w"> </span><span class="nf">wire_dead_letters</span><span class="p">(</span><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span><span class="p">,</span> <span class="n">db</span><span class="p">:</span> <span class="n">AsyncDatabaseManager</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>    <span class="n">tq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span><span class="n">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">DeadLetterModel</span><span class="p">,</span> <span class="n">store_arguments</span><span class="o">=</span><span class="n">only_ids</span><span class="p">))</span>
+</span></code></pre></div>
+<p>Uma <code>essays:grade(essay_id="e-42", text="minha redação")</code> que levanta
+<code>RuntimeError("falhou para ana@example.com token=abc")</code> vira a linha
+<code>error="falhou para [REDACTED] token=[REDACTED]"</code>, <code>args=[]</code>,
+<code>kwargs={"essay_id": "e-42"}</code>, <code>requeueable=False</code>, e o <code>traceback</code> termina
+em <code>...:16 in grade</code>. O texto da redação não chega ao banco.</p>
+<p>Linha com <code>requeueable=False</code> não é reenfileirada: rodar a task com
+argumentos que não são os da chamada é outra chamada. O <strong>requeue</strong> pula a
+linha, mantém-na na tabela e diz <code>Skipped 1 (arguments not stored).</code></p>
+<p>O mesmo sink serve no <code>MessageBroker.dead_letter</code>, onde o corpo da mensagem
+vem em <code>kwargs["body"]</code> — <code>store_arguments=False</code> deixa o corpo fora.</p>
+<p><code>policy=None</code> grava a mensagem sem a <code>RedactionPolicy</code>, e
+<code>redact_exception=None</code> lê a exceção como foi levantada; os dois juntos
+reproduzem a gravação crua de antes.</p>
+<div class="admonition note">
+<p class="admonition-title">Migração</p>
+<p><code>BaseDeadLetterModel</code> ganhou duas colunas: <code>traceback</code> (<code>Text</code>,
+nullable) e <code>requeueable</code> (<code>Boolean</code>, <code>server_default</code> verdadeiro). Gere
+a migração com o Alembic; as linhas que já existem ficam com
+<code>traceback</code> nulo e <code>requeueable</code> verdadeiro, que é o que elas eram.</p>
+</div>
 <div class="admonition info">
 <p class="admonition-title">Sem clonar o Flower</p>
 <p>O TaskIQ não expõe estado vivo da fila (o Flower é específico do Celery), então este painel <strong>não</strong> tenta mostrar jobs pendentes/em execução. Ele mostra o que é real e persistido: as falhas terminais.</p>
 </div>
 <p>Pra um inventário "quais tasks existem", <code>task_inventory(tq)</code> devolve <code>list[TaskInfo]</code> (nome / schedule / retry) lido direto do broker — sirva como JSON, log, ou sua própria página:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">task_inventory</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">tq</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">task_inventory</span><span class="p">(</span><span class="n">tq</span><span class="p">):</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">schedule</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">retry_on_error</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">max_retries</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">task_inventory</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">tq</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">task_inventory</span><span class="p">(</span><span class="n">tq</span><span class="p">):</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">schedule</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">retry_on_error</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">max_retries</span><span class="p">)</span>
 </span></code></pre></div>
 
 

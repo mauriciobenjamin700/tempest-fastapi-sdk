@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Alertas por e-mail de falha crítica: 5xx da API e crash do app, com deduplicação, teto por janela e redação.">
+        <meta name="description" content="Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumidor que falhou de vez, com deduplicação, teto por janela e redação.">
       
       
       
@@ -10172,6 +10172,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.alerts.builders.dead_letter_alert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;dead_letter_alert
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.alerts.dead_letter.AlertingDeadLetterSink" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;AlertingDeadLetterSink
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.alerts.builders.fingerprint_of" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10242,6 +10264,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;UNMATCHED_ROUTE
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.alerts.builders.UNNAMED_DEAD_LETTER" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;UNNAMED_DEAD_LETTER
       
     </span>
   </a>
@@ -12681,7 +12714,7 @@
 
 
 <h1 id="tempest_fastapi_sdkalerts"><code>tempest_fastapi_sdk.alerts</code><a class="headerlink" href="#tempest_fastapi_sdkalerts" title="Permanent link">&para;</a></h1>
-<p>Alertas por e-mail de falha crítica: 5xx da API e crash do app, com deduplicação, teto por janela e redação.</p>
+<p>Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumidor que falhou de vez, com deduplicação, teto por janela e redação.</p>
 <p><a href="../">« Integrações e pagamentos</a></p>
 <hr />
 
@@ -14556,6 +14589,404 @@ the alert, and the admin listing has the rest behind its own gate.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="tempest_fastapi_sdk.alerts.builders.dead_letter_alert" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">dead_letter_alert</span>
+
+
+<a href="#tempest_fastapi_sdk.alerts.builders.dead_letter_alert" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">dead_letter_alert</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">dead_letter</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetter&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetter&lt;/code&gt;)" href="../../realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DeadLetter">DeadLetter</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">source</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.TASK_FAILURE">TASK_FAILURE</span></span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">policy</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">redact_exception</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="n"><span title="BaseException">BaseException</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Build the alert for a task or a consumer that failed terminally.</p>
+<p>The fingerprint is source + task name (the channel, for a consumer) +
+exception type: one defect in one task. The task's <code>args</code> and
+<code>kwargs</code> and the message's body never go in, for the same reason a
+request's headers, query string and body stay out of the API alert —
+they are the user's data, not the failure's.</p>
+<p>The record is the one a
+:class:<code>~tempest_fastapi_sdk.tasks.DeadLetterSink</code> receives. For a
+consumer, :meth:<code>MessageBroker.dead_letter
+&lt;tempest_fastapi_sdk.queue.MessageBroker.dead_letter&gt;</code> puts the channel
+in <code>task_name</code> and the broker's message id in <code>task_id</code>; the alert
+labels them <code>channel</code> and <code>message_id</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>dead_letter</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetter&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetter&lt;/code&gt;)" href="../../realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DeadLetter">DeadLetter</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The terminal failure.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>source</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>:attr:<code>AlertSourceEnum.TASK_FAILURE</code>
+(default) or :attr:<code>AlertSourceEnum.CONSUMER_FAILURE</code>. Each has
+its own ceiling in the :class:<code>AlertNotifier</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.TASK_FAILURE">TASK_FAILURE</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>policy</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scrubs the message; <code>None</code> uses
+the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>redact_exception</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="BaseException">BaseException</span>], <span title="BaseException">BaseException</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Replaces a database error's text before it is read. Defaults to
+:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>AlertSchema</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The alert.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>source</code> is not one of the two worker sources.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.alerts.dead_letter.AlertingDeadLetterSink" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">AlertingDeadLetterSink</span>
+
+
+<a href="#tempest_fastapi_sdk.alerts.dead_letter.AlertingDeadLetterSink" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">AlertingDeadLetterSink</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">notifier</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertNotifier&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.notifier.AlertNotifier&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.notifier.AlertNotifier">AlertNotifier</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">source</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.TASK_FAILURE">TASK_FAILURE</span></span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">inner</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetterSink&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetterSink&lt;/code&gt;)" href="../../realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DeadLetterSink">DeadLetterSink</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">policy</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">redact_exception</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="n"><span title="BaseException">BaseException</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+
+
+        <p>A :class:<code>~tempest_fastapi_sdk.tasks.DeadLetterSink</code> that e-mails the admins.</p>
+<p>Hands each dead letter to <code>inner</code> first (a
+:class:<code>~tempest_fastapi_sdk.tasks.DbDeadLetterSink</code>, for instance), then
+builds the alert with :func:<code>dead_letter_alert</code> and gives it to the
+notifier. Neither step stops the other:</p>
+<ul>
+<li>the alert goes out even when <code>inner</code> raised, and <code>inner</code>'s
+  exception is re-raised afterwards, so the caller still logs it the way
+  it did without alerting;</li>
+<li>a failure building or delivering the alert is logged on
+  <code>tempest_fastapi_sdk.alerts</code> and never raised — the row is already
+  written.</li>
+</ul>
+<p>Example:</p>
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; tq.dead_letter(
+...     AlertingDeadLetterSink(
+...         notifier,
+...         source=AlertSourceEnum.TASK_FAILURE,
+...         inner=DbDeadLetterSink(db, DeadLetterModel),
+...     )
+... )
+</code></pre></div>
+
+        <p>Configure the sink.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>notifier</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertNotifier&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.notifier.AlertNotifier&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.notifier.AlertNotifier">AlertNotifier</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Deduplicates and delivers.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>source</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSourceEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum">AlertSourceEnum</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>:attr:<code>AlertSourceEnum.TASK_FAILURE</code>
+on :meth:<code>TaskQueue.dead_letter
+&lt;tempest_fastapi_sdk.tasks.TaskQueue.dead_letter&gt;</code>,
+:attr:<code>AlertSourceEnum.CONSUMER_FAILURE</code> on
+:meth:<code>MessageBroker.dead_letter
+&lt;tempest_fastapi_sdk.queue.MessageBroker.dead_letter&gt;</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.TASK_FAILURE">TASK_FAILURE</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>inner</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetterSink&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetterSink&lt;/code&gt;)" href="../../realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DeadLetterSink">DeadLetterSink</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The sink that keeps the record;
+<code>None</code> only alerts.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>policy</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scrubs the message; <code>None</code>
+uses the SDK defaults.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>redact_exception</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="BaseException">BaseException</span>], <span title="BaseException">BaseException</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Replaces a database error's text before it is read.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>source</code> is not one of the two worker sources.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="tempest_fastapi_sdk.alerts.builders.fingerprint_of" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">fingerprint_of</span>
 
@@ -14960,6 +15391,30 @@ into one fingerprint per id.</p>
 
 </div>
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="tempest_fastapi_sdk.alerts.builders.UNNAMED_DEAD_LETTER" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">UNNAMED_DEAD_LETTER</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.alerts.builders.UNNAMED_DEAD_LETTER" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">UNNAMED_DEAD_LETTER</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="s1">'&lt;unknown&gt;'</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Name label when a dead letter carries no task name (an undecodable message).</p>
+
+    </div>
+
+</div>
+
 <div class="doc doc-object doc-class">
 
 
@@ -14978,9 +15433,10 @@ into one fingerprint per id.</p>
 
 
         <p>One critical failure, already redacted, ready for a channel.</p>
-<p>Built by :func:<code>~tempest_fastapi_sdk.alerts.server_error_alert</code> and
-:func:<code>~tempest_fastapi_sdk.alerts.app_error_alert</code>; a service may build
-its own for a failure the SDK does not see (a task, a consumer).</p>
+<p>Built by :func:<code>~tempest_fastapi_sdk.alerts.server_error_alert</code>,
+:func:<code>~tempest_fastapi_sdk.alerts.app_error_alert</code> and
+:func:<code>~tempest_fastapi_sdk.alerts.dead_letter_alert</code>; a service may
+build its own for a failure the SDK does not see.</p>
 <p>Nothing here is redacted by the schema itself — whoever builds one
 decides what goes in, and the SDK's builders leave out headers, query
 string, body, client address and <code>user_id</code>.</p>
@@ -15183,6 +15639,32 @@ notifier.</p>
               <div class="doc-md-description">
                 <p>A report the client application sent to
 :func:<code>~tempest_fastapi_sdk.app_errors.make_app_error_router</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.TASK_FAILURE">TASK_FAILURE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A TaskIQ task that failed terminally (no retry
+left), as a :class:<code>~tempest_fastapi_sdk.tasks.DeadLetterSink</code>
+receives it.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum.CONSUMER_FAILURE">CONSUMER_FAILURE</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A FastStream consumer that failed
+terminally, as :meth:<code>MessageBroker.dead_letter
+&lt;tempest_fastapi_sdk.queue.MessageBroker.dead_letter&gt;</code> reports it.</p>
               </div>
             </td>
           </tr>

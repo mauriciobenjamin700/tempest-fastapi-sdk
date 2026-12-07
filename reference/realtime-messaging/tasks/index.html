@@ -10867,6 +10867,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_DEAD_LETTER_POLICY
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.DeadLetterArgumentsSelector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DeadLetterArgumentsSelector
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.tasks.DEFAULT_HEARTBEAT_EVERY" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -15000,6 +15022,69 @@ is noise next to work measured in tens of seconds.</p>
 
 
 
+<h3 id="tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_DEAD_LETTER_POLICY</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_DEAD_LETTER_POLICY</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span><span class="p">()</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Scrubs the stored message by default: e-mail, bearer, JWT, <code>key=value</code>.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="tempest_fastapi_sdk.tasks.DeadLetterArgumentsSelector" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DeadLetterArgumentsSelector</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.tasks.DeadLetterArgumentsSelector" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DeadLetterArgumentsSelector</span> <span class="o">=</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetter&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetter&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DeadLetter">DeadLetter</a></span><span class="p">],</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]]]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Pick the <code>(args, kwargs)</code> a dead-letter row keeps from the failed call.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="tempest_fastapi_sdk.tasks.DEFAULT_HEARTBEAT_EVERY" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_HEARTBEAT_EVERY</span>
 
@@ -15804,17 +15889,26 @@ columns (<code>id</code> / <code>is_active</code> / <code>created_at</code> / <c
   </span>
 
 <a href="#tempest_fastapi_sdk.tasks.BaseDeadLetterModel.from_dead_letter" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_dead_letter</span><span class="p">(</span><span class="n">dead_letter</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetter&lt;/span&gt;
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_dead_letter</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">dead_letter</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DeadLetter&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetter&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DeadLetter">DeadLetter</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseDeadLetterModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.BaseDeadLetterModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.BaseDeadLetterModel">BaseDeadLetterModel</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.DeadLetter&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DeadLetter">DeadLetter</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">error</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">arguments</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseDeadLetterModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.BaseDeadLetterModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.BaseDeadLetterModel">BaseDeadLetterModel</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
         <p>Build a row from a :class:<code>DeadLetter</code>.</p>
+<p>Without the keyword arguments the row holds the exception's raw text
+and the call's whole <code>args</code> / <code>kwargs</code>; :class:<code>DbDeadLetterSink</code>
+passes both to store a redacted message and the arguments its
+<code>store_arguments</code> kept.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15847,6 +15941,41 @@ columns (<code>id</code> / <code>is_active</code> / <code>created_at</code> / <c
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>error</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The message to store; <code>None</code> stores
+<code>str(dead_letter.exception)</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>arguments</code>
+            </td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="list">list</span>[<span title="typing.Any">Any</span>], <span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The
+<code>(args, kwargs)</code> to store; <code>None</code> stores the call's own,
+and anything else marks the row as not <code>requeueable</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -15897,7 +16026,30 @@ columns (<code>id</code> / <code>is_active</code> / <code>created_at</code> / <c
 
 
 <a href="#tempest_fastapi_sdk.tasks.DbDeadLetterSink" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span><span class="p">,</span> <span class="n">model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseDeadLetterModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.BaseDeadLetterModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.BaseDeadLetterModel">BaseDeadLetterModel</a></span><span class="p">])</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">DbDeadLetterSink</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">db</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseDeadLetterModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.BaseDeadLetterModel&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.BaseDeadLetterModel">BaseDeadLetterModel</a></span><span class="p">],</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">policy</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_DEAD_LETTER_POLICY&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.DEFAULT_DEAD_LETTER_POLICY&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY">DEFAULT_DEAD_LETTER_POLICY</a></span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">redact_exception</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="n"><span title="BaseException">BaseException</span></span><span class="p">]</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">store_arguments</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DeadLetterArgumentsSelector&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.DeadLetterArgumentsSelector&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DeadLetterArgumentsSelector">DeadLetterArgumentsSelector</a></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15909,6 +16061,23 @@ columns (<code>id</code> / <code>is_active</code> / <code>created_at</code> / <c
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; model = make_dead_letter_model()
 &gt;&gt;&gt; tq.dead_letter(DbDeadLetterSink(db, model))
 </code></pre></div>
+<p>What a row holds, by default:</p>
+<ul>
+<li><code>error</code> — the exception's message after
+  :func:<code>~tempest_fastapi_sdk.redact_database_errors</code> (a database
+  error's <code>DETAIL</code>, with the row's values, is replaced) and the
+  :class:<code>~tempest_fastapi_sdk.core.redaction.RedactionPolicy</code> (e-mail,
+  bearer, JWT and <code>key=value</code> secrets become <code>[REDACTED]</code>);</li>
+<li><code>traceback</code> — <code>file:line in function</code> frames, innermost last,
+  never a source line nor a local variable;</li>
+<li><code>args</code> / <code>kwargs</code> — the whole call, so the admin's requeue can
+  run it again.</li>
+</ul>
+<p>For a service whose task arguments are personal data,
+<code>store_arguments=False</code> keeps <code>[]</code> / <code>{}</code>, and a callable keeps
+what it returns (only ids, for instance). Either way the row is marked
+not <code>requeueable</code> and the requeue action skips it: rerunning a task
+with arguments it was not called with is a different call.</p>
 <p>Runs inside TaskIQ's <code>on_error</code> middleware, which swallows and logs any
 sink exception — so a DB hiccup never crashes the worker.</p>
 
@@ -15957,6 +16126,74 @@ short transaction per dead letter).</p>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>policy</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Scrubs the stored message;
+<code>None</code> stores it without scrubbing.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_DEAD_LETTER_POLICY&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.DEFAULT_DEAD_LETTER_POLICY&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY">DEFAULT_DEAD_LETTER_POLICY</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>redact_exception</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="BaseException">BaseException</span>], <span title="BaseException">BaseException</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Replaces a database error's text before it is read; <code>None</code>
+reads the exception as raised.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>store_arguments</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DeadLetterArgumentsSelector&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.dead_letter.DeadLetterArgumentsSelector&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DeadLetterArgumentsSelector">DeadLetterArgumentsSelector</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> keeps the
+call's <code>args</code> / <code>kwargs</code>; <code>False</code> keeps <code>[]</code> / <code>{}</code>;
+a callable receives the dead letter and returns the
+<code>(args, kwargs)</code> to keep.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
             </td>
           </tr>
       </tbody>
@@ -31749,7 +31986,9 @@ this queue.</p>
 
         <p>Build an admin bulk action that re-enqueues selected dead letters.</p>
 <p>Each selected row is re-enqueued on <code>tq</code>'s broker with its stored
-<code>args</code> / <code>kwargs</code>; rows whose task is no longer registered are skipped.
+<code>args</code> / <code>kwargs</code>; rows whose task is no longer registered are skipped,
+and so are rows not <code>requeueable</code> (their arguments were left out or cut
+down by <code>DbDeadLetterSink(store_arguments=...)</code>).
 Successfully requeued rows are deleted when <code>delete_after</code> is set.</p>
 
 

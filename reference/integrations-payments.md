@@ -12,7 +12,7 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 
 | Módulo | O que cobre |
 | --- | --- |
-| [`alerts`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts.md) | Alertas por e-mail de falha crítica: 5xx da API e crash do app, com deduplicação, teto por janela e redação. |
+| [`alerts`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts.md) | Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumidor que falhou de vez, com deduplicação, teto por janela e redação. |
 | [`app_errors`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/app-errors.md) | Erros que o app cliente reporta de volta ao serviço: schema, model e router. |
 | [`integrations.messaging.zap`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap.md) | zap-api, o gateway de WhatsApp da casa: cliente, schemas e receiver de webhook. |
 | [`integrations.messaging.zap.inbox`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/integrations-messaging-zap-inbox.md) | A camada de serviço que todo consumidor do zap-api escreve: reivindicar, acompanhar e enviar. |

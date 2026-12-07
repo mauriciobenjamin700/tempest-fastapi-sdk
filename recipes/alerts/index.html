@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para avisar os admins por e-mail quando a API responde 5xx ou o app reporta crash; contém settings, deduplicação, teto por janela, destinatários do .env ou do banco e o que o e-mail nunca leva.">
+        <meta name="description" content="Use para avisar os admins por e-mail no 5xx da API, no crash do app e na task ou consumidor que falhou de vez; com deduplicação, teto por origem, destinatários e redação.">
       
       
       
@@ -1671,6 +1671,17 @@
     <span class="md-ellipsis">
       
         App: alerta no crash
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worker-alerta-na-task-e-no-consumidor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worker: alerta na task e no consumidor
       
     </span>
   </a>
@@ -12472,8 +12483,8 @@
 <h1 id="alertas-de-falha-critica-o-admin-fica-sabendo-antes-do-usuario-reclamar">Alertas de falha crítica: o admin fica sabendo antes do usuário reclamar<a class="headerlink" href="#alertas-de-falha-critica-o-admin-fica-sabendo-antes-do-usuario-reclamar" title="Permanent link">&para;</a></h1>
 <p>A API respondeu <code>500</code> às três da manhã. O log tem o traceback, mas ninguém
 lê log às três da manhã. Você descobre de manhã, pelo suporte.</p>
-<p>Esta receita faz o <code>500</code> (e o crash que o app reporta) chegar por e-mail a
-quem precisa saber, <strong>uma vez por defeito</strong>, sem inundar a caixa no meio de
+<p>Esta receita faz o <code>500</code> (e o crash que o app reporta, e a task que falhou de
+vez no worker) chegar por e-mail a quem precisa saber, <strong>uma vez por defeito</strong>, sem inundar a caixa no meio de
 um incidente.</p>
 <h2 id="o-que-voce-vai-construir">O que você vai construir<a class="headerlink" href="#o-que-voce-vai-construir" title="Permanent link">&para;</a></h2>
 <p>Três peças, cada uma trocável:</p>
@@ -12487,7 +12498,7 @@ um incidente.</p>
 <tbody>
 <tr>
 <td><code>AlertNotifier</code></td>
-<td>Decide se o alerta sai: um por defeito por janela, teto por janela para cada origem (API, app), nunca levanta exceção.</td>
+<td>Decide se o alerta sai: um por defeito por janela, teto por janela para cada origem (API, app, task, consumidor), nunca levanta exceção.</td>
 </tr>
 <tr>
 <td><code>EmailAlertChannel</code></td>
@@ -12695,24 +12706,99 @@ da API, e o próximo <code>500</code> real continua saindo (teste:
 <code>server_default='error'</code>). Gere a migração com o Alembic; as linhas que
 já existem recebem <code>error</code> pelo próprio <code>server_default</code>.</p>
 </div>
+<h2 id="worker-alerta-na-task-e-no-consumidor">Worker: alerta na task e no consumidor<a class="headerlink" href="#worker-alerta-na-task-e-no-consumidor" title="Permanent link">&para;</a></h2>
+<p>O <code>500</code> acontece no request; boa parte da falha de verdade acontece no
+worker — o relay do outbox, o pipeline de IA, a varredura da madrugada, o
+consumidor de evento. A task do TaskIQ que esgota as tentativas cai no
+<code>DeadLetterSink</code> do <code>TaskQueue.dead_letter</code>, e o consumidor do FastStream que
+falha de vez cai no do <code>MessageBroker.dead_letter</code>. O <code>AlertingDeadLetterSink</code>
+é um <code>DeadLetterSink</code> que manda o alerta <strong>e</strong> repassa para o sink que grava:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.alerts</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="n">AlertingDeadLetterSink</span><span class="p">,</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="n">AlertNotifier</span><span class="p">,</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="n">AlertSourceEnum</span><span class="p">,</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="p">)</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDatabaseManager</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.queue</span><span class="w"> </span><span class="kn">import</span> <span class="n">MessageBroker</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">DbDeadLetterSink</span><span class="p">,</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">TaskQueue</span><span class="p">,</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">make_dead_letter_model</span><span class="p">,</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="p">)</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="n">DeadLetterModel</span> <span class="o">=</span> <span class="n">make_dead_letter_model</span><span class="p">()</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">wire_worker_alerts</span><span class="p">(</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>    <span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span><span class="p">,</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>    <span class="n">mq</span><span class="p">:</span> <span class="n">MessageBroker</span><span class="p">,</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>    <span class="n">db</span><span class="p">:</span> <span class="n">AsyncDatabaseManager</span><span class="p">,</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>    <span class="n">notifier</span><span class="p">:</span> <span class="n">AlertNotifier</span><span class="p">,</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>    <span class="n">tq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span>
+</span><span id="__span-8-24"><a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a>        <span class="n">AlertingDeadLetterSink</span><span class="p">(</span>
+</span><span id="__span-8-25"><a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a>            <span class="n">notifier</span><span class="p">,</span>
+</span><span id="__span-8-26"><a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a>            <span class="n">source</span><span class="o">=</span><span class="n">AlertSourceEnum</span><span class="o">.</span><span class="n">TASK_FAILURE</span><span class="p">,</span>
+</span><span id="__span-8-27"><a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a>            <span class="n">inner</span><span class="o">=</span><span class="n">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">DeadLetterModel</span><span class="p">),</span>
+</span><span id="__span-8-28"><a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a>        <span class="p">)</span>
+</span><span id="__span-8-29"><a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a>    <span class="p">)</span>
+</span><span id="__span-8-30"><a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span>
+</span><span id="__span-8-31"><a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a>        <span class="n">AlertingDeadLetterSink</span><span class="p">(</span>
+</span><span id="__span-8-32"><a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a>            <span class="n">notifier</span><span class="p">,</span>
+</span><span id="__span-8-33"><a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a>            <span class="n">source</span><span class="o">=</span><span class="n">AlertSourceEnum</span><span class="o">.</span><span class="n">CONSUMER_FAILURE</span><span class="p">,</span>
+</span><span id="__span-8-34"><a id="__codelineno-8-34" name="__codelineno-8-34" href="#__codelineno-8-34"></a>            <span class="n">inner</span><span class="o">=</span><span class="n">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">DeadLetterModel</span><span class="p">,</span> <span class="n">store_arguments</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+</span><span id="__span-8-35"><a id="__codelineno-8-35" name="__codelineno-8-35" href="#__codelineno-8-35"></a>        <span class="p">)</span>
+</span><span id="__span-8-36"><a id="__codelineno-8-36" name="__codelineno-8-36" href="#__codelineno-8-36"></a>    <span class="p">)</span>
+</span></code></pre></div>
+<p>Uma task <code>essays:grade</code> que levanta <code>RuntimeError(f"falhou para {email} token=abc123")</code>
+três vezes na mesma janela grava três linhas e manda <strong>um</strong> e-mail (trecho):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>[ALERT] [prod] Task essays:grade failed: RuntimeError
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>falhou para [REDACTED] token=[REDACTED]
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>source: task_failure
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>environment: prod
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>task_name: essays:grade
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>task_id: 70e0c647b2424fe6856ea92ab1fd2831
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>retries: 1
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>exception: RuntimeError
+</span></code></pre></div>
+<p>seguido do traceback em <code>arquivo:linha in função</code>. No consumidor o assunto é
+<code>Consumer &lt;canal&gt; failed: &lt;Tipo&gt;</code>, e o corpo leva <code>channel</code> e <code>message_id</code> no
+lugar de <code>task_name</code> e <code>task_id</code>.</p>
+<p>O e-mail <strong>nunca</strong> leva os <code>args</code>/<code>kwargs</code> da task nem o corpo da mensagem,
+pela mesma regra que deixa header, query e corpo fora do alerta da API: são
+dado do usuário, não da falha. Os <code>ALERT_*</code> que você já configurou valem para
+as quatro origens; nenhuma variável nova.</p>
+<p>Os dois passos não se derrubam. Se o banco recusar a linha, o alerta sai
+mesmo assim e a exceção do <code>inner</code> é relançada depois, para o worker logar
+como sempre logou. Se o SMTP cair, a linha já está gravada e nada é
+relançado. Sem <code>inner=</code>, o sink só alerta.</p>
+<div class="admonition tip">
+<p class="admonition-title">Alerta sem guardar o conteúdo</p>
+<p>O <code>DbDeadLetterSink</code> redige a mensagem e grava o traceback por padrão, e
+<code>store_arguments=False</code> tira os argumentos da linha — o caminho para
+serviço com LGPD está em
+<a href="../queue-tasks/tasks-reliability/#painel-de-dead-letter-no-admin">Confiabilidade das tarefas</a>.</p>
+</div>
 <h2 id="para-quem-vai-o-e-mail">Para quem vai o e-mail<a class="headerlink" href="#para-quem-vai-o-e-mail" title="Permanent link">&para;</a></h2>
 <p><code>static_recipients(settings.ALERT_EMAILS)</code> é a lista fixa: entradas em branco
 somem e repetidas viram uma.</p>
 <p><code>admin_recipients</code> lê os admins ativos (<code>is_admin</code> e <code>is_active</code>) da sua
 tabela de usuários, na hora de cada entrega — admin promovido passa a receber
 sem restart:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncSession</span><span class="p">,</span> <span class="n">async_sessionmaker</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUserModel</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.alerts</span><span class="w"> </span><span class="kn">import</span> <span class="n">AlertRecipientsProvider</span><span class="p">,</span> <span class="n">admin_recipients</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">recipients</span><span class="p">(</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>    <span class="n">sessionmaker</span><span class="p">:</span> <span class="n">async_sessionmaker</span><span class="p">[</span><span class="n">AsyncSession</span><span class="p">],</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>    <span class="n">user_model</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">BaseUserModel</span><span class="p">],</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">emails</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AlertRecipientsProvider</span><span class="p">:</span>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="k">return</span> <span class="n">admin_recipients</span><span class="p">(</span><span class="n">sessionmaker</span><span class="p">,</span> <span class="n">user_model</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="n">emails</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncSession</span><span class="p">,</span> <span class="n">async_sessionmaker</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUserModel</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.alerts</span><span class="w"> </span><span class="kn">import</span> <span class="n">AlertRecipientsProvider</span><span class="p">,</span> <span class="n">admin_recipients</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">recipients</span><span class="p">(</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="n">sessionmaker</span><span class="p">:</span> <span class="n">async_sessionmaker</span><span class="p">[</span><span class="n">AsyncSession</span><span class="p">],</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>    <span class="n">user_model</span><span class="p">:</span> <span class="nb">type</span><span class="p">[</span><span class="n">BaseUserModel</span><span class="p">],</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>    <span class="n">emails</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">],</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AlertRecipientsProvider</span><span class="p">:</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>    <span class="k">return</span> <span class="n">admin_recipients</span><span class="p">(</span><span class="n">sessionmaker</span><span class="p">,</span> <span class="n">user_model</span><span class="p">,</span> <span class="n">extra</span><span class="o">=</span><span class="n">emails</span><span class="p">)</span>
 </span></code></pre></div>
 <p>A consulta roda numa sessão própria, uma vez por e-mail enviado (não por
 erro), porque o alerta roda depois da resposta, quando a sessão do request já
@@ -12735,12 +12821,20 @@ fechou — ou foi revertida.</p>
 <td>App</td>
 <td>plataforma + <code>code</code> + <code>app_version</code></td>
 </tr>
+<tr>
+<td>Task</td>
+<td>nome da task + tipo da exceção</td>
+</tr>
+<tr>
+<td>Consumidor</td>
+<td>canal + tipo da exceção</td>
+</tr>
 </tbody>
 </table>
 <p>Dentro de <code>ALERT_WINDOW_SECONDS</code>, só a primeira ocorrência de cada
 fingerprint vira e-mail. As outras são contadas, e o próximo e-mail do mesmo
 fingerprint diz quantas foram:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>suppressed: 3 earlier occurrence(s) of this fingerprint were not e-mailed
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>suppressed: 3 earlier occurrence(s) of this fingerprint were not e-mailed
 </span></code></pre></div>
 <p>Por cima disso, <code>ALERT_MAX_PER_WINDOW</code> limita o total da janela <strong>por
 origem</strong>: um incidente que derruba cem rotas diferentes manda vinte e-mails,
@@ -12749,17 +12843,17 @@ não cem — e a enxurrada de uma origem não cala a outra.</p>
 <p>O contador default fica na memória <strong>do processo</strong>. Com quatro workers do
 uvicorn, cada um manda a sua primeira ocorrência. Para contar junto, passe o
 Redis:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">redis</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.alerts</span><span class="w"> </span><span class="kn">import</span> <span class="n">AlertChannel</span><span class="p">,</span> <span class="n">AlertNotifier</span><span class="p">,</span> <span class="n">static_recipients</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">shared_notifier</span><span class="p">(</span><span class="n">channel</span><span class="p">:</span> <span class="n">AlertChannel</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AlertNotifier</span><span class="p">:</span>
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="k">return</span> <span class="n">AlertNotifier</span><span class="p">(</span>
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>        <span class="n">channel</span><span class="p">,</span>
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>        <span class="n">static_recipients</span><span class="p">([</span><span class="s2">"ops@example.com"</span><span class="p">]),</span>
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>        <span class="n">backend</span><span class="o">=</span><span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="n">url</span><span class="p">),</span>
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>    <span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">redis</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.alerts</span><span class="w"> </span><span class="kn">import</span> <span class="n">AlertChannel</span><span class="p">,</span> <span class="n">AlertNotifier</span><span class="p">,</span> <span class="n">static_recipients</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">shared_notifier</span><span class="p">(</span><span class="n">channel</span><span class="p">:</span> <span class="n">AlertChannel</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AlertNotifier</span><span class="p">:</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    <span class="k">return</span> <span class="n">AlertNotifier</span><span class="p">(</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>        <span class="n">channel</span><span class="p">,</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>        <span class="n">static_recipients</span><span class="p">([</span><span class="s2">"ops@example.com"</span><span class="p">]),</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>        <span class="n">backend</span><span class="o">=</span><span class="n">redis</span><span class="o">.</span><span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="n">url</span><span class="p">),</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>    <span class="p">)</span>
 </span></code></pre></div>
 <p>Se o Redis cair, o notifier passa a contar na memória do processo e loga
 <code>alert throttle backend failed; counting in memory</code>: nem perde o alerta, nem
@@ -12767,7 +12861,8 @@ manda um e-mail por erro — e o Redis fora do ar é justamente quando todo
 request falha.</p>
 <h2 id="o-que-o-e-mail-nunca-leva">O que o e-mail nunca leva<a class="headerlink" href="#o-que-o-e-mail-nunca-leva" title="Permanent link">&para;</a></h2>
 <p>Nem headers, nem query string, nem corpo do request, nem IP, nem <code>user_id</code>,
-nem <code>device_id</code>, nem linha de código, nem variável local do traceback. A
+nem <code>device_id</code>, nem argumento de task, nem corpo de mensagem da fila, nem
+linha de código, nem variável local do traceback. A
 mensagem da exceção passa por <code>redact_database_errors</code> e pela
 <code>RedactionPolicy</code> padrão (e-mail, <code>Bearer</code>, JWT, <code>token=</code>/<code>password=</code>…), e a
 rota é o template, não o caminho com o id.</p>
@@ -12787,6 +12882,9 @@ recusar o envio.</p>
   filtra.</li>
 <li><code>AppErrorService(..., notifier=, alert_min_severity=)</code> alerta crash do app a
   partir de <code>fatal</code>; a coluna <code>severity</code> pede migração.</li>
+<li><code>AlertingDeadLetterSink(notifier, source=..., inner=DbDeadLetterSink(...))</code>
+  no <code>TaskQueue.dead_letter</code> e no <code>MessageBroker.dead_letter</code> alerta a task e o
+  consumidor que falharam de vez, sem argumento nem corpo no e-mail.</li>
 <li>Um e-mail por defeito por janela, teto por origem, Redis para vários workers.</li>
 <li>Destinatários do <code>.env</code> ou dos admins ativos do banco.</li>
 </ul>

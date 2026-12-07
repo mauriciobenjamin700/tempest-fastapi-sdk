@@ -8,6 +8,8 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
 
 - [`tempest_fastapi_sdk.tasks`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks)
 - [`tempest_fastapi_sdk.tasks.DEFAULT_POLL_SECONDS`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DEFAULT_POLL_SECONDS)
+- [`tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY)
+- [`tempest_fastapi_sdk.tasks.DeadLetterArgumentsSelector`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DeadLetterArgumentsSelector)
 - [`tempest_fastapi_sdk.tasks.DEFAULT_HEARTBEAT_EVERY`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DEFAULT_HEARTBEAT_EVERY)
 - [`tempest_fastapi_sdk.tasks.HEARTBEAT_FILE_MODE`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.HEARTBEAT_FILE_MODE)
 - [`tempest_fastapi_sdk.tasks.HEARTBEAT_FUTURE_TOLERANCE_SECONDS`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.HEARTBEAT_FUTURE_TOLERANCE_SECONDS)

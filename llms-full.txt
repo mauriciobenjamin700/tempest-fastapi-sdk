@@ -28693,8 +28693,8 @@ The API answered `500` at three in the morning. The log has the traceback,
 but nobody reads logs at three in the morning. You find out the next day,
 from support.
 
-This recipe makes the `500` (and the crash the app reports) reach whoever
-needs to know by e-mail, **once per defect**, without flooding the inbox in
+This recipe makes the `500` (and the crash the app reports, and the task that
+failed for good in the worker) reach whoever needs to know by e-mail, **once per defect**, without flooding the inbox in
 the middle of an incident.
 
 ## What you will build
@@ -28703,7 +28703,7 @@ Three pieces, each replaceable:
 
 | Piece | What it does |
 | --- | --- |
-| `AlertNotifier` | Decides whether the alert goes out: one per defect per window, a per-window ceiling for each source (API, app), never raises. |
+| `AlertNotifier` | Decides whether the alert goes out: one per defect per window, a per-window ceiling for each source (API, app, task, consumer), never raises. |
 | `EmailAlertChannel` | Delivers plain text through any mailer with `send(to, subject, body)` — `EmailUtils` works as is. |
 | `static_recipients` / `admin_recipients` | Say who: the `.env` list or the active admins of the user table. |
 
@@ -28899,6 +28899,92 @@ e-mail goes out.
     `server_default='error'`). Generate the migration with Alembic; existing
     rows get `error` from the `server_default` itself.
 
+## Worker: alert on the task and the consumer
+
+The `500` happens in the request; much of the real failure happens in the
+worker — the outbox relay, the AI pipeline, the overnight sweep, the event
+consumer. A TaskIQ task that spends its attempts lands in the
+`DeadLetterSink` of `TaskQueue.dead_letter`, and a FastStream consumer that
+fails for good lands in the one of `MessageBroker.dead_letter`.
+`AlertingDeadLetterSink` is a `DeadLetterSink` that sends the alert **and**
+hands the record to the sink that stores it:
+
+```python
+from tempest_fastapi_sdk.alerts import (
+    AlertingDeadLetterSink,
+    AlertNotifier,
+    AlertSourceEnum,
+)
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.queue import MessageBroker
+from tempest_fastapi_sdk.tasks import (
+    DbDeadLetterSink,
+    TaskQueue,
+    make_dead_letter_model,
+)
+
+DeadLetterModel = make_dead_letter_model()
+
+
+def wire_worker_alerts(
+    tq: TaskQueue,
+    mq: MessageBroker,
+    db: AsyncDatabaseManager,
+    notifier: AlertNotifier,
+) -> None:
+    tq.dead_letter(
+        AlertingDeadLetterSink(
+            notifier,
+            source=AlertSourceEnum.TASK_FAILURE,
+            inner=DbDeadLetterSink(db, DeadLetterModel),
+        )
+    )
+    mq.dead_letter(
+        AlertingDeadLetterSink(
+            notifier,
+            source=AlertSourceEnum.CONSUMER_FAILURE,
+            inner=DbDeadLetterSink(db, DeadLetterModel, store_arguments=False),
+        )
+    )
+```
+
+A task `essays:grade` that raises `RuntimeError(f"falhou para {email} token=abc123")`
+three times in one window writes three rows and sends **one** e-mail
+(excerpt):
+
+```text
+[ALERT] [prod] Task essays:grade failed: RuntimeError
+
+falhou para [REDACTED] token=[REDACTED]
+
+source: task_failure
+environment: prod
+task_name: essays:grade
+task_id: 70e0c647b2424fe6856ea92ab1fd2831
+retries: 1
+exception: RuntimeError
+```
+
+followed by the traceback as `file:line in function`. For a consumer the
+subject is `Consumer <channel> failed: <Type>`, and the body carries
+`channel` and `message_id` instead of `task_name` and `task_id`.
+
+The e-mail **never** carries the task's `args`/`kwargs` nor the message
+body, by the same rule that keeps headers, query and body out of the API
+alert: they are the user's data, not the failure's. The `ALERT_*` you
+already set apply to all four sources; no new variable.
+
+Neither step brings the other down. If the database refuses the row, the
+alert still goes out and `inner`'s exception is re-raised afterwards, so the
+worker logs it as it always did. If SMTP is down, the row is already
+written and nothing is re-raised. Without `inner=`, the sink only alerts.
+
+!!! tip "Alert without keeping the content"
+    `DbDeadLetterSink` redacts the message and stores the traceback by
+    default, and `store_arguments=False` takes the arguments out of the row
+    — the path for a service under data-protection law is in
+    [Task reliability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks/tasks-reliability.md#dead-letter-panel-in-the-admin).
+
 ## Who receives the e-mail
 
 `static_recipients(settings.ALERT_EMAILS)` is the fixed list: blank entries
@@ -28935,6 +29021,8 @@ The *fingerprint* decides what "the same defect" is:
 | --- | --- |
 | API | exception type + method + route **template** (`/orders/{order_id}`, never `/orders/42`) |
 | App | platform + `code` + `app_version` |
+| Task | task name + exception type |
+| Consumer | channel + exception type |
 
 Inside `ALERT_WINDOW_SECONDS`, only the first occurrence of each fingerprint
 becomes an e-mail. The rest are counted, and the next e-mail of the same
@@ -28977,7 +29065,8 @@ when every request fails.
 ## What the e-mail never carries
 
 No headers, no query string, no request body, no IP, no `user_id`, no
-`device_id`, no source line, no traceback local. The exception message goes
+`device_id`, no task argument, no queue message body, no source line, no
+traceback local. The exception message goes
 through `redact_database_errors` and the default `RedactionPolicy` (e-mail,
 `Bearer`, JWT, `token=`/`password=`…), and the route is the template, not the
 path with the id.
@@ -29002,6 +29091,10 @@ send.
   `statuses=` filters.
 - `AppErrorService(..., notifier=, alert_min_severity=)` alerts on app
   crashes from `fatal` up; the `severity` column needs a migration.
+- `AlertingDeadLetterSink(notifier, source=..., inner=DbDeadLetterSink(...))`
+  on `TaskQueue.dead_letter` and `MessageBroker.dead_letter` alerts on the
+  task and the consumer that failed for good, with no argument nor body in
+  the e-mail.
 - One e-mail per defect per window, a per-source ceiling, Redis for several
   workers.
 - Recipients from `.env` or from the database's active admins.
@@ -69592,6 +69685,67 @@ site.register(make_dead_letter_admin_model(DeadLetterModel, tq=tq))   # panel + 
 
 Passing `tq=` wires the **requeue** action: the operator selects rows, each call is re-enqueued with its stored `args` / `kwargs`, and the requeued rows are deleted.
 
+### What a row keeps — and the service under data-protection law
+
+By default, each `DbDeadLetterSink` row keeps:
+
+| Column | Content |
+| --- | --- |
+| `error` | The exception message after `redact_database_errors` (the Postgres `DETAIL`, with the row's values, goes) and the default `RedactionPolicy` (e-mail, `Bearer`, JWT, `token=`/`password=`…). |
+| `traceback` | The frames as `file:line in function`, innermost last — never a source line nor a local variable. Shown in the panel's detail view. |
+| `args` / `kwargs` | The whole call, so **requeue** can run it again. |
+| `requeueable` | `True` when `args`/`kwargs` are the whole call. |
+
+A task that receives user content takes that content to the table and to
+the admin screen. `store_arguments` decides what stays: `False` writes
+`[]`/`{}`, and a function receives the `DeadLetter` and returns the
+`(args, kwargs)` to keep — only the ids, for instance:
+
+```python
+from typing import Any
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.tasks import (
+    DbDeadLetterSink,
+    DeadLetter,
+    TaskQueue,
+    make_dead_letter_model,
+)
+
+DeadLetterModel = make_dead_letter_model()
+
+
+def only_ids(dead_letter: DeadLetter) -> tuple[list[Any], dict[str, Any]]:
+    return [], {"essay_id": dead_letter.kwargs.get("essay_id")}
+
+
+def wire_dead_letters(tq: TaskQueue, db: AsyncDatabaseManager) -> None:
+    tq.dead_letter(DbDeadLetterSink(db, DeadLetterModel, store_arguments=only_ids))
+```
+
+An `essays:grade(essay_id="e-42", text="my essay")` that raises
+`RuntimeError("falhou para ana@example.com token=abc")` becomes the row
+`error="falhou para [REDACTED] token=[REDACTED]"`, `args=[]`,
+`kwargs={"essay_id": "e-42"}`, `requeueable=False`, and its `traceback`
+ends in `...:16 in grade`. The essay's text never reaches the database.
+
+A row with `requeueable=False` is not re-enqueued: running the task with
+arguments that are not the call's is a different call. **Requeue** skips the
+row, keeps it in the table and says `Skipped 1 (arguments not stored).`
+
+The same sink works on `MessageBroker.dead_letter`, where the message body
+arrives in `kwargs["body"]` — `store_arguments=False` keeps the body out.
+
+`policy=None` stores the message without the `RedactionPolicy`, and
+`redact_exception=None` reads the exception as raised; both together
+reproduce the raw storage of before.
+
+!!! note "Migration"
+    `BaseDeadLetterModel` gained two columns: `traceback` (`Text`,
+    nullable) and `requeueable` (`Boolean`, `server_default` true). Generate
+    the migration with Alembic; existing rows get a null `traceback` and
+    `requeueable` true, which is what they were.
+
 !!! info "No Flower clone"
     TaskIQ exposes no live queue state (Flower is Celery-specific), so this panel does **not** try to show pending/in-flight jobs. It shows what is real and persisted: the terminal failures.
 
@@ -105006,6 +105160,59 @@ All notable changes to **tempest-fastapi-sdk** are listed below.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.388.0] — 2026-12-07
+
+### Added
+
+- **Alerta por e-mail na falha terminal de task e de consumidor** (#1053).
+  `AlertSourceEnum` ganhou `TASK_FAILURE` e `CONSUMER_FAILURE`, cada um com o
+  próprio teto por janela no `AlertNotifier` — vinte tasks diferentes
+  falhando na janela não calam o próximo `500` da API (teste:
+  `test_a_task_flood_cannot_silence_an_api_alert`). `dead_letter_alert`
+  monta o `AlertSchema` a partir do `DeadLetter`: fingerprint = origem +
+  task (ou canal) + tipo da exceção, título `Task <nome> failed: <Tipo>` /
+  `Consumer <canal> failed: <Tipo>`, `task_id`/`message_id` e `retries` nos
+  detalhes, traceback em `arquivo:linha in função`, mensagem pelo
+  `redact_database_errors` + `RedactionPolicy` — e nunca `args`, `kwargs` nem
+  corpo da mensagem. `AlertingDeadLetterSink(notifier, source=, inner=)` é o
+  `DeadLetterSink` que grava pelo `inner` (o `DbDeadLetterSink`, por exemplo)
+  e alerta; falha do `inner` não impede o alerta (e é relançada depois), e
+  falha do e-mail não impede a gravação. Nenhuma variável `ALERT_*` nova.
+  Receita: seção "Worker: alerta na task e no consumidor" em
+  `docs/recipes/alerts.md`.
+- **`DbDeadLetterSink` que serve para dado pessoal** (#1054). Novos
+  keyword-only `policy`, `redact_exception` e `store_arguments`; coluna
+  `traceback` (frames `arquivo:linha in função`, mostrada no detalhe do
+  painel) e coluna `requeueable` em `BaseDeadLetterModel`. `store_arguments`
+  aceita `False` (grava `[]`/`{}`) ou uma função `DeadLetter -> (args,
+  kwargs)` (o alias `DeadLetterArgumentsSelector`); a linha gravada assim fica
+  `requeueable=False` e a ação **requeue** do admin a pula com
+  `Skipped N (arguments not stored).`, em vez de rodar a task com argumentos
+  que não eram os da chamada. `BaseDeadLetterModel.from_dead_letter` aceita
+  `error=` e `arguments=`.
+
+### Changed
+
+- **`DbDeadLetterSink` grava a mensagem redigida por padrão** (#1054). O
+  `error` passa pelo `redact_database_errors` e pela `RedactionPolicy` padrão
+  (`DEFAULT_DEAD_LETTER_POLICY`) antes de gravar: `falhou para
+  ana@example.com token=abc` vira `falhou para [REDACTED] token=[REDACTED]`.
+  Para manter a gravação crua de antes, passe `policy=None,
+  redact_exception=None`.
+- **`DbDeadLetterSink.__call__` recebe o `DeadLetter` só por posição**, como
+  o protocolo `DeadLetterSink` já declara. Chamada `sink(dead_letter=...)`
+  passa a levantar `TypeError`; o `TaskQueue` e o `MessageBroker` sempre
+  chamaram por posição.
+
+### Migration
+
+- `BaseDeadLetterModel` ganhou `traceback` (`Text`, nullable) e
+  `requeueable` (`Boolean`, `server_default` verdadeiro). Gere a migração do
+  Alembic; as linhas existentes ficam com `traceback` nulo e
+  `requeueable` verdadeiro.
 
 ## [0.387.0] — 2026-12-07
 
