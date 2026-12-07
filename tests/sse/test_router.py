@@ -785,17 +785,32 @@ class TestOpenStreamOutlivesTheTicket:
     """The ticket is checked when the stream opens, not while it runs."""
 
     async def test_stream_keeps_flowing_after_expiry(self, stack: _Stack) -> None:
-        """A 1 s ticket; the stream still delivers 2 s later."""
+        """A short ticket; the stream still delivers after it expired.
+
+        The ticket asks for 2 s, not 1 s (#1056). ``exp`` is whole seconds
+        (``int(now + ttl)``), so a ticket's real life is anywhere between
+        ``ttl - 1`` and ``ttl`` seconds: a 1 s ticket minted at ``x.9995``
+        was already expired when the stream opened, the route answered
+        401, and the test saw no frame at all. With 2 s the ticket lives at
+        least 1 s, far longer than opening the stream takes.
+
+        Every wait is on a condition, not a fixed sleep: the stream is open
+        once it answered 200, the ticket has expired once it no longer
+        decodes, and the late event has arrived once ``send`` sees it.
+        """
         broker = SSEBroker(heartbeat_seconds=0.05)
         app = FastAPI()
         register_exception_handlers(app)
         app.include_router(stack.service.sse_router(broker))
         ticket = stack.service.jwt.encode(
             {"typ": STREAM_TOKEN_TYPE, SSE_CHANNEL_CLAIM: stack.user_id},
-            ttl=timedelta(seconds=1),
+            ttl=timedelta(seconds=2),
         )
+        statuses: list[int] = []
         frames: list[bytes] = []
         disconnect = asyncio.Event()
+        flowing = asyncio.Event()
+        late_seen = asyncio.Event()
 
         async def receive() -> dict[str, Any]:
             """Block until the test disconnects.
@@ -807,13 +822,24 @@ class TestOpenStreamOutlivesTheTicket:
             return {"type": "http.disconnect"}
 
         async def send(message: MutableMapping[str, Any]) -> None:
-            """Collect body frames.
+            """Collect the status and the body frames.
 
             Args:
                 message (MutableMapping[str, Any]): The ASGI message.
             """
-            if message.get("body"):
-                frames.append(message["body"])
+            if message["type"] == "http.response.start":
+                statuses.append(message["status"])
+            body = message.get("body")
+            if body:
+                frames.append(body)
+                flowing.set()
+                if b"event: late" in body:
+                    late_seen.set()
+
+        async def until_expired() -> None:
+            """Return once the ticket no longer decodes."""
+            while stack.service.jwt.decode_or_none(ticket) is not None:
+                await asyncio.sleep(0.05)
 
         scope: dict[str, Any] = {
             "type": "http",
@@ -830,13 +856,15 @@ class TestOpenStreamOutlivesTheTicket:
             "root_path": "",
         }
         task = asyncio.create_task(app(scope, receive, send))
-        await asyncio.sleep(2.1)
-        before = len(frames)
+        await asyncio.wait_for(flowing.wait(), 5)
+        assert statuses == [200], "the stream must open while the ticket is valid"
+        await asyncio.wait_for(until_expired(), 5)
         await broker.publish(stack.user_id, {"late": True}, event="late")
-        await asyncio.sleep(0.2)
-        late = b"".join(frames[before:])
-        disconnect.set()
-        await asyncio.wait_for(task, 5)
+        try:
+            await asyncio.wait_for(late_seen.wait(), 5)
+        finally:
+            disconnect.set()
+            await asyncio.wait_for(task, 5)
 
         assert stack.service.jwt.decode_or_none(ticket) is None
-        assert b"event: late" in late
+        assert late_seen.is_set()
