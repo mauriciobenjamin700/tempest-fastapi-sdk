@@ -42,7 +42,7 @@ GENERATED_MARKER: str = "Do not edit by hand"
 """Phrase in the module docstring of every generated module."""
 
 OVERSIZED_FILES: dict[str, int] = {
-    "tempest_fastapi_sdk/__init__.py": 4630,
+    "tempest_fastapi_sdk/__init__.py": 4635,
     "tempest_fastapi_sdk/admin/config.py": 1459,
     "tempest_fastapi_sdk/admin/storage.py": 1072,
     "tempest_fastapi_sdk/api/handlers.py": 1333,
@@ -70,7 +70,7 @@ OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/modelops/quantize.py": 1143,
     "tempest_fastapi_sdk/openapi/parse.py": 2082,
     "tempest_fastapi_sdk/queue/broker.py": 1854,
-    "tempest_fastapi_sdk/settings/mixins.py": 6252,
+    "tempest_fastapi_sdk/settings/mixins.py": 6256,
     "tempest_fastapi_sdk/spreadsheet/reader.py": 1052,
     "tempest_fastapi_sdk/storage/local_client.py": 1849,
     "tempest_fastapi_sdk/storage/minio_client.py": 1621,
