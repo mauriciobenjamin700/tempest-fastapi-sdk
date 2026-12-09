@@ -6,13 +6,15 @@ Split out of ``admin/router.py`` (#1064).
 from __future__ import annotations
 
 from collections.abc import Collection
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlencode
+from uuid import UUID
 
 from fastapi import (
     Request,
 )
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 from sqlalchemy import inspect as sa_inspect
 from starlette.datastructures import FormData
 
@@ -28,6 +30,11 @@ from tempest_fastapi_sdk.admin._router_records import (
     _RestoredRow,
 )
 from tempest_fastapi_sdk.admin._router_scope import AdminRouterScopeContext
+from tempest_fastapi_sdk.admin._router_views import (
+    ActivityEntry,
+    M2MDetailBlock,
+    RelatedCountColumn,
+)
 from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.display import (
@@ -203,7 +210,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         db_session: AsyncSession,
         principal: PrincipalT,
         rows: list[Any],
-    ) -> set[Any]:
+    ) -> set[UUID | int]:
         """Return the ids of ``rows`` inside the target admin's scope.
 
         Args:
@@ -213,7 +220,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             rows (list[Any]): Rows of ``target.model``.
 
         Returns:
-            set[Any]: Every id when the target declares no scope; otherwise
+            set[UUID | int]: Every id when the target declares no scope; otherwise
             the ids the scope keeps, read in one query.
         """
         ids = [row.id for row in rows]
@@ -225,21 +232,24 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         )
         return set(result.scalars().all())
 
-    def m2m_order(self, target: AdminModel[Any]) -> tuple[Any, Any]:
+    def m2m_order(
+        self, target: AdminModel[Any]
+    ) -> tuple[ColumnElement[datetime], ColumnElement[UUID | int]]:
         """Return the deterministic order of a many-to-many target's rows.
 
         Args:
             target (AdminModel[Any]): The target admin.
 
         Returns:
-            tuple[Any, Any]: ``created_at`` then ``id``, so equal timestamps
+            tuple[ColumnElement[datetime], ColumnElement[UUID | int]]:
+            ``created_at`` then ``id``, so equal timestamps
             still sort the same way on every request.
         """
         return (target.model.created_at, target.model.id)
 
     async def m2m_option_rows(
         self, target: AdminModel[Any], db_session: AsyncSession, principal: PrincipalT
-    ) -> list[Any]:
+    ) -> list[BaseModel]:
         """Read the options of a many-to-many field.
 
         Args:
@@ -248,7 +258,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             principal (PrincipalT): The signed-in admin principal.
 
         Returns:
-            list[Any]: The first ``FK_OPTION_CAP`` target rows inside its
+            list[BaseModel]: The first ``FK_OPTION_CAP`` target rows inside its
             scope, in :func:`_m2m_order`, read with ``LIMIT`` in the SQL.
         """
         _m2m_order = self.m2m_order
@@ -264,7 +274,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         db_session: AsyncSession,
         principal: PrincipalT,
         ids: list[Any],
-    ) -> list[Any]:
+    ) -> list[BaseModel]:
         """Read the selected rows the option cap left out.
 
         Scope and cap go in the same statement — ``WHERE id IN (...) AND
@@ -278,7 +288,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             ids (list[Any]): Selected ids not among the options.
 
         Returns:
-            list[Any]: The reachable rows among ``ids``, at most
+            list[BaseModel]: The reachable rows among ``ids``, at most
             ``FK_OPTION_CAP``.
         """
         _m2m_order = self.m2m_order
@@ -388,7 +398,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         *,
         instance: BaseModel | None = None,
         locked: Collection[str] = (),
-    ) -> tuple[dict[str, list[Any]], dict[str, str]]:
+    ) -> tuple[dict[str, list[BaseModel]], dict[str, str]]:
         """Read the posted many-to-many selections into the sets to store.
 
         Every posted id must name a target row inside the target admin's
@@ -415,7 +425,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             locked (Collection[str]): Fields locked for this write; not read.
 
         Returns:
-            tuple[dict[str, list[Any]], dict[str, str]]: ``(values, errors)``
+            tuple[dict[str, list[BaseModel]], dict[str, str]]: ``(values, errors)``
             — field to the full list of target rows to store, and field to
             message for each refused field.
         """
@@ -424,7 +434,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         _m2m_targets = self.m2m_targets
         _reachable_ids = self.reachable_ids
         _t = self.t
-        values: dict[str, list[Any]] = {}
+        values: dict[str, list[BaseModel]] = {}
         errors: dict[str, str] = {}
         for name, (target, _registered) in (
             await _m2m_targets(admin, principal)
@@ -460,7 +470,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             if any(value is None for value in wanted):
                 errors[name] = _t("form.error.fk_missing")
                 continue
-            found: list[Any] = []
+            found: list[BaseModel] = []
             if wanted:
                 stmt = select(target.model).where(target.model.id.in_(wanted))
                 scope = await target.scope_for(principal)
@@ -479,7 +489,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         db_session: AsyncSession,
         principal: PrincipalT,
         instance: BaseModel,
-    ) -> list[dict[str, Any]]:
+    ) -> list[M2MDetailBlock]:
         """List the linked rows of each many-to-many field on the detail view.
 
         Args:
@@ -489,7 +499,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             instance (BaseModel): The stored row.
 
         Returns:
-            list[dict[str, Any]]: ``{name, items}`` per field whose target
+            list[M2MDetailBlock]: ``{name, items}`` per field whose target
             the principal may ``VIEW``; ``items`` holds ``{label, url}`` for
             each linked row inside the target's scope, ``url`` set when the
             target has a registered admin.
@@ -500,7 +510,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         prefix = self.prefix
         targets = await _m2m_targets(admin, principal)
         await _load_m2m(db_session, instance, targets)
-        blocks: list[dict[str, Any]] = []
+        blocks: list[M2MDetailBlock] = []
         for name, (target, registered) in targets.items():
             current = list(getattr(instance, name))
             reachable = await _reachable_ids(target, db_session, principal, current)
@@ -528,7 +538,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         db_session: AsyncSession,
         principal: PrincipalT,
         items: list[Any],
-    ) -> list[dict[str, Any]]:
+    ) -> list[RelatedCountColumn]:
         """Count, per row of a list page, the child rows of each ``related_counts``.
 
         One ``SELECT fk, COUNT(*) ... WHERE fk IN (<page>) GROUP BY fk`` per
@@ -543,7 +553,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             items (list[Any]): The rows of the page.
 
         Returns:
-            list[dict[str, Any]]: ``{label, cells}`` per visible count;
+            list[RelatedCountColumn]: ``{label, cells}`` per visible count;
             ``cells`` holds ``{count, url}`` per row, in page order, ``url``
             filtering the child's list by the parent when the child has a
             registered admin.
@@ -551,7 +561,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
         _allows = self.allows
         _related_admin = self.related_admin
         prefix = self.prefix
-        columns: list[dict[str, Any]] = []
+        columns: list[RelatedCountColumn] = []
         for related in admin.related_counts:
             child, registered = _related_admin(related.model)
             if not await _allows(principal, child, AdminPermissionEnum.VIEW):
@@ -680,7 +690,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
 
     async def recent_activity(
         self, principal: PrincipalT, db_session: AsyncSession
-    ) -> list[dict[str, Any]]:
+    ) -> list[ActivityEntry]:
         """Collect the dashboard's feed of the latest audited changes.
 
         For every registered admin with an ``audit_model`` the principal may
@@ -698,7 +708,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             db_session (AsyncSession): The DB session.
 
         Returns:
-            list[dict[str, Any]]: ``{at, action, model, label, url, actor}``
+            list[ActivityEntry]: ``{at, action, model, label, url, actor}``
             per entry, newest first; ``[]`` when the feed is off.
         """
         _actor_label = self.actor_label
@@ -744,7 +754,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
             }
         candidates.sort(key=lambda pair: pair[0].created_at, reverse=True)
         actors: dict[str, str | None] = {}
-        feed: list[dict[str, Any]] = []
+        feed: list[ActivityEntry] = []
         for entry, admin in candidates:
             slug = admin.get_slug()
             row = rows.get(slug, {}).get(entry.entity_id)

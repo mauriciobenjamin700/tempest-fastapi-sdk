@@ -5887,7 +5887,7 @@ produção monta só as colunas que tem:
 ## Catraca de tamanho de arquivo e `admin/router.py` partido (#1064)
 
 - `tests/test_file_size_guard.py`: nenhum `.py` escrito à mão de
-  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
   passavam ficam em `OVERSIZED_FILES` com a contagem exata e não podem
   crescer, e encolher exige baixar o número. Módulo gerado
   (`Do not edit by hand`) é isento.

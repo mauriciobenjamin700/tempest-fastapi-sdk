@@ -26,6 +26,10 @@ from tempest_fastapi_sdk.admin._router_base import (
 from tempest_fastapi_sdk.admin._router_queries import (
     _filter_python_type,
 )
+from tempest_fastapi_sdk.admin._router_views import (
+    EditableInlineBlock,
+    EditableInlineRow,
+)
 from tempest_fastapi_sdk.admin.config import AdminModel, Inline
 from tempest_fastapi_sdk.admin.forms import (
     FormField,
@@ -320,7 +324,7 @@ def _build_editable_inline(
     *,
     can_create: bool,
     can_delete: bool,
-) -> dict[str, Any]:
+) -> EditableInlineBlock:
     """Package one editable inline as an in-place formset block.
 
     Args:
@@ -338,7 +342,7 @@ def _build_editable_inline(
             principal's ``DELETE``.
 
     Returns:
-        dict[str, Any]: The template-ready editable inline block.
+        EditableInlineBlock: The template-ready editable inline block.
 
     Notes:
         The parent foreign key is dropped from the field list: it is implied
@@ -349,7 +353,7 @@ def _build_editable_inline(
         form_field.label for form_field in build_form_fields(child_admin, only=names)
     ]
     submitted_map = {key: (values, errs) for key, values, errs in submitted_rows or []}
-    rows: list[dict[str, Any]] = []
+    rows: list[EditableInlineRow] = []
     for child in children[:_INLINE_ROW_LIMIT]:
         key = str(getattr(child, "id", ""))
         if key in submitted_map:
@@ -372,7 +376,7 @@ def _build_editable_inline(
                 {"key": key, "fields": _prefix_row_fields(key, fields), "is_new": True}
             )
             new_count += 1
-    new_row: dict[str, Any] | None = None
+    new_row: EditableInlineRow | None = None
     if can_create:
         blank_key = f"new{new_count}"
         blank_fields = build_form_fields(child_admin, only=names)

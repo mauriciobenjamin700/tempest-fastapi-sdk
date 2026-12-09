@@ -30,6 +30,7 @@ from tempest_fastapi_sdk.admin._router_records import (
     _format_audit_changes,
     _restorable_values,
 )
+from tempest_fastapi_sdk.admin._router_views import InlineBlock, InlineCellRow
 from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.impersonation import (
@@ -261,7 +262,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
         *,
         overrides: dict[str, list[tuple[str, dict[str, str], dict[str, str]]]]
         | None = None,
-    ) -> list[dict[str, Any]]:
+    ) -> list[InlineBlock]:
         """Build the related-child blocks for a parent's detail view.
 
         For each configured :class:`Inline`, queries the child rows that
@@ -295,7 +296,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                 user typed plus per-field errors instead of DB values.
 
         Returns:
-            list[dict[str, Any]]: One entry per inline, ready for the
+            list[InlineBlock]: One entry per inline, ready for the
             template.
         """
         _allows = self.allows
@@ -303,7 +304,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
         site = self.site
         parent_id = getattr(instance, "id", None)
         overrides = overrides or {}
-        blocks: list[dict[str, Any]] = []
+        blocks: list[InlineBlock] = []
         for inline in admin.inlines:
             child_slug = inline.get_slug()
             child_admin = site.get(child_slug)
@@ -354,7 +355,7 @@ class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
                 )
                 continue
 
-            rows = [
+            rows: list[InlineCellRow] = [
                 {
                     "id": str(getattr(child, "id", "")),
                     "cells": [(col, getattr(child, col, None)) for col in display],

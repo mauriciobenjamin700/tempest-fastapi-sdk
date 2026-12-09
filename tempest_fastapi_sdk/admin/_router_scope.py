@@ -31,6 +31,7 @@ from tempest_fastapi_sdk.admin._router_queries import (
     _identity_value,
     _RowOutOfScopeError,
 )
+from tempest_fastapi_sdk.admin._router_views import FilterSpec
 from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.forms import (
@@ -66,7 +67,7 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
         db_session: AsyncSession,
         principal: PrincipalT,
         identity: str,
-    ) -> Any | None:
+    ) -> BaseModel | None:
         """Load one row by its URL identity, inside the principal's scope.
 
         Args:
@@ -76,7 +77,7 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
             identity (str): The identity segment from the URL.
 
         Returns:
-            Any | None: The row, or ``None`` when it does not exist **or**
+            BaseModel | None: The row, or ``None`` when it does not exist **or**
             falls outside :meth:`AdminModel.scope_for`; callers answer
             ``404`` for both, so the response never tells them apart.
         """
@@ -477,7 +478,7 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
         request: Request,
         db_session: AsyncSession,
         principal: PrincipalT,
-    ) -> list[dict[str, Any]]:
+    ) -> list[FilterSpec]:
         """Build the list-view filter widgets for each ``list_filter`` field.
 
         Each spec is a ``select`` (bool / enum / FK, or a column listed in
@@ -493,11 +494,11 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
                 need ``VIEW`` on the referenced admin).
 
         Returns:
-            list[dict[str, Any]]: Widget descriptors for the template.
+            list[FilterSpec]: Widget descriptors for the template.
         """
         _fk_filter_options = self.fk_filter_options
         _t = self.t
-        specs: list[dict[str, Any]] = []
+        specs: list[FilterSpec] = []
         for field in admin.list_filter:
             kind = _filter_kind(admin, field)
             label = field.replace("_", " ").strip().title()

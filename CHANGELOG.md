@@ -42,7 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`tempest_fastapi_sdk.tasks`).
 - **Guard de tamanho de arquivo com catraca** (#1064):
   `tests/test_file_size_guard.py` falha quando um `.py` escrito à mão de
-  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
   passavam ficam registrados com a contagem exata e não podem crescer.
 
 ### Changed

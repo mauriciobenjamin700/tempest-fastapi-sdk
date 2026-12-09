@@ -18,6 +18,7 @@ from sqlalchemy import and_, select, text
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.sql.elements import True_
 
+from tempest_fastapi_sdk.admin._router_views import RelatedCountCell
 from tempest_fastapi_sdk.admin.config import AdminCountStrategyEnum, AdminModel
 from tempest_fastapi_sdk.admin.forms import (
     to_display_timezone,
@@ -59,7 +60,7 @@ class _RowView:
         self.instance: Any = instance
         self.identity: Any = getattr(instance, identity_field, None)
         self.pk: Any = getattr(instance, "id", None)
-        self.related: list[dict[str, Any]] = []
+        self.related: list[RelatedCountCell] = []
         self.values: dict[str, Any] = {
             col: _localized(getattr(instance, col, None), timezone) for col in columns
         }
