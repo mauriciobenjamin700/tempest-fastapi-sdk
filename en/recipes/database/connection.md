@@ -539,7 +539,7 @@ db: AsyncDatabaseManager = AsyncDatabaseManager(
 From the environment, through `DatabaseSettings`:
 `DATABASE_SQLITE_FOREIGN_KEYS=false`. In tests,
 `create_test_engine(foreign_keys=False)` — see
-[Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md#the-test-engine-checks-foreign-keys).
+[Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md#the-test-engine-checks-foreign-keys).
 
 !!! info "Why the pragma runs on `connect`"
     SQLite ignores `PRAGMA foreign_keys` inside a transaction, without an

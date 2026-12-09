@@ -7,6 +7,110 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.390.0] — 2026-12-09
+
+### Added
+
+- **Política de depreciação antes de quebrar superfície pública** (#1065).
+  Nome público renomeado ou removido continua funcionando até a **1.0.0** —
+  nenhuma release 0.x remove nome que você importa —, emitindo `TempestDeprecationWarning` (novo, exportado do topo e de
+  `tempest_fastapi_sdk.core`, subclasse de `DeprecationWarning`) com o nome
+  novo e a versão de remoção na mensagem. O registro central é
+  `DEPRECATIONS` em `tempest_fastapi_sdk/core/deprecation.py`; os helpers
+  internos (`deprecated_module_getattr` para nome de módulo, que resolve o
+  antigo para o novo e avisa uma vez por processo; `renamed_parameter` para
+  parâmetro renomeado; `warn_deprecated`) recusam nome sem entrada.
+  Guards novos: `tests/test_deprecation_registry_guard.py` falha quando
+  `__version__` alcança o `removed_in` de uma entrada ou quando uma entrada
+  marca remoção numa versão 0.x, e
+  `tests/test_changelog_migration_guard.py` exige uma linha `**Migração:**`
+  em toda entrada de `[Unreleased]` marcada com `**Quebra`. Página nova:
+  `docs/deprecation.md` (+ `.en.md`), com a saída medida do aviso e como
+  transformá-lo em erro ou silenciá-lo.
+- **Guard de `Any` aninhado em retorno público** (#843, fase 3 de #839).
+  `tests/test_public_nested_any_return_guard.py` recusa `Any` em qualquer
+  nó da anotação de retorno de função ou método público (`dict[str, Any]`,
+  `list[dict[str, Any]]`, `Coroutine[Any, Any, X]`, `AdminModel[Any]`),
+  inclusive dentro de forward reference em string. Os 198 casos que restam
+  estão em `ALLOWED_NESTED_ANY_RETURNS`, cada um com motivo; entrada que
+  deixa de casar falha, então a lista só encolhe. 50 deles são retornos
+  que estreitar quebraria consumidor anotado com a forma de hoje
+  (paginação, `to_dict()` das métricas, snapshot de sala, resumo de push, labels de retry, factories
+  de dependency, `subscribe`/`task_method`, JSON livre de `load_spec`,
+  `schema_of`, `decode_cursor` e afins) e ficam para a 1.0. O teste roda
+  `mypy --strict` sobre código de consumidor escrito contra essas
+  anotações (rota `-> dict[str, Any]` devolvendo a página,
+  `asyncio.create_task(dep())`, leitura aninhada de `schema_of`, handler de
+  `subscribe` chamado com dict, conta com `to_dict()["percent"]`) e falha
+  se alguma voltar a ser estreitada. Nenhuma anotação publicada mudou.
+- **Guard de tamanho de arquivo com catraca** (#1064):
+  `tests/test_file_size_guard.py` falha quando um `.py` escrito à mão de
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
+  passavam ficam registrados com a contagem exata e não podem crescer.
+
+### Changed
+
+- **`create_test_engine` diz quando o banco em memória não serve** (#1061).
+  A docstring dizia que o `StaticPool` era "necessário para teste que usa
+  várias sessões"; vale para sessões uma depois da outra. Sessões com
+  transações sobrepostas dividem a mesma conexão e não ficam isoladas: o
+  segundo writer falha com `OperationalError: cannot start a transaction
+  within a transaction` (um `create_async_engine` puro sobre `:memory:` perde
+  a gravação sem erro). Medido em `tests/testing/test_database_sessions.py`.
+  A receita de testes ganhou "Sessões que se sobrepõem pedem banco em
+  arquivo", com o exemplo de dois writers num `gather` sobre
+  `f"sqlite+aiosqlite:///{tmp_path}/test.db"`. Sem mudança de comportamento.
+- `test_database`, `test_session` (`tempest_fastapi_sdk.testing`) e
+  `MinIOSettings` (`tempest_fastapi_sdk.settings`), depreciados desde a
+  0.309.0, passam a avisar com `TempestDeprecationWarning` e a anunciar a
+  remoção na **1.0.0**. Quem filtra `DeprecationWarning` continua pegando
+  o aviso, porque a categoria nova é subclasse dela; o texto mudou para
+  `tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and
+  is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database
+  instead.` (e o equivalente para os outros dois).
+- **Apelidos antigos que funcionavam em silêncio passam a avisar.** `CPF`,
+  `CNPJ`, `CPFOrCNPJ`, `PhoneBR` e `CEP` (de `tempest_fastapi_sdk.utils`,
+  nomes de antes da 0.76 sem o sufixo `Field`) e `AsyncBrokerManager` (de
+  `tempest_fastapi_sdk.queue`, renomeado na 0.94.0) continuam resolvendo
+  para `CPFField`… e `AsyncQueueManager`, agora com
+  `TempestDeprecationWarning` no primeiro acesso, e saem na **1.0.0**. O
+  type-checker continua vendo os nomes. Eles saem do `__all__` (da raiz, de
+  `utils`, `utils.regex`, `queue` e `queue.manager`), então `import *` não
+  os traz nem dispara aviso — um `from tempest_fastapi_sdk.utils import *`
+  sob `-W error` continua passando. Suíte de consumidor com
+  `filterwarnings = ["error"]` que importa um deles pelo nome passa a falhar
+  no import: troque pelo nome novo, ou ignore
+  `tempest_fastapi_sdk.TempestDeprecationWarning` enquanto migra.
+- **Variáveis `MINIO_*` avisam com `TempestDeprecationWarning` e anunciam a
+  remoção na 1.0.0.** O aviso era um `DeprecationWarning` sem data
+  (`Environment variable 'MINIO_ENDPOINT' is deprecated; migrate to
+  'STORAGE_ENDPOINT'.`); agora diz `... is deprecated and is removed in
+  1.0.0; migrate to 'STORAGE_ENDPOINT'.`. Só os aliases que o SDK declara
+  mudam de categoria: o `DEPRECATED_ENV_ALIASES` das suas próprias settings
+  continua avisando com `DeprecationWarning`.
+- **A raiz do pacote não ganha nome novo.** `tempest_fastapi_sdk.__all__`
+  fica com os 908 nomes de hoje, que continuam funcionando; símbolo público
+  novo é exportado do subpacote do domínio (`tempest_fastapi_sdk.storage`,
+  `tempest_fastapi_sdk.queue`…). Guard:
+  `tests/test_root_exports_frozen_guard.py`.
+- As docstrings de `BaseService.paginate` e `ReviewService.list_comments`
+  diziam que a página tem a chave `size`; a chave sempre foi `page_size`.
+- **`admin/router.py` partido por responsabilidade** (#1064). O arquivo
+  tinha 8491 linhas e passa a ter 616: `make_admin_router` monta o estado
+  compartilhado num `AdminRouterContext` e registra cada grupo de rotas a
+  partir do próprio módulo (`admin/_routes_*`), na mesma ordem de antes; os
+  helpers foram para `admin/_router_*`. Nenhum módulo novo passa de 1000
+  linhas. A superfície pública não muda: todo nome de
+  `tempest_fastapi_sdk.admin` e todo nome definido em
+  `tempest_fastapi_sdk.admin.router` continua importável do mesmo lugar, e
+  as 45 rotas saem com o mesmo path, método, nome e ordem. O logger continua
+  `tempest_fastapi_sdk.admin.router`. Quem fazia `monkeypatch` de um nome
+  **importado** pelo router (`spreadsheet_available`, `today_in`,
+  `FK_OPTION_CAP`, `ADMIN_IMPORT_MAX_BYTES`, `ADMIN_XLSX_IMPORT_MAX_ROWS`)
+  precisa apontar para o módulo que hoje o lê (`admin._routes_list` /
+  `admin._routes_create`, `admin._routes_pages`, `admin._router_relations`);
+  os módulos `_` são privados.
+
 ## [0.389.0] — 2026-12-07
 
 ### Added

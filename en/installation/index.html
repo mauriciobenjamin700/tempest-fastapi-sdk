@@ -438,6 +438,25 @@
   
   
   
+    <li class="md-tabs__item">
+      <a href="../deprecation/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Deprecation policy
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
     
     
       <li class="md-tabs__item">
@@ -7776,9 +7795,37 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../recipes/testing/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_113" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_113" id="__nav_5_113_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -7792,7 +7839,135 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_113_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_113">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Testing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/testing/app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App, login and fakes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/testing/database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database, helpers and factories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../recipes/testing/parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The suite in parallel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -11810,6 +11985,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../deprecation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deprecation policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
       
@@ -11856,10 +12058,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
             
   
   
@@ -11877,8 +12079,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -12688,7 +12890,7 @@
 <tr>
 <td><code>[queue]</code></td>
 <td><code>faststream[rabbit]</code></td>
-<td><code>MessageBroker.rabbitmq</code>, <code>AsyncBrokerManager</code></td>
+<td><code>MessageBroker.rabbitmq</code>, <code>AsyncQueueManager</code></td>
 </tr>
 <tr>
 <td><code>[queue-kafka]</code></td>
@@ -12743,7 +12945,7 @@
 <tr>
 <td><code>[tests]</code></td>
 <td><code>pytest</code>, <code>pytest-asyncio</code>, <code>pytest-xdist</code></td>
-<td>the service's suite and <code>tempest test</code> in parallel (the default since <code>tempest-cli</code> 0.6.0). No bound of its own; inherits <code>pytest&lt;10</code> from <code>pytest-asyncio</code> and <code>pluggy&lt;2</code> from <code>pytest</code>. Test tooling, not a helper — kept <strong>out of <code>[all]</code></strong>. <a href="../recipes/testing/#the-suite-in-parallel-the-tempest-test-default">Recipe</a></td>
+<td>the service's suite and <code>tempest test</code> in parallel (the default since <code>tempest-cli</code> 0.6.0). No bound of its own; inherits <code>pytest&lt;10</code> from <code>pytest-asyncio</code> and <code>pluggy&lt;2</code> from <code>pytest</code>. Test tooling, not a helper — kept <strong>out of <code>[all]</code></strong>. <a href="../recipes/testing/parallel/#the-suite-in-parallel-the-tempest-test-default">Recipe</a></td>
 </tr>
 <tr>
 <td><code>[upload]</code></td>

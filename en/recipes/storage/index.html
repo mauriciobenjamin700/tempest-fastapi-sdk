@@ -438,6 +438,25 @@
   
   
   
+    <li class="md-tabs__item">
+      <a href="../../deprecation/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Deprecation policy
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
     
     
       <li class="md-tabs__item">
@@ -8063,9 +8082,40 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../testing/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_113" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_113" id="__nav_5_113_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -8079,7 +8129,135 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_113_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_113">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Testing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Index
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App, login and fakes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database, helpers and factories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The suite in parallel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -12097,6 +12275,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../deprecation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deprecation policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
       
@@ -12143,10 +12348,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
             
   
   
@@ -12164,8 +12369,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -13890,7 +14095,7 @@ keeps a single credential. For routing, use
 <code>BucketRoutedMinIOClient</code>.</p>
 </div>
 <h2 id="store-errors-become-storageexception">Store errors become <code>StorageException</code><a class="headerlink" href="#store-errors-become-storageexception" title="Permanent link">&para;</a></h2>
-<p>Use this to answer a MinIO failure without importing <code>minio</code>: every <code>AsyncMinIOClient</code> method raises <code>StorageException</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/852" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #852">#852</a>) in place of <code>S3Error</code> and <code>urllib3</code> transport errors, <code>from</code> the original (the log keeps code, bucket and request id; the envelope has none of them, <code>details={}</code>). <code>NoSuchKey</code> → <code>StorageObjectNotFoundException</code>, <code>404 STORAGE_OBJECT_NOT_FOUND</code>, which is also a <code>FileNotFoundError</code>; <code>ServiceUnavailable</code>, <code>SlowDown</code>, <code>InternalError</code>, <code>RequestTimeout</code> or an endpoint that does not answer (<code>MaxRetryError</code>) → <code>StorageUnavailableException</code>, <code>503 STORAGE_UNAVAILABLE</code>; anything else (<code>InvalidAccessKeyId</code>, <code>SignatureDoesNotMatch</code>, <code>AccessDenied</code>, <code>NoSuchBucket</code> — the bucket comes from your settings, so it is not a <code>404</code>) → <code>502 STORAGE_ERROR</code>. The S3 code is in <code>exc.s3_code</code>. Measured against a MinIO server; <code>storage.client.&lt;method&gt;</code> called directly is not translated.</p>
+<p>Use this to answer a MinIO failure without importing <code>minio</code>: every <code>AsyncMinIOClient</code> method raises <code>StorageException</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/852" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #852">#852</a>) in place of <code>S3Error</code> and <code>urllib3</code> transport errors, <code>from</code> the original (the log keeps code, bucket and request id; the envelope has none of them, <code>details={}</code>). <code>NoSuchKey</code> → <code>StorageObjectNotFoundException</code>, <code>404 STORAGE_OBJECT_NOT_FOUND</code>, which is also a <code>FileNotFoundError</code>; <code>ServiceUnavailable</code>, <code>SlowDown</code>, <code>InternalError</code>, <code>RequestTimeout</code> or an endpoint that does not answer (<code>MaxRetryError</code>) → <code>StorageUnavailableException</code>, <code>503 STORAGE_UNAVAILABLE</code>; anything else (<code>InvalidAccessKeyId</code>, <code>SignatureDoesNotMatch</code>, <code>AccessDenied</code>, <code>NoSuchBucket</code> — the bucket comes from your settings, so it is not a <code>404</code>) → <code>502 STORAGE_ERROR</code>. The S3 code is in <code>exc.s3_code</code>. Measured against a MinIO server (the whole table is in <code>tests/storage/test_minio_errors.py</code>); <code>storage.client.&lt;method&gt;</code> called directly is not translated.</p>
 <h2 id="storage-switched-off-storage_enabledfalse">Storage switched off (<code>STORAGE_ENABLED=false</code>)<a class="headerlink" href="#storage-switched-off-storage_enabledfalse" title="Permanent link">&para;</a></h2>
 <p>Going to production before the bucket exists? <code>STORAGE_ENABLED=false</code>
 makes the production guard skip the <code>STORAGE_*</code> rules, and the same

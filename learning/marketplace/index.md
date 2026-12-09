@@ -69,7 +69,7 @@ Quando o serviço subir você terá:
 | Status do pedido em tempo real (app aberto) | `SSEBroker` — canal por usuário (`str(user.id)`); `broker.response(channel)` monta a `StreamingResponse` |
 | Notificação com app fechado (background) | `WebPushDispatcher` + `WebPushSubscriptionService` + `make_web_push_router` (extra `[webpush]`) |
 | Um evento de domínio em dois canais (foreground + background) | `NotificationService` custom fazendo fan-out SSE + Web Push com o mesmo payload |
-| Notificações async | `AsyncTaskBrokerManager` (TaskIQ) + `AsyncBrokerManager` (FastStream) |
+| Notificações async | `AsyncTaskBrokerManager` (TaskIQ) + `AsyncQueueManager` (FastStream) |
 | Cache catálogo público | `AsyncRedisManager`, `@cached` |
 | Métricas oncall | `PrometheusMiddleware` + `make_prometheus_router` (v0.28+) e `MetricsUtils` |
 | OAuth social (Google / GitHub) | `GoogleOAuthClient` / `GitHubOAuthClient` / `OIDCProvider` (v0.29+) |

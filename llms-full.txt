@@ -33,7 +33,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/index.md
 | `tempest_fastapi_sdk.core` | `JSONFormatter`, `configure_logging`, request-ID context, `BaseStrEnum` / `BaseIntEnum` |
 | `tempest_fastapi_sdk.db` | `BaseModel`, `BaseUserModel`, `BaseUserTokenModel`, `UserTokenPurposeEnum`, `BaseRepository` (with `bulk_*`), `AsyncDatabaseManager`, `AlembicHelper` (+ `sync_schema` / `adopt`), `SchemaSyncOutcomeEnum`, `AuditMixin`, `SoftDeleteMixin`, `reorder_base_columns_first`, `compose_hooks` |
 | `tempest_fastapi_sdk.exceptions` | `AppException` hierarchy (404 / 409 / 401 / 403 / 422 / 429 / file-too-large / invalid-file-type / JWT) |
-| `tempest_fastapi_sdk.queue` | `MessageBroker` (recommended typed facade), `AsyncQueueManager` / `AsyncBrokerManager` (FastStream / RabbitMQ lifecycle wrappers) |
+| `tempest_fastapi_sdk.queue` | `MessageBroker` (recommended typed facade), `AsyncQueueManager` (FastStream / RabbitMQ lifecycle wrapper) |
 | `tempest_fastapi_sdk.schemas` | `BaseSchema`, `BaseResponseSchema`, `BasePaginationFilterSchema`, `BasePaginationSchema`, cursor pagination |
 | `tempest_fastapi_sdk.services` | `BaseService` |
 | `tempest_fastapi_sdk.settings` | `BaseAppSettings`, `ServerSettings`, `DatabaseSettings`, `RedisSettings`, `RabbitMQSettings`, `KafkaSettings`, `JWTSettings`, `AuthSettings`, `CORSSettings`, `EmailSettings`, `LogSettings`, `TokenSettings`, `UploadSettings`, `WebPushSettings`, `TaskIQSettings` |
@@ -218,7 +218,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[pdf]` | `weasyprint`, `jinja2`, `segno` | PDF generation from HTML templates: `PdfRenderer`, five bundled typed documents, `make_pdf_router`, `tempest pdf`. **Needs Pango + fontconfig on the system** — see the recipe |
 | `[postgres]` | `asyncpg` | PostgreSQL async driver for `postgresql+asyncpg://` URLs (production) |
 | `[prometheus]` | `prometheus-client` | `PrometheusMiddleware`, `make_prometheus_router`, `make_prometheus_registry` |
-| `[queue]` | `faststream[rabbit]` | `MessageBroker.rabbitmq`, `AsyncBrokerManager` |
+| `[queue]` | `faststream[rabbit]` | `MessageBroker.rabbitmq`, `AsyncQueueManager` |
 | `[queue-kafka]` | `faststream[kafka]`, `aiokafka>=0.10.0` | `MessageBroker.kafka` and `MessageBroker.kafka_from_settings` (with `KafkaSettings`): topic, partition `key`, `group_id`, `auto_offset_reset`, SASL and TLS. Inherits `aiokafka<0.15` from FastStream. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks/broker.md#kafka-key-group-and-commit) |
 | `[queue-nats]` | `faststream[nats]` | `MessageBroker.nats` |
 | `[queue-redis]` | `faststream[redis]` | `MessageBroker.redis` |
@@ -229,7 +229,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[storage-encryption]` | `cryptography` | Encryption at rest of `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) and the `tempest storage encrypt-local` / `reencrypt-local` commands. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md#encryption-at-rest) |
 | `[tasks]` | `taskiq`, `taskiq-aio-pika` | `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `[tasks-redis]` | `taskiq`, `taskiq-redis` | `TaskQueue.redis` / `TaskQueue.from_settings` over Redis Streams, the result backend and the scheduler lease |
-| `[tests]` | `pytest`, `pytest-asyncio`, `pytest-xdist` | the service's suite and `tempest test` in parallel (the default since `tempest-cli` 0.6.0). No bound of its own; inherits `pytest<10` from `pytest-asyncio` and `pluggy<2` from `pytest`. Test tooling, not a helper — kept **out of `[all]`**. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md#the-suite-in-parallel-the-tempest-test-default) |
+| `[tests]` | `pytest`, `pytest-asyncio`, `pytest-xdist` | the service's suite and `tempest test` in parallel (the default since `tempest-cli` 0.6.0). No bound of its own; inherits `pytest<10` from `pytest-asyncio` and `pluggy<2` from `pytest`. Test tooling, not a helper — kept **out of `[all]`**. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/parallel.md#the-suite-in-parallel-the-tempest-test-default) |
 | `[upload]` | `aiofiles`, `python-multipart` | `UploadUtils`, `DownloadUtils`, `LocalUploadStorage` |
 | `[vision]` | `ort-vision-sdk` | vision helpers (`Detector`, `Classifier`, `Segmenter` + `to_detection_schemas`/`to_classification_schema`/`to_segmentation_schemas`) |
 | `[webauthn]` | `fido2` | Passkeys / security keys: `WebAuthnService`, `make_web_authn_credential_model`, the `/auth/webauthn/*` routes — passwordless, phishing-resistant login |
@@ -5681,7 +5681,7 @@ come back here to plug in each capability as you need it.
 | **[Push (web + mobile) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/push.md)** | `DeviceService`, `PushDispatcher`, `WebPushTransport` / `FCMTransport`, `BaseDeviceTokenModel`, `make_push_router` — one call for browsers and phones, with unified pruning of dead devices |
 | **[QR code with a logo and a frame (ride link) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/qr-logo.md)** | `render_qr` (level `H`, no Micro QR, logo ceiling measured with `zxing-cpp`: up to 35% of the side reads, 40% already fails), `ShareFrameRenderer` (vertical frame for the status and square for a chat: logo, round photo, name, route, QR code, link), routes pointing at the share page |
 | **[Query plans (EXPLAIN) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/query-plans.md)** | `explain_queries()` captures the block and explains on exit, `EXPLAIN ANALYZE` on PostgreSQL / `EXPLAIN QUERY PLAN` on SQLite, writes never re-executed, `report.slowest` |
-| **[Queue & Tasks »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md)** | FastStream (`AsyncBrokerManager`), TaskIQ (`AsyncTaskBrokerManager`), `AsyncTaskScheduler`, transactional outbox |
+| **[Queue & Tasks »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md)** | FastStream (`AsyncQueueManager`), TaskIQ (`AsyncTaskBrokerManager`), `AsyncTaskScheduler`, transactional outbox |
 | **[React SPA on FastAPI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/react-spa.md)** | `make_spa_router` — serve the Vite build from the same process, with history fallback |
 | **[Real-time »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/realtime.md)** | Overview — when to choose SSE, WebSocket or Web Push |
 | **[Receiving WhatsApp messages (zap-api) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/zap-inbound.md)** | `make_zap_webhook_dependency` — HMAC over the raw body, `ZapWebhookDelivery` with `inbound` / `status` already parsed by `event`, enums (`ZapWebhookEventEnum`, `ZapInboundMediaTypeEnum`, `ZapJidServerEnum`, `ZapOutboundKindEnum`) to dispatch without loose strings, a full model → repository → service → controller → router layer over `ZapInbox` + mixins (claim, status and send ready-made), `is_forward_transition` against out-of-order callbacks, media via `get_message_media` |
@@ -23870,7 +23870,7 @@ tempest check --rule IMP002 --strict            # the same gate, lint-layers on 
 in pytest's environment, they print a notice and run serially. When to use
 it, one database per worker and what to do with a test that fails only in
 parallel are in the
-[testing recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md#the-suite-in-parallel-the-tempest-test-default).
+[testing recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/parallel.md#the-suite-in-parallel-the-tempest-test-default).
 
 `tempest fix` is the one-shot "organize the project" pass — sorts and dedupes imports, drops unused imports, normalizes string quotes, removes trailing whitespace, then runs `ruff format` to align indentation, line length, blank lines and trailing newlines. Run it before pushing when CI keeps catching style nits.
 
@@ -31009,7 +31009,7 @@ db: AsyncDatabaseManager = AsyncDatabaseManager(
 From the environment, through `DatabaseSettings`:
 `DATABASE_SQLITE_FOREIGN_KEYS=false`. In tests,
 `create_test_engine(foreign_keys=False)` — see
-[Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md#the-test-engine-checks-foreign-keys).
+[Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md#the-test-engine-checks-foreign-keys).
 
 !!! info "Why the pragma runs on `connect`"
     SQLite ignores `PRAGMA foreign_keys` inside a transaction, without an
@@ -36654,7 +36654,7 @@ FakeStructuredBackend has no reply queued for Invoice; call queue(Invoice(...)) 
 
 It also satisfies the `StructuredTextBackend` protocol. To swap the generator
 in a route through `dependency_overrides`, with login and the lifespan, see
-[Testing: swap the LLM for a fake in a route](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md#swap-the-llm-for-a-fake-in-a-route).
+[Testing: swap the LLM for a fake in a route](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/app.md#swap-the-llm-for-a-fake-in-a-route).
 
 ## Geo: no Nominatim, no OSRM
 
@@ -68318,7 +68318,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 - **Cron without syntax** — `CronEnum` / `CronOffsetEnum` / `WeekdayEnum` + helpers (`daily`, `weekdays`, `every_n_minutes`, …) to schedule by name; `CronOffsetEnum.BRASILIA` instead of `"-03:00"`.
 - **Styles** — decorators (`@mq.on`, `@tq.task`, `@tq.cron`) **or** classes (`Consumer` + `mq.register`, `TaskDef` + `tq.register`); both coexist.
 - **Outbox** — `BaseOutboxModel` + `OutboxRelay` + `save_with_outbox`, with the relay's `publish` pointing at `MessageBroker`. See [Outbox](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/outbox.md).
-- **Rename (v0.94.0)** — `AsyncBrokerManager` → **`AsyncQueueManager`** (thin wrapper; old alias kept). The `MessageBroker` / `TaskQueue` facades stay recommended; `AsyncTaskBrokerManager` / `AsyncTaskScheduler` remain functional legacy.
+- **Rename (v0.94.0)** — `AsyncBrokerManager` → **`AsyncQueueManager`** (thin wrapper; the old name warns with `TempestDeprecationWarning` and is removed in 1.0.0). The `MessageBroker` / `TaskQueue` facades stay recommended; `AsyncTaskBrokerManager` / `AsyncTaskScheduler` remain functional legacy.
 
 
 ---
@@ -88056,7 +88056,7 @@ reads it.
 
 ## Store errors become `StorageException`
 
-Use this to answer a MinIO failure without importing `minio`: every `AsyncMinIOClient` method raises `StorageException` (#852) in place of `S3Error` and `urllib3` transport errors, `from` the original (the log keeps code, bucket and request id; the envelope has none of them, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, which is also a `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` or an endpoint that does not answer (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; anything else (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — the bucket comes from your settings, so it is not a `404`) → `502 STORAGE_ERROR`. The S3 code is in `exc.s3_code`. Measured against a MinIO server; `storage.client.<method>` called directly is not translated.
+Use this to answer a MinIO failure without importing `minio`: every `AsyncMinIOClient` method raises `StorageException` (#852) in place of `S3Error` and `urllib3` transport errors, `from` the original (the log keeps code, bucket and request id; the envelope has none of them, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, which is also a `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` or an endpoint that does not answer (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; anything else (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — the bucket comes from your settings, so it is not a `404`) → `502 STORAGE_ERROR`. The S3 code is in `exc.s3_code`. Measured against a MinIO server (the whole table is in `tests/storage/test_minio_errors.py`); `storage.client.<method>` called directly is not translated.
 
 ## Storage switched off (`STORAGE_ENABLED=false`)
 
@@ -90094,6 +90094,53 @@ login and the LLM swapped for a fake.
     testpaths = ["tests"]
     ```
 
+Each topic lives in a subpage; the order below is the recommended reading path.
+
+## Where each task lives
+
+| Subpage | What it solves |
+| --- | --- |
+| [App, login and fakes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/app.md) | Run the app in a test, real login, a fake LLM in a route and the error envelope. |
+| [Database, helpers and factories](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md) | Repositories against SQLite, the `testing` helpers, overlapping sessions and model factories. |
+| [The suite in parallel](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/parallel.md) | The suite spread across cores by `tempest test`, one database per worker, and the test that only fails there. |
+
+## Recap
+
+- The suite is pytest + pytest-asyncio + `httpx.AsyncClient`, never touching
+  the production database: a route test runs the lifespan over SQLite in a
+  temporary file, a repository test uses in-memory SQLite.
+- Signup → login → `/auth/me` runs through the real `make_auth_router`; the
+  `auth_headers` fixture hands the header to your protected routes.
+- Shared fixtures live in your project's `conftest.py` — the SDK ships the
+  helpers, not the fixtures, so production runtimes never need `pytest` to be
+  importable.
+- `create_test_engine`, `make_test_database` and `make_test_session` cover the case where
+  you do not want a whole `AsyncDatabaseManager` (no `lifespan`, no health
+  probes) — and they check foreign keys, so the test seeds the parent before
+  the child.
+- Overlapping sessions (`gather`, a task beside the test, two requests in
+  flight) need file SQLite under `tmp_path`: in memory they all share one
+  connection and are not isolated.
+- `ModelFactory` + `seq` remove the required-field boilerplate: declare the
+  defaults once, override per test, and the row index reaches the callable so a
+  unique column stays unique across `create_many`.
+- An endpoint test boots the app with `AsyncClient` and swaps dependencies
+  through `dependency_overrides` — the same seam where a [fake »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fakes.md)
+  goes in place of the real provider, such as `FakeStructuredBackend` in place
+  of `OllamaGenerator`.
+- `tempest test` (and `tempest check`) spreads the suite across the cores
+  with the pytest-xdist of the `[tests]` extra, by default; a test that fails
+  only in parallel is an isolation problem until it runs alone and fails too.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/app.md
+
+# Testing: app, login and fakes
+
+Index: [Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md).
+
 ## Run the app in a test with its lifespan — `conftest.py`
 
 Use it when the test calls an HTTP route: this `conftest.py` pins the
@@ -90436,6 +90483,41 @@ The `conftest.py` and the two test files above ran together in a
 `tempest new --extras auth` project with these pieces, on 2026-11-27:
 `3 passed` serially and with `-n 2`, both under `-W error`.
 
+## Check a route's error envelope
+
+Use it when the route raises an `AppException`: the test uses the `client`
+from `conftest.py` and checks the envelope's `code`.
+
+```python
+# tests/api/test_users.py
+from httpx import AsyncClient
+
+
+class TestUsersAPI:
+    async def test_get_user_not_found(self, client: AsyncClient) -> None:
+        response = await client.get(
+            "/api/users/00000000-0000-0000-0000-000000000000",
+        )
+        assert response.status_code == 404
+        body = response.json()
+        # SDK envelope is always {detail, code, details}. The `code` value
+        # is set by your project's UserNotFoundError subclass — use whichever
+        # constant your project chose (see Tutorial §5).
+        assert "code" in body
+```
+
+!!! note "About the `code` field on the error envelope"
+    The SDK serializes every `AppException` as `{detail, code, details}`. The exact `code` value depends on the domain subclass **your project** defines — `UserNotFoundError(NotFoundException, code="USER_NOT_FOUND")` is just a tutorial convention. See tutorial §5 to create your own subclasses.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md
+
+# Testing: database, helpers and factories
+
+Index: [Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md).
+
 ## Test a repository against an in-memory database
 
 Use it when the test talks to the repository directly, with no HTTP and no
@@ -90512,32 +90594,6 @@ class TestUserRepository:
 
 !!! warning "`BaseUserModel` columns"
     The abstract `BaseUserModel` declares **`email`**, **`hashed_password`**, **`is_admin`**, **`last_login_at`** and **`email_verified_at`**, and inherits **`id`**, **`is_active`**, **`created_at`** and **`updated_at`** from `BaseModel`. The **`name`** column used in the examples is **not** part of `BaseUserModel` — it's added by the project's own `UserModel`. The non-default fields (`email` + `hashed_password`) are `nullable=False`, so omitting either one raises `IntegrityError` on flush. Also note: the column is **`hashed_password`** — not `password_hash`.
-
-## Check a route's error envelope
-
-Use it when the route raises an `AppException`: the test uses the `client`
-from `conftest.py` and checks the envelope's `code`.
-
-```python
-# tests/api/test_users.py
-from httpx import AsyncClient
-
-
-class TestUsersAPI:
-    async def test_get_user_not_found(self, client: AsyncClient) -> None:
-        response = await client.get(
-            "/api/users/00000000-0000-0000-0000-000000000000",
-        )
-        assert response.status_code == 404
-        body = response.json()
-        # SDK envelope is always {detail, code, details}. The `code` value
-        # is set by your project's UserNotFoundError subclass — use whichever
-        # constant your project chose (see Tutorial §5).
-        assert "code" in body
-```
-
-!!! note "About the `code` field on the error envelope"
-    The SDK serializes every `AppException` as `{detail, code, details}`. The exact `code` value depends on the domain subclass **your project** defines — `UserNotFoundError(NotFoundException, code="USER_NOT_FOUND")` is just a tutorial convention. See tutorial §5 to create your own subclasses.
 
 ## Helpers from `tempest_fastapi_sdk.testing`
 
@@ -90693,6 +90749,69 @@ engine: AsyncEngine = create_test_engine(foreign_keys=False)
     `foreign_keys` only applies to SQLite. With another backend's URL the
     engine gets no listener at all — PostgreSQL always checks the key.
 
+### Overlapping sessions need a file database
+
+`create_test_engine()` with no URL — and with it `make_test_database` and
+`make_test_session` — uses in-memory SQLite with `StaticPool`: **every
+session gets the same connection**. That is what lets a session see what the
+previous one committed. It is also why two sessions with transactions open at
+the same time are not isolated: the second one to write fails with
+`OperationalError: cannot start a transaction within a transaction` (a plain
+`create_async_engine` over `:memory:` is worse — the write disappears with no
+error). Measured in `tests/testing/test_database_sessions.py`.
+
+A test whose sessions overlap — `asyncio.gather`, a task running beside the
+test body, two requests in flight — passes a file URL under `tmp_path`, which
+gives each session its own connection:
+
+```python
+import asyncio
+from pathlib import Path
+
+from sqlalchemy import String, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from tempest_fastapi_sdk.testing import make_test_database
+
+
+class Base(DeclarativeBase):
+    """Declarative base for this example only."""
+
+
+class Hit(Base):
+    """One row per write."""
+
+    __tablename__ = "hits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    label: Mapped[str] = mapped_column(String(32))
+
+
+async def test_two_writers_at_once(tmp_path: Path) -> None:
+    url: str = f"sqlite+aiosqlite:///{tmp_path}/test.db"
+    async with make_test_database(url, metadata=Base.metadata) as factory:
+
+        async def write(label: str) -> None:
+            async with factory() as session:
+                session.add(Hit(label=label))
+                await session.commit()
+
+        await asyncio.gather(write("a"), write("b"))
+        async with factory() as session:
+            labels: list[str] = sorted(
+                (await session.execute(select(Hit.label))).scalars()
+            )
+        assert labels == ["a", "b"]
+```
+
+Without the URL (`make_test_database(metadata=Base.metadata)`), this same
+test fails at the `gather` with the `OperationalError` above.
+
+!!! tip "A test with one session at a time stays in memory"
+    Only the overlap needs a file. A test that opens a session, commits and
+    closes it before opening the next one keeps the in-memory default, which
+    is faster.
+
 ### Every schema field documented — `assert_schema_metadata`
 
 `assert_schema_metadata(module)` fails listing each exported field without
@@ -90765,6 +90884,15 @@ rows are visible within the test's transaction and rollback stays with
 the fixture.
 
 Pass `metadata=` when your project mixes the SDK's `BaseModel.metadata` with a second isolated metadata (rare — keep one `BaseModel` per service whenever possible).
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/parallel.md
+
+# Testing: the suite in parallel
+
+Index: [Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md).
 
 ## The suite in parallel — the `tempest test` default
 
@@ -90889,31 +91017,6 @@ tempest test "tests/test_scheduler.py::test_lease_expires"
     - `tempest test` runs the suite in parallel by default (`--serial` to turn it off), with one database per worker; a test that fails only there is checked by running it alone.
 
 **Next step:** see the [database recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database.md) for the `BaseRepository` and migration patterns these tests exercise.
-
-## Recap
-
-- The suite is pytest + pytest-asyncio + `httpx.AsyncClient`, never touching
-  the production database: a route test runs the lifespan over SQLite in a
-  temporary file, a repository test uses in-memory SQLite.
-- Signup → login → `/auth/me` runs through the real `make_auth_router`; the
-  `auth_headers` fixture hands the header to your protected routes.
-- Shared fixtures live in your project's `conftest.py` — the SDK ships the
-  helpers, not the fixtures, so production runtimes never need `pytest` to be
-  importable.
-- `create_test_engine`, `make_test_database` and `make_test_session` cover the case where
-  you do not want a whole `AsyncDatabaseManager` (no `lifespan`, no health
-  probes) — and they check foreign keys, so the test seeds the parent before
-  the child.
-- `ModelFactory` + `seq` remove the required-field boilerplate: declare the
-  defaults once, override per test, and the row index reaches the callable so a
-  unique column stays unique across `create_many`.
-- An endpoint test boots the app with `AsyncClient` and swaps dependencies
-  through `dependency_overrides` — the same seam where a [fake »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fakes.md)
-  goes in place of the real provider, such as `FakeStructuredBackend` in place
-  of `OllamaGenerator`.
-- `tempest test` (and `tempest check`) spreads the suite across the cores
-  with the pytest-xdist of the `[tests]` extra, by default; a test that fails
-  only in parallel is an isolation problem until it runs alone and fails too.
 
 
 ---
@@ -91837,7 +91940,7 @@ broker, marking each one sent. The broker can be down for minutes — the
 events wait, durably, in the table.
 
 !!! info "Where this fits"
-    It complements the [`AsyncBrokerManager`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md): the broker
+    It complements the [`AsyncQueueManager`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md): the broker
     *publishes*, the outbox *guarantees* the event exists to be published.
     The relay takes any publish callable — so it works with FastStream, a
     webhook, whatever.
@@ -99420,7 +99523,7 @@ When the service boots you have:
 | Real-time order status (app open) | `SSEBroker` — per-user channel (`str(user.id)`); `broker.response(channel)` builds the `StreamingResponse` |
 | Notification with app closed (background) | `WebPushDispatcher` + `WebPushSubscriptionService` + `make_web_push_router` (`[webpush]` extra) |
 | One domain event on two channels (foreground + background) | Custom `NotificationService` fanning out SSE + Web Push with the same payload |
-| Async notifications | `AsyncTaskBrokerManager` (TaskIQ) + `AsyncBrokerManager` (FastStream) |
+| Async notifications | `AsyncTaskBrokerManager` (TaskIQ) + `AsyncQueueManager` (FastStream) |
 | Public catalog cache | `AsyncRedisManager`, `@cached` |
 | Oncall metrics | `PrometheusMiddleware` + `make_prometheus_router` (v0.28+) and `MetricsUtils` |
 | Social OAuth (Google / GitHub) | `GoogleOAuthClient` / `GitHubOAuthClient` / `OIDCProvider` (v0.29+) |
@@ -101146,6 +101249,115 @@ Open an issue at <https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/iss
 3. Why the workaround hurts (perf, security, ergonomics, maintenance).
 
 Issues with concrete use cases move up the queue — abstractions without demand don't land, even when they "would make sense".
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation.md
+
+# Deprecation policy
+
+When the SDK renames or removes a public name, the old name **keeps working** for at least **10 minor releases**, emitting a `TempestDeprecationWarning` that names the replacement and the version that removes the old name. Only in that version is the name deleted.
+
+This page shows what you see when you use a deprecated name, how to turn the warning into an error in your test suite, and how to silence it while you migrate.
+
+## The rule
+
+- Renaming or removing a public name (class, function, constant, parameter) leaves the old name in place, resolving to the new one.
+- Using the old name emits `TempestDeprecationWarning`, with the replacement and the removal version in the message.
+- At least 10 minor releases separate the release that deprecates from the one that removes. A major release also counts as a full window.
+- **Nothing is removed before 1.0.0.** While the SDK is on 0.x, every removal version is 1.0.0: a minor release never deletes a name you import.
+- Removal happens in the announced version. The SDK's own suite fails when the current version reaches it and the name is still there.
+- Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
+
+!!! info "Names deprecated before the policy"
+    `test_database`, `test_session` (from `tempest_fastapi_sdk.testing`) and `MinIOSettings` (from `tempest_fastapi_sdk.settings`) have been deprecated since 0.309.0. The suffix-less aliases `CPF`, `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP` (from `tempest_fastapi_sdk.utils`) and `AsyncBrokerManager` (from `tempest_fastapi_sdk.queue`) worked silently and started warning in 0.390.0. All of them are removed in **1.0.0**; so are the `MINIO_*` environment variables.
+
+## What you see
+
+A service that still calls the old name:
+
+```python
+from tempest_fastapi_sdk.testing import test_database
+
+
+def main() -> None:
+    test_database()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Running `python app.py`:
+
+```text
+app.py:5: TempestDeprecationWarning: tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database instead. It was renamed because pytest collects any imported callable whose name starts with 'test' as a phantom test.
+  test_database()
+```
+
+The warning points at **your** line (`app.py:5`), not inside the SDK, and says three things: since when the name is deprecated, which version removes it, and what to use instead.
+
+!!! warning "Outside `__main__`, Python hides the warning"
+    `TempestDeprecationWarning` subclasses `DeprecationWarning`, and Python's default filter only shows a `DeprecationWarning` raised in `__main__` itself. The same call inside an imported module (`lib.py`) prints nothing under `python run.py`; with `python -W default run.py` it shows up. pytest lists every one in its `warnings summary`, so your test suite is where you will see them.
+
+## Turn it into an error in your suite
+
+The safest way not to be caught by a removal is to make your suite fail on the first use of a deprecated SDK name. In your service's `pyproject.toml`:
+
+```toml
+[tool.pytest.ini_options]
+filterwarnings = [
+    "error::tempest_fastapi_sdk.TempestDeprecationWarning",
+]
+```
+
+With that, a test that calls `test_database()` fails with `TempestDeprecationWarning` instead of passing with a line in the summary. Because the category belongs to the SDK, the filter does not catch other libraries' deprecations.
+
+## Silence it while you migrate
+
+If you need time, silence **only** the SDK's deprecations, not every `DeprecationWarning`:
+
+```python
+import warnings
+
+from tempest_fastapi_sdk import TempestDeprecationWarning
+from tempest_fastapi_sdk.testing import test_database
+
+
+def main() -> None:
+    warnings.filterwarnings("ignore", category=TempestDeprecationWarning)
+    test_database()
+    print("sem aviso")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+The output is only `sem aviso`. In the suite, the equivalent is
+`"ignore::tempest_fastapi_sdk.TempestDeprecationWarning"` in `filterwarnings`.
+
+!!! tip "Silencing does not postpone the removal"
+    The name goes away in the version the message announces. Silencing only moves the warning out of sight; note the version and migrate before it.
+
+## For SDK contributors
+
+Every deprecation is one entry of `DEPRECATIONS` in `tempest_fastapi_sdk/core/deprecation.py`, with the module, the old name, the new one, the release that deprecated it (`since`) and the one that removes it (`removed_in`). The helpers refuse a name that is not registered:
+
+- `deprecated_module_getattr(__name__, globals())` becomes the `__getattr__` of the module that lost the name: the old name resolves to the new one and warns once per process.
+- `@renamed_parameter("old")` accepts the parameter under its old name, warns, and forwards it under the new name; passing both raises `TypeError`.
+- `warn_deprecated(find_deprecation(...))` serves an old name that is still defined in code, like `test_database`.
+
+The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, when an entry removes in a 0.x version, or when one of the names does not resolve. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
+
+## Recap
+
+- A renamed or removed public name keeps working for at least 10 minors, and nothing is removed before 1.0.0.
+- The warning is `TempestDeprecationWarning`, a `DeprecationWarning` subclass, naming the replacement and the removal version.
+- `error::tempest_fastapi_sdk.TempestDeprecationWarning` in `filterwarnings` makes your suite fail on the first use.
+- `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silences only the SDK.
+- Every break in the CHANGELOG carries a **Migração:** line.
 
 
 ---
@@ -105261,6 +105473,110 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.390.0] — 2026-12-09
+
+### Added
+
+- **Política de depreciação antes de quebrar superfície pública** (#1065).
+  Nome público renomeado ou removido continua funcionando até a **1.0.0** —
+  nenhuma release 0.x remove nome que você importa —, emitindo `TempestDeprecationWarning` (novo, exportado do topo e de
+  `tempest_fastapi_sdk.core`, subclasse de `DeprecationWarning`) com o nome
+  novo e a versão de remoção na mensagem. O registro central é
+  `DEPRECATIONS` em `tempest_fastapi_sdk/core/deprecation.py`; os helpers
+  internos (`deprecated_module_getattr` para nome de módulo, que resolve o
+  antigo para o novo e avisa uma vez por processo; `renamed_parameter` para
+  parâmetro renomeado; `warn_deprecated`) recusam nome sem entrada.
+  Guards novos: `tests/test_deprecation_registry_guard.py` falha quando
+  `__version__` alcança o `removed_in` de uma entrada ou quando uma entrada
+  marca remoção numa versão 0.x, e
+  `tests/test_changelog_migration_guard.py` exige uma linha `**Migração:**`
+  em toda entrada de `[Unreleased]` marcada com `**Quebra`. Página nova:
+  `docs/deprecation.md` (+ `.en.md`), com a saída medida do aviso e como
+  transformá-lo em erro ou silenciá-lo.
+- **Guard de `Any` aninhado em retorno público** (#843, fase 3 de #839).
+  `tests/test_public_nested_any_return_guard.py` recusa `Any` em qualquer
+  nó da anotação de retorno de função ou método público (`dict[str, Any]`,
+  `list[dict[str, Any]]`, `Coroutine[Any, Any, X]`, `AdminModel[Any]`),
+  inclusive dentro de forward reference em string. Os 198 casos que restam
+  estão em `ALLOWED_NESTED_ANY_RETURNS`, cada um com motivo; entrada que
+  deixa de casar falha, então a lista só encolhe. 50 deles são retornos
+  que estreitar quebraria consumidor anotado com a forma de hoje
+  (paginação, `to_dict()` das métricas, snapshot de sala, resumo de push, labels de retry, factories
+  de dependency, `subscribe`/`task_method`, JSON livre de `load_spec`,
+  `schema_of`, `decode_cursor` e afins) e ficam para a 1.0. O teste roda
+  `mypy --strict` sobre código de consumidor escrito contra essas
+  anotações (rota `-> dict[str, Any]` devolvendo a página,
+  `asyncio.create_task(dep())`, leitura aninhada de `schema_of`, handler de
+  `subscribe` chamado com dict, conta com `to_dict()["percent"]`) e falha
+  se alguma voltar a ser estreitada. Nenhuma anotação publicada mudou.
+- **Guard de tamanho de arquivo com catraca** (#1064):
+  `tests/test_file_size_guard.py` falha quando um `.py` escrito à mão de
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
+  passavam ficam registrados com a contagem exata e não podem crescer.
+
+### Changed
+
+- **`create_test_engine` diz quando o banco em memória não serve** (#1061).
+  A docstring dizia que o `StaticPool` era "necessário para teste que usa
+  várias sessões"; vale para sessões uma depois da outra. Sessões com
+  transações sobrepostas dividem a mesma conexão e não ficam isoladas: o
+  segundo writer falha com `OperationalError: cannot start a transaction
+  within a transaction` (um `create_async_engine` puro sobre `:memory:` perde
+  a gravação sem erro). Medido em `tests/testing/test_database_sessions.py`.
+  A receita de testes ganhou "Sessões que se sobrepõem pedem banco em
+  arquivo", com o exemplo de dois writers num `gather` sobre
+  `f"sqlite+aiosqlite:///{tmp_path}/test.db"`. Sem mudança de comportamento.
+- `test_database`, `test_session` (`tempest_fastapi_sdk.testing`) e
+  `MinIOSettings` (`tempest_fastapi_sdk.settings`), depreciados desde a
+  0.309.0, passam a avisar com `TempestDeprecationWarning` e a anunciar a
+  remoção na **1.0.0**. Quem filtra `DeprecationWarning` continua pegando
+  o aviso, porque a categoria nova é subclasse dela; o texto mudou para
+  `tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and
+  is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database
+  instead.` (e o equivalente para os outros dois).
+- **Apelidos antigos que funcionavam em silêncio passam a avisar.** `CPF`,
+  `CNPJ`, `CPFOrCNPJ`, `PhoneBR` e `CEP` (de `tempest_fastapi_sdk.utils`,
+  nomes de antes da 0.76 sem o sufixo `Field`) e `AsyncBrokerManager` (de
+  `tempest_fastapi_sdk.queue`, renomeado na 0.94.0) continuam resolvendo
+  para `CPFField`… e `AsyncQueueManager`, agora com
+  `TempestDeprecationWarning` no primeiro acesso, e saem na **1.0.0**. O
+  type-checker continua vendo os nomes. Eles saem do `__all__` (da raiz, de
+  `utils`, `utils.regex`, `queue` e `queue.manager`), então `import *` não
+  os traz nem dispara aviso — um `from tempest_fastapi_sdk.utils import *`
+  sob `-W error` continua passando. Suíte de consumidor com
+  `filterwarnings = ["error"]` que importa um deles pelo nome passa a falhar
+  no import: troque pelo nome novo, ou ignore
+  `tempest_fastapi_sdk.TempestDeprecationWarning` enquanto migra.
+- **Variáveis `MINIO_*` avisam com `TempestDeprecationWarning` e anunciam a
+  remoção na 1.0.0.** O aviso era um `DeprecationWarning` sem data
+  (`Environment variable 'MINIO_ENDPOINT' is deprecated; migrate to
+  'STORAGE_ENDPOINT'.`); agora diz `... is deprecated and is removed in
+  1.0.0; migrate to 'STORAGE_ENDPOINT'.`. Só os aliases que o SDK declara
+  mudam de categoria: o `DEPRECATED_ENV_ALIASES` das suas próprias settings
+  continua avisando com `DeprecationWarning`.
+- **A raiz do pacote não ganha nome novo.** `tempest_fastapi_sdk.__all__`
+  fica com os 908 nomes de hoje, que continuam funcionando; símbolo público
+  novo é exportado do subpacote do domínio (`tempest_fastapi_sdk.storage`,
+  `tempest_fastapi_sdk.queue`…). Guard:
+  `tests/test_root_exports_frozen_guard.py`.
+- As docstrings de `BaseService.paginate` e `ReviewService.list_comments`
+  diziam que a página tem a chave `size`; a chave sempre foi `page_size`.
+- **`admin/router.py` partido por responsabilidade** (#1064). O arquivo
+  tinha 8491 linhas e passa a ter 616: `make_admin_router` monta o estado
+  compartilhado num `AdminRouterContext` e registra cada grupo de rotas a
+  partir do próprio módulo (`admin/_routes_*`), na mesma ordem de antes; os
+  helpers foram para `admin/_router_*`. Nenhum módulo novo passa de 1000
+  linhas. A superfície pública não muda: todo nome de
+  `tempest_fastapi_sdk.admin` e todo nome definido em
+  `tempest_fastapi_sdk.admin.router` continua importável do mesmo lugar, e
+  as 45 rotas saem com o mesmo path, método, nome e ordem. O logger continua
+  `tempest_fastapi_sdk.admin.router`. Quem fazia `monkeypatch` de um nome
+  **importado** pelo router (`spreadsheet_available`, `today_in`,
+  `FK_OPTION_CAP`, `ADMIN_IMPORT_MAX_BYTES`, `ADMIN_XLSX_IMPORT_MAX_ROWS`)
+  precisa apontar para o módulo que hoje o lê (`admin._routes_list` /
+  `admin._routes_create`, `admin._routes_pages`, `admin._router_relations`);
+  os módulos `_` são privados.
 
 ## [0.389.0] — 2026-12-07
 

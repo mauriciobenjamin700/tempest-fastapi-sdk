@@ -317,7 +317,7 @@ FakeStructuredBackend has no reply queued for Invoice; call queue(Invoice(...)) 
 
 Ele também satisfaz o protocolo `StructuredTextBackend`. Para trocar o
 gerador numa rota pelo `dependency_overrides`, com login e lifespan, veja
-[Testes: trocar o LLM por um fake numa rota](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing.md#trocar-o-llm-por-um-fake-numa-rota).
+[Testes: trocar o LLM por um fake numa rota](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/app.md#trocar-o-llm-por-um-fake-numa-rota).
 
 ## Geo: sem Nominatim, sem OSRM
 

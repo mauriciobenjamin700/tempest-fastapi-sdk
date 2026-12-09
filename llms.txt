@@ -228,6 +228,9 @@ Every link below is the Markdown source of a page, in English; the Portuguese or
 - [System checks (`tempest check-config`)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md): Use to validate configuration before serving traffic with `tempest check-config`; covers built-in checks, writing your own, failing at startup and the `EnvironmentSettings` production guard.
 - [tempestweb frontend + tempest-fastapi-sdk backend](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/tempestweb-frontend.md): Use to connect a Python frontend (tempestweb) to an SDK backend over typed HTTP; covers the backend, the frontend, end-to-end idempotency, typed retry and CORS per origin.
 - [Testing](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing.md): Use to build a test suite for an SDK service; covers `conftest.py` with lifespan, real login, a fake LLM, in-memory repositories, `testing` helpers, `ModelFactory` and the parallel suite.
+- [Testing: app, login and fakes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/app.md): Use to run the app with its lifespan in a test, test signup/login/`/me`, swap the LLM for a fake and check a route's error envelope.
+- [Testing: database, helpers and factories](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/database.md): Use to test a repository against SQLite, use the `tempest_fastapi_sdk.testing` helpers (foreign keys, overlapping sessions) and `ModelFactory` + `seq`.
+- [Testing: the suite in parallel](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/parallel.md): Use to run the suite with `tempest test` in parallel (pytest-xdist), one database per worker, and to chase a test that only fails in parallel.
 - [Text search (LIKE + full-text)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/text-search.md): Use to search text over models; covers portable `search()` (LIKE) on PostgreSQL and SQLite, request-chosen fields, pagination and `full_text_search()` with per-field weights.
 - [Transactional email](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/email.md): Use to send SMTP email with `EmailUtils`; covers `EmailSettings`, TLS vs SSL, attachments, `send_many`, Jinja2 templates and the disabled mode.
 - [Transactional outbox (reliable events)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/outbox.md): Use to publish events atomically with the database write and avoid dual-write; covers the outbox table, same-transaction writes, the relay, retries and a one-shot drain.
@@ -351,6 +354,10 @@ Every link below is the Markdown source of a page, in English; the Portuguese or
 ## Roadmap
 
 - [Roadmap](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/roadmap.md): Use to see what the SDK already ships and what is in the backlog; covers tiers S, A and B with status and version, admin panel evolution, next steps and per-version deliveries.
+
+## Deprecation policy
+
+- [Deprecation policy](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation.md): Use to know how long a deprecated SDK name keeps working; shows the TempestDeprecationWarning, how to turn it into an error and how to silence it.
 
 ## Migration guide
 

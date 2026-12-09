@@ -1,0 +1,103 @@
+# Política de depreciação
+
+Quando o SDK renomeia ou remove um nome público, o nome antigo **continua funcionando** por pelo menos **10 releases minor**, emitindo um `TempestDeprecationWarning` que diz o nome novo e a versão em que o antigo sai. Só nessa versão o nome é apagado.
+
+Esta página mostra o que você vê quando usa um nome depreciado, como transformar o aviso em erro na sua suíte e como silenciá-lo enquanto migra.
+
+## A regra
+
+- Renomear ou remover um nome público (classe, função, constante, parâmetro) deixa o nome antigo de pé, resolvendo para o novo.
+- Usar o nome antigo emite `TempestDeprecationWarning`, com o nome novo e a versão de remoção na mensagem.
+- Entre a release que deprecia e a que remove há pelo menos 10 releases minor. Uma release major também conta como janela inteira.
+- **Nada sai antes da 1.0.0.** Enquanto o SDK estiver na 0.x, toda versão de remoção é a 1.0.0: uma release minor nunca apaga um nome que você importa.
+- A remoção acontece na versão anunciada. A suíte do SDK falha quando a versão atual alcança essa versão e o nome ainda está lá.
+- Toda entrada do CHANGELOG que quebra compatibilidade (prosa marcada com **Quebra**) traz uma linha **Migração:** dizendo o que trocar no seu código.
+
+!!! info "Nomes depreciados antes da política"
+    `test_database`, `test_session` (de `tempest_fastapi_sdk.testing`) e `MinIOSettings` (de `tempest_fastapi_sdk.settings`) estão depreciados desde a 0.309.0. Os apelidos sem sufixo `CPF`, `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP` (de `tempest_fastapi_sdk.utils`) e `AsyncBrokerManager` (de `tempest_fastapi_sdk.queue`) funcionavam em silêncio e passaram a avisar na 0.390.0. Todos saem na **1.0.0**; as variáveis de ambiente `MINIO_*` também.
+
+## O que você vê
+
+Um serviço que ainda chama o nome antigo:
+
+```python
+from tempest_fastapi_sdk.testing import test_database
+
+
+def main() -> None:
+    test_database()
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Rodando `python app.py`:
+
+```text
+app.py:5: TempestDeprecationWarning: tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database instead. It was renamed because pytest collects any imported callable whose name starts with 'test' as a phantom test.
+  test_database()
+```
+
+O aviso aponta para a **sua** linha (`app.py:5`), não para dentro do SDK, e diz três coisas: desde quando o nome está depreciado, em que versão ele sai e o que usar no lugar.
+
+!!! warning "Fora do `__main__` o Python esconde o aviso"
+    `TempestDeprecationWarning` herda de `DeprecationWarning`, e o filtro padrão do Python só mostra `DeprecationWarning` disparado no próprio `__main__`. A mesma chamada dentro de um módulo importado (`lib.py`) não imprime nada em `python run.py`; com `python -W default run.py` ela aparece. O pytest mostra todos no resumo `warnings summary`, então a sua suíte é o lugar em que você vai vê-los.
+
+## Transformar em erro na sua suíte
+
+O jeito mais seguro de não ser pego pela remoção é fazer a suíte falhar no primeiro uso de nome depreciado do SDK. No `pyproject.toml` do seu serviço:
+
+```toml
+[tool.pytest.ini_options]
+filterwarnings = [
+    "error::tempest_fastapi_sdk.TempestDeprecationWarning",
+]
+```
+
+Com isso o teste que chama `test_database()` falha com `TempestDeprecationWarning` em vez de passar com um aviso no resumo. Como a categoria é do SDK, o filtro não pega depreciação de outras bibliotecas.
+
+## Silenciar enquanto migra
+
+Se você precisa de um tempo, silencie **só** as depreciações do SDK, não todas as `DeprecationWarning`:
+
+```python
+import warnings
+
+from tempest_fastapi_sdk import TempestDeprecationWarning
+from tempest_fastapi_sdk.testing import test_database
+
+
+def main() -> None:
+    warnings.filterwarnings("ignore", category=TempestDeprecationWarning)
+    test_database()
+    print("sem aviso")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+A saída é só `sem aviso`. Na suíte, o equivalente é
+`"ignore::tempest_fastapi_sdk.TempestDeprecationWarning"` em `filterwarnings`.
+
+!!! tip "Silenciar não adia a remoção"
+    O nome some na versão que a mensagem anuncia. Silenciar só tira o aviso da frente; anote a versão e migre antes dela.
+
+## Para quem contribui com o SDK
+
+Toda depreciação é uma entrada de `DEPRECATIONS` em `tempest_fastapi_sdk/core/deprecation.py`, com o módulo, o nome antigo, o novo, a versão que depreciou (`since`) e a que remove (`removed_in`). Os helpers recusam nome que não está registrado:
+
+- `deprecated_module_getattr(__name__, globals())` vira o `__getattr__` do módulo que perdeu o nome: o nome antigo resolve para o novo e avisa uma vez por processo.
+- `@renamed_parameter("antigo")` aceita o parâmetro com o nome velho, avisa e repassa com o nome novo; passar os dois levanta `TypeError`.
+- `warn_deprecated(find_deprecation(...))` serve ao nome antigo que continua definido no código, como `test_database`.
+
+O guard `tests/test_deprecation_registry_guard.py` falha quando a versão do SDK alcança o `removed_in` de alguma entrada, quando a janela é menor que 10 minors, quando uma entrada marca remoção numa versão 0.x ou quando um dos nomes não resolve. O `tests/test_changelog_migration_guard.py` falha quando uma entrada de `[Unreleased]` marcada com **Quebra** não tem a linha **Migração:**.
+
+## Recap
+
+- Nome público renomeado ou removido continua funcionando por pelo menos 10 minors, e nada sai antes da 1.0.0.
+- O aviso é `TempestDeprecationWarning`, subclasse de `DeprecationWarning`, com o nome novo e a versão de remoção.
+- `error::tempest_fastapi_sdk.TempestDeprecationWarning` no `filterwarnings` faz a sua suíte falhar no primeiro uso.
+- `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silencia só o SDK.
+- Toda quebra no CHANGELOG traz uma linha **Migração:**.

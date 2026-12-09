@@ -436,6 +436,25 @@
   
   
   
+    <li class="md-tabs__item">
+      <a href="../../deprecation/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Política de depreciação
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
     
     
       <li class="md-tabs__item">
@@ -7908,9 +7927,40 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../testing/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_120" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_120" id="__nav_5_120_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
@@ -7924,7 +7974,135 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_120_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_120">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Testes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Índice
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    App, login e fakes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Banco, helpers e factories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Suíte em paralelo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -11746,6 +11924,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../deprecation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Política de depreciação
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
       
@@ -11792,10 +11997,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_9" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_10" >
         
           
-          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
             
   
   
@@ -11813,8 +12018,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_9">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -12441,7 +12646,7 @@
 <li><strong>Cron sem sintaxe</strong> — <code>CronEnum</code> / <code>CronOffsetEnum</code> / <code>WeekdayEnum</code> + helpers (<code>daily</code>, <code>weekdays</code>, <code>every_n_minutes</code>, …) pra agendar por nome; <code>CronOffsetEnum.BRASILIA</code> no lugar de <code>"-03:00"</code>.</li>
 <li><strong>Estilos</strong> — decorators (<code>@mq.on</code>, <code>@tq.task</code>, <code>@tq.cron</code>) <strong>ou</strong> classes (<code>Consumer</code> + <code>mq.register</code>, <code>TaskDef</code> + <code>tq.register</code>); as duas formas coexistem.</li>
 <li><strong>Outbox</strong> — <code>BaseOutboxModel</code> + <code>OutboxRelay</code> + <code>save_with_outbox</code>, com o <code>publish</code> do relay apontando pro <code>MessageBroker</code>. Veja <a href="../outbox/">Outbox</a>.</li>
-<li><strong>Renome (v0.94.0)</strong> — <code>AsyncBrokerManager</code> → <strong><code>AsyncQueueManager</code></strong> (wrapper fino; alias antigo mantido). Os facades <code>MessageBroker</code> / <code>TaskQueue</code> seguem recomendados; <code>AsyncTaskBrokerManager</code> / <code>AsyncTaskScheduler</code> continuam como legado funcional.</li>
+<li><strong>Renome (v0.94.0)</strong> — <code>AsyncBrokerManager</code> → <strong><code>AsyncQueueManager</code></strong> (wrapper fino; o nome antigo avisa com <code>TempestDeprecationWarning</code> e sai na 1.0.0). Os facades <code>MessageBroker</code> / <code>TaskQueue</code> seguem recomendados; <code>AsyncTaskBrokerManager</code> / <code>AsyncTaskScheduler</code> continuam como legado funcional.</li>
 </ul>
 
 
