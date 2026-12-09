@@ -30,6 +30,7 @@ from tempest_fastapi_sdk.admin._router_records import (
     _format_audit_changes,
     _restorable_values,
 )
+from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.impersonation import (
     ADMIN_IMPERSONATION_EVENT,
@@ -47,7 +48,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class AdminRouterContext(AdminRouterFormsContext):
+class AdminRouterContext(AdminRouterFormsContext[PrincipalT]):
     """Detail-page and impersonation helpers; the complete admin router context."""
 
     async def detail_response(
@@ -56,8 +57,8 @@ class AdminRouterContext(AdminRouterFormsContext):
         admin: AdminModel[Any],
         slug: str,
         identity: str,
-        instance: Any,
-        principal: Any,
+        instance: BaseModel,
+        principal: PrincipalT,
         session: AdminSession,
         db_session: AsyncSession,
         *,
@@ -77,8 +78,8 @@ class AdminRouterContext(AdminRouterFormsContext):
             admin (AdminModel[Any]): The parent admin.
             slug (str): The parent admin slug.
             identity (str): The parent identity value.
-            instance (Any): The parent row.
-            principal (Any): The signed-in principal.
+            instance (BaseModel): The parent row.
+            principal (PrincipalT): The signed-in principal.
             session (AdminSession): The validated session.
             db_session (AsyncSession): The DB session.
             inline_overrides (dict | None): Submitted inline rows to
@@ -132,7 +133,7 @@ class AdminRouterContext(AdminRouterFormsContext):
             """Name the author of a change (see :func:`_actor_label`).
 
             Args:
-                uid (Any): The stored actor id.
+                uid (object): The stored actor id.
 
             Returns:
                 str | None: The display name, the id, or ``None``.
@@ -252,9 +253,9 @@ class AdminRouterContext(AdminRouterFormsContext):
     async def build_inlines(
         self,
         admin: AdminModel[Any],
-        instance: Any,
+        instance: BaseModel,
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         parent_slug: str,
         parent_identity: str,
         *,
@@ -281,9 +282,9 @@ class AdminRouterContext(AdminRouterFormsContext):
 
         Args:
             admin (AdminModel[Any]): The parent admin.
-            instance (Any): The parent row.
+            instance (BaseModel): The parent row.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal (for the
+            principal (PrincipalT): The signed-in admin principal (for the
                 per-child VIEW, EDIT, CREATE and DELETE checks).
             parent_slug (str): The parent's admin slug (for the formset
                 POST action URL).
@@ -391,10 +392,10 @@ class AdminRouterContext(AdminRouterFormsContext):
     async def impersonation_account(
         self,
         admin: AdminModel[Any],
-        instance: Any,
-        principal: Any,
+        instance: BaseModel,
+        principal: PrincipalT,
         db_session: AsyncSession,
-    ) -> Any:
+    ) -> object | None:
         """Resolve the account a row logs in as, inside the operator's reach.
 
         A sync resolver runs through ``AsyncSession.run_sync``, so a lazy
@@ -408,19 +409,19 @@ class AdminRouterContext(AdminRouterFormsContext):
 
         Args:
             admin (AdminModel[Any]): The row's admin.
-            instance (Any): The row.
-            principal (Any): The signed-in operator.
+            instance (BaseModel): The row.
+            principal (PrincipalT): The signed-in operator.
             db_session (AsyncSession): The DB session.
 
         Returns:
-            Any: The account; ``None`` when the resolver found none, the
+            object | None: The account; ``None`` when the resolver found none, the
             account has no ``id`` (nothing to put in a credential), or it is
             outside the scope of its own admin.
         """
         site = self.site
         resolver = admin.impersonate_account
         if resolver is None:
-            account: Any = instance
+            account: object = instance
         else:
             account = await db_session.run_sync(lambda _sync: resolver(instance))
             if isinstance(account, Awaitable):
@@ -443,7 +444,7 @@ class AdminRouterContext(AdminRouterFormsContext):
         return account if reachable else None
 
     async def impersonation_refused(
-        self, db_session: AsyncSession, instance: Any, account: Any
+        self, db_session: AsyncSession, instance: BaseModel, account: object
     ) -> bool:
         """Whether the row or the account it logs in as is an admin.
 
@@ -455,8 +456,8 @@ class AdminRouterContext(AdminRouterFormsContext):
 
         Args:
             db_session (AsyncSession): The DB session.
-            instance (Any): The row.
-            account (Any): The resolved account.
+            instance (BaseModel): The row.
+            account (object): The resolved account.
 
         Returns:
             bool: ``True`` to refuse.
@@ -473,17 +474,17 @@ class AdminRouterContext(AdminRouterFormsContext):
 
     async def may_impersonate(
         self,
-        principal: Any,
+        principal: PrincipalT,
         admin: AdminModel[Any],
-        instance: Any,
+        instance: BaseModel,
         db_session: AsyncSession,
     ) -> bool:
         """Whether the detail view offers "log in as" for ``instance``.
 
         Args:
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             admin (AdminModel[Any]): The row's admin.
-            instance (Any): The row, already loaded inside the scope.
+            instance (BaseModel): The row, already loaded inside the scope.
             db_session (AsyncSession): The DB session.
 
         Returns:

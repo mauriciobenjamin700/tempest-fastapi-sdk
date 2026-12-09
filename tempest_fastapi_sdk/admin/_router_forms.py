@@ -16,6 +16,8 @@ from fastapi import (
     status,
 )
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from pydantic import BaseModel as PydanticModel
+from starlette.datastructures import FormData
 
 from tempest_fastapi_sdk.admin._router_queries import (
     _CommittedOutOfScopeError,
@@ -23,6 +25,7 @@ from tempest_fastapi_sdk.admin._router_queries import (
 )
 from tempest_fastapi_sdk.admin._router_records import (
     _ACTION_INPUT_FIELD,
+    _RestoredRow,
 )
 from tempest_fastapi_sdk.admin._router_relations import AdminRouterRelationsContext
 from tempest_fastapi_sdk.admin.actions import (
@@ -32,8 +35,10 @@ from tempest_fastapi_sdk.admin.actions import (
     AdminActionResult,
     SchemaActionHandler,
 )
+from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.forms import (
+    FormField,
     build_form_fields,
     parse_schema_submission,
     schema_form_fields,
@@ -41,6 +46,7 @@ from tempest_fastapi_sdk.admin.forms import (
 from tempest_fastapi_sdk.admin.session import (
     AdminSession,
 )
+from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.exceptions import (
     AppException,
 )
@@ -49,7 +55,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class AdminRouterFormsContext(AdminRouterRelationsContext):
+class AdminRouterFormsContext(AdminRouterRelationsContext[PrincipalT]):
     """Form, create-handler and custom-action helpers of the admin router context."""
 
     async def handler_form(
@@ -57,7 +63,7 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
         request: Request,
         admin: AdminModel[Any],
         session: AdminSession,
-        principal: Any,
+        principal: PrincipalT,
         db_session: AsyncSession,
         *,
         submitted: Any | None = None,
@@ -74,7 +80,7 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
             request (Request): The inbound request.
             admin (AdminModel[Any]): The admin, with ``create_handler`` set.
             session (AdminSession): The validated session.
-            principal (Any): The signed-in admin.
+            principal (PrincipalT): The signed-in admin.
             db_session (AsyncSession): The DB session, for autocomplete labels.
             submitted (Any | None): The submitted form on a re-render.
             errors (dict[str, str] | None): Field errors on a re-render.
@@ -124,9 +130,9 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
         request: Request,
         admin: AdminModel[Any],
         session: AdminSession,
-        principal: Any,
+        principal: PrincipalT,
         db_session: AsyncSession,
-        form: Any,
+        form: FormData,
     ) -> Response:
         """Validate a ``create_handler`` submission and run the handler.
 
@@ -142,9 +148,9 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
             request (Request): The inbound request.
             admin (AdminModel[Any]): The admin, with ``create_handler`` set.
             session (AdminSession): The validated session.
-            principal (Any): The signed-in admin.
+            principal (PrincipalT): The signed-in admin.
             db_session (AsyncSession): The DB session.
-            form (Any): The submitted form.
+            form (FormData): The submitted form.
 
         Returns:
             Response: The secrets page (``200``), a redirect to the list
@@ -242,7 +248,7 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
         admin: AdminModel[Any],
         action: AdminAction,
         session: AdminSession,
-        principal: Any,
+        principal: PrincipalT,
         db_session: AsyncSession,
         ids: list[str],
         *,
@@ -262,7 +268,7 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
             admin (AdminModel[Any]): The model the action runs on.
             action (AdminAction): The action, with ``schema`` set.
             session (AdminSession): The validated session.
-            principal (Any): The signed-in admin.
+            principal (PrincipalT): The signed-in admin.
             db_session (AsyncSession): The DB session, for autocomplete labels.
             ids (list[str]): The selected ids, as the list submitted them.
             submitted (Any | None): The submitted form on a re-render.
@@ -319,7 +325,7 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
     async def call_custom_action(
         self,
         action: AdminAction,
-        data: Any,
+        data: PydanticModel | None,
         context: AdminActionContext,
         db_session: AsyncSession,
     ) -> AdminActionResult | None:
@@ -332,8 +338,8 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
 
         Args:
             action (AdminAction): The action.
-            data (Any): The validated input, for an action with ``schema``;
-                ignored otherwise.
+            data (PydanticModel | None): The validated input, for an action
+                with ``schema``; ignored otherwise.
             context (AdminActionContext): The selection and the session.
             db_session (AsyncSession): The request session.
 
@@ -360,25 +366,26 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         *,
-        instance: Any | None = None,
+        instance: BaseModel | _RestoredRow | None = None,
         submitted: Any | None = None,
         errors: Any | None = None,
         creating: bool = False,
         only: Collection[str] | None = None,
         with_m2m: bool = False,
         m2m_locked: Collection[str] = (),
-    ) -> Any:
+    ) -> list[FormField]:
         """Resolve FK options then build the form-field descriptors.
 
         Args:
             admin (AdminModel[Any]): The admin being rendered.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal (FK options
+            principal (PrincipalT): The signed-in admin principal (FK options
                 and autocomplete labels need ``VIEW`` on the referenced
                 admin).
-            instance (Any | None): Row being edited (pre-fill).
+            instance (BaseModel | _RestoredRow | None): Row being edited, or
+                the audit snapshot the restore form pre-fills from.
             submitted (Any | None): Rejected submission to re-render.
             errors (Any | None): Per-field error messages.
             creating (bool): Whether this is the create form.
@@ -393,7 +400,7 @@ class AdminRouterFormsContext(AdminRouterRelationsContext):
                 form, left out of it.
 
         Returns:
-            Any: The list of form-field descriptors.
+            list[FormField]: The form-field descriptors.
 
         Notes:
             A foreign-key ``<select>`` whose current value is not among its

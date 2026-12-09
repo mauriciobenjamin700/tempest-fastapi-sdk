@@ -20,6 +20,7 @@ from fastapi import (
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from tempest_fastapi_sdk.admin._router_detail import AdminRouterContext
+from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.permissions import (
     AdminSurfaceEnum,
 )
@@ -37,7 +38,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-def install_storage_routes(ctx: AdminRouterContext) -> None:
+def install_storage_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     """Register the storage browser routes of the admin.
 
     Routes go on ``ctx.router`` in declaration order, the order FastAPI
@@ -45,7 +46,7 @@ def install_storage_routes(ctx: AdminRouterContext) -> None:
     the order the routes had inside it before #1064.
 
     Args:
-        ctx (AdminRouterContext): The state built by
+        ctx (AdminRouterContext[PrincipalT]): The state built by
             :func:`~tempest_fastapi_sdk.admin.router.make_admin_router`.
     """
     _check_csrf = ctx.check_csrf

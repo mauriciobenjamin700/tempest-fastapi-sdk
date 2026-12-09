@@ -36,6 +36,7 @@ from tempest_fastapi_sdk.admin.actions import (
     AdminAction,
     AdminActionContext,
 )
+from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.display import (
     humanize_field,
@@ -65,7 +66,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-def install_bulk_routes(ctx: AdminRouterContext) -> None:
+def install_bulk_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     """Register the bulk-action route of the admin model lists.
 
     Routes go on ``ctx.router`` in declaration order, the order FastAPI
@@ -73,7 +74,7 @@ def install_bulk_routes(ctx: AdminRouterContext) -> None:
     the order the routes had inside it before #1064.
 
     Args:
-        ctx (AdminRouterContext): The state built by
+        ctx (AdminRouterContext[PrincipalT]): The state built by
             :func:`~tempest_fastapi_sdk.admin.router.make_admin_router`.
     """
     _allows_custom_action = ctx.allows_custom_action

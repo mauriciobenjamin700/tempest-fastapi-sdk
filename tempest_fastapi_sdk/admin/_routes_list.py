@@ -37,6 +37,7 @@ from tempest_fastapi_sdk.admin._router_records import (
     _to_json,
     _xlsx_cell,
 )
+from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminCountStrategyEnum
 from tempest_fastapi_sdk.admin.permissions import (
     AdminPermissionEnum,
@@ -55,7 +56,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-def install_list_routes(ctx: AdminRouterContext) -> None:
+def install_list_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     """Register the model list and export routes of the admin.
 
     Routes go on ``ctx.router`` in declaration order, the order FastAPI
@@ -63,7 +64,7 @@ def install_list_routes(ctx: AdminRouterContext) -> None:
     the order the routes had inside it before #1064.
 
     Args:
-        ctx (AdminRouterContext): The state built by
+        ctx (AdminRouterContext[PrincipalT]): The state built by
             :func:`~tempest_fastapi_sdk.admin.router.make_admin_router`.
     """
     _allows = ctx.allows

@@ -23,7 +23,7 @@ from tempest_fastapi_sdk.admin._router_base import (
     logger,
 )
 from tempest_fastapi_sdk.admin._router_detail import AdminRouterContext
-from tempest_fastapi_sdk.admin.auth import AdminAuthError
+from tempest_fastapi_sdk.admin.auth import AdminAuthError, PrincipalT
 from tempest_fastapi_sdk.admin.session import (
     AdminSession,
 )
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-def install_auth_routes(ctx: AdminRouterContext) -> None:
+def install_auth_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     """Register the login, logout and MFA routes of the admin.
 
     Routes go on ``ctx.router`` in declaration order, the order FastAPI
@@ -45,7 +45,7 @@ def install_auth_routes(ctx: AdminRouterContext) -> None:
     the order the routes had inside it before #1064.
 
     Args:
-        ctx (AdminRouterContext): The state built by
+        ctx (AdminRouterContext[PrincipalT]): The state built by
             :func:`~tempest_fastapi_sdk.admin.router.make_admin_router`.
     """
     _credential_digest = ctx.credential_digest

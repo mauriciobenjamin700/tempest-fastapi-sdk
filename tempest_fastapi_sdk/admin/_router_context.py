@@ -8,7 +8,7 @@ from __future__ import annotations
 import hmac
 from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Generic, cast
 from urllib.parse import urlencode
 
 from fastapi import (
@@ -31,7 +31,7 @@ from tempest_fastapi_sdk.admin.actions import (
     AdminAction,
     AdminActionResult,
 )
-from tempest_fastapi_sdk.admin.auth import AdminAuthBackend
+from tempest_fastapi_sdk.admin.auth import AdminAuthBackend, PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.i18n import admin_plural, admin_text
 from tempest_fastapi_sdk.admin.location_map import BRLocationMap
@@ -71,7 +71,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class AdminRouterContextBase:
+class AdminRouterContextBase(Generic[PrincipalT]):
     """State :func:`make_admin_router` shares with its route modules.
 
     Each helper that used to be a closure of ``make_admin_router`` is a
@@ -86,7 +86,7 @@ class AdminRouterContextBase:
         mounted_surfaces: tuple[AdminSurfaceEnum, ...],
         access_policy: AdminAccessPolicy | None,
         action_policy: AdminActionPolicy | None,
-        auth_backend: AdminAuthBackend[Any],
+        auth_backend: AdminAuthBackend[PrincipalT],
         cookie_secure: bool,
         export_max_rows: int,
         log_dir: str | Path,
@@ -123,8 +123,8 @@ class AdminRouterContextBase:
                 :func:`make_admin_router`.
             action_policy (AdminActionPolicy | None): The ``action_policy`` argument of
                 :func:`make_admin_router`.
-            auth_backend (AdminAuthBackend[Any]): The ``auth_backend`` argument of
-                :func:`make_admin_router`.
+            auth_backend (AdminAuthBackend[PrincipalT]): The ``auth_backend``
+                argument of :func:`make_admin_router`.
             cookie_secure (bool): The ``cookie_secure`` argument of
                 :func:`make_admin_router`.
             export_max_rows (int): The ``export_max_rows`` argument of
@@ -165,7 +165,7 @@ class AdminRouterContextBase:
         self.mounted_surfaces: tuple[AdminSurfaceEnum, ...] = mounted_surfaces
         self.access_policy: AdminAccessPolicy | None = access_policy
         self.action_policy: AdminActionPolicy | None = action_policy
-        self.auth_backend: AdminAuthBackend[Any] = auth_backend
+        self.auth_backend: AdminAuthBackend[PrincipalT] = auth_backend
         self.cookie_secure: bool = cookie_secure
         self.export_max_rows: int = export_max_rows
         self.log_dir: str | Path = log_dir
@@ -237,11 +237,11 @@ class AdminRouterContextBase:
             return None
         return session
 
-    def credential_digest(self, principal: Any) -> str:
+    def credential_digest(self, principal: PrincipalT) -> str:
         """Return the digest of ``principal``'s credential to bind a session to.
 
         Args:
-            principal (Any): The authenticated principal.
+            principal (PrincipalT): The authenticated principal.
 
         Returns:
             str: :func:`admin_credential_digest` of the backend's
@@ -253,12 +253,14 @@ class AdminRouterContextBase:
             secret_key, auth_backend.credential_fingerprint(principal)
         )
 
-    def credential_matches(self, admin_session: AdminSession, principal: Any) -> bool:
+    def credential_matches(
+        self, admin_session: AdminSession, principal: PrincipalT
+    ) -> bool:
         """Whether the session was issued for the principal's current credential.
 
         Args:
             admin_session (AdminSession): The session from the cookie.
-            principal (Any): The reloaded principal.
+            principal (PrincipalT): The reloaded principal.
 
         Returns:
             bool: ``False`` once the credential changed after sign-in (or
@@ -300,11 +302,13 @@ class AdminRouterContextBase:
             )
         return session
 
-    async def allows_surface(self, principal: Any, surface: AdminSurfaceEnum) -> bool:
+    async def allows_surface(
+        self, principal: PrincipalT, surface: AdminSurfaceEnum
+    ) -> bool:
         """Return whether ``principal`` may open ``surface``.
 
         Args:
-            principal (Any): The current admin principal.
+            principal (PrincipalT): The current admin principal.
             surface (AdminSurfaceEnum): The panel being opened.
 
         Returns:
@@ -328,7 +332,7 @@ class AdminRouterContextBase:
         admin_session: AdminSession,
         *,
         surface: AdminSurfaceEnum | None = None,
-    ) -> Any:
+    ) -> PrincipalT:
         """Reload the admin principal or redirect to login.
 
         Also records on ``request.state`` which of the mounted surfaces
@@ -343,7 +347,7 @@ class AdminRouterContextBase:
                 request serves, if any; the principal must be allowed it.
 
         Returns:
-            Any: The reloaded principal.
+            PrincipalT: The reloaded principal.
 
         Raises:
             HTTPException: ``303`` redirect when the principal is gone or
@@ -504,7 +508,7 @@ class AdminRouterContextBase:
         request: Request,
         admin: AdminModel[Any],
         session: AdminSession,
-        principal: Any,
+        principal: PrincipalT,
         result: AdminActionResult,
         *,
         reload_safe: bool = False,
@@ -521,7 +525,7 @@ class AdminRouterContextBase:
             request (Request): The inbound request.
             admin (AdminModel[Any]): The model the action ran on.
             session (AdminSession): The validated session.
-            principal (Any): The admin who ran the action; renders the
+            principal (PrincipalT): The admin who ran the action; renders the
                 panel chrome (header and sidebar) like every other page.
             result (AdminActionResult): The action's result.
             reload_safe (bool): Whether the ``POST`` carried a single-use
@@ -605,7 +609,7 @@ class AdminRouterContextBase:
 
     async def allows(
         self,
-        principal: Any,
+        principal: PrincipalT,
         admin: AdminModel[Any],
         action: AdminPermissionEnum,
     ) -> bool:
@@ -617,7 +621,7 @@ class AdminRouterContextBase:
         grant. Otherwise the policy decides.
 
         Args:
-            principal (Any): The current admin principal.
+            principal (PrincipalT): The current admin principal.
             admin (AdminModel[Any]): The target admin.
             action (AdminPermissionEnum): The action being attempted.
 
@@ -634,14 +638,14 @@ class AdminRouterContextBase:
 
     async def require_access(
         self,
-        principal: Any,
+        principal: PrincipalT,
         admin: AdminModel[Any],
         action: AdminPermissionEnum,
     ) -> None:
         """Raise ``403`` unless ``principal`` may perform ``action``.
 
         Args:
-            principal (Any): The current admin principal.
+            principal (PrincipalT): The current admin principal.
             admin (AdminModel[Any]): The target admin.
             action (AdminPermissionEnum): The action being attempted.
 
@@ -654,7 +658,7 @@ class AdminRouterContextBase:
 
     async def allows_custom_action(
         self,
-        principal: Any,
+        principal: PrincipalT,
         admin: AdminModel[Any],
         action: AdminAction,
     ) -> bool:
@@ -665,7 +669,7 @@ class AdminRouterContextBase:
         policy's approval of that action.
 
         Args:
-            principal (Any): The current admin principal.
+            principal (PrincipalT): The current admin principal.
             admin (AdminModel[Any]): The model the action belongs to.
             action (AdminAction): The custom action.
 
@@ -684,7 +688,7 @@ class AdminRouterContextBase:
         return bool(await result)
 
     async def permitted_bulk_actions(
-        self, principal: Any, admin: AdminModel[Any]
+        self, principal: PrincipalT, admin: AdminModel[Any]
     ) -> list[tuple[str, str, str]]:
         """Return the bulk actions the principal may run on ``admin``.
 
@@ -694,7 +698,7 @@ class AdminRouterContextBase:
         list hides the bulk form.
 
         Args:
-            principal (Any): The current admin principal.
+            principal (PrincipalT): The current admin principal.
             admin (AdminModel[Any]): The admin whose list is rendered.
 
         Returns:
@@ -720,11 +724,11 @@ class AdminRouterContextBase:
                 permitted.append(entry)
         return permitted
 
-    async def visible_nav(self, principal: Any) -> list[dict[str, str]]:
+    async def visible_nav(self, principal: PrincipalT) -> list[dict[str, str]]:
         """Return the sidebar nav entries the principal may VIEW.
 
         Args:
-            principal (Any): The current admin principal.
+            principal (PrincipalT): The current admin principal.
 
         Returns:
             list[dict[str, str]]: ``{label, url, searchable}`` for each
@@ -763,11 +767,11 @@ class AdminRouterContextBase:
             return registered
         return AdminModel(cast("type[BaseModel]", entry.model))
 
-    async def visible_maps(self, principal: Any) -> list[dict[str, str]]:
+    async def visible_maps(self, principal: PrincipalT) -> list[dict[str, str]]:
         """Return the sidebar entries of the map pages the principal may see.
 
         Args:
-            principal (Any): The current admin principal.
+            principal (PrincipalT): The current admin principal.
 
         Returns:
             list[dict[str, str]]: ``{title, url}`` for each map whose model

@@ -14,6 +14,7 @@ from fastapi import (
 )
 from sqlalchemy import func, select
 from sqlalchemy import inspect as sa_inspect
+from starlette.datastructures import FormData
 
 from tempest_fastapi_sdk.admin._router_base import (
     FK_OPTION_CAP,
@@ -24,8 +25,10 @@ from tempest_fastapi_sdk.admin._router_queries import (
 )
 from tempest_fastapi_sdk.admin._router_records import (
     _ACTIVITY_SCAN_FACTOR,
+    _RestoredRow,
 )
 from tempest_fastapi_sdk.admin._router_scope import AdminRouterScopeContext
+from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.display import (
     humanize_field,
@@ -46,7 +49,7 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.db.audit import BaseAuditLogModel
 
 
-class AdminRouterRelationsContext(AdminRouterScopeContext):
+class AdminRouterRelationsContext(AdminRouterScopeContext[PrincipalT]):
     """Relation, many-to-many and activity helpers of the admin router context."""
 
     async def decorate_autocomplete_fields(
@@ -54,7 +57,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         admin: AdminModel[Any],
         fields: list[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
     ) -> None:
         """Fill in the search URL + current label for autocomplete fields.
 
@@ -67,7 +70,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
             fields (list[Any]): The form fields to mutate in place.
             db_session (AsyncSession): The DB session, used to resolve the
                 label of the currently-selected row (one lookup per field).
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
         """
         _allows = self.allows
         _get_scoped = self.get_scoped
@@ -94,7 +97,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
                 form_field.display_label = fk_label(referenced, current)
 
     async def actor_label(
-        self, principal: Any, db_session: AsyncSession, uid: Any
+        self, principal: PrincipalT, db_session: AsyncSession, uid: object
     ) -> str | None:
         """Name the author of a change, within the user admin's scope.
 
@@ -108,9 +111,9 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         that is not registered.
 
         Args:
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             db_session (AsyncSession): The DB session.
-            uid (Any): The stored actor id.
+            uid (object): The stored actor id.
 
         Returns:
             str | None: The display name, the id, or ``None``.
@@ -154,13 +157,13 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         return AdminModel(model, can_create=False), False
 
     async def m2m_targets(
-        self, admin: AdminModel[Any], principal: Any
+        self, admin: AdminModel[Any], principal: PrincipalT
     ) -> dict[str, tuple[AdminModel[Any], bool]]:
         """Return the many-to-many fields the principal may see the target of.
 
         Args:
             admin (AdminModel[Any]): The admin being rendered or written.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
 
         Returns:
             dict[str, tuple[AdminModel[Any], bool]]: Field to the target's
@@ -179,7 +182,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         return targets
 
     async def load_m2m(
-        self, db_session: AsyncSession, instance: Any, names: Collection[str]
+        self, db_session: AsyncSession, instance: BaseModel, names: Collection[str]
     ) -> None:
         """Load the named many-to-many collections of a stored row.
 
@@ -188,7 +191,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
 
         Args:
             db_session (AsyncSession): The DB session.
-            instance (Any): The stored row.
+            instance (BaseModel): The stored row.
             names (Collection[str]): The relationship attributes to load.
         """
         if names:
@@ -198,7 +201,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         self,
         target: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         rows: list[Any],
     ) -> set[Any]:
         """Return the ids of ``rows`` inside the target admin's scope.
@@ -206,7 +209,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         Args:
             target (AdminModel[Any]): The admin of the rows.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             rows (list[Any]): Rows of ``target.model``.
 
         Returns:
@@ -235,14 +238,14 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         return (target.model.created_at, target.model.id)
 
     async def m2m_option_rows(
-        self, target: AdminModel[Any], db_session: AsyncSession, principal: Any
+        self, target: AdminModel[Any], db_session: AsyncSession, principal: PrincipalT
     ) -> list[Any]:
         """Read the options of a many-to-many field.
 
         Args:
             target (AdminModel[Any]): The target admin.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
 
         Returns:
             list[Any]: The first ``FK_OPTION_CAP`` target rows inside its
@@ -259,7 +262,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         self,
         target: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         ids: list[Any],
     ) -> list[Any]:
         """Read the selected rows the option cap left out.
@@ -271,7 +274,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         Args:
             target (AdminModel[Any]): The target admin.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             ids (list[Any]): Selected ids not among the options.
 
         Returns:
@@ -295,9 +298,9 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         *,
-        instance: Any | None = None,
+        instance: BaseModel | _RestoredRow | None = None,
         submitted: Any | None = None,
         errors: Any | None = None,
         locked: Collection[str] = (),
@@ -318,9 +321,10 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         Args:
             admin (AdminModel[Any]): The admin being rendered.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
-            instance (Any | None): The stored row, with its collections
-                loaded (:func:`_load_m2m`), on the edit form.
+            principal (PrincipalT): The signed-in admin principal.
+            instance (BaseModel | _RestoredRow | None): The stored row,
+                with its collections loaded (:func:`_load_m2m`), on the edit
+                form; the audit snapshot on the restore form.
             submitted (Any | None): The submitted form (or a prefill
                 mapping of field to id list) to re-render.
             errors (Any | None): Per-field error messages.
@@ -379,10 +383,10 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
-        form: Any,
+        principal: PrincipalT,
+        form: FormData,
         *,
-        instance: Any | None = None,
+        instance: BaseModel | None = None,
         locked: Collection[str] = (),
     ) -> tuple[dict[str, list[Any]], dict[str, str]]:
         """Read the posted many-to-many selections into the sets to store.
@@ -404,9 +408,9 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         Args:
             admin (AdminModel[Any]): The admin being written.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
-            form (Any): The submitted form.
-            instance (Any | None): The stored row, with its collections
+            principal (PrincipalT): The signed-in admin principal.
+            form (FormData): The submitted form.
+            instance (BaseModel | None): The stored row, with its collections
                 loaded, on an edit.
             locked (Collection[str]): Fields locked for this write; not read.
 
@@ -473,16 +477,16 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
-        instance: Any,
+        principal: PrincipalT,
+        instance: BaseModel,
     ) -> list[dict[str, Any]]:
         """List the linked rows of each many-to-many field on the detail view.
 
         Args:
             admin (AdminModel[Any]): The admin being rendered.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
-            instance (Any): The stored row.
+            principal (PrincipalT): The signed-in admin principal.
+            instance (BaseModel): The stored row.
 
         Returns:
             list[dict[str, Any]]: ``{name, items}`` per field whose target
@@ -522,7 +526,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         items: list[Any],
     ) -> list[dict[str, Any]]:
         """Count, per row of a list page, the child rows of each ``related_counts``.
@@ -535,7 +539,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         Args:
             admin (AdminModel[Any]): The parent admin.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             items (list[Any]): The rows of the page.
 
         Returns:
@@ -624,7 +628,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         admin: AdminModel[Any],
         request: Request,
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         fields: list[str],
     ) -> list[dict[str, str]]:
         """Describe the parent filters a count link applied to this list.
@@ -633,7 +637,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
             admin (AdminModel[Any]): The child admin whose list is served.
             request (Request): The inbound request.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             fields (list[str]): :func:`_parent_filter_fields` of ``admin``.
 
         Returns:
@@ -675,7 +679,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         return chips
 
     async def recent_activity(
-        self, principal: Any, db_session: AsyncSession
+        self, principal: PrincipalT, db_session: AsyncSession
     ) -> list[dict[str, Any]]:
         """Collect the dashboard's feed of the latest audited changes.
 
@@ -690,7 +694,7 @@ class AdminRouterRelationsContext(AdminRouterScopeContext):
         at ``recent_activity``.
 
         Args:
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             db_session (AsyncSession): The DB session.
 
         Returns:

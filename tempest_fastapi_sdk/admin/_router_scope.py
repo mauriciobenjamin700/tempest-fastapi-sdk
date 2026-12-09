@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from fastapi import (
     Request,
@@ -31,6 +31,7 @@ from tempest_fastapi_sdk.admin._router_queries import (
     _identity_value,
     _RowOutOfScopeError,
 )
+from tempest_fastapi_sdk.admin.auth import PrincipalT
 from tempest_fastapi_sdk.admin.config import AdminModel
 from tempest_fastapi_sdk.admin.forms import (
     fk_fields,
@@ -39,6 +40,7 @@ from tempest_fastapi_sdk.admin.forms import (
 from tempest_fastapi_sdk.admin.permissions import (
     AdminPermissionEnum,
 )
+from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.db.signals import RepositorySignalEnum, emit, has_handlers
 from tempest_fastapi_sdk.db.transaction import transaction
 
@@ -48,14 +50,21 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
-class AdminRouterScopeContext(AdminRouterContextBase):
+ResultT = TypeVar("ResultT")
+"""What the write a scope check wraps returns, handed back unchanged."""
+
+RowT = TypeVar("RowT", bound=BaseModel)
+"""The row a scoped write saved, handed back unchanged."""
+
+
+class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
     """Row-scope, foreign-key and filter helpers of the admin router context."""
 
     async def get_scoped(
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         identity: str,
     ) -> Any | None:
         """Load one row by its URL identity, inside the principal's scope.
@@ -63,7 +72,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         Args:
             admin (AdminModel[Any]): The admin the row belongs to.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             identity (str): The identity segment from the URL.
 
         Returns:
@@ -83,9 +92,9 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
-        write: Callable[[], Awaitable[Any]],
-    ) -> Any:
+        principal: PrincipalT,
+        write: Callable[[], Awaitable[RowT]],
+    ) -> RowT:
         """Run a row write and refuse it when the row leaves the scope.
 
         With no scope the write runs as before, committing on its own.
@@ -99,12 +108,12 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         Args:
             admin (AdminModel[Any]): The admin the row belongs to.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
-            write (Callable[[], Awaitable[Any]]): Performs the write and
+            principal (PrincipalT): The signed-in admin principal.
+            write (Callable[[], Awaitable[RowT]]): Performs the write and
                 returns the written row.
 
         Returns:
-            Any: What ``write`` returned.
+            RowT: What ``write`` returned.
 
         Raises:
             _RowOutOfScopeError: When the written row falls outside the
@@ -126,8 +135,8 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
-        instance: Any,
+        principal: PrincipalT,
+        instance: BaseModel,
     ) -> bool:
         """Delete one row with the scope inside the ``DELETE`` statement.
 
@@ -145,8 +154,8 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         Args:
             admin (AdminModel[Any]): The row's admin.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
-            instance (Any): The row, already loaded inside the scope.
+            principal (PrincipalT): The signed-in admin principal.
+            instance (BaseModel): The row, already loaded inside the scope.
 
         Returns:
             bool: Whether a row was deleted.
@@ -223,9 +232,9 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
-        run: Callable[[], Awaitable[Any]],
-    ) -> Any:
+        principal: PrincipalT,
+        run: Callable[[], Awaitable[ResultT]],
+    ) -> ResultT:
         """Run a ``create_handler`` and check every row of the model it wrote.
 
         The handler writes through a service and returns no row. With a
@@ -248,11 +257,11 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         Args:
             admin (AdminModel[Any]): The admin the handler creates rows of.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
-            run (Callable[[], Awaitable[Any]]): The write.
+            principal (PrincipalT): The signed-in admin principal.
+            run (Callable[[], Awaitable[ResultT]]): The write.
 
         Returns:
-            Any: What ``run`` returned.
+            ResultT: What ``run`` returned.
 
         Raises:
             _RowOutOfScopeError: When a written row falls outside the scope;
@@ -320,7 +329,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
         data: dict[str, Any],
         *,
         current: Any | None = None,
@@ -343,7 +352,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         Args:
             admin (AdminModel[Any]): The admin being written.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
             data (dict[str, Any]): The parsed values about to be written.
             current (Any | None): The stored row, on an edit.
 
@@ -380,7 +389,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         self,
         admin: AdminModel[Any],
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
     ) -> dict[str, list[tuple[str, str]]]:
         """Build select options for FK fields whose target is registered.
 
@@ -394,7 +403,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         Args:
             admin (AdminModel[Any]): The admin being rendered.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
 
         Returns:
             dict[str, list[tuple[str, str]]]: Field → ``(value, label)``
@@ -429,7 +438,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         admin: AdminModel[Any],
         field: str,
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
     ) -> list[tuple[str, str]]:
         """Return ``(value, label)`` options for a FK list-filter field.
 
@@ -437,7 +446,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
             admin (AdminModel[Any]): The admin being rendered.
             field (str): The foreign-key column key.
             db_session (AsyncSession): The DB session.
-            principal (Any): The signed-in admin principal.
+            principal (PrincipalT): The signed-in admin principal.
 
         Returns:
             list[tuple[str, str]]: Related-row options (``[]`` when the
@@ -467,7 +476,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
         admin: AdminModel[Any],
         request: Request,
         db_session: AsyncSession,
-        principal: Any,
+        principal: PrincipalT,
     ) -> list[dict[str, Any]]:
         """Build the list-view filter widgets for each ``list_filter`` field.
 
@@ -480,7 +489,7 @@ class AdminRouterScopeContext(AdminRouterContextBase):
             admin (AdminModel[Any]): The admin being rendered.
             request (Request): The inbound request (for active values).
             db_session (AsyncSession): The DB session (for FK options).
-            principal (Any): The signed-in admin principal (FK options
+            principal (PrincipalT): The signed-in admin principal (FK options
                 need ``VIEW`` on the referenced admin).
 
         Returns:
