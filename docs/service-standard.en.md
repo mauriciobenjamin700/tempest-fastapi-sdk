@@ -453,7 +453,7 @@ SQLAlchemy exception. Without it, a logged `IntegrityError` writes
 `[parameters: (...)]` with the row's e-mail, document number or password
 hash — the same defect #718 found in `tempest user create`.
 
-`db/configs/migrations.py` holds `run_migrations`, which the lifespan
+`db/configs/migrations.py` holds `run_migrations`, which the `migrate_on_startup` lifespan dependency of `api/app.py`
 calls while `DATABASE_MIGRATE_ON_STARTUP` is on (the default). It uses
 `AlembicHelper.sync_schema_async`, which covers an empty database, one
 created before Alembic and one already migrated, and refuses a pending

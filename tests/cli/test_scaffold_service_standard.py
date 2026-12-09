@@ -236,6 +236,20 @@ class TestDatabaseConfigs:
         assert "await run_migrations(settings.DATABASE_URL)" in app
         assert "AlembicHelper" not in app
 
+    def test_resources_open_through_lifespan_dependencies(self, project: Path) -> None:
+        """Cenário: como ``create_app`` abre o banco.
+
+        Esperado: a migração e o banco entram como dependencies de lifespan,
+        nessa ordem (a migração roda antes de a engine abrir), e o app não
+        compõe ``lifespan=`` à mão.
+        """
+        app = (project / "src" / "api" / "app.py").read_text(encoding="utf-8")
+        migrate = app.index('Depends(migrate_on_startup, scope="lifespan"),')
+        database = app.index("db.lifespan_dependency,")
+        assert migrate < database
+        assert "lifespan=" not in app
+        assert "await db.connect()" not in app
+
 
 class TestApiDocs:
     """The OpenAPI text lives in ``api/docs``, out of the router."""

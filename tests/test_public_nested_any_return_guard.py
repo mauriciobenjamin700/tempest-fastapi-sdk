@@ -69,10 +69,6 @@ _AUDIT: str = (
 )
 _CLI_CONFIG: str = "tabela TOML/settings do projeto do consumidor, lida dinamicamente"
 _CRON: str = "schedule da taskiq (labels livres por entrada)"
-_DEP_USER: str = (
-    "dependency devolve o usuário do callback do consumidor; tipar "
-    "exige ParamSpec/TypeVar no factory — issue própria"
-)
 _ENUM_VALUE: str = (
     "valor de membro de enum do consumidor; tipar exige genérico no mixin de enum"
 )
@@ -97,9 +93,10 @@ _GEOJSON: str = (
 )
 _HEADERS: str = "headers de mensagem do broker, valores heterogêneos por transporte"
 _JWT_CLAIMS: str = (
-    "claims de JWT/OIDC: o consumidor lê payload['sub'] direto; "
-    "JsonValue exigiria narrowing em todo call site — decidir em issue "
-    "própria"
+    "claims de JWT/OIDC: conjunto aberto (claim registrada, pública e "
+    "privada), o mesmo dict[str, Any] que jwt.decode declara (PyJWT); "
+    "dict[str, JsonValue] recusa UUID(payload['sub']) e "
+    "payload['exp'] < time.time() no mypy --strict e no basedpyright"
 )
 _KWARGS_PASSTHROUGH: str = (
     "kwargs repassados a construtor de terceiro "
@@ -109,7 +106,6 @@ _MISC_JSON: str = "estrutura JSON montada para resposta/log, valores heterogêne
 _MODEL_DICT: str = "colunas do model do consumidor, desconhecidas estaticamente"
 _MODELOPS: str = "metadados e predições de modelo arbitrário (sklearn/ONNX)"
 _OTEL: str = "contexto/carrier do OpenTelemetry, tipo opaco da lib opcional"
-_PRIVATE_HELPER: str = "helper de módulo privado (_*), fora da superfície documentada"
 _PROTOCOL_BACKEND: str = (
     "contrato de ToolCallingBackend implementado pelo consumidor; "
     "TypedDict no retorno recusaria implementações que devolvem "
@@ -185,7 +181,8 @@ _BREAKS_CONSUMER: str = (
     "estreitar quebra consumidor anotado com a forma antiga (TypedDict não é "
     "atribuível a dict[str, Any]; Awaitable recusa create_task e variável "
     "Coroutine; JsonValue exige narrowing; assinatura preservada recusa "
-    "chamada que passava); fica para a 1.0 (#843)"
+    "chamada que passava; usuário tipado recusa atributo da subclasse do "
+    "consumidor e, no soft, de None); fica para a 1.0 (#843)"
 )
 
 ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
@@ -218,8 +215,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/admin/site.py::AdminSite.registry": _ADMIN_REGISTRY,
     "tempest_fastapi_sdk/admin/site.py::AdminSite.iter_models": _ADMIN_REGISTRY,
     "tempest_fastapi_sdk/admin/site.py::AdminSite.automap": _ADMIN_REGISTRY,
-    "tempest_fastapi_sdk/agents/_tool_calls.py::parse_arguments": _PRIVATE_HELPER,
-    "tempest_fastapi_sdk/agents/_tool_calls.py::parse_text_tool_calls": _PRIVATE_HELPER,
     (
         "tempest_fastapi_sdk/agents/protocols.py::ToolCallingBackend.chat_with_tools"
     ): _PROTOCOL_BACKEND,
@@ -235,12 +230,11 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     ): _PROTOCOL_BACKEND,
     "tempest_fastapi_sdk/agents/tools.py::AgentTool.to_spec": _PROVIDER_PAYLOAD,
     (
-        "tempest_fastapi_sdk/api/dependencies/_session.py::session_provider_for"
-    ): _PRIVATE_HELPER,
-    (
         "tempest_fastapi_sdk/api/dependencies/auth.py::make_bearer_token_dependency"
     ): _JWT_CLAIMS,
-    "tempest_fastapi_sdk/api/dependencies/auth.py::make_jwt_user_dependency": _DEP_USER,
+    (
+        "tempest_fastapi_sdk/api/dependencies/auth.py::make_jwt_user_dependency"
+    ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/api/dependencies/auth.py::make_mfa_required_dependency"
     ): _JWT_CLAIMS,
@@ -275,8 +269,8 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/auth/introspection.py::IntrospectionAuth.get_claims"
     ): _JWT_CLAIMS,
     (
-        "tempest_fastapi_sdk/auth/service.py::UserAuthService.current_user_dependency"
-    ): _DEP_USER,
+        "tempest_fastapi_sdk/auth/_service_dependencies.py::AuthDependencyFlows.current_user_dependency"
+    ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/auth/webauthn.py::WebAuthnChallengeStore.pop"
     ): _PROTOCOL_WEBAUTHN,
@@ -301,28 +295,28 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/db/audit.py::redact_snapshot": _AUDIT,
     "tempest_fastapi_sdk/db/audit.py::diff_snapshots": _AUDIT,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::ReplaceEnumOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_replace_ops.py::ReplaceEnumOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::RenameEnumTypeOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_replace_ops.py::RenameEnumTypeOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::CreateEnumCheckOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::CreateEnumCheckOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::DropEnumCheckOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::DropEnumCheckOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::CreateEnumTypeOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::CreateEnumTypeOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     "tempest_fastapi_sdk/db/enums.py::enum_column": _SQLA_MAPPED,
     "tempest_fastapi_sdk/db/expressions.py::resolve_filter_key": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/expressions.py::F.resolve": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/expressions.py::F._combine.builder": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/model.py::BaseModel.to_dict": _MODEL_DICT,
-    "tempest_fastapi_sdk/db/repository.py::BaseRepository.snapshot": _AUDIT,
+    "tempest_fastapi_sdk/db/_repository_writes.py::_RepositoryWrites.snapshot": _AUDIT,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.update_returning"
+        "tempest_fastapi_sdk/db/_repository_bulk.py::_RepositoryBulk.update_returning"
     ): _MODEL_DICT,
     "tempest_fastapi_sdk/db/search.py::resolve_search_column": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/search.py::full_text_rank": _SQLA_COLUMN,
@@ -489,7 +483,7 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     ): _SIMULATION,
     (
         "tempest_fastapi_sdk/utils/_settings_discovery.py::settings_instances"
-    ): _PRIVATE_HELPER,
+    ): _CLI_CONFIG,
     "tempest_fastapi_sdk/utils/dict.py::modify_dict": _SCHEMA_DICT,
     "tempest_fastapi_sdk/utils/metrics.py::CPUMetrics.to_dict": _BREAKS_CONSUMER,
     "tempest_fastapi_sdk/utils/metrics.py::DiskMetrics.to_dict": _BREAKS_CONSUMER,
@@ -535,12 +529,14 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/controllers/base.py::BaseController.paginate"
     ): _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.changes_since"
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.changes_since"
     ): _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.cursor_paginate"
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.cursor_paginate"
     ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/db/repository.py::BaseRepository.paginate": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.paginate"
+    ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.cursor_paginate"
     ): _BREAKS_CONSUMER,
@@ -876,22 +872,49 @@ def test_old_consumer_annotations_still_type_check() -> None:
     this test fail. That includes the metrics ``to_dict()``: even
     ``dict[str, JsonValue]``, which a ``dict[str, Any]`` route accepts,
     refuses arithmetic on a value read from it (``["percent"] / 100``).
+
+    The same run holds the measured outcome of the #843 review of the
+    remaining allowlist. The returns narrowed there (``session_provider_for``,
+    ``parse_arguments``, ``parse_text_tool_calls``, all in private modules)
+    must keep accepting what consumers wrote against ``Any``: a
+    ``Callable[..., Any]`` variable, ``Depends(...)``, ``async for`` over
+    the provider, a ``dict[str, Any]`` target, a ``**`` splat. The returns
+    kept are pinned too: ``UUID(decode(token)["sub"])`` and
+    ``["exp"] < time()`` fail under ``dict[str, JsonValue]``, and reading a
+    subclass attribute off ``current_user_dependency()`` /
+    ``make_jwt_user_dependency(..., soft=True)`` fails once the user is
+    typed.
     """
     snippet = """
 import asyncio
-from collections.abc import Callable, Coroutine
+import time
+from collections.abc import AsyncIterator, Callable, Coroutine
 from typing import Any
+from uuid import UUID
 
+from fastapi import Depends
 from pydantic import BaseModel as Schema
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from tempest_fastapi_sdk.agents._tool_calls import (
+    parse_arguments,
+    parse_text_tool_calls,
+)
 
 from tempest_fastapi_sdk.agents.typed import schema_of
-from tempest_fastapi_sdk.api.dependencies.auth import make_token_dependency
+from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
+from tempest_fastapi_sdk.api.dependencies.auth import (
+    make_jwt_user_dependency,
+    make_token_dependency,
+)
+from tempest_fastapi_sdk.auth import UserAuthService
 from tempest_fastapi_sdk.db import BaseModel, BaseRepository
 from tempest_fastapi_sdk.push.schemas import PushFanoutResult
 from tempest_fastapi_sdk.queue.consumer import subscribe
 from tempest_fastapi_sdk.rooms.registry import Room
 from tempest_fastapi_sdk.schemas.pagination import decode_cursor
 from tempest_fastapi_sdk.tasks.observability import RetryPolicy
+from tempest_fastapi_sdk.utils.jwt import JWTUtils
 from tempest_fastapi_sdk.utils.metrics import CPUMetrics, SystemMetrics
 
 
@@ -960,6 +983,58 @@ def metrics_route(snapshot: SystemMetrics) -> dict[str, Any]:
 def cpu_fraction(cpu: CPUMetrics) -> float:
     value: float = cpu.to_dict()["percent"] / 100
     return value
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    yield AsyncSession()
+
+
+provider: Callable[..., Any] = session_provider_for(get_session)
+session_marker: Any = Depends(session_provider_for(get_session))
+
+
+async def use_provider() -> None:
+    async for session in session_provider_for(get_session)():
+        await session.commit()
+
+
+def run_tool(**kwargs: Any) -> None:
+    del kwargs
+
+
+def dispatch(raw: str) -> list[dict[str, Any]]:
+    arguments, problem = parse_arguments(raw)
+    loose: dict[str, Any] = arguments
+    run_tool(**arguments)
+    calls: list[dict[str, Any]] = parse_text_tool_calls(raw, ["lookup"])
+    del loose, problem
+    return calls
+
+
+def token_subject(tokens: JWTUtils, token: str) -> UUID:
+    return UUID(tokens.decode(token)["sub"])
+
+
+def token_expired(tokens: JWTUtils, token: str) -> bool:
+    late: bool = tokens.decode(token)["exp"] < time.time()
+    return late
+
+
+async def user_plan(service: UserAuthService) -> str:
+    user = await service.current_user_dependency()()
+    plan: str = user.plan
+    return plan
+
+
+async def soft_user_plan(tokens: JWTUtils) -> str:
+    async def load(subject: str) -> UserModel | None:
+        del subject
+        return None
+
+    dependency = make_jwt_user_dependency(tokens, load, soft=True)
+    user = await dependency()
+    plan: str = user.plan
+    return plan
 """
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "consumer_probe.py"

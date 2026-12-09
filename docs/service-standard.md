@@ -448,7 +448,7 @@ SQLAlchemy. Sem ele, um `IntegrityError` logado escreve
 `[parameters: (...)]` com o e-mail, o documento ou o hash da senha da
 linha — o mesmo defeito que a #718 achou no `tempest user create`.
 
-O `db/configs/migrations.py` tem o `run_migrations`, que o lifespan chama
+O `db/configs/migrations.py` tem o `run_migrations`, que a dependency de lifespan `migrate_on_startup` do `api/app.py` chama
 enquanto `DATABASE_MIGRATE_ON_STARTUP` está ligado (o default). Ele usa o
 `AlembicHelper.sync_schema_async`, que cobre banco vazio, banco criado
 antes do Alembic e banco já migrado, e recusa migration pendente que
