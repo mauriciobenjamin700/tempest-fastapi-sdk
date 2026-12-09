@@ -2,7 +2,7 @@
 and a stream that never blocks the event loop.
 
 ``transformers`` is replaced by a scripted stand-in through
-:func:`tempest_fastapi_sdk.genai.text._require_transformers`, so the real
+:func:`tempest_fastapi_sdk.genai._text_workers._require_transformers`, so the real
 ``_build`` / ``_generate_sync`` / ``stream`` code runs without weights. The
 stand-in is slow on purpose — a 0.2 s build and 20 ms per token — because
 every defect here is a race that a fast fake would let pass by luck.
@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from tempest_fastapi_sdk.genai import HardwareInfo, ModelRegistry, TextGenerator
-from tempest_fastapi_sdk.genai import text as text_module
+from tempest_fastapi_sdk.genai import _text_workers as workers_module
 
 BUILD_SECONDS: float = 0.2
 TOKEN_SECONDS: float = 0.02
@@ -315,7 +315,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeTransformers:
     """
     stand_in = FakeTransformers(tokens=10)
     monkeypatch.setattr(
-        text_module,
+        workers_module,
         "_require_transformers",
         lambda: (FakeTorch(), stand_in),
     )
@@ -334,7 +334,7 @@ def long_fake(monkeypatch: pytest.MonkeyPatch) -> FakeTransformers:
     """
     stand_in = FakeTransformers(tokens=50)
     monkeypatch.setattr(
-        text_module,
+        workers_module,
         "_require_transformers",
         lambda: (FakeTorch(), stand_in),
     )
@@ -507,7 +507,7 @@ class TestStreamDoesNotBlockTheLoop:
         def _missing() -> tuple[Any, Any]:
             raise ImportError("no transformers here")
 
-        monkeypatch.setattr(text_module, "_require_transformers", _missing)
+        monkeypatch.setattr(workers_module, "_require_transformers", _missing)
         gen = TextGenerator("m", hardware=_cpu())
 
         with pytest.raises(ImportError, match="no transformers here"):

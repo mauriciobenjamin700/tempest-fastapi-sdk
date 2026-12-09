@@ -330,10 +330,18 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/eventsourcing/events.py::RecordedEvent.to_payload"
     ): _EVENT_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_image": _PROVIDER_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_document": _PROVIDER_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_messages": _PROVIDER_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_tools": _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_image"
+    ): _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_document"
+    ): _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_messages"
+    ): _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_tools"
+    ): _PROVIDER_PAYLOAD,
     (
         "tempest_fastapi_sdk/genai/anthropic.py::AnthropicGenerator.chat_with_tools"
     ): _PROTOCOL_BACKEND,
@@ -354,7 +362,7 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/genai/openai_compat.py::"
         "OpenAICompatGenerator.chat_with_tools"
     ): _PROTOCOL_BACKEND,
-    "tempest_fastapi_sdk/genai/pipeline.py::Tool.to_spec": _PROVIDER_PAYLOAD,
+    "tempest_fastapi_sdk/genai/_pipeline_types.py::Tool.to_spec": _PROVIDER_PAYLOAD,
     (
         "tempest_fastapi_sdk/genai/schemas.py::GenerationConfig.to_generate_kwargs"
     ): _KWARGS_PASSTHROUGH,
