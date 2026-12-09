@@ -13,7 +13,8 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Collection
-from typing import Any
+
+from pydantic import JsonValue
 
 _FENCE: re.Pattern[str] = re.compile(
     r"\A```[A-Za-z0-9_-]*[ \t]*\r?\n(?P<body>.*?)\r?\n?```\Z",
@@ -26,7 +27,7 @@ prose does not match: a call is recognized only when it is the whole reply.
 """
 
 
-def parse_arguments(raw: object) -> tuple[dict[str, Any], str | None]:
+def parse_arguments(raw: object) -> tuple[dict[str, JsonValue], str | None]:
     """Normalize a call's ``arguments`` into a dict.
 
     Ollama and the SDK's ``TextGenerator`` hand over a dict; the OpenAI wire
@@ -40,7 +41,7 @@ def parse_arguments(raw: object) -> tuple[dict[str, Any], str | None]:
         raw (object): The ``arguments`` value from the call.
 
     Returns:
-        tuple[dict[str, Any], str | None]: The arguments, and the reason they
+        tuple[dict[str, JsonValue], str | None]: The arguments, and the reason they
         are unusable (``None`` when they are fine).
     """
     if raw is None or raw == "":
@@ -90,7 +91,7 @@ def _decode_values(text: str) -> list[object]:
 def parse_text_tool_calls(
     content: str,
     tool_names: Collection[str],
-) -> list[dict[str, Any]]:
+) -> list[dict[str, JsonValue]]:
     """Read tool calls a model wrote as JSON in its reply text.
 
     The whole reply — after trimming whitespace and, when the reply is a
@@ -111,7 +112,7 @@ def parse_text_tool_calls(
             turn.
 
     Returns:
-        list[dict[str, Any]]: The calls in the native ``tool_calls`` shape
+        list[dict[str, JsonValue]]: The calls in the native ``tool_calls`` shape
         (``{"function": {"name", "arguments"}}``, with ``arguments`` a
         dict), or ``[]`` when the reply is not a call to a registered tool.
     """
@@ -124,7 +125,7 @@ def parse_text_tool_calls(
     entries = _decode_values(text)
     if not entries:
         return []
-    calls: list[dict[str, Any]] = []
+    calls: list[dict[str, JsonValue]] = []
     for entry in entries:
         if not isinstance(entry, dict) or "arguments" not in entry:
             return []

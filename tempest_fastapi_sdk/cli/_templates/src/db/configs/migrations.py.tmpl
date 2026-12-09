@@ -1,9 +1,10 @@
 """Alembic migrations applied when the API boots.
 
-The app lifespan calls :func:`run_migrations` while
-``DATABASE_MIGRATE_ON_STARTUP`` is on (the default), so the schema of
-every environment follows the revisions in ``alembic/versions`` without
-someone remembering to run ``tempest db upgrade``. Turn it off when
+The app's ``migrate_on_startup`` lifespan dependency calls
+:func:`run_migrations` while ``DATABASE_MIGRATE_ON_STARTUP`` is on (the
+default), so the schema of every environment follows the revisions in
+``alembic/versions`` without someone remembering to run
+``tempest db upgrade``. Turn it off when
 several replicas start together and a one-off job migrates instead.
 
 This module imports nothing from the project, on purpose: ``src.db.models``
