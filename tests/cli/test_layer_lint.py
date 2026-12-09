@@ -487,10 +487,10 @@ class TestRepositoryWrapper:
         assert _lint(tmp_path) == []
 
     def test_base_method_list_matches_base_repository(self) -> None:
-        """A method added to the base must reach the rule, not slip past it."""
+        """A method of the base or its private bases must reach the rule."""
         public = {
             name
-            for name, value in vars(BaseRepository).items()
+            for name, value in inspect.getmembers_static(BaseRepository)
             if not name.startswith("_")
             and (
                 inspect.isfunction(value)
