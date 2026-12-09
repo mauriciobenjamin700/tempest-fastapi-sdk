@@ -4844,7 +4844,9 @@ expose `lifespan()` (async context manager) and `is_connected`
 
 Pair with `@cached(redis, ttl=..., key_prefix=...)` for function-level memoization — see the [Cache decorator recipe](#cache-decorator-recipe).
 
-#### `AsyncBrokerManager` *(extra: `[queue]`)*
+#### `AsyncQueueManager` *(extra: `[queue]`)*
+
+`AsyncBrokerManager` is its deprecated old name: it warns with `TempestDeprecationWarning` and is removed in 1.0.0.
 
 | Method / Property | Purpose |
 | --- | --- |

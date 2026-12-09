@@ -13,11 +13,12 @@ This page shows what you see when you use a deprecated name, how to turn the war
 - Renaming or removing a public name (class, function, constant, parameter) leaves the old name in place, resolving to the new one.
 - Using the old name emits `TempestDeprecationWarning`, with the replacement and the removal version in the message.
 - At least 10 minor releases separate the release that deprecates from the one that removes. A major release also counts as a full window.
+- **Nothing is removed before 1.0.0.** While the SDK is on 0.x, every removal version is 1.0.0: a minor release never deletes a name you import.
 - Removal happens in the announced version. The SDK's own suite fails when the current version reaches it and the name is still there.
 - Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
 
 !!! info "Names deprecated before the policy"
-    `test_database`, `test_session` (from `tempest_fastapi_sdk.testing`) and `MinIOSettings` (from `tempest_fastapi_sdk.settings`) have been deprecated since 0.309.0. The policy gave them a removal version, counted from 0.390.0: **0.400.0**.
+    `test_database`, `test_session` (from `tempest_fastapi_sdk.testing`) and `MinIOSettings` (from `tempest_fastapi_sdk.settings`) have been deprecated since 0.309.0. The suffix-less aliases `CPF`, `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP` (from `tempest_fastapi_sdk.utils`) and `AsyncBrokerManager` (from `tempest_fastapi_sdk.queue`) worked silently and started warning in 0.390.0. All of them are removed in **1.0.0**; so are the `MINIO_*` environment variables.
 
 ## What you see
 
@@ -38,11 +39,11 @@ if __name__ == "__main__":
 Running `python app.py`:
 
 ```text
-app.py:6: TempestDeprecationWarning: tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and is removed in 0.400.0; use tempest_fastapi_sdk.testing.make_test_database instead. It was renamed because pytest collects any imported callable whose name starts with 'test' as a phantom test.
+app.py:5: TempestDeprecationWarning: tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database instead. It was renamed because pytest collects any imported callable whose name starts with 'test' as a phantom test.
   test_database()
 ```
 
-The warning points at **your** line (`app.py:6`), not inside the SDK, and says three things: since when the name is deprecated, which version removes it, and what to use instead.
+The warning points at **your** line (`app.py:5`), not inside the SDK, and says three things: since when the name is deprecated, which version removes it, and what to use instead.
 
 !!! warning "Outside `__main__`, Python hides the warning"
     `TempestDeprecationWarning` subclasses `DeprecationWarning`, and Python's default filter only shows a `DeprecationWarning` raised in `__main__` itself. The same call inside an imported module (`lib.py`) prints nothing under `python run.py`; with `python -W default run.py` it shows up. pytest lists every one in its `warnings summary`, so your test suite is where you will see them.
@@ -95,11 +96,11 @@ Every deprecation is one entry of `DEPRECATIONS` in `tempest_fastapi_sdk/core/de
 - `@renamed_parameter("old")` accepts the parameter under its old name, warns, and forwards it under the new name; passing both raises `TypeError`.
 - `warn_deprecated(find_deprecation(...))` serves an old name that is still defined in code, like `test_database`.
 
-The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, or when one of the names does not resolve. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
+The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, when an entry removes in a 0.x version, or when one of the names does not resolve. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
 
 ## Recap
 
-- A renamed or removed public name keeps working for at least 10 minors.
+- A renamed or removed public name keeps working for at least 10 minors, and nothing is removed before 1.0.0.
 - The warning is `TempestDeprecationWarning`, a `DeprecationWarning` subclass, naming the replacement and the removal version.
 - `error::tempest_fastapi_sdk.TempestDeprecationWarning` in `filterwarnings` makes your suite fail on the first use.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silences only the SDK.

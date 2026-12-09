@@ -73,7 +73,7 @@ When the service boots you have:
 | Real-time order status (app open) | `SSEBroker` — per-user channel (`str(user.id)`); `broker.response(channel)` builds the `StreamingResponse` |
 | Notification with app closed (background) | `WebPushDispatcher` + `WebPushSubscriptionService` + `make_web_push_router` (`[webpush]` extra) |
 | One domain event on two channels (foreground + background) | Custom `NotificationService` fanning out SSE + Web Push with the same payload |
-| Async notifications | `AsyncTaskBrokerManager` (TaskIQ) + `AsyncBrokerManager` (FastStream) |
+| Async notifications | `AsyncTaskBrokerManager` (TaskIQ) + `AsyncQueueManager` (FastStream) |
 | Public catalog cache | `AsyncRedisManager`, `@cached` |
 | Oncall metrics | `PrometheusMiddleware` + `make_prometheus_router` (v0.28+) and `MetricsUtils` |
 | Social OAuth (Google / GitHub) | `GoogleOAuthClient` / `GitHubOAuthClient` / `OIDCProvider` (v0.29+) |

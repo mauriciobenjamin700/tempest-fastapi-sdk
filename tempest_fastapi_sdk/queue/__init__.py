@@ -9,6 +9,9 @@ SDK remains importable when the ``[queue]`` extra is not installed.
 broker (renamed from ``AsyncBrokerManager``, kept as a deprecated alias).
 """
 
+from typing import TYPE_CHECKING
+
+from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.queue.broker import MessageBroker as MessageBroker
 from tempest_fastapi_sdk.queue.broker import PublishResult as PublishResult
 from tempest_fastapi_sdk.queue.broker import QueuePublisher as QueuePublisher
@@ -22,7 +25,6 @@ from tempest_fastapi_sdk.queue.dedup import DedupStateEnum as DedupStateEnum
 from tempest_fastapi_sdk.queue.dedup import DedupStore as DedupStore
 from tempest_fastapi_sdk.queue.dedup import MemoryDedupStore as MemoryDedupStore
 from tempest_fastapi_sdk.queue.dedup import RedisDedupStore as RedisDedupStore
-from tempest_fastapi_sdk.queue.manager import AsyncBrokerManager as AsyncBrokerManager
 from tempest_fastapi_sdk.queue.manager import AsyncQueueManager as AsyncQueueManager
 from tempest_fastapi_sdk.queue.publisher import Publisher as Publisher
 from tempest_fastapi_sdk.queue.reliability import (
@@ -50,7 +52,6 @@ from tempest_fastapi_sdk.queue.tracing import extract_context as extract_context
 from tempest_fastapi_sdk.queue.tracing import inject_context as inject_context
 
 __all__: list[str] = [
-    "AsyncBrokerManager",
     "AsyncQueueManager",
     "ConcurrentDeliveryError",
     "Consumer",
@@ -82,3 +83,10 @@ __all__: list[str] = [
     "retry_queues",
     "subscribe",
 ]
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.queue.manager import (
+        AsyncBrokerManager as AsyncBrokerManager,
+    )
+else:
+    __getattr__ = deprecated_module_getattr(__name__, globals())

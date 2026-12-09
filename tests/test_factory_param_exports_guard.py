@@ -117,22 +117,32 @@ def unexported_param_types(
 
 
 def test_factory_parameter_types_are_exported() -> None:
-    """Every SDK type a public factory names is importable from the root."""
+    """Every SDK type a public factory names is importable from a public path.
+
+    The root counts, and so does the factory's own subpackage: the root is
+    frozen from 0.390.0 (``tests/test_root_exports_frozen_guard.py``), so a
+    type added after that is exported from its domain's subpackage.
+    """
     sdk_names = _sdk_defined_names()
-    exported = frozenset(getattr(tempest_fastapi_sdk, "__all__", ()))
+    root = frozenset(getattr(tempest_fastapi_sdk, "__all__", ()))
     problems: list[str] = []
     for dotted in PUBLIC_FACTORIES:
         module_name, _, attr = dotted.rpartition(".")
         factory = getattr(importlib.import_module(module_name), attr)
+        home = ".".join(factory.__module__.split(".")[:2])
+        exported = root | frozenset(
+            getattr(importlib.import_module(home), "__all__", ())
+        )
         missing = unexported_param_types(factory, sdk_names, exported)
         if missing:
             problems.append(f"{dotted}: {missing}")
     assert not problems, (
-        "these factories name SDK types the top level does not export, so a "
+        "these factories name SDK types neither the top level nor their "
+        "subpackage exports, so a "
         "consumer must import the submodule to annotate the call:\n  "
         + "\n  ".join(problems)
-        + "\nExport them from tempest_fastapi_sdk (and add a docs/reference.md "
-        "stub)."
+        + "\nExport them from the factory's subpackage (and add a "
+        "docs/reference.md stub)."
     )
 
 

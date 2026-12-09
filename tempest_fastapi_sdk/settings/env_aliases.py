@@ -18,6 +18,11 @@ from pydantic_settings import (
 )
 from pydantic_settings.sources.types import EnvNoneType
 
+from tempest_fastapi_sdk.core.deprecation import (
+    SDK_ENV_ALIASES_REMOVED_IN,
+    TempestDeprecationWarning,
+)
+
 ENV_ALIASES_STRICT_VAR: str = "ENV_ALIASES_STRICT"
 """Environment variable that turns any deprecated env alias or converter match
 into a startup ``SettingsError``."""
@@ -250,6 +255,34 @@ def _deprecated_env_aliases(settings_cls: type[BaseSettings]) -> dict[str, str]:
         if isinstance(declared, Mapping):
             merged.update(declared)
     return merged
+
+
+def sdk_declared_env_aliases(settings_cls: type[BaseSettings]) -> frozenset[str]:
+    """Return the deprecated env names the SDK itself declares for a class.
+
+    An alias counts as the SDK's when the most derived class that declares
+    it lives in a ``tempest_fastapi_sdk`` module. A consumer subclass that
+    redeclares the same old name takes it over, and its warning stays a
+    plain ``DeprecationWarning``.
+
+    Args:
+        settings_cls (type[BaseSettings]): The settings class being built.
+
+    Returns:
+        frozenset[str]: The old names whose warning is a
+        :class:`~tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`.
+    """
+    owner: dict[str, str] = {}
+    for klass in reversed(settings_cls.__mro__):
+        declared: object = klass.__dict__.get("DEPRECATED_ENV_ALIASES")
+        if isinstance(declared, Mapping):
+            for old in declared:
+                owner[str(old)] = klass.__module__
+    return frozenset(
+        old
+        for old, module in owner.items()
+        if module == "tempest_fastapi_sdk" or module.startswith("tempest_fastapi_sdk.")
+    )
 
 
 def _deprecated_env_converters(
@@ -651,20 +684,33 @@ class DeprecatedEnvAliasesSettingsSource(PydanticBaseSettingsSource):
     def _emit_deprecation_notice(self, entry: _ResolvedDeprecatedEnv) -> None:
         """Emit both ``DeprecationWarning`` and a structured boot log.
 
-        Never includes the environment variable value in either output.
+        An alias the SDK declares (see :func:`sdk_declared_env_aliases`)
+        warns with ``TempestDeprecationWarning`` and names the release that
+        removes it; a consumer's own alias keeps the plain category. Never
+        includes the environment variable value in either output.
 
         Args:
             entry (_ResolvedDeprecatedEnv): The resolved entry that populated
                 a canonical field.
         """
         if entry.source_kind == "alias":
+            sdk_owned: frozenset[str] = sdk_declared_env_aliases(self.settings_cls)
             for old in entry.deprecated_names:
-                warnings.warn(
-                    f"Environment variable {old!r} is deprecated; "
-                    f"migrate to {entry.canonical!r}.",
-                    DeprecationWarning,
-                    stacklevel=_ALIAS_WARNING_STACKLEVEL,
-                )
+                if old in sdk_owned:
+                    warnings.warn(
+                        f"Environment variable {old!r} is deprecated and is "
+                        f"removed in {SDK_ENV_ALIASES_REMOVED_IN}; "
+                        f"migrate to {entry.canonical!r}.",
+                        TempestDeprecationWarning,
+                        stacklevel=_ALIAS_WARNING_STACKLEVEL,
+                    )
+                else:
+                    warnings.warn(
+                        f"Environment variable {old!r} is deprecated; "
+                        f"migrate to {entry.canonical!r}.",
+                        DeprecationWarning,
+                        stacklevel=_ALIAS_WARNING_STACKLEVEL,
+                    )
                 _settings_logger.warning(
                     "Deprecated environment variable %s used; migrate to %s",
                     old,

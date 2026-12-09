@@ -26,10 +26,12 @@ from tempest_fastapi_sdk import (
     StorageSettings,
     configure_logging,
 )
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 from tempest_fastapi_sdk.settings import (
     ENV_ALIASES_STRICT_VAR,
     reject_conflicting_env_aliases,
 )
+from tempest_fastapi_sdk.settings.env_aliases import sdk_declared_env_aliases
 
 
 def _expire_days_to_seconds(env: Mapping[str, str]) -> str | None:
@@ -798,3 +800,52 @@ class TestStrictMode:
         assert value == "minio.internal:9000"
         assert key == "STORAGE_ENDPOINT"
         assert is_complex is False
+
+
+class TestWarningCategory:
+    def test_sdk_alias_warns_with_the_sdk_category_and_the_removal(
+        self, clean_env: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        class AppSettings(StorageSettings, BaseAppSettings):
+            """Consumer settings inheriting the SDK's ``MINIO_*`` aliases."""
+
+        monkeypatch.setenv("MINIO_ENDPOINT", "localhost:9000")
+
+        with pytest.warns(TempestDeprecationWarning, match="removed in 1.0.0") as rec:
+            settings = AppSettings()
+
+        assert settings.STORAGE_ENDPOINT == "localhost:9000"
+        assert "STORAGE_ENDPOINT" in str(rec[0].message)
+
+    def test_consumer_alias_keeps_the_plain_category(self, clean_env: Path) -> None:
+        class AppSettings(BaseAppSettings):
+            """Consumer settings declaring its own alias."""
+
+            DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {
+                "LEGACY_NAME": "SERVICE_NAME",
+            }
+            SERVICE_NAME: str = "default"
+
+        os.environ["LEGACY_NAME"] = "legacy"
+        try:
+            with warnings.catch_warnings(record=True) as rec:
+                warnings.simplefilter("always")
+                AppSettings()
+        finally:
+            del os.environ["LEGACY_NAME"]
+
+        categories = [item.category for item in rec]
+        assert DeprecationWarning in categories
+        assert TempestDeprecationWarning not in categories
+
+    def test_consumer_redeclaring_an_sdk_alias_takes_it_over(self) -> None:
+        class AppSettings(StorageSettings, BaseAppSettings):
+            """Consumer settings redeclaring an SDK alias as its own."""
+
+            DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {
+                "MINIO_ENDPOINT": "STORAGE_ENDPOINT",
+            }
+
+        owned = sdk_declared_env_aliases(AppSettings)
+        assert "MINIO_ENDPOINT" not in owned
+        assert "MINIO_ACCESS_KEY" in owned

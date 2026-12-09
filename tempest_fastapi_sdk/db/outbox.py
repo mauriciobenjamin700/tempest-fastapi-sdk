@@ -21,7 +21,7 @@ This module ships three pieces:
 * :class:`OutboxRelay` — drains pending rows and publishes them through
   a caller-supplied async ``publish`` callable, so the relay never has
   to import a specific broker (works with
-  :class:`~tempest_fastapi_sdk.queue.AsyncBrokerManager` or anything
+  :class:`~tempest_fastapi_sdk.queue.AsyncQueueManager` or anything
   else).
 
 The write side is
@@ -243,7 +243,7 @@ class OutboxRelay:
 
     The relay is deliberately decoupled from any specific broker: it
     calls a caller-supplied async ``publish`` function with each event,
-    so it works with :class:`~tempest_fastapi_sdk.queue.AsyncBrokerManager`,
+    so it works with :class:`~tempest_fastapi_sdk.queue.AsyncQueueManager`,
     a raw FastStream broker, an HTTP webhook, or a test spy.
 
     On a backend that supports it (PostgreSQL, MySQL), the relay locks

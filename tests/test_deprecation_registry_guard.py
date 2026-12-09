@@ -16,6 +16,11 @@ The checks, all against ``tempest_fastapi_sdk.__version__``:
   releases after ``since`` (a major bump also counts).
 - **Since:** ``since`` is not past the next minor, so an entry cannot
   claim a deprecation that has not started.
+- **No removal in 0.x:** while the SDK is on a 0.x version every
+  ``removed_in`` is 1.0.0 or later. A minor release never deletes a name a
+  consumer imports; removals wait for the major. The first registry put
+  the three 0.309.0 entries at ``removed_in="0.400.0"``, which would have
+  turned a routine 0.400.0 release into a breaking one.
 - **Resolvable:** the old and the new name both exist — for a module
   attribute, ``getattr`` on the module (warning silenced); for a renamed
   parameter, the owner exists and has the new parameter.
@@ -41,8 +46,11 @@ import tempest_fastapi_sdk
 from tempest_fastapi_sdk.core.deprecation import (
     DEPRECATIONS,
     MIN_DEPRECATION_MINORS,
+    SDK_ENV_ALIASES_REMOVED_IN,
     Deprecation,
 )
+from tempest_fastapi_sdk.settings import StorageSettings
+from tempest_fastapi_sdk.settings.env_aliases import sdk_declared_env_aliases
 
 Version = tuple[int, int, int]
 """A parsed ``X.Y.Z`` release number."""
@@ -154,6 +162,27 @@ def future_since(registry: tuple[Deprecation, ...], current: str) -> list[str]:
     ]
 
 
+def removed_in_zero_x(registry: tuple[Deprecation, ...], current: str) -> list[str]:
+    """List the entries a 0.x release would remove.
+
+    Args:
+        registry (tuple[Deprecation, ...]): The entries to check.
+        current (str): The SDK version being released.
+
+    Returns:
+        list[str]: One message per entry whose ``removed_in`` is still
+        0.x while ``current`` is 0.x; empty once the SDK is past 1.0.
+    """
+    if parse_version(current)[0] > 0:
+        return []
+    return [
+        f"{label(entry)}: removed_in {entry.removed_in} is a 0.x release; "
+        "nothing is removed before 1.0.0"
+        for entry in registry
+        if parse_version(entry.removed_in)[0] == 0
+    ]
+
+
 def unresolvable(registry: tuple[Deprecation, ...]) -> list[str]:
     """List the entries whose old or new name does not exist.
 
@@ -187,6 +216,25 @@ def unresolvable(registry: tuple[Deprecation, ...]) -> list[str]:
     return problems
 
 
+def expired_env_aliases(declared: frozenset[str], current: str) -> list[str]:
+    """List the SDK env aliases still declared once their removal is due.
+
+    Args:
+        declared (frozenset[str]): The deprecated env names the SDK declares.
+        current (str): The SDK version being released.
+
+    Returns:
+        list[str]: One message per alias that outlived
+        ``SDK_ENV_ALIASES_REMOVED_IN``.
+    """
+    if parse_version(current) < parse_version(SDK_ENV_ALIASES_REMOVED_IN):
+        return []
+    return [
+        f"env alias {old}: removal was due in {SDK_ENV_ALIASES_REMOVED_IN}"
+        for old in sorted(declared)
+    ]
+
+
 class TestRegistry:
     def test_no_entry_is_expired(self) -> None:
         assert expired(DEPRECATIONS, tempest_fastapi_sdk.__version__) == []
@@ -196,6 +244,13 @@ class TestRegistry:
 
     def test_no_entry_starts_in_the_future(self) -> None:
         assert future_since(DEPRECATIONS, tempest_fastapi_sdk.__version__) == []
+
+    def test_no_sdk_env_alias_outlives_its_removal(self) -> None:
+        declared = sdk_declared_env_aliases(StorageSettings)
+        assert expired_env_aliases(declared, tempest_fastapi_sdk.__version__) == []
+
+    def test_nothing_is_removed_in_zero_x(self) -> None:
+        assert removed_in_zero_x(DEPRECATIONS, tempest_fastapi_sdk.__version__) == []
 
     def test_every_name_resolves(self) -> None:
         assert unresolvable(DEPRECATIONS) == []
@@ -243,6 +298,23 @@ class TestGuardFires:
 
     def test_future_since_fails(self) -> None:
         assert future_since((_entry(since="0.392.0"),), "0.390.0")
+
+    def test_env_alias_at_its_removal_fails(self) -> None:
+        declared = frozenset({"MINIO_ENDPOINT"})
+        assert expired_env_aliases(declared, SDK_ENV_ALIASES_REMOVED_IN) != []
+
+    def test_env_alias_before_its_removal_passes(self) -> None:
+        assert expired_env_aliases(frozenset({"MINIO_ENDPOINT"}), "0.390.0") == []
+
+    def test_zero_x_removal_fails_on_a_zero_x_release(self) -> None:
+        assert removed_in_zero_x((_entry(removed_in="0.400.0"),), "0.390.0") != []
+
+    def test_major_removal_passes_on_a_zero_x_release(self) -> None:
+        assert removed_in_zero_x((_entry(removed_in="1.0.0"),), "0.390.0") == []
+
+    def test_rule_lifts_after_one_point_zero(self) -> None:
+        entry = _entry(since="1.0.0", removed_in="1.10.0")
+        assert removed_in_zero_x((entry,), "1.2.0") == []
 
     def test_next_minor_since_passes(self) -> None:
         assert future_since((_entry(since="0.390.0"),), "0.389.0") == []

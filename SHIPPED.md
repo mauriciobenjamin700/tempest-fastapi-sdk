@@ -5874,7 +5874,17 @@ produção monta só as colunas que tem:
   `from x import antigo`) e `@renamed_parameter("antigo")` (passar os dois
   levanta `TypeError`). Janela mínima: `MIN_DEPRECATION_MINORS = 10`.
 - Registradas: `testing.test_database`, `testing.test_session` e
-  `settings.MinIOSettings`, depreciadas na 0.309.0, removidas na 0.400.0.
+  `settings.MinIOSettings`, depreciadas na 0.309.0; `utils.regex.CPF`,
+  `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP` e `queue.AsyncBrokerManager`
+  (também em `queue.manager`), que eram apelidos silenciosos, depreciados na
+  0.390.0. Todas removidas na 1.0.0: nada sai numa 0.x.
+- Aliases de env do SDK (`MINIO_*` do `StorageSettings`, achados por
+  `settings.env_aliases.sdk_declared_env_aliases`) avisam com
+  `TempestDeprecationWarning` e saem em
+  `core.deprecation.SDK_ENV_ALIASES_REMOVED_IN` (`1.0.0`); alias declarado
+  pelo consumidor segue `DeprecationWarning`.
+- Raiz congelada: `tests/test_root_exports_frozen_guard.py` (908 nomes em
+  `tempest_fastapi_sdk.__all__`); nome novo sai do subpacote.
 - A suíte roda com
   `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`.
 - Guards: `tests/test_deprecation_registry_guard.py`,

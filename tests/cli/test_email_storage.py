@@ -16,6 +16,7 @@ from typer.testing import CliRunner
 
 from tempest_fastapi_sdk import EmailDeliveryException
 from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 
 runner = CliRunner()
 
@@ -440,7 +441,10 @@ class TestStorage:
         monkeypatch.chdir(tmp_path)
         monkeypatch.setenv("MINIO_DEFAULT_BUCKET", "legacy")
         _FakeStore.buckets = ["legacy"]
-        with pytest.warns(DeprecationWarning, match="MinIOSettings is deprecated"):
+        with (
+            pytest.warns(DeprecationWarning, match="MinIOSettings is deprecated"),
+            pytest.warns(TempestDeprecationWarning, match="MINIO_DEFAULT_BUCKET"),
+        ):
             result = runner.invoke(app, ["storage", "check"])
         assert result.exit_code == 0, result.stdout + result.stderr
         assert "legacy exists" in result.stdout

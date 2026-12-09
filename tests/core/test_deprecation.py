@@ -255,7 +255,7 @@ class TestRegisteredAliases:
     def test_testing_alias_uses_the_category_and_the_removal(self) -> None:
         from tempest_fastapi_sdk import testing as sdk_testing
 
-        with pytest.warns(TempestDeprecationWarning, match="removed in 0.400.0") as rec:
+        with pytest.warns(TempestDeprecationWarning, match="removed in 1.0.0") as rec:
             sdk_testing.test_database()
         assert rec[0].filename == __file__
         assert "make_test_database" in str(rec[0].message)
