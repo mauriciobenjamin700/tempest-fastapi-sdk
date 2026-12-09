@@ -684,13 +684,13 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   plugin config only from the config file, so `tempest check` cannot layer it
   the way it layers `--strict`.
   **Nested `Any` in public returns (#843, v0.390.0)** — guard with a
-  reasoned ratchet of 198 cases: `tests/test_public_nested_any_return_guard.py`.
+  reasoned ratchet of 195 cases: `tests/test_public_nested_any_return_guard.py`.
   No shipped annotation changed. Narrowing a shipped annotation breaks a
   consumer in 0.x (a `TypedDict` is not assignable to `dict[str, Any]`,
   `Awaitable` is refused by `create_task`, `JsonValue` refuses arithmetic
   on a read value), so pagination, metrics `to_dict()`, room snapshot, push summary, retry labels, dependency
   factories, `subscribe`/`task_method` and the free-JSON helpers keep
-  their annotation until 1.0 (50 entries under `_BREAKS_CONSUMER`); the
+  their annotation until 1.0 (52 entries under `_BREAKS_CONSUMER`); the
   guard runs the old consumer code through `mypy --strict`.
 - **Vision** (`[vision]` extra) — `tempest_fastapi_sdk.vision` wrapping
   `ort-vision-sdk`: lazy `Detector`/`Classifier`/`Segmenter` + prediction
