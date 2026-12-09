@@ -612,6 +612,68 @@ engine: AsyncEngine = create_test_engine(foreign_keys=False)
     `foreign_keys` só vale para SQLite. Com a URL de outro backend o engine
     sai sem listener nenhum — o PostgreSQL sempre confere a chave.
 
+### Sessões que se sobrepõem pedem banco em arquivo
+
+O `create_test_engine()` sem URL — e com ele `make_test_database` e
+`make_test_session` — usa SQLite em memória com `StaticPool`: **toda sessão
+recebe a mesma conexão**. É isso que deixa uma sessão ver o que a anterior
+comitou. E é também por isso que duas sessões com transações abertas ao mesmo
+tempo não ficam isoladas: a segunda a gravar falha com
+`OperationalError: cannot start a transaction within a transaction` (com um
+`create_async_engine` puro sobre `:memory:` é pior — a gravação some sem
+erro). Medido em `tests/testing/test_database_sessions.py`.
+
+Teste em que as sessões se sobrepõem — `asyncio.gather`, uma task rodando ao
+lado do corpo do teste, duas requisições em voo — passa uma URL de arquivo no
+`tmp_path`, que dá uma conexão por sessão:
+
+```python
+import asyncio
+from pathlib import Path
+
+from sqlalchemy import String, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from tempest_fastapi_sdk.testing import make_test_database
+
+
+class Base(DeclarativeBase):
+    """Base declarativa só deste exemplo."""
+
+
+class Hit(Base):
+    """Uma linha por gravação."""
+
+    __tablename__ = "hits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    label: Mapped[str] = mapped_column(String(32))
+
+
+async def test_two_writers_at_once(tmp_path: Path) -> None:
+    url: str = f"sqlite+aiosqlite:///{tmp_path}/test.db"
+    async with make_test_database(url, metadata=Base.metadata) as factory:
+
+        async def write(label: str) -> None:
+            async with factory() as session:
+                session.add(Hit(label=label))
+                await session.commit()
+
+        await asyncio.gather(write("a"), write("b"))
+        async with factory() as session:
+            labels: list[str] = sorted(
+                (await session.execute(select(Hit.label))).scalars()
+            )
+        assert labels == ["a", "b"]
+```
+
+Sem a URL (`make_test_database(metadata=Base.metadata)`), este mesmo teste
+falha no `gather` com o `OperationalError` acima.
+
+!!! tip "Teste com uma sessão por vez continua em memória"
+    Só a sobreposição pede arquivo. Teste que abre uma sessão, comita e fecha
+    antes de abrir a próxima fica no padrão em memória, que é mais rápido.
+
 ### Todo campo de schema documentado — `assert_schema_metadata`
 
 `assert_schema_metadata(modulo)` falha listando cada campo exportado sem
@@ -819,6 +881,9 @@ tempest test "tests/test_scheduler.py::test_lease_expires"
   você não quer um `AsyncDatabaseManager` inteiro (sem `lifespan`, sem probe de
   health) — e conferem chave estrangeira, então o teste semeia o pai antes do
   filho.
+- Sessões que se sobrepõem (`gather`, task ao lado, duas requisições em voo)
+  pedem SQLite em arquivo no `tmp_path`: em memória todas dividem uma conexão
+  e não ficam isoladas.
 - `ModelFactory` + `seq` tiram o boilerplate de campo obrigatório: default
   declarado uma vez, override por teste, e o índice da linha chega ao callable
   para coluna única continuar única em `create_many`.

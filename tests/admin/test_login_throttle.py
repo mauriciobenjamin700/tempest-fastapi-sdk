@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Literal
 
 import pytest
@@ -72,6 +73,7 @@ async def _build(
     trusted_ip_header: str | None = None,
     login_throttle: AttemptThrottle | Literal[False] | None = None,
     login_ip_throttle: AttemptThrottle | Literal[False] | None = None,
+    database_url: str = "sqlite+aiosqlite:///:memory:",
 ) -> Harness:
     """Build an admin app with two admins and explicit budgets.
 
@@ -83,11 +85,14 @@ async def _build(
             the per-identifier throttle passed to the router.
         login_ip_throttle (AttemptThrottle | Literal[False] | None):
             Overrides the per-IP throttle passed to the router.
+        database_url (str): The database. A test whose requests overlap
+            passes a file URL: an in-memory database cannot isolate
+            concurrent sessions.
 
     Returns:
         Harness: The app and its throttles.
     """
-    db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+    db = AsyncDatabaseManager(database_url)
     await db.connect()
     await db.create_tables()
     async with db.get_session_context() as session:
@@ -421,11 +426,21 @@ def test_key_matches_the_auth_router_shape() -> None:
 
 
 class TestConcurrentIpBudget:
-    async def test_concurrent_failures_cannot_overrun_the_ip_budget(self) -> None:
-        """A burst from one IP runs at most ``ip_budget`` password checks."""
+    async def test_concurrent_failures_cannot_overrun_the_ip_budget(
+        self, tmp_path: Path
+    ) -> None:
+        """A burst from one IP runs at most ``ip_budget`` password checks.
+
+        The requests overlap, so the database is a file: an in-memory one
+        cannot isolate concurrent sessions.
+        """
         import asyncio
 
-        built = await _build(identifier_budget=100, ip_budget=3)
+        built = await _build(
+            identifier_budget=100,
+            ip_budget=3,
+            database_url=f"sqlite+aiosqlite:///{tmp_path}/admin.db",
+        )
         try:
 
             async def attempt(index: int) -> Response:

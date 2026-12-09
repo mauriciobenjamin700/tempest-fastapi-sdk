@@ -617,6 +617,69 @@ engine: AsyncEngine = create_test_engine(foreign_keys=False)
     `foreign_keys` only applies to SQLite. With another backend's URL the
     engine gets no listener at all — PostgreSQL always checks the key.
 
+### Overlapping sessions need a file database
+
+`create_test_engine()` with no URL — and with it `make_test_database` and
+`make_test_session` — uses in-memory SQLite with `StaticPool`: **every
+session gets the same connection**. That is what lets a session see what the
+previous one committed. It is also why two sessions with transactions open at
+the same time are not isolated: the second one to write fails with
+`OperationalError: cannot start a transaction within a transaction` (a plain
+`create_async_engine` over `:memory:` is worse — the write disappears with no
+error). Measured in `tests/testing/test_database_sessions.py`.
+
+A test whose sessions overlap — `asyncio.gather`, a task running beside the
+test body, two requests in flight — passes a file URL under `tmp_path`, which
+gives each session its own connection:
+
+```python
+import asyncio
+from pathlib import Path
+
+from sqlalchemy import String, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from tempest_fastapi_sdk.testing import make_test_database
+
+
+class Base(DeclarativeBase):
+    """Declarative base for this example only."""
+
+
+class Hit(Base):
+    """One row per write."""
+
+    __tablename__ = "hits"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    label: Mapped[str] = mapped_column(String(32))
+
+
+async def test_two_writers_at_once(tmp_path: Path) -> None:
+    url: str = f"sqlite+aiosqlite:///{tmp_path}/test.db"
+    async with make_test_database(url, metadata=Base.metadata) as factory:
+
+        async def write(label: str) -> None:
+            async with factory() as session:
+                session.add(Hit(label=label))
+                await session.commit()
+
+        await asyncio.gather(write("a"), write("b"))
+        async with factory() as session:
+            labels: list[str] = sorted(
+                (await session.execute(select(Hit.label))).scalars()
+            )
+        assert labels == ["a", "b"]
+```
+
+Without the URL (`make_test_database(metadata=Base.metadata)`), this same
+test fails at the `gather` with the `OperationalError` above.
+
+!!! tip "A test with one session at a time stays in memory"
+    Only the overlap needs a file. A test that opens a session, commits and
+    closes it before opening the next one keeps the in-memory default, which
+    is faster.
+
 ### Every schema field documented — `assert_schema_metadata`
 
 `assert_schema_metadata(module)` fails listing each exported field without
@@ -828,6 +891,9 @@ tempest test "tests/test_scheduler.py::test_lease_expires"
   you do not want a whole `AsyncDatabaseManager` (no `lifespan`, no health
   probes) — and they check foreign keys, so the test seeds the parent before
   the child.
+- Overlapping sessions (`gather`, a task beside the test, two requests in
+  flight) need file SQLite under `tmp_path`: in memory they all share one
+  connection and are not isolated.
 - `ModelFactory` + `seq` remove the required-field boilerplate: declare the
   defaults once, override per test, and the row index reaches the callable so a
   unique column stays unique across `create_many`.
