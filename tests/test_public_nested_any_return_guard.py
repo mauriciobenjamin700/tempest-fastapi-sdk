@@ -301,28 +301,28 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/db/audit.py::redact_snapshot": _AUDIT,
     "tempest_fastapi_sdk/db/audit.py::diff_snapshots": _AUDIT,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::ReplaceEnumOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_replace_ops.py::ReplaceEnumOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::RenameEnumTypeOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_replace_ops.py::RenameEnumTypeOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::CreateEnumCheckOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::CreateEnumCheckOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::DropEnumCheckOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::DropEnumCheckOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::CreateEnumTypeOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::CreateEnumTypeOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     "tempest_fastapi_sdk/db/enums.py::enum_column": _SQLA_MAPPED,
     "tempest_fastapi_sdk/db/expressions.py::resolve_filter_key": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/expressions.py::F.resolve": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/expressions.py::F._combine.builder": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/model.py::BaseModel.to_dict": _MODEL_DICT,
-    "tempest_fastapi_sdk/db/repository.py::BaseRepository.snapshot": _AUDIT,
+    "tempest_fastapi_sdk/db/_repository_writes.py::_RepositoryWrites.snapshot": _AUDIT,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.update_returning"
+        "tempest_fastapi_sdk/db/_repository_bulk.py::_RepositoryBulk.update_returning"
     ): _MODEL_DICT,
     "tempest_fastapi_sdk/db/search.py::resolve_search_column": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/search.py::full_text_rank": _SQLA_COLUMN,
@@ -535,12 +535,14 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/controllers/base.py::BaseController.paginate"
     ): _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.changes_since"
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.changes_since"
     ): _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.cursor_paginate"
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.cursor_paginate"
     ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/db/repository.py::BaseRepository.paginate": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.paginate"
+    ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.cursor_paginate"
     ): _BREAKS_CONSUMER,
