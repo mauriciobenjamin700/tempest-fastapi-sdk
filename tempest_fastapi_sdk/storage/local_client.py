@@ -55,8 +55,8 @@ import os
 import tempfile
 from collections.abc import (
     AsyncIterator,
+    Awaitable,
     Callable,
-    Coroutine,
     Iterable,
     Iterator,
     Mapping,
@@ -1062,7 +1062,7 @@ class LocalObjectStorageClient:
     def signature_dependency(
         self,
         purpose: str,
-    ) -> Callable[..., Coroutine[Any, Any, None]]:
+    ) -> Callable[..., Awaitable[None]]:
         """Build the FastAPI dependency that verifies this store's links.
 
         :func:`~tempest_fastapi_sdk.storage.make_local_storage_router` uses
@@ -1074,7 +1074,7 @@ class LocalObjectStorageClient:
                 :data:`LOCAL_STORAGE_PUT_PURPOSE`.
 
         Returns:
-            Callable[..., Coroutine[Any, Any, None]]: The dependency from
+            Callable[..., Awaitable[None]]: The dependency from
             :func:`~tempest_fastapi_sdk.api.make_signed_path_dependency`,
             bound to this store's secret.
 

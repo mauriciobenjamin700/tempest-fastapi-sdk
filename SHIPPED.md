@@ -683,6 +683,14 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   scaffolded before v0.241.0 needs the block pasted in by hand — mypy reads
   plugin config only from the config file, so `tempest check` cannot layer it
   the way it layers `--strict`.
+  **Nested `Any` in public returns (#843, unreleased)** — pagination
+  (`OffsetPageDict` / `CursorPageDict` / `ChangesPageDict`), metrics
+  `to_dict()` (`*MetricsDict`), room snapshot, push fan-out summary and
+  retry labels are `TypedDict`s; dependency factories return
+  `Callable[..., Awaitable[X]]`; `subscribe` / `task_method` keep the
+  decorated method's signature; free JSON (`load_spec`, `schema_of`,
+  `decode_cursor`) is `JsonValue`. Guard with a reasoned ratchet of the
+  144 cases left: `tests/test_public_nested_any_return_guard.py`.
 - **Vision** (`[vision]` extra) — `tempest_fastapi_sdk.vision` wrapping
   `ort-vision-sdk`: lazy `Detector`/`Classifier`/`Segmenter` + prediction
   schemas + `to_detection_schemas`/`to_classification_schema`/

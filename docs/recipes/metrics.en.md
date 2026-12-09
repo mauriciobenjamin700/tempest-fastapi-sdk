@@ -227,17 +227,16 @@ Install with `[metrics]`.
 
 ```python
 # src/api/routers/system.py
-from typing import Any
-
 from fastapi import APIRouter
 
 from tempest_fastapi_sdk import MetricsUtils
+from tempest_fastapi_sdk.utils import SystemMetricsDict
 
 router = APIRouter()
 
 
 @router.get("/system-metrics")
-async def system_metrics() -> dict[str, Any]:
+async def system_metrics() -> SystemMetricsDict:
     """JSON snapshot. NOT the Prometheus endpoint — that one is /metrics."""
     snapshot = await MetricsUtils.snapshot_async(disk_paths=["/", "/data"])
     return snapshot.to_dict()

@@ -61,6 +61,9 @@ if TYPE_CHECKING:
 MessageT = TypeVar("MessageT", default=Any)
 """Payload type handled by :meth:`Consumer.handle` in the constructor form."""
 
+HandlerT = TypeVar("HandlerT", bound=Callable[..., Awaitable[object]])
+"""The decorated method; :func:`subscribe` returns it unchanged."""
+
 _CHANNEL_ATTR = "__tempest_channel__"
 _OPTIONS_ATTR = "__tempest_subscribe_options__"
 _PREFETCH_ATTR = "__tempest_prefetch__"
@@ -77,7 +80,7 @@ def subscribe(
     group_id: str | None = None,
     auto_offset_reset: OffsetResetEnum | str | None = None,
     **options: Any,
-) -> Callable[[Callable[..., Awaitable[Any]]], Callable[..., Awaitable[Any]]]:
+) -> Callable[[HandlerT], HandlerT]:
     """Mark a :class:`Consumer` method as the handler for ``channel``.
 
     The decorated method keeps its normal signature — its message
@@ -111,12 +114,11 @@ def subscribe(
             forwarded to FastStream (e.g. ``exchange=`` on RabbitMQ).
 
     Returns:
-        Callable: The same method, tagged so ``register`` can find it.
+        Callable[[HandlerT], HandlerT]: A decorator returning the same
+        method, signature intact, tagged so ``register`` can find it.
     """
 
-    def mark(
-        method: Callable[..., Awaitable[Any]],
-    ) -> Callable[..., Awaitable[Any]]:
+    def mark(method: HandlerT) -> HandlerT:
         setattr(method, _CHANNEL_ATTR, channel)
         setattr(method, _OPTIONS_ATTR, options)
         setattr(method, _PREFETCH_ATTR, prefetch)

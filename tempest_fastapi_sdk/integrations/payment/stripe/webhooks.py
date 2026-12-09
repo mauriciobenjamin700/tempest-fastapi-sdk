@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -217,7 +217,7 @@ def make_stripe_webhook_dependency(
     *,
     tolerance_seconds: int = DEFAULT_TOLERANCE_SECONDS,
     error_message: str = "Invalid Stripe webhook signature",
-) -> Callable[..., Coroutine[Any, Any, StripeWebhookEvent]]:
+) -> Callable[..., Awaitable[StripeWebhookEvent]]:
     """Build a FastAPI dependency yielding a verified, parsed event.
 
     Args:
@@ -229,7 +229,7 @@ def make_stripe_webhook_dependency(
             :class:`UnauthorizedException`.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, StripeWebhookEvent]]: An async
+        Callable[..., Awaitable[StripeWebhookEvent]]: An async
         dependency returning a :class:`StripeWebhookEvent`.
 
     Raises:

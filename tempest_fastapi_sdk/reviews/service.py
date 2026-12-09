@@ -13,6 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.reviews.schemas import (
     CommentResponseSchema,
     RatingAggregateSchema,
@@ -88,7 +89,7 @@ class ReviewService:
         page: int = 1,
         page_size: int = 20,
         ascending: bool = True,
-    ) -> dict[str, Any]:
+    ) -> OffsetPageDict[CommentResponseSchema]:
         """Return an offset page of a target's comments.
 
         Args:
@@ -99,7 +100,7 @@ class ReviewService:
             ascending (bool): Oldest-first when ``True``.
 
         Returns:
-            dict[str, Any]: ``items`` (mapped
+            OffsetPageDict[CommentResponseSchema]: ``items`` (mapped
             :class:`CommentResponseSchema`), ``total``, ``page``,
             ``size`` and ``pages``.
         """
