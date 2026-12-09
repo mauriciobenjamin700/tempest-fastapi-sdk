@@ -24,7 +24,7 @@ from tempest_fastapi_sdk import (
     UserModelAuthBackend,
     make_admin_router,
 )
-from tempest_fastapi_sdk.admin import router as admin_router_module
+from tempest_fastapi_sdk.admin import _routes_pages
 from tempest_fastapi_sdk.testing import admin_login
 
 
@@ -253,7 +253,7 @@ def fixed_today(monkeypatch: pytest.MonkeyPatch) -> list[tzinfo | None]:
         zones.append(zone)
         return TODAY
 
-    monkeypatch.setattr(admin_router_module, "today_in", fake_today)
+    monkeypatch.setattr(_routes_pages, "today_in", fake_today)
     CALLS.clear()
     return zones
 

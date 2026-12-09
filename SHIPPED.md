@@ -5883,3 +5883,24 @@ produção monta só as colunas que tem:
 - Em aberto: aliases silenciosos anteriores à política (`CEP`, `CNPJ`,
   `CPF`, `CPFOrCNPJ`, `PhoneBR`, `AsyncBrokerManager`) e o fallback das
   variáveis `MINIO_*` ainda não passam pelo registro.
+
+## Catraca de tamanho de arquivo e `admin/router.py` partido (#1064)
+
+- `tests/test_file_size_guard.py`: nenhum `.py` escrito à mão de
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
+  passavam ficam em `OVERSIZED_FILES` com a contagem exata e não podem
+  crescer, e encolher exige baixar o número. Módulo gerado
+  (`Do not edit by hand`) é isento.
+- `admin/router.py` (8491 linhas) virou 616: `make_admin_router` monta um
+  `AdminRouterContext` (cadeia `_router_context` → `_router_scope` →
+  `_router_relations` → `_router_forms` → `_router_detail`, os helpers que
+  eram closures viraram métodos) e chama os instaladores de rota
+  `_routes_auth`, `_routes_pages`, `_routes_list`, `_routes_create`,
+  `_routes_bulk`, `_routes_detail`, `_routes_edit`, `_routes_impersonation`,
+  `_routes_tools` e `_routes_storage`, na ordem original de registro. Os
+  helpers de módulo foram para `_router_base`, `_router_queries` e
+  `_router_records` e são reimportados em `router.py`. Maior módulo novo:
+  803 linhas. As 45 rotas saem na mesma ordem, com o mesmo path, método e
+  nome (comparado contra o router da `86f84e57`).
+- Em aberto (próximos PRs da #1064): `settings/mixins.py`,
+  `auth/service.py`, `__init__.py`, `db/repository.py` e os testes grandes.

@@ -46,8 +46,15 @@ from tempest_fastapi_sdk.admin.router import make_admin_router
 from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 from tempest_fastapi_sdk.tasks import JobStore, make_job_model
 
-_SESSION_GUARD = "_require_session"
-"""The session dependency whose routes are the ones under the rule."""
+_SESSION_GUARDS: frozenset[str] = frozenset({"_require_session", "require_session"})
+"""Names of the session dependency whose routes are the ones under the rule.
+
+Since #1064 the admin's dependency is the bound method
+``AdminRouterContext.require_session``; the route modules bind it to the
+local ``_require_session``, so ``_resolve_principal`` is still read from the
+endpoint's free variables. The synthetic routers below keep the closure
+form, which is why both names count.
+"""
 
 _PRINCIPAL_RELOAD = "_resolve_principal"
 """The call that reloads the principal, so revocation ends the request."""
@@ -92,7 +99,7 @@ def _authenticated_routes(router: APIRouter) -> list[APIRoute]:
         for route in router.routes
         if isinstance(route, APIRoute)
         and any(
-            getattr(dependency.call, "__name__", None) == _SESSION_GUARD
+            getattr(dependency.call, "__name__", None) in _SESSION_GUARDS
             for dependency in route.dependant.dependencies
         )
     ]

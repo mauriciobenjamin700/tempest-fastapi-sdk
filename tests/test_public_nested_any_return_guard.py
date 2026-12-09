@@ -174,6 +174,21 @@ _UPSTREAM_TUS: str = (
 _WALLET_REPO: str = "repositório do model de wallet configurado pelo consumidor"
 
 ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
+    (
+        "tempest_fastapi_sdk/admin/_router_context.py::AdminRouterContextBase.map_admin"
+    ): _ADMIN_REGISTRY,
+    (
+        "tempest_fastapi_sdk/admin/_router_context.py::"
+        "AdminRouterContextBase.require_admin"
+    ): _ADMIN_REGISTRY,
+    (
+        "tempest_fastapi_sdk/admin/_router_relations.py::"
+        "AdminRouterRelationsContext.m2m_targets"
+    ): _ADMIN_REGISTRY,
+    (
+        "tempest_fastapi_sdk/admin/_router_relations.py::"
+        "AdminRouterRelationsContext.related_admin"
+    ): _ADMIN_REGISTRY,
     "tempest_fastapi_sdk/admin/dashboard.py::card_entry": _ADMIN_VIEW,
     "tempest_fastapi_sdk/admin/forms.py::parse_submission": _SCHEMA_DICT,
     (

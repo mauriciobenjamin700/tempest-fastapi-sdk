@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RoomSnapshotDict` (`tempest_fastapi_sdk.rooms`); `PushFanoutSummaryDict`
   (`tempest_fastapi_sdk.push`); `RetryLabelsDict`
   (`tempest_fastapi_sdk.tasks`).
+- **Guard de tamanho de arquivo com catraca** (#1064):
+  `tests/test_file_size_guard.py` falha quando um `.py` escrito à mão de
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
+  passavam ficam registrados com a contagem exata e não podem crescer.
 
 ### Changed
 
@@ -112,6 +116,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TypedDict` novo (`OffsetPageDict[UserModel]`, `SystemMetricsDict`), ou
   com `Mapping[str, Any]`, ou devolva uma cópia (`{**page}`); valor lido de
   `JsonValue` passa por `isinstance` antes do uso.
+- **`admin/router.py` partido por responsabilidade** (#1064). O arquivo
+  tinha 8491 linhas e passa a ter 616: `make_admin_router` monta o estado
+  compartilhado num `AdminRouterContext` e registra cada grupo de rotas a
+  partir do próprio módulo (`admin/_routes_*`), na mesma ordem de antes; os
+  helpers foram para `admin/_router_*`. Nenhum módulo novo passa de 1000
+  linhas. A superfície pública não muda: todo nome de
+  `tempest_fastapi_sdk.admin` e todo nome definido em
+  `tempest_fastapi_sdk.admin.router` continua importável do mesmo lugar, e
+  as 45 rotas saem com o mesmo path, método, nome e ordem. O logger continua
+  `tempest_fastapi_sdk.admin.router`. Quem fazia `monkeypatch` de um nome
+  **importado** pelo router (`spreadsheet_available`, `today_in`,
+  `FK_OPTION_CAP`, `ADMIN_IMPORT_MAX_BYTES`, `ADMIN_XLSX_IMPORT_MAX_ROWS`)
+  precisa apontar para o módulo que hoje o lê (`admin._routes_list` /
+  `admin._routes_create`, `admin._routes_pages`, `admin._router_relations`);
+  os módulos `_` são privados.
 
 ## [0.389.0] — 2026-12-07
 
