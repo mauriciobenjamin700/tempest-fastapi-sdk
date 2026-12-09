@@ -275,7 +275,7 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/auth/introspection.py::IntrospectionAuth.get_claims"
     ): _JWT_CLAIMS,
     (
-        "tempest_fastapi_sdk/auth/service.py::UserAuthService.current_user_dependency"
+        "tempest_fastapi_sdk/auth/_service_dependencies.py::AuthDependencyFlows.current_user_dependency"
     ): _DEP_USER,
     (
         "tempest_fastapi_sdk/auth/webauthn.py::WebAuthnChallengeStore.pop"

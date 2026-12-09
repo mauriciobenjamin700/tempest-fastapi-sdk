@@ -29,10 +29,28 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from pydantic import SecretStr, ValidationError
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.auth._login_flow import throttled_login
+from tempest_fastapi_sdk.auth._pages_signup import (
+    _BASE_SIGNUP_FIELDS as _BASE_SIGNUP_FIELDS,
+)
+from tempest_fastapi_sdk.auth._pages_signup import (
+    _PASSWORD_FIELDS as _PASSWORD_FIELDS,
+)
+from tempest_fastapi_sdk.auth._pages_signup import (
+    UNPROCESSABLE_STATUS as UNPROCESSABLE_STATUS,
+)
+from tempest_fastapi_sdk.auth._pages_signup import (
+    SignupPagesContext,
+    install_signup_pages,
+)
+from tempest_fastapi_sdk.auth._pages_signup import (
+    _field_input_type as _field_input_type,
+)
+from tempest_fastapi_sdk.auth._pages_signup import (
+    _signup_form_fields as _signup_form_fields,
+)
 from tempest_fastapi_sdk.auth.exceptions import (
     LoginThrottledException,
     MfaThrottledException,
@@ -57,16 +75,14 @@ from tempest_fastapi_sdk.auth.router import (
     _read_form_fields,
     _require_jinja2,
 )
-from tempest_fastapi_sdk.auth.schemas import ActivationWithheld, SignupSchema
+from tempest_fastapi_sdk.auth.schemas import SignupSchema
 from tempest_fastapi_sdk.exceptions import (
     AppException,
-    ConflictException,
     IntegrationDisabledException,
     InvalidTokenException,
     UnauthorizedException,
 )
 from tempest_fastapi_sdk.exceptions.i18n import (
-    VALIDATION_KEY_PREFIX,
     default_message_catalog,
 )
 from tempest_fastapi_sdk.utils._signature import accepts_keyword
@@ -115,20 +131,6 @@ SIGNUP_THROTTLE_MAX_ATTEMPTS: Final[int] = 10
 SIGNUP_THROTTLE_WINDOW_SECONDS: Final[int] = 3600
 """Length, in seconds, of the signup window."""
 
-UNPROCESSABLE_STATUS: Final[int] = 422
-"""Status of a signup form with invalid fields.
-
-A literal rather than ``status.HTTP_422_UNPROCESSABLE_ENTITY``: Starlette
-deprecated that name with a ``UserWarning`` subclass, and its replacement
-does not exist on the Starlette the ``fastapi`` floor accepts.
-"""
-
-_BASE_SIGNUP_FIELDS: Final[frozenset[str]] = frozenset({"email", "password", "name"})
-"""Fields of :class:`SignupSchema` whose labels come from the page catalog."""
-
-_PASSWORD_FIELDS: Final[frozenset[str]] = frozenset({"password"})
-"""Signup fields rendered as password inputs and never echoed back."""
-
 
 def _retry_after(exc: AppException) -> str:
     """Read the cooldown a throttle exception carries, for ``Retry-After``.
@@ -141,65 +143,6 @@ def _retry_after(exc: AppException) -> str:
     """
     seconds = (exc.details or {}).get("retry_after_seconds", 1)
     return str(max(int(seconds), 1))
-
-
-def _field_input_type(name: str, annotation: object) -> str:
-    """Pick the ``<input type>`` for a signup field.
-
-    Args:
-        name (str): The field name.
-        annotation (object): Its annotation.
-
-    Returns:
-        str: ``password``, ``email``, ``number``, ``checkbox`` or ``text``.
-    """
-    if name in _PASSWORD_FIELDS or annotation is SecretStr:
-        return "password"
-    if name == "email":
-        return "email"
-    if annotation is bool:
-        return "checkbox"
-    if annotation in (int, float):
-        return "number"
-    return "text"
-
-
-def _signup_form_fields(
-    schema: type[SignupSchema],
-    locale: str,
-) -> list[dict[str, Any]]:
-    """Describe the signup form from ``schema`` for the template.
-
-    The base fields (``email``, ``password``, ``name``) are labelled from
-    the page catalog in ``locale``; their schema titles are English and
-    would show on the Portuguese page too. A field the project adds is
-    labelled by its ``title``, which the project writes in its own language.
-
-    Args:
-        schema (type[SignupSchema]): The signup schema.
-        locale (str): The page language.
-
-    Returns:
-        list[dict[str, Any]]: One entry per field — ``name``, ``label``,
-        ``type``, ``required`` and ``autocomplete``.
-    """
-    autocomplete = {"email": "email", "password": "new-password", "name": "name"}
-    fields: list[dict[str, Any]] = []
-    for name, info in schema.model_fields.items():
-        fields.append(
-            {
-                "name": name,
-                "label": (
-                    auth_page_message(locale, f"field_{name}")
-                    if name in _BASE_SIGNUP_FIELDS
-                    else info.title or name.replace("_", " ").capitalize()
-                ),
-                "type": _field_input_type(name, info.annotation),
-                "required": info.is_required(),
-                "autocomplete": autocomplete.get(name, "off"),
-            }
-        )
-    return fields
 
 
 def make_auth_pages_router(
@@ -795,190 +738,28 @@ def make_auth_pages_router(
         await session.commit()
         return response
 
-    def _signup_page(
-        request: Request,
-        *,
-        values: dict[str, str] | None = None,
-        errors: dict[str, str] | None = None,
-        error: str | None = None,
-        status_code: int = status.HTTP_200_OK,
-    ) -> HTMLResponse:
-        """Render the signup form, keeping what was typed (no passwords).
-
-        Args:
-            request (Request): The inbound request.
-            values (dict[str, str] | None): Submitted values to keep.
-            errors (dict[str, str] | None): Per-field errors.
-            error (str | None): Form-level error.
-            status_code (int): HTTP status.
-
-        Returns:
-            HTMLResponse: The signup page.
-        """
-        kept = {
-            key: value
-            for key, value in (values or {}).items()
-            if key not in _PASSWORD_FIELDS
-        }
-        locale = _locale(request)
-        return _page(
-            request,
-            settings.AUTH_SIGNUP_PAGE_TEMPLATE,
-            {
-                "fields": _signup_form_fields(signup_model, locale),
-                "values": kept,
-                "errors": errors or {},
-                "error": error,
-                "min_length": settings.AUTH_PASSWORD_MIN_LENGTH,
-            },
-            status_code=status_code,
-            locale=locale,
+    install_signup_pages(
+        SignupPagesContext(
+            router=router,
+            service=service,
+            settings=settings,
+            session_dep=session_dep,
+            csrf=csrf,
+            catalog=catalog,
+            signup_model=signup_model,
+            signup_columns=signup_columns,
+            signup_enabled=signup_enabled,
+            forward_signup_fields=forward_signup_fields,
+            on_signup=on_signup,
+            resolved_signup_throttle=resolved_signup_throttle,
+            client_ip=_client_ip,
+            locale=_locale,
+            page=_page,
+            redirect=_redirect,
+            open_session=_open_session,
+            service_message=_service_message,
         )
-
-    if signup_enabled:
-
-        @router.get("/signup", response_class=HTMLResponse)
-        async def signup_form(request: Request) -> HTMLResponse:
-            """Render the signup form.
-
-            Args:
-                request (Request): The inbound request.
-
-            Returns:
-                HTMLResponse: The signup page.
-            """
-            return _signup_page(request)
-
-        @router.post("/signup", response_class=HTMLResponse)
-        async def signup_submit(
-            request: Request,
-            session: AsyncSession = session_dep,
-        ) -> Response:
-            """Create the account from the form.
-
-            Args:
-                request (Request): The form submission.
-                session (AsyncSession): The DB session.
-
-            Returns:
-                Response: "Check your e-mail", or ``303`` with a session
-                under ``AUTH_AUTO_ACTIVATE``; the form again with ``403``,
-                ``422`` (invalid fields), ``429`` or the service's status
-                (``409`` duplicate e-mail, ``503`` mail down).
-            """
-            form = await _read_form_fields(request)
-            locale = _locale(request)
-            if not csrf.verify(request, form.get(FORM_CSRF_FIELD, "")):
-                return _signup_page(
-                    request,
-                    values=form,
-                    error=auth_page_message(locale, "form_expired"),
-                    status_code=status.HTTP_403_FORBIDDEN,
-                )
-            attempt = await resolved_signup_throttle.hit(
-                f"signup-page:{_client_ip(request)}",
-            )
-            if attempt.attempts > resolved_signup_throttle.max_attempts:
-                page = _signup_page(
-                    request,
-                    values=form,
-                    error=auth_page_message(locale, "too_many_attempts"),
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                )
-                page.headers["Retry-After"] = str(max(attempt.retry_after_seconds, 1))
-                return page
-            submitted = {
-                name: form[name]
-                for name in signup_model.model_fields
-                if name in form and form[name] != ""
-            }
-            try:
-                payload = signup_model.model_validate(submitted)
-            except ValidationError as exc:
-                errors = {
-                    str(item["loc"][0]): catalog.resolve(
-                        f"{VALIDATION_KEY_PREFIX}{item['type']}",
-                        locale,
-                        item.get("ctx"),
-                    )
-                    or item["msg"]
-                    for item in exc.errors()
-                    if item["loc"]
-                }
-                return _signup_page(
-                    request,
-                    values=form,
-                    errors=errors,
-                    status_code=UNPROCESSABLE_STATUS,
-                )
-            fields = {
-                key: value
-                for key, value in payload.model_dump(
-                    exclude=set(SignupSchema.model_fields)
-                ).items()
-                if key in signup_columns
-            }
-            try:
-                if fields and forward_signup_fields:
-                    user, activation = await service.signup(
-                        session,
-                        email=payload.email,
-                        password=payload.password,
-                        name=payload.name,
-                        fields=fields,
-                    )
-                else:
-                    user, activation = await service.signup(
-                        session,
-                        email=payload.email,
-                        password=payload.password,
-                        name=payload.name,
-                    )
-                if on_signup is not None:
-                    await on_signup(session, user, payload)
-            except ConflictException as exc:
-                await session.rollback()
-                return _signup_page(
-                    request,
-                    values=form,
-                    errors={"email": auth_page_message(locale, "email_taken")},
-                    status_code=exc.status_code,
-                )
-            except AppException as exc:
-                await session.rollback()
-                key = exc.message_key or exc.code
-                message = _service_message(exc, locale)
-                if key and key.startswith("PASSWORD_"):
-                    return _signup_page(
-                        request,
-                        values=form,
-                        errors={"password": message},
-                        status_code=exc.status_code,
-                    )
-                return _signup_page(
-                    request,
-                    values=form,
-                    error=message,
-                    status_code=exc.status_code,
-                )
-            if activation is None:
-                response = _redirect(settings.AUTH_PAGES_LOGIN_REDIRECT)
-                await _open_session(request, response, user, PASSWORD_AMR)
-                await session.commit()
-                return response
-            await session.commit()
-            activation_url = (
-                activation.url
-                if not isinstance(activation, ActivationWithheld)
-                and (settings.AUTH_RETURN_TOKEN_IN_RESPONSE or service.email is None)
-                else None
-            )
-            return _page(
-                request,
-                settings.AUTH_SIGNUP_DONE_TEMPLATE,
-                {"email": payload.email, "activation_url": activation_url},
-                locale=locale,
-            )
+    )
 
     @router.get("/activate/{token}", response_class=HTMLResponse)
     async def activate(
