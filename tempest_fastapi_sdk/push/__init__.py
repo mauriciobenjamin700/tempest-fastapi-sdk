@@ -39,9 +39,6 @@ from tempest_fastapi_sdk.push.schemas import (
 )
 from tempest_fastapi_sdk.push.schemas import PushDevice as PushDevice
 from tempest_fastapi_sdk.push.schemas import PushFanoutResult as PushFanoutResult
-from tempest_fastapi_sdk.push.schemas import (
-    PushFanoutSummaryDict as PushFanoutSummaryDict,
-)
 from tempest_fastapi_sdk.push.schemas import PushPayloadSchema as PushPayloadSchema
 from tempest_fastapi_sdk.push.schemas import PushPlatformEnum as PushPlatformEnum
 from tempest_fastapi_sdk.push.schemas import PushResult as PushResult
@@ -59,7 +56,6 @@ __all__: list[str] = [
     "PushDispatcher",
     "PushError",
     "PushFanoutResult",
-    "PushFanoutSummaryDict",
     "PushPayloadSchema",
     "PushPlatformEnum",
     "PushResult",

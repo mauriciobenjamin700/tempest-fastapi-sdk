@@ -17,7 +17,7 @@ how to dispatch on ``event``, and that a status may arrive out of order.
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -534,7 +534,7 @@ def make_zap_webhook_dependency(
     secret: str | bytes | None = None,
     verifier: WebhookSignatureVerifier | None = None,
     error_message: str = "Invalid zap-api webhook signature",
-) -> Callable[..., Awaitable[ZapWebhookDelivery]]:
+) -> Callable[..., Coroutine[Any, Any, ZapWebhookDelivery]]:
     """Build a FastAPI dependency yielding a verified, parsed delivery.
 
     Args:
@@ -547,7 +547,7 @@ def make_zap_webhook_dependency(
             :class:`UnauthorizedException`.
 
     Returns:
-        Callable[..., Awaitable[ZapWebhookDelivery]]: An async
+        Callable[..., Coroutine[Any, Any, ZapWebhookDelivery]]: An async
         dependency that verifies the signature over the raw body, decodes
         it, and returns a :class:`ZapWebhookDelivery`.
 

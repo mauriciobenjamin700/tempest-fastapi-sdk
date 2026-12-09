@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from pydantic import JsonValue
 
 _MAX_REF_DEPTH: int = 100
 """Guard against a ``$ref`` chain that never terminates."""
@@ -149,7 +148,7 @@ def load_spec(
     *,
     headers: Mapping[str, str] | None = None,
     timeout: float = 30.0,
-) -> dict[str, JsonValue]:
+) -> dict[str, Any]:
     """Load and validate a specification from a URL or a local path.
 
     Args:
@@ -160,7 +159,7 @@ def load_spec(
             form.
 
     Returns:
-        dict[str, JsonValue]: The parsed document, with internal ``$ref``
+        dict[str, Any]: The parsed document, with internal ``$ref``
         pointers left intact — :func:`resolve_ref` walks them on demand so
         a cyclic schema stays representable.
 
@@ -180,7 +179,7 @@ def load_spec(
     return document
 
 
-def resolve_ref(document: Mapping[str, Any], ref: str) -> dict[str, JsonValue]:
+def resolve_ref(document: Mapping[str, Any], ref: str) -> dict[str, Any]:
     """Resolve one internal JSON pointer against the document.
 
     Args:
@@ -189,7 +188,7 @@ def resolve_ref(document: Mapping[str, Any], ref: str) -> dict[str, JsonValue]:
             ``"#/components/schemas/User"``.
 
     Returns:
-        dict[str, JsonValue]: The referenced fragment.
+        dict[str, Any]: The referenced fragment.
 
     Raises:
         SpecError: For an external reference (anything not starting with
@@ -219,7 +218,7 @@ def resolve_ref(document: Mapping[str, Any], ref: str) -> dict[str, JsonValue]:
 def deref(
     document: Mapping[str, Any],
     schema: Mapping[str, Any],
-) -> dict[str, JsonValue]:
+) -> dict[str, Any]:
     """Follow a chain of ``$ref`` until a concrete schema is reached.
 
     Args:
@@ -227,7 +226,7 @@ def deref(
         schema (Mapping[str, Any]): A schema that may be a ``$ref``.
 
     Returns:
-        dict[str, JsonValue]: The first fragment in the chain that is not a bare
+        dict[str, Any]: The first fragment in the chain that is not a bare
         ``$ref``.
 
     Raises:

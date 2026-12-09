@@ -20,8 +20,6 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from pydantic import JsonValue
-
 from tempest_fastapi_sdk.openapi.loader import (
     SpecError as SpecError,
 )
@@ -119,7 +117,7 @@ def load_asyncapi_spec(
     *,
     headers: Mapping[str, str] | None = None,
     timeout: float = 30.0,
-) -> dict[str, JsonValue]:
+) -> dict[str, Any]:
     """Load and validate an AsyncAPI document from a URL or a local path.
 
     Args:
@@ -129,7 +127,7 @@ def load_asyncapi_spec(
         timeout (float): Per-request timeout in seconds.
 
     Returns:
-        dict[str, JsonValue]: The parsed document, with internal ``$ref``
+        dict[str, Any]: The parsed document, with internal ``$ref``
         pointers left intact.
 
     Raises:

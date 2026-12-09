@@ -13,7 +13,6 @@ from uuid import UUID
 
 from typing_extensions import TypeVar
 
-from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 from tempest_fastapi_sdk.services.base import BaseService
 
@@ -173,15 +172,13 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT, PrimaryKe
         )
 
     async def paginate(
-        self: BaseController[
-            BaseService[Any, _ServiceResponseT, Any, Any], Any, Any, Any
-        ],
+        self,
         filters: dict[str, Any] | None = None,
         order_by: str | None = None,
         page: int = 1,
         page_size: int = 20,
         ascending: bool = True,
-    ) -> OffsetPageDict[_ServiceResponseT]:
+    ) -> dict[str, Any]:
         """Pass-through to :meth:`BaseService.paginate`.
 
         Args:
@@ -197,8 +194,7 @@ class BaseController(Controller, Generic[ServiceT, ResponseT, UpdateT, PrimaryKe
             ascending (bool): Whether to order ascending.
 
         Returns:
-            OffsetPageDict[_ServiceResponseT]: The paginated payload, items
-            mapped by ``self.service``.
+            dict[str, Any]: The paginated payload.
         """
         return await self.service.paginate(
             filters=filters,

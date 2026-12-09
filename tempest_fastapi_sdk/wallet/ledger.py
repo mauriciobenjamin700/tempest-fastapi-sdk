@@ -26,7 +26,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from tempest_fastapi_sdk.db.expressions import F
-from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.exceptions.wallet import InsufficientBalanceException
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.wallet.schemas import (
@@ -319,7 +318,7 @@ class WalletLedger:
         *,
         page: int = 1,
         page_size: int = 20,
-    ) -> OffsetPageDict[WalletEntrySchema]:
+    ) -> dict[str, Any]:
         """Return a page of a wallet's ledger, newest first.
 
         Args:
@@ -328,7 +327,7 @@ class WalletLedger:
             page_size (int): Lines per page.
 
         Returns:
-            OffsetPageDict[WalletEntrySchema]: ``items`` (:class:`WalletEntrySchema`),
+            dict[str, Any]: ``items`` (:class:`WalletEntrySchema`),
             ``total``, ``page``, ``page_size`` and ``pages``.
         """
         result = await self.entries.paginate(

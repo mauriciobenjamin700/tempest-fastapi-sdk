@@ -683,14 +683,16 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   scaffolded before v0.241.0 needs the block pasted in by hand — mypy reads
   plugin config only from the config file, so `tempest check` cannot layer it
   the way it layers `--strict`.
-  **Nested `Any` in public returns (#843, unreleased)** — pagination
-  (`OffsetPageDict` / `CursorPageDict` / `ChangesPageDict`), metrics
-  `to_dict()` (`*MetricsDict`), room snapshot, push fan-out summary and
-  retry labels are `TypedDict`s; dependency factories return
-  `Callable[..., Awaitable[X]]`; `subscribe` / `task_method` keep the
-  decorated method's signature; free JSON (`load_spec`, `schema_of`,
-  `decode_cursor`) is `JsonValue`. Guard with a reasoned ratchet of the
-  144 cases left: `tests/test_public_nested_any_return_guard.py`.
+  **Nested `Any` in public returns (#843, unreleased)** — guard with a
+  reasoned ratchet of 193 cases: `tests/test_public_nested_any_return_guard.py`.
+  Only the metrics `to_dict()` changed (`dict[str, JsonValue]`, still
+  assignable to `dict[str, Any]`). Narrowing a shipped annotation breaks a
+  consumer in 0.x (a `TypedDict` is not assignable to `dict[str, Any]`,
+  `Awaitable` is refused by `create_task`, `JsonValue` needs narrowing), so
+  pagination, room snapshot, push summary, retry labels, dependency
+  factories, `subscribe`/`task_method` and the free-JSON helpers keep
+  their annotation until 1.0 (45 entries under `_BREAKS_CONSUMER`); the
+  guard runs the old consumer code through `mypy --strict`.
 - **Vision** (`[vision]` extra) — `tempest_fastapi_sdk.vision` wrapping
   `ort-vision-sdk`: lazy `Detector`/`Classifier`/`Segmenter` + prediction
   schemas + `to_detection_schemas`/`to_classification_schema`/
@@ -5887,7 +5889,7 @@ produção monta só as colunas que tem:
 ## Catraca de tamanho de arquivo e `admin/router.py` partido (#1064)
 
 - `tests/test_file_size_guard.py`: nenhum `.py` escrito à mão de
-  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
   passavam ficam em `OVERSIZED_FILES` com a contagem exata e não podem
   crescer, e encolher exige baixar o número. Módulo gerado
   (`Do not edit by hand`) é isento.

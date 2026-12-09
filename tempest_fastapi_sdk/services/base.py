@@ -8,7 +8,6 @@ from uuid import UUID
 
 from typing_extensions import TypeVar
 
-from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.db.repository import BaseRepository
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
@@ -190,7 +189,7 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT, PrimaryKeyT]):
         page: int = 1,
         page_size: int = 20,
         ascending: bool = True,
-    ) -> OffsetPageDict[ResponseT]:
+    ) -> dict[str, Any]:
         """Return an offset page with items mapped to responses.
 
         Args:
@@ -206,7 +205,7 @@ class BaseService(Generic[RepositoryT, ResponseT, UpdateT, PrimaryKeyT]):
             ascending (bool): Whether to order ascending.
 
         Returns:
-            OffsetPageDict[ResponseT]: Mapping with ``items`` (mapped),
+            dict[str, Any]: Mapping with ``items`` (mapped),
             ``total``, ``page``, ``page_size`` and ``pages``.
         """
         result = await self.repository.paginate(

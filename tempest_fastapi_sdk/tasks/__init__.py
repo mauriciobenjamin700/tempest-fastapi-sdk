@@ -177,9 +177,6 @@ from tempest_fastapi_sdk.tasks.observability import (
     DeadLetterSink as DeadLetterSink,
 )
 from tempest_fastapi_sdk.tasks.observability import (
-    RetryLabelsDict as RetryLabelsDict,
-)
-from tempest_fastapi_sdk.tasks.observability import (
     RetryPolicy as RetryPolicy,
 )
 from tempest_fastapi_sdk.tasks.observability import (
@@ -281,7 +278,6 @@ __all__: list[str] = [
     "RedisLockHandle",
     "RedisSchedulerLock",
     "ResultSerializer",
-    "RetryLabelsDict",
     "RetryPolicy",
     "SchedulerLock",
     "StageColumns",

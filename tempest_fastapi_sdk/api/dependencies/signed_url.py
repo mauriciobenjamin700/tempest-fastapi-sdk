@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable, Coroutine
+from typing import Any
 
 from fastapi import Query, Request
 
@@ -19,7 +20,7 @@ def make_signed_path_dependency(
     *,
     secret: str,
     purpose: str,
-) -> Callable[..., Awaitable[None]]:
+) -> Callable[..., Coroutine[Any, Any, None]]:
     """Build a dependency that accepts only URLs signed by :func:`sign_path`.
 
     The returned coroutine reads ``expires`` and ``signature`` from the query
@@ -44,7 +45,7 @@ def make_signed_path_dependency(
             another purpose is rejected.
 
     Returns:
-        Callable[..., Awaitable[None]]: An async FastAPI dependency
+        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI dependency
         that returns ``None`` on success and raises
         :class:`InvalidSignedURLException` or
         :class:`ExpiredSignedURLException` (both ``403``) otherwise.

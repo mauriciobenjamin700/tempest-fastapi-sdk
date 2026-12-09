@@ -64,6 +64,7 @@ from collections.abc import (
     AsyncIterator,
     Awaitable,
     Callable,
+    Coroutine,
 )
 from contextlib import asynccontextmanager
 from typing import Any
@@ -170,7 +171,7 @@ def _checked(name: str, handler: object) -> None:
 def make_zap_webhook_router(
     *,
     secret: str | bytes | None = None,
-    verify: Callable[..., Awaitable[ZapWebhookDelivery]] | None = None,
+    verify: Callable[..., Coroutine[Any, Any, ZapWebhookDelivery]] | None = None,
     on_inbound: ZapInboundHandler | None = None,
     on_status: ZapStatusHandler | None = None,
     path: str = "/webhooks/zap",
@@ -193,7 +194,7 @@ def make_zap_webhook_router(
         secret (str | bytes | None): The webhook secret, as registered on
             the gateway. Builds the signature dependency with
             :func:`make_zap_webhook_dependency`.
-        verify (Callable[..., Awaitable[ZapWebhookDelivery]] | None):
+        verify (Callable[..., Coroutine[Any, Any, ZapWebhookDelivery]] | None):
             A dependency verifying the delivery instead of ``secret`` — the
             one :func:`make_zap_webhook_dependency` returns, for a rotated
             secret checked by a custom verifier or a test double.
@@ -421,7 +422,7 @@ def make_zap_inbox_router(
     delivery_model: type[DeliveryT],
     client_dependency: ZapClientDependency,
     secret: str | bytes | None = None,
-    verify: Callable[..., Awaitable[ZapWebhookDelivery]] | None = None,
+    verify: Callable[..., Coroutine[Any, Any, ZapWebhookDelivery]] | None = None,
     on_reply: ZapInboxReplyHandler[InboundT, DeliveryT] | None = None,
     should_reply: ZapShouldReplyPredicate = is_replyable,
     accepted_servers: frozenset[ZapJidServerEnum] = DEFAULT_ACCEPTED_SERVERS,
@@ -473,7 +474,7 @@ def make_zap_inbox_router(
         secret (str | bytes | None): Webhook secret registered on the gateway.
             Builds the signature dependency with
             :func:`make_zap_webhook_dependency`.
-        verify (Callable[..., Awaitable[ZapWebhookDelivery]] | None):
+        verify (Callable[..., Coroutine[Any, Any, ZapWebhookDelivery]] | None):
             Custom verification dependency used instead of ``secret``.
         on_reply (ZapInboxReplyHandler[InboundT, DeliveryT] | None): Async
             callback invoked in ``BackgroundTasks`` with ``(message, inbox)``
