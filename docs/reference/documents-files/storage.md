@@ -11,10 +11,38 @@ Object storage (MinIO, S3 ou disco local), upload resumível (tus) e os clientes
 ---
 
 ::: tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient
+    options:
+      inherited_members:
+        - stream_object
+        - download_response
+        - accel_redirect_response
+        - serve_object
+        - presigned_get_url
+        - presigned_put_url
+        - presigned_post_policy
+        - presigned_get_urls
+        - put_objects
+        - get_objects_bytes
 ::: tempest_fastapi_sdk.storage.minio_client.ObjectStat
 ::: tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError
 ::: tempest_fastapi_sdk.storage.bucket_router.BucketRoutedMinIOClient
 ::: tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient
+    options:
+      inherited_members:
+        - presigned_get_url
+        - presigned_put_url
+        - presigned_post_policy
+        - verify_link
+        - signature_dependency
+        - stat_object
+        - stream_object
+        - download_response
+        - list_objects
+        - remove_object
+        - remove_objects
+        - encrypt_existing
+        - reencrypt
+        - list_buckets
 ::: tempest_fastapi_sdk.storage.local_client.bound_purpose
 ::: tempest_fastapi_sdk.storage.presign.PresignedPost
 ::: tempest_fastapi_sdk.storage.local_client.LocalObjectNotFoundError

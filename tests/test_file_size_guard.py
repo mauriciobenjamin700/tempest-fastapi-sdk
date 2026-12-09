@@ -43,8 +43,6 @@ GENERATED_MARKER: str = "Do not edit by hand"
 
 OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/__init__.py": 4630,
-    "tempest_fastapi_sdk/api/handlers.py": 1333,
-    "tempest_fastapi_sdk/api/routers/logs.py": 1025,
     "tempest_fastapi_sdk/cli/layer_lint.py": 3081,
     "tempest_fastapi_sdk/cli/main.py": 1424,
     "tempest_fastapi_sdk/cli/openapi_errors.py": 1456,
@@ -59,20 +57,14 @@ OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/modelops/quantize.py": 1143,
     "tempest_fastapi_sdk/openapi/parse.py": 2082,
     "tempest_fastapi_sdk/queue/broker.py": 1854,
-    "tempest_fastapi_sdk/spreadsheet/reader.py": 1052,
-    "tempest_fastapi_sdk/storage/local_client.py": 1849,
-    "tempest_fastapi_sdk/storage/minio_client.py": 1621,
-    "tempest_fastapi_sdk/tasks/jobs.py": 1308,
     "tempest_fastapi_sdk/tasks/queue.py": 1870,
     "tempest_fastapi_sdk/testing/fakes/mercado_pago/orders_api.py": 1039,
-    "tempest_fastapi_sdk/utils/email.py": 1030,
     "tests/cli/test_layer_lint.py": 1017,
     "tests/cli/test_user.py": 1843,
     "tests/integrations/payment/adapters/test_mercado_pago_adapter.py": 1120,
     "tests/integrations/payment/adapters/test_openpix_adapter_wire.py": 1145,
     "tests/openapi/test_generate.py": 1101,
     "tests/openapi/test_parse.py": 1344,
-    "tests/storage/test_minio_client.py": 1071,
 }
 """Files above :data:`MAX_LINES`, keyed by path from the repository root.
 

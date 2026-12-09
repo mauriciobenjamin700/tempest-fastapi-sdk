@@ -584,8 +584,8 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/schemas/pagination.py::decode_cursor": _BREAKS_CONSUMER,
     "tempest_fastapi_sdk/services/base.py::BaseService.paginate": _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/storage/local_client.py::"
-        "LocalObjectStorageClient.signature_dependency"
+        "tempest_fastapi_sdk/storage/_local_links.py::"
+        "_LocalLinksMixin.signature_dependency"
     ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/tasks/observability.py::RetryPolicy.as_labels"
