@@ -40,6 +40,17 @@ MEMORY_MARKER: str = ":memory:"
 SQLITE_MARKER: str = "sqlite"
 
 ALLOWED: dict[str, str] = {
+    "tests/core/test_lifespan_recipe.py::_peak_with": (
+        "The burst measures a max_concurrency slot with no database; the "
+        "in-memory database belongs to a sequential test of the module."
+    ),
+    (
+        "tests/core/test_lifespan_recipe.py::"
+        "test_include_router_slot_bounds_every_route"
+    ): (
+        "The burst measures a router-wide max_concurrency slot with no "
+        "database; the in-memory database belongs to a sequential test."
+    ),
     (
         "tests/auth/test_login_throttle.py::"
         "test_concurrent_logins_cannot_overrun_the_ip_budget"

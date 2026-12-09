@@ -296,8 +296,8 @@ tempest db revision -m "add products"
 ```
 
 The app applies pending revisions on startup (`run_migrations`, from
-`src/db/configs/migrations.py`, called by the lifespan of `src/api/app.py`
-while `DATABASE_MIGRATE_ON_STARTUP` is on), so the next boot creates the
+`src/db/configs/migrations.py`, called by the `migrate_on_startup` lifespan
+dependency of `src/api/app.py` while `DATABASE_MIGRATE_ON_STARTUP` is on), so the next boot creates the
 table. Never
 call `create_all` to get there: it adds no column to a table that already
 exists, and the next migration then runs against a schema it does not

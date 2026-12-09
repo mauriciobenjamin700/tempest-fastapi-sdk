@@ -48,6 +48,7 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 ::: tempest_fastapi_sdk.core.enums.BaseStrEnum
 ::: tempest_fastapi_sdk.core.enums.LocaleEnum
 ::: tempest_fastapi_sdk.core.enums.normalize_locale_tag
+::: tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin
 ::: tempest_fastapi_sdk.core.logging.configure_logging
 ::: tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT
 ::: tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES
