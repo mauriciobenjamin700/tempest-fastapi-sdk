@@ -70,7 +70,6 @@ OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/modelops/quantize.py": 1143,
     "tempest_fastapi_sdk/openapi/parse.py": 2082,
     "tempest_fastapi_sdk/queue/broker.py": 1854,
-    "tempest_fastapi_sdk/settings/mixins.py": 6256,
     "tempest_fastapi_sdk/spreadsheet/reader.py": 1052,
     "tempest_fastapi_sdk/storage/local_client.py": 1849,
     "tempest_fastapi_sdk/storage/minio_client.py": 1621,
