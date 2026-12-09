@@ -119,7 +119,10 @@ Se doc, CHANGELOG ou docstring afirma o que o software **faz**, essa frase
 saiu de um comando que rodou. Não de leitura de código, não de como a
 biblioteca "deve" se comportar. Rodou, viu a saída, escreveu.
 
-Nenhum guard lê prosa — por isso este é o defeito que mais escapa aqui.
+Quase nenhum guard lê prosa — por isso este é o defeito que mais escapa aqui.
+O único que lê, `tests/test_measured_claim_guard.py` (#1066), pega só a
+forma rotulada: parágrafo que diz "medido"/"measured" sem citar teste ou
+comando no mesmo parágrafo.
 Três afirmações falsas shipparam juntas na v0.218.0:
 [`LESSONS.md`](LESSONS.md#prosa-deduzida-shippa-errada-v02180).
 
