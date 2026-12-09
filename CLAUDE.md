@@ -210,7 +210,7 @@ v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
 ## A raiz do pacote está congelada
 
 Até a 0.389.0 todo símbolo público era re-exportado de `tempest_fastapi_sdk`
-(#494), e cada feature crescia o `__init__.py` raiz (908 nomes, 4635
+(#494), e cada feature crescia o `__init__.py` raiz (913 nomes, 4635
 linhas) — que a catraca de tamanho obrigava a subir à mão. Desde a 0.390.0
 **nome público novo sai do `__all__` do subpacote do domínio**
 (`tempest_fastapi_sdk.storage`, `.queue`...) e a doc ensina a importar de

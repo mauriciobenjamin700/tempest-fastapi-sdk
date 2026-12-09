@@ -141,11 +141,6 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ::: tempest_fastapi_sdk.utils.metrics.GPUMetrics
 ::: tempest_fastapi_sdk.utils.metrics.MemoryMetrics
 ::: tempest_fastapi_sdk.utils.metrics.SystemMetrics
-::: tempest_fastapi_sdk.utils.metrics.CPUMetricsDict
-::: tempest_fastapi_sdk.utils.metrics.DiskMetricsDict
-::: tempest_fastapi_sdk.utils.metrics.GPUMetricsDict
-::: tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict
-::: tempest_fastapi_sdk.utils.metrics.SystemMetricsDict
 ::: tempest_fastapi_sdk.utils.opaque_token.generate_opaque_token
 ::: tempest_fastapi_sdk.utils.opaque_token.hash_opaque_token
 ::: tempest_fastapi_sdk.utils.opaque_token.verify_opaque_token

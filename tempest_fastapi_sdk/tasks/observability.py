@@ -23,7 +23,7 @@ Prometheus only inside :class:`TaskMetrics`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol, TypedDict, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from taskiq import TaskiqMessage, TaskiqMiddleware, TaskiqResult
@@ -67,18 +67,6 @@ def _require_taskiq() -> Any:
     return taskiq
 
 
-class RetryLabelsDict(TypedDict):
-    """TaskIQ retry labels, from :meth:`RetryPolicy.as_labels`.
-
-    Attributes:
-        retry_on_error (bool): Whether the retry middleware retries at all.
-        max_retries (int): Total attempts before giving up.
-    """
-
-    retry_on_error: bool
-    max_retries: int
-
-
 @dataclass(frozen=True)
 class RetryPolicy:
     """Typed retry configuration for a background task.
@@ -92,11 +80,11 @@ class RetryPolicy:
     max_retries: int = 3
     on_error: bool = True
 
-    def as_labels(self) -> RetryLabelsDict:
+    def as_labels(self) -> dict[str, Any]:
         """Render this policy as the TaskIQ labels the retry middleware reads.
 
         Returns:
-            RetryLabelsDict: ``{"retry_on_error": ..., "max_retries": ...}``.
+            dict[str, Any]: ``{"retry_on_error": ..., "max_retries": ...}``.
         """
         return {"retry_on_error": self.on_error, "max_retries": self.max_retries}
 
@@ -336,7 +324,6 @@ def make_registered_labels_middleware() -> TaskiqMiddleware:
 __all__: list[str] = [
     "DeadLetter",
     "DeadLetterSink",
-    "RetryLabelsDict",
     "RetryPolicy",
     "TaskMetrics",
     "make_dead_letter_middleware",

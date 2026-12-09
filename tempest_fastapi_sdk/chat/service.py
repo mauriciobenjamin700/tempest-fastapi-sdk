@@ -37,7 +37,6 @@ from tempest_fastapi_sdk.chat.schemas import (
     ReceiptCountsSchema,
     ReplyPreviewSchema,
 )
-from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.exceptions.forbidden import ForbiddenException
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 from tempest_fastapi_sdk.exceptions.validation import ValidationException
@@ -1120,7 +1119,7 @@ class ChatService:
         page_size: int = 20,
         ascending: bool = True,
         with_receipts: bool = False,
-    ) -> OffsetPageDict[MessageResponseSchema]:
+    ) -> dict[str, Any]:
         """Return an offset page of a conversation's messages.
 
         When ``user_id`` is given, the page respects that participant's
@@ -1139,7 +1138,7 @@ class ChatService:
                 message.
 
         Returns:
-            OffsetPageDict[MessageResponseSchema]: ``items`` (mapped
+            dict[str, Any]: ``items`` (mapped
             :class:`MessageResponseSchema`), ``total``, ``page``,
             ``page_size`` and ``pages``.
 

@@ -1,7 +1,7 @@
 """Guard: the root package exports no new name.
 
 Until 0.390.0 every public symbol was re-exported from ``tempest_fastapi_sdk``
-(#494), so every feature grew the root ``__init__.py``: 908 names in
+(#494), so every feature grew the root ``__init__.py``: 913 names in
 ``__all__``, a 4635-line module that the file-size ratchet
 (``tests/test_file_size_guard.py``) had to be bumped by hand for each one.
 

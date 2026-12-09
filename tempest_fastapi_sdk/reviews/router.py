@@ -136,13 +136,12 @@ def make_reviews_router(
         Returns:
             dict[str, Any]: The paginated comment payload.
         """
-        result = await service.list_comments(
+        return await service.list_comments(
             target_type,
             target_id,
             page=page,
             page_size=page_size,
         )
-        return {**result}
 
     @router.post(
         "/{target_type}/{target_id}/rating",

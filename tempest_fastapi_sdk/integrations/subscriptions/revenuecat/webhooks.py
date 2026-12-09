@@ -44,7 +44,7 @@ import hmac
 import json
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
@@ -276,7 +276,7 @@ def make_revenuecat_webhook_dependency(
     signing_secret: SecretSource | None = None,
     tolerance_seconds: int = DEFAULT_SIGNATURE_TOLERANCE_SECONDS,
     error_message: str = "Invalid RevenueCat webhook credentials",
-) -> Callable[..., Awaitable[RevenueCatWebhookDelivery]]:
+) -> Callable[..., Coroutine[Any, Any, RevenueCatWebhookDelivery]]:
     """Build a FastAPI dependency that authenticates and parses a delivery.
 
     Each secret is resolved per request, and every one that resolves to a
@@ -297,7 +297,7 @@ def make_revenuecat_webhook_dependency(
         error_message (str): Message of the 401.
 
     Returns:
-        Callable[..., Awaitable[RevenueCatWebhookDelivery]]: The
+        Callable[..., Coroutine[Any, Any, RevenueCatWebhookDelivery]]: The
         async dependency.
 
     Raises:

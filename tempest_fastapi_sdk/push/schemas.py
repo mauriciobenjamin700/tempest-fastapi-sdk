@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import TypedDict
+from typing import Any
 
 from pydantic import ConfigDict, Field
 
@@ -257,22 +257,6 @@ class PushResult:
     error: str | None = None
 
 
-class PushFanoutSummaryDict(TypedDict):
-    """JSON-safe summary of a fan-out, from :meth:`PushFanoutResult.as_dict`.
-
-    Attributes:
-        delivered (int): Devices that accepted the message.
-        pruned (list[str]): Masked tokens of devices disowned for good.
-        failed (list[str]): Masked tokens of devices that failed and stay.
-        skipped (list[str]): Masked tokens of devices not attempted.
-    """
-
-    delivered: int
-    pruned: list[str]
-    failed: list[str]
-    skipped: list[str]
-
-
 @dataclass(frozen=True)
 class PushFanoutResult:
     """What happened across a user's whole fleet.
@@ -325,11 +309,11 @@ class PushFanoutResult:
             if not result.delivered and not result.pruned
         )
 
-    def as_dict(self) -> PushFanoutSummaryDict:
+    def as_dict(self) -> dict[str, Any]:
         """Return a JSON-safe summary, for a router response or a log line.
 
         Returns:
-            PushFanoutSummaryDict: ``delivered`` count plus the masked ``pruned``,
+            dict[str, Any]: ``delivered`` count plus the masked ``pruned``,
             ``failed`` and ``skipped`` lists. No raw token appears.
         """
         return {
@@ -344,7 +328,6 @@ __all__: list[str] = [
     "DeviceRegistrationSchema",
     "PushDevice",
     "PushFanoutResult",
-    "PushFanoutSummaryDict",
     "PushPayloadSchema",
     "PushPlatformEnum",
     "PushResult",

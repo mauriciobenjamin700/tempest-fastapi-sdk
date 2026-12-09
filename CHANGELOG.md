@@ -29,21 +29,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/test_public_nested_any_return_guard.py` recusa `Any` em qualquer
   nó da anotação de retorno de função ou método público (`dict[str, Any]`,
   `list[dict[str, Any]]`, `Coroutine[Any, Any, X]`, `AdminModel[Any]`),
-  inclusive dentro de forward reference em string. Os 144 casos que restam
+  inclusive dentro de forward reference em string. Os 198 casos que restam
   estão em `ALLOWED_NESTED_ANY_RETURNS`, cada um com motivo; entrada que
-  deixa de casar falha, então a lista só encolhe. O teste roda `mypy` sobre
-  código de consumidor e fixa os tipos inferidos (`page["items"]`,
-  `CPUMetrics.to_dict()`, método decorado por `subscribe`).
-- `TypedDict`s novos, re-exportados: `OffsetPageDict`, `CursorPageDict` e
-  `ChangesPageDict` (`tempest_fastapi_sdk.db`); `CPUMetricsDict`,
-  `MemoryMetricsDict`, `DiskMetricsDict`, `GPUMetricsDict` e
-  `SystemMetricsDict` (`tempest_fastapi_sdk.utils`); `RoomPlayerDict` e
-  `RoomSnapshotDict` (`tempest_fastapi_sdk.rooms`); `PushFanoutSummaryDict`
-  (`tempest_fastapi_sdk.push`); `RetryLabelsDict`
-  (`tempest_fastapi_sdk.tasks`).
+  deixa de casar falha, então a lista só encolhe. 50 deles são retornos
+  que estreitar quebraria consumidor anotado com a forma de hoje
+  (paginação, `to_dict()` das métricas, snapshot de sala, resumo de push, labels de retry, factories
+  de dependency, `subscribe`/`task_method`, JSON livre de `load_spec`,
+  `schema_of`, `decode_cursor` e afins) e ficam para a 1.0. O teste roda
+  `mypy --strict` sobre código de consumidor escrito contra essas
+  anotações (rota `-> dict[str, Any]` devolvendo a página,
+  `asyncio.create_task(dep())`, leitura aninhada de `schema_of`, handler de
+  `subscribe` chamado com dict, conta com `to_dict()["percent"]`) e falha
+  se alguma voltar a ser estreitada. Nenhuma anotação publicada mudou.
 - **Guard de tamanho de arquivo com catraca** (#1064):
   `tests/test_file_size_guard.py` falha quando um `.py` escrito à mão de
-  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
   passavam ficam registrados com a contagem exata e não podem crescer.
 
 ### Changed
@@ -142,6 +142,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TypedDict` novo (`OffsetPageDict[UserModel]`, `SystemMetricsDict`), ou
   com `Mapping[str, Any]`, ou devolva uma cópia (`{**page}`); valor lido de
   `JsonValue` passa por `isinstance` antes do uso.
+- As docstrings de `BaseService.paginate` e `ReviewService.list_comments`
+  diziam que a página tem a chave `size`; a chave sempre foi `page_size`.
 - **`admin/router.py` partido por responsabilidade** (#1064). O arquivo
   tinha 8491 linhas e passa a ter 616: `make_admin_router` monta o estado
   compartilhado num `AdminRouterContext` e registra cada grupo de rotas a
@@ -1669,7 +1671,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     estendida até `BaseService`, `BaseController`, `TenantScopedRepository` e
     `StoredFileServiceMixin`.
 - **`dialect_insert` público e `bulk_upsert` com `RETURNING` de linhas, `set_`
-  com expressão e sem commit (#908)**:
+  com expressão e sem commit (#913)**:
   - `tempest_fastapi_sdk.db.dialect_insert(session_or_bind, model)` devolve o
     `insert` do PostgreSQL ou do SQLite conforme o dialeto (sessão, conexão
     ou engine, sync ou async); outro dialeto levanta `NotImplementedError`.
@@ -1684,7 +1686,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     upsert entra na transação de quem chama.
   - Medido em PostgreSQL 16 e SQLite: `tests/db/test_dialect_insert.py`.
 
-- **`before_send` do Sentry que redige segredo pelo valor (#909)**:
+- **`before_send` do Sentry que redige segredo pelo valor (#914)**:
   `make_sentry_before_send(policy=None)` devolve um callback para
   `sentry_sdk.init(before_send=...)` que passa toda string do evento por uma
   `RedactionPolicy` (JWT, `Bearer`, e-mail, rota de capacidade e o novo
@@ -1855,7 +1857,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#907)**:
+- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#912)**:
   - No `bcrypt >= 5.0.0` (exigido pelo extra `[auth]`), `bcrypt.checkpw` levanta `ValueError` acima de 72 bytes em vez de truncar como `passlib` e `bcrypt < 5` faziam, o que fazia `PasswordUtils.verify` devolver `False` silenciosamente para contas legadas com frases-senha longas.
   - `PasswordUtils.verify` agora trunca `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` por padrão (`truncate_legacy_bcrypt: bool = True`, exposto também como atributo da instância), permitindo opt-out explícito via `PasswordUtils(truncate_legacy_bcrypt=False)` para serviços novos sem hashes legados. `PasswordUtils.hash` continua recusando entradas acima de 72 bytes com `ValueError`.
 

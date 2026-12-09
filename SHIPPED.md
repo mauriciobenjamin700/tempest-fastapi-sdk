@@ -683,14 +683,15 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   scaffolded before v0.241.0 needs the block pasted in by hand — mypy reads
   plugin config only from the config file, so `tempest check` cannot layer it
   the way it layers `--strict`.
-  **Nested `Any` in public returns (#843, unreleased)** — pagination
-  (`OffsetPageDict` / `CursorPageDict` / `ChangesPageDict`), metrics
-  `to_dict()` (`*MetricsDict`), room snapshot, push fan-out summary and
-  retry labels are `TypedDict`s; dependency factories return
-  `Callable[..., Awaitable[X]]`; `subscribe` / `task_method` keep the
-  decorated method's signature; free JSON (`load_spec`, `schema_of`,
-  `decode_cursor`) is `JsonValue`. Guard with a reasoned ratchet of the
-  144 cases left: `tests/test_public_nested_any_return_guard.py`.
+  **Nested `Any` in public returns (#843, unreleased)** — guard with a
+  reasoned ratchet of 198 cases: `tests/test_public_nested_any_return_guard.py`.
+  No shipped annotation changed. Narrowing a shipped annotation breaks a
+  consumer in 0.x (a `TypedDict` is not assignable to `dict[str, Any]`,
+  `Awaitable` is refused by `create_task`, `JsonValue` refuses arithmetic
+  on a read value), so pagination, metrics `to_dict()`, room snapshot, push summary, retry labels, dependency
+  factories, `subscribe`/`task_method` and the free-JSON helpers keep
+  their annotation until 1.0 (50 entries under `_BREAKS_CONSUMER`); the
+  guard runs the old consumer code through `mypy --strict`.
 - **Vision** (`[vision]` extra) — `tempest_fastapi_sdk.vision` wrapping
   `ort-vision-sdk`: lazy `Detector`/`Classifier`/`Segmenter` + prediction
   schemas + `to_detection_schemas`/`to_classification_schema`/
@@ -5530,7 +5531,7 @@ Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
   tutorial, arquitetura, segurança e reset de senha passam a usar as
   variantes async.
 
-## `PasswordUtils.verify` com truncamento legado de 72 bytes (#907)
+## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
 
 Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legados produzidos por `passlib` / `bcrypt < 5` a partir de senhas com mais de 72 bytes UTF-8:
 
@@ -5601,7 +5602,7 @@ O OpenAPI continua descrevendo o envelope do SDK — `error_response_schema=`
 ficou fora. Teste: `tests/api/test_envelope_builder.py`. Doc: seção "O seu
 próprio envelope de erro" em `docs/recipes/http/bootstrap.md` (+ `.en.md`).
 
-## `before_send` do Sentry que redige pelo valor (#909)
+## `before_send` do Sentry que redige pelo valor (#914)
 
 `make_sentry_before_send(policy=None)` (`core/sentry.py`) devolve um
 `SentryBeforeSend` — protocolo genérico no tipo do evento, aceito por mypy e
@@ -5685,7 +5686,7 @@ produção monta só as colunas que tem:
 - Testes: `tests/db/test_repository_foreign_model.py` (CRUD, `paginate`,
   `cursor_paginate`, `bulk_upsert`, e mypy sobre um módulo consumidor).
 
-## `dialect_insert` e `bulk_upsert` com linhas, `set_` e `commit=False` (#908)
+## `dialect_insert` e `bulk_upsert` com linhas, `set_` e `commit=False` (#913)
 
 - `db/upsert.py`: `dialect_insert(session_or_bind, model)` (PostgreSQL ou
   SQLite pelo dialeto), `DialectInsert`, `SessionOrBind`. Substitui o
@@ -5897,7 +5898,7 @@ produção monta só as colunas que tem:
 ## Catraca de tamanho de arquivo e `admin/router.py` partido (#1064)
 
 - `tests/test_file_size_guard.py`: nenhum `.py` escrito à mão de
-  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
   passavam ficam em `OVERSIZED_FILES` com a contagem exata e não podem
   crescer, e encolher exige baixar o número. Módulo gerado
   (`Do not edit by hand`) é isento.

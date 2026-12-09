@@ -22,7 +22,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Coroutine, Sequence
 from typing import Any
 
 from fastapi import Request, Response
@@ -61,7 +61,7 @@ def key_by_body_field(
     scope: str | None = None,
     normalize: bool = True,
     hash_value: bool = True,
-) -> Callable[[Request], Awaitable[list[str]]]:
+) -> Callable[[Request], Coroutine[Any, Any, list[str]]]:
     """Build an async key function that buckets by a field of the JSON body.
 
     The body is read with ``await request.body()``. FastAPI reads the
@@ -86,7 +86,7 @@ def key_by_body_field(
             in clear text.
 
     Returns:
-        Callable[[Request], Awaitable[list[str]]]: The key
+        Callable[[Request], Coroutine[Any, Any, list[str]]]: The key
         function, yielding ``["<scope>:<value>"]`` or ``[]``.
     """
     label = scope or field
@@ -198,7 +198,7 @@ def make_rate_limit_dependency(
     retry_after_header: bool = True,
     error_message: str = "Too many requests",
     error_code: str = TooManyRequestsException.code,
-) -> Callable[[Request, Response], Awaitable[None]]:
+) -> Callable[[Request, Response], Coroutine[Any, Any, None]]:
     """Build a dependency that rate-limits the route it is attached to.
 
     Attach with ``dependencies=[Depends(limit)]`` on one route (or a
@@ -264,7 +264,7 @@ def make_rate_limit_dependency(
             ``TOO_MANY_REQUESTS``, matching the middleware.
 
     Returns:
-        Callable[[Request, Response], Awaitable[None]]: The
+        Callable[[Request, Response], Coroutine[Any, Any, None]]: The
         async dependency.
 
     Raises:

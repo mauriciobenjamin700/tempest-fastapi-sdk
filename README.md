@@ -3362,10 +3362,11 @@ Lifecycle controls mirror the broker manager: `connect()` / `disconnect()` / `li
 Install with `[metrics]`.
 
 ```python
+from typing import Any
+
 from fastapi import APIRouter
 
 from tempest_fastapi_sdk import MetricsUtils
-from tempest_fastapi_sdk.utils import SystemMetricsDict
 
 router = APIRouter()
 
@@ -3385,7 +3386,7 @@ async def collect() -> None:
 
 
 @router.get("/metrics")
-async def metrics() -> SystemMetricsDict:
+async def metrics() -> dict[str, Any]:
     snap = await MetricsUtils.snapshot_async()
     return snap.to_dict()
 ```
