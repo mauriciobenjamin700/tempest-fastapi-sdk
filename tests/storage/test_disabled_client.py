@@ -88,7 +88,9 @@ def test_operations_cover_the_public_surface() -> None:
     """A new public coroutine must join ``OPERATIONS`` (or this fails)."""
     public = {
         name
-        for name in vars(AsyncMinIOClient)
+        for klass in AsyncMinIOClient.__mro__
+        if klass is not object
+        for name in vars(klass)
         if not name.startswith("_") and callable(getattr(AsyncMinIOClient, name))
     }
     assert public == set(OPERATIONS)

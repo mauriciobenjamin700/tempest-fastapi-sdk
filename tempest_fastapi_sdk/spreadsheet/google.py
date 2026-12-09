@@ -78,6 +78,11 @@ import httpx
 from pydantic import BaseModel
 
 from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.spreadsheet._rows import (
+    _check_limit,
+    _number_rows,
+    _validate_rows,
+)
 from tempest_fastapi_sdk.spreadsheet.reader import (
     DEFAULT_XLSX_MAX_COMPRESSION_RATIO,
     DEFAULT_XLSX_MAX_ROWS,
@@ -86,10 +91,7 @@ from tempest_fastapi_sdk.spreadsheet.reader import (
     SpreadsheetRowError,
     SpreadsheetTooLargeError,
     XlsxCellValue,
-    _check_limit,
-    _number_rows,
     _require_openpyxl,
-    _validate_rows,
     read_xlsx_sheets_async,
 )
 from tempest_fastapi_sdk.utils.media_types import XLSX_MEDIA_TYPE

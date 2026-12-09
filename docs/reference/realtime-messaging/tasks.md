@@ -13,6 +13,10 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
 ::: tempest_fastapi_sdk.tasks
     options:
       show_root_toc_entry: false
+      inherited_members:
+        - reclaim_stale
+        - redispatch_queued
+        - watch
       show_submodules: false
       members_order: source
       filters:

@@ -45,9 +45,7 @@ OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/__init__.py": 4630,
     "tempest_fastapi_sdk/admin/config.py": 1459,
     "tempest_fastapi_sdk/admin/storage.py": 1072,
-    "tempest_fastapi_sdk/api/handlers.py": 1333,
     "tempest_fastapi_sdk/api/oauth.py": 1190,
-    "tempest_fastapi_sdk/api/routers/logs.py": 1025,
     "tempest_fastapi_sdk/auth/pages.py": 1160,
     "tempest_fastapi_sdk/auth/router.py": 2799,
     "tempest_fastapi_sdk/auth/schemas.py": 1520,
@@ -71,13 +69,8 @@ OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/openapi/parse.py": 2082,
     "tempest_fastapi_sdk/queue/broker.py": 1854,
     "tempest_fastapi_sdk/settings/mixins.py": 6256,
-    "tempest_fastapi_sdk/spreadsheet/reader.py": 1052,
-    "tempest_fastapi_sdk/storage/local_client.py": 1849,
-    "tempest_fastapi_sdk/storage/minio_client.py": 1621,
-    "tempest_fastapi_sdk/tasks/jobs.py": 1308,
     "tempest_fastapi_sdk/tasks/queue.py": 1872,
     "tempest_fastapi_sdk/testing/fakes/mercado_pago/orders_api.py": 1039,
-    "tempest_fastapi_sdk/utils/email.py": 1030,
     "tests/auth/test_mfa.py": 1364,
     "tests/auth/test_oauth_login.py": 1122,
     "tests/auth/test_service.py": 1750,
@@ -88,7 +81,6 @@ OVERSIZED_FILES: dict[str, int] = {
     "tests/integrations/payment/adapters/test_openpix_adapter_wire.py": 1145,
     "tests/openapi/test_generate.py": 1101,
     "tests/openapi/test_parse.py": 1344,
-    "tests/storage/test_minio_client.py": 1071,
 }
 """Files above :data:`MAX_LINES`, keyed by path from the repository root.
 
