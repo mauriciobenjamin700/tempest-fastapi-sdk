@@ -11,15 +11,15 @@ row passes ``mypy`` and fails in production.
 The replacements are named types: a ``TypedDict`` for a dict whose keys the SDK
 builds, a ``TypeVar`` that carries the consumer's type through, an
 ``Awaitable[X]`` in place of ``Coroutine[Any, Any, X]``, or ``JsonValue`` for
-JSON that is genuinely free-form (the metrics ``to_dict()``).
+JSON that is genuinely free-form.
 
 Narrowing an annotation that already shipped is itself a break in 0.x: a
 ``TypedDict`` is not assignable to ``dict[str, Any]``, ``Awaitable[X]`` is
 refused by ``asyncio.create_task`` and by a variable annotated
-``Coroutine``, and ``JsonValue`` makes every nested read need narrowing. So
-a shipped ``dict[str, Any]`` is only replaced by a type the old consumer
-annotation still accepts (``dict[str, JsonValue]`` is assignable to
-``dict[str, Any]``); the rest waits for 1.0 under ``_BREAKS_CONSUMER``, and
+``Coroutine``, and ``JsonValue`` makes every read need narrowing before
+arithmetic (``to_dict()["percent"] / 100``), even though
+``dict[str, JsonValue]`` is assignable to ``dict[str, Any]``. So no shipped
+annotation is narrowed in 0.x: each waits for 1.0 under ``_BREAKS_CONSUMER``, and
 :func:`test_old_consumer_annotations_still_type_check` runs the old consumer
 code through ``mypy`` to hold that line.
 
@@ -491,6 +491,11 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/utils/_settings_discovery.py::settings_instances"
     ): _PRIVATE_HELPER,
     "tempest_fastapi_sdk/utils/dict.py::modify_dict": _SCHEMA_DICT,
+    "tempest_fastapi_sdk/utils/metrics.py::CPUMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::DiskMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::GPUMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::MemoryMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::SystemMetrics.to_dict": _BREAKS_CONSUMER,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode": _JWT_CLAIMS,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode_or_none": _JWT_CLAIMS,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.balances": _WALLET_REPO,
@@ -868,9 +873,9 @@ def test_old_consumer_annotations_still_type_check() -> None:
     ``decode_cursor``, a ``subscribe`` handler called with a payload its
     signature does not name. With the narrowed annotations ``mypy --strict``
     refused each of them; any narrowing that comes back before 1.0 makes
-    this test fail. The metrics ``to_dict()`` is the one return that stays
-    narrowed, because ``dict[str, JsonValue]`` is assignable to
-    ``dict[str, Any]``; its revealed type is pinned.
+    this test fail. That includes the metrics ``to_dict()``: even
+    ``dict[str, JsonValue]``, which a ``dict[str, Any]`` route accepts,
+    refuses arithmetic on a value read from it (``["percent"] / 100``).
     """
     snippet = """
 import asyncio
@@ -952,7 +957,9 @@ def metrics_route(snapshot: SystemMetrics) -> dict[str, Any]:
     return snapshot.to_dict()
 
 
-reveal_type(CPUMetrics(percent=1.0, cores_logical=2, cores_physical=1).to_dict())
+def cpu_fraction(cpu: CPUMetrics) -> float:
+    value: float = cpu.to_dict()["percent"] / 100
+    return value
 """
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "consumer_probe.py"
@@ -975,11 +982,3 @@ reveal_type(CPUMetrics(percent=1.0, cores_logical=2, cores_physical=1).to_dict()
         )
     output = proc.stdout + proc.stderr
     assert "error:" not in output, f"Unexpected mypy error:\n{output}"
-    revealed = [
-        line.split('Revealed type is "', 1)[1].rsplit('"', 1)[0]
-        for line in output.splitlines()
-        if 'Revealed type is "' in line
-    ]
-    assert revealed == [
-        "dict[str, list[...] | dict[str, ...] | str | bool | int | float | None]",
-    ], output

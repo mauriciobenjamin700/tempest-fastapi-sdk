@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import dataclasses
-import json
 from types import SimpleNamespace
 from typing import Any
 
@@ -191,58 +189,6 @@ class TestSnapshot:
         assert "disks" in payload
         assert "gpus" in payload
         assert isinstance(payload["cpu"]["percent"], float)
-
-    def test_to_dict_serializes_like_asdict(self) -> None:
-        """``to_dict`` builds the JSON ``dataclasses.asdict`` used to build.
-
-        The only value that changes type is ``load_average``, a ``list``
-        instead of the dataclass ``tuple``; ``json.dumps`` writes both the
-        same, so the response body is unchanged.
-        """
-        snapshot = SystemMetrics(
-            cpu=CPUMetrics(
-                percent=12.5,
-                cores_logical=8,
-                cores_physical=4,
-                load_average=(0.5, 0.25, 0.125),
-            ),
-            memory=MemoryMetrics(
-                total_bytes=100,
-                used_bytes=40,
-                available_bytes=60,
-                percent=40.0,
-            ),
-            disks=[
-                DiskMetrics(
-                    path="/",
-                    total_bytes=10,
-                    used_bytes=3,
-                    free_bytes=7,
-                    percent=30.0,
-                ),
-            ],
-            gpus=[
-                GPUMetrics(
-                    index=0,
-                    name="probe",
-                    memory_total_bytes=8,
-                    memory_used_bytes=2,
-                    memory_free_bytes=6,
-                    utilization_percent=25.0,
-                    temperature_celsius=None,
-                ),
-            ],
-        )
-        payload = snapshot.to_dict()
-        assert json.dumps(payload) == json.dumps(dataclasses.asdict(snapshot))
-        assert payload["cpu"] == {
-            "percent": 12.5,
-            "cores_logical": 8,
-            "cores_physical": 4,
-            "load_average": [0.5, 0.25, 0.125],
-        }
-        live = MetricsUtils.snapshot(cpu_interval=0)
-        assert json.dumps(live.to_dict()) == json.dumps(dataclasses.asdict(live))
 
 
 def test_module_imports_psutil() -> None:

@@ -11,11 +11,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from functools import partial
 from typing import Any
-
-from pydantic import JsonValue
 
 try:
     import psutil as _psutil
@@ -60,22 +58,13 @@ class CPUMetrics:
     cores_physical: int
     load_average: tuple[float, float, float] | None = None
 
-    def to_dict(self) -> dict[str, JsonValue]:
+    def to_dict(self) -> dict[str, Any]:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, JsonValue]: The dataclass fields, with
-            ``load_average`` as a ``list`` (the JSON shape) instead of
-            the dataclass tuple.
+            dict[str, Any]: The dataclass fields.
         """
-        return {
-            "percent": self.percent,
-            "cores_logical": self.cores_logical,
-            "cores_physical": self.cores_physical,
-            "load_average": (
-                list(self.load_average) if self.load_average is not None else None
-            ),
-        }
+        return asdict(self)
 
 
 @dataclass(slots=True)
@@ -94,18 +83,13 @@ class MemoryMetrics:
     available_bytes: int
     percent: float
 
-    def to_dict(self) -> dict[str, JsonValue]:
+    def to_dict(self) -> dict[str, Any]:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, JsonValue]: The dataclass fields.
+            dict[str, Any]: The dataclass fields.
         """
-        return {
-            "total_bytes": self.total_bytes,
-            "used_bytes": self.used_bytes,
-            "available_bytes": self.available_bytes,
-            "percent": self.percent,
-        }
+        return asdict(self)
 
 
 @dataclass(slots=True)
@@ -126,19 +110,13 @@ class DiskMetrics:
     free_bytes: int
     percent: float
 
-    def to_dict(self) -> dict[str, JsonValue]:
+    def to_dict(self) -> dict[str, Any]:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, JsonValue]: The dataclass fields.
+            dict[str, Any]: The dataclass fields.
         """
-        return {
-            "path": self.path,
-            "total_bytes": self.total_bytes,
-            "used_bytes": self.used_bytes,
-            "free_bytes": self.free_bytes,
-            "percent": self.percent,
-        }
+        return asdict(self)
 
 
 @dataclass(slots=True)
@@ -167,21 +145,13 @@ class GPUMetrics:
     utilization_percent: float
     temperature_celsius: float | None = None
 
-    def to_dict(self) -> dict[str, JsonValue]:
+    def to_dict(self) -> dict[str, Any]:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, JsonValue]: The dataclass fields.
+            dict[str, Any]: The dataclass fields.
         """
-        return {
-            "index": self.index,
-            "name": self.name,
-            "memory_total_bytes": self.memory_total_bytes,
-            "memory_used_bytes": self.memory_used_bytes,
-            "memory_free_bytes": self.memory_free_bytes,
-            "utilization_percent": self.utilization_percent,
-            "temperature_celsius": self.temperature_celsius,
-        }
+        return asdict(self)
 
 
 @dataclass(slots=True)
@@ -200,11 +170,11 @@ class SystemMetrics:
     disks: list[DiskMetrics] = field(default_factory=list)
     gpus: list[GPUMetrics] = field(default_factory=list)
 
-    def to_dict(self) -> dict[str, JsonValue]:
+    def to_dict(self) -> dict[str, Any]:
         """Return the snapshot as a nested dict ready for JSON.
 
         Returns:
-            dict[str, JsonValue]: ``cpu``/``memory``/``disks``/``gpus`` keys.
+            dict[str, Any]: ``cpu``/``memory``/``disks``/``gpus`` keys.
         """
         return {
             "cpu": self.cpu.to_dict(),

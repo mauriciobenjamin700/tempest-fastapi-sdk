@@ -28,17 +28,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/test_public_nested_any_return_guard.py` recusa `Any` em qualquer
   nó da anotação de retorno de função ou método público (`dict[str, Any]`,
   `list[dict[str, Any]]`, `Coroutine[Any, Any, X]`, `AdminModel[Any]`),
-  inclusive dentro de forward reference em string. Os 193 casos que restam
+  inclusive dentro de forward reference em string. Os 198 casos que restam
   estão em `ALLOWED_NESTED_ANY_RETURNS`, cada um com motivo; entrada que
-  deixa de casar falha, então a lista só encolhe. 45 deles são retornos
+  deixa de casar falha, então a lista só encolhe. 50 deles são retornos
   que estreitar quebraria consumidor anotado com a forma de hoje
-  (paginação, snapshot de sala, resumo de push, labels de retry, factories
+  (paginação, `to_dict()` das métricas, snapshot de sala, resumo de push, labels de retry, factories
   de dependency, `subscribe`/`task_method`, JSON livre de `load_spec`,
   `schema_of`, `decode_cursor` e afins) e ficam para a 1.0. O teste roda
   `mypy --strict` sobre código de consumidor escrito contra essas
   anotações (rota `-> dict[str, Any]` devolvendo a página,
   `asyncio.create_task(dep())`, leitura aninhada de `schema_of`, handler de
-  `subscribe` chamado com dict) e falha se alguma voltar a ser estreitada.
+  `subscribe` chamado com dict, conta com `to_dict()["percent"]`) e falha
+  se alguma voltar a ser estreitada. Nenhuma anotação publicada mudou.
 - **Guard de tamanho de arquivo com catraca** (#1064):
   `tests/test_file_size_guard.py` falha quando um `.py` escrito à mão de
   `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
@@ -64,24 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and
   is removed in 0.400.0; use tempest_fastapi_sdk.testing.make_test_database
   instead.` (e o equivalente para os outros dois).
-- **`to_dict()` das métricas tipado como `dict[str, JsonValue]`** (#843).
-  `CPUMetrics`, `MemoryMetrics`, `DiskMetrics`, `GPUMetrics` e
-  `SystemMetrics.to_dict` declaravam `dict[str, Any]`; agora declaram
-  `dict[str, JsonValue]` (pydantic), que continua atribuível a
-  `dict[str, Any]`: rota anotada `-> dict[str, Any]` que devolve
-  `snapshot.to_dict()` e variável `payload: dict[str, Any] = ...` seguem
-  passando no `mypy --strict`. O dict é montado campo a campo em vez de
-  `dataclasses.asdict`, com as mesmas chaves e valores, exceto
-  `load_average`, que sai como `list` em vez de `tuple`; o `json.dumps` do
-  resultado é igual ao de `asdict`, num snapshot fixo e num lido do host
-  (`tests/utils/test_metrics.py`). **Quebra consumidor type-checked que faz conta com o valor
-  lido** (`cpu.to_dict()["percent"] / 100` agora é
-  `Unsupported operand types for /`), e quem comparava `load_average` com
-  uma tupla.
-
-  **Migração:** leia o campo do dataclass (`cpu.percent / 100`) em vez do
-  dict, ou faça narrowing (`isinstance(value, float)`) antes da conta;
-  compare `load_average` com lista, ou com `tuple(...)` do valor.
 - As docstrings de `BaseService.paginate` e `ReviewService.list_comments`
   diziam que a página tem a chave `size`; a chave sempre foi `page_size`.
 - **`admin/router.py` partido por responsabilidade** (#1064). O arquivo
