@@ -17,6 +17,21 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
       members_order: source
       filters:
         - "!^_"
+      inherited_members:
+        - dead_letter
+        - enable_heartbeat
+        - enable_metrics
+        - enable_retries
+        - from_settings
+        - memory
+        - on_shutdown
+        - on_startup
+        - rabbitmq
+        - redis
+        - scheduler
+        - start_scheduler
+        - stop_scheduler
+        - use
 
 ::: tempest_fastapi_sdk.tasks.lock.SchedulerLock
 ::: tempest_fastapi_sdk.tasks.lock.RedisSchedulerLock

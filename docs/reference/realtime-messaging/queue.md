@@ -11,6 +11,18 @@ Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, ded
 ---
 
 ::: tempest_fastapi_sdk.queue
+    options:
+      inherited_members:
+        - dead_letter
+        - declare_retry_topology
+        - declare_topology
+        - kafka
+        - kafka_from_settings
+        - nats
+        - rabbitmq
+        - redis
+        - replay_dead_letters
+
 ::: tempest_fastapi_sdk.queue.broker.PublishResult
 ::: tempest_fastapi_sdk.queue.broker.QueuePublisher
 ::: tempest_fastapi_sdk.queue.publisher.Publisher

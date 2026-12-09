@@ -32,9 +32,10 @@ from tempest_fastapi_sdk.queue import (
     Publisher,
     QueueSpec,
     UnsupportedTopologyError,
+    _broker_constructors,
+    _broker_support,
     subscribe,
 )
-from tempest_fastapi_sdk.queue import broker as broker_module
 from tempest_fastapi_sdk.queue.dedup import MESSAGE_ID_HEADER, message_key
 
 ROOT: Path = Path(__file__).resolve().parents[2]
@@ -70,13 +71,16 @@ class TestTransportExtras:
 
     def _named_extras(self) -> dict[str, str]:
         recorded: dict[str, str] = {}
-        real = broker_module._require
+        real = _broker_support._require
 
         def spy(module: str, extra: str) -> Any:
             recorded[module] = extra
             return real(module, extra)
 
-        with patch.object(broker_module, "_require", spy):
+        with (
+            patch.object(_broker_constructors, "_require", spy),
+            patch.object(_broker_support, "_require", spy),
+        ):
             MessageBroker.rabbitmq("amqp://guest:guest@localhost:5672/")
             MessageBroker.redis("redis://localhost:6379/0")
             MessageBroker.kafka("localhost:9092")

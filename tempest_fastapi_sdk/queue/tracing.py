@@ -225,7 +225,7 @@ def make_tracing_middleware() -> type[BaseMiddleware]:
     Raises:
         ImportError: When the ``[queue]`` extra is not installed.
     """
-    from tempest_fastapi_sdk.queue.broker import _require
+    from tempest_fastapi_sdk.queue._broker_support import _require
     from tempest_fastapi_sdk.queue.reliability import _message_channel
 
     _require("faststream", "queue")

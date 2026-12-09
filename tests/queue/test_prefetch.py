@@ -38,7 +38,7 @@ class TestBrokerWidePrefetch:
         assert _subscriber_channel(mq) is None
 
     def test_prefetch_becomes_a_channel(self) -> None:
-        from tempest_fastapi_sdk.queue.broker import _with_prefetch
+        from tempest_fastapi_sdk.queue._broker_support import _with_prefetch
 
         options = _with_prefetch({}, 32, "default_channel")
         assert options["default_channel"].prefetch_count == 32
@@ -51,14 +51,14 @@ class TestBrokerWidePrefetch:
         """Rebuilding it would drop the confirms and QoS they also set."""
         from faststream.rabbit import Channel
 
-        from tempest_fastapi_sdk.queue.broker import _with_prefetch
+        from tempest_fastapi_sdk.queue._broker_support import _with_prefetch
 
         mine = Channel(prefetch_count=4)
         options = _with_prefetch({"default_channel": mine}, 32, "default_channel")
         assert options["default_channel"] is mine
 
     def test_no_prefetch_leaves_the_options_untouched(self) -> None:
-        from tempest_fastapi_sdk.queue.broker import _with_prefetch
+        from tempest_fastapi_sdk.queue._broker_support import _with_prefetch
 
         assert _with_prefetch({}, None, "default_channel") == {}
 
