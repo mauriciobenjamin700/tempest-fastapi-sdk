@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import AsyncAdaptedQueuePool, Pool, PoolResetState
 
+from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.utils._url import mask_url_password
 
@@ -358,7 +359,7 @@ def _configure_sqlite_engine(
         enable_sqlite_wal(engine)
 
 
-class AsyncDatabaseManager:
+class AsyncDatabaseManager(LifespanDependencyMixin["AsyncDatabaseManager"]):
     """Manage the async SQLAlchemy engine and session lifecycle.
 
     Handles engine creation tailored to the database backend (SQLite
@@ -569,6 +570,26 @@ class AsyncDatabaseManager:
             await self._engine.dispose()
             self._engine = None
             self._session_maker = None
+
+    @asynccontextmanager
+    async def lifespan(self) -> AsyncGenerator["AsyncDatabaseManager"]:
+        """Connect on entry, disconnect on exit, yielding this manager.
+
+        In a FastAPI app, prefer :attr:`lifespan_dependency`, which runs
+        this context manager once per application lifespan::
+
+            app = FastAPI(dependencies=[db.lifespan_dependency])
+
+        Per-request sessions still come from :meth:`session_dependency`.
+
+        Yields:
+            AsyncDatabaseManager: This connected manager.
+        """
+        await self.connect()
+        try:
+            yield self
+        finally:
+            await self.disconnect()
 
     def _require_session_maker(self) -> async_sessionmaker[AsyncSession]:
         """Return the session maker, raising if uninitialized.

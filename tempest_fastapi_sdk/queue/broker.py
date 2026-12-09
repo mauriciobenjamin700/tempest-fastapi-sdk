@@ -24,6 +24,7 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar, cast
 from uuid import uuid4
 
+from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 from tempest_fastapi_sdk.queue.dedup import (
     DEFAULT_DEDUP_TTL_SECONDS,
     MESSAGE_ID_HEADER,
@@ -475,7 +476,7 @@ async def _requeue(raw: Any) -> None:
         )
 
 
-class MessageBroker:
+class MessageBroker(LifespanDependencyMixin["MessageBroker"]):
     """Typed, transport-agnostic publish/subscribe over FastStream.
 
     A **message broker** is for event-driven fan-out between services or
@@ -1782,10 +1783,9 @@ class MessageBroker:
 
     @asynccontextmanager
     async def lifespan(self) -> AsyncGenerator[MessageBroker, None]:
-        """Connect on entry, disconnect on exit — for scripts and tests.
+        """Connect on entry, disconnect on exit, yielding this facade.
 
-        Long-lived apps should call :meth:`connect` / :meth:`disconnect`
-        from their own FastAPI lifespan instead.
+        In a FastAPI app, prefer :attr:`lifespan_dependency` (one lifespan).
 
         Yields:
             MessageBroker: This connected facade.

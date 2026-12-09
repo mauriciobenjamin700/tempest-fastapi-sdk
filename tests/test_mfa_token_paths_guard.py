@@ -6,7 +6,9 @@ account to ``/auth/mfa/verify``. ``POST /auth/activate/{token}`` and
 emailed single-use token, so whoever held the mailbox walked past the
 second factor; #534 (0.313.0) gave both the same branch as ``/login``.
 Nothing stopped the next route from repeating the mistake, so this guard
-reads ``auth/router.py`` and lists every function that calls a pair
+reads ``auth/router.py`` (and, since #1064 split the factory, the
+``auth/_routes_*.py`` installers and the ``AuthRouterContext`` helpers of
+``auth/_router_context.py``) and lists every function that calls a pair
 issuer. Each one must be in :data:`ALLOWLIST` under a category:
 
 * ``gated`` — the function returns from an ``if`` on
@@ -18,7 +20,8 @@ issuer. Each one must be in :data:`ALLOWLIST` under a category:
   factor can be enrolled yet.
 * ``rotation`` — ``refresh_tokens`` rotates an existing session and repeats
   its stored ``amr``; it opens nothing new.
-* ``helper`` — ``_issue_pair`` itself, whose callers are classified above.
+* ``helper`` — ``AuthRouterContext.issue_pair`` itself (bound to the local
+  ``_issue_pair`` the routes call), whose callers are classified above.
 
 The scan is by AST, not over a mounted router, because most routes are
 mounted only under a setting (cookie delivery, backend links, MFA,
@@ -30,16 +33,23 @@ import ast
 from dataclasses import dataclass
 from pathlib import Path
 
-ROUTER: Path = (
-    Path(__file__).resolve().parent.parent
-    / "tempest_fastapi_sdk"
-    / "auth"
-    / "router.py"
+AUTH_PACKAGE: Path = (
+    Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk" / "auth"
 )
+"""The package holding ``make_auth_router`` and its route modules."""
+
+ROUTER: Path = AUTH_PACKAGE / "router.py"
 """The module that defines ``make_auth_router``."""
 
 FACTORY: str = "make_auth_router"
 """The factory whose nested route functions are scanned."""
+
+INSTALLER_PREFIX: str = "install_"
+"""Prefix of the ``_routes_*`` functions that register the factory's routes (#1064)."""
+
+CONTEXT_CLASS: str = "AuthRouterContext"
+"""The class whose methods are the factory's former closure helpers (#1064)."""
+
 
 ISSUERS: frozenset[str] = frozenset(
     {
@@ -61,7 +71,7 @@ AMR_STAMPING_ISSUER: str = "_issue_pair"
 """The issuer a ``completes-mfa`` path must use, so the factor reaches ``amr``."""
 
 ALLOWLIST: dict[str, tuple[str, str]] = {
-    "_issue_pair": (
+    "issue_pair": (
         "helper",
         "forwards amr to service.issue_token_pair; every caller is listed here",
     ),
@@ -196,19 +206,19 @@ def issuing_paths(source: str) -> list[IssuingPath]:
         AssertionError: When ``source`` defines no ``make_auth_router``.
     """
     tree = ast.parse(source)
-    factory = next(
-        (
-            node
-            for node in ast.walk(tree)
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and node.name == FACTORY
-        ),
-        None,
-    )
-    assert factory is not None, f"{FACTORY} not found in the scanned source"
+    containers: list[ast.AST] = [
+        node
+        for node in ast.walk(tree)
+        if (
+            isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and (node.name == FACTORY or node.name.startswith(INSTALLER_PREFIX))
+        )
+        or (isinstance(node, ast.ClassDef) and node.name == CONTEXT_CLASS)
+    ]
+    assert containers, f"{FACTORY} not found in the scanned source"
     paths: list[IssuingPath] = []
-    for node in ast.walk(factory):
-        if node is factory or not isinstance(
+    for node in (inner for container in containers for inner in ast.walk(container)):
+        if node in containers or not isinstance(
             node, (ast.FunctionDef, ast.AsyncFunctionDef)
         ):
             continue
@@ -236,6 +246,28 @@ def issuing_paths(source: str) -> list[IssuingPath]:
                 gated=gated,
             )
         )
+    return sorted(paths, key=lambda path: path.name)
+
+
+def router_sources() -> list[str]:
+    """Read the factory module, its route installers and its context.
+
+    Returns:
+        list[str]: The source of ``router.py``, ``_router_context.py`` and
+        every ``_routes_*.py``.
+    """
+    files = [ROUTER, AUTH_PACKAGE / "_router_context.py"]
+    files += sorted(AUTH_PACKAGE.glob("_routes_*.py"))
+    return [path.read_text("utf-8") for path in files]
+
+
+def router_issuing_paths() -> list[IssuingPath]:
+    """Scan every module :func:`router_sources` reads.
+
+    Returns:
+        list[IssuingPath]: The issuing paths of all of them, sorted by name.
+    """
+    paths = [path for source in router_sources() for path in issuing_paths(source)]
     return sorted(paths, key=lambda path: path.name)
 
 
@@ -276,7 +308,7 @@ def violations(paths: list[IssuingPath]) -> list[str]:
 
 def test_every_issuing_path_is_classified() -> None:
     """Every issuing function is listed, keeps its contract, and no entry is stale."""
-    paths = issuing_paths(ROUTER.read_text("utf-8"))
+    paths = router_issuing_paths()
     assert violations(paths) == []
     stale = set(ALLOWLIST) - {path.name for path in paths}
     assert stale == set(), f"stale ALLOWLIST entries: {sorted(stale)}"
@@ -284,7 +316,7 @@ def test_every_issuing_path_is_classified() -> None:
 
 def test_the_scan_sees_every_path_the_issue_names() -> None:
     """The routes of #543 are found, and found gated."""
-    by_name = {path.name: path for path in issuing_paths(ROUTER.read_text("utf-8"))}
+    by_name = {path.name: path for path in router_issuing_paths()}
     for name in (
         "login",
         "login_cookie",
@@ -298,7 +330,7 @@ def test_the_scan_sees_every_path_the_issue_names() -> None:
 
 def test_the_html_backend_link_routes_issue_nothing() -> None:
     """``activate_html`` and the reset form render a page, never a pair."""
-    names = {path.name for path in issuing_paths(ROUTER.read_text("utf-8"))}
+    names = {path.name for path in router_issuing_paths()}
     assert "activate_html" not in names
     assert "password_reset_form_submit" not in names
 

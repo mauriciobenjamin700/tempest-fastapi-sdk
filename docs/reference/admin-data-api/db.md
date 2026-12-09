@@ -26,6 +26,8 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.user_oauth_account_model.BaseUserOAuthAccountModel
 ::: tempest_fastapi_sdk.db.user_oauth_account_model.make_user_oauth_account_model
 ::: tempest_fastapi_sdk.db.repository.BaseRepository
+    options:
+      inherited_members: true
 ::: tempest_fastapi_sdk.db.repository.RepositoryModelProtocol
 ::: tempest_fastapi_sdk.db.repository.UpsertSet
 ::: tempest_fastapi_sdk.db.upsert.dialect_insert
@@ -61,6 +63,8 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.connection.AsyncDatabaseManager
 ::: tempest_fastapi_sdk.db.connection.session_dependency_for
 ::: tempest_fastapi_sdk.db.migrations.AlembicHelper
+    options:
+      inherited_members: true
 ::: tempest_fastapi_sdk.db.slow_query.SlowQueryLogger
 ::: tempest_fastapi_sdk.db.outbox.BaseOutboxModel
 ::: tempest_fastapi_sdk.db.outbox.OutboxRelay

@@ -40,6 +40,21 @@ from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.utils.email import EmailUtils
 
+_SERVICE_LAYERS_READING_THE_CLOCK: tuple[str, ...] = (
+    "_service_core",
+    "_service_accounts",
+    "_service_mail",
+    "_service_mfa",
+    "_service_oauth",
+    "_service_sessions",
+    "_service_recovery",
+)
+"""The ``UserAuthService`` layers that import ``utcnow`` (split in #1064).
+
+Freezing the clock of the service means freezing it in every module the
+flows read it from, as patching ``auth.service.utcnow`` did before the split.
+"""
+
 
 class _EvUser(NameMixin, BaseUserModel):
     __tablename__ = "ev_test_users"
@@ -341,7 +356,10 @@ class TestEmailChange:
         "without proof" and reset ``email_verified_at`` to ``None``.
         """
         frozen = utcnow()
-        monkeypatch.setattr("tempest_fastapi_sdk.auth.service.utcnow", lambda: frozen)
+        for layer in _SERVICE_LAYERS_READING_THE_CLOCK:
+            monkeypatch.setattr(
+                f"tempest_fastapi_sdk.auth.{layer}.utcnow", lambda: frozen
+            )
         mail = FakeEmailUtils()
         service = _service(email=mail, AUTH_EMAIL_CHANGE_NOTIFY_OLD=False)
         user = await self._verified_user(service, mail, session)

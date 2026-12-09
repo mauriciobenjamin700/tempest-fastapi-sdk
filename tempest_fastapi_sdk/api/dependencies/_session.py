@@ -13,14 +13,13 @@ from __future__ import annotations
 
 import inspect
 from collections.abc import AsyncIterator, Callable
-from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def session_provider_for(
     session_factory: Callable[..., AsyncIterator[AsyncSession]],
-) -> Callable[..., Any]:
+) -> Callable[..., AsyncIterator[AsyncSession]]:
     """Return the dependable a router passes to ``Depends`` for its session.
 
     An (async) generator function — the project's ``get_session``, or
@@ -36,12 +35,17 @@ def session_provider_for(
             ``session_factory`` the router was built with.
 
     Returns:
-        Callable[..., Any]: The callable to register as
-        ``Depends(...)``.
+        Callable[..., AsyncIterator[AsyncSession]]: The callable to
+        register as ``Depends(...)``: ``session_factory`` itself when it is
+        a generator function, else an async generator wrapping it. The
+        check is kept in a ``bool`` so the checker keeps the declared type
+        of ``session_factory`` instead of narrowing it to the generator
+        types ``inspect`` reports.
     """
-    if inspect.isasyncgenfunction(session_factory) or inspect.isgeneratorfunction(
+    is_generator_function: bool = inspect.isasyncgenfunction(
         session_factory
-    ):
+    ) or inspect.isgeneratorfunction(session_factory)
+    if is_generator_function:
         return session_factory
 
     async def _session() -> AsyncIterator[AsyncSession]:

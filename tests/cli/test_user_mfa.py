@@ -722,7 +722,7 @@ class TestMfaReset:
         project_db: str,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from tempest_fastapi_sdk.cli import user as user_mod
+        from tempest_fastapi_sdk.cli import _user_loaders as user_mod
 
         _enroll()
         monkeypatch.setattr(user_mod, "_stdin_is_interactive", lambda: True)
@@ -751,7 +751,7 @@ class TestMfaReset:
         project_db: str,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        from tempest_fastapi_sdk.cli import user as user_mod
+        from tempest_fastapi_sdk.cli import _user_loaders as user_mod
 
         _enroll()
         monkeypatch.setattr(user_mod, "_stdin_is_interactive", lambda: True)

@@ -10,7 +10,7 @@ description: "Use to install the SDK; covers the optional extras table, step-by-
 pip install tempest-fastapi-sdk
 ```
 
-Requires **Python 3.12+** (3.12, 3.13 and 3.14).
+Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the release that added lifespan dependencies ([recipe](recipes/lifespan-dependencies.md)).
 
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
