@@ -109,7 +109,9 @@ class TestRegistry:
         Esperado: o código emitido aparece no fonte e está no registro, senão
         ``--rule`` o recusaria e a severidade cairia no default silencioso.
         """
-        source = Path(layer_lint.__file__).read_text(encoding="utf-8")
+        facade = Path(layer_lint.__file__)
+        modules = [facade, *sorted(facade.parent.glob("_layer_lint_*.py"))]
+        source = "\n".join(path.read_text(encoding="utf-8") for path in modules)
         emitted = set(re.findall(r'code="([A-Z]+\d{3})"', source))
         assert emitted
         assert emitted <= set(RULES)
