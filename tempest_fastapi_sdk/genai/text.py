@@ -15,17 +15,39 @@ loop's default executor, or the generator's own pool when
 
 from __future__ import annotations
 
-import asyncio
-import contextlib
-import contextvars
-import functools
 import json
-import re
 import threading
 from collections.abc import AsyncIterator, Awaitable, Callable
-from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Protocol, runtime_checkable
 
+from tempest_fastapi_sdk.genai._text_decoding import (
+    GenerationStoppedError as GenerationStoppedError,
+)
+from tempest_fastapi_sdk.genai._text_decoding import (
+    _decode_in_thread as _decode_in_thread,
+)
+from tempest_fastapi_sdk.genai._text_decoding import (
+    _decoding_executor as _decoding_executor,
+)
+from tempest_fastapi_sdk.genai._text_decoding import (
+    _parse_tool_calls as _parse_tool_calls,
+)
+from tempest_fastapi_sdk.genai._text_decoding import _stop_criteria as _stop_criteria
+from tempest_fastapi_sdk.genai._text_sampling import _apply_seed as _apply_seed
+from tempest_fastapi_sdk.genai._text_sampling import (
+    _apply_stop_strings as _apply_stop_strings,
+)
+from tempest_fastapi_sdk.genai._text_sampling import (
+    _resolve_control as _resolve_control,
+)
+from tempest_fastapi_sdk.genai._text_sampling import (
+    _sampling_warpers as _sampling_warpers,
+)
+from tempest_fastapi_sdk.genai._text_sampling import _SeededSampler as _SeededSampler
+from tempest_fastapi_sdk.genai._text_workers import (
+    _require_transformers as _require_transformers,
+)
+from tempest_fastapi_sdk.genai._text_workers import _TextWorkers
 from tempest_fastapi_sdk.genai.generation_cache import (
     AsyncGenerationCache,
     GenerationCache,
@@ -39,12 +61,9 @@ from tempest_fastapi_sdk.genai.schemas import (
     HardwareInfo,
     ModelDtypeEnum,
     _layer_config,
-    precision_kwarg,
 )
 from tempest_fastapi_sdk.genai.structured import (
     StructuredT,
-    build_prefix_allowed_tokens_fn,
-    parse_structured,
 )
 from tempest_fastapi_sdk.genai.tracing import genai_span
 from tempest_fastapi_sdk.utils._lifecycle import ModelLifecycle
@@ -52,292 +71,6 @@ from tempest_fastapi_sdk.utils._lifecycle import ModelLifecycle
 _QUANTIZATIONS: frozenset[ModelDtypeEnum] = frozenset(
     {ModelDtypeEnum.INT8, ModelDtypeEnum.INT4}
 )
-
-_TOOL_CALL_RE: re.Pattern[str] = re.compile(
-    r"<tool_call>\s*(\{.*?\})\s*</tool_call>",
-    re.DOTALL,
-)
-
-
-def _coerce_tool_call(raw: str) -> dict[str, Any] | None:
-    """Parse one raw JSON tool-call object into the pipeline call shape.
-
-    Accepts the two conventions instruct models emit — ``{"name", "arguments"}``
-    (Qwen / Hermes) and ``{"name", "parameters"}`` (Llama) — and normalizes
-    them to ``{"type": "function", "function": {"name", "arguments"}}`` so the
-    result matches what :class:`OllamaGenerator.chat_with_tools` returns.
-
-    Args:
-        raw (str): A single JSON object as text.
-
-    Returns:
-        dict[str, Any] | None: The normalized call, or ``None`` when ``raw`` is
-        not a JSON object carrying a ``name``.
-    """
-    try:
-        obj: Any = json.loads(raw)
-    except (ValueError, TypeError):
-        return None
-    if not isinstance(obj, dict):
-        return None
-    name = obj.get("name")
-    if not name:
-        return None
-    arguments: Any = obj.get("arguments")
-    if arguments is None:
-        arguments = obj.get("parameters") or {}
-    if isinstance(arguments, str):
-        try:
-            arguments = json.loads(arguments)
-        except ValueError:
-            arguments = {}
-    return {"type": "function", "function": {"name": str(name), "arguments": arguments}}
-
-
-def _parse_tool_calls(text: str) -> tuple[str, list[dict[str, Any]]]:
-    """Split a model completion into clean content and any tool calls.
-
-    Recognizes ``<tool_call>{...}</tool_call>`` blocks (Qwen / Hermes, one or
-    more) and, failing that, a bare top-level JSON object (Llama-style). When
-    no tool call is found the text is returned unchanged with an empty list.
-
-    Args:
-        text (str): The raw generated completion.
-
-    Returns:
-        tuple[str, list[dict[str, Any]]]: ``(content, tool_calls)`` where each
-        call has the ``{"function": {"name", "arguments"}}`` shape.
-    """
-    matches = list(_TOOL_CALL_RE.finditer(text))
-    if matches:
-        content = _TOOL_CALL_RE.sub("", text).strip()
-        calls = [call for m in matches if (call := _coerce_tool_call(m.group(1)))]
-        return content, calls
-    stripped = text.strip()
-    if stripped.startswith("{"):
-        call = _coerce_tool_call(stripped)
-        if call is not None:
-            return "", [call]
-    return text, []
-
-
-def _stop_criteria(transformers: Any, stop_event: threading.Event) -> Any:
-    """Build a stopping criterion that watches a thread event.
-
-    ``model.generate`` is a blocking call inside a worker thread, and
-    Python cannot interrupt a thread from outside. What it does do is ask
-    its stopping criteria after every token — so an event checked there is
-    the only way a decision made on the event loop reaches a generation
-    already in flight.
-
-    Args:
-        transformers (Any): The imported ``transformers`` module.
-        stop_event (threading.Event): Set to stop decoding.
-
-    Returns:
-        Any: A ``StoppingCriteriaList`` to pass to ``model.generate``.
-    """
-
-    class _EventCriteria(transformers.StoppingCriteria):  # type: ignore[misc]
-        """Stops decoding once the event is set."""
-
-        def __call__(self, input_ids: Any, scores: Any, **kwargs: Any) -> bool:
-            """Answer whether decoding should stop now.
-
-            Args:
-                input_ids (Any): Tokens produced so far; unused.
-                scores (Any): Current logits; unused.
-                **kwargs (Any): Whatever transformers passes along.
-
-            Returns:
-                bool: ``True`` once the event is set.
-            """
-            return stop_event.is_set()
-
-    return transformers.StoppingCriteriaList([_EventCriteria()])
-
-
-class _StreamEnd:
-    """Marks the end of a stream on the consumer's queue."""
-
-
-_STREAM_END: _StreamEnd = _StreamEnd()
-
-
-def _consume_result(task: asyncio.Future[Any]) -> None:
-    """Retrieve a finished worker's outcome so asyncio does not log it.
-
-    Attached whenever the consumer leaves. On the normal path the exception
-    was already raised through ``await producer``; when the consumer left
-    early the generation is being stopped on purpose, so an exception it
-    raises on the way out (typically :class:`GenerationStoppedError`) has
-    no reader and would otherwise surface as "Task exception was never
-    retrieved".
-
-    Args:
-        task (asyncio.Future[Any]): The worker future.
-    """
-    if not task.cancelled():
-        task.exception()
-
-
-def _decoding_executor(
-    max_concurrent: int | None,
-    model_id: str,
-) -> ThreadPoolExecutor | None:
-    """Build the worker pool that bounds a generator's concurrent decodings.
-
-    The bound is a pool of ``max_concurrent`` long-lived threads rather
-    than a semaphore in front of ``asyncio.to_thread``, and the difference
-    was measured, not assumed. On CPU, torch's OpenMP runtime keeps one
-    worker team per *calling* thread, and the shared default executor hands
-    each call to whichever of its threads is free. Measured with
-    ``Qwen/Qwen2.5-0.5B-Instruct`` on a 6-core / 12-thread CPU (torch
-    2.14, 6 intra-op threads), 128 forced tokens: decoding strictly one at
-    a time took 4.5 s per call while it always ran on the same thread, and
-    6.4 s per call once it had alternated across four live threads — each
-    new calling thread added 6 OS threads, and the slowdown stayed even
-    after decoding went back to the first thread. A semaphore over the
-    default executor therefore serialized calls *and* made each one slower:
-    four concurrent calls finished at 18.5 tokens/s against 22.8 with no
-    limit at all. Pinning decoding to a dedicated pool keeps the number of
-    teams at ``max_concurrent``.
-
-    Args:
-        max_concurrent (int | None): How many decodings may run at once, or
-            ``None`` for no bound.
-        model_id (str): Names the pool's threads, for debuggers and
-            profilers.
-
-    Returns:
-        ThreadPoolExecutor | None: The pool, or ``None`` to run on the
-        event loop's default executor as before.
-
-    Raises:
-        ValueError: When ``max_concurrent`` is not positive.
-    """
-    if max_concurrent is None:
-        return None
-    if max_concurrent <= 0:
-        raise ValueError("max_concurrent must be positive")
-    return ThreadPoolExecutor(
-        max_workers=max_concurrent,
-        thread_name_prefix=f"genai-decode-{model_id}",
-    )
-
-
-async def _decode_in_thread[ResultT](
-    work: Callable[[threading.Event], ResultT],
-    stop_event: threading.Event | None,
-    *,
-    executor: ThreadPoolExecutor | None = None,
-) -> ResultT:
-    """Run blocking decoding in a worker thread that stops when cancelled.
-
-    ``asyncio.to_thread`` cannot interrupt the thread it starts: cancelling
-    the coroutine that awaits it (an ``asyncio.timeout``, an agent budget,
-    a client that went away) only stops the *waiting*, and the model keeps
-    decoding to ``max_new_tokens`` for a reply nobody will read. The agent
-    loop never passes a ``stop_event``, so every budget timeout used to
-    leave a worker holding the cores. Measured with
-    ``Qwen/Qwen2.5-0.5B-Instruct`` on CPU, 300 forced tokens, cancelled
-    after 1 s: the thread kept decoding 9.3 s afterwards; with the event set
-    on cancellation it stops within one token.
-
-    So the work always runs under an event — the caller's when one was
-    passed, a private one otherwise — and cancellation sets it. Setting the
-    caller's event is deliberate: it already means "stop decoding", which
-    is exactly what a cancelled call wants.
-
-    With a bounded ``executor`` a call may first wait in its queue. A call
-    cancelled while still queued is dropped from the queue and never runs.
-    One cancelled while decoding keeps its worker until the thread really
-    returns — one token later — so the next queued call never overlaps the
-    stopped one's last forward pass.
-
-    Args:
-        work (Callable[[threading.Event], _ResultT]): The blocking call,
-            given the event its stopping criterion must watch.
-        stop_event (threading.Event | None): The caller's event, or
-            ``None`` to use a private one.
-        executor (ThreadPoolExecutor | None): The generator's bounded pool,
-            or ``None`` for the loop's default executor.
-
-    Returns:
-        _ResultT: Whatever ``work`` returned.
-
-    Raises:
-        asyncio.CancelledError: When the awaiting coroutine is cancelled,
-            after the event was set.
-    """
-    event = stop_event if stop_event is not None else threading.Event()
-    context = contextvars.copy_context()
-    worker = asyncio.get_running_loop().run_in_executor(
-        executor,
-        functools.partial(context.run, work, event),
-    )
-    try:
-        return await worker
-    except asyncio.CancelledError:
-        event.set()
-        raise
-
-
-def _callback_streamer(
-    transformers: Any,
-    tokenizer: Any,
-    emit: Callable[[str], None],
-    stop_event: threading.Event,
-) -> Any:
-    """Build a streamer that pushes finalized text to ``emit``.
-
-    ``TextIteratorStreamer`` hands text over through a blocking
-    ``queue.Queue``, and iterating it from a coroutine stalls the event
-    loop between tokens. Measured with ``Qwen/Qwen2.5-0.5B-Instruct`` on an
-    RTX 4070 Ti SUPER, 180 pieces from a warm model, against a ticker that
-    sleeps 5 ms: 77 loop ticks in 3.67 s through the blocking iterator,
-    728 to 770 ticks in 3.8 to 4.0 s through this callback. Subclassing
-    ``TextStreamer`` keeps its detokenization (word boundaries, CJK, the
-    prompt skip) and replaces only the delivery, which here is a callback
-    the worker thread calls directly.
-
-    Args:
-        transformers (Any): The imported ``transformers`` module.
-        tokenizer (Any): The tokenizer that decodes the tokens.
-        emit (Callable[[str], None]): Receives each finalized piece.
-        stop_event (threading.Event): Once set, pieces are no longer
-            delivered.
-
-    Returns:
-        Any: A ``TextStreamer`` subclass instance.
-    """
-
-    class _CallbackStreamer(transformers.TextStreamer):  # type: ignore[misc]
-        """Delivers text to a callback instead of printing it."""
-
-        def on_finalized_text(self, text: str, stream_end: bool = False) -> None:
-            """Forward one finalized piece unless the stream was stopped.
-
-            Args:
-                text (str): The decoded text.
-                stream_end (bool): Whether this is the last piece; unused.
-            """
-            if text and not stop_event.is_set():
-                emit(text)
-
-    return _CallbackStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
-
-
-class GenerationStoppedError(RuntimeError):
-    """Raised when a generation was stopped through its ``stop_event``.
-
-    Local generation runs in a worker thread, and a thread cannot be
-    cancelled from outside — so cancelling the awaiting coroutine leaves
-    the GPU producing tokens for a reply nobody will read. The
-    ``stop_event`` is how the decision reaches the thread, and this is
-    what the thread raises once it has honoured it: the work stopped
-    because it was told to, not because it went wrong.
-    """
 
 
 @runtime_checkable
@@ -515,285 +248,7 @@ def auto_dtype_name(device: str) -> str:
     return _native_dtype(device).value
 
 
-def _require_transformers() -> tuple[Any, Any]:
-    """Import ``torch`` + ``transformers`` or raise a helpful error.
-
-    Returns:
-        tuple[Any, Any]: ``(torch, transformers)``.
-
-    Raises:
-        ImportError: When the ``[genai]`` extra is not installed.
-    """
-    try:
-        import torch
-        import transformers
-    except ImportError as exc:
-        raise ImportError(
-            "Text generation requires the optional [genai] extra. "
-            "Install with: pip install tempest-fastapi-sdk[genai]",
-        ) from exc
-    return torch, transformers
-
-
-def _sampling_warpers(
-    transformers: Any,
-    generation_config: Any,
-    device: Any,
-) -> list[Any]:
-    """Build the sampling warpers ``generate`` applies for ``generation_config``.
-
-    Ported from transformers' ``GenerationMixin._get_logits_processor``
-    (the ``if generation_config.do_sample:`` block, 4.57.6 and 5.17.0),
-    restricted to multinomial sampling (``num_beams == 1``, so
-    ``min_tokens_to_keep`` is always 1). Same classes, same conditions, same
-    order; ``TopHLogitsWarper`` only exists from 5.x on, so it is added only
-    when both the class and the ``top_h`` field are present.
-    ``tests/genai/test_text_seed.py`` compares this list against the one the
-    installed transformers builds, so upstream drift fails there instead of
-    silently changing the seeded distribution.
-
-    Args:
-        transformers (Any): The imported ``transformers`` module.
-        generation_config (Any): The effective ``GenerationConfig`` of the
-            call, as ``generate`` resolves it (see :func:`_apply_seed`).
-        device (Any): The device the logits live on (``EtaLogitsWarper``
-            keeps a tensor there).
-
-    Returns:
-        list[Any]: The warpers, in the order ``generate`` applies them.
-    """
-    gc = generation_config
-    warpers: list[Any] = []
-    if gc.temperature is not None and gc.temperature != 1.0:
-        warpers.append(transformers.TemperatureLogitsWarper(gc.temperature))
-    top_h: Any = getattr(gc, "top_h", None)
-    if top_h is not None and hasattr(transformers, "TopHLogitsWarper"):
-        warpers.append(transformers.TopHLogitsWarper(top_h=top_h))
-    if gc.top_k is not None and gc.top_k != 0:
-        warpers.append(
-            transformers.TopKLogitsWarper(top_k=gc.top_k, min_tokens_to_keep=1),
-        )
-    if gc.top_p is not None and gc.top_p < 1.0:
-        warpers.append(
-            transformers.TopPLogitsWarper(top_p=gc.top_p, min_tokens_to_keep=1),
-        )
-    if gc.min_p is not None:
-        warpers.append(
-            transformers.MinPLogitsWarper(min_p=gc.min_p, min_tokens_to_keep=1),
-        )
-    if gc.typical_p is not None and gc.typical_p < 1.0:
-        warpers.append(
-            transformers.TypicalLogitsWarper(mass=gc.typical_p, min_tokens_to_keep=1),
-        )
-    if gc.epsilon_cutoff is not None and 0.0 < gc.epsilon_cutoff < 1.0:
-        warpers.append(
-            transformers.EpsilonLogitsWarper(
-                epsilon=gc.epsilon_cutoff,
-                min_tokens_to_keep=1,
-            ),
-        )
-    if gc.eta_cutoff is not None and 0.0 < gc.eta_cutoff < 1.0:
-        warpers.append(
-            transformers.EtaLogitsWarper(
-                epsilon=gc.eta_cutoff,
-                min_tokens_to_keep=1,
-                device=device,
-            ),
-        )
-    return warpers
-
-
-class _SeededSampler:
-    """Logits processor that draws the next token from a private generator.
-
-    ``model.generate`` takes no per-call ``torch.Generator`` (neither
-    transformers 4.57.6 nor 5.17.0 has one) and samples with the
-    process-wide RNG. This processor makes a seeded call independent of it:
-    it applies the call's sampling warpers itself, draws the token with
-    ``torch.multinomial(..., generator=own)``, and returns scores that are
-    ``0`` for that token and ``-inf`` everywhere else. ``generate`` then
-    runs its own warpers over that one-hot row (they keep the only finite
-    entry) and its global ``multinomial`` can only pick the same token — it
-    still advances the global RNG, but no longer decides anything.
-
-    Custom processors run after the built-in ones that are not warpers
-    (repetition penalty, ``prefix_allowed_tokens_fn`` constraints, …), so
-    the distribution sampled here is the one ``generate`` would sample.
-
-    Attributes:
-        seed (int): The seed the private generator starts from.
-    """
-
-    def __init__(self, torch: Any, seed: int, warpers: list[Any]) -> None:
-        """Initialize the sampler.
-
-        Args:
-            torch (Any): The imported ``torch`` module.
-            seed (int): Seed for the private generator.
-            warpers (list[Any]): The sampling warpers from
-                :func:`_sampling_warpers`, applied before the draw.
-        """
-        self.seed: int = seed
-        self._torch: Any = torch
-        self._warpers: list[Any] = warpers
-        self._generator: Any = None
-
-    def __call__(self, input_ids: Any, scores: Any) -> Any:
-        """Sample one token per row and return one-hot scores for it.
-
-        The generator is created on the first call, on the device of the
-        logits, so a CUDA model samples with a CUDA generator.
-
-        Args:
-            input_ids (Any): The token ids so far (``LongTensor``).
-            scores (Any): The next-token logits (``FloatTensor``).
-
-        Returns:
-            Any: Scores with ``0`` at the sampled token and ``-inf``
-            elsewhere.
-        """
-        torch = self._torch
-        for warper in self._warpers:
-            scores = warper(input_ids, scores)
-        if self._generator is None:
-            self._generator = torch.Generator(device=scores.device)
-            self._generator.manual_seed(self.seed)
-        probs = torch.nn.functional.softmax(scores, dim=-1)
-        tokens = torch.multinomial(probs, num_samples=1, generator=self._generator)
-        one_hot = torch.full_like(scores, float("-inf"))
-        return one_hot.scatter(-1, tokens, 0.0)
-
-
-def _resolve_control(
-    overrides: dict[str, Any],
-    config: GenerationConfig | None,
-) -> tuple[int | None, list[str]]:
-    """Extract ``seed`` + ``stop`` strings, popping them out of ``overrides``.
-
-    ``seed`` and ``stop`` are not ``model.generate`` keyword arguments —
-    ``transformers`` refuses an unknown one with ``ValueError`` — so they
-    are removed from ``overrides`` here, before the rest is merged into the
-    generation kwargs, and returned for the caller to apply via
-    :func:`_apply_seed` and :func:`_apply_stop_strings`. Per-call overrides
-    win over ``config``.
-
-    Shared by :class:`TextGenerator` and
-    :class:`~tempest_fastapi_sdk.genai.vision_text.VisionTextGenerator`.
-
-    Args:
-        overrides (dict[str, Any]): Per-call keyword args; ``seed`` and
-            ``stop`` are popped out in place when present.
-        config (GenerationConfig | None): Typed config supplying the
-            fallback ``seed`` / ``stop`` when the overrides omit them.
-
-    Returns:
-        tuple[int | None, list[str]]: The resolved ``(seed, stop)``.
-    """
-    seed: int | None = overrides.pop("seed", None)
-    stop: list[str] | None = overrides.pop("stop", None)
-    if config is not None:
-        if seed is None:
-            seed = config.seed
-        if not stop:
-            stop = list(config.stop)
-    return seed, list(stop) if stop else []
-
-
-def _apply_stop_strings(
-    gen_kwargs: dict[str, Any],
-    stop: list[str],
-    tokenizer: Any,
-) -> None:
-    """Wire resolved stop strings into the ``model.generate`` kwargs.
-
-    Adds the ``stop_strings`` + ``tokenizer`` pair that ``transformers``
-    (>= 4.44) turns into a ``StopStringCriteria``. Decoding ends on the
-    token that completes a stop string, and that string stays in the
-    decoded text — the output is not trimmed.
-
-    Shared by :class:`TextGenerator` and
-    :class:`~tempest_fastapi_sdk.genai.vision_text.VisionTextGenerator`.
-
-    Args:
-        gen_kwargs (dict[str, Any]): The ``model.generate`` kwargs,
-            updated in place.
-        stop (list[str]): Resolved stop strings; empty is a no-op.
-        tokenizer (Any): The tokenizer ``StopStringCriteria`` reads the
-            vocabulary from (a processor's ``tokenizer`` for a VLM).
-    """
-    if stop:
-        gen_kwargs["stop_strings"] = stop
-        gen_kwargs["tokenizer"] = tokenizer
-
-
-def _apply_seed(
-    torch: Any,
-    transformers: Any,
-    model: Any,
-    seed: int | None,
-    gen_kwargs: dict[str, Any],
-) -> None:
-    """Make a seeded call reproducible without touching the global RNG.
-
-    Resolves the call's effective ``GenerationConfig`` with the model's own
-    ``_prepare_generation_config`` — the step ``generate`` runs first, so
-    the resolution matches it on every version: on 4.57 the model's
-    defaults updated with ``gen_kwargs``, on 5.x the global defaults
-    (``top_k=50`` …) filling what the model's config leaves unset. It is a
-    private method; if a future transformers drops or reshapes it, the call
-    falls back to ``transformers.set_seed`` (reproducible serially, not
-    under concurrency) instead of sampling from a distribution that no
-    longer matches ``generate``'s. For plain multinomial sampling
-    it appends a :class:`_SeededSampler` to the call's
-    ``logits_processor``, so the draw comes from a generator private to
-    this call: two concurrent calls with the same seed give the same text
-    as one call run alone, and unseeded calls in the same process keep
-    drawing from an RNG nobody reset. Greedy decoding needs no seed and is
-    left alone.
-
-    Every other sampling mode (beam sampling, assisted/prompt-lookup
-    decoding, DoLa) samples in code a logits processor cannot steer — a
-    one-hot row would break beam sampling's draw without replacement — so
-    those keep ``transformers.set_seed``, which reseeds the process-wide
-    RNGs and is reproducible only while no other sampling generation runs
-    at the same time.
-
-    Shared by :class:`TextGenerator` and
-    :class:`~tempest_fastapi_sdk.genai.vision_text.VisionTextGenerator`.
-
-    Args:
-        torch (Any): The imported ``torch`` module.
-        transformers (Any): The imported ``transformers`` module.
-        model (Any): The loaded model whose ``generate`` will run.
-        seed (int | None): The resolved seed; ``None`` is a no-op.
-        gen_kwargs (dict[str, Any]): The ``model.generate`` kwargs,
-            updated in place.
-    """
-    if seed is None:
-        return
-    try:
-        effective: Any = model._prepare_generation_config(None, **gen_kwargs)[0]
-    except (AttributeError, TypeError):
-        transformers.set_seed(seed)
-        return
-    if not effective.do_sample:
-        return
-    mode: Any = effective.get_generation_mode(gen_kwargs.get("assistant_model"))
-    if mode != transformers.generation.GenerationMode.SAMPLE:
-        transformers.set_seed(seed)
-        return
-    sampler = _SeededSampler(
-        torch,
-        seed,
-        _sampling_warpers(transformers, effective, model.device),
-    )
-    processors: list[Any] = list(gen_kwargs.get("logits_processor") or [])
-    gen_kwargs["logits_processor"] = transformers.LogitsProcessorList(
-        [*processors, sampler],
-    )
-
-
-class TextGenerator:
+class TextGenerator(_TextWorkers):
     """A lazily-loaded local causal LM with streaming and idle unload.
 
     Example:
@@ -1023,43 +478,6 @@ class TextGenerator:
         """
         self._lifecycle.load()
 
-    def _build(self) -> None:
-        """Load the tokenizer and weights; called once, under the load lock.
-
-        A quantized load pins ``device_map="cpu"`` when the resolved device
-        is CPU. ``device_map="auto"`` lets ``accelerate`` place the weights
-        on any GPU it sees, so on a host with CUDA a generator built with
-        ``device="cpu", quantization="int4"`` — the offload the capacity
-        planner suggests — would load onto ``cuda:0`` while ``self.device``
-        still said ``"cpu"``.
-
-        Raises:
-            ImportError: When the ``[genai]`` (or ``[genai-quant]``) extra
-                is missing.
-        """
-        torch, transformers = _require_transformers()
-        kwargs: dict[str, Any] = self.source.loader_kwargs()
-        if self.quantization is not None:
-            bits = 8 if self.quantization is ModelDtypeEnum.INT8 else 4
-            kwargs["quantization_config"] = transformers.BitsAndBytesConfig(
-                **{f"load_in_{bits}bit": True},
-            )
-            kwargs["device_map"] = "cpu" if self.device == "cpu" else "auto"
-        else:
-            kwargs.update(precision_kwarg(getattr(torch, self.dtype.value)))
-            kwargs["device_map"] = self.device if self.device != "cpu" else None
-
-        self._tokenizer = transformers.AutoTokenizer.from_pretrained(
-            self.model_id,
-            **self.source.loader_kwargs(),
-        )
-        self._model = transformers.AutoModelForCausalLM.from_pretrained(
-            self.model_id,
-            **kwargs,
-        )
-        if self.quantization is None and self.device == "cpu":
-            self._model = self._model.to("cpu")
-
     def unload(self) -> None:
         """Free the model and its memory (VRAM/RAM).
 
@@ -1094,105 +512,6 @@ class TextGenerator:
             bool: ``True`` when it unloaded, ``False`` otherwise.
         """
         return self._lifecycle.unload_if_idle(self.idle_unload_seconds)
-
-    def _assemble_kwargs(
-        self,
-        overrides: dict[str, Any],
-        config: GenerationConfig | None,
-        stop: list[str],
-        tokenizer: Any,
-    ) -> dict[str, Any]:
-        """Build the final ``model.generate`` kwargs, wiring stop strings.
-
-        Args:
-            overrides (dict[str, Any]): Per-call overrides (seed/stop already
-                popped by :func:`_resolve_control`).
-            config (GenerationConfig | None): Typed config layered over defaults.
-            stop (list[str]): Resolved stop strings, wired by
-                :func:`_apply_stop_strings`.
-            tokenizer (Any): The tokenizer required alongside ``stop_strings``.
-
-        Returns:
-            dict[str, Any]: The merged generation kwargs.
-        """
-        gen = self._gen_kwargs(overrides, config)
-        _apply_stop_strings(gen, stop, tokenizer)
-        return gen
-
-    def _generate_sync(
-        self,
-        prompt: str,
-        config: GenerationConfig | None,
-        overrides: dict[str, Any],
-        stop_event: threading.Event | None = None,
-    ) -> str:
-        """Run blocking generation and return the completion text.
-
-        The whole call runs inside the lifecycle's ``use()`` block, which
-        keeps the weights resident until the text is decoded.
-
-        ``seed`` is applied by :func:`_apply_seed`: plain sampling draws
-        from a private per-call generator, so concurrent calls do not
-        disturb each other.
-
-        Raises:
-            GenerationStoppedError: When ``stop_event`` was set while the
-                model was decoding.
-        """
-        with self._lifecycle.use():
-            torch, transformers = _require_transformers()
-            config = _layer_config(self.config, config)
-            seed, stop = _resolve_control(overrides, config)
-            inputs = self._tokenizer(prompt, return_tensors="pt").to(
-                self._model.device,
-            )
-            gen_kwargs = self._assemble_kwargs(overrides, config, stop, self._tokenizer)
-            _apply_seed(torch, transformers, self._model, seed, gen_kwargs)
-            if stop_event is not None:
-                gen_kwargs["stopping_criteria"] = _stop_criteria(
-                    transformers,
-                    stop_event,
-                )
-            output = self._model.generate(**inputs, **gen_kwargs)
-            if stop_event is not None and stop_event.is_set():
-                raise GenerationStoppedError(
-                    f"generation with {self.model_id} was stopped",
-                )
-            text = self._tokenizer.decode(
-                output[0][inputs["input_ids"].shape[1] :],
-                skip_special_tokens=True,
-            )
-            return str(text)
-
-    def _gen_kwargs(
-        self,
-        overrides: dict[str, Any],
-        config: GenerationConfig | None = None,
-    ) -> dict[str, Any]:
-        """Merge generation defaults with an optional config and overrides.
-
-        Precedence (lowest to highest): built-in defaults, the set fields
-        of ``config`` (a :class:`GenerationConfig`), then explicit
-        per-call ``overrides``.
-
-        Args:
-            overrides (dict[str, Any]): Explicit per-call keyword args.
-            config (GenerationConfig | None): A typed config whose set
-                fields layer over the defaults.
-
-        Returns:
-            dict[str, Any]: The merged generation kwargs.
-        """
-        merged: dict[str, Any] = {
-            "max_new_tokens": 256,
-            "temperature": 0.7,
-            "top_p": 0.9,
-            "do_sample": True,
-        }
-        if config is not None:
-            merged.update(config.to_generate_kwargs())
-        merged.update(overrides)
-        return merged
 
     async def generate(
         self,
@@ -1312,38 +631,6 @@ class TextGenerator:
             ),
         )
 
-    def _chat_sync(  # pragma: no cover - needs torch + a real model
-        self,
-        messages: list[dict[str, str]],
-        config: GenerationConfig | None,
-        overrides: dict[str, Any],
-        stop_event: threading.Event | None = None,
-    ) -> str:
-        """Blocking chat generation via the tokenizer chat template."""
-        with self._lifecycle.use():
-            prompt = self._chat_prompt(messages)
-            return self._generate_sync(prompt, config, overrides, stop_event)
-
-    def _chat_prompt(  # pragma: no cover - needs torch + a real model
-        self,
-        messages: list[dict[str, Any]],
-    ) -> str:
-        """Render chat turns into the model's own prompt format.
-
-        Args:
-            messages (list[dict[str, Any]]): The chat turns.
-
-        Returns:
-            str: The rendered prompt, ready for generation.
-        """
-        return str(
-            self._tokenizer.apply_chat_template(
-                messages,
-                tokenize=False,
-                add_generation_prompt=True,
-            ),
-        )
-
     async def chat_with_tools(
         self,
         messages: list[dict[str, Any]],
@@ -1385,26 +672,6 @@ class TextGenerator:
             stop_event,
             executor=self._executor,
         )
-
-    def _chat_with_tools_sync(  # pragma: no cover - needs torch + a real model
-        self,
-        messages: list[dict[str, Any]],
-        tools: list[dict[str, Any]],
-        config: GenerationConfig | None,
-        overrides: dict[str, Any],
-        stop_event: threading.Event | None = None,
-    ) -> dict[str, Any]:
-        """Blocking tool-calling generation via the tokenizer chat template."""
-        with self._lifecycle.use():
-            prompt = self._tokenizer.apply_chat_template(
-                messages,
-                tools=tools,
-                tokenize=False,
-                add_generation_prompt=True,
-            )
-            text = self._generate_sync(prompt, config, overrides, stop_event)
-        content, tool_calls = _parse_tool_calls(text)
-        return {"content": content, "tool_calls": tool_calls}
 
     async def generate_structured(
         self,
@@ -1513,100 +780,6 @@ class TextGenerator:
             executor=self._executor,
         )
 
-    def _chat_structured_sync(  # pragma: no cover - needs torch + a real model
-        self,
-        messages: list[dict[str, Any]],
-        schema: type[StructuredT],
-        config: GenerationConfig | None,
-        overrides: dict[str, Any],
-        constrained: bool,
-        stop_event: threading.Event | None = None,
-    ) -> StructuredT:
-        """Blocking schema-constrained chat generation."""
-        with self._lifecycle.use():
-            return self._generate_structured_sync(
-                self._chat_prompt(messages),
-                schema,
-                config,
-                overrides,
-                constrained,
-                stop_event,
-            )
-
-    def _generate_structured_sync(  # pragma: no cover - needs torch + a real model
-        self,
-        prompt: str,
-        schema: type[StructuredT],
-        config: GenerationConfig | None,
-        overrides: dict[str, Any],
-        constrained: bool,
-        stop_event: threading.Event | None = None,
-    ) -> StructuredT:
-        """Blocking schema-constrained generation."""
-        with self._lifecycle.use():
-            call_overrides = dict(overrides)
-            if constrained:
-                call_overrides["prefix_allowed_tokens_fn"] = (
-                    build_prefix_allowed_tokens_fn(self._tokenizer, schema)
-                )
-            text = self._generate_sync(prompt, config, call_overrides, stop_event)
-        return parse_structured(text, schema)
-
-    def _stream_sync(
-        self,
-        prompt: str | list[dict[str, Any]],
-        config: GenerationConfig | None,
-        overrides: dict[str, Any],
-        stop_event: threading.Event,
-        emit: Callable[[str], None],
-    ) -> None:
-        """Run a streaming generation on a worker thread.
-
-        Loading, tokenizing and decoding all happen here, off the event
-        loop. Each finalized piece of text goes to ``emit``, and the
-        ``stop_event`` criterion ends decoding at the next token once the
-        consumer goes away.
-
-        Args:
-            prompt (str | list[dict[str, Any]]): The input text, or chat
-                turns rendered here through the tokenizer's chat template
-                (the tokenizer only exists once the model is loaded).
-            config (GenerationConfig | None): Typed generation parameters.
-            overrides (dict[str, Any]): Per-call generation overrides.
-            stop_event (threading.Event): Set by the consumer to stop.
-            emit (Callable[[str], None]): Receives each text piece; must be
-                safe to call from this thread.
-        """
-        with self._lifecycle.use():
-            if not isinstance(prompt, str):
-                prompt = self._chat_prompt(prompt)
-            torch, transformers = _require_transformers()
-            config = _layer_config(self.config, config)
-            seed, stop = _resolve_control(overrides, config)
-            streamer = _callback_streamer(
-                transformers,
-                self._tokenizer,
-                emit,
-                stop_event,
-            )
-            inputs = self._tokenizer(prompt, return_tensors="pt").to(
-                self._model.device,
-            )
-            call_kwargs = self._assemble_kwargs(
-                overrides,
-                config,
-                stop,
-                self._tokenizer,
-            )
-            _apply_seed(torch, transformers, self._model, seed, call_kwargs)
-            gen_kwargs: dict[str, Any] = {
-                **call_kwargs,
-                **inputs,
-                "streamer": streamer,
-                "stopping_criteria": _stop_criteria(transformers, stop_event),
-            }
-            self._model.generate(**gen_kwargs)
-
     async def stream(
         self,
         prompt: str,
@@ -1672,64 +845,6 @@ class TextGenerator:
         """
         async for piece in self._stream_pieces(messages, config, kwargs):
             yield piece
-
-    async def _stream_pieces(
-        self,
-        prompt: str | list[dict[str, Any]],
-        config: GenerationConfig | None,
-        kwargs: dict[str, Any],
-    ) -> AsyncIterator[str]:
-        """Run :meth:`_stream_sync` on a worker and yield its pieces.
-
-        Args:
-            prompt (str | list[dict[str, Any]]): The prompt, or chat turns.
-            config (GenerationConfig | None): Typed generation parameters.
-            kwargs (dict[str, Any]): Generation overrides.
-
-        Yields:
-            str: Text pieces as they are produced.
-        """
-        loop = asyncio.get_running_loop()
-        queue: asyncio.Queue[str | _StreamEnd] = asyncio.Queue()
-        stop_event = threading.Event()
-
-        def _emit(piece: str) -> None:
-            """Forward one piece to the loop's queue from the worker thread.
-
-            A loop that closed while the thread was still decoding raises
-            ``RuntimeError`` here; nobody is left to read the piece, and the
-            stop event already ends the generation at the next token, so
-            the piece is dropped instead of crashing the worker.
-
-            Args:
-                piece (str): The text to deliver.
-            """
-            with contextlib.suppress(RuntimeError):
-                loop.call_soon_threadsafe(queue.put_nowait, piece)
-
-        def _produce() -> None:
-            """Run the generation, always signalling the end to the loop."""
-            try:
-                self._stream_sync(prompt, config, dict(kwargs), stop_event, _emit)
-            finally:
-                with contextlib.suppress(RuntimeError):
-                    loop.call_soon_threadsafe(queue.put_nowait, _STREAM_END)
-
-        producer = loop.run_in_executor(
-            self._executor,
-            functools.partial(contextvars.copy_context().run, _produce),
-        )
-        try:
-            while True:
-                item = await queue.get()
-                if isinstance(item, _StreamEnd):
-                    break
-                yield item
-            await producer
-        finally:
-            stop_event.set()
-            producer.cancel()
-            producer.add_done_callback(_consume_result)
 
 
 __all__: list[str] = [

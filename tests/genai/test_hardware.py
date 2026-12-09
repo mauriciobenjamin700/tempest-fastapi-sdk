@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+import tempest_fastapi_sdk.genai._hardware_cgroup as cgroup_module
 import tempest_fastapi_sdk.genai.hardware as hardware_module
 from tempest_fastapi_sdk.genai import (
     GPUInfo,
@@ -261,7 +262,7 @@ def _no_cgroup_limit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         tmp_path (Path): A directory whose ``no-cgroup`` child does not exist.
     """
     monkeypatch.setattr(
-        hardware_module, "_PROC_SELF_CGROUP_PATH", str(tmp_path / "no-cgroup")
+        cgroup_module, "_PROC_SELF_CGROUP_PATH", str(tmp_path / "no-cgroup")
     )
 
 

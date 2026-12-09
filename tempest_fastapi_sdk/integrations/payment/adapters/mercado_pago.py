@@ -27,14 +27,8 @@ What the contracts hide, and is decided here:
 
 from __future__ import annotations
 
-import asyncio
-import re
-import uuid
-from collections.abc import Callable, Coroutine, Mapping, Sequence
-from dataclasses import dataclass
-from datetime import datetime
-from http import HTTPStatus
-from typing import Any, Final, overload
+from collections.abc import Callable, Coroutine, Sequence
+from typing import Any, overload
 
 import httpx
 from fastapi import Depends
@@ -43,21 +37,107 @@ from tempest_fastapi_sdk.exceptions.payment import (
     PixRefundExceedsBalanceException,
     PixRefundReferenceConflictException,
 )
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_client import (
+    MercadoPagoOrderDelivery as MercadoPagoOrderDelivery,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_client import (
+    _OrdersClient as _OrdersClient,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    AUTHORIZED_STATUS_DETAIL as AUTHORIZED_STATUS_DETAIL,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    DEFAULT_ACTION_RETRY_DELAYS as DEFAULT_ACTION_RETRY_DELAYS,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    EXPIRED_STATUS_DETAIL as EXPIRED_STATUS_DETAIL,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    IDEMPOTENCY_KEY_REUSED_CODE as IDEMPOTENCY_KEY_REUSED_CODE,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    ORDER_ID_PATTERN as ORDER_ID_PATTERN,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    ORDER_TOPIC as ORDER_TOPIC,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    ORDERS_PATH as ORDERS_PATH,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    PIX_IDEMPOTENCY_NAMESPACE as PIX_IDEMPOTENCY_NAMESPACE,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    PROVIDER_NAME as PROVIDER_NAME,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    REFUND_IDEMPOTENCY_NAMESPACE as REFUND_IDEMPOTENCY_NAMESPACE,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    REFUND_RETRYABLE_ERRORS as REFUND_RETRYABLE_ERRORS,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    REFUND_STATUS_MAP as REFUND_STATUS_MAP,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    RETRYABLE_ACTION_ERRORS as RETRYABLE_ACTION_ERRORS,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    STATUS_EVENT_MAP as STATUS_EVENT_MAP,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    STATUS_MAP as STATUS_MAP,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _as_optional_str as _as_optional_str,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _cents as _cents,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _counted_refund_cents as _counted_refund_cents,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _error_codes as _error_codes,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _first_payment as _first_payment,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _payer as _payer,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _payment_method as _payment_method,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _refund_entries as _refund_entries,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _refund_idempotency_key as _refund_idempotency_key,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _refund_status as _refund_status,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _to_card_charge as _to_card_charge,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    _to_pix_charge as _to_pix_charge,
+)
+from tempest_fastapi_sdk.integrations.payment.adapters._mercado_pago_mapping import (
+    reference_idempotency_key as reference_idempotency_key,
+)
 from tempest_fastapi_sdk.integrations.payment.base import (
     CardCharge,
     CardChargeRequest,
-    PaymentStatusEnum,
     PixCharge,
     PixChargeRequest,
     PixEventTypeEnum,
-    PixPayer,
     PixPaymentEvent,
     PixRefund,
-    PixRefundStatusEnum,
 )
 from tempest_fastapi_sdk.integrations.payment.mercado_pago.money import (
     from_cents,
-    to_cents,
 )
 from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
     DEFAULT_SIGNATURE_VERSIONS,
@@ -65,880 +145,6 @@ from tempest_fastapi_sdk.integrations.payment.mercado_pago.webhooks import (
     MercadoPagoWebhookEvent,
     make_mercado_pago_webhook_dependency,
 )
-from tempest_fastapi_sdk.utils.http_client import HTTPClient
-
-PROVIDER_NAME: Final[str] = "mercado_pago"
-"""Value written into ``provider`` by both adapters."""
-
-ORDERS_PATH: Final[str] = "/v1/orders"
-"""Collection path of the Orders API."""
-
-ORDER_ID_PATTERN: Final[re.Pattern[str]] = re.compile(r"\A[A-Za-z0-9]+\Z")
-"""Shape of an order id (``ORDTST01M4HR…`` in the sandbox).
-
-A notification's ``data.id`` is interpolated into a path only when it
-matches, so a value that is not an id never reaches ``/v1/orders/<…>``.
-Anchored with ``\\A`` and ``\\Z``, because ``$`` also matches before a
-trailing newline.
-"""
-
-STATUS_MAP: Final[dict[str, PaymentStatusEnum]] = {
-    "created": PaymentStatusEnum.PENDING,
-    "action_required": PaymentStatusEnum.PENDING,
-    "processing": PaymentStatusEnum.IN_ANALYSIS,
-    "processed": PaymentStatusEnum.PAID,
-    "canceled": PaymentStatusEnum.CANCELLED,
-    "failed": PaymentStatusEnum.FAILED,
-    "refunded": PaymentStatusEnum.REFUNDED,
-}
-"""An order's ``status``, mapped to the canonical state.
-
-The first five are the values the document declares (``OrderStatus``); a
-test walks the generated enum and fails on a member missing here.
-``failed`` (a declined card) and ``refunded`` were observed in the sandbox
-outside that list. Anything else becomes :attr:`PaymentStatusEnum.UNKNOWN`, with
-the provider's string kept.
-
-Two states are refined by ``status_detail``: ``action_required`` (see
-:data:`AUTHORIZED_STATUS_DETAIL`) and ``canceled`` (see
-:data:`EXPIRED_STATUS_DETAIL`).
-"""
-
-AUTHORIZED_STATUS_DETAIL: Final[str] = "waiting_capture"
-"""``status_detail`` that makes an ``action_required`` order an authorization.
-
-Observed on a card order created with ``capture_mode: manual``. Without it,
-``action_required`` waits on the payer (``waiting_transfer`` on a Pix).
-"""
-
-EXPIRED_STATUS_DETAIL: Final[str] = "expired"
-"""``status_detail`` that makes a ``canceled`` order an expiry.
-
-Observed on 2026-10-10 on a Pix order created with ``expiration_time:
-PT60S`` and read after the deadline: the order answered ``canceled`` /
-``expired``, its payment ``expired`` / ``expired``. Read as
-:attr:`PaymentStatusEnum.EXPIRED`, not :attr:`PaymentStatusEnum.CANCELLED` — nobody
-cancelled it, and the two are separate events in the contract.
-"""
-
-STATUS_EVENT_MAP: Final[dict[PaymentStatusEnum, PixEventTypeEnum]] = {
-    PaymentStatusEnum.PENDING: PixEventTypeEnum.CHARGE_CREATED,
-    PaymentStatusEnum.PAID: PixEventTypeEnum.CHARGE_PAID,
-    PaymentStatusEnum.EXPIRED: PixEventTypeEnum.CHARGE_EXPIRED,
-    PaymentStatusEnum.CANCELLED: PixEventTypeEnum.CHARGE_CANCELLED,
-    PaymentStatusEnum.REFUNDED: PixEventTypeEnum.CHARGE_REFUNDED,
-}
-"""Canonical Pix event read off the re-read order's state.
-
-The event type comes from the API's answer, never from the notification
-body, which is unsigned. States without a canonical event —
-:attr:`PaymentStatusEnum.FAILED`, :attr:`PaymentStatusEnum.CHARGED_BACK`,
-:attr:`PaymentStatusEnum.UNKNOWN` — become :attr:`PixEventTypeEnum.UNKNOWN`; the
-state itself is on ``event.charge.status``.
-"""
-
-RETRYABLE_ACTION_ERRORS: Final[dict[int, frozenset[str]]] = {
-    HTTPStatus.CONFLICT: frozenset(
-        {"processor_communication_error", "post_processing_operation_pending"}
-    ),
-}
-"""Answers to an order action that mean "not yet", by HTTP status and code.
-
-Measured on 2026-10-09, right after the order was created:
-
-* cancelling a ``capture_mode: manual`` order answered ``409``
-  ``processor_communication_error`` (*"Try again shortly."*) in 3 of 10
-  attempts; all 3 cancelled on a retry two seconds later;
-* refunding an approved ``automatic_async`` order answered ``409``
-  ``post_processing_operation_pending`` in 1 of 10; it refunded on retry.
-
-The ``HTTPClient`` does not retry a ``409`` — it usually means a real
-conflict — so the adapter retries these codes, and only these, with
-:data:`DEFAULT_ACTION_RETRY_DELAYS`.
-"""
-
-REFUND_RETRYABLE_ERRORS: Final[dict[int, frozenset[str]]] = {
-    HTTPStatus.UNPROCESSABLE_ENTITY: frozenset({"unprocessable_entity"}),
-}
-"""Answers worth retrying on a refund only.
-
-Measured on 2026-10-09: refunding an approved card order at once answered
-``422 unprocessable_entity`` in 7 of 10 attempts — the order already reads
-``processed`` while the asynchronous capture is still finishing — and every
-one refunded within about five seconds on retry with the same key. The code
-is generic, so a refund that is genuinely invalid also carries it; it then
-surfaces after the last delay instead of at once, which is the price of not
-failing every immediate refund.
-"""
-
-DEFAULT_ACTION_RETRY_DELAYS: Final[tuple[float, ...]] = (1.0, 2.0, 4.0)
-"""Seconds to wait before each retry of a :data:`RETRYABLE_ACTION_ERROR`.
-
-Three retries over seven seconds; the measured recoveries all happened by
-about five seconds.
-"""
-
-REFUND_STATUS_MAP: Final[dict[str, PixRefundStatusEnum]] = {
-    "processed": PixRefundStatusEnum.COMPLETED,
-}
-"""A ``transactions.refunds[].status``, mapped to the canonical refund state.
-
-Only ``processed`` was observed (every refund in the sandbox fixtures, card
-and Pix). Anything else becomes :attr:`PixRefundStatusEnum.UNKNOWN` and is
-**counted** by :meth:`MercadoPagoPixProvider.get_refunded_cents`: no failed
-refund has been observed, so no string is trusted to mean one.
-"""
-
-REFUND_IDEMPOTENCY_NAMESPACE: Final[uuid.UUID] = uuid.UUID(
-    "6f1b0d2e-4a57-5c3e-9b1d-7d2f0e8a4c61"
-)
-"""Namespace of the UUID5 a refund's ``X-Idempotency-Key`` is derived from.
-
-Fixed forever: changing it changes every key, and a refund retried across
-the change would go out under a new one.
-"""
-
-IDEMPOTENCY_KEY_REUSED_CODE: Final[str] = "idempotency_key_already_used"
-"""Error code Mercado Pago answers for a key reused with another body.
-
-Measured on the create (2026-10-10, ``vendor/mercadopago-evidence.md``
-section 9.6): same key, other body, ``409`` with this code. A refund reusing
-its reference for another amount is expected to answer the same way; that
-was not measured on the refund route.
-"""
-
-
-ORDER_TOPIC: Final[str] = "order"
-"""Notification topic an Orders delivery carries.
-
-The vendored document lists ``order.created`` / ``order.updated`` as
-notification actions, and a live delivery a production service received on
-2026-11-13 carried ``type=order`` (issue #498).
-:meth:`MercadoPagoPixProvider.read_delivery` accepts either the topic or an
-``order.``-prefixed action, and still only acts on the signed id.
-"""
-
-PIX_IDEMPOTENCY_NAMESPACE: Final[uuid.UUID] = uuid.UUID(
-    "df785527-7cac-5f33-aae2-6dd6500fcd9b"
-)
-"""Namespace :func:`reference_idempotency_key` derives Pix keys under.
-
-``uuid.uuid5(uuid.NAMESPACE_URL,
-"https://pypi.org/project/tempest-fastapi-sdk/#mercado-pago-pix-idempotency")``,
-written out so the value cannot move: changing it changes the key of every
-reference, and a create retried across an upgrade would open a second order.
-A test pins it.
-"""
-
-
-def reference_idempotency_key(reference: str) -> str:
-    """Derive the ``X-Idempotency-Key`` of a Pix create from its reference.
-
-    The default of :class:`MercadoPagoPixProvider`. The same ``reference``
-    always yields the same key, which is what makes
-    :attr:`PixChargeRequest.reference` the create's idempotency key: a create
-    repeated after a timeout, a double click or a reprocess answers the order
-    the first one opened. Measured on 2026-10-10
-    (``vendor/mercadopago-evidence.md`` section 9.6): the same key with the
-    same body returned the same order.
-
-    A UUID5 rather than the reference itself because the vendored
-    specification declares the header ``format: uuid``, and a reference is
-    any non-empty string.
-
-    Args:
-        reference (str): :attr:`PixChargeRequest.reference`.
-
-    Returns:
-        str: A UUID5 under :data:`PIX_IDEMPOTENCY_NAMESPACE`, in canonical
-        hyphenated form.
-    """
-    return str(uuid.uuid5(PIX_IDEMPOTENCY_NAMESPACE, reference))
-
-
-def _as_optional_str(value: object) -> str | None:
-    """Narrow a decoded JSON value to a non-empty string.
-
-    Args:
-        value (object): The value as decoded.
-
-    Returns:
-        str | None: The value when it is a non-empty string, else ``None``.
-    """
-    return value if isinstance(value, str) and value else None
-
-
-def _parse_datetime(value: object) -> datetime | None:
-    """Read an ISO 8601 timestamp leniently.
-
-    Args:
-        value (object): The field as decoded.
-
-    Returns:
-        datetime | None: The timestamp, or ``None`` when absent or malformed
-        — a date is cosmetic, and refusing an order over it after the order
-        exists would invite a retry that creates another.
-    """
-    if not isinstance(value, str) or not value:
-        return None
-    try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-
-
-def _cents(source: Mapping[str, Any], key: str) -> int:
-    """Read a decimal-string amount into cents, or refuse it.
-
-    Args:
-        source (Mapping[str, Any]): The object carrying the amount.
-        key (str): Its key — ``total_amount``, ``amount``.
-
-    Returns:
-        int: The amount in cents.
-
-    Raises:
-        ValueError: If the amount is absent or not a whole number of cents.
-            An unreadable amount is never read as zero: the settlement check
-            compares amounts, and a plausible wrong one is how an order is
-            released for the wrong price.
-    """
-    value = source.get(key)
-    if value is None or isinstance(value, bool):
-        raise ValueError(
-            f"Mercado Pago returned no readable {key}: "
-            f"{value!r} (id={source.get('id')!r})"
-        )
-    try:
-        return to_cents(value)
-    except (ValueError, TypeError, ArithmeticError) as error:
-        raise ValueError(
-            f"Mercado Pago returned a {key} that cannot be read as cents: "
-            f"{value!r} (id={source.get('id')!r}) — {error}"
-        ) from error
-
-
-def _optional_cents(source: Mapping[str, Any], key: str) -> int | None:
-    """Read an informational amount into cents, leniently.
-
-    Args:
-        source (Mapping[str, Any]): The object carrying the amount.
-        key (str): Its key — ``paid_amount``, ``installment_amount``.
-
-    Returns:
-        int | None: The amount in cents, or ``None`` when absent or
-        unreadable. Unlike :func:`_cents`, this never refuses: these amounts
-        are reported, not compared, and refusing an order over one after the
-        order exists would invite a retry that creates another.
-    """
-    try:
-        return _cents(source, key)
-    except ValueError:
-        return None
-
-
-def _first_payment(order: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Return the order's first payment, or an empty mapping.
-
-    Args:
-        order (Mapping[str, Any]): The order.
-
-    Returns:
-        Mapping[str, Any]: ``transactions.payments[0]``.
-    """
-    transactions = order.get("transactions")
-    if not isinstance(transactions, Mapping):
-        return {}
-    payments = transactions.get("payments")
-    if isinstance(payments, list) and payments and isinstance(payments[0], Mapping):
-        return payments[0]
-    return {}
-
-
-def _payment_method(order: Mapping[str, Any]) -> Mapping[str, Any]:
-    """Return the first payment's ``payment_method``, or an empty mapping.
-
-    Args:
-        order (Mapping[str, Any]): The order.
-
-    Returns:
-        Mapping[str, Any]: The payment method object.
-    """
-    method = _first_payment(order).get("payment_method")
-    return method if isinstance(method, Mapping) else {}
-
-
-def _status(order: Mapping[str, Any]) -> PaymentStatusEnum:
-    """Read an order's state into the canonical one.
-
-    Args:
-        order (Mapping[str, Any]): The order.
-
-    Returns:
-        PaymentStatusEnum: The mapped state; :attr:`PaymentStatusEnum.AUTHORIZED`
-        for an ``action_required`` order waiting on capture,
-        :attr:`PaymentStatusEnum.EXPIRED` for a ``canceled`` one that expired.
-    """
-    raw = order.get("status")
-    if not isinstance(raw, str):
-        return PaymentStatusEnum.UNKNOWN
-    if raw == "canceled" and order.get("status_detail") == EXPIRED_STATUS_DETAIL:
-        return PaymentStatusEnum.EXPIRED
-    if raw == "action_required" and (
-        order.get("status_detail") == AUTHORIZED_STATUS_DETAIL
-    ):
-        return PaymentStatusEnum.AUTHORIZED
-    return STATUS_MAP.get(raw, PaymentStatusEnum.UNKNOWN)
-
-
-def _refunded_cents(order: Mapping[str, Any]) -> int:
-    """Sum the processed refunds an order reports.
-
-    Args:
-        order (Mapping[str, Any]): The order.
-
-    Returns:
-        int: Cents refunded, ``0`` when the order lists none. Observed: an
-        order refunded in two steps lists both under
-        ``transactions.refunds``, each ``status: processed``.
-    """
-    transactions = order.get("transactions")
-    refunds = transactions.get("refunds") if isinstance(transactions, Mapping) else None
-    if not isinstance(refunds, list):
-        return 0
-    return sum(
-        _cents(refund, "amount")
-        for refund in refunds
-        if isinstance(refund, Mapping) and refund.get("status") == "processed"
-    )
-
-
-def _refund_entries(order: Mapping[str, Any]) -> list[Mapping[str, Any]]:
-    """Return ``transactions.refunds``, or an empty list.
-
-    Args:
-        order (Mapping[str, Any]): An order, or a refund action's answer.
-
-    Returns:
-        list[Mapping[str, Any]]: The refund entries, in the order listed.
-    """
-    transactions = order.get("transactions")
-    refunds = transactions.get("refunds") if isinstance(transactions, Mapping) else None
-    if not isinstance(refunds, list):
-        return []
-    return [refund for refund in refunds if isinstance(refund, Mapping)]
-
-
-def _refund_status(entry: Mapping[str, Any]) -> PixRefundStatusEnum:
-    """Read a refund entry's state into the canonical one.
-
-    Args:
-        entry (Mapping[str, Any]): One ``transactions.refunds`` entry.
-
-    Returns:
-        PixRefundStatusEnum: The mapped state, or ``UNKNOWN``.
-    """
-    raw = entry.get("status")
-    if not isinstance(raw, str):
-        return PixRefundStatusEnum.UNKNOWN
-    return REFUND_STATUS_MAP.get(raw, PixRefundStatusEnum.UNKNOWN)
-
-
-def _counted_refund_cents(order: Mapping[str, Any]) -> int:
-    """Sum every refund the order lists that is not failed.
-
-    Different from :func:`_refunded_cents`, which feeds
-    :attr:`CardCharge.refunded_cents` and counts ``processed`` only: this
-    one guards against refunding twice, so a refund in a state the SDK does
-    not classify counts as money already given back.
-
-    Args:
-        order (Mapping[str, Any]): The order.
-
-    Returns:
-        int: Cents refunded or in flight.
-    """
-    return sum(
-        _cents(entry, "amount")
-        for entry in _refund_entries(order)
-        if _refund_status(entry) is not PixRefundStatusEnum.FAILED
-    )
-
-
-def _refund_idempotency_key(charge_id: str, refund_reference: str) -> str:
-    """Derive a refund's ``X-Idempotency-Key`` from its reference.
-
-    A UUID5 of the order id and the reference: the same pair always yields
-    the same key, so a retry replays the refund instead of applying it
-    again, and the key never collides with a create key the service built
-    from its own references.
-
-    Args:
-        charge_id (str): The order id.
-        refund_reference (str): The service's refund reference.
-
-    Returns:
-        str: The key.
-    """
-    return str(
-        uuid.uuid5(REFUND_IDEMPOTENCY_NAMESPACE, f"{charge_id}\n{refund_reference}")
-    )
-
-
-def _error_codes(response: httpx.Response) -> set[str]:
-    """Collect the ``errors[].code`` values of an error answer.
-
-    Args:
-        response (httpx.Response): The provider's answer.
-
-    Returns:
-        set[str]: The codes; empty when the body carries none.
-    """
-    try:
-        decoded = response.json()
-    except ValueError:
-        return set()
-    errors = decoded.get("errors") if isinstance(decoded, Mapping) else None
-    if not isinstance(errors, list):
-        return set()
-    return {
-        str(error["code"])
-        for error in errors
-        if isinstance(error, Mapping) and isinstance(error.get("code"), str)
-    }
-
-
-def _payer(payer: PixPayer | None) -> dict[str, Any]:
-    """Build the order's ``payer`` block from what the service knows.
-
-    Args:
-        payer (PixPayer | None): The canonical payer.
-
-    Returns:
-        dict[str, Any]: The block. Measured: an order without a payer
-        answers ``400`` (``'$.payer' - minimum 1 properties allowed``), so an
-        empty block is sent as-is and the provider says what is missing.
-
-    Only fields the request carries are sent. The full name goes in
-    ``first_name`` rather than being split, and ``identification.type`` is
-    decided by digit count — 11 is a CPF, 14 a CNPJ.
-    """
-    block: dict[str, Any] = {}
-    if payer is None:
-        return block
-    if payer.email:
-        block["email"] = payer.email
-    if payer.name:
-        block["first_name"] = payer.name
-    if payer.tax_id:
-        digits = "".join(ch for ch in payer.tax_id if ch.isdigit())
-        identification: dict[str, str] = {"number": digits}
-        if len(digits) == 11:
-            identification["type"] = "CPF"
-        elif len(digits) == 14:
-            identification["type"] = "CNPJ"
-        block["identification"] = identification
-    return block
-
-
-def _order_id(order: Mapping[str, Any]) -> str:
-    """Read an order's id, or refuse the body.
-
-    Args:
-        order (Mapping[str, Any]): The order.
-
-    Returns:
-        str: The id.
-
-    Raises:
-        ValueError: If the body carries no id.
-    """
-    order_id = _as_optional_str(order.get("id"))
-    if order_id is None:
-        raise ValueError("Mercado Pago returned an order without an id.")
-    return order_id
-
-
-def _to_pix_charge(order: Mapping[str, Any]) -> PixCharge:
-    """Map an order onto the canonical Pix charge.
-
-    Args:
-        order (Mapping[str, Any]): The order, as decoded.
-
-    Returns:
-        PixCharge: The charge. ``raw`` is the order verbatim.
-
-    Raises:
-        ValueError: If the order has no id or no readable ``total_amount`` —
-            the only fields refused, so a malformed field the adapter does
-            not use cannot fail a create after the order exists.
-    """
-    method = _payment_method(order)
-    raw_status = order.get("status")
-    return PixCharge(
-        provider=PROVIDER_NAME,
-        provider_charge_id=_order_id(order),
-        reference=_as_optional_str(order.get("external_reference")) or "",
-        amount_cents=_cents(order, "total_amount"),
-        currency=_as_optional_str(order.get("currency")) or "BRL",
-        status=_status(order),
-        provider_status=raw_status if isinstance(raw_status, str) else "",
-        br_code=_as_optional_str(method.get("qr_code")),
-        qr_code_base64=_as_optional_str(method.get("qr_code_base64")),
-        end_to_end_id=_as_optional_str(method.get("e2e_id")),
-        expires_at=_parse_datetime(_first_payment(order).get("date_of_expiration")),
-        raw=dict(order),
-    )
-
-
-def _to_card_charge(order: Mapping[str, Any]) -> CardCharge:
-    """Map an order onto the canonical card charge.
-
-    Args:
-        order (Mapping[str, Any]): The order, as decoded.
-
-    Returns:
-        CardCharge: The charge. ``raw`` is the order verbatim.
-        ``payer_total_cents`` is the payment's ``paid_amount``, not the
-        order's ``total_paid_amount``: observed on a 3x Amex order of
-        R$ 1.000,00 (2026-10-30), the payment read ``1112.31`` — three
-        installments of ``370.77`` — and the order ``1112.30``, the
-        installment quote rounded.
-
-    Raises:
-        ValueError: If the order has no id or no readable ``total_amount``.
-    """
-    method = _payment_method(order)
-    raw_status = order.get("status")
-    installments = method.get("installments")
-    return CardCharge(
-        provider=PROVIDER_NAME,
-        provider_charge_id=_order_id(order),
-        reference=_as_optional_str(order.get("external_reference")) or "",
-        amount_cents=_cents(order, "total_amount"),
-        refunded_cents=_refunded_cents(order),
-        currency=_as_optional_str(order.get("currency")) or "BRL",
-        status=_status(order),
-        provider_status=raw_status if isinstance(raw_status, str) else "",
-        status_detail=(
-            _as_optional_str(_first_payment(order).get("status_detail"))
-            or _as_optional_str(order.get("status_detail"))
-        ),
-        payment_method_id=_as_optional_str(method.get("id")),
-        installments=(
-            installments
-            if isinstance(installments, int) and not isinstance(installments, bool)
-            else None
-        ),
-        installment_amount_cents=_optional_cents(method, "installment_amount"),
-        payer_total_cents=_optional_cents(_first_payment(order), "paid_amount"),
-        raw=dict(order),
-    )
-
-
-def _is_retryable(
-    response: httpx.Response, retryable: Mapping[int, frozenset[str]]
-) -> bool:
-    """Tell whether an action answer means "not yet".
-
-    Args:
-        response (httpx.Response): The provider's answer.
-        retryable (Mapping[int, frozenset[str]]): Error codes worth a retry,
-            by HTTP status.
-
-    Returns:
-        bool: ``True`` when the status is listed and one of the answer's
-        ``errors`` carries a listed code.
-    """
-    codes = retryable.get(response.status_code)
-    if not codes:
-        return False
-    try:
-        decoded = response.json()
-    except ValueError:
-        return False
-    errors = decoded.get("errors") if isinstance(decoded, Mapping) else None
-    return isinstance(errors, list) and any(
-        isinstance(error, Mapping) and error.get("code") in codes for error in errors
-    )
-
-
-def _order_body(decoded: object) -> Mapping[str, Any]:
-    """Narrow a decoded response to the order object.
-
-    Args:
-        decoded (object): ``response.json()``.
-
-    Returns:
-        Mapping[str, Any]: The order.
-
-    Raises:
-        ValueError: If the body is not a JSON object.
-    """
-    if not isinstance(decoded, Mapping):
-        raise ValueError(
-            f"Mercado Pago answered an order route with {type(decoded).__name__}, "
-            "not a JSON object."
-        )
-    return decoded
-
-
-@dataclass(frozen=True, slots=True)
-class MercadoPagoOrderDelivery:
-    """A verified notification, plus the order re-read because of it.
-
-    Built by :func:`make_mercado_pago_webhook_delivery_dependency`.
-
-    Attributes:
-        notification (MercadoPagoWebhookEvent): The verified notification.
-        order (dict[str, Any] | None): The order the notification points at,
-            as the API answered on the re-read. ``None`` when the delivery is
-            not about an order, its ``data.id`` is not an order id, or the
-            API answered ``404`` — the dashboard's "simulate notification"
-            signs a made-up id, and raising there would make the provider
-            retry forever.
-    """
-
-    notification: MercadoPagoWebhookEvent
-    order: dict[str, Any] | None = None
-
-
-class _OrdersClient:
-    """The transport both adapters share: create, read and act on an order.
-
-    Not a wrapper for its own sake: both adapters need the same idempotency
-    rule, the same 402 handling and the same delivery re-read, and keeping
-    them in one place keeps the two from drifting.
-
-    Attributes:
-        provider_name (str): Always ``"mercado_pago"``.
-    """
-
-    provider_name: str = PROVIDER_NAME
-
-    def __init__(
-        self,
-        http: HTTPClient,
-        *,
-        idempotency_key: Callable[[str], str] | None = None,
-        action_retry_delays: Sequence[float] = DEFAULT_ACTION_RETRY_DELAYS,
-    ) -> None:
-        """Wrap a transport that already carries the access token.
-
-        Args:
-            http (HTTPClient): Built with ``base_url=DEFAULT_BASE_URL`` and
-                ``Authorization: Bearer <access token>``.
-            idempotency_key (Callable[[str], str] | None): Builds the
-                ``X-Idempotency-Key`` for a create from the charge's
-                ``reference``. ``None`` takes the adapter's default: on
-                :class:`MercadoPagoPixProvider`,
-                :func:`reference_idempotency_key`, so two creates for the
-                same reference are one order; on
-                :class:`MercadoPagoCardProvider`, a fresh UUID4 per call.
-                Either way the ``HTTPClient`` reuses the key across its own
-                retries (headers are merged once, before the retry loop).
-                Measured on 2026-10-10: the same key with the same body
-                returned the same order; with another body,
-                ``409 idempotency_key_already_used``.
-            action_retry_delays (Sequence[float]): Waits, in seconds, before
-                retrying a capture, cancel or refund the provider answered
-                with one of :data:`RETRYABLE_ACTION_ERRORS` (or, on a refund,
-                :data:`REFUND_RETRYABLE_ERRORS`). Empty disables the retry.
-        """
-        self._http: HTTPClient = http
-        self._action_retry_delays: tuple[float, ...] = tuple(action_retry_delays)
-        self._idempotency_key: Callable[[str], str] = (
-            idempotency_key or self._default_idempotency_key
-        )
-
-    def _default_idempotency_key(self, reference: str) -> str:
-        """Build the key a create uses when the caller passed no builder.
-
-        A fresh UUID4 per call: the card adapter's default. A declined card
-        is retried with a new token under the same reference, and the same
-        key with another body answers ``409 idempotency_key_already_used``
-        rather than a charge. :class:`MercadoPagoPixProvider` overrides it.
-
-        Args:
-            reference (str): The charge's reference, unused here.
-
-        Returns:
-            str: A random UUID4.
-        """
-        return str(uuid.uuid4())
-
-    async def _create(self, body: dict[str, Any], reference: str) -> Mapping[str, Any]:
-        """Create an order.
-
-        Args:
-            body (dict[str, Any]): The order request.
-            reference (str): Fed to the idempotency key builder.
-
-        Returns:
-            Mapping[str, Any]: The order — for a ``402`` decline, the order
-            under ``data``.
-
-        Raises:
-            httpx.HTTPStatusError: For any other non-2xx answer.
-            ValueError: If the body is not an order.
-        """
-        response = await self._http.request(
-            "POST",
-            ORDERS_PATH,
-            headers={"X-Idempotency-Key": self._idempotency_key(reference)},
-            json=body,
-        )
-        if response.status_code == HTTPStatus.PAYMENT_REQUIRED:
-            decoded = response.json()
-            data = decoded.get("data") if isinstance(decoded, Mapping) else None
-            if isinstance(data, Mapping):
-                return data
-        response.raise_for_status()
-        return _order_body(response.json())
-
-    async def _get(self, order_id: str) -> Mapping[str, Any]:
-        """Read an order.
-
-        Args:
-            order_id (str): The order id.
-
-        Returns:
-            Mapping[str, Any]: The order.
-
-        Raises:
-            httpx.HTTPStatusError: For any non-2xx answer.
-        """
-        response = await self._http.request("GET", f"{ORDERS_PATH}/{order_id}")
-        response.raise_for_status()
-        return _order_body(response.json())
-
-    async def _action(
-        self,
-        order_id: str,
-        action: str,
-        body: dict[str, Any] | None = None,
-        *,
-        retryable: Mapping[int, frozenset[str]] = RETRYABLE_ACTION_ERRORS,
-        idempotency_key: str | None = None,
-    ) -> Mapping[str, Any]:
-        """Post an action (``cancel``, ``capture``, ``refund``) to an order.
-
-        Args:
-            order_id (str): The order id.
-            action (str): The action path segment.
-            body (dict[str, Any] | None): The request body, if any.
-            retryable (Mapping[int, frozenset[str]]): Status and error codes
-                that mean "not yet" for this action.
-            idempotency_key (str | None): The ``X-Idempotency-Key``. ``None``
-                draws a fresh UUID4, which only protects this call's own
-                retries.
-
-        Returns:
-            Mapping[str, Any]: What the provider answered.
-
-        Raises:
-            httpx.HTTPStatusError: For any non-2xx answer, including a
-                retryable one still answered after the last delay.
-
-        A retryable answer is retried after each delay in
-        ``action_retry_delays``, with the **same** idempotency key, so a
-        retry cannot apply the action twice. Any other error raises at once.
-        """
-        headers = {"X-Idempotency-Key": idempotency_key or str(uuid.uuid4())}
-        delays = iter(self._action_retry_delays)
-        while True:
-            response = await self._http.request(
-                "POST",
-                f"{ORDERS_PATH}/{order_id}/{action}",
-                headers=headers,
-                json=body,
-            )
-            delay = next(delays, None)
-            if delay is None or not _is_retryable(response, retryable):
-                break
-            await asyncio.sleep(delay)
-        response.raise_for_status()
-        return _order_body(response.json())
-
-    async def _refund(
-        self, order_id: str, amount_cents: int | None
-    ) -> Mapping[str, Any]:
-        """Refund an order in full or in part, then read it back.
-
-        A partial refund addresses the order's payment (``PAY…``) with an
-        amount; a full one posts no body. The refund answer carries only the
-        order's id, status and refunds — measured on card and Pix orders, no
-        amount — so the order is read again. The refund has already happened
-        when that read runs.
-
-        Args:
-            order_id (str): The order id.
-            amount_cents (int | None): How much to refund; ``None`` refunds
-                what is left.
-
-        Returns:
-            Mapping[str, Any]: The order after the refund.
-
-        Raises:
-            httpx.HTTPStatusError: For any non-2xx answer — ``409
-                cannot_refund_order`` for an order that is not ``processed``,
-                such as an unpaid Pix.
-            ValueError: If a partial refund is asked of an order with no
-                payment to address.
-        """
-        body: dict[str, Any] | None = None
-        if amount_cents is not None:
-            payment_id = _as_optional_str(
-                _first_payment(await self._get(order_id)).get("id")
-            )
-            if payment_id is None:
-                raise ValueError(f"Order {order_id!r} has no payment to refund.")
-            body = {
-                "transactions": [
-                    {"id": payment_id, "amount": str(from_cents(amount_cents))}
-                ]
-            }
-        await self._action(
-            order_id,
-            "refund",
-            body,
-            retryable={**RETRYABLE_ACTION_ERRORS, **REFUND_RETRYABLE_ERRORS},
-        )
-        return await self._get(order_id)
-
-    async def read_delivery(
-        self, notification: MercadoPagoWebhookEvent
-    ) -> MercadoPagoOrderDelivery:
-        """Re-read the order a verified notification points at.
-
-        Args:
-            notification (MercadoPagoWebhookEvent): The verified notification.
-                Its ``data_id`` is the one value the signature covers, so it
-                is the id used for the read.
-
-        Returns:
-            MercadoPagoOrderDelivery: The notification, with the order when
-            the delivery is about one and the API knows it.
-
-        Raises:
-            httpx.HTTPStatusError: If the read fails with anything but
-                ``404``, so the route answers non-2xx and the provider
-                retries a question it did not answer.
-        """
-        action = notification.payload.get("action")
-        about_order = notification.topic == ORDER_TOPIC or (
-            isinstance(action, str) and action.startswith(f"{ORDER_TOPIC}.")
-        )
-        data_id = notification.data_id
-        if not about_order or not ORDER_ID_PATTERN.fullmatch(data_id):
-            return MercadoPagoOrderDelivery(notification=notification)
-        try:
-            order = await self._get(data_id)
-        except httpx.HTTPStatusError as error:
-            if error.response.status_code == HTTPStatus.NOT_FOUND:
-                return MercadoPagoOrderDelivery(notification=notification)
-            raise
-        return MercadoPagoOrderDelivery(notification=notification, order=dict(order))
 
 
 class MercadoPagoPixProvider(_OrdersClient):
