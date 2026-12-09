@@ -5530,7 +5530,7 @@ Google Places). Docs: `docs/recipes/places.md` + `.en.md`,
   tutorial, arquitetura, segurança e reset de senha passam a usar as
   variantes async.
 
-## `PasswordUtils.verify` com truncamento legado de 72 bytes (#912)
+## `PasswordUtils.verify` com truncamento legado de 72 bytes (#907)
 
 Compatibilidade de verificação de senha no `bcrypt >= 5.0.0` para hashes legados produzidos por `passlib` / `bcrypt < 5` a partir de senhas com mais de 72 bytes UTF-8:
 
@@ -5601,7 +5601,7 @@ O OpenAPI continua descrevendo o envelope do SDK — `error_response_schema=`
 ficou fora. Teste: `tests/api/test_envelope_builder.py`. Doc: seção "O seu
 próprio envelope de erro" em `docs/recipes/http/bootstrap.md` (+ `.en.md`).
 
-## `before_send` do Sentry que redige pelo valor (#914)
+## `before_send` do Sentry que redige pelo valor (#909)
 
 `make_sentry_before_send(policy=None)` (`core/sentry.py`) devolve um
 `SentryBeforeSend` — protocolo genérico no tipo do evento, aceito por mypy e
@@ -5685,7 +5685,7 @@ produção monta só as colunas que tem:
 - Testes: `tests/db/test_repository_foreign_model.py` (CRUD, `paginate`,
   `cursor_paginate`, `bulk_upsert`, e mypy sobre um módulo consumidor).
 
-## `dialect_insert` e `bulk_upsert` com linhas, `set_` e `commit=False` (#913)
+## `dialect_insert` e `bulk_upsert` com linhas, `set_` e `commit=False` (#908)
 
 - `db/upsert.py`: `dialect_insert(session_or_bind, model)` (PostgreSQL ou
   SQLite pelo dialeto), `DialectInsert`, `SessionOrBind`. Substitui o
@@ -5873,7 +5873,17 @@ produção monta só as colunas que tem:
   `from x import antigo`) e `@renamed_parameter("antigo")` (passar os dois
   levanta `TypeError`). Janela mínima: `MIN_DEPRECATION_MINORS = 10`.
 - Registradas: `testing.test_database`, `testing.test_session` e
-  `settings.MinIOSettings`, depreciadas na 0.309.0, removidas na 0.400.0.
+  `settings.MinIOSettings`, depreciadas na 0.309.0; `utils.regex.CPF`,
+  `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP` e `queue.AsyncBrokerManager`
+  (também em `queue.manager`), que eram apelidos silenciosos, depreciados na
+  0.390.0. Todas removidas na 1.0.0: nada sai numa 0.x.
+- Aliases de env do SDK (`MINIO_*` do `StorageSettings`, achados por
+  `settings.env_aliases.sdk_declared_env_aliases`) avisam com
+  `TempestDeprecationWarning` e saem em
+  `core.deprecation.SDK_ENV_ALIASES_REMOVED_IN` (`1.0.0`); alias declarado
+  pelo consumidor segue `DeprecationWarning`.
+- Raiz congelada: `tests/test_root_exports_frozen_guard.py` (908 nomes em
+  `tempest_fastapi_sdk.__all__`); nome novo sai do subpacote.
 - A suíte roda com
   `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`.
 - Guards: `tests/test_deprecation_registry_guard.py`,

@@ -17,9 +17,15 @@ import ast
 import importlib
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import pytest
+
+from tempest_fastapi_sdk.core.deprecation import (
+    DEPRECATIONS,
+    TempestDeprecationWarning,
+)
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 """Repository root."""
@@ -123,8 +129,19 @@ def _shape(source: str) -> tuple[set[str], set[str], set[str], bool]:
 @pytest.mark.parametrize("path", LAZY_INITS)
 class TestShape:
     def test_typed_lazy_and_exported_names_agree(self, path: str) -> None:
+        """Typed and lazy names match; only a deprecation may skip ``__all__``.
+
+        A registered deprecated name that warns on attribute access stays
+        importable by name (typed and lazy) but leaves ``__all__``, so
+        ``import *`` neither brings it nor warns: a consumer under
+        ``-W error`` who never used the old name keeps importing the
+        package. One that warns only when used (``MinIOSettings``) may stay.
+        """
         typed, lazy, exported, _hook = _shape((ROOT / path).read_text(encoding="utf-8"))
-        assert typed == lazy == exported
+        deprecated = {entry.old for entry in DEPRECATIONS if entry.owner is None}
+        assert typed == lazy
+        assert exported <= lazy
+        assert lazy - exported <= deprecated
 
     def test_the_hook_is_hidden_from_type_checkers(self, path: str) -> None:
         *_names, visible_hook = _shape((ROOT / path).read_text(encoding="utf-8"))
@@ -133,11 +150,13 @@ class TestShape:
     def test_every_exported_name_resolves(self, path: str) -> None:
         module_name = path.removesuffix("/__init__.py").replace("/", ".")
         module = importlib.import_module(module_name)
-        unresolved = [
-            name
-            for name in module.__all__
-            if name != "__version__" and not hasattr(module, name)
-        ]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", TempestDeprecationWarning)
+            unresolved = [
+                name
+                for name in module.__all__
+                if name != "__version__" and not hasattr(module, name)
+            ]
         assert unresolved == []
 
 

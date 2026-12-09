@@ -10,8 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Política de depreciação antes de quebrar superfície pública** (#1065).
-  Nome público renomeado ou removido continua funcionando por pelo menos 10
-  minors, emitindo `TempestDeprecationWarning` (novo, exportado do topo e de
+  Nome público renomeado ou removido continua funcionando até a **1.0.0** —
+  nenhuma release 0.x remove nome que você importa —, emitindo `TempestDeprecationWarning` (novo, exportado do topo e de
   `tempest_fastapi_sdk.core`, subclasse de `DeprecationWarning`) com o nome
   novo e a versão de remoção na mensagem. O registro central é
   `DEPRECATIONS` em `tempest_fastapi_sdk/core/deprecation.py`; os helpers
@@ -19,7 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   antigo para o novo e avisa uma vez por processo; `renamed_parameter` para
   parâmetro renomeado; `warn_deprecated`) recusam nome sem entrada.
   Guards novos: `tests/test_deprecation_registry_guard.py` falha quando
-  `__version__` alcança o `removed_in` de uma entrada, e
+  `__version__` alcança o `removed_in` de uma entrada ou quando uma entrada
+  marca remoção numa versão 0.x, e
   `tests/test_changelog_migration_guard.py` exige uma linha `**Migração:**`
   em toda entrada de `[Unreleased]` marcada com `**Quebra`. Página nova:
   `docs/deprecation.md` (+ `.en.md`), com a saída medida do aviso e como
@@ -60,11 +61,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `test_database`, `test_session` (`tempest_fastapi_sdk.testing`) e
   `MinIOSettings` (`tempest_fastapi_sdk.settings`), depreciados desde a
   0.309.0, passam a avisar com `TempestDeprecationWarning` e a anunciar a
-  remoção na **0.400.0**. Quem filtra `DeprecationWarning` continua pegando
+  remoção na **1.0.0**. Quem filtra `DeprecationWarning` continua pegando
   o aviso, porque a categoria nova é subclasse dela; o texto mudou para
   `tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and
-  is removed in 0.400.0; use tempest_fastapi_sdk.testing.make_test_database
+  is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database
   instead.` (e o equivalente para os outros dois).
+- **Apelidos antigos que funcionavam em silêncio passam a avisar.** `CPF`,
+  `CNPJ`, `CPFOrCNPJ`, `PhoneBR` e `CEP` (de `tempest_fastapi_sdk.utils`,
+  nomes de antes da 0.76 sem o sufixo `Field`) e `AsyncBrokerManager` (de
+  `tempest_fastapi_sdk.queue`, renomeado na 0.94.0) continuam resolvendo
+  para `CPFField`… e `AsyncQueueManager`, agora com
+  `TempestDeprecationWarning` no primeiro acesso, e saem na **1.0.0**. O
+  type-checker continua vendo os nomes. Eles saem do `__all__` (da raiz, de
+  `utils`, `utils.regex`, `queue` e `queue.manager`), então `import *` não
+  os traz nem dispara aviso — um `from tempest_fastapi_sdk.utils import *`
+  sob `-W error` continua passando. Suíte de consumidor com
+  `filterwarnings = ["error"]` que importa um deles pelo nome passa a falhar
+  no import: troque pelo nome novo, ou ignore
+  `tempest_fastapi_sdk.TempestDeprecationWarning` enquanto migra.
+- **Variáveis `MINIO_*` avisam com `TempestDeprecationWarning` e anunciam a
+  remoção na 1.0.0.** O aviso era um `DeprecationWarning` sem data
+  (`Environment variable 'MINIO_ENDPOINT' is deprecated; migrate to
+  'STORAGE_ENDPOINT'.`); agora diz `... is deprecated and is removed in
+  1.0.0; migrate to 'STORAGE_ENDPOINT'.`. Só os aliases que o SDK declara
+  mudam de categoria: o `DEPRECATED_ENV_ALIASES` das suas próprias settings
+  continua avisando com `DeprecationWarning`.
+- **A raiz do pacote não ganha nome novo.** `tempest_fastapi_sdk.__all__`
+  fica com os 908 nomes de hoje, que continuam funcionando; símbolo público
+  novo é exportado do subpacote do domínio (`tempest_fastapi_sdk.storage`,
+  `tempest_fastapi_sdk.queue`…). Guard:
+  `tests/test_root_exports_frozen_guard.py`.
 - **Anotações de retorno estreitadas, sem mudança de runtime** (#843). O
   valor devolvido é o mesmo `dict`/função de antes; muda o que o
   type-checker vê. **Quebra consumidor type-checked**: um `TypedDict`
@@ -1643,7 +1669,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     estendida até `BaseService`, `BaseController`, `TenantScopedRepository` e
     `StoredFileServiceMixin`.
 - **`dialect_insert` público e `bulk_upsert` com `RETURNING` de linhas, `set_`
-  com expressão e sem commit (#913)**:
+  com expressão e sem commit (#908)**:
   - `tempest_fastapi_sdk.db.dialect_insert(session_or_bind, model)` devolve o
     `insert` do PostgreSQL ou do SQLite conforme o dialeto (sessão, conexão
     ou engine, sync ou async); outro dialeto levanta `NotImplementedError`.
@@ -1658,7 +1684,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     upsert entra na transação de quem chama.
   - Medido em PostgreSQL 16 e SQLite: `tests/db/test_dialect_insert.py`.
 
-- **`before_send` do Sentry que redige segredo pelo valor (#914)**:
+- **`before_send` do Sentry que redige segredo pelo valor (#909)**:
   `make_sentry_before_send(policy=None)` devolve um callback para
   `sentry_sdk.init(before_send=...)` que passa toda string do evento por uma
   `RedactionPolicy` (JWT, `Bearer`, e-mail, rota de capacidade e o novo
@@ -1829,7 +1855,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#912)**:
+- **`PasswordUtils.verify` volta a verificar hashes legados do `passlib` / `bcrypt < 5` gerados a partir de senhas acima de 72 bytes UTF-8 (#907)**:
   - No `bcrypt >= 5.0.0` (exigido pelo extra `[auth]`), `bcrypt.checkpw` levanta `ValueError` acima de 72 bytes em vez de truncar como `passlib` e `bcrypt < 5` faziam, o que fazia `PasswordUtils.verify` devolver `False` silenciosamente para contas legadas com frases-senha longas.
   - `PasswordUtils.verify` agora trunca `plain.encode("utf-8")[:72]` antes de `bcrypt.checkpw` por padrão (`truncate_legacy_bcrypt: bool = True`, exposto também como atributo da instância), permitindo opt-out explícito via `PasswordUtils(truncate_legacy_bcrypt=False)` para serviços novos sem hashes legados. `PasswordUtils.hash` continua recusando entradas acima de 72 bytes com `ValueError`.
 

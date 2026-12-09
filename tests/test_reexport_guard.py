@@ -18,9 +18,12 @@ it would say the opposite.
 from __future__ import annotations
 
 import ast
+import warnings
 from pathlib import Path
 
 import pytest
+
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 
@@ -139,9 +142,11 @@ def test_every_exported_name_resolves(path: Path) -> None:
         module = importlib.import_module(module_name)
     except ImportError as exc:  # pragma: no cover - optional extra absent
         pytest.skip(f"{module_name} needs an extra that is not installed: {exc}")
-    missing = [
-        name for name in getattr(module, "__all__", []) if not hasattr(module, name)
-    ]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", TempestDeprecationWarning)
+        missing = [
+            name for name in getattr(module, "__all__", []) if not hasattr(module, name)
+        ]
     assert not missing, f"{module_name}.__all__ names absent symbols: {missing}"
 
 

@@ -20,9 +20,15 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import re
+import warnings
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from tempest_fastapi_sdk.core.deprecation import (
+    DEPRECATIONS,
+    TempestDeprecationWarning,
+)
 
 if TYPE_CHECKING:
     from mkdocs.config.defaults import MkDocsConfig
@@ -100,7 +106,8 @@ def alias_target(name: str, package: str, exports: dict[str, object]) -> str | N
     are ``Annotated`` types, which carry no ``__name__``, and identity does
     not tell them apart either: ``typing`` caches ``Annotated[int, Ge(0)]``,
     so two separately written fields can be the same object. What marks an
-    alias is the source line ``NAME = OTHER``, read from the package's files.
+    alias is its entry in the deprecation registry (``DEPRECATIONS``), or
+    else the source line ``NAME = OTHER``, read from the package's files.
 
     Args:
         name (str): The exported name.
@@ -111,6 +118,9 @@ def alias_target(name: str, package: str, exports: dict[str, object]) -> str | N
         str | None: ``OTHER`` when a module of ``package`` binds ``name`` to
         another root export bound to the same object; ``None`` otherwise.
     """
+    registered = {entry.old: entry.new for entry in DEPRECATIONS if entry.owner is None}
+    if registered.get(name) in exports:
+        return registered[name]
     spec = importlib.util.find_spec(package)
     if spec is None or spec.origin is None:
         return None
@@ -181,11 +191,13 @@ def render_index(
         (see :func:`alias_target`). Names outside ``lazy``
         (``__version__``) are left out.
     """
-    exports: dict[str, object] = {
-        name: getattr(importlib.import_module(lazy[name]), name)
-        for name in exported
-        if name in lazy
-    }
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", TempestDeprecationWarning)
+        exports: dict[str, object] = {
+            name: getattr(importlib.import_module(lazy[name]), name)
+            for name in exported
+            if name in lazy
+        }
     groups: dict[str, list[str]] = defaultdict(list)
     for name, value in exports.items():
         package = lazy[name]

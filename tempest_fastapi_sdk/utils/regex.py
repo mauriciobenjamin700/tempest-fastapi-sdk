@@ -20,11 +20,12 @@ contact fields that show up in almost every Brazilian API:
 """
 
 import re
-from typing import Annotated, Final
+from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import AfterValidator, BaseModel, Field
 
 from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.exceptions.value_errors import ValidationValueError
 
 CPF_PATTERN: Final[re.Pattern[str]] = re.compile(
@@ -562,32 +563,27 @@ raises ``ValidationError`` (HTTP 422) on anything else. Use
 :func:`detect_pix_key_type` when you also need to know *which* type.
 """
 
-# Deprecated aliases (pre-0.76 names without the ``Field`` suffix). Kept
-# so existing imports keep working; prefer the ``*Field`` names. Slated
-# for removal in a future major.
-CPF = CPFField
-CNPJ = CNPJField
-CPFOrCNPJ = CPFOrCNPJField
-PhoneBR = PhoneBRField
-CEP = CEPField
+if TYPE_CHECKING:
+    CPF = CPFField
+    CNPJ = CNPJField
+    CPFOrCNPJ = CPFOrCNPJField
+    PhoneBR = PhoneBRField
+    CEP = CEPField
+else:
+    __getattr__ = deprecated_module_getattr(__name__, globals())
 
 
 __all__: list[str] = [
-    "CEP",
     "CEP_PATTERN",
-    "CNPJ",
     "CNPJ_PATTERN",
-    "CPF",
     "CPF_CNPJ_PATTERN",
     "CPF_PATTERN",
     "PHONE_BR_PATTERN",
     "CEPField",
     "CNPJField",
     "CPFField",
-    "CPFOrCNPJ",
     "CPFOrCNPJField",
     "MobilePhoneBRField",
-    "PhoneBR",
     "PhoneBRField",
     "PhoneNumberBR",
     "PixKeyField",

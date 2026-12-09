@@ -163,10 +163,22 @@ O roster dos guards, o que cada um cobre e o ponto cego de cada um estão em
 [`tests/CLAUDE.md`](tests/CLAUDE.md) — junto do código que você edita ao
 mexer neles. Todos rodam dentro do `make check`.
 
+## Nada quebra o consumidor antes da 1.0
+
+Na 0.x, release nenhuma quebra código de consumidor — nem em runtime, nem
+no type-checker dele. Remoção de nome, estreitamento de anotação pública
+(`dict[str, Any]` → `TypedDict`, `Coroutine` → `Awaitable`) e troca de
+categoria de exceção esperam a 1.0.0, e entram no plano dela. A primeira
+versão do registro de depreciação marcou remoções para a 0.400.0 e o #1070
+estreitou retornos públicos para `TypedDict`: as duas eram bombas para uma
+release minor qualquer. Medir antes de estreitar: o snippet do consumidor
+com a anotação antiga roda no `mypy --strict`; se quebra, não entra na 0.x.
+
 ## Quebrar superfície pública passa por depreciação
 
 Renomear ou remover nome público (classe, função, constante, parâmetro)
-**deixa o nome antigo funcionando** por pelo menos 10 minors, com
+**deixa o nome antigo funcionando** até a 1.0.0 (e, depois dela, por pelo
+menos 10 minors), com
 `TempestDeprecationWarning` (subclasse de `DeprecationWarning`) dizendo o
 nome novo e a versão de remoção. A v0.343.0 renomeou 80 enums de uma vez e a
 v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
@@ -180,9 +192,12 @@ v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
   `warn_deprecated(find_deprecation(...))` para nome que continua definido.
   `warnings.warn(..., DeprecationWarning)` à mão para nome público é defeito.
 - **Remova na versão anunciada.** A release que alcança o `removed_in`
-  apaga o nome e a entrada juntos. Guard:
+  apaga o nome e a entrada juntos. Na 0.x todo `removed_in` é `1.0.0`. Alias
+  de variável de ambiente do SDK (`MINIO_*`) não é nome de módulo: avisa com
+  `TempestDeprecationWarning` e sai em `SDK_ENV_ALIASES_REMOVED_IN`. Guard:
   `tests/test_deprecation_registry_guard.py` (versão atual × `removed_in`,
-  janela mínima, `since` no futuro, nomes que não resolvem). A suíte roda
+  remoção numa 0.x, alias de env vencido, janela mínima, `since` no futuro,
+  nomes que não resolvem). A suíte roda
   com `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`,
   então o SDK usar o próprio nome depreciado também falha.
 - **Quebra no CHANGELOG traz migração.** Entrada de `[Unreleased]` (e de
@@ -191,6 +206,18 @@ v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
   `tests/test_changelog_migration_guard.py`. Quebra sem o marcador
   `**Quebra` passa — é julgamento de redação, fica na revisão.
 - Política para o consumidor: `docs/deprecation.md` (+ `.en.md`).
+
+## A raiz do pacote está congelada
+
+Até a 0.389.0 todo símbolo público era re-exportado de `tempest_fastapi_sdk`
+(#494), e cada feature crescia o `__init__.py` raiz (908 nomes, 4635
+linhas) — que a catraca de tamanho obrigava a subir à mão. Desde a 0.390.0
+**nome público novo sai do `__all__` do subpacote do domínio**
+(`tempest_fastapi_sdk.storage`, `.queue`...) e a doc ensina a importar de
+lá; o que já está na raiz continua funcionando até a 1.0.0. Esvaziar a raiz
+é quebra e entra no plano da 1.0. Guard:
+`tests/test_root_exports_frozen_guard.py` (catraca sobre
+`len(tempest_fastapi_sdk.__all__)`).
 
 ## Convenções deste repo
 

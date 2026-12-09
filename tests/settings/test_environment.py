@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ from tempest_fastapi_sdk import (
     TaskIQSettings,
     TokenSettings,
 )
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 
 KNOWN_SECRET: str = "s3cr3t-value-that-must-never-print-0123456789"
 """A secret placed in the environment; no error message may contain it."""
@@ -216,11 +218,13 @@ class TestEnvironmentGuard:
         is what the field reads.
         """
         environment = {**PRODUCTION_READY, **override}
+        deprecated_read: AbstractContextManager[object] = nullcontext()
         if field is None:
             del environment["STORAGE_SECRET_KEY"]
             field = "STORAGE_SECRET_KEY"
+            deprecated_read = pytest.warns(TempestDeprecationWarning)
         _set(monkeypatch, environment)
-        with pytest.raises(ValidationError) as caught:
+        with pytest.raises(ValidationError) as caught, deprecated_read:
             Composed()
         lines = [
             line for line in str(caught.value).splitlines() if line.startswith("- ")

@@ -103,27 +103,90 @@ DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
         old="MinIOSettings",
         new="StorageSettings",
         since="0.309.0",
-        removed_in="0.400.0",
+        removed_in="1.0.0",
     ),
     Deprecation(
         module="tempest_fastapi_sdk.testing",
         old="test_database",
         new="make_test_database",
         since="0.309.0",
-        removed_in="0.400.0",
+        removed_in="1.0.0",
     ),
     Deprecation(
         module="tempest_fastapi_sdk.testing",
         old="test_session",
         new="make_test_session",
         since="0.309.0",
-        removed_in="0.400.0",
+        removed_in="1.0.0",
+    ),
+    Deprecation(
+        module="tempest_fastapi_sdk.utils.regex",
+        old="CPF",
+        new="CPFField",
+        since="0.390.0",
+        removed_in="1.0.0",
+    ),
+    Deprecation(
+        module="tempest_fastapi_sdk.utils.regex",
+        old="CNPJ",
+        new="CNPJField",
+        since="0.390.0",
+        removed_in="1.0.0",
+    ),
+    Deprecation(
+        module="tempest_fastapi_sdk.utils.regex",
+        old="CPFOrCNPJ",
+        new="CPFOrCNPJField",
+        since="0.390.0",
+        removed_in="1.0.0",
+    ),
+    Deprecation(
+        module="tempest_fastapi_sdk.utils.regex",
+        old="PhoneBR",
+        new="PhoneBRField",
+        since="0.390.0",
+        removed_in="1.0.0",
+    ),
+    Deprecation(
+        module="tempest_fastapi_sdk.utils.regex",
+        old="CEP",
+        new="CEPField",
+        since="0.390.0",
+        removed_in="1.0.0",
+    ),
+    Deprecation(
+        module="tempest_fastapi_sdk.queue.manager",
+        old="AsyncBrokerManager",
+        new="AsyncQueueManager",
+        since="0.390.0",
+        removed_in="1.0.0",
+    ),
+    Deprecation(
+        module="tempest_fastapi_sdk.queue",
+        old="AsyncBrokerManager",
+        new="AsyncQueueManager",
+        since="0.390.0",
+        removed_in="1.0.0",
     ),
 )
 """Every deprecated public name the SDK still ships.
 
-The entries deprecated before the policy existed (0.309.0) got their
-removal version when the policy was written, counted from 0.390.0.
+Nothing public is removed before 1.0.0: every entry's ``removed_in`` is
+``1.0.0`` while the SDK is on 0.x, so a 0.x release never deletes a name a
+consumer imports. The entries deprecated before the policy existed
+(0.309.0) and the silent pre-0.76 aliases registered in 0.390.0 all leave
+together at 1.0.0.
+"""
+
+
+SDK_ENV_ALIASES_REMOVED_IN: Final[str] = "1.0.0"
+"""The release that drops every environment-variable alias the SDK declares.
+
+The aliases are the ``DEPRECATED_ENV_ALIASES`` of the SDK's own settings
+mixins (the ``MINIO_*`` names of :class:`StorageSettings`). They are not
+module attributes, so they live outside :data:`DEPRECATIONS`; reading one
+warns with :class:`TempestDeprecationWarning` naming this version, and the
+registry guard fails once the SDK reaches it with an alias still declared.
 """
 
 

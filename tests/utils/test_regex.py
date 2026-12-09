@@ -3,17 +3,13 @@
 import pytest
 from pydantic import BaseModel, ValidationError
 
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 from tempest_fastapi_sdk.utils import (
-    CEP,
-    CNPJ,
-    CPF,
     CEPField,
     CNPJField,
     CPFField,
-    CPFOrCNPJ,
     CPFOrCNPJField,
     MobilePhoneBRField,
-    PhoneBR,
     PhoneBRField,
     PhoneNumberBR,
     is_valid_cep,
@@ -220,13 +216,26 @@ class TestPydanticTypes:
 
 
 class TestDeprecatedAliases:
-    def test_old_names_alias_the_field_types(self) -> None:
-        """Pre-0.76 names still resolve to the same ``*Field`` types."""
-        assert CPF is CPFField
-        assert CNPJ is CNPJField
-        assert CPFOrCNPJ is CPFOrCNPJField
-        assert PhoneBR is PhoneBRField
-        assert CEP is CEPField
+    @pytest.mark.parametrize(
+        ("old", "new"),
+        [
+            ("CPF", CPFField),
+            ("CNPJ", CNPJField),
+            ("CPFOrCNPJ", CPFOrCNPJField),
+            ("PhoneBR", PhoneBRField),
+            ("CEP", CEPField),
+        ],
+    )
+    def test_old_names_warn_and_alias_the_field_types(
+        self, old: str, new: object
+    ) -> None:
+        """Pre-0.76 names resolve to the ``*Field`` types and warn until 1.0.0."""
+        import tempest_fastapi_sdk.utils.regex as regex
+
+        regex.__dict__.pop(old, None)
+        with pytest.warns(TempestDeprecationWarning, match="removed in 1.0.0"):
+            value = getattr(regex, old)
+        assert value is new
 
     def test_phone_type_normalizes(self) -> None:
         result = PhoneSchema(phone="(11) 98888-7777")
@@ -279,7 +288,7 @@ class TestNormalizeCep:
 
 class TestCepAnnotatedType:
     class _Schema(BaseModel):
-        cep: CEP
+        cep: CEPField
 
     def test_normalizes_on_validate(self) -> None:
         assert self._Schema(cep="01310-100").cep == "01310100"

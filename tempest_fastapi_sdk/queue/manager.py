@@ -7,6 +7,8 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
+from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
+
 if TYPE_CHECKING:
     from faststream.broker.core.usecase import BrokerUsecase
 
@@ -193,12 +195,12 @@ class AsyncQueueManager:
         return bool(await self.broker.ping(timeout=timeout))
 
 
-#: Deprecated alias — the class was renamed to :class:`AsyncQueueManager`
-#: in v0.94.0. Kept working for backward compatibility.
-AsyncBrokerManager = AsyncQueueManager
+if TYPE_CHECKING:
+    AsyncBrokerManager = AsyncQueueManager
+else:
+    __getattr__ = deprecated_module_getattr(__name__, globals())
 
 
 __all__: list[str] = [
-    "AsyncBrokerManager",
     "AsyncQueueManager",
 ]

@@ -17,7 +17,7 @@ broker, marking each one sent. The broker can be down for minutes — the
 events wait, durably, in the table.
 
 !!! info "Where this fits"
-    It complements the [`AsyncBrokerManager`](queue-tasks.md): the broker
+    It complements the [`AsyncQueueManager`](queue-tasks.md): the broker
     *publishes*, the outbox *guarantees* the event exists to be published.
     The relay takes any publish callable — so it works with FastStream, a
     webhook, whatever.

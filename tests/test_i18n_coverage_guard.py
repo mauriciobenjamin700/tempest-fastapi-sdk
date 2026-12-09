@@ -18,12 +18,14 @@ from __future__ import annotations
 import importlib
 import inspect
 import pkgutil
+import warnings
 from types import ModuleType
 
 import pytest
 
 import tempest_fastapi_sdk
 from tempest_fastapi_sdk import AppException
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 from tempest_fastapi_sdk.exceptions.i18n import (
     _BUILTIN_TRANSLATIONS,
     _MESSAGE_KEYS_WITHOUT_A_CODE,
@@ -86,7 +88,10 @@ def _codes_with_an_exception() -> dict[str, str]:
     """
     found: dict[str, str] = {}
     for module in _iter_modules():
-        for _, obj in inspect.getmembers(module, inspect.isclass):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", TempestDeprecationWarning)
+            members = inspect.getmembers(module, inspect.isclass)
+        for _, obj in members:
             if not issubclass(obj, AppException) or not getattr(obj, "code", None):
                 continue
             if not obj.__module__.startswith("tempest_fastapi_sdk."):
