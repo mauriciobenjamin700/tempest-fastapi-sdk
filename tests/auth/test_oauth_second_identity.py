@@ -30,7 +30,7 @@ from tempest_fastapi_sdk import (
 )
 from tempest_fastapi_sdk.exceptions import OAuthEmailTakenException
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
-from tests.auth.test_oauth_login import (
+from tests.auth.oauth_login_world import (
     _FakeClient,
     _login,
     _OAuthAccount,
