@@ -316,7 +316,11 @@ plugins:
               - Stripe (cards + subscriptions): recipes/stripe.md
               - System checks (check-config): recipes/system-checks.md
               - tempestweb frontend + SDK: recipes/tempestweb-frontend.md
-              - Testing: recipes/testing.md
+              - Testing:
+                  - "Index": recipes/testing.md
+                  - "App, login and fakes": recipes/testing/app.md
+                  - "Database, helpers and factories": recipes/testing/database.md
+                  - "The suite in parallel": recipes/testing/parallel.md
               - Text search (LIKE + full-text): recipes/text-search.md
               - Transactional email: recipes/email.md
               - Transactional outbox: recipes/outbox.md
@@ -872,7 +876,11 @@ nav:
       - Sync offline-first (delta): recipes/offline-sync.md
       - "System checks (check-config)": recipes/system-checks.md
       - Tempo real: recipes/realtime.md
-      - Testes: recipes/testing.md
+      - Testes:
+          - "Índice": recipes/testing.md
+          - "App, login e fakes": recipes/testing/app.md
+          - "Banco, helpers e factories": recipes/testing/database.md
+          - "Suíte em paralelo": recipes/testing/parallel.md
       - "Tipagem (estático + runtime)": recipes/typing.md
       - "Transações (commit e savepoint)": recipes/transactions.md
       - "Trânsito da frota (GPS anônimo)": recipes/fleet-traffic.md

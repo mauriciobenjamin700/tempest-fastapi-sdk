@@ -66,7 +66,7 @@ tempest check --rule IMP002 --strict            # the same gate, lint-layers on 
 in pytest's environment, they print a notice and run serially. When to use
 it, one database per worker and what to do with a test that fails only in
 parallel are in the
-[testing recipe](../testing.md#the-suite-in-parallel-the-tempest-test-default).
+[testing recipe](../testing/parallel.md#the-suite-in-parallel-the-tempest-test-default).
 
 `tempest fix` is the one-shot "organize the project" pass — sorts and dedupes imports, drops unused imports, normalizes string quotes, removes trailing whitespace, then runs `ruff format` to align indentation, line length, blank lines and trailing newlines. Run it before pushing when CI keeps catching style nits.
 
