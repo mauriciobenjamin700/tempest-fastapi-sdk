@@ -43,8 +43,6 @@ GENERATED_MARKER: str = "Do not edit by hand"
 
 OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/__init__.py": 4630,
-    "tempest_fastapi_sdk/queue/broker.py": 1854,
-    "tempest_fastapi_sdk/tasks/queue.py": 1870,
 }
 """Files above :data:`MAX_LINES`, keyed by path from the repository root.
 

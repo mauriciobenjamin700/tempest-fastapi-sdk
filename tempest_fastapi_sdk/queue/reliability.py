@@ -435,7 +435,7 @@ def make_dead_letter_middleware(
     Raises:
         ImportError: When the ``[queue]`` extra is not installed.
     """
-    from tempest_fastapi_sdk.queue.broker import _require
+    from tempest_fastapi_sdk.queue._broker_support import _require
 
     _require("faststream", "queue")
     from faststream import BaseMiddleware
@@ -520,7 +520,7 @@ class QueueMetrics:
         Raises:
             ImportError: When the ``[prometheus]`` extra is missing.
         """
-        from tempest_fastapi_sdk.queue.broker import _require
+        from tempest_fastapi_sdk.queue._broker_support import _require
 
         prometheus = _require("prometheus_client", "prometheus")
         target = registry if registry is not None else prometheus.REGISTRY
@@ -546,7 +546,7 @@ class QueueMetrics:
         Raises:
             ImportError: When the ``[queue]`` extra is not installed.
         """
-        from tempest_fastapi_sdk.queue.broker import _require
+        from tempest_fastapi_sdk.queue._broker_support import _require
 
         _require("faststream", "queue")
         from faststream import BaseMiddleware

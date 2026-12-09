@@ -322,7 +322,7 @@ class TestTransportCompatibility:
     def test_rabbitmq_takes_message_id(self) -> None:
         from faststream.rabbit import RabbitBroker
 
-        from tempest_fastapi_sdk.queue.broker import _publish_accepts
+        from tempest_fastapi_sdk.queue._broker_support import _publish_accepts
 
         assert _publish_accepts(RabbitBroker("amqp://x").publish, "message_id")
 
@@ -330,12 +330,12 @@ class TestTransportCompatibility:
         """The regression: RedisBroker.publish has no such keyword."""
         from faststream.redis import RedisBroker
 
-        from tempest_fastapi_sdk.queue.broker import _publish_accepts
+        from tempest_fastapi_sdk.queue._broker_support import _publish_accepts
 
         assert not _publish_accepts(RedisBroker("redis://x").publish, "message_id")
 
     def test_a_var_keyword_publish_accepts_anything(self) -> None:
-        from tempest_fastapi_sdk.queue.broker import _publish_accepts
+        from tempest_fastapi_sdk.queue._broker_support import _publish_accepts
 
         async def publish(message: Any, channel: Any, **options: Any) -> None: ...
 
@@ -343,7 +343,7 @@ class TestTransportCompatibility:
 
     def test_an_unreadable_signature_declines(self) -> None:
         """Losing dedup beats losing the publish."""
-        from tempest_fastapi_sdk.queue.broker import _publish_accepts
+        from tempest_fastapi_sdk.queue._broker_support import _publish_accepts
 
         assert not _publish_accepts(object(), "message_id")
 

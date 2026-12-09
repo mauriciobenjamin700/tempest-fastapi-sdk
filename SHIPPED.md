@@ -4595,7 +4595,7 @@ transporte sem campo `message_id` (Kafka, NATS, Redis), e
 `[queue-kafka]` (com `aiokafka>=0.10.0`: o 0.9.0, que o FastStream aceita,
 não sobe consumidor), `[queue-nats]`, `[queue-redis]`; `_require` de cada
 construtor aponta o seu. Conexão pelo ambiente: `KafkaSettings` (em
-`settings/mixins.py`, com `KafkaSecurityProtocolEnum` e
+`settings.mixins`, com `KafkaSecurityProtocolEnum` e
 `KafkaSaslMechanismEnum`) — seeds, client id, protocolo, mecanismo SASL,
 usuário/senha (`SecretStr`) e arquivos TLS; `kafka_ssl_context()` monta o
 `ssl.SSLContext` e `kafka_kwargs()` devolve `security` (objeto de
@@ -5910,8 +5910,40 @@ produção monta só as colunas que tem:
   `_router_records` e são reimportados em `router.py`. Maior módulo novo:
   803 linhas. As 45 rotas saem na mesma ordem, com o mesmo path, método e
   nome (comparado contra o router da `86f84e57`).
-- Em aberto (próximos PRs da #1064): `settings/mixins.py`,
-  `auth/service.py`, `__init__.py`, `db/repository.py` e os testes grandes.
+- Os outros 46 foram partidos nos PRs #1077–#1083 (abaixo). Fica só o
+  `__init__.py` raiz (4630 linhas), que encolhe quando a raiz for esvaziada
+  no plano da 1.0 (#1073).
+
+## Arquivos grandes partidos (#1064, PRs #1077–#1083)
+
+Refactor puro: nenhum nome público mudou de caminho de import (todos
+re-exportados com `as` + `__all__`), e `OVERSIZED_FILES` ficou só com
+`tempest_fastapi_sdk/__init__.py`. Classe pública grande continua definida
+no módulo original e herda mixins internos `_*`; a referência lista os
+métodos herdados com `inherited_members`.
+
+- `settings/mixins.py` (6256) → pacote `settings/mixins/` por família;
+  `AuthSettings` herda `_AuthSettingsBase`.
+- `auth/service.py` (5134), `auth/router.py` (2799), `auth/schemas.py`,
+  `auth/pages.py`, `api/oauth.py`: `UserAuthService` herda a cadeia
+  `_service_core` → … → `_service_recovery`; o router monta um
+  `AuthRouterContext` e chama `install_*_routes` na ordem original.
+- `db/repository.py` (3576), `db/enum_migrations.py`, `db/migrations.py`,
+  `admin/config.py`, `admin/storage.py`, `chat/service.py`: `BaseRepository`
+  herda `_RepositoryCore` → `Reads` → `Pagination` → `Writes` → `Bulk`.
+- `storage/local_client.py`, `storage/minio_client.py`, `tasks/jobs.py`,
+  `api/handlers.py`, `api/routers/logs.py`, `utils/email.py`,
+  `spreadsheet/reader.py`.
+- `cli/layer_lint.py` (3081), `cli/user.py`, `cli/openapi_errors.py`,
+  `cli/main.py`, `openapi/parse.py`: o `--help` dos 110 comandos saiu
+  idêntico byte a byte.
+- `genai/text.py`, `genai/openai_compat.py`, `genai/anthropic.py`,
+  `genai/hardware.py`, `genai/pipeline.py`, `modelops/monitoring.py`,
+  `modelops/quantize.py`, o adapter e o fake do Mercado Pago.
+- `queue/broker.py` (1854) e `tasks/queue.py` (1870): `MessageBroker` e
+  `TaskQueue` herdam mixins de construtores, confiabilidade/agendamento e
+  hooks, mais o `LifespanDependencyMixin`.
+- Testes grandes partidos por tema, com a mesma coleta antes e depois.
 
 ## Dependencies de lifespan nos managers (FastAPI 0.166.0)
 

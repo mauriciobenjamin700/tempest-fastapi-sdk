@@ -231,7 +231,7 @@ class TestTransportCompatibility:
     def test_redis_takes_headers_even_though_it_rejects_message_id(self) -> None:
         from faststream.redis import RedisBroker
 
-        from tempest_fastapi_sdk.queue.broker import _publish_accepts
+        from tempest_fastapi_sdk.queue._broker_support import _publish_accepts
 
         publish = RedisBroker("redis://x").publish
         assert _publish_accepts(publish, "headers")

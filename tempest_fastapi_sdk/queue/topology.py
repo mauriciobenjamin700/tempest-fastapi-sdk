@@ -509,7 +509,7 @@ def to_rabbit_queue(spec: QueueSpec) -> RabbitQueue:
     Raises:
         ImportError: When the ``[queue]`` extra is not installed.
     """
-    from tempest_fastapi_sdk.queue.broker import _require
+    from tempest_fastapi_sdk.queue._broker_support import _require
 
     _require("faststream.rabbit", "queue")
     from faststream.rabbit import RabbitQueue
@@ -540,7 +540,7 @@ def to_rabbit_exchange(exchange: ExchangeSpec) -> RabbitExchange:
     Raises:
         ImportError: When the ``[queue]`` extra is not installed.
     """
-    from tempest_fastapi_sdk.queue.broker import _require
+    from tempest_fastapi_sdk.queue._broker_support import _require
 
     _require("faststream.rabbit", "queue")
     from faststream.rabbit import ExchangeType, RabbitExchange
