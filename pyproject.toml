@@ -801,6 +801,7 @@ timeout_method = "thread"
 filterwarnings = [
     "error::starlette.exceptions.StarletteDeprecationWarning",
     "error::sqlalchemy.exc.SADeprecationWarning",
+    "error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning",
 ]
 markers = [
     "model: needs real model weights; opt-in, downloads on first run (make test-model)",

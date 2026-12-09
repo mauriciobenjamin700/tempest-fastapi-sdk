@@ -178,7 +178,9 @@ class TestDeprecatedClass:
         assert rec[0].filename == __file__
 
     def test_instantiating_minio_settings_warns_at_the_call(self) -> None:
-        with pytest.warns(DeprecationWarning, match="use StorageSettings") as rec:
+        with pytest.warns(
+            DeprecationWarning, match="use tempest_fastapi_sdk.settings.StorageSettings"
+        ) as rec:
             MinIOSettings()
         assert rec[0].filename == __file__
 

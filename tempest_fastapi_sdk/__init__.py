@@ -984,6 +984,9 @@ if TYPE_CHECKING:
         SentryBeforeSend as SentryBeforeSend,
     )
     from tempest_fastapi_sdk.core import (
+        TempestDeprecationWarning as TempestDeprecationWarning,
+    )
+    from tempest_fastapi_sdk.core import (
         clear_layer_timings as clear_layer_timings,
     )
     from tempest_fastapi_sdk.core import (
@@ -3068,6 +3071,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "SENTRY_FILTERED": "tempest_fastapi_sdk.core",
     "SENTRY_META_KEY": "tempest_fastapi_sdk.core",
     "SentryBeforeSend": "tempest_fastapi_sdk.core",
+    "TempestDeprecationWarning": "tempest_fastapi_sdk.core",
     "make_sentry_before_send": "tempest_fastapi_sdk.core",
     "clear_layer_timings": "tempest_fastapi_sdk.core",
     "clear_request_id": "tempest_fastapi_sdk.core",
@@ -4298,6 +4302,7 @@ __all__: list[str] = [
     "TOTPHelper",
     "TaskIQSettings",
     "TempestAPIRouter",
+    "TempestDeprecationWarning",
     "TempestEnum",
     "TempestPermissionError",
     "TenantScopedRepository",

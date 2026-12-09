@@ -163,6 +163,35 @@ O roster dos guards, o que cada um cobre e o ponto cego de cada um estão em
 [`tests/CLAUDE.md`](tests/CLAUDE.md) — junto do código que você edita ao
 mexer neles. Todos rodam dentro do `make check`.
 
+## Quebrar superfície pública passa por depreciação
+
+Renomear ou remover nome público (classe, função, constante, parâmetro)
+**deixa o nome antigo funcionando** por pelo menos 10 minors, com
+`TempestDeprecationWarning` (subclasse de `DeprecationWarning`) dizendo o
+nome novo e a versão de remoção. A v0.343.0 renomeou 80 enums de uma vez e a
+v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
+(#1065).
+
+- **Registre antes de avisar.** Toda depreciação é uma entrada de
+  `DEPRECATIONS` em `tempest_fastapi_sdk/core/deprecation.py` (módulo, nome
+  antigo, novo, `since`, `removed_in`). Os helpers recusam nome sem
+  entrada: `deprecated_module_getattr(__name__, globals())` para nome de
+  módulo que saiu, `@renamed_parameter("antigo")` para parâmetro renomeado,
+  `warn_deprecated(find_deprecation(...))` para nome que continua definido.
+  `warnings.warn(..., DeprecationWarning)` à mão para nome público é defeito.
+- **Remova na versão anunciada.** A release que alcança o `removed_in`
+  apaga o nome e a entrada juntos. Guard:
+  `tests/test_deprecation_registry_guard.py` (versão atual × `removed_in`,
+  janela mínima, `since` no futuro, nomes que não resolvem). A suíte roda
+  com `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`,
+  então o SDK usar o próprio nome depreciado também falha.
+- **Quebra no CHANGELOG traz migração.** Entrada de `[Unreleased]` (e de
+  release depois da 0.389.0) com `**Quebra` tem uma linha que começa com
+  `**Migração:**` dizendo o que trocar. Guard:
+  `tests/test_changelog_migration_guard.py`. Quebra sem o marcador
+  `**Quebra` passa — é julgamento de redação, fica na revisão.
+- Política para o consumidor: `docs/deprecation.md` (+ `.en.md`).
+
 ## Convenções deste repo
 
 - **Exemplos de doc são tipados.** Todo bloco de código em `README.md`,

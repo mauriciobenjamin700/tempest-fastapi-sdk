@@ -5854,3 +5854,24 @@ produção monta só as colunas que tem:
   que entrega `AckableMessage`; fixa também que o receiver sozinho não dá
   ack). Docs: `docs/recipes/queue-tasks/tasks-reliability.md` (+ `.en.md`).
 
+## Política de depreciação (#1065)
+
+- `core/deprecation.py`: `TempestDeprecationWarning(DeprecationWarning)`
+  (exportado do topo e de `core`); `Deprecation` (módulo, `old`, `new`,
+  `since`, `removed_in`, `owner` para parâmetro) e o registro `DEPRECATIONS`;
+  helpers internos `find_deprecation`, `warn_deprecated`,
+  `deprecated_module_getattr(__name__, globals())` (nome antigo resolve para
+  o novo, avisa uma vez por processo e na linha do chamador, inclusive em
+  `from x import antigo`) e `@renamed_parameter("antigo")` (passar os dois
+  levanta `TypeError`). Janela mínima: `MIN_DEPRECATION_MINORS = 10`.
+- Registradas: `testing.test_database`, `testing.test_session` e
+  `settings.MinIOSettings`, depreciadas na 0.309.0, removidas na 0.400.0.
+- A suíte roda com
+  `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`.
+- Guards: `tests/test_deprecation_registry_guard.py`,
+  `tests/test_changelog_migration_guard.py` (`**Quebra` → `**Migração:**`
+  em `[Unreleased]` e releases depois da 0.389.0). Testes:
+  `tests/core/test_deprecation.py`. Docs: `docs/deprecation.md` (+ `.en.md`).
+- Em aberto: aliases silenciosos anteriores à política (`CEP`, `CNPJ`,
+  `CPF`, `CPFOrCNPJ`, `PhoneBR`, `AsyncBrokerManager`) e o fallback das
+  variáveis `MINIO_*` ainda não passam pelo registro.

@@ -43,6 +43,7 @@ Primitivas transversais: tipagem estrita, logging, observabilidade por camada, r
 ::: tempest_fastapi_sdk.core.context.get_request_id
 ::: tempest_fastapi_sdk.core.context.request_id_ctx
 ::: tempest_fastapi_sdk.core.context.set_request_id
+::: tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning
 ::: tempest_fastapi_sdk.core.enums.BaseIntEnum
 ::: tempest_fastapi_sdk.core.enums.BaseStrEnum
 ::: tempest_fastapi_sdk.core.enums.LocaleEnum
