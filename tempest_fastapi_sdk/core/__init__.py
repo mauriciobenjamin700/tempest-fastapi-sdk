@@ -24,6 +24,9 @@ from tempest_fastapi_sdk.core.context import (
 from tempest_fastapi_sdk.core.context import (
     set_request_id as set_request_id,
 )
+from tempest_fastapi_sdk.core.deprecation import (
+    TempestDeprecationWarning as TempestDeprecationWarning,
+)
 from tempest_fastapi_sdk.core.docs_locale import (
     DEFAULT_DOCS_LOCALE as DEFAULT_DOCS_LOCALE,
 )
@@ -196,6 +199,7 @@ __all__: list[str] = [
     "RedactionFilter",
     "RedactionPolicy",
     "SentryBeforeSend",
+    "TempestDeprecationWarning",
     "clear_layer_timings",
     "clear_request_id",
     "configure_logging",

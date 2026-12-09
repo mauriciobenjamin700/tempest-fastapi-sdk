@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Política de depreciação antes de quebrar superfície pública** (#1065).
+  Nome público renomeado ou removido continua funcionando por pelo menos 10
+  minors, emitindo `TempestDeprecationWarning` (novo, exportado do topo e de
+  `tempest_fastapi_sdk.core`, subclasse de `DeprecationWarning`) com o nome
+  novo e a versão de remoção na mensagem. O registro central é
+  `DEPRECATIONS` em `tempest_fastapi_sdk/core/deprecation.py`; os helpers
+  internos (`deprecated_module_getattr` para nome de módulo, que resolve o
+  antigo para o novo e avisa uma vez por processo; `renamed_parameter` para
+  parâmetro renomeado; `warn_deprecated`) recusam nome sem entrada.
+  Guards novos: `tests/test_deprecation_registry_guard.py` falha quando
+  `__version__` alcança o `removed_in` de uma entrada, e
+  `tests/test_changelog_migration_guard.py` exige uma linha `**Migração:**`
+  em toda entrada de `[Unreleased]` marcada com `**Quebra`. Página nova:
+  `docs/deprecation.md` (+ `.en.md`), com a saída medida do aviso e como
+  transformá-lo em erro ou silenciá-lo.
+
 ### Changed
 
 - **`create_test_engine` diz quando o banco em memória não serve** (#1061).
@@ -19,6 +37,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   A receita de testes ganhou "Sessões que se sobrepõem pedem banco em
   arquivo", com o exemplo de dois writers num `gather` sobre
   `f"sqlite+aiosqlite:///{tmp_path}/test.db"`. Sem mudança de comportamento.
+- `test_database`, `test_session` (`tempest_fastapi_sdk.testing`) e
+  `MinIOSettings` (`tempest_fastapi_sdk.settings`), depreciados desde a
+  0.309.0, passam a avisar com `TempestDeprecationWarning` e a anunciar a
+  remoção na **0.400.0**. Quem filtra `DeprecationWarning` continua pegando
+  o aviso, porque a categoria nova é subclasse dela; o texto mudou para
+  `tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and
+  is removed in 0.400.0; use tempest_fastapi_sdk.testing.make_test_database
+  instead.` (e o equivalente para os outros dois).
 
 ## [0.389.0] — 2026-12-07
 

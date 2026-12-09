@@ -40,7 +40,6 @@ import logging
 import re
 import socket
 import ssl
-import warnings
 from collections.abc import Mapping
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Self, TypedDict
@@ -49,6 +48,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource
 
+from tempest_fastapi_sdk.core.deprecation import find_deprecation, warn_deprecated
 from tempest_fastapi_sdk.core.docs_locale import (
     DEFAULT_DOCS_LOCALE,
     DocsLocale,
@@ -116,12 +116,14 @@ forgot to set the secret fails to boot instead of signing forgeable links.
 """
 
 _MINIO_SUBCLASS_STACKLEVEL: int = 5
-"""``stacklevel`` pointing :class:`MinIOSettings`' subclass warning at
-the ``class`` statement that composes it."""
+"""``stacklevel`` (as :func:`warn_deprecated` counts it) pointing
+:class:`MinIOSettings`' subclass warning at the ``class`` statement that
+composes it."""
 
 _MINIO_INSTANCE_STACKLEVEL: int = 4
-"""``stacklevel`` pointing :class:`MinIOSettings`' instance warning at
-the line that calls ``MinIOSettings(...)``."""
+"""``stacklevel`` (as :func:`warn_deprecated` counts it) pointing
+:class:`MinIOSettings`' instance warning at the line that calls
+``MinIOSettings(...)``."""
 
 SPOOFABLE_IP_HEADERS: frozenset[str] = frozenset({"x-forwarded-for", "forwarded"})
 """Header names :class:`ServerSettings` refuses as ``TRUSTED_IP_HEADER``.
@@ -4692,7 +4694,9 @@ class MinIOSettings(StorageSettings):
     """Deprecated name of :class:`StorageSettings`.
 
     Composing it (or instantiating it directly) emits a
-    ``DeprecationWarning``; switch the base to :class:`StorageSettings`.
+    :class:`~tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`
+    naming the release that removes it; switch the base to
+    :class:`StorageSettings`.
     The environment variables need no change — ``MINIO_*`` keeps working
     on both classes — and the ``MINIO_*`` attributes below keep code that
     reads ``settings.MINIO_ENDPOINT`` working until it moves to the
@@ -4711,12 +4715,13 @@ class MinIOSettings(StorageSettings):
         """
         super().__init_subclass__(**kwargs)
         if MinIOSettings in cls.__bases__:
-            warnings.warn(
-                f"{cls.__name__}: MinIOSettings is deprecated, compose "
-                f"StorageSettings instead. MINIO_* environment variables "
-                f"keep working.",
-                DeprecationWarning,
+            warn_deprecated(
+                find_deprecation("tempest_fastapi_sdk.settings", "MinIOSettings"),
                 stacklevel=_MINIO_SUBCLASS_STACKLEVEL,
+                detail=(
+                    f"{cls.__name__}: compose StorageSettings instead. "
+                    f"MINIO_* environment variables keep working."
+                ),
             )
 
     def model_post_init(self, context: object, /) -> None:
@@ -4727,11 +4732,10 @@ class MinIOSettings(StorageSettings):
         """
         super().model_post_init(context)
         if type(self) is MinIOSettings:
-            warnings.warn(
-                "MinIOSettings is deprecated, use StorageSettings instead. "
-                "MINIO_* environment variables keep working.",
-                DeprecationWarning,
+            warn_deprecated(
+                find_deprecation("tempest_fastapi_sdk.settings", "MinIOSettings"),
                 stacklevel=_MINIO_INSTANCE_STACKLEVEL,
+                detail="MINIO_* environment variables keep working.",
             )
 
     @property

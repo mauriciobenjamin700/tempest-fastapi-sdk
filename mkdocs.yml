@@ -445,6 +445,7 @@ plugins:
                 - Critical flows: learning/marketplace/flows.md
                 - Endpoint map: learning/marketplace/api.md
             - Roadmap: roadmap.md
+            - Deprecation policy: deprecation.md
             - Migration guide:
                 - "Index": migration.md
                 - "Migration 0.38x": migration/0-38x.md
@@ -553,6 +554,7 @@ plugins:
             "Fluxos críticos": Critical flows
             "Mapa de endpoints": Endpoint map
             Roadmap: Roadmap
+            Política de depreciação: Deprecation policy
             Guia de migração: Migration guide
             Contribuindo: Contributing
             Changelog: Changelog
@@ -998,6 +1000,7 @@ nav:
           - Fluxos críticos: learning/marketplace/flows.md
           - Mapa de endpoints: learning/marketplace/api.md
   - Roadmap: roadmap.md
+  - Política de depreciação: deprecation.md
   - Guia de migração:
       - "Índice": migration.md
       - "Migração 0.38x": migration/0-38x.md
