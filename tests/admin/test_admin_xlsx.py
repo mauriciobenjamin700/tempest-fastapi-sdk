@@ -14,6 +14,7 @@ import pytest
 from openpyxl import Workbook, load_workbook
 
 from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import _routes_create, _routes_list
 from tempest_fastapi_sdk.admin import router as admin_router
 from tempest_fastapi_sdk.admin.spreadsheet_io import (
     XLSX_MEDIA_TYPE,
@@ -91,12 +92,13 @@ def _sheet(payload: bytes) -> list[list[Any]]:
 
 
 def _no_spreadsheet(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make the router believe the ``[spreadsheet]`` extra is missing.
+    """Make the list and import routes believe the ``[spreadsheet]`` extra is missing.
 
     Args:
         monkeypatch (pytest.MonkeyPatch): The fixture.
     """
-    monkeypatch.setattr(admin_router, "spreadsheet_available", lambda: False)
+    monkeypatch.setattr(_routes_list, "spreadsheet_available", lambda: False)
+    monkeypatch.setattr(_routes_create, "spreadsheet_available", lambda: False)
 
 
 @pytest.mark.asyncio
@@ -267,7 +269,7 @@ async def test_broken_or_oversized_xlsx_is_refused(
     assert "Could not read the file as an .xlsx workbook." in resp.text
     sheet = _workbook([["name", "company"], *[["x" * 200, OWN]] * 2000])
     assert len(sheet) < 2000 * 200
-    monkeypatch.setattr(admin_router, "ADMIN_IMPORT_MAX_BYTES", len(sheet) + 10)
+    monkeypatch.setattr(_routes_create, "ADMIN_IMPORT_MAX_BYTES", len(sheet) + 10)
     big = await world.client.post(
         f"{TICKETS}/import",
         data={"csrf_token": world.csrf},
@@ -338,7 +340,7 @@ async def test_sheet_past_the_row_limit_is_refused_clearly(
     from tempest_fastapi_sdk.admin import spreadsheet_io
 
     monkeypatch.setattr(spreadsheet_io, "ADMIN_XLSX_IMPORT_MAX_ROWS", 2)
-    monkeypatch.setattr(admin_router, "ADMIN_XLSX_IMPORT_MAX_ROWS", 2)
+    monkeypatch.setattr(_routes_create, "ADMIN_XLSX_IMPORT_MAX_ROWS", 2)
     raw = _workbook([["name", "company"], *[[f"R{i}", OWN] for i in range(3)]])
     resp = await world.client.post(
         f"{TICKETS}/import",

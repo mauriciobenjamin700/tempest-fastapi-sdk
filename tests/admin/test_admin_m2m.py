@@ -292,7 +292,7 @@ async def test_target_without_view_is_left_out_and_kept(
 async def test_link_beyond_the_option_cap_is_shown_and_kept(
     database: AsyncDatabaseManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tempest_fastapi_sdk.admin import router as admin_router
+    from tempest_fastapi_sdk.admin import _router_relations as admin_router
 
     async for world in open_world(database):
         async with world.db.get_session_context() as session:
@@ -363,7 +363,7 @@ async def test_field_locked_for_the_row_is_left_out_and_unchanged(
 async def test_rerender_looks_up_at_most_the_cap_beyond_the_options(
     database: AsyncDatabaseManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tempest_fastapi_sdk.admin import router as admin_router
+    from tempest_fastapi_sdk.admin import _router_relations as admin_router
 
     async for world in open_world(database):
         async with world.db.get_session_context() as session:
@@ -393,7 +393,7 @@ async def test_rerender_looks_up_at_most_the_cap_beyond_the_options(
 async def test_reachable_link_never_rendered_is_kept_on_save(
     database: AsyncDatabaseManager, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from tempest_fastapi_sdk.admin import router as admin_router
+    from tempest_fastapi_sdk.admin import _router_relations as admin_router
 
     async for world in open_world(database):
         async with world.db.get_session_context() as session:
