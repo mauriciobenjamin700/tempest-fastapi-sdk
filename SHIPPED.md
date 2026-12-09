@@ -683,7 +683,7 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   scaffolded before v0.241.0 needs the block pasted in by hand — mypy reads
   plugin config only from the config file, so `tempest check` cannot layer it
   the way it layers `--strict`.
-  **Nested `Any` in public returns (#843, unreleased)** — guard with a
+  **Nested `Any` in public returns (#843, v0.390.0)** — guard with a
   reasoned ratchet of 198 cases: `tests/test_public_nested_any_return_guard.py`.
   No shipped annotation changed. Narrowing a shipped annotation breaks a
   consumer in 0.x (a `TypedDict` is not assignable to `dict[str, Any]`,
@@ -5863,7 +5863,7 @@ produção monta só as colunas que tem:
   que entrega `AckableMessage`; fixa também que o receiver sozinho não dá
   ack). Docs: `docs/recipes/queue-tasks/tasks-reliability.md` (+ `.en.md`).
 
-## Política de depreciação (#1065)
+## Política de depreciação (v0.390.0, #1065)
 
 - `core/deprecation.py`: `TempestDeprecationWarning(DeprecationWarning)`
   (exportado do topo e de `core`); `Deprecation` (módulo, `old`, `new`,
@@ -5891,11 +5891,8 @@ produção monta só as colunas que tem:
   `tests/test_changelog_migration_guard.py` (`**Quebra` → `**Migração:**`
   em `[Unreleased]` e releases depois da 0.389.0). Testes:
   `tests/core/test_deprecation.py`. Docs: `docs/deprecation.md` (+ `.en.md`).
-- Em aberto: aliases silenciosos anteriores à política (`CEP`, `CNPJ`,
-  `CPF`, `CPFOrCNPJ`, `PhoneBR`, `AsyncBrokerManager`) e o fallback das
-  variáveis `MINIO_*` ainda não passam pelo registro.
 
-## Catraca de tamanho de arquivo e `admin/router.py` partido (#1064)
+## Catraca de tamanho de arquivo e `admin/router.py` partido (v0.390.0, #1064)
 
 - `tests/test_file_size_guard.py`: nenhum `.py` escrito à mão de
   `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já

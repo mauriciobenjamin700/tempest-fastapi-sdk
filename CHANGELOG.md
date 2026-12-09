@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.390.0] — 2026-12-09
+
 ### Added
 
 - **Política de depreciação antes de quebrar superfície pública** (#1065).
@@ -91,57 +93,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   novo é exportado do subpacote do domínio (`tempest_fastapi_sdk.storage`,
   `tempest_fastapi_sdk.queue`…). Guard:
   `tests/test_root_exports_frozen_guard.py`.
-- **Anotações de retorno estreitadas, sem mudança de runtime** (#843). O
-  valor devolvido é o mesmo `dict`/função de antes; muda o que o
-  type-checker vê. **Quebra consumidor type-checked**: um `TypedDict`
-  não é atribuível a `dict[str, Any]` (mypy: `Incompatible return value
-  type (got "OffsetPageDict[...]", expected "dict[str, Any]")`), então
-  função do consumidor anotada `-> dict[str, Any]` que devolve
-  `await repo.paginate(...)` ou `snapshot.to_dict()` direto passa a
-  falhar no `mypy`. Saídas: anotar com o `TypedDict` novo, com
-  `Mapping[str, Any]`, ou devolver `{**page}`. Mutar com chave fora do
-  formato também passa a ser recusado. O que mudou:
-  - `BaseRepository.paginate` / `TenantScopedRepository.paginate` →
-    `OffsetPageDict[ModelType]`; `cursor_paginate` →
-    `CursorPageDict[ModelType]`; `changes_since` →
-    `ChangesPageDict[ModelType]` (agora devolve um dict novo com
-    `server_time` em vez de mutar o da página — mesmas chaves e valores).
-  - `BaseService.paginate` e `BaseController.paginate` →
-    `OffsetPageDict[<response>]`; `ChatService.list_messages`,
-    `ReviewService.list_comments`, `WalletLedger.statement` e
-    `WalletService.statement` → `OffsetPageDict[<schema>]`. A docstring de
-    `BaseService.paginate` dizia `size`; a chave sempre foi `page_size`.
-  - `CPUMetrics`/`MemoryMetrics`/`DiskMetrics`/`GPUMetrics`/`SystemMetrics.to_dict`
-    → o `*MetricsDict` correspondente (montado campo a campo em vez de
-    `dataclasses.asdict`, mesmas chaves e valores).
-  - `RoomMember.public` → `RoomPlayerDict`; `Room.snapshot` →
-    `RoomSnapshotDict`; `PushFanoutResult.as_dict` →
-    `PushFanoutSummaryDict`; `RetryPolicy.as_labels` → `RetryLabelsDict`.
-  - Factories de dependency que devolviam
-    `Callable[..., Coroutine[Any, Any, X]]` agora devolvem
-    `Callable[..., Awaitable[X]]`: `make_token_dependency`,
-    `make_role_dependency`, `make_permission_dependency`,
-    `make_signed_path_dependency`, `make_permission_checker`,
-    `key_by_body_field`, `make_rate_limit_dependency`,
-    `WebhookSignatureVerifier.dependency`,
-    `RSAWebhookSignatureVerifier.dependency`,
-    `LocalObjectStorageClient.signature_dependency` e os
-    `make_*_webhook_dependency` de Stripe, OpenPix, Mercado Pago (dois),
-    RevenueCat e Zap. O parâmetro `verify=` dos routers da Zap aceita o
-    mesmo `Callable[..., Awaitable[ZapWebhookDelivery]]`.
-  - `subscribe` (queue) e `task_method` (tasks) devolvem
-    `Callable[[HandlerT], HandlerT]`: o método decorado mantém a
-    assinatura em vez de virar `Callable[..., Awaitable[Any]]`.
-  - JSON livre passa a `JsonValue` (pydantic): `schema_of`,
-    `strict_json_schema`, `extract_json_object` (`dict[str, JsonValue] |
-    None`), `extract_json_list` (`list[JsonValue] | None`), `load_spec`,
-    `resolve_ref`, `deref`, `load_asyncapi_spec` e `decode_cursor`. Ler
-    um valor dessas estruturas exige narrowing (`isinstance`).
-
-  **Migração:** anote a função que devolve a página ou o `to_dict()` com o
-  `TypedDict` novo (`OffsetPageDict[UserModel]`, `SystemMetricsDict`), ou
-  com `Mapping[str, Any]`, ou devolva uma cópia (`{**page}`); valor lido de
-  `JsonValue` passa por `isinstance` antes do uso.
 - As docstrings de `BaseService.paginate` e `ReviewService.list_comments`
   diziam que a página tem a chave `size`; a chave sempre foi `page_size`.
 - **`admin/router.py` partido por responsabilidade** (#1064). O arquivo
