@@ -35,6 +35,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Arquivos grandes partidos (#1064).** Os 46 módulos e testes acima de
+  1000 linhas, fora o `__init__.py` raiz, viraram módulos internos `_*`
+  (entre eles `settings/mixins.py`, `auth/service.py`, `db/repository.py`,
+  `cli/layer_lint.py`, `queue/broker.py` e `tasks/queue.py`). Nenhum caminho
+  de import público mudou: todo nome continua re-exportado do módulo de
+  sempre, e as classes públicas grandes continuam definidas lá, herdando
+  mixins internos. Muda o `__module__` de algumas classes e exceções movidas
+  (por exemplo `GenerationStoppedError`, `JobStatusEnum`,
+  `LocalObjectNotFoundError`). Código que faz `patch` em nome privado
+  precisa mirar o módulo novo.
+
 - **Piso do FastAPI sobe para `fastapi>=0.166.0`** (era `>=0.165.0`). É a
   versão que trouxe `Depends(..., scope="lifespan")`, de que
   `lifespan_dependency` depende. O que fazer: se o seu projeto fixa

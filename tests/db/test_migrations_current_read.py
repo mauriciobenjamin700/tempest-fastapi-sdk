@@ -23,7 +23,12 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from tempest_fastapi_sdk.db import AlembicHelper, AsyncDatabaseManager, migrations
+from tempest_fastapi_sdk.db import (
+    AlembicHelper,
+    AsyncDatabaseManager,
+    _migrations_commands,
+    migrations,
+)
 
 _MIGRATION_LOGGER: str = "alembic.runtime.migration"
 """Logger Alembic's ``MigrationContext`` announces itself and each step on."""
@@ -100,7 +105,7 @@ def _forbid_engine_creation(monkeypatch: pytest.MonkeyPatch) -> None:
     def _refuse(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("an engine was created despite bind=")
 
-    monkeypatch.setattr(migrations, "create_engine", _refuse)
+    monkeypatch.setattr(_migrations_commands, "create_engine", _refuse)
     monkeypatch.setattr(sqlalchemy.ext.asyncio, "create_async_engine", _refuse)
 
 
@@ -189,7 +194,7 @@ class TestReadContract:
         with sync_engine.connect() as connection:
             context = MigrationContext.configure(connection)
 
-        assert context.version_table == migrations._VERSION_TABLE
+        assert context.version_table == _migrations_commands._VERSION_TABLE
         assert context.version_table_schema is None
 
     def test_missing_version_table_is_none(self, helper: AlembicHelper) -> None:

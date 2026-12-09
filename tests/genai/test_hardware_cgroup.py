@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import tempest_fastapi_sdk.genai._hardware_cgroup as cgroup_module
 import tempest_fastapi_sdk.genai.hardware as hardware_module
 from tempest_fastapi_sdk.genai import ModelDtypeEnum, can_run, probe_hardware, recommend
 
@@ -123,7 +124,7 @@ class FakeCgroup:
         Returns:
             tuple[int, int] | None: What ``_read_cgroup_memory`` returns.
         """
-        return hardware_module._read_cgroup_memory(
+        return cgroup_module._read_cgroup_memory(
             str(self.proc_cgroup), str(self.mountinfo)
         )
 
@@ -253,7 +254,7 @@ class TestCgroupV1:
         long_max = 2**63 - 1
         for page_size in (4096, 65536):
             sentinel = (long_max // page_size) * page_size
-            assert sentinel >= hardware_module._CGROUP_V1_UNLIMITED_MIN
+            assert sentinel >= cgroup_module._CGROUP_V1_UNLIMITED_MIN
         assert (long_max // 4096) * 4096 == V1_UNLIMITED_4K
         assert (long_max // 65536) * 65536 == V1_UNLIMITED_64K
 
@@ -342,8 +343,8 @@ def _point_probe_at(monkeypatch: pytest.MonkeyPatch, cg: FakeCgroup) -> None:
         monkeypatch (pytest.MonkeyPatch): The test's monkeypatch.
         cg (FakeCgroup): The fake layout.
     """
-    monkeypatch.setattr(hardware_module, "_PROC_SELF_CGROUP_PATH", str(cg.proc_cgroup))
-    monkeypatch.setattr(hardware_module, "_PROC_SELF_MOUNTINFO_PATH", str(cg.mountinfo))
+    monkeypatch.setattr(cgroup_module, "_PROC_SELF_CGROUP_PATH", str(cg.proc_cgroup))
+    monkeypatch.setattr(cgroup_module, "_PROC_SELF_MOUNTINFO_PATH", str(cg.mountinfo))
     monkeypatch.setitem(sys.modules, "torch", None)
 
 

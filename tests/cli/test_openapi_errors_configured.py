@@ -377,16 +377,26 @@ class TestTableMatchesTheRepository:
         does. Counting only direct raises would call four correct table
         entries stale.
 
+        ``BaseRepository`` inherits most of its methods from the private
+        ``db/_repository_*.py`` layers, so every one of those modules is read
+        along with ``db/repository.py``.
+
         Returns:
             dict[str, set[str]]: Constructor kwarg to the public method names
             that reach ``self.<kwarg>``, directly or through another method
-            of the same class.
+            of the repository chain.
         """
-        source = Path(tempest_fastapi_sdk.__file__).parent / "db" / "repository.py"
-        tree = ast.parse(source.read_text(encoding="utf-8"))
+        db_dir = Path(tempest_fastapi_sdk.__file__).parent / "db"
+        sources = [db_dir / "repository.py", *sorted(db_dir.glob("_repository_*.py"))]
+        class_nodes = [
+            node
+            for source in sources
+            for node in ast.parse(source.read_text(encoding="utf-8")).body
+            if isinstance(node, ast.ClassDef)
+        ]
         direct: dict[str, set[str]] = {}
         internal: dict[str, set[str]] = {}
-        for class_node in (n for n in tree.body if isinstance(n, ast.ClassDef)):
+        for class_node in class_nodes:
             for method in class_node.body:
                 if not isinstance(method, ast.FunctionDef | ast.AsyncFunctionDef):
                     continue

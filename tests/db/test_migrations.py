@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk.db import AlembicHelper, migrations
+from tempest_fastapi_sdk.db import AlembicHelper, _migrations_commands
 from tempest_fastapi_sdk.db.migrations import _strip_async_driver
 
 
@@ -195,7 +195,7 @@ class TestCurrentAsyncFallback:
         expected = helper.heads()[0]
 
         monkeypatch.setattr(
-            migrations, "create_engine", self._create_engine_missing_dbapi()
+            _migrations_commands, "create_engine", self._create_engine_missing_dbapi()
         )
         assert helper.current() == expected
 

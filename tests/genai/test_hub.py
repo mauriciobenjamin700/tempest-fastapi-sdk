@@ -517,9 +517,9 @@ _EXPECTED: dict[str, Any] = {
 
 class TestLoadersForwardTheRef:
     def test_text_generator(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        from tempest_fastapi_sdk.genai import TextGenerator, text
+        from tempest_fastapi_sdk.genai import TextGenerator, _text_workers
 
-        recorder = _patch_transformers(monkeypatch, text)
+        recorder = _patch_transformers(monkeypatch, _text_workers)
         generator = TextGenerator(
             "org/name",
             device="cpu",
@@ -602,9 +602,9 @@ class TestLoadersForwardTheRef:
     def test_unpinned_loaders_send_nothing_extra(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        from tempest_fastapi_sdk.genai import TextGenerator, text
+        from tempest_fastapi_sdk.genai import TextGenerator, _text_workers
 
-        recorder = _patch_transformers(monkeypatch, text)
+        recorder = _patch_transformers(monkeypatch, _text_workers)
         TextGenerator("org/name", device="cpu").load()
         for call in recorder:
             # The precision keyword is named for the installed transformers —

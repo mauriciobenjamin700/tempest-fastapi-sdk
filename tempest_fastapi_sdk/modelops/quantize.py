@@ -43,14 +43,60 @@ this SDK already depends on, with no bound on ``transformers`` at all.
 
 from __future__ import annotations
 
-import json
-import shutil
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from tempest_fastapi_sdk.modelops._fs import size_mb, size_ratio
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _CONFIG_HEAD_KEYS as _CONFIG_HEAD_KEYS,
+)
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _CONFIG_HIDDEN_KEYS as _CONFIG_HIDDEN_KEYS,
+)
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _EXTERNAL_DATA_THRESHOLD_MB as _EXTERNAL_DATA_THRESHOLD_MB,
+)
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _copy_export_sidecars as _copy_export_sidecars,
+)
+from tempest_fastapi_sdk.modelops._quantize_export import _first_int as _first_int
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _FusionArchitecture as _FusionArchitecture,
+)
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _resolve_export_graph as _resolve_export_graph,
+)
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _resolve_fusion_architecture as _resolve_fusion_architecture,
+)
+from tempest_fastapi_sdk.modelops._quantize_export import (
+    _use_external_data as _use_external_data,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _CALIBRATION_ATTRS as _CALIBRATION_ATTRS,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _ISA_QUANTIZATION_SPECS as _ISA_QUANTIZATION_SPECS,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _OPTIMIZATION_SPECS as _OPTIMIZATION_SPECS,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _ORT_FUSION_MODEL_TYPES as _ORT_FUSION_MODEL_TYPES,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _QUANT_FORMAT_ATTRS as _QUANT_FORMAT_ATTRS,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _QUANT_TYPE_ATTRS as _QUANT_TYPE_ATTRS,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _IsaQuantizationSpec as _IsaQuantizationSpec,
+)
+from tempest_fastapi_sdk.modelops._quantize_specs import (
+    _OptimizationSpec as _OptimizationSpec,
+)
 from tempest_fastapi_sdk.modelops.schemas import (
     CalibrationMethodEnum,
     ExportResult,
@@ -62,31 +108,6 @@ from tempest_fastapi_sdk.modelops.schemas import (
     QuantizationResult,
     QuantWeightTypeEnum,
 )
-
-_QUANT_TYPE_ATTRS: dict[QuantWeightTypeEnum, str] = {
-    QuantWeightTypeEnum.INT8: "QInt8",
-    QuantWeightTypeEnum.UINT8: "QUInt8",
-    QuantWeightTypeEnum.INT16: "QInt16",
-    QuantWeightTypeEnum.UINT16: "QUInt16",
-    QuantWeightTypeEnum.INT4: "QInt4",
-    QuantWeightTypeEnum.UINT4: "QUInt4",
-    QuantWeightTypeEnum.FLOAT8E4M3FN: "QFLOAT8E4M3FN",
-}
-"""Our weight-type names mapped to ``onnxruntime.quantization.QuantType``."""
-
-_QUANT_FORMAT_ATTRS: dict[QuantizationFormatEnum, str] = {
-    QuantizationFormatEnum.QDQ: "QDQ",
-    QuantizationFormatEnum.QOPERATOR: "QOperator",
-}
-"""Our format names mapped to ``onnxruntime.quantization.QuantFormat``."""
-
-_CALIBRATION_ATTRS: dict[CalibrationMethodEnum, str] = {
-    CalibrationMethodEnum.MINMAX: "MinMax",
-    CalibrationMethodEnum.ENTROPY: "Entropy",
-    CalibrationMethodEnum.PERCENTILE: "Percentile",
-    CalibrationMethodEnum.DISTRIBUTION: "Distribution",
-}
-"""Our method names mapped to ``onnxruntime.quantization.CalibrationMethod``."""
 
 
 def _require_onnx_quantization() -> Any:
@@ -107,176 +128,6 @@ def _require_onnx_quantization() -> Any:
             "pip install tempest-fastapi-sdk[modelops-onnx]",
         ) from exc
     return quantization
-
-
-_ORT_FUSION_MODEL_TYPES: dict[str, str] = {
-    "albert": "bert",
-    "bart": "bart",
-    "bert": "bert",
-    "big_bird": "bert",
-    "bigbird_pegasus": "bart",
-    "blenderbot": "bert",
-    "bloom": "gpt2",
-    "camembert": "bert",
-    "clip": "clip",
-    "codegen": "gpt2",
-    "deberta": "bert",
-    "deberta-v2": "bert",
-    "dinov2": "vit",
-    "distilbert": "bert",
-    "electra": "bert",
-    "gpt2": "gpt2",
-    "gpt_bigcode": "gpt2",
-    "gpt_neo": "gpt2",
-    "gpt_neox": "gpt2",
-    "gptj": "gpt2",
-    "granite": "gpt2",
-    "llama": "gpt2",
-    "longt5": "bert",
-    "m2m_100": "bart",
-    "marian": "bart",
-    "mbart": "bart",
-    "mistral": "gpt2",
-    "modernbert": "bert",
-    "mpnet": "bert",
-    "mt5": "bart",
-    "nystromformer": "bert",
-    "pegasus": "bert",
-    "pix2struct": "vit",
-    "roberta": "bert",
-    "segformer": "vit",
-    "t5": "bert",
-    "vit": "vit",
-    "whisper": "bart",
-    "xlm-roberta": "bert",
-}
-"""HuggingFace ``model_type`` mapped to an ONNX Runtime fusion model type.
-
-ONNX Runtime's fusion registry keys off its own coarser set of graph shapes,
-not off HuggingFace architecture names: every BERT-shaped encoder fuses as
-``"bert"``, every decoder-only stack as ``"gpt2"``, every encoder-decoder as
-``"bart"``. The mapping is not derivable — ``t5`` fusing as ``"bert"`` rather
-than ONNX Runtime's own ``"t5"`` is an empirical choice, not a naming rule.
-
-Ported from `optimum`'s ``ORTConfigManager._conf``
-(``optimum/onnxruntime/utils.py``), which is where that empirical knowledge
-was accumulated. ``tests/modelops/test_quantize.py`` asserts every value here
-still exists in the installed runtime's registry, so a rename upstream fails
-the suite instead of silently falling back.
-
-An architecture absent from this table is reported, never guessed: fusing a
-graph as the wrong shape produces a model that loads and returns wrong
-numbers. Pass ``model_type=`` explicitly to override.
-"""
-
-
-@dataclass(frozen=True)
-class _OptimizationSpec:
-    """One graph-optimization preset, resolved to ONNX Runtime arguments.
-
-    Attributes:
-        opt_level (int): ONNX Runtime ``opt_level`` — 1 is basic, 2 adds the
-            extended graph transformations.
-        transformers_specific (bool): Whether to run the transformer fusions
-            on top of the runtime's own passes. Maps to the inverse of
-            ``only_onnxruntime``.
-        gelu_approximation (bool): Swap GELU for its tanh approximation.
-            Faster, and it moves the numbers.
-        fp16 (bool): Convert the graph to float16 after fusing.
-    """
-
-    opt_level: int
-    transformers_specific: bool
-    gelu_approximation: bool
-    fp16: bool
-
-
-_OPTIMIZATION_SPECS: dict[HFOptimizationLevelEnum, _OptimizationSpec] = {
-    HFOptimizationLevelEnum.O1: _OptimizationSpec(
-        opt_level=1,
-        transformers_specific=False,
-        gelu_approximation=False,
-        fp16=False,
-    ),
-    HFOptimizationLevelEnum.O2: _OptimizationSpec(
-        opt_level=2,
-        transformers_specific=True,
-        gelu_approximation=False,
-        fp16=False,
-    ),
-    HFOptimizationLevelEnum.O3: _OptimizationSpec(
-        opt_level=2,
-        transformers_specific=True,
-        gelu_approximation=True,
-        fp16=False,
-    ),
-    HFOptimizationLevelEnum.O4: _OptimizationSpec(
-        opt_level=2,
-        transformers_specific=True,
-        gelu_approximation=True,
-        fp16=True,
-    ),
-}
-"""The ``O1`` to ``O4`` presets.
-
-Ported from `optimum`'s ``AutoOptimizationConfig._LEVELS``
-(``optimum/onnxruntime/configuration.py``).
-
-Note that ``O3`` and ``O4`` share ``opt_level=2`` with ``O2``: the escalation
-past ``O2`` is not a deeper runtime level, it is opting into transformations
-that change the computed numbers.
-"""
-
-
-@dataclass(frozen=True)
-class _IsaQuantizationSpec:
-    """Dynamic-quantization settings for one target instruction set.
-
-    Attributes:
-        weight_type (QuantWeightTypeEnum): Integer type the weights become.
-        tunable_reduce_range (bool): Whether ``reduce_range`` is meaningful
-            on this ISA. Only the pre-VNNI x86 targets saturate, so it is
-            rejected elsewhere rather than silently costing accuracy.
-    """
-
-    weight_type: QuantWeightTypeEnum
-    tunable_reduce_range: bool
-
-
-_ISA_QUANTIZATION_SPECS: dict[HFQuantizationTargetEnum, _IsaQuantizationSpec] = {
-    HFQuantizationTargetEnum.ARM64: _IsaQuantizationSpec(
-        weight_type=QuantWeightTypeEnum.INT8,
-        tunable_reduce_range=False,
-    ),
-    HFQuantizationTargetEnum.AVX2: _IsaQuantizationSpec(
-        weight_type=QuantWeightTypeEnum.UINT8,
-        tunable_reduce_range=True,
-    ),
-    HFQuantizationTargetEnum.AVX512: _IsaQuantizationSpec(
-        weight_type=QuantWeightTypeEnum.INT8,
-        tunable_reduce_range=True,
-    ),
-    HFQuantizationTargetEnum.AVX512_VNNI: _IsaQuantizationSpec(
-        weight_type=QuantWeightTypeEnum.INT8,
-        tunable_reduce_range=False,
-    ),
-}
-"""Per-ISA weight types, ported from `optimum`'s ``AutoQuantizationConfig``.
-
-Two things are worth knowing about this table, because both look like
-mistakes and are not:
-
-* ``AVX2`` takes **unsigned** int8 weights while the others take signed. That
-  is what `optimum` selects, and it follows the kernels AVX2 actually has.
-* ``reduce_range`` is exposed only on ``AVX2`` and ``AVX512``. Those lack VNNI,
-  so their int8 accumulation can saturate and dropping to 7 bits avoids it.
-  ARM64 and VNNI do not have the problem, and there ``reduce_range`` would be
-  pure accuracy loss — so it is refused instead of accepted and ignored.
-
-Activation types are absent on purpose: dynamic quantization derives
-activation ranges at inference, so ONNX Runtime's ``quantize_dynamic`` takes
-no activation dtype at all.
-"""
 
 
 def _require_ort_transformers() -> Any:
@@ -611,197 +462,6 @@ def _quantization_result(
         per_channel=per_channel,
         notes=notes or [],
     )
-
-
-_CONFIG_HEAD_KEYS: tuple[str, ...] = ("num_attention_heads", "n_head", "num_heads")
-"""Keys a HuggingFace config may use for the attention-head count."""
-
-_CONFIG_HIDDEN_KEYS: tuple[str, ...] = ("hidden_size", "n_embd", "d_model")
-"""Keys a HuggingFace config may use for the hidden size."""
-
-_EXTERNAL_DATA_THRESHOLD_MB: float = 1900.0
-"""Graph size above which tensors must be written outside the protobuf.
-
-Protobuf caps a single message at 2 GB. A graph near that ceiling cannot be
-serialized inline, so the writer switches to external data. This is a format
-limit, not a tuning knob.
-"""
-
-
-@dataclass(frozen=True)
-class _FusionArchitecture:
-    """What ONNX Runtime's fusion pass needs to know about a model.
-
-    Attributes:
-        model_type (str): Fusion model type, e.g. ``"bert"``.
-        num_heads (int): Attention-head count, or ``0`` to let the runtime
-            infer it from the graph.
-        hidden_size (int): Hidden size, or ``0`` to let the runtime infer it.
-    """
-
-    model_type: str
-    num_heads: int
-    hidden_size: int
-
-
-def _resolve_export_graph(export_dir: Path, file_name: str | None) -> Path:
-    """Pick which ONNX graph inside a transformers export to work on.
-
-    Args:
-        export_dir (Path): Directory an ONNX export wrote.
-        file_name (str | None): Explicit graph to use. Required when the
-            export holds more than one.
-
-    Returns:
-        Path: The chosen graph file.
-
-    Raises:
-        FileNotFoundError: When the directory, or the named graph, is missing.
-        ValueError: When the export holds several graphs and none was named.
-    """
-    if not export_dir.is_dir():
-        raise FileNotFoundError(f"export directory not found: {export_dir}")
-    if file_name is not None:
-        graph = export_dir / file_name
-        if not graph.is_file():
-            raise FileNotFoundError(f"graph not found in export: {graph}")
-        return graph
-    graphs = sorted(export_dir.glob("*.onnx"))
-    if not graphs:
-        raise FileNotFoundError(f"no .onnx graph in export directory: {export_dir}")
-    if len(graphs) > 1:
-        names = ", ".join(graph.name for graph in graphs)
-        raise ValueError(
-            f"export holds {len(graphs)} graphs ({names}); pass file_name= to "
-            "pick one. Encoder-decoder exports split into several graphs, and "
-            "each has to be processed on its own"
-        )
-    return graphs[0]
-
-
-def _resolve_fusion_architecture(
-    export_dir: Path,
-    model_type: str | None,
-    supported_types: Mapping[str, Any],
-) -> _FusionArchitecture:
-    """Read a transformers export's config and map it onto ONNX Runtime's registry.
-
-    Head count and hidden size are optional: ONNX Runtime treats ``0`` as
-    "infer it from the graph", which is what a config missing those keys gets.
-    The model type is not optional — fusing a graph as the wrong shape yields a
-    model that loads and computes the wrong thing — so an unknown architecture
-    raises instead of falling back to a default.
-
-    Args:
-        export_dir (Path): Directory holding ``config.json``.
-        model_type (str | None): Override, skipping the config lookup. Must
-            name a type the installed runtime knows.
-        supported_types (Mapping[str, Any]): The runtime's fusion registry.
-
-    Returns:
-        _FusionArchitecture: Resolved fusion arguments.
-
-    Raises:
-        FileNotFoundError: When ``config.json`` is missing and no override was
-            given.
-        ValueError: When the config is unreadable, or the architecture is not
-            in the mapping, or the override is unknown to the runtime.
-    """
-    if model_type is not None and model_type not in supported_types:
-        known = ", ".join(sorted(supported_types))
-        raise ValueError(
-            f"model_type={model_type!r} is not a fusion type this onnxruntime "
-            f"knows; supported: {known}"
-        )
-
-    config_path = export_dir / "config.json"
-    config: dict[str, Any] = {}
-    if config_path.is_file():
-        try:
-            config = json.loads(config_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as exc:
-            raise ValueError(f"could not read {config_path}: {exc}") from exc
-    elif model_type is None:
-        raise FileNotFoundError(
-            f"{config_path} not found: optimize/quantize expect the directory "
-            "an ONNX export wrote, config.json included. Pass model_type= to "
-            "work on a bare graph instead"
-        )
-
-    if model_type is None:
-        declared = config.get("model_type")
-        if not isinstance(declared, str):
-            raise ValueError(
-                f"{config_path} has no string 'model_type'; pass model_type= explicitly"
-            )
-        if declared not in _ORT_FUSION_MODEL_TYPES:
-            known = ", ".join(sorted(_ORT_FUSION_MODEL_TYPES))
-            raise ValueError(
-                f"no fusion mapping for architecture {declared!r}. Fusing it as "
-                "the wrong graph shape would produce a model that loads and "
-                f"returns wrong numbers, so it is not guessed. Mapped "
-                f"architectures: {known}. Pass model_type= to choose a fusion "
-                "type yourself, or skip optimization and quantize directly"
-            )
-        model_type = _ORT_FUSION_MODEL_TYPES[declared]
-
-    return _FusionArchitecture(
-        model_type=model_type,
-        num_heads=_first_int(config, _CONFIG_HEAD_KEYS),
-        hidden_size=_first_int(config, _CONFIG_HIDDEN_KEYS),
-    )
-
-
-def _first_int(config: Mapping[str, Any], keys: Sequence[str]) -> int:
-    """Read the first key holding an int, or ``0`` when none does.
-
-    Args:
-        config (Mapping[str, Any]): Parsed HuggingFace config.
-        keys (Sequence[str]): Candidate keys, most canonical first.
-
-    Returns:
-        int: The value found, or ``0`` meaning "let the runtime infer it".
-    """
-    for key in keys:
-        value = config.get(key)
-        if isinstance(value, int) and not isinstance(value, bool):
-            return value
-    return 0
-
-
-def _copy_export_sidecars(source: Path, destination: Path) -> None:
-    """Copy an export's non-graph files next to the processed graph.
-
-    An ONNX export directory is a graph plus the files a runtime needs to use
-    it: ``config.json``, the tokenizer, preprocessor settings. Processing the
-    graph without carrying those forward leaves an output directory that
-    ``AutoTokenizer`` cannot load, so they come along.
-
-    Args:
-        source (Path): Original export directory.
-        destination (Path): Directory the processed graph was written to.
-    """
-    for entry in sorted(source.iterdir()):
-        if not entry.is_file() or entry.suffix in {".onnx", ".onnx_data"}:
-            continue
-        target = destination / entry.name
-        if not target.exists():
-            shutil.copy2(entry, target)
-
-
-def _use_external_data(graph: Path, override: bool | None) -> bool:
-    """Decide whether the output graph needs external tensor storage.
-
-    Args:
-        graph (Path): Input graph, used to size the decision.
-        override (bool | None): Explicit choice, or ``None`` to size it.
-
-    Returns:
-        bool: Whether to write tensors outside the protobuf.
-    """
-    if override is not None:
-        return override
-    return size_mb(graph) > _EXTERNAL_DATA_THRESHOLD_MB
 
 
 def optimize_hf_onnx(

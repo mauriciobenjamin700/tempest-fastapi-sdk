@@ -15,7 +15,7 @@ from tempest_fastapi_sdk.genai import (
     auto_dtype_name,
     resolve_device,
 )
-from tempest_fastapi_sdk.genai import text as text_module
+from tempest_fastapi_sdk.genai import _text_workers as workers_module
 from tempest_fastapi_sdk.genai.schemas import GPUInfo
 from tempest_fastapi_sdk.genai.text import _resolve_control
 
@@ -325,7 +325,7 @@ class TestQuantizedDevicePlacement:
     ) -> None:
         fake = _FakeTransformers()
         monkeypatch.setattr(
-            text_module,
+            workers_module,
             "_require_transformers",
             lambda: (object(), fake),
         )

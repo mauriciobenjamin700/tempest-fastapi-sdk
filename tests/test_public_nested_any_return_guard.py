@@ -269,7 +269,7 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/auth/introspection.py::IntrospectionAuth.get_claims"
     ): _JWT_CLAIMS,
     (
-        "tempest_fastapi_sdk/auth/service.py::UserAuthService.current_user_dependency"
+        "tempest_fastapi_sdk/auth/_service_dependencies.py::AuthDependencyFlows.current_user_dependency"
     ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/auth/webauthn.py::WebAuthnChallengeStore.pop"
@@ -295,28 +295,28 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/db/audit.py::redact_snapshot": _AUDIT,
     "tempest_fastapi_sdk/db/audit.py::diff_snapshots": _AUDIT,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::ReplaceEnumOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_replace_ops.py::ReplaceEnumOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::RenameEnumTypeOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_replace_ops.py::RenameEnumTypeOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::CreateEnumCheckOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::CreateEnumCheckOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::DropEnumCheckOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::DropEnumCheckOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     (
-        "tempest_fastapi_sdk/db/enum_migrations.py::CreateEnumTypeOp.to_diff_tuple"
+        "tempest_fastapi_sdk/db/_enum_check_ops.py::CreateEnumTypeOp.to_diff_tuple"
     ): _UPSTREAM_ALEMBIC,
     "tempest_fastapi_sdk/db/enums.py::enum_column": _SQLA_MAPPED,
     "tempest_fastapi_sdk/db/expressions.py::resolve_filter_key": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/expressions.py::F.resolve": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/expressions.py::F._combine.builder": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/model.py::BaseModel.to_dict": _MODEL_DICT,
-    "tempest_fastapi_sdk/db/repository.py::BaseRepository.snapshot": _AUDIT,
+    "tempest_fastapi_sdk/db/_repository_writes.py::_RepositoryWrites.snapshot": _AUDIT,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.update_returning"
+        "tempest_fastapi_sdk/db/_repository_bulk.py::_RepositoryBulk.update_returning"
     ): _MODEL_DICT,
     "tempest_fastapi_sdk/db/search.py::resolve_search_column": _SQLA_COLUMN,
     "tempest_fastapi_sdk/db/search.py::full_text_rank": _SQLA_COLUMN,
@@ -330,10 +330,18 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/eventsourcing/events.py::RecordedEvent.to_payload"
     ): _EVENT_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_image": _PROVIDER_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_document": _PROVIDER_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_messages": _PROVIDER_PAYLOAD,
-    "tempest_fastapi_sdk/genai/anthropic.py::to_anthropic_tools": _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_image"
+    ): _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_document"
+    ): _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_messages"
+    ): _PROVIDER_PAYLOAD,
+    (
+        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_tools"
+    ): _PROVIDER_PAYLOAD,
     (
         "tempest_fastapi_sdk/genai/anthropic.py::AnthropicGenerator.chat_with_tools"
     ): _PROTOCOL_BACKEND,
@@ -354,7 +362,7 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/genai/openai_compat.py::"
         "OpenAICompatGenerator.chat_with_tools"
     ): _PROTOCOL_BACKEND,
-    "tempest_fastapi_sdk/genai/pipeline.py::Tool.to_spec": _PROVIDER_PAYLOAD,
+    "tempest_fastapi_sdk/genai/_pipeline_types.py::Tool.to_spec": _PROVIDER_PAYLOAD,
     (
         "tempest_fastapi_sdk/genai/schemas.py::GenerationConfig.to_generate_kwargs"
     ): _KWARGS_PASSTHROUGH,
@@ -529,12 +537,14 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/controllers/base.py::BaseController.paginate"
     ): _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.changes_since"
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.changes_since"
     ): _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/db/repository.py::BaseRepository.cursor_paginate"
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.cursor_paginate"
     ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/db/repository.py::BaseRepository.paginate": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.paginate"
+    ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.cursor_paginate"
     ): _BREAKS_CONSUMER,
@@ -582,8 +592,8 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/schemas/pagination.py::decode_cursor": _BREAKS_CONSUMER,
     "tempest_fastapi_sdk/services/base.py::BaseService.paginate": _BREAKS_CONSUMER,
     (
-        "tempest_fastapi_sdk/storage/local_client.py::"
-        "LocalObjectStorageClient.signature_dependency"
+        "tempest_fastapi_sdk/storage/_local_links.py::"
+        "_LocalLinksMixin.signature_dependency"
     ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/tasks/observability.py::RetryPolicy.as_labels"
