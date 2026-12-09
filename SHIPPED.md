@@ -5900,7 +5900,7 @@ produção monta só as colunas que tem:
   `_routes_tools` e `_routes_storage`, na ordem original de registro. Os
   helpers de módulo foram para `_router_base`, `_router_queries` e
   `_router_records` e são reimportados em `router.py`. Maior módulo novo:
-  799 linhas. As 45 rotas saem na mesma ordem, com o mesmo path, método e
+  803 linhas. As 45 rotas saem na mesma ordem, com o mesmo path, método e
   nome (comparado contra o router da `86f84e57`).
 - Em aberto (próximos PRs da #1064): `settings/mixins.py`,
   `auth/service.py`, `__init__.py`, `db/repository.py` e os testes grandes.
