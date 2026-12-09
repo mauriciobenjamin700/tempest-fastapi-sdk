@@ -51,6 +51,9 @@ from tempest_fastapi_sdk.core.enums import (
 from tempest_fastapi_sdk.core.enums import (
     normalize_locale_tag as normalize_locale_tag,
 )
+from tempest_fastapi_sdk.core.lifespan import (
+    LifespanDependencyMixin as LifespanDependencyMixin,
+)
 from tempest_fastapi_sdk.core.logging import (
     DEFAULT_LOG_BACKUP_COUNT as DEFAULT_LOG_BACKUP_COUNT,
 )
@@ -194,6 +197,7 @@ __all__: list[str] = [
     "BaseStrEnum",
     "DocsLocale",
     "JSONFormatter",
+    "LifespanDependencyMixin",
     "LocaleEnum",
     "RedactedValue",
     "RedactionFilter",

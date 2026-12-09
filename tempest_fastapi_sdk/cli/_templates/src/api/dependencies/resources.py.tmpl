@@ -32,7 +32,9 @@ db: AsyncDatabaseManager = make_db_manager(settings)
 """One database manager per process, connected during the app lifespan.
 
 Built by :func:`~src.db.configs.make_db_manager`, which keeps the bind
-parameters out of every SQLAlchemy error message.
+parameters out of every SQLAlchemy error message. ``create_app`` lists
+``db.lifespan_dependency`` in ``FastAPI(dependencies=...)``, so the engine
+opens once at startup and is disposed at shutdown.
 """
 
 get_session = db.session_dependency

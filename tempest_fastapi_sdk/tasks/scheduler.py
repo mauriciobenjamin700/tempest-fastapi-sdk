@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar
 
+from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 from tempest_fastapi_sdk.tasks.cron import (
     normalize_schedule,
 )
@@ -44,7 +45,7 @@ def _require_taskiq() -> Any:
     return taskiq
 
 
-class AsyncTaskScheduler:
+class AsyncTaskScheduler(LifespanDependencyMixin["TaskiqScheduler"]):
     """Manage the lifecycle of a TaskIQ periodic-task scheduler.
 
     Wraps :class:`taskiq.TaskiqScheduler` together with
@@ -358,7 +359,9 @@ class AsyncTaskScheduler:
 
         Connects on entry, disconnects on exit. The in-process loop is
         **not** started automatically — call :meth:`run_in_background`
-        explicitly when you need it.
+        explicitly when you need it. In a FastAPI app,
+        :attr:`lifespan_dependency` runs this context manager once per
+        application lifespan.
 
         Yields:
             TaskiqScheduler: The connected scheduler.

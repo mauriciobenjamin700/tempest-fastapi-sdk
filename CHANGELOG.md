@@ -7,6 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Dependencies de lifespan nos managers de recurso** (FastAPI 0.166.0,
+  `Depends(dep, scope="lifespan")`). `AsyncDatabaseManager`,
+  `AsyncRedisManager`, `MessageBroker`, `AsyncQueueManager`, `TaskQueue`,
+  `AsyncTaskBrokerManager` e `AsyncTaskScheduler` ganharam a propriedade
+  `lifespan_dependency`, que devolve `Depends(<lifespan()>,
+  scope="lifespan")`: em `FastAPI(dependencies=[db.lifespan_dependency])`
+  o recurso abre uma vez no startup e fecha no shutdown, sem `lifespan=`
+  escrito à mão; num `Annotated[AsyncDatabaseManager, db.lifespan_dependency]`
+  a rota também recebe o recurso. Declarar a mesma propriedade em várias
+  rotas abre o recurso uma vez só (o FastAPI deduplica pelo método ligado).
+  `AsyncDatabaseManager.lifespan()` e `AsyncRedisManager.lifespan()` são
+  novos (os outros cinco já tinham `lifespan()`). A propriedade vem do mixin
+  público `tempest_fastapi_sdk.core.LifespanDependencyMixin`, que um recurso
+  seu herda implementando `lifespan()`. Ordem, falha no startup, convivência
+  com `lifespan=`, sub-app montada e `TestClient` sem `with` estão fixados em
+  `tests/core/test_lifespan.py`; por manager, em
+  `tests/db/test_lifespan_dependency.py`,
+  `tests/cache/test_redis_lifespan_dependency.py`,
+  `tests/queue/test_lifespan_dependency.py` e
+  `tests/tasks/test_lifespan_dependency.py`. Receita nova:
+  `docs/recipes/lifespan-dependencies.md` (+ `.en.md`), que também mostra
+  `Depends(..., max_concurrency=N)` (FastAPI 0.163.0) limitando uma rota
+  cara — e por que nenhuma factory `make_*_dependency` ganhou o parâmetro.
+
+### Changed
+
+- **Piso do FastAPI sobe para `fastapi>=0.166.0`** (era `>=0.165.0`). É a
+  versão que trouxe `Depends(..., scope="lifespan")`, de que
+  `lifespan_dependency` depende. O que fazer: se o seu projeto fixa
+  `fastapi` abaixo de 0.166.0, suba o pin (`uv lock --upgrade-package
+  fastapi`); o Starlette não muda (a 0.166.0 pede `starlette>=1.6.0`, o
+  mesmo da 0.165.0, e o lock segue na 1.10.0; os testes novos passam numa
+  venv limpa com `fastapi==0.166.0` e `starlette==1.6.0`). Nada mais muda para quem não
+  usa a propriedade nova: `connect()`/`disconnect()`, `lifespan()` e os
+  `*_dependency()` por requisição continuam iguais.
+- **O `tempest new` abre o banco por dependencies de lifespan.** O
+  `src/api/app.py` gerado não compõe mais `lifespan=`: a migração vira
+  `migrate_on_startup`, registrada como
+  `Depends(migrate_on_startup, scope="lifespan")` antes de
+  `db.lifespan_dependency` em `FastAPI(dependencies=[...])`, na mesma ordem
+  de antes (migra, conecta; no shutdown, desconecta). Como dependency de app
+  aparece na árvore de toda rota, o `tempest bundle-route` passa a incluir
+  `src/api/app.py` e `src/db/configs/migrations.py` no pacote de uma rota.
+  Projeto já gerado não muda.
+- `TaskQueue.lifespan`, `MessageBroker.lifespan` e os docstrings dos outros
+  managers apontam para `lifespan_dependency`; o exemplo de
+  `tq.lifespan(scheduler=True)` virou uma dependency de lifespan.
+
 ## [0.390.0] — 2026-12-09
 
 ### Added

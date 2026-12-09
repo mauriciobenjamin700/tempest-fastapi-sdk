@@ -172,10 +172,7 @@ def get_db() -> AsyncDatabaseManager:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from tempest_fastapi_sdk import (
     RequestIDMiddleware,
@@ -189,20 +186,25 @@ from src.core.settings import settings
 from src.db.configs import run_migrations
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    """Migrate the schema and connect on startup, dispose on shutdown."""
+async def migrate_on_startup() -> None:
+    """Bring the schema to the Alembic head before the engine opens."""
     await run_migrations(settings.DATABASE_URL)
-    await db.connect()
-    try:
-        yield
-    finally:
-        await db.disconnect()
 
 
 def create_app() -> FastAPI:
-    """Build and configure the FastAPI app."""
-    app = FastAPI(title="my-service", version="0.1.0", lifespan=lifespan)
+    """Build and configure the FastAPI app.
+
+    The lifespan dependencies run once at startup, in list order (migrate,
+    then open the engine), and the engine is disposed at shutdown.
+    """
+    app = FastAPI(
+        title="my-service",
+        version="0.1.0",
+        dependencies=[
+            Depends(migrate_on_startup, scope="lifespan"),
+            db.lifespan_dependency,
+        ],
+    )
 
     app.add_middleware(RequestIDMiddleware)
     register_exception_handlers(app)

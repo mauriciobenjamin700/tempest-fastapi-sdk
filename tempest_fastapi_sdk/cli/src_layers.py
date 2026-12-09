@@ -28,8 +28,9 @@ _QUEUE_INIT = '''\
 
 A single :class:`AsyncQueueManager` owns the broker for the whole
 process. Routers and services reach it through :func:`get_broker`;
-connect/disconnect run from the app lifespan. The wiring lives in
-``broker.py``: an ``__init__.py`` only re-exports.
+connect/disconnect run once per app lifespan when ``create_app`` lists
+``broker_manager.lifespan_dependency`` in ``FastAPI(dependencies=...)``.
+The wiring lives in ``broker.py``: an ``__init__.py`` only re-exports.
 """
 
 from .broker import broker as broker
@@ -121,24 +122,19 @@ The transport comes from ``TASKIQ_BROKER_URL``: ``redis://`` selects
 Redis Streams, ``amqp://`` selects RabbitMQ, and an **empty** value
 selects the in-memory broker.
 
-Open the queue in ``api/app.py`` — nothing here connects on import::
-
-    from collections.abc import AsyncGenerator
-    from contextlib import asynccontextmanager
-
-    from fastapi import FastAPI
+Open the queue in ``api/app.py`` — nothing here connects on import.
+Add ``tq.lifespan_dependency`` to the lifespan dependencies
+``create_app`` already lists, after the database::
 
     from __ROOT__.tasks import tq
 
-
-    @asynccontextmanager
-    async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-        await db.connect()
-        try:
-            async with tq.lifespan():
-                yield
-        finally:
-            await db.disconnect()
+    app = FastAPI(
+        dependencies=[
+            Depends(migrate_on_startup, scope="lifespan"),
+            db.lifespan_dependency,
+            tq.lifespan_dependency,
+        ],
+    )
 
 Run the worker and the scheduler as their own processes::
 

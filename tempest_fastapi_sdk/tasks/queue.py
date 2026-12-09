@@ -37,6 +37,7 @@ from typing import (
     runtime_checkable,
 )
 
+from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 from tempest_fastapi_sdk.settings import TaskIQSettings
 from tempest_fastapi_sdk.tasks.cron import (
     normalize_schedule,
@@ -448,7 +449,7 @@ class Task(Generic[P, R]):
         return str(self.taskiq_task.task_name)
 
 
-class TaskQueue:
+class TaskQueue(LifespanDependencyMixin["TaskQueue"]):
     """Typed facade over a TaskIQ broker plus its periodic scheduler.
 
     Declare tasks with :meth:`task`, enqueue them with
@@ -1743,25 +1744,22 @@ class TaskQueue:
     ) -> AsyncGenerator[TaskQueue, None]:
         """Connect on entry, disconnect on exit — and optionally schedule.
 
-        Plugs straight into FastAPI, which is what removes the second
-        process from a small deployment::
+        Plugs into FastAPI, removing the second process from a small
+        deployment. :attr:`lifespan_dependency` opens the broker only; to
+        also schedule, wrap this in a lifespan dependency of your own::
 
-            from contextlib import asynccontextmanager
-            from collections.abc import AsyncGenerator
+            from collections.abc import AsyncIterator
 
-            from fastapi import FastAPI
+            from fastapi import Depends, FastAPI
 
             tq = TaskQueue.from_settings(settings)
 
-
-            @asynccontextmanager
-            async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+            async def task_queue() -> AsyncIterator[TaskQueue]:
                 '''Open the queue and run periodic tasks in-process.'''
-                async with tq.lifespan(scheduler=True):
-                    yield
+                async with tq.lifespan(scheduler=True) as queue:
+                    yield queue
 
-
-            app = FastAPI(lifespan=lifespan)
+            app = FastAPI(dependencies=[Depends(task_queue, scope="lifespan")])
 
         Args:
             scheduler (bool | Literal["unlocked"]): Whether to run the

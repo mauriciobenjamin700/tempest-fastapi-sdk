@@ -74,7 +74,7 @@ OVERSIZED_FILES: dict[str, int] = {
     "tempest_fastapi_sdk/storage/local_client.py": 1849,
     "tempest_fastapi_sdk/storage/minio_client.py": 1621,
     "tempest_fastapi_sdk/tasks/jobs.py": 1308,
-    "tempest_fastapi_sdk/tasks/queue.py": 1872,
+    "tempest_fastapi_sdk/tasks/queue.py": 1870,
     "tempest_fastapi_sdk/testing/fakes/mercado_pago/orders_api.py": 1039,
     "tempest_fastapi_sdk/utils/email.py": 1030,
     "tests/auth/test_mfa.py": 1364,
