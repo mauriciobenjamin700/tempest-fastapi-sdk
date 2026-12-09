@@ -5912,3 +5912,27 @@ produção monta só as colunas que tem:
   nome (comparado contra o router da `86f84e57`).
 - Em aberto (próximos PRs da #1064): `settings/mixins.py`,
   `auth/service.py`, `__init__.py`, `db/repository.py` e os testes grandes.
+
+## Dependencies de lifespan nos managers (FastAPI 0.166.0)
+
+- `lifespan_dependency` (propriedade, `Depends(<lifespan()>,
+  scope="lifespan")`) em `AsyncDatabaseManager`, `AsyncRedisManager`,
+  `MessageBroker`, `AsyncQueueManager`, `TaskQueue`,
+  `AsyncTaskBrokerManager` e `AsyncTaskScheduler`, vinda de
+  `tempest_fastapi_sdk.core.LifespanDependencyMixin`.
+  `AsyncDatabaseManager.lifespan()` (entrega o manager) e
+  `AsyncRedisManager.lifespan()` (entrega o cliente) são novos.
+- `TaskQueue.lifespan_dependency` não sobe o scheduler; com scheduler, a
+  receita envolve `tq.lifespan(scheduler=True)` numa dependency de lifespan
+  própria.
+- Comportamento fixado em `tests/core/test_lifespan.py`: dedup do método
+  ligado, ordem (declaração para abrir, inversa para fechar), `lifespan=`
+  roda dentro delas, `include_router` funciona, sub-app montada e
+  `TestClient` sem `with` levantam `DependencyScopeError`, falha ao abrir
+  fecha o que já abriu e o uvicorn loga `Application startup failed`.
+- `tempest new`: `src/api/app.py` usa
+  `FastAPI(dependencies=[Depends(migrate_on_startup, scope="lifespan"),
+  db.lifespan_dependency])`, sem `lifespan=`.
+- `max_concurrency`: só docs (receita `docs/recipes/lifespan-dependencies.md`);
+  as dependencies que as factories do SDK constroem são baratas, e os
+  motores pesados já têm `max_concurrent`. Piso: `fastapi>=0.166.0`.

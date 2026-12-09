@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
 from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
+from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 
 if TYPE_CHECKING:
     from faststream.broker.core.usecase import BrokerUsecase
@@ -37,7 +38,7 @@ def _require_faststream() -> Any:
     return faststream
 
 
-class AsyncQueueManager:
+class AsyncQueueManager(LifespanDependencyMixin["BrokerUsecase[Any, Any]"]):
     """Manage the lifecycle of an injected FastStream broker.
 
     A minimal wrapper: it wraps any FastStream broker (RabbitBroker,
@@ -137,9 +138,9 @@ class AsyncQueueManager:
     async def lifespan(self) -> AsyncGenerator[BrokerUsecase[Any, Any], None]:
         """Yield the broker inside an ``async with`` block.
 
-        Connects on entry, disconnects on exit. Convenient for short
-        scripts and tests; long-lived applications should call
-        :meth:`connect` / :meth:`disconnect` from their own lifespan.
+        Connects on entry, disconnects on exit. In a FastAPI app, prefer
+        :attr:`lifespan_dependency`, which runs this context manager once
+        per application lifespan.
 
         Yields:
             BrokerUsecase[Any, Any]: The connected broker.

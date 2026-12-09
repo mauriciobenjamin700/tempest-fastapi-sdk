@@ -7,6 +7,7 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, cast
 
+from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 from tempest_fastapi_sdk.utils._url import mask_url_password
 
 if TYPE_CHECKING:
@@ -94,7 +95,7 @@ class _LiveRedisClientProxy:
         return f"<redis client proxy {mask_url_password(self._manager.url)}>"
 
 
-class AsyncRedisManager:
+class AsyncRedisManager(LifespanDependencyMixin["Redis"]):
     """Manage the lifecycle of a single async Redis client.
 
     Mirrors the public surface of
@@ -220,6 +221,25 @@ class AsyncRedisManager:
             Redis: The connected client.
         """
         yield self.client
+
+    @asynccontextmanager
+    async def lifespan(self) -> AsyncGenerator[Redis, None]:
+        """Connect on entry, disconnect on exit, yielding the live client.
+
+        Unlike :meth:`get_client_context`, this context manager owns the
+        lifecycle. In a FastAPI app, prefer :attr:`lifespan_dependency`,
+        which runs it once per application lifespan::
+
+            Cache = Annotated[Redis, redis_manager.lifespan_dependency]
+
+        Yields:
+            Redis: The connected client.
+        """
+        await self.connect()
+        try:
+            yield self.client
+        finally:
+            await self.disconnect()
 
     async def client_dependency(self) -> AsyncIterator[Redis]:
         """Async generator dependency suitable for FastAPI ``Depends``.

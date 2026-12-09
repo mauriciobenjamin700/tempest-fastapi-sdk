@@ -7,6 +7,8 @@ from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, ParamSpec, TypeVar, overload
 
+from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
+
 if TYPE_CHECKING:
     from taskiq import AsyncBroker, AsyncTaskiqDecoratedTask
 
@@ -36,7 +38,7 @@ def _require_taskiq() -> Any:
     return taskiq
 
 
-class AsyncTaskBrokerManager:
+class AsyncTaskBrokerManager(LifespanDependencyMixin["AsyncBroker"]):
     """Manage the lifecycle of a TaskIQ broker.
 
     Wraps any TaskIQ broker (AioPikaBroker for RabbitMQ, RedisBroker,
@@ -174,7 +176,9 @@ class AsyncTaskBrokerManager:
     async def lifespan(self) -> AsyncGenerator[AsyncBroker, None]:
         """Yield the broker inside an ``async with`` block.
 
-        Connects on entry, disconnects on exit.
+        Connects on entry, disconnects on exit. In a FastAPI app, prefer
+        :attr:`lifespan_dependency`, which runs this context manager once
+        per application lifespan.
 
         Yields:
             AsyncBroker: The connected broker.

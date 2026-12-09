@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from tempest_fastapi_sdk import (
 @@if admin@@
     AdminModel,
@@ -38,23 +35,19 @@ from src.db.models import UserModel
 configure_logging(**settings.logging_kwargs())
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    """Migrate the schema, then open and close shared resources.
+async def migrate_on_startup() -> None:
+    """Bring the schema to the Alembic head before the app serves.
 
-    :func:`~src.db.configs.run_migrations` brings the schema to the
-    Alembic head and refuses a pending migration that drops a table,
-    column or constraint. Set ``DATABASE_MIGRATE_ON_STARTUP=false`` when
+    Registered as the first lifespan dependency of :func:`create_app`, so
+    it runs once at startup, before ``db.lifespan_dependency`` opens the
+    engine. :func:`~src.db.configs.run_migrations` refuses a pending
+    migration that drops a table, column or constraint, and that error
+    stops the startup. Set ``DATABASE_MIGRATE_ON_STARTUP=false`` when
     several replicas start together and a one-off job runs
     ``tempest db upgrade`` instead.
     """
     if settings.DATABASE_MIGRATE_ON_STARTUP:
         await run_migrations(settings.DATABASE_URL)
-    await db.connect()
-    try:
-        yield
-    finally:
-        await db.disconnect()
 
 
 def create_app() -> FastAPI:
@@ -64,6 +57,10 @@ def create_app() -> FastAPI:
     ``make_logs_router`` refuses an empty secret, and the generated
     ``.env.example`` ships ``TOKEN_SECRET=`` empty. Fill it with
     ``uv run tempest secrets init`` to get the endpoint.
+
+    Shared resources open through lifespan dependencies: FastAPI runs
+    them once at startup, in the order listed, and closes them in reverse
+    at shutdown. A test reaches them only inside ``with TestClient(app)``.
 
     ``PublicSchemeMiddleware`` is added last so it runs first: every
     layer below builds URLs in ``SERVER_PUBLIC_SCHEME``. Empty (the
@@ -86,7 +83,10 @@ def create_app() -> FastAPI:
         title=settings.TITLE,
         description=settings.DESCRIPTION,
         version=settings.VERSION,
-        lifespan=lifespan,
+        dependencies=[
+            Depends(migrate_on_startup, scope="lifespan"),
+            db.lifespan_dependency,
+        ],
     )
 
     app.add_middleware(RequestIDMiddleware)
