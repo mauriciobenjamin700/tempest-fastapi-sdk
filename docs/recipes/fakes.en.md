@@ -320,7 +320,7 @@ FakeStructuredBackend has no reply queued for Invoice; call queue(Invoice(...)) 
 
 It also satisfies the `StructuredTextBackend` protocol. To swap the generator
 in a route through `dependency_overrides`, with login and the lifespan, see
-[Testing: swap the LLM for a fake in a route](testing.md#swap-the-llm-for-a-fake-in-a-route).
+[Testing: swap the LLM for a fake in a route](testing/app.md#swap-the-llm-for-a-fake-in-a-route).
 
 ## Geo: no Nominatim, no OSRM
 

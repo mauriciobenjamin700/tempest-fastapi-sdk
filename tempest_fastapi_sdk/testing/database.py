@@ -29,9 +29,17 @@ def create_test_engine(
     """Build a throwaway async engine for tests.
 
     The default URL uses an in-memory SQLite database with
-    :class:`StaticPool` so every connection shares the same store —
-    necessary for tests that span multiple sessions in the same
-    asyncio loop.
+    :class:`StaticPool`: every session gets the same single connection,
+    which is what lets sessions opened one after another see each
+    other's committed rows. The same sharing means sessions whose
+    transactions overlap are not isolated — a session that writes while
+    another one is still open fails with ``OperationalError: cannot start
+    a transaction within a transaction``, and a plain
+    ``create_async_engine`` over ``:memory:`` silently loses that write
+    instead. A test whose sessions overlap (``asyncio.gather``, a task
+    running beside the test body, two requests in flight) passes a file
+    URL, such as ``f"sqlite+aiosqlite:///{tmp_path}/test.db"``, which
+    gives each session its own connection.
 
     A SQLite engine gets the same configuration
     :class:`~tempest_fastapi_sdk.db.AsyncDatabaseManager` applies, minus

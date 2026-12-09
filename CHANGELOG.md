@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`create_test_engine` diz quando o banco em memória não serve** (#1061).
+  A docstring dizia que o `StaticPool` era "necessário para teste que usa
+  várias sessões"; vale para sessões uma depois da outra. Sessões com
+  transações sobrepostas dividem a mesma conexão e não ficam isoladas: o
+  segundo writer falha com `OperationalError: cannot start a transaction
+  within a transaction` (um `create_async_engine` puro sobre `:memory:` perde
+  a gravação sem erro). Medido em `tests/testing/test_database_sessions.py`.
+  A receita de testes ganhou "Sessões que se sobrepõem pedem banco em
+  arquivo", com o exemplo de dois writers num `gather` sobre
+  `f"sqlite+aiosqlite:///{tmp_path}/test.db"`. Sem mudança de comportamento.
+
 ## [0.389.0] — 2026-12-07
 
 ### Added

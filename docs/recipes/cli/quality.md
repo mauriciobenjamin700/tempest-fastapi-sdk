@@ -65,7 +65,7 @@ tempest check --rule IMP002 --strict            # o mesmo gate, com o lint-layer
 0.6.0 (o extra `[cli]` declara `tempest-cli>=0.7.0`); sem o pytest-xdist no
 ambiente do pytest, avisam e rodam em série. Quando usar, o banco por worker
 e o que fazer com teste que só falha em paralelo estão na
-[receita de testes](../testing.md#a-suite-em-paralelo-o-padrao-do-tempest-test).
+[receita de testes](../testing/parallel.md#a-suite-em-paralelo-o-padrao-do-tempest-test).
 
 `tempest fix` é a passada única de "organize o projeto" — ordena e remove imports duplicados, descarta imports não usados, normaliza aspas de strings, remove espaços em branco no fim das linhas e então roda `ruff format` para alinhar indentação, comprimento de linha, linhas em branco e a quebra de linha final. Rode-o antes do push quando o CI fica pegando detalhes de estilo.
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
 
 import pyotp
@@ -358,19 +359,26 @@ class TestIpBudget:
         )
 
     async def test_concurrent_guesses_cannot_overrun_the_ip_budget(
-        self, session: AsyncSession
+        self, tmp_path: Path
     ) -> None:
         """A burst from one IP runs at most ``max_attempts`` password checks.
 
         Reading the budget first and spending it only on failure bounds
         sequential guesses alone: every request of a burst reads the budget
         before any of them fails. The slot is reserved before the check, as
-        on ``/auth/login``.
+        on ``/auth/login``. Each guess opens its own session over a file
+        database: an in-memory one shares a single connection between
+        sessions, so their transactions would not be isolated.
         """
         import asyncio
 
+        engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path}/recovery.db")
+        async with engine.begin() as conn:
+            await conn.run_sync(BaseModel.metadata.create_all)
+        factory = async_sessionmaker(engine, expire_on_commit=False)
         service = _service()
-        await _user(service, session)
+        async with factory() as setup:
+            await _user(service, setup)
         real = service.passwords
         checks: list[str] = []
 
@@ -380,7 +388,6 @@ class TestIpBudget:
                 return real.verify(plain, hashed)
 
         service.passwords = _CountingPasswords()
-        factory = async_sessionmaker(session.bind, expire_on_commit=False)
         ip_throttle = AttemptThrottle(
             InMemoryThrottleBackend(), max_attempts=3, window_seconds=60
         )
@@ -397,6 +404,7 @@ class TestIpBudget:
                 )
 
         results = await asyncio.gather(*(_guess(index) for index in range(20)))
+        await engine.dispose()
         assert all(result is None for result in results)
         assert len(checks) == 3
 
