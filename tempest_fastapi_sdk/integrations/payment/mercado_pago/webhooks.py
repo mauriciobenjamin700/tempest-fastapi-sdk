@@ -68,7 +68,7 @@ import hashlib
 import hmac
 import json
 import time
-from collections.abc import Callable, Coroutine, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -414,7 +414,7 @@ def make_mercado_pago_webhook_dependency(
     tolerance_seconds: float | None = DEFAULT_TOLERANCE_SECONDS,
     versions: Sequence[str] = DEFAULT_SIGNATURE_VERSIONS,
     error_message: str = "Invalid Mercado Pago webhook signature",
-) -> Callable[..., Coroutine[Any, Any, MercadoPagoWebhookEvent]]:
+) -> Callable[..., Awaitable[MercadoPagoWebhookEvent]]:
     """Build a FastAPI dependency yielding a verified notification.
 
     Args:
@@ -431,7 +431,7 @@ def make_mercado_pago_webhook_dependency(
             :class:`UnauthorizedException`.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, MercadoPagoWebhookEvent]]: An
+        Callable[..., Awaitable[MercadoPagoWebhookEvent]]: An
         async dependency that reads ``data.id`` from the query string and
         ``x-signature`` / ``x-request-id`` from the headers, verifies them,
         and returns a :class:`MercadoPagoWebhookEvent`.

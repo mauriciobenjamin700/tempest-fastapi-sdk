@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import base64
 import json
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -114,7 +114,7 @@ def make_openpix_webhook_dependency(
     *,
     verifier: RSAWebhookSignatureVerifier | None = None,
     error_message: str = "Invalid OpenPix webhook signature",
-) -> Callable[..., Coroutine[Any, Any, OpenPixWebhookEvent]]:
+) -> Callable[..., Awaitable[OpenPixWebhookEvent]]:
     """Build a FastAPI dependency yielding a verified, parsed event.
 
     Args:
@@ -125,7 +125,7 @@ def make_openpix_webhook_dependency(
             :class:`UnauthorizedException`.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, OpenPixWebhookEvent]]: An async
+        Callable[..., Awaitable[OpenPixWebhookEvent]]: An async
         dependency that verifies the signature, decodes the body and
         returns an :class:`OpenPixWebhookEvent`.
 

@@ -11,9 +11,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from functools import partial
-from typing import Any
+from typing import Any, TypedDict
 
 try:
     import psutil as _psutil
@@ -41,6 +41,96 @@ def _require_psutil() -> Any:
 logger = logging.getLogger(__name__)
 
 
+class CPUMetricsDict(TypedDict):
+    """Plain-dict form of :class:`CPUMetrics`, from :meth:`CPUMetrics.to_dict`.
+
+    Attributes:
+        percent (float): Aggregate CPU utilization (0-100).
+        cores_logical (int): Logical core count (including SMT).
+        cores_physical (int): Physical core count.
+        load_average (tuple[float, float, float] | None): 1/5/15-minute
+            load averages on POSIX; ``None`` on Windows.
+    """
+
+    percent: float
+    cores_logical: int
+    cores_physical: int
+    load_average: tuple[float, float, float] | None
+
+
+class MemoryMetricsDict(TypedDict):
+    """Plain-dict form of :class:`MemoryMetrics`, from its ``to_dict``.
+
+    Attributes:
+        total_bytes (int): Total physical memory.
+        used_bytes (int): Memory actively in use.
+        available_bytes (int): Memory available for new allocations.
+        percent (float): Used percentage (0-100).
+    """
+
+    total_bytes: int
+    used_bytes: int
+    available_bytes: int
+    percent: float
+
+
+class DiskMetricsDict(TypedDict):
+    """Plain-dict form of :class:`DiskMetrics`, from :meth:`DiskMetrics.to_dict`.
+
+    Attributes:
+        path (str): The mount point inspected.
+        total_bytes (int): Filesystem total capacity.
+        used_bytes (int): Used bytes.
+        free_bytes (int): Free bytes.
+        percent (float): Used percentage (0-100).
+    """
+
+    path: str
+    total_bytes: int
+    used_bytes: int
+    free_bytes: int
+    percent: float
+
+
+class GPUMetricsDict(TypedDict):
+    """Plain-dict form of :class:`GPUMetrics`, from :meth:`GPUMetrics.to_dict`.
+
+    Attributes:
+        index (int): Device index (0-based).
+        name (str): Device model name.
+        memory_total_bytes (int): VRAM capacity.
+        memory_used_bytes (int): VRAM in use.
+        memory_free_bytes (int): VRAM free.
+        utilization_percent (float): GPU utilization (0-100).
+        temperature_celsius (float | None): Core temperature, when
+            reported by the driver.
+    """
+
+    index: int
+    name: str
+    memory_total_bytes: int
+    memory_used_bytes: int
+    memory_free_bytes: int
+    utilization_percent: float
+    temperature_celsius: float | None
+
+
+class SystemMetricsDict(TypedDict):
+    """Nested-dict form of :class:`SystemMetrics`, from its ``to_dict``.
+
+    Attributes:
+        cpu (CPUMetricsDict): CPU usage block.
+        memory (MemoryMetricsDict): RAM usage block.
+        disks (list[DiskMetricsDict]): One entry per inspected path.
+        gpus (list[GPUMetricsDict]): One entry per detected NVIDIA GPU.
+    """
+
+    cpu: CPUMetricsDict
+    memory: MemoryMetricsDict
+    disks: list[DiskMetricsDict]
+    gpus: list[GPUMetricsDict]
+
+
 @dataclass(slots=True)
 class CPUMetrics:
     """CPU usage snapshot.
@@ -58,13 +148,18 @@ class CPUMetrics:
     cores_physical: int
     load_average: tuple[float, float, float] | None = None
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> CPUMetricsDict:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, Any]: The dataclass fields.
+            CPUMetricsDict: The dataclass fields.
         """
-        return asdict(self)
+        return {
+            "percent": self.percent,
+            "cores_logical": self.cores_logical,
+            "cores_physical": self.cores_physical,
+            "load_average": self.load_average,
+        }
 
 
 @dataclass(slots=True)
@@ -83,13 +178,18 @@ class MemoryMetrics:
     available_bytes: int
     percent: float
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> MemoryMetricsDict:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, Any]: The dataclass fields.
+            MemoryMetricsDict: The dataclass fields.
         """
-        return asdict(self)
+        return {
+            "total_bytes": self.total_bytes,
+            "used_bytes": self.used_bytes,
+            "available_bytes": self.available_bytes,
+            "percent": self.percent,
+        }
 
 
 @dataclass(slots=True)
@@ -110,13 +210,19 @@ class DiskMetrics:
     free_bytes: int
     percent: float
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> DiskMetricsDict:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, Any]: The dataclass fields.
+            DiskMetricsDict: The dataclass fields.
         """
-        return asdict(self)
+        return {
+            "path": self.path,
+            "total_bytes": self.total_bytes,
+            "used_bytes": self.used_bytes,
+            "free_bytes": self.free_bytes,
+            "percent": self.percent,
+        }
 
 
 @dataclass(slots=True)
@@ -145,13 +251,21 @@ class GPUMetrics:
     utilization_percent: float
     temperature_celsius: float | None = None
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> GPUMetricsDict:
         """Return the metrics as a plain dict.
 
         Returns:
-            dict[str, Any]: The dataclass fields.
+            GPUMetricsDict: The dataclass fields.
         """
-        return asdict(self)
+        return {
+            "index": self.index,
+            "name": self.name,
+            "memory_total_bytes": self.memory_total_bytes,
+            "memory_used_bytes": self.memory_used_bytes,
+            "memory_free_bytes": self.memory_free_bytes,
+            "utilization_percent": self.utilization_percent,
+            "temperature_celsius": self.temperature_celsius,
+        }
 
 
 @dataclass(slots=True)
@@ -170,11 +284,11 @@ class SystemMetrics:
     disks: list[DiskMetrics] = field(default_factory=list)
     gpus: list[GPUMetrics] = field(default_factory=list)
 
-    def to_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> SystemMetricsDict:
         """Return the snapshot as a nested dict ready for JSON.
 
         Returns:
-            dict[str, Any]: ``cpu``/``memory``/``disks``/``gpus`` keys.
+            SystemMetricsDict: ``cpu``/``memory``/``disks``/``gpus`` keys.
         """
         return {
             "cpu": self.cpu.to_dict(),

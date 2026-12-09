@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
-from typing import Any
+from typing import Any, cast
 
 from tempest_fastapi_sdk.openapi.ir import (
     ClientIR,
@@ -514,7 +514,7 @@ class _Parser:
             member for member in resolved if isinstance(member.get("properties"), dict)
         ]
         titled = any(
-            isinstance(member.get("title"), str) and member["title"].strip()
+            isinstance(title := member.get("title"), str) and title.strip()
             for member in resolved
         )
         tagged = isinstance(schema.get("discriminator"), dict)
@@ -1373,7 +1373,7 @@ class _Parser:
             return ()
         required = {
             str(name)
-            for name in (schema.get("required") or [])
+            for name in cast("Iterable[object]", schema.get("required") or [])
             if isinstance(name, str)
         }
         used = set(taken)

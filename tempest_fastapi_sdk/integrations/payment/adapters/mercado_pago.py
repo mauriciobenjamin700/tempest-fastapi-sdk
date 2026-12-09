@@ -30,7 +30,7 @@ from __future__ import annotations
 import asyncio
 import re
 import uuid
-from collections.abc import Callable, Coroutine, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from http import HTTPStatus
@@ -1409,7 +1409,7 @@ def make_mercado_pago_webhook_delivery_dependency(
     *,
     tolerance_seconds: float | None = DEFAULT_TOLERANCE_SECONDS,
     versions: Sequence[str] = DEFAULT_SIGNATURE_VERSIONS,
-) -> Callable[..., Coroutine[Any, Any, MercadoPagoOrderDelivery]]:
+) -> Callable[..., Awaitable[MercadoPagoOrderDelivery]]:
     """Build a FastAPI dependency yielding a verified, re-read delivery.
 
     Args:
@@ -1424,7 +1424,7 @@ def make_mercado_pago_webhook_delivery_dependency(
             order.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, MercadoPagoOrderDelivery]]: The
+        Callable[..., Awaitable[MercadoPagoOrderDelivery]]: The
         dependency. It refuses an unsigned or badly signed delivery with 401
         before the route runs, and re-reads the order by the signed
         ``data.id``.
