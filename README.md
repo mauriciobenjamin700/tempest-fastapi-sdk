@@ -96,7 +96,7 @@ dependencies = [
 ]
 ```
 
-Requires Python `>=3.12` (3.12, 3.13 and 3.14). Python 3.11 stays on 0.313.x — see the [migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/).
+Requires Python `>=3.12` (3.12, 3.13 and 3.14) and FastAPI `>=0.166.0`, the release that added lifespan dependencies (`Depends(..., scope="lifespan")`). Python 3.11 stays on 0.313.x — see the [migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/).
 
 The `tempest` command (`tempest new`, `tempest check`, `tempest db`, ...) is an extra, kept out of the base so a service does not ship `ruff` to production. `[cli]` is the development install (the whole CLI, quality gate included); `[cli-ops]` is the server install — `tempest doctor`, `db`, `shell`, `user`, `routes` and the project's own commands, without `tempest-cli` or `ruff`:
 
@@ -425,9 +425,6 @@ def get_db() -> AsyncDatabaseManager:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
 from fastapi import FastAPI
 
 from tempest_fastapi_sdk import (
@@ -440,19 +437,17 @@ from src.api.dependencies.resources import db
 from src.api.routers import build_api_router
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    """Connect on startup, dispose on shutdown."""
-    await db.connect()
-    try:
-        yield
-    finally:
-        await db.disconnect()
-
-
 def create_app() -> FastAPI:
-    """Build and configure the FastAPI app."""
-    app = FastAPI(title="my-service", version="0.1.0", lifespan=lifespan)
+    """Build and configure the FastAPI app.
+
+    ``db.lifespan_dependency`` opens the engine once at startup and
+    disposes it at shutdown (FastAPI's ``Depends(..., scope="lifespan")``).
+    """
+    app = FastAPI(
+        title="my-service",
+        version="0.1.0",
+        dependencies=[db.lifespan_dependency],
+    )
 
     app.add_middleware(RequestIDMiddleware)
     register_exception_handlers(app)
@@ -2344,9 +2339,6 @@ async def test_factory(session: AsyncSession) -> None:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
 from fastapi import Depends, FastAPI
 
 from tempest_fastapi_sdk import (
@@ -2381,23 +2373,16 @@ redis = AsyncRedisManager(settings.REDIS_URL)
 require_token = make_token_dependency(settings.TOKEN_SECRET.get_secret_value())
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    await db.connect()
-    await redis.connect()
-    try:
-        yield
-    finally:
-        await redis.disconnect()
-        await db.disconnect()
-
-
 def create_app() -> FastAPI:
-    """Build and configure the FastAPI app."""
+    """Build and configure the FastAPI app.
+
+    The lifespan dependencies open the database, then Redis, once at
+    startup, and close them in reverse order at shutdown.
+    """
     app = FastAPI(
         title="my-service",
         version=settings.VERSION,
-        lifespan=lifespan,
+        dependencies=[db.lifespan_dependency, redis.lifespan_dependency],
     )
 
     app.add_middleware(RequestIDMiddleware)
@@ -3164,7 +3149,7 @@ async def pay_order(order_id: str) -> dict[str, str]:
     return {"status": "published"}
 ```
 
-`@mq.on(channel)` declares a consumer (the handler's Pydantic type hint validates each message); `publish(channel, message)` sends it. Lifecycle is `connect()` / `disconnect()` / `lifespan()` / `health_check()` / `is_connected`; the raw broker stays at `mq.broker`. Wire it on the health router with `make_health_router(checks={"queue": mq.health_check})`. See the [Queues and Tasks recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/queue-tasks/) for the full guide.
+`@mq.on(channel)` declares a consumer (the handler's Pydantic type hint validates each message); `publish(channel, message)` sends it. Lifecycle is `connect()` / `disconnect()` / `lifespan()` / `lifespan_dependency` (FastAPI `Depends(..., scope="lifespan")`, for `FastAPI(dependencies=[mq.lifespan_dependency])`) / `health_check()` / `is_connected`; the raw broker stays at `mq.broker`. Wire it on the health router with `make_health_router(checks={"queue": mq.health_check})`. See the [Queues and Tasks recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/queue-tasks/) for the full guide.
 
 On Kafka (`[queue-kafka]`) the channel is a topic, and the facade carries the three knobs that decide delivery: a publish `key` (same key, same partition, read in order), `group_id` (replicas sharing it split the partitions; another group reads its own copy) and `auto_offset_reset`. `Consumer` and `@subscribe` take the same two subscriber knobs, and `Publisher.publish` the same `key`. A knob the transport cannot express raises `UnsupportedTopologyError`, and an `ack_policy` that commits without a `group_id` raises `ValueError` at registration instead of failing every commit at runtime.
 
@@ -3353,7 +3338,7 @@ taskiq scheduler src.tasks:taskiq_scheduler
 taskiq worker    src.tasks:broker
 ```
 
-Lifecycle controls mirror the broker manager: `connect()` / `disconnect()` / `lifespan()` / `run_in_background()` / `health_check()` / `is_connected`.
+Lifecycle controls mirror the broker manager: `connect()` / `disconnect()` / `lifespan()` / `lifespan_dependency` / `run_in_background()` / `health_check()` / `is_connected`.
 
 ### System metrics recipe
 

@@ -672,6 +672,11 @@ def test_bundle_route_follows_the_recipe_domain_layer_by_layer(
     ``products`` route must reach the products router, controller,
     service, repository and model through those re-exports while leaving
     the ``service_info`` controller and schema out.
+
+    ``create_app`` registers ``migrate_on_startup`` as an app-wide lifespan
+    dependency, and FastAPI puts app-wide dependencies on every route's
+    dependency tree, so ``src/api/app.py`` and the migrations module it
+    calls are part of the route's code too.
     """
     monkeypatch.chdir(scaffolded)
     result = runner.invoke(cli_app, ["bundle-route", "GET /api/products"])
@@ -695,7 +700,9 @@ def test_bundle_route_follows_the_recipe_domain_layer_by_layer(
         assert expected in paths, paths
     assert not any("service_info" in path for path in paths), paths
     assert not any(path.startswith(".venv") or path == ".env" for path in paths)
-    assert "17 file(s), 679 line(s)" in result.stderr
+    assert "src/api/app.py" in paths, paths
+    assert "src/db/configs/migrations.py" in paths, paths
+    assert "19 file(s), 855 line(s)" in result.stderr
     ambiguous = runner.invoke(cli_app, ["bundle-route", "/api/products"])
     assert ambiguous.exit_code == 2
     assert (

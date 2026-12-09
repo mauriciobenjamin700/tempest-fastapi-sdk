@@ -226,6 +226,7 @@ plugins:
               - Jobs (long work with status): recipes/jobs.md
               - Kestra (workflow orchestrator): recipes/kestra.md
               - Layer observability: recipes/layer-observability.md
+              - Lifespan dependencies: recipes/lifespan-dependencies.md
               - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
               - Live location: recipes/live-location.md
               - Logging: recipes/logging.md
@@ -744,6 +745,7 @@ nav:
       - "Console SQL no admin": recipes/admin-sql-console.md
       - "Controle do host (arquivos, comandos, energia)": recipes/hostbridge.md
       - "CSS tipado (StyleSheet e tokens)": recipes/ui-css.md
+      - Dependências de lifespan: recipes/lifespan-dependencies.md
       - "Deploy seguro (migrations + shutdown)": recipes/deploy-safety.md
       - Downloads: recipes/downloads.md
       - Email transacional: recipes/email.md

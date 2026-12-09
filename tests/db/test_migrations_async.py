@@ -21,7 +21,11 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tempest_fastapi_sdk.db import AlembicHelper, SchemaSyncOutcomeEnum, migrations
+from tempest_fastapi_sdk.db import (
+    AlembicHelper,
+    SchemaSyncOutcomeEnum,
+    _migrations_commands,
+)
 
 _ENV_RUNNING: tuple[str, ...] = (
     "upgrade",
@@ -159,7 +163,7 @@ class TestSyncMethodsRefuseRunningLoop:
         def _missing_dbapi(url: str) -> object:
             raise ModuleNotFoundError("No module named 'psycopg2'")
 
-        monkeypatch.setattr(migrations, "create_engine", _missing_dbapi)
+        monkeypatch.setattr(_migrations_commands, "create_engine", _missing_dbapi)
         with pytest.raises(RuntimeError, match="current_async"):
             helper.current()
 

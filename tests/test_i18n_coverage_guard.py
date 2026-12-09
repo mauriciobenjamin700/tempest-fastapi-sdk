@@ -191,7 +191,7 @@ def test_every_status_code_the_handler_maps_is_translated() -> None:
     fallback for a status the SDK never modelled, and it deliberately
     keeps the framework's own phrase.
     """
-    from tempest_fastapi_sdk.api.handlers import _STATUS_ERROR_CODES
+    from tempest_fastapi_sdk.api._handler_support import _STATUS_ERROR_CODES
 
     for locale, table in _BUILTIN_TRANSLATIONS.items():
         missing = sorted(

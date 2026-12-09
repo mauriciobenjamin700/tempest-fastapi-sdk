@@ -30,12 +30,12 @@ CONFIGURATOR: str = "_configure_sqlite_engine"
 """The one function that decides what an SDK SQLite engine looks like."""
 
 ALLOWLIST: dict[tuple[str, str], str] = {
-    ("db/migrations.py", "AlembicHelper._read"): (
+    ("db/_migrations_commands.py", "_AlembicCommands._read"): (
         "migration read engine: foreign keys must stay off on every engine "
         "that runs Alembic, because batch mode rebuilding a parent cascades "
         "to its children (pinned in tests/db/test_migrations_foreign_keys.py)"
     ),
-    ("db/migrations.py", "AlembicHelper._read_via_async._run"): (
+    ("db/_migrations_commands.py", "_AlembicCommands._read_via_async._run"): (
         "async fallback of the migration read engine; same reason as _read"
     ),
     ("db/alembic_env.py", "_run_async_migrations"): (

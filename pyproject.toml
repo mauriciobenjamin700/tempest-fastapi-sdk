@@ -33,7 +33,7 @@ classifiers = [
 dependencies = [
     "alembic>=1.19.1",
     "email-validator>=2.3.0",
-    "fastapi>=0.165.0",
+    "fastapi>=0.166.0",
     "httpx>=0.28.1",
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
@@ -644,6 +644,7 @@ ignore = [
 "tests/*" = ["S101"]
 "**/__init__.py" = ["F401"]
 "tempest_fastapi_sdk/db/repository.py" = ["UP006", "UP035"]
+"tempest_fastapi_sdk/db/_repository_*.py" = ["UP006", "UP035"]
 # Renders YAML compose snippets as f-string literals — long lines
 # (healthcheck commands, `mc` entrypoints) are content, not code.
 "tempest_fastapi_sdk/cli/docker_compose.py" = ["E501"]
