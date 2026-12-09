@@ -28,21 +28,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/test_public_nested_any_return_guard.py` recusa `Any` em qualquer
   nó da anotação de retorno de função ou método público (`dict[str, Any]`,
   `list[dict[str, Any]]`, `Coroutine[Any, Any, X]`, `AdminModel[Any]`),
-  inclusive dentro de forward reference em string. Os 144 casos que restam
+  inclusive dentro de forward reference em string. Os 198 casos que restam
   estão em `ALLOWED_NESTED_ANY_RETURNS`, cada um com motivo; entrada que
-  deixa de casar falha, então a lista só encolhe. O teste roda `mypy` sobre
-  código de consumidor e fixa os tipos inferidos (`page["items"]`,
-  `CPUMetrics.to_dict()`, método decorado por `subscribe`).
-- `TypedDict`s novos, re-exportados: `OffsetPageDict`, `CursorPageDict` e
-  `ChangesPageDict` (`tempest_fastapi_sdk.db`); `CPUMetricsDict`,
-  `MemoryMetricsDict`, `DiskMetricsDict`, `GPUMetricsDict` e
-  `SystemMetricsDict` (`tempest_fastapi_sdk.utils`); `RoomPlayerDict` e
-  `RoomSnapshotDict` (`tempest_fastapi_sdk.rooms`); `PushFanoutSummaryDict`
-  (`tempest_fastapi_sdk.push`); `RetryLabelsDict`
-  (`tempest_fastapi_sdk.tasks`).
+  deixa de casar falha, então a lista só encolhe. 50 deles são retornos
+  que estreitar quebraria consumidor anotado com a forma de hoje
+  (paginação, `to_dict()` das métricas, snapshot de sala, resumo de push, labels de retry, factories
+  de dependency, `subscribe`/`task_method`, JSON livre de `load_spec`,
+  `schema_of`, `decode_cursor` e afins) e ficam para a 1.0. O teste roda
+  `mypy --strict` sobre código de consumidor escrito contra essas
+  anotações (rota `-> dict[str, Any]` devolvendo a página,
+  `asyncio.create_task(dep())`, leitura aninhada de `schema_of`, handler de
+  `subscribe` chamado com dict, conta com `to_dict()["percent"]`) e falha
+  se alguma voltar a ser estreitada. Nenhuma anotação publicada mudou.
 - **Guard de tamanho de arquivo com catraca** (#1064):
   `tests/test_file_size_guard.py` falha quando um `.py` escrito à mão de
-  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 49 que já
+  `tempest_fastapi_sdk/` ou `tests/` passa de 1000 linhas; os 47 que já
   passavam ficam registrados com a contagem exata e não podem crescer.
 
 ### Changed
@@ -65,57 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and
   is removed in 0.400.0; use tempest_fastapi_sdk.testing.make_test_database
   instead.` (e o equivalente para os outros dois).
-- **Anotações de retorno estreitadas, sem mudança de runtime** (#843). O
-  valor devolvido é o mesmo `dict`/função de antes; muda o que o
-  type-checker vê. **Quebra consumidor type-checked**: um `TypedDict`
-  não é atribuível a `dict[str, Any]` (mypy: `Incompatible return value
-  type (got "OffsetPageDict[...]", expected "dict[str, Any]")`), então
-  função do consumidor anotada `-> dict[str, Any]` que devolve
-  `await repo.paginate(...)` ou `snapshot.to_dict()` direto passa a
-  falhar no `mypy`. Saídas: anotar com o `TypedDict` novo, com
-  `Mapping[str, Any]`, ou devolver `{**page}`. Mutar com chave fora do
-  formato também passa a ser recusado. O que mudou:
-  - `BaseRepository.paginate` / `TenantScopedRepository.paginate` →
-    `OffsetPageDict[ModelType]`; `cursor_paginate` →
-    `CursorPageDict[ModelType]`; `changes_since` →
-    `ChangesPageDict[ModelType]` (agora devolve um dict novo com
-    `server_time` em vez de mutar o da página — mesmas chaves e valores).
-  - `BaseService.paginate` e `BaseController.paginate` →
-    `OffsetPageDict[<response>]`; `ChatService.list_messages`,
-    `ReviewService.list_comments`, `WalletLedger.statement` e
-    `WalletService.statement` → `OffsetPageDict[<schema>]`. A docstring de
-    `BaseService.paginate` dizia `size`; a chave sempre foi `page_size`.
-  - `CPUMetrics`/`MemoryMetrics`/`DiskMetrics`/`GPUMetrics`/`SystemMetrics.to_dict`
-    → o `*MetricsDict` correspondente (montado campo a campo em vez de
-    `dataclasses.asdict`, mesmas chaves e valores).
-  - `RoomMember.public` → `RoomPlayerDict`; `Room.snapshot` →
-    `RoomSnapshotDict`; `PushFanoutResult.as_dict` →
-    `PushFanoutSummaryDict`; `RetryPolicy.as_labels` → `RetryLabelsDict`.
-  - Factories de dependency que devolviam
-    `Callable[..., Coroutine[Any, Any, X]]` agora devolvem
-    `Callable[..., Awaitable[X]]`: `make_token_dependency`,
-    `make_role_dependency`, `make_permission_dependency`,
-    `make_signed_path_dependency`, `make_permission_checker`,
-    `key_by_body_field`, `make_rate_limit_dependency`,
-    `WebhookSignatureVerifier.dependency`,
-    `RSAWebhookSignatureVerifier.dependency`,
-    `LocalObjectStorageClient.signature_dependency` e os
-    `make_*_webhook_dependency` de Stripe, OpenPix, Mercado Pago (dois),
-    RevenueCat e Zap. O parâmetro `verify=` dos routers da Zap aceita o
-    mesmo `Callable[..., Awaitable[ZapWebhookDelivery]]`.
-  - `subscribe` (queue) e `task_method` (tasks) devolvem
-    `Callable[[HandlerT], HandlerT]`: o método decorado mantém a
-    assinatura em vez de virar `Callable[..., Awaitable[Any]]`.
-  - JSON livre passa a `JsonValue` (pydantic): `schema_of`,
-    `strict_json_schema`, `extract_json_object` (`dict[str, JsonValue] |
-    None`), `extract_json_list` (`list[JsonValue] | None`), `load_spec`,
-    `resolve_ref`, `deref`, `load_asyncapi_spec` e `decode_cursor`. Ler
-    um valor dessas estruturas exige narrowing (`isinstance`).
-
-  **Migração:** anote a função que devolve a página ou o `to_dict()` com o
-  `TypedDict` novo (`OffsetPageDict[UserModel]`, `SystemMetricsDict`), ou
-  com `Mapping[str, Any]`, ou devolva uma cópia (`{**page}`); valor lido de
-  `JsonValue` passa por `isinstance` antes do uso.
+- As docstrings de `BaseService.paginate` e `ReviewService.list_comments`
+  diziam que a página tem a chave `size`; a chave sempre foi `page_size`.
 - **`admin/router.py` partido por responsabilidade** (#1064). O arquivo
   tinha 8491 linhas e passa a ter 616: `make_admin_router` monta o estado
   compartilhado num `AdminRouterContext` e registra cada grupo de rotas a

@@ -37,7 +37,7 @@ import weakref
 from collections.abc import Callable, Iterable, Sequence
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar
 
-from pydantic import BaseModel, JsonValue, ValidationError
+from pydantic import BaseModel, ValidationError
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.genai.schemas import GenerationConfig
@@ -413,7 +413,7 @@ def parse_structured[StructuredT: BaseModel](
     return schema.model_validate(_extract_json(text))
 
 
-def extract_json_list(text: str) -> list[JsonValue] | None:
+def extract_json_list(text: str) -> list[Any] | None:
     """Pull a JSON array out of a model completion, without raising.
 
     A prompt asking for "a list of items" comes back as an array, and the
@@ -431,7 +431,7 @@ def extract_json_list(text: str) -> list[JsonValue] | None:
         text (str): The raw model completion.
 
     Returns:
-        list[JsonValue] | None: The decoded list, or ``None`` when the completion
+        list[Any] | None: The decoded list, or ``None`` when the completion
         holds no decodable array (no array at all, malformed JSON, or a valid
         JSON value that is not a list).
 
@@ -454,7 +454,7 @@ def extract_json_list(text: str) -> list[JsonValue] | None:
     return decoded if isinstance(decoded, list) else None
 
 
-def extract_json_object(text: str) -> dict[str, JsonValue] | None:
+def extract_json_object(text: str) -> dict[str, Any] | None:
     """Pull a JSON object out of a model completion, without raising.
 
     The object-shaped twin of :func:`extract_json_list`, for the prompt
@@ -471,7 +471,7 @@ def extract_json_object(text: str) -> dict[str, JsonValue] | None:
         text (str): The raw model completion.
 
     Returns:
-        dict[str, JsonValue] | None: The decoded object, or ``None`` when the
+        dict[str, Any] | None: The decoded object, or ``None`` when the
         completion holds no decodable object (none at all, malformed JSON,
         or a valid JSON value that is not an object — a bare list included).
 

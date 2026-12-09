@@ -9,10 +9,19 @@ container: ``page["items"]`` is ``Any``, so a typo in an attribute name of a
 row passes ``mypy`` and fails in production.
 
 The replacements are named types: a ``TypedDict`` for a dict whose keys the SDK
-builds (``OffsetPageDict``, ``CPUMetricsDict``), a ``TypeVar`` that carries the
-consumer's type through (``subscribe`` returns the method it decorated), an
+builds, a ``TypeVar`` that carries the consumer's type through, an
 ``Awaitable[X]`` in place of ``Coroutine[Any, Any, X]``, or ``JsonValue`` for
-JSON that is genuinely free-form (``load_spec``, ``schema_of``).
+JSON that is genuinely free-form.
+
+Narrowing an annotation that already shipped is itself a break in 0.x: a
+``TypedDict`` is not assignable to ``dict[str, Any]``, ``Awaitable[X]`` is
+refused by ``asyncio.create_task`` and by a variable annotated
+``Coroutine``, and ``JsonValue`` makes every read need narrowing before
+arithmetic (``to_dict()["percent"] / 100``), even though
+``dict[str, JsonValue]`` is assignable to ``dict[str, Any]``. So no shipped
+annotation is narrowed in 0.x: each waits for 1.0 under ``_BREAKS_CONSUMER``, and
+:func:`test_old_consumer_annotations_still_type_check` runs the old consumer
+code through ``mypy`` to hold that line.
 
 Read from source with ``ast`` so every module is scanned without importing
 optional extras; string forward references are parsed too. Generated modules
@@ -172,6 +181,12 @@ _UPSTREAM_TUS: str = (
     "declara Coroutine[Any, Any, Response] upstream (fastapi 0.165.0)"
 )
 _WALLET_REPO: str = "repositório do model de wallet configurado pelo consumidor"
+_BREAKS_CONSUMER: str = (
+    "estreitar quebra consumidor anotado com a forma antiga (TypedDict não é "
+    "atribuível a dict[str, Any]; Awaitable recusa create_task e variável "
+    "Coroutine; JsonValue exige narrowing; assinatura preservada recusa "
+    "chamada que passava); fica para a 1.0 (#843)"
+)
 
 ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
@@ -476,10 +491,116 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/utils/_settings_discovery.py::settings_instances"
     ): _PRIVATE_HELPER,
     "tempest_fastapi_sdk/utils/dict.py::modify_dict": _SCHEMA_DICT,
+    "tempest_fastapi_sdk/utils/metrics.py::CPUMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::DiskMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::GPUMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::MemoryMetrics.to_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/utils/metrics.py::SystemMetrics.to_dict": _BREAKS_CONSUMER,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode": _JWT_CLAIMS,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode_or_none": _JWT_CLAIMS,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.balances": _WALLET_REPO,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.entries": _WALLET_REPO,
+    "tempest_fastapi_sdk/agents/typed.py::schema_of": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/dependencies/auth.py::make_permission_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/dependencies/auth.py::make_role_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/dependencies/auth.py::make_token_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/dependencies/rate_limit.py::key_by_body_field"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/dependencies/rate_limit.py::make_rate_limit_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/dependencies/signed_url.py::"
+        "make_signed_path_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/webhooks.py::RSAWebhookSignatureVerifier.dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/api/webhooks.py::WebhookSignatureVerifier.dependency"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/asyncapi/loader.py::load_asyncapi_spec": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/authz/dependencies.py::make_permission_checker"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/chat/service.py::ChatService.list_messages": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/controllers/base.py::BaseController.paginate"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/db/repository.py::BaseRepository.changes_since"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/db/repository.py::BaseRepository.cursor_paginate"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/db/repository.py::BaseRepository.paginate": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.cursor_paginate"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.paginate"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/genai/hosted.py::strict_json_schema": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/genai/structured.py::extract_json_list": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/genai/structured.py::extract_json_object": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/integrations/messaging/zap/webhooks.py::"
+        "make_zap_webhook_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/integrations/payment/adapters/mercado_pago.py::"
+        "make_mercado_pago_webhook_delivery_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/integrations/payment/mercado_pago/webhooks.py::"
+        "make_mercado_pago_webhook_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/integrations/payment/openpix/webhooks.py::"
+        "make_openpix_webhook_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/integrations/payment/stripe/webhooks.py::"
+        "make_stripe_webhook_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/integrations/subscriptions/revenuecat/webhooks.py::"
+        "make_revenuecat_webhook_dependency"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/openapi/loader.py::deref": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/openapi/loader.py::load_spec": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/openapi/loader.py::resolve_ref": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/push/schemas.py::PushFanoutResult.as_dict": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/queue/consumer.py::subscribe": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/queue/consumer.py::subscribe.mark": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/reviews/service.py::ReviewService.list_comments"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/rooms/registry.py::Room.snapshot": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/rooms/registry.py::RoomMember.public": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/schemas/pagination.py::decode_cursor": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/services/base.py::BaseService.paginate": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/storage/local_client.py::"
+        "LocalObjectStorageClient.signature_dependency"
+    ): _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/tasks/observability.py::RetryPolicy.as_labels"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/tasks/oop.py::task_method": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/tasks/oop.py::task_method.mark": _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/wallet/ledger.py::WalletLedger.statement": _BREAKS_CONSUMER,
+    (
+        "tempest_fastapi_sdk/wallet/router.py::make_wallet_router.get_statement"
+    ): _BREAKS_CONSUMER,
+    "tempest_fastapi_sdk/wallet/service.py::WalletService.statement": _BREAKS_CONSUMER,
 }
 """Remaining public returns with nested ``Any``, keyed by ``path::qualname``."""
 
@@ -719,8 +840,9 @@ def test_guard_fires_on_shapes_that_shipped() -> None:
             "        return 'Any thing'\n"
         ),
         "tempest_fastapi_sdk/utils/metrics.py": (
+            "from pydantic import JsonValue\n"
             "class CPUMetrics:\n"
-            "    def to_dict(self) -> CPUMetricsDict:\n"
+            "    def to_dict(self) -> dict[str, JsonValue]:\n"
             "        return {}\n"
             "def page() -> OffsetPageDict[ModelType]:\n"
             "    return {}\n"
@@ -741,43 +863,103 @@ def test_guard_fires_on_shapes_that_shipped() -> None:
     ]
 
 
-def test_consumer_surfaces_infer_concrete_types() -> None:
-    """Run mypy on consumer code and pin the types the narrowed returns infer."""
-    snippet = """
-from uuid import UUID
+def test_old_consumer_annotations_still_type_check() -> None:
+    """Run mypy on consumer code written against the shipped annotations.
 
+    Every line of the snippet is a plausible consumer of a return that #1070
+    narrowed and this change restored: a route annotated ``-> dict[str, Any]``
+    returning a page or a snapshot, ``asyncio.create_task`` over a
+    dependency, a ``Coroutine`` variable, a nested read of ``schema_of`` /
+    ``decode_cursor``, a ``subscribe`` handler called with a payload its
+    signature does not name. With the narrowed annotations ``mypy --strict``
+    refused each of them; any narrowing that comes back before 1.0 makes
+    this test fail. That includes the metrics ``to_dict()``: even
+    ``dict[str, JsonValue]``, which a ``dict[str, Any]`` route accepts,
+    refuses arithmetic on a value read from it (``["percent"] / 100``).
+    """
+    snippet = """
+import asyncio
+from collections.abc import Callable, Coroutine
+from typing import Any
+
+from pydantic import BaseModel as Schema
+
+from tempest_fastapi_sdk.agents.typed import schema_of
 from tempest_fastapi_sdk.api.dependencies.auth import make_token_dependency
 from tempest_fastapi_sdk.db import BaseModel, BaseRepository
+from tempest_fastapi_sdk.push.schemas import PushFanoutResult
 from tempest_fastapi_sdk.queue.consumer import subscribe
-from tempest_fastapi_sdk.utils.metrics import CPUMetrics
+from tempest_fastapi_sdk.rooms.registry import Room
+from tempest_fastapi_sdk.schemas.pagination import decode_cursor
+from tempest_fastapi_sdk.tasks.observability import RetryPolicy
+from tempest_fastapi_sdk.utils.metrics import CPUMetrics, SystemMetrics
 
 
 class UserModel(BaseModel):
     __tablename__ = "probe_users"
 
 
-async def check_repo(repo: BaseRepository[UserModel]) -> None:
-    page = await repo.paginate()
-    reveal_type(page["items"])
-    reveal_type(page["total"])
-    cursor = await repo.cursor_paginate()
-    reveal_type(cursor["next_cursor"])
-    changes = await repo.changes_since(None)
-    reveal_type(changes["server_time"])
+class Args(Schema):
+    city: str
 
 
-cpu = CPUMetrics(percent=1.0, cores_logical=2, cores_physical=1).to_dict()
-reveal_type(cpu["load_average"])
+async def page_route(repo: BaseRepository[UserModel]) -> dict[str, Any]:
+    return await repo.paginate()
+
+
+async def cursor_route(repo: BaseRepository[UserModel]) -> dict[str, Any]:
+    return await repo.cursor_paginate()
+
+
+async def changes_route(repo: BaseRepository[UserModel]) -> dict[str, Any]:
+    page: dict[str, Any] = await repo.changes_since(None)
+    return page
+
+
+def room_route(room: Room) -> dict[str, Any]:
+    return room.snapshot()
+
+
+def fanout_log(result: PushFanoutResult) -> dict[str, Any]:
+    return result.as_dict()
+
+
+def labels(policy: RetryPolicy) -> dict[str, Any]:
+    out: dict[str, Any] = policy.as_labels()
+    return out
+
+
+async def run_dependency() -> None:
+    dep: Callable[..., Coroutine[Any, Any, None]] = make_token_dependency("s")
+    await asyncio.create_task(dep())
+
+
+def tool_properties() -> list[str]:
+    return list(schema_of(Args)["properties"].keys())
+
+
+def cursor_id(cursor: str) -> int:
+    value: int = decode_cursor(cursor)["id"]
+    return value
 
 
 class Handlers:
     @subscribe("orders")
-    async def on_order(self, order_id: UUID) -> None:
-        return None
+    async def on_order(self, message: Args) -> None:
+        del message
 
 
-reveal_type(Handlers().on_order)
-reveal_type(make_token_dependency("s3cret"))
+async def call_handler(handlers: Handlers) -> None:
+    await handlers.on_order({"city": "x"})
+
+
+def metrics_route(snapshot: SystemMetrics) -> dict[str, Any]:
+    return snapshot.to_dict()
+
+
+def cpu_fraction(cpu: CPUMetrics) -> float:
+    value: float = cpu.to_dict()["percent"] / 100
+    return value
 """
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "consumer_probe.py"
@@ -789,6 +971,7 @@ reveal_type(make_token_dependency("s3cret"))
                 "mypy",
                 "--config-file",
                 str(REPO_ROOT / "pyproject.toml"),
+                "--strict",
                 "--no-error-summary",
                 str(probe),
             ],
@@ -799,17 +982,3 @@ reveal_type(make_token_dependency("s3cret"))
         )
     output = proc.stdout + proc.stderr
     assert "error:" not in output, f"Unexpected mypy error:\n{output}"
-    revealed = [
-        line.split('Revealed type is "', 1)[1].rsplit('"', 1)[0]
-        for line in output.splitlines()
-        if 'Revealed type is "' in line
-    ]
-    assert revealed == [
-        "list[consumer_probe.UserModel]",
-        "int",
-        "str | None",
-        "datetime.datetime",
-        "tuple[float, float, float] | None",
-        "def (order_id: uuid.UUID) -> typing.Coroutine[Any, Any, None]",
-        "def (*Any, **Any) -> typing.Awaitable[None]",
-    ], output

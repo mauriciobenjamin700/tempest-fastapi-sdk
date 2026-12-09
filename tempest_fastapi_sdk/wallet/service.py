@@ -20,7 +20,6 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
-from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.exceptions.wallet import (
     InsufficientBalanceException,
     PayoutRejectedException,
@@ -383,7 +382,7 @@ class WalletService:
         *,
         page: int = 1,
         page_size: int = 20,
-    ) -> OffsetPageDict[WalletEntrySchema]:
+    ) -> dict[str, Any]:
         """Delegate to :meth:`WalletLedger.statement`.
 
         Args:
@@ -392,8 +391,7 @@ class WalletService:
             page_size (int): Lines per page.
 
         Returns:
-            OffsetPageDict[WalletEntrySchema]: A page of
-            :class:`WalletEntrySchema` lines.
+            dict[str, Any]: A page of :class:`WalletEntrySchema` lines.
         """
         return await self.ledger.statement(user_id, page=page, page_size=page_size)
 

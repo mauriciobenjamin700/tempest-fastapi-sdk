@@ -48,12 +48,8 @@ from tempest_fastapi_sdk.rooms.registry import Room as Room
 from tempest_fastapi_sdk.rooms.registry import RoomIdentity as RoomIdentity
 from tempest_fastapi_sdk.rooms.registry import RoomMember as RoomMember
 from tempest_fastapi_sdk.rooms.registry import RoomPeer as RoomPeer
-from tempest_fastapi_sdk.rooms.registry import RoomPlayerDict as RoomPlayerDict
 from tempest_fastapi_sdk.rooms.registry import RoomPolicy as RoomPolicy
 from tempest_fastapi_sdk.rooms.registry import RoomRegistry as RoomRegistry
-from tempest_fastapi_sdk.rooms.registry import (
-    RoomSnapshotDict as RoomSnapshotDict,
-)
 from tempest_fastapi_sdk.rooms.registry import RoomState as RoomState
 from tempest_fastapi_sdk.rooms.session import RoomSession as RoomSession
 from tempest_fastapi_sdk.rooms.session import hello_message as hello_message
@@ -114,11 +110,9 @@ __all__: list[str] = [
     "RoomMember",
     "RoomNotFoundError",
     "RoomPeer",
-    "RoomPlayerDict",
     "RoomPolicy",
     "RoomRegistry",
     "RoomSession",
-    "RoomSnapshotDict",
     "RoomState",
     "ServerFullError",
     "TCPRoomPeer",

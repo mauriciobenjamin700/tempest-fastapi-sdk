@@ -24,7 +24,7 @@ import time
 import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal, Protocol, TypedDict
+from typing import Any, Final, Literal, Protocol
 
 from tempest_fastapi_sdk.rooms._delivery import (
     close_quietly,
@@ -75,40 +75,6 @@ DEFAULT_SEND_TIMEOUT_SECONDS: Final[float] = 5.0
 
 RoomState = Literal["lobby", "playing"]
 """``lobby`` takes new players; ``playing`` refuses them by default."""
-
-
-class RoomPlayerDict(TypedDict):
-    """One player as the other players see it, from :meth:`RoomMember.public`.
-
-    Attributes:
-        player_id (str): The player's id.
-        name (str): The display name.
-        slot (int): The seat in the room.
-        connected (bool): Whether the player has a live connection.
-    """
-
-    player_id: str
-    name: str
-    slot: int
-    connected: bool
-
-
-class RoomSnapshotDict(TypedDict):
-    """A room as its players see it, from :meth:`Room.snapshot`.
-
-    Attributes:
-        code (str): The code players join with.
-        host_id (str | None): The host's player id.
-        state (RoomState): ``lobby`` or ``playing``.
-        max_players (int): Slots.
-        players (list[RoomPlayerDict]): The players, ordered by slot.
-    """
-
-    code: str
-    host_id: str | None
-    state: RoomState
-    max_players: int
-    players: list[RoomPlayerDict]
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,11 +217,11 @@ class RoomMember:
         """
         return self.peer is not None
 
-    def public(self) -> RoomPlayerDict:
+    def public(self) -> dict[str, Any]:
         """Describe the player for the other players.
 
         Returns:
-            RoomPlayerDict: ``player_id``, ``name``, ``slot``, ``connected``.
+            dict[str, Any]: ``player_id``, ``name``, ``slot``, ``connected``.
         """
         return {
             "player_id": self.player_id,
@@ -283,11 +249,11 @@ class Room:
     host_id: str | None = None
     state: RoomState = "lobby"
 
-    def snapshot(self) -> RoomSnapshotDict:
+    def snapshot(self) -> dict[str, Any]:
         """Describe the room for its players.
 
         Returns:
-            RoomSnapshotDict: ``code``, ``host_id``, ``state``,
+            dict[str, Any]: ``code``, ``host_id``, ``state``,
             ``max_players`` and ``players`` by slot.
         """
         players = sorted(self.members.values(), key=lambda member: member.slot)

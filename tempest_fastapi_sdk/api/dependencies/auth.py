@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable
+from collections.abc import Callable, Collection, Coroutine, Iterable
 from typing import TYPE_CHECKING, Any, cast
 
 from fastapi import Depends, Header, Request, Response
@@ -94,7 +94,7 @@ def make_token_dependency(
     header_name: str = "X-Token",
     error_message: str = "Invalid or missing token",
     allow_unauthenticated: bool = False,
-) -> Callable[..., Awaitable[None]]:
+) -> Callable[..., Coroutine[Any, Any, None]]:
     """Build a FastAPI dependency that validates a shared-secret header.
 
     The returned coroutine compares the inbound header value with
@@ -130,7 +130,7 @@ def make_token_dependency(
             every request through. For a local run nothing else reaches.
 
     Returns:
-        Callable[..., Awaitable[None]]: An async FastAPI
+        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI
         dependency that raises :class:`UnauthorizedException` on
         mismatch and returns ``None`` on success.
 
@@ -687,7 +687,7 @@ def make_role_dependency(
     bearer_scheme: HTTPBearer | None = None,
     unauthorized_message: str = MISSING_TOKEN_MESSAGE,
     forbidden_message: str = "Insufficient role for this operation",
-) -> Callable[..., Awaitable[None]]:
+) -> Callable[..., Coroutine[Any, Any, None]]:
     """Build a FastAPI dependency that gates a route by JWT role claims.
 
     The dependency decodes the bearer JWT, reads the configured roles
@@ -714,7 +714,7 @@ def make_role_dependency(
             the role requirement is not satisfied.
 
     Returns:
-        Callable[..., Awaitable[None]]: An async FastAPI
+        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI
         dependency raising :class:`UnauthorizedException` /
         :class:`ForbiddenException` as appropriate, ``None`` on
         success.
@@ -762,7 +762,7 @@ def make_permission_dependency(
     bearer_scheme: HTTPBearer | None = None,
     unauthorized_message: str = MISSING_TOKEN_MESSAGE,
     forbidden_message: str = "Insufficient permissions for this operation",
-) -> Callable[..., Awaitable[None]]:
+) -> Callable[..., Coroutine[Any, Any, None]]:
     """Build a FastAPI dependency that gates a route by permission claims.
 
     Same shape as :func:`make_role_dependency` but defaults to
@@ -787,7 +787,7 @@ def make_permission_dependency(
             :class:`ForbiddenException`.
 
     Returns:
-        Callable[..., Awaitable[None]]: An async FastAPI
+        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI
         dependency.
     """
     return make_role_dependency(

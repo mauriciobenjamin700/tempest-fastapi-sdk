@@ -48,9 +48,6 @@ if TYPE_CHECKING:
 TaskReturnT = TypeVar("TaskReturnT", default=object)
 """Return type of :meth:`TaskDef.run` in the constructor form."""
 
-HandlerT = TypeVar("HandlerT", bound=Callable[..., Awaitable[object]])
-"""The decorated method; :func:`task_method` returns it unchanged."""
-
 _TASK_ATTR = "__tempest_task__"
 
 
@@ -81,7 +78,7 @@ def task_method(
     *,
     retry: RetryPolicy | None = None,
     **options: Any,
-) -> Callable[[HandlerT], HandlerT]:
+) -> Callable[[Callable[..., Awaitable[Any]]], Callable[..., Awaitable[Any]]]:
     """Mark a :class:`TaskDef` method as a background task (grouped form).
 
     Args:
@@ -99,11 +96,12 @@ def task_method(
             task registration.
 
     Returns:
-        Callable[[HandlerT], HandlerT]: A decorator returning the same
-        method, signature intact, tagged so ``register`` can find it.
+        Callable: The same method, tagged so ``register`` can find it.
     """
 
-    def mark(method: HandlerT) -> HandlerT:
+    def mark(
+        method: Callable[..., Awaitable[Any]],
+    ) -> Callable[..., Awaitable[Any]]:
         setattr(
             method,
             _TASK_ATTR,

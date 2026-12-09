@@ -58,7 +58,6 @@ from tempest_fastapi_sdk.db.expressions import (
 )
 from tempest_fastapi_sdk.db.integrity import describe_database_error
 from tempest_fastapi_sdk.db.model import BaseModel
-from tempest_fastapi_sdk.db.pages import ChangesPageDict, CursorPageDict, OffsetPageDict
 from tempest_fastapi_sdk.db.search import (
     ColumnRef,
     TextSearchLanguageEnum,
@@ -1929,7 +1928,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         ascending: bool = True,
         query: Select[Any] | None = None,
         where: WhereClause | None = None,
-    ) -> OffsetPageDict[ModelType]:
+    ) -> dict[str, Any]:
         """Return a single page of records matching ``filters``.
 
         When ``order_by`` is ``None``, falls back to
@@ -1956,7 +1955,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 ``filters``; applied to both the page and its count.
 
         Returns:
-            OffsetPageDict[ModelType]: A mapping with keys ``items``, ``total``,
+            dict[str, Any]: A mapping with keys ``items``, ``total``,
             ``page``, ``page_size``, ``pages`` — the same names
             :class:`BasePaginationSchema` declares, so the envelope maps
             across field by field.
@@ -2022,7 +2021,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         order_by: str = "created_at",
         ascending: bool = False,
         query: Select[Any] | None = None,
-    ) -> CursorPageDict[ModelType]:
+    ) -> dict[str, Any]:
         """Return a single cursor-paginated page of records.
 
         Cursor pagination orders by ``(order_by, id)`` so the result
@@ -2061,7 +2060,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 clauses are applied on top of it.
 
         Returns:
-            CursorPageDict[ModelType]: Mapping with ``items``, ``next_cursor``,
+            dict[str, Any]: Mapping with ``items``, ``next_cursor``,
             ``has_more`` and ``limit``.
 
         Raises:
@@ -2150,7 +2149,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
         order_by: str = "updated_at",
         include_deleted: bool = True,
         watermark_lag: timedelta = DEFAULT_SYNC_WATERMARK_LAG,
-    ) -> ChangesPageDict[ModelType]:
+    ) -> dict[str, Any]:
         """Return the rows that changed since a high-water mark.
 
         The backbone of offline-first / delta sync: an offline client
@@ -2215,7 +2214,7 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
                 :data:`DEFAULT_SYNC_WATERMARK_LAG`. Must not be negative.
 
         Returns:
-            ChangesPageDict[ModelType]: The :meth:`cursor_paginate` mapping
+            dict[str, Any]: The :meth:`cursor_paginate` mapping
             (``items`` / ``next_cursor`` / ``has_more`` / ``limit``)
             plus ``server_time`` (:class:`datetime`) — the instant the
             query started minus ``watermark_lag``, to be persisted as the
@@ -2257,7 +2256,8 @@ class BaseRepository(Generic[ModelType, ResponseT, PrimaryKeyT]):
             ascending=True,
             query=base_query,
         )
-        return {**page, "server_time": server_time}
+        page["server_time"] = server_time
+        return page
 
     async def add(self, model: ModelType) -> ModelType:
         """Insert ``model`` into the database.

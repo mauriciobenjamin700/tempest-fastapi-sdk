@@ -38,7 +38,6 @@ import json
 from typing import Any
 
 import httpx
-from pydantic import JsonValue
 
 ANTHROPIC_STREAM_ERROR_STATUS: dict[str, int] = {
     "invalid_request_error": 400,
@@ -353,7 +352,7 @@ def sse_data(line: str) -> dict[str, Any] | None:
     return decoded if isinstance(decoded, dict) else None
 
 
-def strict_json_schema(schema: dict[str, Any]) -> dict[str, JsonValue]:
+def strict_json_schema(schema: dict[str, Any]) -> dict[str, Any]:
     """Adapt a Pydantic JSON schema to Anthropic structured outputs.
 
     Anthropic requires ``additionalProperties: false`` on every object and
@@ -369,7 +368,7 @@ def strict_json_schema(schema: dict[str, Any]) -> dict[str, JsonValue]:
         schema (dict[str, Any]): A schema from ``model_json_schema()``.
 
     Returns:
-        dict[str, JsonValue]: The adapted copy; ``schema`` is not modified.
+        dict[str, Any]: The adapted copy; ``schema`` is not modified.
     """
     adapted: dict[str, Any] = copy.deepcopy(schema)
     _close_schema(adapted)
