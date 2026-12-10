@@ -614,7 +614,7 @@ async def create_product(
 ```
 
 O `409` dessa rota sai assim em `app.openapi()["paths"]["/api/products"]["post"]["responses"]`
-(medido com `fastapi` 0.165.0, o piso do SDK, e as duas exceções com
+(medido com `fastapi` 0.166.0, o piso do SDK, e as duas exceções com
 `code`, `message` e docstring no corpo da classe):
 
 ```json
