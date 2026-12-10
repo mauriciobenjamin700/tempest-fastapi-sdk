@@ -108,14 +108,14 @@ from tempest_fastapi_sdk.auth import UserAuthService
 from tempest_fastapi_sdk.utils import PasswordUtils
 ```
 
-Since 0.391.0, `from tempest_fastapi_sdk import X` with `X` outside the core **keeps working** and returns the same object as `tempest_fastapi_sdk.<subpackage>.X`, but emits `TempestDeprecationWarning` with the new import. The root's `__all__` already holds only the core (plus `__version__`), so `from tempest_fastapi_sdk import *` does not warn. Your type checker keeps accepting the old import until 1.0.0 (`tests/core/test_root_deprecation.py` runs `mypy --strict` over it).
+Since 0.392.0, `from tempest_fastapi_sdk import X` with `X` outside the core **keeps working** and returns the same object as `tempest_fastapi_sdk.<subpackage>.X`, but emits `TempestDeprecationWarning` with the new import. The root's `__all__` already holds only the core (plus `__version__`), so `from tempest_fastapi_sdk import *` does not warn. Your type checker keeps accepting the old import until 1.0.0 (`tests/core/test_root_deprecation.py` runs `mypy --strict` over it).
 
 An `app.py` that imports one name of each kind on its first line, `from tempest_fastapi_sdk import BaseModel, PasswordUtils`, and prints `BaseModel.__name__` and `PasswordUtils.__name__` inside `main()`.
 
-Running `python app.py` (0.391.0):
+Running `python app.py` (0.392.0):
 
 ```text
-app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.391.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
+app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
   from tempest_fastapi_sdk import BaseModel, PasswordUtils
 BaseModel PasswordUtils
 ```
@@ -163,4 +163,4 @@ The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version 
 - `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` in `filterwarnings` makes your suite fail on the first use.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silences only the SDK.
 - Every break in the CHANGELOG carries a **Migração:** line.
-- In 1.0.0 the root keeps only the 16-name core; since 0.391.0 every other root name warns with its subpackage import.
+- In 1.0.0 the root keeps only the 16-name core; since 0.392.0 every other root name warns with its subpackage import.

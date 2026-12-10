@@ -175,7 +175,7 @@ _DECLARED_DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
 ROOT_PACKAGE: Final[str] = "tempest_fastapi_sdk"
 """The package whose top-level names outside the core are deprecated (#1085)."""
 
-ROOT_EXPORTS_DEPRECATED_SINCE: Final[str] = "0.391.0"
+ROOT_EXPORTS_DEPRECATED_SINCE: Final[str] = "0.392.0"
 """The release that started warning on a root name outside the core."""
 
 
@@ -223,7 +223,7 @@ Nothing public is removed before 1.0.0: every entry's ``removed_in`` is
 ``1.0.0`` while the SDK is on 0.x, so a 0.x release never deletes a name a
 consumer imports. The entries deprecated before the policy existed
 (0.309.0), the silent pre-0.76 aliases registered in 0.390.0 and the root
-names outside the core (0.391.0, :func:`root_export_deprecations`) all
+names outside the core (0.392.0, :func:`root_export_deprecations`) all
 leave together at 1.0.0.
 """
 

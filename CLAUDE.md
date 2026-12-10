@@ -215,7 +215,7 @@ linhas) — que a catraca de tamanho obrigava a subir à mão. Desde a 0.390.0
 **nome público novo sai do `__all__` do subpacote do domínio**
 (`tempest_fastapi_sdk.storage`, `.queue`...).
 
-Desde a 0.391.0 (#1085) a raiz da 1.0 é o **núcleo** de 16 nomes, no modelo
+Desde a 0.392.0 (#1085) a raiz da 1.0 é o **núcleo** de 16 nomes, no modelo
 do `from fastapi import FastAPI`: `TempestAPIRouter`,
 `register_exception_handlers`, `run_server`, as bases de camada
 (`BaseModel`, `BaseRepository`, `BaseService`, `BaseController`,

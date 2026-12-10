@@ -10,6 +10,6 @@ O núcleo que `tempest_fastapi_sdk` mantém na raiz na 1.0.0 (`from tempest_fast
 
 ---
 
-Esta página não repete as docstrings: cada link leva à âncora do símbolo na página do módulo. A lista sai do mapa de nomes da raiz no build, então um nome novo aparece aqui sem editar a página. Fora do núcleo, um nome importado da raiz avisa com `TempestDeprecationWarning` desde a 0.391.0 e sai da raiz na 1.0.0; a migração está em [Depreciação](../deprecation.md).
+Esta página não repete as docstrings: cada link leva à âncora do símbolo na página do módulo. A lista sai do mapa de nomes da raiz no build, então um nome novo aparece aqui sem editar a página. Fora do núcleo, um nome importado da raiz avisa com `TempestDeprecationWarning` desde a 0.392.0 e sai da raiz na 1.0.0; a migração está em [Depreciação](../deprecation.md).
 
 <!-- reference-top-index -->

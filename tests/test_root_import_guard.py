@@ -2,7 +2,7 @@
 
 In 1.0.0 ``tempest_fastapi_sdk`` keeps only the core
 (``tempest_fastapi_sdk._root_exports.CORE_NAMES``); every other name comes
-from the subpackage of its domain, and from 0.391.0 a root import of one
+from the subpackage of its domain, and from 0.392.0 a root import of one
 warns with ``TempestDeprecationWarning`` (#1085). A doc example, a README
 snippet or a ``tempest new`` template that still writes
 ``from tempest_fastapi_sdk import UserAuthService`` teaches the path that

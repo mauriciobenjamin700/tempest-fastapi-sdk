@@ -243,7 +243,7 @@ def render_index(
         links = " · ".join(entries)
         parts.append(
             f"## `{short}`\n\n{len(entries)} nomes, documentados em {where}. "
-            f"Importe com {sources}; da raiz, avisam desde a 0.391.0 e saem "
+            f"Importe com {sources}; da raiz, avisam desde a 0.392.0 e saem "
             f"na 1.0.0.\n\n{links}\n"
         )
     return "\n".join(parts)

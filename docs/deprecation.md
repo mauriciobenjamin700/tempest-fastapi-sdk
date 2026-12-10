@@ -108,14 +108,14 @@ from tempest_fastapi_sdk.auth import UserAuthService
 from tempest_fastapi_sdk.utils import PasswordUtils
 ```
 
-Desde a 0.391.0, `from tempest_fastapi_sdk import X` com `X` fora do núcleo **continua funcionando** e devolve o mesmo objeto que `tempest_fastapi_sdk.<subpacote>.X`, mas emite `TempestDeprecationWarning` com o import novo. O `__all__` da raiz já tem só o núcleo (mais `__version__`), então `from tempest_fastapi_sdk import *` não avisa. O seu type-checker continua aceitando o import antigo até a 1.0.0 (`tests/core/test_root_deprecation.py` roda `mypy --strict` sobre ele).
+Desde a 0.392.0, `from tempest_fastapi_sdk import X` com `X` fora do núcleo **continua funcionando** e devolve o mesmo objeto que `tempest_fastapi_sdk.<subpacote>.X`, mas emite `TempestDeprecationWarning` com o import novo. O `__all__` da raiz já tem só o núcleo (mais `__version__`), então `from tempest_fastapi_sdk import *` não avisa. O seu type-checker continua aceitando o import antigo até a 1.0.0 (`tests/core/test_root_deprecation.py` roda `mypy --strict` sobre ele).
 
 Um `app.py` que importa um nome de cada lado na primeira linha, `from tempest_fastapi_sdk import BaseModel, PasswordUtils`, e imprime `BaseModel.__name__` e `PasswordUtils.__name__` dentro de `main()`.
 
-Rodando `python app.py` (0.391.0):
+Rodando `python app.py` (0.392.0):
 
 ```text
-app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.391.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
+app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
   from tempest_fastapi_sdk import BaseModel, PasswordUtils
 BaseModel PasswordUtils
 ```
@@ -163,4 +163,4 @@ O guard `tests/test_deprecation_registry_guard.py` falha quando a versão do SDK
 - `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` no `filterwarnings` faz a sua suíte falhar no primeiro uso.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silencia só o SDK.
 - Toda quebra no CHANGELOG traz uma linha **Migração:**.
-- Na 1.0.0 a raiz fica só com o núcleo de 16 nomes; desde a 0.391.0 os outros avisam com o import do subpacote.
+- Na 1.0.0 a raiz fica só com o núcleo de 16 nomes; desde a 0.392.0 os outros avisam com o import do subpacote.

@@ -11,7 +11,7 @@ subpackage of its domain (``tempest_fastapi_sdk.storage``,
 at the root keep working, because removing them breaks consumers and waits
 for 1.0.0.
 
-From 0.391.0 ``__all__`` holds only the core the root keeps in 1.0.0
+From 0.392.0 ``__all__`` holds only the core the root keeps in 1.0.0
 (``tempest_fastapi_sdk._root_exports.CORE_NAMES``) plus ``__version__``;
 every other root name still resolves but warns, and left ``__all__`` so
 ``import *`` under ``-W error`` does not raise (#1085).

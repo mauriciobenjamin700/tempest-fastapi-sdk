@@ -123,7 +123,7 @@ def test_factory_parameter_types_are_exported() -> None:
     The root's core counts, and so does the factory's own subpackage: the
     root is frozen from 0.390.0 (``tests/test_root_exports_frozen_guard.py``),
     so a type added after that is exported from its domain's subpackage. A
-    name of the root's map counts too: from 0.391.0 it is imported from the
+    name of the root's map counts too: from 0.392.0 it is imported from the
     public subpackage the map names (``tests/test_deprecation_registry_guard.py``
     checks that subpackage exports it), the root only forwarding it with a
     deprecation warning (#1085).

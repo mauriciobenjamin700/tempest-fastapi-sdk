@@ -538,7 +538,7 @@ def _root_entry(name: str, new: str) -> Deprecation:
         module=ROOT_PACKAGE,
         old=name,
         new=new,
-        since="0.391.0",
+        since="0.392.0",
         removed_in="1.0.0",
     )
 

@@ -30,7 +30,7 @@ ROOT: Path = Path(__file__).resolve().parents[2]
 """Repository root."""
 
 EXPECTED_MESSAGE: str = (
-    "tempest_fastapi_sdk.UserAuthService is deprecated since 0.391.0 and is "
+    "tempest_fastapi_sdk.UserAuthService is deprecated since 0.392.0 and is "
     "removed in 1.0.0; use tempest_fastapi_sdk.auth.UserAuthService instead. "
     "Import it with: from tempest_fastapi_sdk.auth import UserAuthService"
 )
