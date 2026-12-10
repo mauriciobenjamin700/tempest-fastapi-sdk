@@ -64,7 +64,7 @@ python main.py     # uvicorn em 127.0.0.1:8000
     (sem proxy), aí sim precisa de CORS:
 
     ```python
-    from tempest_fastapi_sdk import apply_cors
+    from tempest_fastapi_sdk.api import apply_cors
 
     apply_cors(app, origins=["http://127.0.0.1:5173"], allow_credentials=True)
     ```
@@ -118,7 +118,8 @@ cd web && npm run build     # gera web/dist/
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import make_spa_router, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_spa_router
 
 from src.api.routers import users_router
 
@@ -248,7 +249,7 @@ fica num cookie `HttpOnly` que o JavaScript não alcança.
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings

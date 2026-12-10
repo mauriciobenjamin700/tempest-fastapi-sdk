@@ -68,7 +68,7 @@ A factory rather than an instance, because an exception carries a
 traceback once raised and a module-level singleton would accumulate one
 across requests. ``exception=MyError`` works directly whenever the class
 takes no required arguments, which is the shape
-:func:`~tempest_fastapi_sdk.not_found_exception` and its siblings
+:func:`~tempest_fastapi_sdk.exceptions.not_found_exception` and its siblings
 produce.
 """
 
@@ -160,7 +160,7 @@ def make_flag_guard(
     before.
 
     ```python
-    from tempest_fastapi_sdk import make_flag_guard
+    from tempest_fastapi_sdk.auth import make_flag_guard
 
     from src.core.exceptions import UserIsNotProducerError
 
@@ -227,7 +227,8 @@ def make_value_guard(
     ```python
     from enum import StrEnum
 
-    from tempest_fastapi_sdk import ForbiddenException, make_value_guard
+    from tempest_fastapi_sdk import ForbiddenException
+    from tempest_fastapi_sdk.auth import make_value_guard
 
 
     class Role(StrEnum):

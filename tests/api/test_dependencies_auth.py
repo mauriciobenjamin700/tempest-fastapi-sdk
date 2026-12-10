@@ -4,12 +4,8 @@ import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
-    UnauthorizedException,
-    make_token_dependency,
-    register_exception_handlers,
-    require_x_token,
-)
+from tempest_fastapi_sdk import UnauthorizedException, register_exception_handlers
+from tempest_fastapi_sdk.api import make_token_dependency, require_x_token
 
 
 def _make_app(secret: str, *, allow_unauthenticated: bool = False) -> FastAPI:

@@ -22,7 +22,7 @@ existe" de "proibido".
 from fastapi import APIRouter
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import DownloadUtils
+from tempest_fastapi_sdk.utils import DownloadUtils
 
 router = APIRouter(prefix="/files", tags=["files"])
 downloads = DownloadUtils("var/uploads")
@@ -42,7 +42,8 @@ bucket (sem cair em disco, sem carregar inteiro na memória):
 ```python
 from fastapi import APIRouter, Request, Response
 
-from tempest_fastapi_sdk import AsyncMinIOClient, DownloadUtils
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import DownloadUtils
 
 from src.core.settings import settings
 
@@ -88,7 +89,7 @@ transmitido em chunks pelo Starlette (suporta range requests):
 from fastapi import APIRouter
 from starlette.responses import FileResponse
 
-from tempest_fastapi_sdk import DownloadUtils
+from tempest_fastapi_sdk.utils import DownloadUtils
 
 router = APIRouter(prefix="/invoices", tags=["invoices"])
 downloads = DownloadUtils("./uploads")
@@ -121,7 +122,7 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
-from tempest_fastapi_sdk import DownloadUtils
+from tempest_fastapi_sdk.utils import DownloadUtils
 
 downloads = DownloadUtils("./uploads/invoices")
 
@@ -162,7 +163,7 @@ SDK antes do `mimetypes`. Medido dentro da `python:3.13-slim`:
 Use a mesma função (ou as constantes) quando montar a resposta à mão:
 
 ```python
-from tempest_fastapi_sdk import XLSX_MEDIA_TYPE, guess_media_type
+from tempest_fastapi_sdk.utils import XLSX_MEDIA_TYPE, guess_media_type
 
 media_type: str | None = guess_media_type("exports/Orçamento.XLSX")
 print(media_type == XLSX_MEDIA_TYPE)
@@ -203,7 +204,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.responses import FileResponse
 
-from tempest_fastapi_sdk import DownloadUtils
+from tempest_fastapi_sdk.utils import DownloadUtils
 
 Path("uploads").mkdir(exist_ok=True)
 Path("uploads/evil.html").write_text("<script>window.ran = true</script>")
@@ -259,7 +260,7 @@ Para montar o header manualmente (fora do `DownloadUtils`), use
 (RFC 5987, com fallback ASCII):
 
 ```python
-from tempest_fastapi_sdk import build_content_disposition
+from tempest_fastapi_sdk.utils import build_content_disposition
 
 header: str = build_content_disposition("relatorio 2026.pdf", as_attachment=True)
 # -> attachment; filename="relatorio 2026.pdf"; filename*=UTF-8''relatorio%202026.pdf

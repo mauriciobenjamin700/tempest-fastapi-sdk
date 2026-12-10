@@ -66,11 +66,8 @@ The SQL backend uses abstract tables you subclass and name, like
 import asyncio
 from typing import ClassVar
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    WrongExpectedVersionException,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.exceptions.eventsourcing import WrongExpectedVersionException
 from tempest_fastapi_sdk.eventsourcing import (
     BaseEventModel,
     BaseEventStreamModel,
@@ -429,7 +426,7 @@ docker run -d --name kurrentdb -p 127.0.0.1:2113:2113 \
 import asyncio
 from typing import ClassVar
 
-from tempest_fastapi_sdk import WrongExpectedVersionException
+from tempest_fastapi_sdk.exceptions.eventsourcing import WrongExpectedVersionException
 from tempest_fastapi_sdk.eventsourcing import (
     DomainEvent,
     EventRegistry,

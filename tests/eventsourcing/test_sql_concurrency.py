@@ -2,7 +2,8 @@
 
 The optimistic-concurrency claim is that of two appends with the same
 ``expected_version`` exactly one lands and the other raises
-:class:`~tempest_fastapi_sdk.WrongExpectedVersionException`. Sequential calls
+:class:`~tempest_fastapi_sdk.exceptions.eventsourcing.WrongExpectedVersionException`.
+Sequential calls
 cannot show that — the second call simply reads the first one's commit. So
 these tests hold the first transaction **open** while the second append
 runs on its own connection, and on PostgreSQL they confirm, through
@@ -23,8 +24,9 @@ import time
 import pytest
 from sqlalchemy import text
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, WrongExpectedVersionException
+from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.eventsourcing import StreamStateEnum
+from tempest_fastapi_sdk.exceptions.eventsourcing import WrongExpectedVersionException
 from tests.eventsourcing.support import OrderPlaced, make_store
 from tests.eventsourcing.support import db as db
 from tests.eventsourcing.support import postgres_url as postgres_url

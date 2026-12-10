@@ -49,13 +49,14 @@ from tempest_fastapi_sdk import (
     BaseResponseSchema,
     BaseSchema,
     BaseService,
+)
+from tempest_fastapi_sdk.db import (
     IntegerPrimaryKeyMixin,
     NaiveTimestampMixin,
-    PrimaryKeySchemaMixin,
-    StoredFileServiceMixin,
     TenantScopedRepository,
-    TimestampSchemaMixin,
 )
+from tempest_fastapi_sdk.schemas import PrimaryKeySchemaMixin, TimestampSchemaMixin
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 
 class LegacyBase(DeclarativeBase):

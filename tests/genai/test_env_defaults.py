@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from tempest_fastapi_sdk import GenAISettings
 from tempest_fastapi_sdk.genai.hub import ModelRef
+from tempest_fastapi_sdk.settings import GenAISettings
 
 
 class TestEnvironmentDefaults:

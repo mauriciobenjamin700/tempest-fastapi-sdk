@@ -3,7 +3,7 @@
 A single logical artifact (``name``) owns many versions; exactly one of
 them is flagged ``is_current`` at a time. The concrete table mixes this
 into the SDK :class:`~tempest_fastapi_sdk.BaseModel` (optionally with
-:class:`~tempest_fastapi_sdk.AuditMixin`)::
+:class:`~tempest_fastapi_sdk.db.AuditMixin`)::
 
     from tempest_fastapi_sdk import BaseModel
     from tempest_fastapi_sdk.artifacts import ArtifactVersionMixin

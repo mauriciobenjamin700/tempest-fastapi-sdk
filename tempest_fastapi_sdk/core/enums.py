@@ -242,9 +242,9 @@ class LocaleEnum(BaseStrEnum):
     member's value is the BCP-47 tag itself, so members compare equal to and
     bind to a ``String`` column as that tag (e.g. ``LocaleEnum.PT_BR == "pt-BR"``).
 
-    Pair it with :class:`tempest_fastapi_sdk.LocaleColumnMixin` to add a
+    Pair it with :class:`tempest_fastapi_sdk.db.LocaleColumnMixin` to add a
     ``locale`` column to a model, and with
-    :class:`tempest_fastapi_sdk.MessageCatalog` to resolve localized text.
+    :class:`tempest_fastapi_sdk.exceptions.MessageCatalog` to resolve localized text.
 
     Note:
         This is a pragmatic, extensible set of widely used locales — not an
@@ -297,7 +297,7 @@ def normalize_locale_tag(value: str | LocaleEnum) -> LocaleEnum:
     ``"pt-br"`` all resolve to :attr:`LocaleEnum.PT_BR` — and the bare primary
     subtag (``"pt"`` -> ``PT_BR``, ``"en"`` -> ``EN_US``; the first member
     declared for that subtag wins). This is the normalizer behind
-    :data:`tempest_fastapi_sdk.LocaleField`, mirroring ``normalize_uf`` for
+    :data:`tempest_fastapi_sdk.utils.LocaleField`, mirroring ``normalize_uf`` for
     ``UFField``.
 
     Args:

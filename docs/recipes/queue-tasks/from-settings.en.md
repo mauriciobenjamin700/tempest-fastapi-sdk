@@ -161,7 +161,7 @@ When a handler **writes a row AND publishes an event**, doing them separately is
 
 ```python
 # src/tasks/__init__.py — outbox relay
-from tempest_fastapi_sdk import OutboxRelay
+from tempest_fastapi_sdk.db import OutboxRelay
 
 from src.db.models import OutboxModel
 from src.queue import mq          # MessageBroker

@@ -21,12 +21,11 @@ import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
-    ACCESS_TOKEN_TYPE,
-    JWTUtils,
+from tempest_fastapi_sdk.api import (
     make_bearer_token_dependency,
     make_jwt_user_dependency,
 )
+from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, JWTUtils
 
 _SECRET = "a-32-character-secret-for-tests!"
 

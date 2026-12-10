@@ -185,7 +185,7 @@ pip install "tempest-fastapi-sdk[all]"            # or pull everything
 
 > **The SDK ships no database driver by default.** `sqlalchemy[asyncio]` is core, but the async DBAPI is your deploy choice — add `[sqlite]` (`aiosqlite`, dev default) or `[postgres]` (`asyncpg`, production). Without one, the engine raises `ModuleNotFoundError` for the driver on first connection. Services scaffolded with `tempest new` already pin both `aiosqlite` and `asyncpg` in `pyproject.toml` (the latter backs the generated compose's `prod` profile).
 
-Since `0.7.1` every optional dependency is imported lazily at first instantiation, so `import tempest_fastapi_sdk` works with any subset of extras — instantiating a helper whose extra is missing raises `ImportError` with a clear hint pointing at the right one. Since `0.326.0` the SDK's own modules load on demand too: `import tempest_fastapi_sdk` loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and `tempest --help` went from 0.94 s to 0.14 s (best of 5, measured on this repo). `from tempest_fastapi_sdk import X` and strict type checking work as before.
+Since `0.7.1` every optional dependency is imported lazily at first instantiation, so `import tempest_fastapi_sdk` works with any subset of extras — instantiating a helper whose extra is missing raises `ImportError` with a clear hint pointing at the right one. Since `0.326.0` the SDK's own modules load on demand too: `import tempest_fastapi_sdk` loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and `tempest --help` went from 0.94 s to 0.14 s (best of 5, measured on this repo). `from tempest_fastapi_sdk import X` and strict type checking work as before (outside the core, with a deprecation warning since `0.391.0`).
 
 ---
 
@@ -254,7 +254,7 @@ Since `0.7.1` every optional dependency is imported lazily at first instantiatio
 | `tempest_fastapi_sdk.spreadsheet` *(extra: `[spreadsheet]`)* | `.xlsx` documents a recipient can work with — `SheetWriter` (row cursor, `title_block` / `header_row` / `group_row` / `write_row` / `total_row`, per-column number format and alignment, `apply_widths`, `freeze_below`), `Column`, `SheetStyle` as plain data (importable without the extra), `BR_CURRENCY_FORMAT` and the other `BR_*` masks pinned to pt-BR via the `416` language code, `new_workbook` (drops openpyxl's ghost sheet), `workbook_to_bytes`; reading a Google Sheet shared by link — `read_google_sheet` / `read_google_sheet_as` (rows validated into a Pydantic model, error names the sheet row), `google_sheet_export_url` — runs on `httpx` alone, no extra; reading `.xlsx` (an upload, a file, the whole Google workbook in one request via `download_google_sheet_xlsx` / `read_google_sheet_xlsx`) — `read_xlsx` / `read_xlsx_as` / `read_xlsx_sheets`, cells typed, plus `read_xlsx_async` / `read_xlsx_as_async` / `read_xlsx_sheets_async` that parse in a worker thread so an `async def` route does not block the event loop, `SpreadsheetRowError` / `SheetNotFoundError` / `InvalidSpreadsheetError` as `422` |
 | `tempest_fastapi_sdk.webpush` *(extra: `[webpush]`)* | `WebPushDispatcher`, `WebPushSubscriptionService`, `make_web_push_router`, `WebPushError`, `WebPushGoneError`, `WebPushSubscriptionSchema`, `WebPushKeysSchema`, `WebPushPayloadSchema` |
 
-Core primitives are re-exported from `tempest_fastapi_sdk` at the top level — `from tempest_fastapi_sdk import BaseModel, BaseRepository, AppException` always works. The extras-gated managers in `tempest_fastapi_sdk.cache`, `tempest_fastapi_sdk.queue`, `tempest_fastapi_sdk.tasks`, `tempest_fastapi_sdk.vision`, `tempest_fastapi_sdk.genai`, `tempest_fastapi_sdk.modelops`, `tempest_fastapi_sdk.ssr` and `tempest_fastapi_sdk.ui` — plus the domain modules `tempest_fastapi_sdk.chat`, `tempest_fastapi_sdk.reviews`, `tempest_fastapi_sdk.share`, `tempest_fastapi_sdk.wallet`, `tempest_fastapi_sdk.agents`, `tempest_fastapi_sdk.alerts` and `tempest_fastapi_sdk.mcp` — must be imported from their own submodule (`from tempest_fastapi_sdk.queue import MessageBroker`).
+The top level keeps a 16-name core — `from tempest_fastapi_sdk import BaseModel, BaseRepository, AppException` (the router, the layer and schema bases, `AsyncDatabaseManager` and the base exceptions; full list in [the deprecation policy](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation/)). Every other name is imported from its subpackage (`from tempest_fastapi_sdk.auth import UserAuthService`); since `0.391.0` importing it from the root still works but warns with `TempestDeprecationWarning`, and 1.0.0 removes it from the root. The extras-gated managers in `tempest_fastapi_sdk.cache`, `tempest_fastapi_sdk.queue`, `tempest_fastapi_sdk.tasks`, `tempest_fastapi_sdk.vision`, `tempest_fastapi_sdk.genai`, `tempest_fastapi_sdk.modelops`, `tempest_fastapi_sdk.ssr` and `tempest_fastapi_sdk.ui` — plus the domain modules `tempest_fastapi_sdk.chat`, `tempest_fastapi_sdk.reviews`, `tempest_fastapi_sdk.share`, `tempest_fastapi_sdk.wallet`, `tempest_fastapi_sdk.agents`, `tempest_fastapi_sdk.alerts` and `tempest_fastapi_sdk.mcp` — must be imported from their own submodule (`from tempest_fastapi_sdk.queue import MessageBroker`).
 
 ---
 
@@ -377,7 +377,11 @@ Five files map onto five responsibilities:
 
 ```python
 # src/core/settings.py
-from tempest_fastapi_sdk import BaseAppSettings, DatabaseSettings, ServerSettings
+from tempest_fastapi_sdk.settings import (
+    BaseAppSettings,
+    DatabaseSettings,
+    ServerSettings,
+)
 
 
 class Settings(ServerSettings, DatabaseSettings, BaseAppSettings):
@@ -426,11 +430,8 @@ def get_db() -> AsyncDatabaseManager:
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    RequestIDMiddleware,
-    make_health_router,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import RequestIDMiddleware, make_health_router
 
 from src.api.dependencies.resources import db
 from src.api.routers import build_api_router
@@ -563,11 +564,8 @@ The recommended naming pattern: one `*Create`, `*Update`, `*Response` and `*Filt
 # src/schemas/user.py
 from pydantic import EmailStr, Field
 
-from tempest_fastapi_sdk import (
-    BasePaginationFilterSchema,
-    BaseResponseSchema,
-    BaseSchema,
-)
+from tempest_fastapi_sdk import BaseResponseSchema, BaseSchema
+from tempest_fastapi_sdk.schemas import BasePaginationFilterSchema
 
 
 class UserCreateSchema(BaseSchema):
@@ -836,7 +834,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseService, PasswordUtils
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.utils import PasswordUtils
 
 from src.core.exceptions import UserEmailAlreadyTakenError
 from src.db.repositories import UserRepository
@@ -1006,7 +1005,7 @@ The `repository → service → controller` graph is assembled **in one place**,
 # src/scripts/composition.py
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import PasswordUtils
+from tempest_fastapi_sdk.utils import PasswordUtils
 
 from src.controllers import UserController
 from src.db.repositories import UserRepository
@@ -1135,7 +1134,9 @@ the flow raises, and `TempestAPIRouter` turns them into the route's
 from uuid import UUID
 
 from fastapi import Depends, status
-from tempest_fastapi_sdk import BasePaginationSchema, TempestAPIRouter, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import raises
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
 
 from src.api.dependencies import get_user_controller
 from src.api.docs import users as user_docs
@@ -1257,7 +1258,7 @@ The pagination contract is enforced end-to-end by SDK primitives:
 - `orderable_columns` / `max_page_size` (class attributes on the filter schema, and on `BaseRepository` as a second line) close the sort oracle: `order_by` outside the declared set is a 422 `ORDER_BY_NOT_ALLOWED` whose `details["allowed"]` lists only that set, and `page_size` is capped (default 100, `DEFAULT_MAX_PAGE_SIZE`).
 
 ```python
-from tempest_fastapi_sdk import BasePaginationFilterSchema
+from tempest_fastapi_sdk.schemas import BasePaginationFilterSchema
 
 
 class UserFilterSchema(BasePaginationFilterSchema):
@@ -1300,7 +1301,7 @@ End-to-end signup + login + protected route using `PasswordUtils` and `JWTUtils`
 # src/core/security.py
 from datetime import timedelta
 
-from tempest_fastapi_sdk import JWTUtils, PasswordUtils
+from tempest_fastapi_sdk.utils import JWTUtils, PasswordUtils
 
 from src.core.settings import settings
 
@@ -1342,7 +1343,8 @@ class TokenResponseSchema(BaseSchema):
 # src/services/auth.py
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import JWTUtils, PasswordUtils, UnauthorizedException
+from tempest_fastapi_sdk import UnauthorizedException
+from tempest_fastapi_sdk.utils import JWTUtils, PasswordUtils
 
 from src.db.repositories import UserRepository
 from src.schemas.auth import LoginSchema, TokenResponseSchema
@@ -1406,7 +1408,7 @@ Use `make_jwt_user_dependency` to wire the bearer scheme + JWT decode + user loa
 # src/api/dependencies/auth.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import make_jwt_user_dependency
+from tempest_fastapi_sdk.api import make_jwt_user_dependency
 
 from src.api.app import db
 from src.core.security import tokens
@@ -1499,7 +1501,7 @@ Avatar endpoint with validation + cleanup. Requires the `[upload]` extra.
 
 ```python
 # src/core/storage.py
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
@@ -1554,7 +1556,7 @@ Add `set_avatar` to both the service and the controller (the controller stays a 
 
 from uuid import UUID
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.schemas import UserResponseSchema
 
@@ -1628,7 +1630,7 @@ When a file must stay **behind auth** — invoices, contracts, medical scans —
 
 ```python
 # src/core/storage.py
-from tempest_fastapi_sdk import DownloadUtils
+from tempest_fastapi_sdk.utils import DownloadUtils
 
 from src.core.settings import settings
 
@@ -1715,7 +1717,7 @@ Password reset flow using `EmailUtils` + a short-lived JWT. Requires the `[email
 
 ```python
 # src/core/mailer.py
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.core.settings import settings
 
@@ -1741,14 +1743,9 @@ import logging
 from datetime import timedelta
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    EmailDeliveryException,
-    EmailUtils,
-    InvalidTokenException,
-    JWTUtils,
-    NotFoundException,
-    PasswordUtils,
-)
+from tempest_fastapi_sdk import NotFoundException
+from tempest_fastapi_sdk.exceptions import EmailDeliveryException, InvalidTokenException
+from tempest_fastapi_sdk.utils import EmailUtils, JWTUtils, PasswordUtils
 
 from src.db.repositories import UserRepository
 
@@ -1819,7 +1816,7 @@ Full workflow: bootstrap → first migration → apply → CI gate.
 
 ```python
 # scripts/alembic_init.py
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -1850,7 +1847,7 @@ alembic/
 # scripts/make_migration.py
 import sys
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -1877,7 +1874,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
@@ -1911,7 +1908,9 @@ in-memory SQLite.
 ```python
 # src/api/health.py
 from fastapi import APIRouter
-from tempest_fastapi_sdk import AlembicHelper, AsyncDatabaseManager, make_health_router
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.api import make_health_router
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -1936,7 +1935,7 @@ dispose of no engine. `has_existing_schema(_async)` take the same `bind=`.
 # scripts/check_migrations.py
 import sys
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -1974,7 +1973,7 @@ from datetime import datetime, timedelta
 
 from fastapi import Request
 
-from tempest_fastapi_sdk import to_utc, utcnow
+from tempest_fastapi_sdk.utils import to_utc, utcnow
 
 request: Request = ...  # the current FastAPI request
 
@@ -1994,7 +1993,7 @@ A naive datetime is tagged with UTC (not converted from local time) so it's pred
 `modify_dict` is the tiny utility that powers `BaseSchema.to_dict(exclude=..., include=...)` and `BaseModel.update_from_dict(...)`. Use it directly when you don't want to call into Pydantic round-trips:
 
 ```python
-from tempest_fastapi_sdk import LogUtils, PasswordUtils, modify_dict
+from tempest_fastapi_sdk.utils import LogUtils, PasswordUtils, modify_dict
 
 passwords = PasswordUtils()
 
@@ -2094,7 +2093,7 @@ CustomerCreateSchema(...).phone     # "5511988887777"
 #### Manual validation (services, controllers, queue handlers)
 
 ```python
-from tempest_fastapi_sdk import ValidationException
+from tempest_fastapi_sdk.exceptions import ValidationException
 from tempest_fastapi_sdk.utils import is_valid_cpf_cnpj, normalize_cpf_cnpj, only_digits
 
 raw_document = "529.982.247-25"
@@ -2340,16 +2339,15 @@ async def test_factory(session: AsyncSession) -> None:
 # src/api/app.py
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.api import (
     RequestIDMiddleware,
     apply_cors,
-    configure_logging,
     make_health_router,
     make_logs_router,
     make_token_dependency,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.core import configure_logging
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 from src.core.settings import settings
@@ -2432,7 +2430,8 @@ Key points:
 `configure_logging` installs a JSON handler on the root logger that emits one-line JSON records carrying the active request ID. `LogUtils` is a thin facade that adds level methods accepting structured `**fields`.
 
 ```python
-from tempest_fastapi_sdk import LogUtils, configure_logging
+from tempest_fastapi_sdk.core import configure_logging
+from tempest_fastapi_sdk.utils import LogUtils
 from tempest_fastapi_sdk.core import get_request_id
 
 from src.db.models import UserModel
@@ -2487,7 +2486,7 @@ The middleware accepts a custom header name (`RequestIDMiddleware(app, header_na
 Pass `log_dir` to `configure_logging` to keep stdout **and** write one JSON file per level under that directory. Each file receives only its own level (exact match — an `ERROR` never lands in `warning.log`), so every severity is an isolated, greppable stream. Uncaught 500s are additionally mirrored to a dedicated `500.log` (the catch-all handler flags them), so the gravest failures are never buried:
 
 ```python
-from tempest_fastapi_sdk import configure_logging
+from tempest_fastapi_sdk.core import configure_logging
 
 # Keeps stdout AND writes logs/{debug,info,warning,error,critical,500}.log
 configure_logging(level="INFO", json_output=True, log_dir="logs")
@@ -2508,7 +2507,7 @@ The scaffold reads the directory from `LOG_DIR` (defaults to `"logs"`; set it em
 Pass `redact=True` (or a `RedactionPolicy`) to keep personal data out of every line: each handler `configure_logging` installs gets a `RedactionFilter` that replaces sensitive keys (`password`, `token`, `email`, ...) in `extra=` and redacts e-mails, `Bearer` credentials and JWTs from the message, arguments and traceback. `LOG_REDACT=true` turns it on from `LogSettings`. Details and measured cost in the [logging recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging/).
 
 ```python
-from tempest_fastapi_sdk import RedactionPolicy, configure_logging
+from tempest_fastapi_sdk.core import RedactionPolicy, configure_logging
 
 configure_logging(file_output=False, redact=RedactionPolicy(extra_keys={"cpf"}))
 ```
@@ -2520,7 +2519,7 @@ configure_logging(file_output=False, redact=RedactionPolicy(extra_keys={"cpf"}))
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_logs_router
+from tempest_fastapi_sdk.api import make_logs_router
 
 from src.core.settings import settings
 
@@ -2558,7 +2557,7 @@ A service with its own login passes its dependency instead of a shared secret �
 # src/core/settings.py
 from pydantic import Field
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     CORSSettings,
     DatabaseSettings,
@@ -2761,7 +2760,8 @@ Keep controllers present even when they only pass through — the import graph s
 # src/db/models/user.py
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AuditMixin, BaseModel, SoftDeleteMixin
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import AuditMixin, SoftDeleteMixin
 
 
 class UserModel(BaseModel, SoftDeleteMixin, AuditMixin):
@@ -2821,7 +2821,10 @@ Cursor pagination scales better than offset pagination on big tables (no `COUNT(
 
 ```python
 # src/schemas/user.py
-from tempest_fastapi_sdk import CursorPaginationFilterSchema, CursorPaginationSchema
+from tempest_fastapi_sdk.schemas import (
+    CursorPaginationFilterSchema,
+    CursorPaginationSchema,
+)
 
 from src.schemas.user import UserResponse
 
@@ -2843,7 +2846,8 @@ from typing import Any
 from sqlalchemy import asc, desc, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseRepository, decode_cursor, encode_cursor
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.schemas import decode_cursor, encode_cursor
 
 from src.db.models.user import UserModel
 from src.schemas import UserCursorPage
@@ -2978,7 +2982,7 @@ Building a Redis-backed store for `add_middleware` happens at import time, befor
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RateLimitMiddleware, RedisRateLimitStore
+from tempest_fastapi_sdk.api import RateLimitMiddleware, RedisRateLimitStore
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 
@@ -3004,7 +3008,7 @@ import asyncio
 from fastapi import APIRouter
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import EventStream
+from tempest_fastapi_sdk.sse import EventStream
 
 router = APIRouter()
 
@@ -3043,7 +3047,7 @@ The queue is **bounded** (`max_queue`, default `1000`): a slow client can't grow
 # src/services/notifications.py
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.webpush import (
     WebPushDispatcher,
     WebPushGoneError,
     WebPushPayloadSchema,
@@ -3185,7 +3189,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 from tempest_fastapi_sdk.tasks import TaskQueue
 
 from src.core.settings import settings
@@ -3350,7 +3354,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from tempest_fastapi_sdk import MetricsUtils
+from tempest_fastapi_sdk.utils import MetricsUtils
 
 router = APIRouter()
 
@@ -3422,13 +3426,13 @@ Four dependency factories live in `tempest_fastapi_sdk.api.dependencies.auth` �
 # src/api/dependencies/auth.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
+from tempest_fastapi_sdk.api import (
     make_bearer_token_dependency,
     make_jwt_user_dependency,
     make_permission_dependency,
     make_role_dependency,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 
 from src.api.app import db
 from src.core.settings import settings
@@ -3563,7 +3567,7 @@ Defaults: `ttl=300` seconds (`0` disables expiry), `serializer=json.dumps` / `de
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_health_router, make_tool_spec_router
+from tempest_fastapi_sdk.api import make_health_router, make_tool_spec_router
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
@@ -3597,7 +3601,7 @@ Pass a dict (served verbatim), a sync callable (called every request) or an asyn
 
 ```python
 # src/api/dependencies/webhooks.py
-from tempest_fastapi_sdk import WebhookSignatureVerifier
+from tempest_fastapi_sdk.api import WebhookSignatureVerifier
 
 from src.core.settings import settings
 
@@ -3640,7 +3644,7 @@ Supports `hex` (default) and `base64` encodings, any hashlib algorithm guarantee
 For providers that sign with an RSA private key (OpenPix/Woovi, Apple App Store, custom enterprise services), swap `WebhookSignatureVerifier` for `RSAWebhookSignatureVerifier` — same `dependency()` / `verify()` surface, but it validates the signature against a PEM-encoded public key. `RSASSA-PKCS1-v1_5` over SHA-256 by default; `algorithm=` accepts `"sha256"`, `"sha384"` or `"sha512"` (anything else raises `ValueError`). The signature header is always read as **base64** — there is no `encoding=` knob, and PSS padding is not supported.
 
 ```python
-from tempest_fastapi_sdk import RSAWebhookSignatureVerifier
+from tempest_fastapi_sdk.api import RSAWebhookSignatureVerifier
 
 from src.core.settings import settings
 
@@ -3661,7 +3665,10 @@ Requires `cryptography` (bundled with the `[webpush]` extra); the import is defe
 ```python
 from fastapi import APIRouter, Depends, Request, Response
 
-from tempest_fastapi_sdk import BasePaginationSchema, build_pagination_link_header
+from tempest_fastapi_sdk.schemas import (
+    BasePaginationSchema,
+    build_pagination_link_header,
+)
 
 from src.api.dependencies.controllers import get_user_controller
 from src.controllers import UserController
@@ -3706,7 +3713,7 @@ Tweak `page_param=` / `size_param=` when your service uses non-standard query pa
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RateLimitMiddleware
+from tempest_fastapi_sdk.api import RateLimitMiddleware
 
 
 def create_app() -> FastAPI:
@@ -3745,7 +3752,7 @@ set, `fail_open=True` by default:
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     RateLimitMiddleware,
     RedisRateLimitStore,
     key_by_jwt_subject,
@@ -3782,13 +3789,8 @@ import asyncio
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseOutboxModel,
-    BaseRepository,
-    OutboxRelay,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import BaseOutboxModel, OutboxRelay
 
 
 class OrderModel(BaseModel):
@@ -3854,7 +3856,7 @@ Full walkthrough (retry, `run()` loop, `drain_once()` for tests and cron) in the
 `BaseStrEnum` / `BaseIntEnum` extend the stdlib `Enum` with helpers tuned for Pydantic + SQLAlchemy round-tripping (lookup by value, JSON-serializable `str` / `int` inheritance, `__contains__` that accepts raw values). Use them for every enum that crosses the API boundary.
 
 ```python
-from tempest_fastapi_sdk import BaseIntEnum, BaseStrEnum
+from tempest_fastapi_sdk.core import BaseIntEnum, BaseStrEnum
 
 
 class OrderStatusEnum(BaseStrEnum):
@@ -3906,7 +3908,7 @@ Type hints are erased at runtime — nothing stops a caller from passing the wro
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import require_annotations, strict_types, typed
+from tempest_fastapi_sdk.core import require_annotations, strict_types, typed
 
 # docs-guard: skip — the rejected calls below are the point of this section
 
@@ -3975,7 +3977,7 @@ See the [Typing recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sd
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import DEFAULT_STATIC_SECURITY_HEADERS, HardenedStaticFiles
+from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS, HardenedStaticFiles
 
 app = FastAPI()
 app.mount(
@@ -3997,7 +3999,7 @@ For cookie-based session flows, `set_cookie` / `clear_cookie` write headers that
 ```python
 from fastapi import Response
 
-from tempest_fastapi_sdk import clear_cookie, set_cookie
+from tempest_fastapi_sdk.api import clear_cookie, set_cookie
 
 
 def login(response: Response, token: str) -> None:
@@ -4023,7 +4025,8 @@ def logout(response: Response) -> None:
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import AttemptThrottle, PasswordUtils, UnauthorizedException
+from tempest_fastapi_sdk import UnauthorizedException
+from tempest_fastapi_sdk.utils import AttemptThrottle, PasswordUtils
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 from src.core.settings import settings
@@ -4071,7 +4074,7 @@ from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import generate_opaque_token, utcnow, verify_opaque_token
+from tempest_fastapi_sdk.utils import generate_opaque_token, utcnow, verify_opaque_token
 
 from src.db.models import PasswordResetToken
 from src.db.repositories import UserTokenRepository
@@ -4118,7 +4121,7 @@ The digest is **plain SHA-256, no pepper and no HMAC** — by design: an opaque 
 ```python
 from fastapi import APIRouter, Request
 
-from tempest_fastapi_sdk import AttemptThrottle, get_client_ip
+from tempest_fastapi_sdk.utils import AttemptThrottle, get_client_ip
 
 from src.schemas import LoginIn, LoginOut
 
@@ -4447,7 +4450,7 @@ Subclass `BaseUserModel` to get the four columns the admin auth backend expects 
 
 ```python
 # src/db/models/user.py
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class UserModel(BaseUserModel):
@@ -4496,7 +4499,7 @@ The four highlighted lines under the divider comment are the only admin-bootstra
 # src/admin/site.py
 from sqlalchemy import desc
 
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 from src.db.models import UserModel, OrderModel
 
@@ -4525,11 +4528,8 @@ Every field reference also accepts a plain string (`list_display=["email", ...]`
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import UserModelAuthBackend, make_admin_router
 
 from src.admin.site import site
 from src.core.settings import settings
@@ -4586,7 +4586,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import AdminAuthBackend, AdminAuthError, GoogleOAuthClient
+from tempest_fastapi_sdk.admin import AdminAuthBackend, AdminAuthError
+from tempest_fastapi_sdk.api import GoogleOAuthClient
 
 from src.core.settings import settings
 from src.db.models import AdminModel
@@ -4678,7 +4679,7 @@ auto-reload, switch to `settings.SERVER_RELOAD`.
 #### 3. Mix `LogSettings` into the project `Settings`
 
 ```diff
- from tempest_fastapi_sdk import (
+ from tempest_fastapi_sdk.settings import (
      BaseAppSettings,
      CORSSettings,
      DatabaseSettings,
@@ -4935,7 +4936,8 @@ The envelope only helps a client that knows **which** `code` to expect, so `erro
 ```python
 from uuid import UUID
 
-from tempest_fastapi_sdk import TempestAPIRouter, error_responses, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import error_responses, raises
 
 from src.core.exceptions import ServiceFullException, ServiceNotFoundException
 from src.schemas import CandidateResponseSchema, ServiceResponseSchema
@@ -4981,7 +4983,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import error_responses, requires
+from tempest_fastapi_sdk.api import error_responses
+from tempest_fastapi_sdk.authz import requires
 from tempest_fastapi_sdk.auth import require_active
 
 from src.api.dependencies.auth import get_current_user
@@ -5014,7 +5017,7 @@ from uuid import UUID
 
 from fastapi import Depends
 
-from tempest_fastapi_sdk import requires
+from tempest_fastapi_sdk.authz import requires
 
 from src.api.dependencies.auth import get_current_user
 from src.core.exceptions import MissingRoleException

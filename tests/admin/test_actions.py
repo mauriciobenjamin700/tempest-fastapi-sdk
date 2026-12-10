@@ -11,20 +11,19 @@ from httpx import ASGITransport, AsyncClient, Response
 from sqlalchemy import String, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminModel,
     AdminSecret,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
     UserModelAuthBackend,
     admin_action,
     make_admin_router,
 )
 from tempest_fastapi_sdk.admin.actions import resolve_admin_action
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
 
 

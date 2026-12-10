@@ -16,7 +16,10 @@ Parte da receita [Camada HTTP](../http.md).
 ```python
 from fastapi import APIRouter, Depends, Request, Response
 
-from tempest_fastapi_sdk import BasePaginationSchema, build_pagination_link_header
+from tempest_fastapi_sdk.schemas import (
+    BasePaginationSchema,
+    build_pagination_link_header,
+)
 
 from src.api.dependencies.controllers import get_user_controller
 from src.controllers import UserController
@@ -63,7 +66,7 @@ Ajuste `page_param=` / `size_param=` quando seu serviço usa nomes de query para
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_health_router, make_tool_spec_router
+from tempest_fastapi_sdk.api import make_health_router, make_tool_spec_router
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
@@ -136,7 +139,7 @@ A ordem de resolução de cada kwarg é `argumento explícito → settings.SERVE
 # src/core/settings.py
 from pydantic import Field
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     CORSSettings,
     DatabaseSettings,

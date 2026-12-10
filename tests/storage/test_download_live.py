@@ -22,7 +22,7 @@ import pytest_asyncio
 from fastapi import FastAPI, Request
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-storage-download-probe"

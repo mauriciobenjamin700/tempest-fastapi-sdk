@@ -102,7 +102,7 @@ def make_jwt_room_identity_resolver(
 ) -> IdentityResolver:
     """Build the identity resolver for access tokens signed by ``tokens``.
 
-    Built on :func:`~tempest_fastapi_sdk.make_jwt_bearer_resolver`, so it
+    Built on :func:`~tempest_fastapi_sdk.websockets.make_jwt_bearer_resolver`, so it
     refuses what that one refuses: an expired or forged token, and — the
     reason not to hand-write ``decode`` + ``sub`` — a refresh token or an
     MFA-pending token signed by the same secret, which carry ``sub`` too.

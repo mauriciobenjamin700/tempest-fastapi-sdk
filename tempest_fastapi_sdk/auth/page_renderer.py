@@ -1,6 +1,6 @@
 """Standalone HTML page renderer for the backend-only auth flow.
 
-Used by :func:`tempest_fastapi_sdk.make_auth_router` when
+Used by :func:`tempest_fastapi_sdk.auth.make_auth_router` when
 ``AuthSettings.AUTH_BACKEND_LINKS=True`` to render activation /
 password-reset success/error pages directly from the backend —
 no SPA round trip required.

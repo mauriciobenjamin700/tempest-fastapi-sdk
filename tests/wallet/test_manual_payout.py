@@ -24,10 +24,9 @@ from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
     BaseRepository,
-    BaseUserModel,
-    PixKeyType,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
     PayoutRejectedException,
@@ -39,6 +38,7 @@ from tempest_fastapi_sdk.integrations.payment.adapters import (
     make_mercado_pago_router,
 )
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils, FakeMercadoPagoOrdersAPI
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.wallet import (
     ManualPayoutHooks,
     ManualPayoutProvider,

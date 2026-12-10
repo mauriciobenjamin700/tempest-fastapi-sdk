@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     ACCESS_TOKEN_TYPE,
     DEFAULT_LEGACY_TYPE_CLAIMS,
     MFA_TOKEN_TYPE,

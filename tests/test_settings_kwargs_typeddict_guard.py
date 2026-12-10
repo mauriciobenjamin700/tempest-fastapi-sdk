@@ -44,12 +44,9 @@ from typing import (
 import pytest
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import (
-    GitHubOAuthClient,
-    GoogleOAuthClient,
-)
 from tempest_fastapi_sdk import settings as settings_module
 from tempest_fastapi_sdk.alerts import AlertNotifier, EmailAlertChannel
+from tempest_fastapi_sdk.api import GitHubOAuthClient, GoogleOAuthClient
 from tempest_fastapi_sdk.auth import FirebaseAuth
 from tempest_fastapi_sdk.cache.redis_manager import AsyncRedisManager
 from tempest_fastapi_sdk.core.logging import configure_logging
@@ -590,7 +587,7 @@ def test_mypy_accepts_every_splat_and_rejects_mismatches() -> None:
     valid_probe = """
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import GitHubOAuthClient, GoogleOAuthClient
+from tempest_fastapi_sdk.api import GitHubOAuthClient, GoogleOAuthClient
 from tempest_fastapi_sdk.auth import FirebaseAuth
 from tempest_fastapi_sdk.cache.redis_manager import AsyncRedisManager
 from tempest_fastapi_sdk.core.logging import configure_logging

@@ -28,17 +28,15 @@ from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    make_push_router,
-    make_session_router,
-    make_web_push_router,
-)
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.app_errors import make_app_error_router
 from tempest_fastapi_sdk.chat import make_chat_router
 from tempest_fastapi_sdk.genai.audio import make_voice_router
+from tempest_fastapi_sdk.push import make_push_router
 from tempest_fastapi_sdk.reviews import make_reviews_router
+from tempest_fastapi_sdk.sessions import make_session_router
 from tempest_fastapi_sdk.wallet import make_wallet_router
+from tempest_fastapi_sdk.webpush import make_web_push_router
 
 USER_ID: UUID = uuid4()
 

@@ -1,6 +1,6 @@
 """Per-route rate limit as a FastAPI dependency.
 
-:class:`~tempest_fastapi_sdk.RateLimitMiddleware` limits the whole
+:class:`~tempest_fastapi_sdk.api.RateLimitMiddleware` limits the whole
 application and keys on what a middleware can see: the request line and
 its headers. Two needs fall outside it:
 
@@ -12,7 +12,7 @@ its headers. Two needs fall outside it:
   ``key_func`` never receives.
 
 :func:`make_rate_limit_dependency` covers both. It counts in the same
-:class:`~tempest_fastapi_sdk.RateLimitStore` the middleware uses (memory
+:class:`~tempest_fastapi_sdk.api.RateLimitStore` the middleware uses (memory
 or Redis) and answers the same ``429`` envelope, built by the same
 helpers, so a client cannot tell which of the two refused it.
 """
@@ -208,10 +208,10 @@ def make_rate_limit_dependency(
     in order and the check stops at the first refusal, so a refused
     request does not spend the budget of the keys after it.
 
-    The refusal raises :class:`~tempest_fastapi_sdk.TooManyRequestsException`
+    The refusal raises :class:`~tempest_fastapi_sdk.exceptions.TooManyRequestsException`
     carrying the same ``details`` (``retry_after_seconds``, ``limit``) and
     headers (``Retry-After``, ``RateLimit-*``) that
-    :class:`~tempest_fastapi_sdk.RateLimitMiddleware` writes, built by the
+    :class:`~tempest_fastapi_sdk.api.RateLimitMiddleware` writes, built by the
     same helpers; the app's
     :func:`~tempest_fastapi_sdk.register_exception_handlers` turns it into
     the envelope. With a ``MessageCatalog`` registered there, ``detail`` is
@@ -223,7 +223,7 @@ def make_rate_limit_dependency(
     ``Response`` FastAPI injects into dependencies. FastAPI copies those
     only onto a response it serializes from returned data; a handler that
     returns its own ``Response`` object keeps them when
-    :class:`~tempest_fastapi_sdk.DependencyHeadersMiddleware` is installed,
+    :class:`~tempest_fastapi_sdk.api.DependencyHeadersMiddleware` is installed,
     and loses them otherwise.
 
     Buckets are prefixed with ``scope`` — by default the method and path
@@ -235,8 +235,8 @@ def make_rate_limit_dependency(
 
     Args:
         store (RateLimitStore | Callable[[Request], RateLimitStore]): Counter
-            backend — :class:`~tempest_fastapi_sdk.MemoryRateLimitStore` for
-            one process, :class:`~tempest_fastapi_sdk.RedisRateLimitStore`
+            backend — :class:`~tempest_fastapi_sdk.api.MemoryRateLimitStore` for
+            one process, :class:`~tempest_fastapi_sdk.api.RedisRateLimitStore`
             to share counters across replicas — or a factory called with each
             request that returns it, for a store built after import.
         max_requests (int): Requests allowed per key inside the window.
@@ -253,14 +253,14 @@ def make_rate_limit_dependency(
             ``None`` uses the transport peer, which is the proxy once one
             fronts the app — every client then shares one bucket. Only
             valid without ``key``; pass it to
-            :func:`~tempest_fastapi_sdk.key_by_ip` inside ``key`` instead.
+            :func:`~tempest_fastapi_sdk.api.key_by_ip` inside ``key`` instead.
         scope (str | None): Prefix of every bucket. ``None`` uses the
             route's ``"<METHOD> <path template>"``.
         limit_headers (bool): Whether to emit ``RateLimit-*``.
         retry_after_header (bool): Whether to emit ``Retry-After`` on 429.
         error_message (str): ``detail`` of the 429 envelope.
         error_code (str): ``code`` of the 429 envelope. Defaults to
-            :class:`~tempest_fastapi_sdk.TooManyRequestsException`'s
+            :class:`~tempest_fastapi_sdk.exceptions.TooManyRequestsException`'s
             ``TOO_MANY_REQUESTS``, matching the middleware.
 
     Returns:

@@ -5,7 +5,8 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import CORSSettings, EnvironmentSettings, apply_cors
+from tempest_fastapi_sdk.api import apply_cors
+from tempest_fastapi_sdk.settings import CORSSettings, EnvironmentSettings
 from tempest_fastapi_sdk.settings.mixins._shared import _cors_regex_probe_origins
 
 

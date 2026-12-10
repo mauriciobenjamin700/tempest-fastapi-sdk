@@ -23,11 +23,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import AfterValidator, BaseModel, ValidationError
 
-from tempest_fastapi_sdk import (
-    ValidationValueError,
-    default_message_catalog,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import ValidationValueError, default_message_catalog
 from tempest_fastapi_sdk.exceptions.i18n import VALIDATION_KEY_PREFIX
 from tempest_fastapi_sdk.utils.locations import UFField
 from tempest_fastapi_sdk.utils.regex import (

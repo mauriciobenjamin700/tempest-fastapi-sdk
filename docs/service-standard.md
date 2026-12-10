@@ -244,7 +244,8 @@ como os outros routers do SDK:
 
 ```python
 # src/scripts/composition.py
-from tempest_fastapi_sdk import AsyncDatabaseManager, UserAuthService
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.core import Settings
 from src.db.models import UserModel, UserTokenModel
@@ -274,7 +275,7 @@ def build_auth_service(db: AsyncDatabaseManager, settings: Settings) -> UserAuth
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import make_auth_router
+from tempest_fastapi_sdk.auth import make_auth_router
 
 from src.api.dependencies import db, get_session
 from src.core import settings
@@ -427,7 +428,8 @@ que valem para o processo inteiro, e cada uma tem **um** lugar:
 
 ```python
 # src/db/configs/connection.py
-from tempest_fastapi_sdk import AsyncDatabaseManager, DatabaseSettings
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.settings import DatabaseSettings
 
 
 def make_db_manager(settings: DatabaseSettings) -> AsyncDatabaseManager:
@@ -584,7 +586,8 @@ router de domínio é um `TempestAPIRouter`, nunca um `fastapi.APIRouter`:
 ```python
 # src/api/routers/product.py
 from fastapi import Depends, status
-from tempest_fastapi_sdk import TempestAPIRouter, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import raises
 
 from src.api.dependencies import get_product_controller
 from src.api.docs import product as product_docs

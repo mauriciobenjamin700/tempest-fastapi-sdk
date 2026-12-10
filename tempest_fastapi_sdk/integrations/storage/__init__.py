@@ -8,7 +8,7 @@ Available:
 
 - **`google_drive`** -- a folder (or Shared Drive) in Google Drive, written
   by a service account, as an :class:`~tempest_fastapi_sdk.utils.UploadStorage`
-  backend for :class:`~tempest_fastapi_sdk.UploadUtils`.
+  backend for :class:`~tempest_fastapi_sdk.utils.UploadUtils`.
 
 .. code-block:: python
 

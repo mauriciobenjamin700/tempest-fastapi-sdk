@@ -8,14 +8,13 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    BaseUserModel,
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel, make_web_push_subscription_model
+from tempest_fastapi_sdk.webpush import (
     WebPushDispatcher,
     WebPushKeysSchema,
     WebPushSubscriptionSchema,
     WebPushSubscriptionService,
-    make_web_push_subscription_model,
 )
 from tests._seed import seed_users
 

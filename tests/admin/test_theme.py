@@ -6,14 +6,14 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import (
     AdminSite,
     AdminTheme,
-    AsyncDatabaseManager,
-    BaseUserModel,
     UserModelAuthBackend,
     make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 
 SECRET = "x" * 48
 

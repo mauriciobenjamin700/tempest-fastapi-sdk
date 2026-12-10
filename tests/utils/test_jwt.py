@@ -5,11 +5,8 @@ from datetime import timedelta
 import jwt as pyjwt
 import pytest
 
-from tempest_fastapi_sdk import (
-    ExpiredTokenException,
-    InvalidTokenException,
-    JWTUtils,
-)
+from tempest_fastapi_sdk.exceptions import ExpiredTokenException, InvalidTokenException
+from tempest_fastapi_sdk.utils import JWTUtils
 
 
 class TestEncodeDecode:

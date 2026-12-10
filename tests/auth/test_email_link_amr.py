@@ -27,22 +27,22 @@ from sqlalchemy.ext.asyncio import (
 
 import tempest_fastapi_sdk
 import tempest_fastapi_sdk.utils
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.api import make_mfa_required_dependency
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
+    make_user_refresh_token_model,
+    make_user_token_model,
+)
+from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import (
     AMR_EMAIL_LINK,
     AMR_PASSWORD,
     MFA_AMR_METHODS,
     PASSWORD_AMR,
-    BaseModel,
-    BaseUserModel,
-    UserAuthService,
-    make_auth_router,
-    make_mfa_required_dependency,
-    make_user_refresh_token_model,
-    make_user_token_model,
-    register_exception_handlers,
     token_amr,
 )
-from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 
 PASSWORD: str = "strong-pass-12-chars"
 NEW_PASSWORD: str = "brand-new-pass-12-chars"
@@ -215,11 +215,9 @@ async def _activate(client: AsyncClient, email: str) -> dict[str, Any]:
 
 
 class TestTheConstant:
-    def test_it_is_exported_from_the_top_and_from_utils(self) -> None:
-        """Both public paths carry it, with ``__all__``."""
-        assert tempest_fastapi_sdk.AMR_EMAIL_LINK == "email"
+    def test_it_is_exported_from_utils(self) -> None:
+        """The public path carries it, with ``__all__``."""
         assert tempest_fastapi_sdk.utils.AMR_EMAIL_LINK == "email"
-        assert "AMR_EMAIL_LINK" in tempest_fastapi_sdk.__all__
         assert "AMR_EMAIL_LINK" in tempest_fastapi_sdk.utils.__all__
 
     def test_it_does_not_count_as_a_second_factor(self) -> None:

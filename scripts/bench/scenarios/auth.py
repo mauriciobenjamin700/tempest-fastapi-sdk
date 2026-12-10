@@ -24,9 +24,9 @@ from fastapi import Depends, FastAPI
 from redis.asyncio import Redis
 
 from scripts.bench.scenario import Probe, Scenario
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     CSRFMiddleware,
-    JWTUtils,
     MemoryRateLimitStore,
     RateLimitMiddleware,
     RedisRateLimitStore,
@@ -35,8 +35,8 @@ from tempest_fastapi_sdk import (
     make_jwt_user_dependency,
     make_rate_limit_dependency,
     make_token_dependency,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.utils.token_types import ACCESS_TOKEN_TYPE
 
 SECRET: str = "bench-secret-0123456789abcdef0123456789abcdef"

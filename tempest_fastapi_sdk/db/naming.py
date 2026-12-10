@@ -261,7 +261,8 @@ def legacy_constraint_renames(
     Example:
 
         >>> from sqlalchemy.dialects import postgresql
-        >>> from tempest_fastapi_sdk import BaseModel, legacy_constraint_renames
+        >>> from tempest_fastapi_sdk import BaseModel
+        >>> from tempest_fastapi_sdk.db import legacy_constraint_renames
         >>> for rename in legacy_constraint_renames(BaseModel.metadata):
         ...     print(rename.statement(postgresql.dialect()))
 

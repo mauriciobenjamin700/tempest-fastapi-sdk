@@ -8,12 +8,9 @@ import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
-    make_permission_dependency,
-    make_role_dependency,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_permission_dependency, make_role_dependency
+from tempest_fastapi_sdk.utils import JWTUtils
 
 
 def _tokens() -> JWTUtils:

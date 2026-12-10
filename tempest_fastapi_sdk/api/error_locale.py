@@ -22,7 +22,7 @@ LocaleResolver = Callable[[Request], str | None]
 When passed to :func:`~tempest_fastapi_sdk.register_exception_handlers` (or
 to the individual ``make_*_exception_handler`` factories), a non-empty tag
 it returns wins over the request's ``Accept-Language`` header whenever the
-configured :class:`~tempest_fastapi_sdk.MessageCatalog` supports it.
+configured :class:`~tempest_fastapi_sdk.exceptions.MessageCatalog` supports it.
 Returning ``None`` (or a blank tag, or one the catalog does not carry)
 falls back to header negotiation and then to ``default_locale``.
 """
@@ -93,10 +93,10 @@ def make_locale_resolver(
 ) -> LocaleResolver:
     """Build a :data:`LocaleResolver` reading request signals in order.
 
-    Follows the precedence of :func:`~tempest_fastapi_sdk.resolve_locale`
+    Follows the precedence of :func:`~tempest_fastapi_sdk.auth.resolve_locale`
     (query parameter, then the stored preference) without being locked to
     the two locales the auth templates ship, so a locale merged into a
-    :class:`~tempest_fastapi_sdk.MessageCatalog` works unchanged. First
+    :class:`~tempest_fastapi_sdk.exceptions.MessageCatalog` works unchanged. First
     match wins:
 
     1. ``query_param`` — the query string (``?lang=en-US`` by default;
@@ -105,7 +105,7 @@ def make_locale_resolver(
        or dependency (``request.state.locale`` by default; ``None`` skips).
     3. ``request.state.<user_attr>.<user_locale_attr>`` — the preference
        stored on the authenticated user (``request.state.user.locale`` by
-       default, the column :class:`~tempest_fastapi_sdk.LocaleColumnMixin`
+       default, the column :class:`~tempest_fastapi_sdk.db.LocaleColumnMixin`
        adds; ``user_attr=None`` skips).
     4. ``None`` — the handler then negotiates ``Accept-Language`` and
        falls back to its ``default_locale``.

@@ -937,7 +937,7 @@ def key_by_plan_principal(
     Args:
         policy (PlanRateLimitPolicy): Policy resolving the plan name.
         key_func (Callable[[Request], str]): Principal key function
-            (e.g. :func:`~tempest_fastapi_sdk.key_by_jwt_subject`).
+            (e.g. :func:`~tempest_fastapi_sdk.api.key_by_jwt_subject`).
 
     Returns:
         Callable[[Request], str]: A key function yielding

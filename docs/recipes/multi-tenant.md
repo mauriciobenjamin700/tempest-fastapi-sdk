@@ -46,7 +46,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import TenantScopedRepository
+from tempest_fastapi_sdk.db import TenantScopedRepository
 
 from src.db.models import OrderModel
 
@@ -69,7 +69,7 @@ Toda leitura já vem filtrada; toda escrita já vem carimbada:
 ```python
 from uuid import UUID
 
-from tempest_fastapi_sdk import TenantScopedRepository
+from tempest_fastapi_sdk.db import TenantScopedRepository
 
 from src.db.models import OrderModel
 
@@ -95,7 +95,7 @@ existiu:
 ```python
 from uuid import UUID
 
-from tempest_fastapi_sdk import TenantScopedRepository
+from tempest_fastapi_sdk.db import TenantScopedRepository
 
 from src.db.models import OrderModel
 

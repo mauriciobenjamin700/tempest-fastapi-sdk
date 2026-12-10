@@ -17,7 +17,7 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, TypeAdapter
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from .schemas import (
     AcceptedResponse,

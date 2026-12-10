@@ -7,9 +7,9 @@ type marker all three verify identically, so a route guard that only reads
 after the password step but *before* the second factor, would authorize
 every request as a full session.
 
-These constants are the marker. :class:`~tempest_fastapi_sdk.UserAuthService`
+These constants are the marker. :class:`~tempest_fastapi_sdk.auth.UserAuthService`
 stamps one on every token it issues, and
-:func:`~tempest_fastapi_sdk.make_bearer_token_dependency` accepts only
+:func:`~tempest_fastapi_sdk.api.make_bearer_token_dependency` accepts only
 :data:`ACCESS_TOKEN_TYPE` unless told otherwise.
 
 They live in ``utils`` rather than next to either side because both the
@@ -33,7 +33,7 @@ STREAM_TOKEN_TYPE: str = "stream"
 """``typ`` of a short-lived SSE ticket: it opens one event stream and
 authorizes nothing else, so the URL it travels in can leak without
 leaking a session. Minted by the ``POST <prefix>/ticket`` route of
-:func:`~tempest_fastapi_sdk.make_sse_router`."""
+:func:`~tempest_fastapi_sdk.sse.make_sse_router`."""
 
 
 DEFAULT_LEGACY_TYPE_CLAIMS: tuple[str, ...] = ("type", "token_type")
@@ -60,7 +60,7 @@ def token_type_allowed(
 
     Tokens minted by this version carry ``typ``, so the check is a plain
     membership test. Tokens minted **before** ``typ`` existed — or by a
-    project calling :meth:`~tempest_fastapi_sdk.JWTUtils.encode` itself —
+    project calling :meth:`~tempest_fastapi_sdk.utils.JWTUtils.encode` itself —
     have no ``typ``; those pass by default, because rejecting them would
     log every existing session out on upgrade. The two markers the SDK
     already stamped, ``refresh: True`` and ``purpose: "mfa_pending"``, are

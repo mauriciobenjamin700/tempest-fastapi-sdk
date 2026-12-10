@@ -24,7 +24,7 @@ Three checks, all static (nothing is executed):
 
 Symbols are resolved **per block, from that block's own imports**, never
 from a global table. The SDK exports two different ``RetryPolicy``
-classes (``tempest_fastapi_sdk.RetryPolicy`` for the HTTP client takes
+classes (``tempest_fastapi_sdk.utils.RetryPolicy`` for the HTTP client takes
 ``max_attempts``; ``tempest_fastapi_sdk.tasks.RetryPolicy`` takes
 ``max_retries``), so a table keyed by bare name would report the correct
 example as broken. A snippet that uses a symbol without importing it is

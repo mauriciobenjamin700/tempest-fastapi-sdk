@@ -366,7 +366,7 @@ class AuthRecoveryFlows(AuthOAuthFlows):
         is flagged as written even when the new stamp equals the old one
         (a frozen clock, two proofs in the same instant): an equal value
         records no attribute history, and the ``before_update`` hook of
-        :class:`~tempest_fastapi_sdk.BaseUserModel` would read the moved
+        :class:`~tempest_fastapi_sdk.db.BaseUserModel` would read the moved
         ``email`` as a change without proof and reset it to ``None``
         (#1009).
 

@@ -26,7 +26,6 @@ from collections.abc import AsyncIterator, Iterator
 import pytest
 import pytest_asyncio
 
-from tempest_fastapi_sdk import WrongExpectedVersionException
 from tempest_fastapi_sdk.eventsourcing import (
     SNAPSHOT_EVENT_TYPE,
     AggregateRepository,
@@ -40,6 +39,7 @@ from tempest_fastapi_sdk.eventsourcing import (
     StreamStateEnum,
     UnknownEventTypeError,
 )
+from tempest_fastapi_sdk.exceptions.eventsourcing import WrongExpectedVersionException
 from tests.eventsourcing.support import (
     Order,
     OrderNoted,

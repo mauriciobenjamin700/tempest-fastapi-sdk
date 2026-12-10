@@ -7,7 +7,8 @@ import enum
 from sqlalchemy import Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminModel, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 from tempest_fastapi_sdk.admin.forms import build_form_fields, parse_submission
 
 

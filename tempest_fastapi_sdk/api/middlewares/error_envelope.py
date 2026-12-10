@@ -193,7 +193,7 @@ class ErrorEnvelopeMiddleware:
     instrumentor, which records it itself.
 
     A ``ClientDisconnect`` raised after
-    :class:`~tempest_fastapi_sdk.BodySizeLimitMiddleware` already answered
+    :class:`~tempest_fastapi_sdk.api.BodySizeLimitMiddleware` already answered
     ``413`` is passed through untouched — no handler, no log, no
     ``on_server_error`` — for that middleware to drop: the request was
     answered, and the disconnect is how the middleware ended the body
@@ -208,7 +208,7 @@ class ErrorEnvelopeMiddleware:
         app (ASGIApp): The downstream ASGI application.
         handler (ErrorEnvelopeHandler): Renders the envelope for the
             exception; normally the callable built by
-            :func:`~tempest_fastapi_sdk.make_unhandled_exception_handler`.
+            :func:`~tempest_fastapi_sdk.api.make_unhandled_exception_handler`.
         reraise (bool): Re-raise the exception after the envelope was
             sent. Defaults to ``False``.
     """

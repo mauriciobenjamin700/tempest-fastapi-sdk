@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 PACKAGE: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 """Root of the shipped package."""

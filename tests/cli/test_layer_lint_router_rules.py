@@ -120,7 +120,7 @@ class TestRouterBuildsController:
             tmp_path,
             "src/api/routers/push.py",
             f"""
-            from tempest_fastapi_sdk import make_push_router
+            from tempest_fastapi_sdk.push import make_push_router
 
             router = make_push_router(
                 service=DeviceService(transports),  {ROUTER_BUILDS_MARKER}

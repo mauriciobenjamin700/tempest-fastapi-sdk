@@ -22,8 +22,10 @@ from tempest_fastapi_sdk import (
     BaseModel,
     BaseRepository,
     ConflictException,
-    InheritedErrorCodeWarning,
     NotFoundException,
+)
+from tempest_fastapi_sdk.exceptions import (
+    InheritedErrorCodeWarning,
     conflict_exception,
     not_found_exception,
 )

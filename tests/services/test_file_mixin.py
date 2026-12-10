@@ -19,13 +19,11 @@ from tempest_fastapi_sdk import (
     BaseResponseSchema,
     BaseSchema,
     BaseService,
-    IntegerPrimaryKeyMixin,
-    NaiveTimestampMixin,
-    PrimaryKeySchemaMixin,
-    StoredFileServiceMixin,
-    TimestampSchemaMixin,
 )
+from tempest_fastapi_sdk.db import IntegerPrimaryKeyMixin, NaiveTimestampMixin
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
+from tempest_fastapi_sdk.schemas import PrimaryKeySchemaMixin, TimestampSchemaMixin
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 
 class Doc(BaseModel):

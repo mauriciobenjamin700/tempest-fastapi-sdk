@@ -12,16 +12,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    BaseUserModel,
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.exceptions.wallet import (
     InsufficientBalanceException,
     PayoutRejectedException,
     PayoutUncertainException,
-    PixKeyType,
 )
 from tempest_fastapi_sdk.testing.fakes import FakePayoutProvider
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.wallet import (
     WalletBalanceMixin,
     WalletEntryKindEnum,

@@ -21,12 +21,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import RedirectResponse
 from fastmcp import Client, FastMCP
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
-    make_bearer_token_dependency,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
 from tempest_fastapi_sdk.agents import AgentContext, AgentToolError
+from tempest_fastapi_sdk.api import make_bearer_token_dependency
 from tempest_fastapi_sdk.mcp import (
     MCPToolset,
     add_agent_tools,
@@ -34,6 +31,7 @@ from tempest_fastapi_sdk.mcp import (
     mcp_principal,
     mount_mcp,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 from tests.mcp.conftest import JWT_SECRET, serve
 from tests.mcp.mcp_fixture_server import AGENT_TOOLS
 

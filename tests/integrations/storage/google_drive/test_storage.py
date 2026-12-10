@@ -13,7 +13,6 @@ import pytest
 from fastapi import UploadFile
 from starlette.datastructures import Headers
 
-from tempest_fastapi_sdk import UploadStorage, UploadUtils
 from tempest_fastapi_sdk.exceptions import (
     FileTooLargeException,
     GoogleDriveException,
@@ -30,6 +29,7 @@ from tempest_fastapi_sdk.integrations.storage.google_drive import (
     ServiceAccountTokenProvider,
     escape_query_value,
 )
+from tempest_fastapi_sdk.utils import UploadStorage, UploadUtils
 from tests.integrations.storage.google_drive.conftest import (
     CLIENT_EMAIL,
     FOLDER_ID,

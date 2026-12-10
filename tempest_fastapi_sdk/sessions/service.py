@@ -1,7 +1,7 @@
 """``SessionAuth`` — orchestrates login / logout / rotate on top of a store.
 
 Pairs the password-verify path from
-:class:`tempest_fastapi_sdk.PasswordUtils` with a pluggable
+:class:`tempest_fastapi_sdk.utils.PasswordUtils` with a pluggable
 :class:`SessionStore` to model an end-to-end session lifecycle:
 
 * ``authenticate(session, email, password)`` — bcrypt-verify the
@@ -23,7 +23,7 @@ Pairs the password-verify path from
   "active devices" summary the UI displays.
 
 The service mints opaque session ids via
-:func:`tempest_fastapi_sdk.generate_opaque_token` and stores only
+:func:`tempest_fastapi_sdk.utils.generate_opaque_token` and stores only
 the SHA-256 hash — a leak of the store yields no reusable
 sessions. The plaintext is shown to the caller once, who is
 responsible for sending it as a cookie.
@@ -221,7 +221,7 @@ class SessionAuth:
 
         Every refusal pays one bcrypt verification: an unknown address
         is checked against a throwaway hash
-        (:meth:`~tempest_fastapi_sdk.PasswordUtils.dummy_verify`) and an
+        (:meth:`~tempest_fastapi_sdk.utils.PasswordUtils.dummy_verify`) and an
         inactive account's password is verified before the
         ``is_active`` check, so neither branch answers faster than a
         wrong password.
@@ -350,7 +350,7 @@ class SessionAuth:
         Args:
             user_id (UUID): The user the session belongs to.
             ip (str | None): Client IP (resolve via
-                :func:`tempest_fastapi_sdk.get_client_ip`).
+                :func:`tempest_fastapi_sdk.utils.get_client_ip`).
             user_agent (str | None): Raw User-Agent header.
             previous_session_id (str | None): Plaintext cookie value
                 of the session being replaced. Pass it when a

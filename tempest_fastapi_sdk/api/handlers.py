@@ -139,7 +139,7 @@ def make_app_exception_handler(
             into the service's own configuration.
 
             Typed as ``logging.Logger`` and not as the
-            :class:`~tempest_fastapi_sdk.RetryLogger` protocol on
+            :class:`~tempest_fastapi_sdk.utils.RetryLogger` protocol on
             purpose. That protocol carries ``warning`` and ``error``
             only, with no ``extra=`` and no ``exc_info=``, and these
             handlers pass both plus the ``500.log`` marker. Measured, no
@@ -156,14 +156,14 @@ def make_app_exception_handler(
         redact_exception (ExceptionRedactor | None): Maps the caught
             exception to the one the 5xx log record carries in
             ``exc_info``. Defaults to
-            :func:`~tempest_fastapi_sdk.redact_database_errors`, which
+            :func:`~tempest_fastapi_sdk.api.redact_database_errors`, which
             replaces a ``sqlalchemy.exc.DBAPIError`` anywhere in the chain
             with a summary: the Postgres ``DETAIL`` line quotes the value
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
         envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
-            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            body from an :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeContext`
             in place of the SDK envelope. Status code and headers stay this
             handler's; a builder that raises is logged and the SDK envelope
             is answered instead. ``None`` keeps the SDK envelope.
@@ -174,7 +174,7 @@ def make_app_exception_handler(
 
     Notes:
         The request id is looked up in three places, in order: the
-        contextvar, which :class:`~tempest_fastapi_sdk.RequestIDMiddleware`
+        contextvar, which :class:`~tempest_fastapi_sdk.api.RequestIDMiddleware`
         binds; the inbound ``X-Request-ID`` header, for an app whose
         correlation id comes from a third-party ``BaseHTTPMiddleware``,
         which spawns a child task whose contextvars do not always reach the
@@ -348,7 +348,7 @@ def make_unhandled_exception_handler(
             into the service's own configuration.
 
             Typed as ``logging.Logger`` and not as the
-            :class:`~tempest_fastapi_sdk.RetryLogger` protocol on
+            :class:`~tempest_fastapi_sdk.utils.RetryLogger` protocol on
             purpose. That protocol carries ``warning`` and ``error``
             only, with no ``extra=`` and no ``exc_info=``, and these
             handlers pass both plus the ``500.log`` marker. Measured, no
@@ -365,14 +365,14 @@ def make_unhandled_exception_handler(
         redact_exception (ExceptionRedactor | None): Maps the caught
             exception to the one the 5xx log record carries in
             ``exc_info``. Defaults to
-            :func:`~tempest_fastapi_sdk.redact_database_errors`, which
+            :func:`~tempest_fastapi_sdk.api.redact_database_errors`, which
             replaces a ``sqlalchemy.exc.DBAPIError`` anywhere in the chain
             with a summary: the Postgres ``DETAIL`` line quotes the value
             the client sent, and ``hide_parameters=True`` does not remove
             it. ``None`` logs the exception as raised. The response and
             ``on_server_error`` always receive the original.
         envelope_builder (ErrorEnvelopeBuilder | None): Builds the response
-            body from an :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext`
+            body from an :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeContext`
             in place of the SDK envelope. Status code and headers stay this
             handler's; a builder that raises is logged and the SDK envelope
             is answered instead. ``None`` keeps the SDK envelope.
@@ -474,7 +474,7 @@ def register_exception_handlers(
       the access line, leaving operators blind to real failures.
 
     The catch-all is also installed as
-    :class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware`, appended as the
+    :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware`, appended as the
     **innermost** user middleware. Starlette runs the ``Exception``
     handler inside ``ServerErrorMiddleware``, outside every middleware
     the app added, so on its own the 500 envelope never passes through
@@ -482,7 +482,7 @@ def register_exception_handlers(
     and without ``X-Request-ID``, the browser discards it, and ``fetch``
     rejects with ``TypeError: Failed to fetch``. From the innermost slot
     every middleware decorates the 500 as it decorates a 200, whatever
-    order ``add_middleware``, :func:`~tempest_fastapi_sdk.apply_cors` and
+    order ``add_middleware``, :func:`~tempest_fastapi_sdk.api.apply_cors` and
     this function are called in — ``add_middleware`` always inserts
     outside it. The handler stays registered for an exception raised by
     a middleware itself, which the innermost layer cannot see, and skips
@@ -514,7 +514,7 @@ def register_exception_handlers(
         catalog (MessageCatalog | None): When set, the
             :class:`AppException` handler localizes ``detail`` against
             this catalog (see :func:`make_app_exception_handler`). Use
-            :func:`tempest_fastapi_sdk.default_message_catalog` for the
+            :func:`tempest_fastapi_sdk.exceptions.default_message_catalog` for the
             built-in PT-BR + EN strings, optionally
             :meth:`MessageCatalog.merge`-d with domain codes.
         default_locale (str): Locale used when ``Accept-Language`` is
@@ -558,7 +558,7 @@ def register_exception_handlers(
         redact_exception (ExceptionRedactor | None): Maps the caught
             exception to the one the 5xx log records of all three handlers carries in
             ``exc_info``. Defaults to
-            :func:`~tempest_fastapi_sdk.redact_database_errors`, which
+            :func:`~tempest_fastapi_sdk.api.redact_database_errors`, which
             replaces a ``sqlalchemy.exc.DBAPIError`` anywhere in the chain
             with a summary: the Postgres ``DETAIL`` line quotes the value
             the client sent, and ``hide_parameters=True`` does not remove
@@ -566,7 +566,7 @@ def register_exception_handlers(
             ``on_server_error`` always receive the original.
         envelope_builder (ErrorEnvelopeBuilder | None): Builds the body of
             every error response from an
-            :class:`~tempest_fastapi_sdk.ErrorEnvelopeContext` — the
+            :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeContext` — the
             :class:`AppException`, every :class:`HTTPException` (4xx
             included, so an unknown route and a wrong method too, as if
             ``envelope_client_errors`` were on), the unhandled ``500`` and,
@@ -584,7 +584,7 @@ def register_exception_handlers(
             ``raise_server_exceptions=True`` should raise the exception in
             a test. A stream that breaks after its response started is
             re-raised either way, so the server drops the connection. See
-            :class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware`.
+            :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware`.
 
     Raises:
         RuntimeError: If ``app`` already built its middleware stack

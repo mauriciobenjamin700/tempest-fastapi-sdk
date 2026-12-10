@@ -5,7 +5,7 @@ key after their first column only, so ``UniqueConstraint("title")`` and
 ``UniqueConstraint("title", "release_year")`` both became
 ``uq_books_title``. These tests pin the new names, pin that every
 single-column name is unchanged, and cover
-:func:`~tempest_fastapi_sdk.legacy_constraint_renames`. The PostgreSQL
+:func:`~tempest_fastapi_sdk.db.legacy_constraint_renames`. The PostgreSQL
 side — the refused DDL, the rename applied to a real server — lives in
 ``test_naming_live.py``.
 """
@@ -31,15 +31,16 @@ from sqlalchemy import (
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.schema import CreateTable
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import (
     LEGACY_NAMING_CONVENTION,
     NAMING_CONVENTION,
-    BaseModel,
+    BaseUserModel,
     ConstraintKindEnum,
     ConstraintRename,
     legacy_constraint_renames,
+    make_user_oauth_account_model,
 )
-from tempest_fastapi_sdk.db import BaseUserModel, make_user_oauth_account_model
 
 
 def _books(convention: dict[str, str], *, schema: str | None = None) -> Table:

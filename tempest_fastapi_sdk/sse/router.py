@@ -10,7 +10,7 @@ for a ticket on ``POST <prefix>/ticket`` (a normal authenticated call,
 header or cookie), then opens ``GET <prefix>/stream?ticket=...``. The
 ticket is a JWT with ``typ="stream"`` that names the channel it opens and
 lives for :data:`DEFAULT_SSE_TICKET_TTL`. Every guard built on
-:func:`~tempest_fastapi_sdk.token_type_allowed` (``current_user_dependency``,
+:func:`~tempest_fastapi_sdk.utils.token_type_allowed` (``current_user_dependency``,
 ``make_jwt_user_dependency``, ``make_bearer_token_dependency``) refuses that
 ``typ``, so a leaked ticket subscribes to one channel for a minute and
 authorizes nothing else. A ticket is not single-use: until it expires it
@@ -100,8 +100,8 @@ def make_sse_router(
     its own. A deactivated account stops getting tickets at once (that is
     ``current_user``'s check) and loses the stream on its next reconnect.
 
-    With :class:`~tempest_fastapi_sdk.UserAuthService`, prefer
-    :meth:`~tempest_fastapi_sdk.UserAuthService.sse_router`, which builds
+    With :class:`~tempest_fastapi_sdk.auth.UserAuthService`, prefer
+    :meth:`~tempest_fastapi_sdk.auth.UserAuthService.sse_router`, which builds
     ``tokens``, ``current_user`` and ``fallback_user`` from the service.
 
     Args:

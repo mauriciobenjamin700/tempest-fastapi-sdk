@@ -9,7 +9,7 @@
 ``SpeechToText``, ``TextToSpeech`` or ``OllamaSpeech``, and the image and
 audio generators) straight onto HTTP
 endpoints — the same "hand it the pieces, get a working router" shape as
-:func:`tempest_fastapi_sdk.make_auth_router`.
+:func:`tempest_fastapi_sdk.auth.make_auth_router`.
 
 You inject only the objects you have loaded; the router mounts **only**
 the matching endpoints (pass an ``Embedder`` and you get ``/embed`` but

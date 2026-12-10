@@ -8,7 +8,8 @@ import pytest
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminSite, BaseModel, discover_models
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminSite, discover_models
 
 
 class WidgetModel(BaseModel):
@@ -74,7 +75,7 @@ class TestAutomap:
         assert site.get("admin_discovery_widget") is not None
 
     def test_skip_registered_leaves_manual_config(self) -> None:
-        from tempest_fastapi_sdk import AdminModel
+        from tempest_fastapi_sdk.admin import AdminModel
 
         site = AdminSite()
         manual = AdminModel(model=WidgetModel, page_size=99)
@@ -98,7 +99,7 @@ class TestAutomap:
             assert admin.can_delete is False
 
     def test_skip_registered_false_raises_on_collision(self) -> None:
-        from tempest_fastapi_sdk import AdminModel
+        from tempest_fastapi_sdk.admin import AdminModel
 
         site = AdminSite()
         site.register(AdminModel(model=WidgetModel))

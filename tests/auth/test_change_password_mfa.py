@@ -22,24 +22,29 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    AttemptThrottle,
-    BaseModel,
-    BaseUserModel,
-    InMemoryThrottleBackend,
-    MFAMixin,
-    PasswordUtils,
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import (
+    MFANotEnrolledException,
+    MfaThrottledException,
     UserAuthService,
+)
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
+    MFAMixin,
     make_user_recovery_code_model,
     make_user_refresh_token_model,
     make_user_token_model,
 )
-from tempest_fastapi_sdk.auth import MFANotEnrolledException, MfaThrottledException
 from tempest_fastapi_sdk.exceptions import (
     UnauthorizedException,
     ValidationException,
 )
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import (
+    AttemptThrottle,
+    InMemoryThrottleBackend,
+    PasswordUtils,
+)
 
 PASSWORD: str = "strong-pass-12-chars"
 NEW_PASSWORD: str = "brand-new-pass-12-chars"

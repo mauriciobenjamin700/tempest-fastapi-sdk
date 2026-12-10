@@ -13,7 +13,8 @@ plain callable receiving the user and returning the user (or ``None``) —
 and runs them before the decorated function's body:
 
 ```python
-from tempest_fastapi_sdk import ForbiddenException, requires
+from tempest_fastapi_sdk import ForbiddenException
+from tempest_fastapi_sdk.authz import requires
 from tempest_fastapi_sdk.auth import require_admin
 
 

@@ -4,7 +4,8 @@ import pytest
 from sqlalchemy import String, desc
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminModel, AdminSite, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 
 class ItemModel(BaseModel):

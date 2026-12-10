@@ -38,8 +38,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import InsufficientBalanceException
 from tempest_fastapi_sdk.db.transaction import transaction
+from tempest_fastapi_sdk.exceptions.wallet import InsufficientBalanceException
 from tempest_fastapi_sdk.wallet import WalletEntrySchema, claim_once
 from tests.wallet.support import (
     GuardOrder,
@@ -398,7 +398,7 @@ class TestHarnessFires:
     """The same harness, pointed at the shape it exists to reject.
 
     On SQLite the control runs on a second engine over the same file
-    **without** :func:`~tempest_fastapi_sdk.enable_sqlite_savepoints` —
+    **without** :func:`~tempest_fastapi_sdk.db.enable_sqlite_savepoints` —
     the driver's default configuration, the one a hand-built engine has.
     There the race is silent: both requests commit and one credit
     vanishes. Under the explicit ``BEGIN`` that the SDK's manager

@@ -583,7 +583,7 @@ class AuthAccountFlows(AuthDependencyFlows):
 
         Every refusal pays one bcrypt verification: an unknown address
         is checked against a throwaway hash
-        (:meth:`~tempest_fastapi_sdk.PasswordUtils.dummy_verify`) and an
+        (:meth:`~tempest_fastapi_sdk.utils.PasswordUtils.dummy_verify`) and an
         inactive account's password is verified before the
         ``is_active`` check, so neither the body nor the response time
         separates the three refusals.

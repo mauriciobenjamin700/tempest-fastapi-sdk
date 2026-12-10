@@ -10,8 +10,8 @@ from typing import Any
 import pytest
 
 import tempest_fastapi_sdk.utils.email as email_module
-from tempest_fastapi_sdk import EmailAttachment, EmailUtils
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
+from tempest_fastapi_sdk.utils import EmailAttachment, EmailUtils
 from tests.utils.smtp_server import TinySMTP
 
 PDF_BYTES: bytes = b"%PDF-1.4\n%fake pdf body\n%%EOF\n"

@@ -16,8 +16,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from tempest_fastapi_sdk import AsyncMinIOClient
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tempest_fastapi_sdk.storage.presign import (
     check_post_limits,
     download_overrides,

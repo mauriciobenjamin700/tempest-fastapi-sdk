@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, WrongExpectedVersionException
+from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.eventsourcing import (
     Aggregate,
     AggregateRepository,
     DomainEvent,
     EventMetadata,
 )
+from tempest_fastapi_sdk.exceptions.eventsourcing import WrongExpectedVersionException
 from tests.eventsourcing.support import Order, make_store
 from tests.eventsourcing.support import db as db
 from tests.eventsourcing.support import postgres_url as postgres_url

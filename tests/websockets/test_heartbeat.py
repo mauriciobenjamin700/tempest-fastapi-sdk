@@ -16,7 +16,7 @@ import pytest
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import WebSocketSettings
+from tempest_fastapi_sdk.settings import WebSocketSettings
 from tempest_fastapi_sdk.websockets import (
     HEARTBEAT_TIMEOUT_CODE,
     Liveness,

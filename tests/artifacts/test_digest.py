@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 import tempest_fastapi_sdk.artifacts.digest as digest_mod
-from tempest_fastapi_sdk import file_digest, object_digest
+from tempest_fastapi_sdk.artifacts import file_digest, object_digest
 
 
 class _FakeMinio:

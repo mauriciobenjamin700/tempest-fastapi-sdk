@@ -79,7 +79,7 @@ class AuthSessionFlows(AuthMailFlows):
             amr (Sequence[str] | None): RFC 8176 methods the session was
                 authenticated with, stamped as ``amr`` on both tokens so a
                 refresh repeats them. Defaults to
-                :data:`~tempest_fastapi_sdk.PASSWORD_AMR`. ``None`` omits
+                :data:`~tempest_fastapi_sdk.utils.PASSWORD_AMR`. ``None`` omits
                 the claim (an origin nobody recorded).
 
         Returns:
@@ -105,7 +105,7 @@ class AuthSessionFlows(AuthMailFlows):
         :mod:`tempest_fastapi_sdk.utils.token_types`.
 
         The ``amr`` claim (RFC 8176) says how the session was authenticated,
-        which is what :func:`~tempest_fastapi_sdk.make_mfa_required_dependency`
+        which is what :func:`~tempest_fastapi_sdk.api.make_mfa_required_dependency`
         reads to tell a password-only session from one that passed MFA.
 
         Args:
@@ -196,9 +196,9 @@ class AuthSessionFlows(AuthMailFlows):
             amr (Sequence[str] | None): RFC 8176 methods the session was
                 authenticated with. Stamped as ``amr`` on the access token
                 and stored with the refresh token, so every rotation repeats
-                it. Defaults to :data:`~tempest_fastapi_sdk.PASSWORD_AMR`;
+                it. Defaults to :data:`~tempest_fastapi_sdk.utils.PASSWORD_AMR`;
                 the bundled router passes
-                :data:`~tempest_fastapi_sdk.MFA_AMR` after the second
+                :data:`~tempest_fastapi_sdk.utils.MFA_AMR` after the second
                 factor. ``None`` omits the claim.
 
         Returns:

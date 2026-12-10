@@ -48,7 +48,7 @@ _DEFAULT_URL_TTL = timedelta(hours=1)
 class SupportsUpload(Protocol):
     """Structural type for the upload helper the mixin needs.
 
-    Satisfied by :class:`tempest_fastapi_sdk.UploadUtils`.
+    Satisfied by :class:`tempest_fastapi_sdk.utils.UploadUtils`.
     """
 
     async def replace(
@@ -92,7 +92,7 @@ class SupportsUpload(Protocol):
 class SupportsPresign(Protocol):
     """Structural type for the storage client the mixin needs.
 
-    Satisfied by :class:`tempest_fastapi_sdk.AsyncMinIOClient`.
+    Satisfied by :class:`tempest_fastapi_sdk.storage.AsyncMinIOClient`.
     """
 
     async def presigned_get_url(

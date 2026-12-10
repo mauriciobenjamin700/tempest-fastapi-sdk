@@ -174,7 +174,7 @@ def redact_database_errors(error: BaseException) -> BaseException:
     every frame and replace the database error's text with a summary —
     for an ``IntegrityError``, ``unique violation; constraint=...;
     table=...; columns=...`` — ending in
-    :data:`~tempest_fastapi_sdk.WITHHELD_NOTICE`.
+    :data:`~tempest_fastapi_sdk.db.WITHHELD_NOTICE`.
 
     What is lost, on purpose: the driver's exception (asyncpg's
     ``UniqueViolationError`` and SQLAlchemy's adapter around it), whose
@@ -184,7 +184,7 @@ def redact_database_errors(error: BaseException) -> BaseException:
     Example:
 
         >>> from sqlalchemy.exc import IntegrityError
-        >>> from tempest_fastapi_sdk import redact_database_errors
+        >>> from tempest_fastapi_sdk.api import redact_database_errors
         >>>
         >>> def logged(error: IntegrityError) -> str:
         ...     return str(redact_database_errors(error))

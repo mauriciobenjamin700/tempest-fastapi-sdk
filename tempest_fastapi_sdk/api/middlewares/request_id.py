@@ -72,7 +72,7 @@ class RequestIDMiddleware:
     Pure ASGI: the id stays bound in the same task for the whole
     downstream call, streamed body included, and is stamped onto the
     ``http.response.start`` message as it passes through ``send`` — so a
-    500 that :class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware` sends
+    500 that :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware` sends
     carries it too, and an outer middleware's ``send`` wrapper sees the
     context variable while the response goes out. Lifespan and websocket
     scopes pass through untouched.

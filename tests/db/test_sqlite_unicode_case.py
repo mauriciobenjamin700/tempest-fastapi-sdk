@@ -4,7 +4,7 @@ SQLite's built-in ``lower()`` knows only ``A``-``Z``, and SQLAlchemy
 compiles ``ilike`` on SQLite to ``lower(col) LIKE lower(?)``. Measured
 against ``postgres:17-alpine`` with rows ``Café`` / ``CAFÉ`` / ``Ação``:
 the expected column below is what PostgreSQL returned, and what SQLite
-returns once :func:`~tempest_fastapi_sdk.enable_sqlite_unicode_case` is
+returns once :func:`~tempest_fastapi_sdk.db.enable_sqlite_unicode_case` is
 registered on every connection.
 """
 

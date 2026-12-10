@@ -144,7 +144,7 @@ class ManualPayoutProvider:
 
         Args:
             mailer (AdminMailer): Sends the order —
-                :class:`~tempest_fastapi_sdk.EmailUtils` built from
+                :class:`~tempest_fastapi_sdk.utils.EmailUtils` built from
                 ``EmailSettings``, or a fake in development.
             admin_emails (Sequence[str]): The administrators' addresses.
             provider_name (str): The name the result and the ledger carry.

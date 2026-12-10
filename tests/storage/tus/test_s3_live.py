@@ -21,7 +21,7 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tempest_fastapi_sdk.storage.tus import S3TusStore
 from tests.storage.tus.test_restart import TUS, ServerProcess, free_port
 

@@ -35,15 +35,9 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseUserModel,
-    SignupSchema,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.auth import SignupSchema, UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 
 _PASSWORD = "Str0ng-pass-12!"

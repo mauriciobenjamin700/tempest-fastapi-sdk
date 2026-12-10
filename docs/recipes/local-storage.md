@@ -29,7 +29,7 @@ cifra em repouso, opcional, pede o `[storage-encryption]`.
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk import LocalObjectStorageClient
+from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 
 
 async def main() -> None:
@@ -95,10 +95,10 @@ enxerga, e o router já carrega o `route_prefix` do cliente.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.storage import (
     LocalObjectStorageClient,
     make_local_storage_router,
-    register_exception_handlers,
 )
 
 storage = LocalObjectStorageClient(
@@ -175,10 +175,10 @@ formulário). A rota `POST /api/storage/{bucket}/{key}` lê o
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.storage import (
     LocalObjectStorageClient,
     make_local_storage_router,
-    register_exception_handlers,
 )
 
 storage = LocalObjectStorageClient(
@@ -243,12 +243,8 @@ falha. Um link assinado sem nenhum deles continua valendo como antes.
 `build_storage_client()` monta o cliente certo:
 
 ```python
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    BaseAppSettings,
-    LocalObjectStorageClient,
-    StorageSettings,
-)
+from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, LocalObjectStorageClient
 
 
 class Settings(StorageSettings, BaseAppSettings):
@@ -296,7 +292,7 @@ exclusão por titular (LGPD) funcionam igual:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import LocalObjectStorageClient
+from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 
 
@@ -362,7 +358,7 @@ uv add "tempest-fastapi-sdk[storage-encryption]"
 import asyncio
 import os
 
-from tempest_fastapi_sdk import LocalObjectStorageClient
+from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 
 
 async def main() -> None:

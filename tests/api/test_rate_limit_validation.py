@@ -9,7 +9,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_rate_limit_dependency
+from tempest_fastapi_sdk.api import make_rate_limit_dependency
 from tempest_fastapi_sdk.api.middlewares.quota import RateLimitRule
 from tempest_fastapi_sdk.api.middlewares.rate_limit import (
     FailOpenRateLimitStore,

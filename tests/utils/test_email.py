@@ -9,11 +9,11 @@ import aiosmtplib
 import pytest
 
 import tempest_fastapi_sdk.utils.email as email_module
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
-    EmailUtils,
     IntegrationDisabledException,
 )
+from tempest_fastapi_sdk.utils import EmailUtils
 from tests.utils.smtp_server import TinySMTP
 
 

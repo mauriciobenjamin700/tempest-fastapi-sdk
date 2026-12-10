@@ -38,17 +38,10 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    AuthSettings,
-    AuthUserSchema,
-    BaseUserModel,
-    DatabaseSettings,
-    JWTSettings,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import AuthUserSchema, UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.settings import AuthSettings, DatabaseSettings, JWTSettings
 
 
 class Settings(DatabaseSettings, JWTSettings, AuthSettings):
@@ -325,16 +318,10 @@ import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    AuthSettings,
-    AuthUserSchema,
-    BaseUserModel,
-    JWTSettings,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import AuthUserSchema, UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.settings import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 
 

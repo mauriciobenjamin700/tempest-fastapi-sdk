@@ -14,7 +14,7 @@ Subclass `BaseUserModel` to get the four columns the admin auth backend expects 
 
 ```python
 # src/db/models/user.py
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class UserModel(BaseUserModel):
@@ -63,7 +63,7 @@ The four highlighted lines under the divider comment are the only admin-bootstra
 # src/admin/site.py
 from sqlalchemy import desc
 
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 from src.db.models import UserModel, OrderModel
 
@@ -112,7 +112,7 @@ package and the SDK discovers and registers **every concrete
 
 ```python
 # src/admin/site.py
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 site = AdminSite(title="MyApp Admin", brand="servus-backend-admin")
 
@@ -127,7 +127,7 @@ by default):
 ```python
 # UserModel gets a tuned config...
 
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import UserModel
@@ -162,7 +162,7 @@ directly.
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import UserModelAuthBackend, make_admin_router
+from tempest_fastapi_sdk.admin import UserModelAuthBackend, make_admin_router
 
 from src.admin.site import site
 from src.api.dependencies import db   # singleton from src/api/dependencies/resources.py
@@ -324,11 +324,8 @@ so a concurrent burst cannot all slip through a "not blocked yet" read.
 ```python
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import (
-    AttemptThrottle,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk.admin import UserModelAuthBackend, make_admin_router
+from tempest_fastapi_sdk.utils import AttemptThrottle
 
 from src.admin.site import site
 from src.api.dependencies import db
@@ -382,7 +379,8 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import AdminAuthBackend, AdminAuthError, GoogleOAuthClient
+from tempest_fastapi_sdk.admin import AdminAuthBackend, AdminAuthError
+from tempest_fastapi_sdk.api import GoogleOAuthClient
 
 from src.core.settings import settings
 from src.db.models import AdminModel
@@ -473,7 +471,8 @@ Override only `is_authorized`, which both consult:
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseUserModel, MFAMixin, UserModelAuthBackend
+from tempest_fastapi_sdk.admin import UserModelAuthBackend
+from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin
 
 
 class UserModel(MFAMixin, BaseUserModel):

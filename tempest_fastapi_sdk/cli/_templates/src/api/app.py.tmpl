@@ -3,26 +3,24 @@
 from __future__ import annotations
 
 from fastapi import Depends, FastAPI
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
 @@if admin@@
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminSite,
+    UserModelAuthBackend,
+    make_admin_router,
+)
 @@endif@@
+from tempest_fastapi_sdk.api import (
     PublicSchemeMiddleware,
     RequestIDMiddleware,
-@@if admin@@
-    UserModelAuthBackend,
-@@endif@@
     apply_cors,
-    configure_logging,
-@@if admin@@
-    make_admin_router,
-@@endif@@
     make_health_router,
     make_logs_router,
     prune_orphan_enum_schemas,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.core import configure_logging
 
 from src.api.dependencies import db
 from src.api.routers import build_api_router

@@ -13,11 +13,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseRepository,
-    BaseUserModel,
-    PixKeyType,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing.fakes import FakePayoutProvider
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.wallet import (
     PixDestinationSchema,
     WalletBalanceMixin,

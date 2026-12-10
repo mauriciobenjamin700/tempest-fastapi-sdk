@@ -14,7 +14,7 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import CircuitOpenError, HTTPClient, RetryPolicy
+from tempest_fastapi_sdk.utils import CircuitOpenError, HTTPClient, RetryPolicy
 
 FAST_RETRY: RetryPolicy = RetryPolicy(
     max_attempts=3, backoff_initial_seconds=0.001, backoff_max_seconds=0.001

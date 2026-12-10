@@ -35,7 +35,7 @@ class BaseSchema(BaseModel):
         Both failures type-check, run without error and simply never
         enter the branch, which is the worst shape a comparison can
         take. So: annotate schema fields with
-        :class:`~tempest_fastapi_sdk.BaseStrEnum` (or another
+        :class:`~tempest_fastapi_sdk.core.BaseStrEnum` (or another
         ``str``-based enum) and compare with ``==`` / ``in``, never
         ``is``. ``tests/test_enum_schema_guard.py`` fails when a schema
         in this package annotates a field with a non-``str`` enum.
@@ -44,7 +44,7 @@ class BaseSchema(BaseModel):
         ``str_strip_whitespace=True`` trims every ``str`` field, which is
         right for names and e-mails and corrupts content: a streaming delta
         ``" mundo"`` arrives as ``"mundo"``. Annotate a content field with
-        :data:`~tempest_fastapi_sdk.RawTextField` to keep it exactly as
+        :data:`~tempest_fastapi_sdk.utils.RawTextField` to keep it exactly as
         sent; it overrides the setting for that field only.
 
     Attributes:

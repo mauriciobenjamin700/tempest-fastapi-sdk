@@ -163,7 +163,7 @@ from pathlib import Path
 from fastapi import FastAPI
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import ArtifactRegistry
+from tempest_fastapi_sdk.artifacts import ArtifactRegistry
 from tempest_fastapi_sdk import BaseRepository
 from tempest_fastapi_sdk.artifacts import ArtifactRegistry
 from tempest_fastapi_sdk.modelops import (

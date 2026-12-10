@@ -89,7 +89,7 @@ No own corpus — search the web, extract, answer:
 ```python
 import httpx
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.genai import TextGenerator
 from tempest_fastapi_sdk.genai.rag import ContentExtractor, SearxngBackend, WebSearch
 

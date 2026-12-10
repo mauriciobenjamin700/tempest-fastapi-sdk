@@ -10,12 +10,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    BucketRoutedMinIOClient,
-    EnvironmentSettings,
-    StorageSettings,
-)
+from tempest_fastapi_sdk.settings import EnvironmentSettings, StorageSettings
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, BucketRoutedMinIOClient
 
 DOCUMENTS: dict[str, dict[str, str]] = {
     "documents": {"access_key": "DOCSKEY", "secret_key": "docs-very-secret"}

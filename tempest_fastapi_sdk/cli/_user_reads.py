@@ -21,7 +21,7 @@ from tempest_fastapi_sdk.cli._user_loaders import (
 if TYPE_CHECKING:
     from sqlalchemy import Column
 
-    from tempest_fastapi_sdk import BaseUserModel, BaseUserRefreshTokenModel
+    from tempest_fastapi_sdk.db import BaseUserModel, BaseUserRefreshTokenModel
 
 
 async def _list_users(

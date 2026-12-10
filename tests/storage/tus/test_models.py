@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk import TusInvalidHeaderException
+from tempest_fastapi_sdk.exceptions import TusInvalidHeaderException
 from tempest_fastapi_sdk.storage.tus import (
     TUS_UPLOAD_ID_PATTERN,
     LocalTusStore,

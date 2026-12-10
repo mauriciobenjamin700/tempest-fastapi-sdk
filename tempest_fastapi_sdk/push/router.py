@@ -1,7 +1,7 @@
 """Opt-in FastAPI router exposing device registration.
 
 The unified counterpart of
-:func:`tempest_fastapi_sdk.make_web_push_router`: two endpoints a browser
+:func:`tempest_fastapi_sdk.webpush.make_web_push_router`: two endpoints a browser
 *and* a mobile app hit with the same body shape, plus the VAPID public
 key the web client needs before it can subscribe at all. The caller
 supplies the dependencies (session, current user, service); the router

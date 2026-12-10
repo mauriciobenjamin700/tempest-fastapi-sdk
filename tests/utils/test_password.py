@@ -24,17 +24,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    BaseUserModel,
-    PasswordTooLongException,
-    PasswordUtils,
-    UserAuthService,
-    generate_password,
-    make_user_token_model,
-    register_exception_handlers,
-)
-from tempest_fastapi_sdk.exceptions import ValidationException
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.exceptions import PasswordTooLongException, ValidationException
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import PasswordUtils, generate_password
 from tempest_fastapi_sdk.utils.password import DEFAULT_GENERATED_PASSWORD_LENGTH
 
 

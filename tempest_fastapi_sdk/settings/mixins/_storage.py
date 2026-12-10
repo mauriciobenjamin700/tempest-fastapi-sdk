@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 class StorageSettings(BaseAppSettings):
     """S3-compatible object storage configuration.
 
-    Consumed by :class:`tempest_fastapi_sdk.AsyncMinIOClient`, which
+    Consumed by :class:`tempest_fastapi_sdk.storage.AsyncMinIOClient`, which
     speaks the S3 API to any compatible target (AWS S3, MinIO, Backblaze
     B2, Cloudflare R2, Wasabi, DigitalOcean Spaces) — the ``MinIO`` in
     the client's name is the library it uses, not a requirement on the

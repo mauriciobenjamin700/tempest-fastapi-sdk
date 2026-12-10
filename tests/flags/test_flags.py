@@ -6,7 +6,8 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.flags import (
     CompositeFeatureFlagBackend,
     EnvFeatureFlagBackend,
     FeatureFlags,
@@ -14,7 +15,6 @@ from tempest_fastapi_sdk import (
     RedisFeatureFlagBackend,
     coerce_flag,
     make_flag_dependency,
-    register_exception_handlers,
 )
 
 # --------------------------------------------------------------------------- #

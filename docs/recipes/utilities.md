@@ -24,7 +24,7 @@ lê o valor sem fuso como se já estivesse em UTC.
 ```python
 from datetime import datetime, timedelta, timezone
 
-from tempest_fastapi_sdk import to_utc, utcnow
+from tempest_fastapi_sdk.utils import to_utc, utcnow
 
 created_at: datetime = utcnow()
 naive: datetime = to_utc(datetime(2026, 8, 2, 10, 30))
@@ -53,7 +53,7 @@ Remove chaves e acrescenta outras num passo só, devolvendo um dict **novo**:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import modify_dict
+from tempest_fastapi_sdk.utils import modify_dict
 
 payload: dict[str, Any] = {"id": 1, "password": "x", "name": "Ana"}
 safe: dict[str, Any] = modify_dict(payload, exclude=["password"], include={"role": "user"})
@@ -83,7 +83,7 @@ problema é que o cliente também pode mandar esse header.
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import get_client_ip
+from tempest_fastapi_sdk.utils import get_client_ip
 
 app: FastAPI = FastAPI()
 
@@ -122,7 +122,7 @@ Middleware ASGI puro não tem `Request`, tem o `scope`. A regra é a mesma:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import get_client_ip_from_scope
+from tempest_fastapi_sdk.utils import get_client_ip_from_scope
 
 scope: dict[str, Any] = {
     "type": "http",
@@ -145,7 +145,7 @@ unknown
 Devolve o IP na forma canônica, ou `None`:
 
 ```python
-from tempest_fastapi_sdk import parse_client_ip
+from tempest_fastapi_sdk.utils import parse_client_ip
 
 for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1.2.3.4", "nao-e-ip"]:
     print(repr(value), parse_client_ip(value))
@@ -172,7 +172,7 @@ Para API key, link de convite, token de reset: gere o par
 (SHA-256). A verificação é em tempo constante.
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     generate_opaque_token,
     hash_opaque_token,
     verify_opaque_token,
@@ -209,7 +209,7 @@ digitada, mas a coluna costuma ser `NOT NULL`. A senha gerada precisa ser
 imprevisível **e** aceita pela política de senha do serviço.
 
 ```python
-from tempest_fastapi_sdk import generate_password
+from tempest_fastapi_sdk.utils import generate_password
 
 password: str = generate_password()
 longer: str = generate_password(min_length=30)
@@ -240,7 +240,7 @@ valores do `Settings`.
 Política impossível falha na hora, não no cadastro:
 
 ```python
-from tempest_fastapi_sdk import generate_password
+from tempest_fastapi_sdk.utils import generate_password
 
 try:
     generate_password(min_length=12, max_bytes=6)
@@ -261,7 +261,7 @@ Um link de download que expira, sem tabela de token: `sign_path` anexa
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 
-from tempest_fastapi_sdk import sign_path, verify_path
+from tempest_fastapi_sdk.utils import sign_path, verify_path
 from tempest_fastapi_sdk.exceptions import AppException
 
 now: datetime = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
@@ -321,7 +321,7 @@ com objeto aninhado em notação de colchete. `form_encode` achata o dict:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import form_encode
+from tempest_fastapi_sdk.utils import form_encode
 
 payload: dict[str, Any] = {
     "amount": 1000,

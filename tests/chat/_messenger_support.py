@@ -21,7 +21,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseRepository
 from tempest_fastapi_sdk.chat import (
     ChatService,
     make_conversation_model,
@@ -30,6 +30,7 @@ from tempest_fastapi_sdk.chat import (
     make_message_model,
     make_message_reaction_model,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class _User(BaseUserModel):

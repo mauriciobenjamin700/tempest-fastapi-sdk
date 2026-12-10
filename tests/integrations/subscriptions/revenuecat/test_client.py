@@ -13,7 +13,6 @@ from typing import Any
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
     REVENUECAT_API_BASE_URL,
     RevenueCatClient,
@@ -21,6 +20,7 @@ from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
 )
 from tempest_fastapi_sdk.settings import RevenueCatSettings
 from tempest_fastapi_sdk.testing.fakes import FakeRevenueCatClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 DOCUMENTED_RESPONSE: dict[str, Any] = {
     "request_date": "2019-07-26T17:40:10Z",

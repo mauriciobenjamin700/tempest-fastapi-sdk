@@ -8,7 +8,7 @@ from cryptography.hazmat.primitives.asymmetric import padding, rsa
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import RSAWebhookSignatureVerifier
+from tempest_fastapi_sdk.api import RSAWebhookSignatureVerifier
 
 
 def _keypair() -> tuple[rsa.RSAPrivateKey, str]:

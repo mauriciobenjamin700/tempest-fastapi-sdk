@@ -258,7 +258,7 @@ class TestTheRequestIsMultipart:
             return httpx.Response(202, json={"id": "abc"})
 
         async def run() -> Any:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=client_module.DEFAULT_BASE_URL,
@@ -294,7 +294,7 @@ class TestTheRequestIsMultipart:
             return httpx.Response(202, json={"id": "abc"})
 
         async def run() -> None:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=client_module.DEFAULT_BASE_URL,

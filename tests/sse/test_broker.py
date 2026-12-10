@@ -9,8 +9,7 @@ import fakeredis
 import fakeredis.aioredis as fakeredis_async
 import pytest
 
-from tempest_fastapi_sdk import SSEBroker
-from tempest_fastapi_sdk.sse import BROADCAST_CHANNEL
+from tempest_fastapi_sdk.sse import BROADCAST_CHANNEL, SSEBroker
 
 
 async def _first_frame(stream_iter: object, timeout: float = 1.0) -> bytes:

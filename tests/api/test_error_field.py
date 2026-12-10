@@ -22,10 +22,10 @@ from tempest_fastapi_sdk import (
     AppException,
     ConflictException,
     UnauthorizedException,
-    ValidationException,
-    error_responses,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.api import error_responses
+from tempest_fastapi_sdk.exceptions import ValidationException
 
 
 class EmailTakenException(ConflictException):

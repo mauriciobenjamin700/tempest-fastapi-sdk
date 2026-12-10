@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import RateLimitMiddleware
+from tempest_fastapi_sdk.api import RateLimitMiddleware
 
 
 def _make_app(**kwargs: object) -> FastAPI:

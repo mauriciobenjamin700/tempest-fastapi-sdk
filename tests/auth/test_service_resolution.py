@@ -19,10 +19,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    UserAuthService,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import UserAuthService
 from tempest_fastapi_sdk.exceptions import (
     InvalidTokenException,
     NotFoundException,

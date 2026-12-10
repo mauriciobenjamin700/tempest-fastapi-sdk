@@ -4,12 +4,12 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.exceptions import TooManyRequestsException
+from tempest_fastapi_sdk.utils import (
     AttemptThrottle,
     InMemoryThrottleBackend,
     ThrottleBackend,
     ThrottleStatus,
-    TooManyRequestsException,
 )
 
 

@@ -23,20 +23,16 @@ from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AdminModel,
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseAuditLogModel,
-    BaseModel,
-    BaseRepository,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
 from tempest_fastapi_sdk.admin import (
     AdminAuthBackend,
     AdminAuthError,
+    AdminModel,
     AdminPermissionEnum,
+    AdminSite,
+    make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseAuditLogModel
 from tempest_fastapi_sdk.db.audit import snapshot_model
 from tempest_fastapi_sdk.testing import admin_login
 

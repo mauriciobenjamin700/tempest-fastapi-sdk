@@ -6,7 +6,7 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from enum import Enum
 
-from tempest_fastapi_sdk import form_encode
+from tempest_fastapi_sdk.utils import form_encode
 
 
 class _Colour(Enum):

@@ -5,10 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    DEFAULT_STATIC_SECURITY_HEADERS,
-    HardenedStaticFiles,
-)
+from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS, HardenedStaticFiles
 
 
 def _client(tmp_path: Path, **kwargs: object) -> TestClient:

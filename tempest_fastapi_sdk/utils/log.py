@@ -78,7 +78,7 @@ def _reject_reserved(fields: dict[str, Any]) -> None:
 class LogUtils:
     """High-level logging facade used across SDK consumers.
 
-    Wraps :func:`tempest_fastapi_sdk.configure_logging` so callers can
+    Wraps :func:`tempest_fastapi_sdk.core.configure_logging` so callers can
     obtain a fully configured JSON logger with one line, and exposes
     structured ``info``/``warning``/``error``/``debug``/``exception``
     methods that forward ``**fields`` as top-level keys on the JSON

@@ -22,7 +22,7 @@ class AuthSettings(_AuthSettingsBase):
     """Configuration for the bundled signup / activation / reset flows.
 
     Consumed by :class:`tempest_fastapi_sdk.auth.UserAuthService`
-    and :func:`tempest_fastapi_sdk.make_auth_router`. Each flag
+    and :func:`tempest_fastapi_sdk.auth.make_auth_router`. Each flag
     has a sensible production default; flip ``AUTH_AUTO_ACTIVATE``
     or ``AUTH_RETURN_TOKEN_IN_RESPONSE`` only in dev / CI.
 
@@ -853,7 +853,7 @@ class OAuthSettings(BaseAppSettings):
         """Map these settings onto ``GoogleOAuthClient``.
 
         ```python
-        from tempest_fastapi_sdk import GoogleOAuthClient
+        from tempest_fastapi_sdk.api import GoogleOAuthClient
 
         client: GoogleOAuthClient = GoogleOAuthClient(**settings.google_kwargs())
         ```

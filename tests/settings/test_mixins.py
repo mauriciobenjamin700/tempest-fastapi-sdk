@@ -11,27 +11,29 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsConfigDict
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import GoogleOAuthClient
+from tempest_fastapi_sdk.core import (
     DEFAULT_LOG_BACKUP_COUNT,
     DEFAULT_LOG_MAX_BYTES,
+    RedactionFilter,
+    configure_logging,
+)
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     CORSSettings,
     DatabaseSettings,
     EmailSettings,
-    GoogleOAuthClient,
     JWTSettings,
     LogSettings,
     OAuthSettings,
     OpenPixSettings,
     RabbitMQSettings,
-    RedactionFilter,
     RedisSettings,
     ServerSettings,
     TaskIQSettings,
     TokenSettings,
     UploadSettings,
     WebPushSettings,
-    configure_logging,
 )
 
 
@@ -131,7 +133,7 @@ class TestMixinDefaults:
     def test_email_kwargs_splats_into_emailutils(self) -> None:
         # Guards the documented `EmailUtils(**settings.email_kwargs())`
         # recipe: every key must be a real constructor parameter.
-        from tempest_fastapi_sdk import EmailUtils
+        from tempest_fastapi_sdk.utils import EmailUtils
 
         mailer = EmailUtils(**EmailSettings().email_kwargs())
         assert mailer.host == "localhost"
@@ -164,7 +166,7 @@ class TestMixinDefaults:
     def test_jwt_kwargs_splats_into_jwtutils(self) -> None:
         from datetime import timedelta
 
-        from tempest_fastapi_sdk import JWTUtils
+        from tempest_fastapi_sdk.utils import JWTUtils
 
         kwargs = JWTSettings().jwt_kwargs()
         assert kwargs["default_ttl"] == timedelta(seconds=3600)
@@ -172,7 +174,7 @@ class TestMixinDefaults:
         assert JWTUtils(**kwargs) is not None
 
     def test_upload_kwargs_splats_into_uploadutils(self) -> None:
-        from tempest_fastapi_sdk import UploadUtils
+        from tempest_fastapi_sdk.utils import UploadUtils
 
         kwargs = UploadSettings().upload_kwargs()
         assert set(kwargs) == {
@@ -184,7 +186,7 @@ class TestMixinDefaults:
         assert UploadUtils(**kwargs) is not None
 
     def test_webpush_kwargs_splats_into_dispatcher(self) -> None:
-        from tempest_fastapi_sdk import WebPushDispatcher
+        from tempest_fastapi_sdk.webpush import WebPushDispatcher
 
         kwargs = WebPushSettings().webpush_kwargs()
         assert set(kwargs) == {"vapid_private_key", "vapid_subject", "ttl_seconds"}
@@ -195,7 +197,8 @@ class TestMixinDefaults:
         assert WebPushSettings(VAPID_PRIVATE_KEY="k").webpush_enabled is True
 
     def test_storage_kwargs_splats_into_client(self) -> None:
-        from tempest_fastapi_sdk import AsyncMinIOClient, StorageSettings
+        from tempest_fastapi_sdk.settings import StorageSettings
+        from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
         kwargs = StorageSettings().storage_kwargs()
         assert set(kwargs) == {
@@ -213,7 +216,8 @@ class TestMixinDefaults:
         assert AsyncMinIOClient(**kwargs) is not None
 
     def test_storage_accel_settings_reach_the_client(self) -> None:
-        from tempest_fastapi_sdk import AsyncMinIOClient, StorageSettings
+        from tempest_fastapi_sdk.settings import StorageSettings
+        from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
         settings = StorageSettings(
             STORAGE_ACCEL_REDIRECT=True, STORAGE_ACCEL_PREFIX="/_media/"
@@ -459,7 +463,7 @@ class TestOpenPixSettings:
                 "-c",
                 (
                     "import sys\n"
-                    "from tempest_fastapi_sdk import OpenPixSettings\n"
+                    "from tempest_fastapi_sdk.settings import OpenPixSettings\n"
                     "OpenPixSettings()\n"
                     "loaded = [m for m in sys.modules if 'integrations' in m]\n"
                     "assert loaded == [], loaded\n"

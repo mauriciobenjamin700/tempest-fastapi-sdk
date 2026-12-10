@@ -60,7 +60,7 @@ class IntegrationDisabledException(AppException):
 class EmailDeliveryException(AppException):
     """Raised when the SMTP server could not take a message.
 
-    :meth:`~tempest_fastapi_sdk.EmailUtils.send` raises it for every
+    :meth:`~tempest_fastapi_sdk.utils.EmailUtils.send` raises it for every
     transport failure: the host does not resolve, the connection is
     refused or times out, the TLS handshake fails (``SMTP_USE_SSL=true``
     against the STARTTLS port ``587`` answers ``[SSL:

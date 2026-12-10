@@ -6,7 +6,7 @@ variables on, the ASGI ``scope`` shows up in the frame's ``vars`` with its
 headers as a list of pairs, rendered ``["b'authorization'", "b'Bearer
 eyJ...'"]``, and the token reaches Sentry in clear text.
 :func:`make_sentry_before_send` builds a ``before_send`` that runs a
-:class:`~tempest_fastapi_sdk.RedactionPolicy` over every string of the
+:class:`~tempest_fastapi_sdk.core.RedactionPolicy` over every string of the
 event, at any depth, in place, so the event keeps its shape.
 
 Nothing here imports ``sentry_sdk``: the callback only needs the event's

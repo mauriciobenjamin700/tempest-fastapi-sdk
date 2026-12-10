@@ -405,13 +405,13 @@ def make_admin_router(
             is checked; a correct code resets the key. ``None`` (default)
             allows ``ADMIN_MFA_THROTTLE_MAX_ATTEMPTS`` (5) wrong codes per
             ``ADMIN_MFA_THROTTLE_WINDOW_SECONDS`` (900) on an
-            :class:`~tempest_fastapi_sdk.InMemoryThrottleBackend`, which
+            :class:`~tempest_fastapi_sdk.utils.InMemoryThrottleBackend`, which
             counts per process: behind more than one worker, pass an
-            :class:`~tempest_fastapi_sdk.AttemptThrottle` on Redis.
+            :class:`~tempest_fastapi_sdk.utils.AttemptThrottle` on Redis.
         login_throttle (AttemptThrottle | Literal[False] | None): Failure
             budget for ``POST {prefix}/login`` per identifier, keyed
             ``"login:<sha256 of the normalized identifier>"``
-            (:func:`~tempest_fastapi_sdk.login_throttle_key`, the key
+            (:func:`~tempest_fastapi_sdk.utils.login_throttle_key`, the key
             ``make_auth_router`` uses). Each attempt reserves one unit
             **before** the password is checked and a successful login
             clears the key, so only failures accumulate; the attempt past
@@ -420,7 +420,7 @@ def make_admin_router(
             oracle. Spent the same way for an identifier with no account.
             ``None`` (default) allows ``ADMIN_LOGIN_THROTTLE_MAX_ATTEMPTS``
             (5) per ``ADMIN_LOGIN_THROTTLE_WINDOW_SECONDS`` (900) on an
-            :class:`~tempest_fastapi_sdk.InMemoryThrottleBackend` — per
+            :class:`~tempest_fastapi_sdk.utils.InMemoryThrottleBackend` — per
             process, so pass one on Redis behind more than one worker.
             ``False`` turns it off.
         login_ip_throttle (AttemptThrottle | Literal[False] | None):
@@ -439,13 +439,13 @@ def make_admin_router(
         trusted_ip_header (str | None): Single edge-set header holding the
             real client IP (e.g. ``"x-real-ip"``) for ``login_ip_throttle``.
             ``None`` uses the transport peer. See
-            :func:`~tempest_fastapi_sdk.get_client_ip`.
+            :func:`~tempest_fastapi_sdk.utils.get_client_ip`.
         session_revocations (AdminSessionRevocations | None): Where
             ``POST {prefix}/logout`` marks the session it ends; every
             request refuses a marked session, so a copy of the cookie
             stops working at logout instead of at ``max_age``. ``None``
             (default) keeps the marks on an
-            :class:`~tempest_fastapi_sdk.InMemoryThrottleBackend` for the
+            :class:`~tempest_fastapi_sdk.utils.InMemoryThrottleBackend` for the
             store's ``max_age_seconds`` — per process, so behind more than
             one worker pass ``AdminSessionRevocations(redis_client)``.
             Independently of this, the session is bound to

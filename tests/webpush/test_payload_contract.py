@@ -5,7 +5,7 @@ import logging
 
 import pytest
 
-from tempest_fastapi_sdk import WebPushActionSchema, WebPushPayloadSchema
+from tempest_fastapi_sdk.webpush import WebPushActionSchema, WebPushPayloadSchema
 
 SCHEMAS_LOGGER: str = "tempest_fastapi_sdk.webpush.schemas"
 """Logger the click-destination conflict warning is written to."""

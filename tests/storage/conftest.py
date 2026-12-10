@@ -6,9 +6,7 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-)
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tests.storage._minio_fakes import (
     PAYLOAD,
     _FakeMinio,

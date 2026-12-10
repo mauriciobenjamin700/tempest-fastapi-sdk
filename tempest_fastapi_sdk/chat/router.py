@@ -5,7 +5,7 @@ endpoints a chat product needs — start a conversation, list yours, post
 and page messages, and (when the service has an
 :class:`~tempest_fastapi_sdk.sse.SSEBroker`) subscribe to live messages
 over SSE. Same factory shape as
-:func:`tempest_fastapi_sdk.make_web_push_router`: the caller supplies
+:func:`tempest_fastapi_sdk.webpush.make_web_push_router`: the caller supplies
 how a request-scoped service and the current user are resolved; the
 router owns only the HTTP surface and the participant guard.
 """

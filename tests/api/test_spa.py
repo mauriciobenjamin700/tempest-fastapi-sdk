@@ -8,10 +8,7 @@ import pytest
 from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    DEFAULT_STATIC_SECURITY_HEADERS,
-    make_spa_router,
-)
+from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS, make_spa_router
 from tempest_fastapi_sdk.api.spa import (
     DEFAULT_ASSET_CACHE_CONTROL,
     DEFAULT_DOCUMENT_CACHE_CONTROL,

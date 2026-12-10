@@ -22,7 +22,7 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminSite,
     MetricCard,
     MetricPartition,
@@ -102,7 +102,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import AdminSite, BaseUserModel, MetricsArea, Threshold
+from tempest_fastapi_sdk.admin import AdminSite, MetricsArea, Threshold
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class UserModel(BaseUserModel):
@@ -207,7 +208,12 @@ from datetime import date, timedelta
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import AdminSite, DateRangeFilter, MetricsArea, MetricSeries
+from tempest_fastapi_sdk.admin import (
+    AdminSite,
+    DateRangeFilter,
+    MetricSeries,
+    MetricsArea,
+)
 
 
 class AccessMetricsSchema(BaseModel):
@@ -310,13 +316,9 @@ from contextlib import asynccontextmanager
 import uvicorn
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseUserModel,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminSite, UserModelAuthBackend, make_admin_router
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.admin import AdminModel, BRLocationMap
 from tempest_fastapi_sdk.geo import BRLocationMixin
 

@@ -43,25 +43,23 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseUserModel,
-    HTTPClient,
-    NameMixin,
-    OAuthTokenAudienceMismatchException,
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.api import (
     OAuthTokens,
     OAuthUser,
     OIDCProvider,
     OIDCTokenVerifier,
-    RetryPolicy,
-    TokenDelivery,
-    UserAuthService,
-    make_auth_router,
+)
+from tempest_fastapi_sdk.auth import TokenDelivery, UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
+    NameMixin,
     make_user_oauth_account_model,
     make_user_token_model,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.exceptions import OAuthTokenAudienceMismatchException
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
 
 
 class _TokenLoginUser(NameMixin, BaseUserModel):

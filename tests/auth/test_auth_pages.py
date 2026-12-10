@@ -27,29 +27,28 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    AttemptThrottle,
-    BaseModel,
-    BaseUserModel,
-    InMemoryThrottleBackend,
-    MemorySessionStore,
-    MFAMixin,
-    SessionAuth,
-    UserAuthService,
-    make_auth_pages_router,
-    make_session_user_dependency,
-    make_user_recovery_code_model,
-    make_user_token_model,
-    redirect_to_login,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_pages_router
 from tempest_fastapi_sdk.auth.form_csrf import FORM_CSRF_COOKIE, is_local_path
 from tempest_fastapi_sdk.auth.pages import AUTH_PAGES_MFA_COOKIE
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
+    MFAMixin,
+    make_user_recovery_code_model,
+    make_user_token_model,
+)
+from tempest_fastapi_sdk.sessions import (
+    MemorySessionStore,
+    SessionAuth,
+    make_session_user_dependency,
+    redirect_to_login,
+)
 from tempest_fastapi_sdk.settings.mixins import (
     AuthSettings,
     JWTSettings,
     SessionSettings,
 )
+from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
 
 PASSWORD = "strong-pass-12-chars"
 """Password of every account the tests create."""
@@ -897,7 +896,7 @@ class TestReviewFindings:
         self, harness: Harness
     ) -> None:
         """What the recipe tells you to do when both routers are mounted."""
-        from tempest_fastapi_sdk import make_auth_router
+        from tempest_fastapi_sdk.auth import make_auth_router
 
         shared = AttemptThrottle(
             InMemoryThrottleBackend(), max_attempts=3, window_seconds=900

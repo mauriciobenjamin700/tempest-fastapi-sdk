@@ -8,14 +8,16 @@ import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
+    make_bearer_token_dependency,
+    make_jwt_user_dependency,
+)
+from tempest_fastapi_sdk.utils import (
     ACCESS_TOKEN_TYPE,
     MFA_TOKEN_TYPE,
     REFRESH_TOKEN_TYPE,
     JWTUtils,
-    make_bearer_token_dependency,
-    make_jwt_user_dependency,
-    register_exception_handlers,
 )
 
 

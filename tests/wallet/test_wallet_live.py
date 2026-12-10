@@ -31,13 +31,11 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    BaseUserModel,
-    InsufficientBalanceException,
-    PixKeyType,
-)
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.exceptions.wallet import InsufficientBalanceException
 from tempest_fastapi_sdk.testing.fakes import FakePayoutProvider
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.wallet import (
     WalletBalanceMixin,
     WalletService,

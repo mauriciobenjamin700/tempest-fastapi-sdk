@@ -11,7 +11,8 @@ Two decisions carry the correctness of this backend:
   issued before any event is inserted. Of two appends with the same
   expectation, the second one blocks until the first commits and then
   matches zero rows, so it is refused with
-  :class:`~tempest_fastapi_sdk.WrongExpectedVersionException` instead of
+  :class:`~tempest_fastapi_sdk.exceptions.eventsourcing.WrongExpectedVersionException`
+  instead of
   writing a fork of the stream — the suite holds the first transaction
   open to show it, and on PostgreSQL the check alone (advisory lock
   removed) still refuses. Writing first matters on SQLite: a transaction

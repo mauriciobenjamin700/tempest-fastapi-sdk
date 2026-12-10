@@ -10,12 +10,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
-    AccessLogMiddleware,
-    BaseAppSettings,
-    RateLimitMiddleware,
-    ServerSettings,
-)
+from tempest_fastapi_sdk.api import AccessLogMiddleware, RateLimitMiddleware
+from tempest_fastapi_sdk.settings import BaseAppSettings, ServerSettings
 
 LOGGER_NAME: str = "tempest.access.trusted-ip"
 """Logger the access log writes to in these tests."""

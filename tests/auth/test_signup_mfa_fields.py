@@ -1,7 +1,7 @@
 """A sign-up cannot write the second-factor columns or a declared secret (#663).
 
 ``signup(fields=...)`` and the ``signup_schema`` of ``make_auth_router`` set
-extra columns on the new row. The :class:`~tempest_fastapi_sdk.MFAMixin`
+extra columns on the new row. The :class:`~tempest_fastapi_sdk.db.MFAMixin`
 columns are owned by the enrollment flow, which proves the authenticator
 holds the secret before ``totp_enabled_at`` turns the factor on; a body that
 names them must not reach the row. A column the project lists in
@@ -26,17 +26,14 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.auth import (
     SIGNUP_PROTECTED_FIELDS,
-    BaseModel,
-    BaseUserModel,
-    MFAMixin,
     SignupSchema,
     UserAuthService,
     make_auth_router,
-    make_user_token_model,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin, make_user_token_model
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 
 PASSWORD: str = "Str0ng-pass-12!"

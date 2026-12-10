@@ -103,7 +103,7 @@ async def _save_uploads(
 
     A field listed in ``admin.upload_accept`` is checked before anything is
     written: the declared content type must be listed and, when a listed
-    type is one :func:`~tempest_fastapi_sdk.sniff_mime` recognises, the
+    type is one :func:`~tempest_fastapi_sdk.utils.sniff_mime` recognises, the
     first bytes must sniff as a listed type. A refused file is a field
     error and is never stored.
 

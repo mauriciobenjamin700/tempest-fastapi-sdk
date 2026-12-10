@@ -55,7 +55,7 @@ The safest way not to be caught by a removal is to make your suite fail on the f
 ```toml
 [tool.pytest.ini_options]
 filterwarnings = [
-    "error::tempest_fastapi_sdk.TempestDeprecationWarning",
+    "error::tempest_fastapi_sdk.core.TempestDeprecationWarning",
 ]
 ```
 
@@ -68,7 +68,7 @@ If you need time, silence **only** the SDK's deprecations, not every `Deprecatio
 ```python
 import warnings
 
-from tempest_fastapi_sdk import TempestDeprecationWarning
+from tempest_fastapi_sdk.core import TempestDeprecationWarning
 from tempest_fastapi_sdk.testing import test_database
 
 
@@ -83,10 +83,67 @@ if __name__ == "__main__":
 ```
 
 The output is only `sem aviso`. In the suite, the equivalent is
-`"ignore::tempest_fastapi_sdk.TempestDeprecationWarning"` in `filterwarnings`.
+`"ignore::tempest_fastapi_sdk.core.TempestDeprecationWarning"` in `filterwarnings`.
 
 !!! tip "Silencing does not postpone the removal"
     The name goes away in the version the message announces. Silencing only moves the warning out of sight; note the version and migrate before it.
+
+## The root in 1.0
+
+In 1.0.0 the `tempest_fastapi_sdk` root keeps only the **core**, the way FastAPI does with `from fastapi import FastAPI, APIRouter, Depends`. Everything else comes from the subpackage of its domain. Use this section to know what stays at the root and how to change your imports before 1.0.0.
+
+The core is 16 names:
+
+| For | Names |
+| --- | --- |
+| Application | `TempestAPIRouter`, `register_exception_handlers`, `run_server` |
+| Layers | `BaseModel`, `BaseRepository`, `BaseService`, `BaseController`, `Controller` |
+| Schemas | `BaseSchema`, `BaseResponseSchema` |
+| Database | `AsyncDatabaseManager` |
+| Exceptions | `AppException`, `NotFoundException`, `ConflictException`, `ForbiddenException`, `UnauthorizedException` |
+
+```python
+from tempest_fastapi_sdk import BaseRepository, BaseService, NotFoundException
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import PasswordUtils
+```
+
+Since 0.391.0, `from tempest_fastapi_sdk import X` with `X` outside the core **keeps working** and returns the same object as `tempest_fastapi_sdk.<subpackage>.X`, but emits `TempestDeprecationWarning` with the new import. The root's `__all__` already holds only the core (plus `__version__`), so `from tempest_fastapi_sdk import *` does not warn. Your type checker keeps accepting the old import until 1.0.0 (`tests/core/test_root_deprecation.py` runs `mypy --strict` over it).
+
+An `app.py` that imports one name of each kind on its first line, `from tempest_fastapi_sdk import BaseModel, PasswordUtils`, and prints `BaseModel.__name__` and `PasswordUtils.__name__` inside `main()`.
+
+Running `python app.py` (0.391.0):
+
+```text
+app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.391.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
+  from tempest_fastapi_sdk import BaseModel, PasswordUtils
+BaseModel PasswordUtils
+```
+
+`BaseModel` is core and does not warn; `PasswordUtils` warns once and names the line to write instead.
+
+### Migrating the imports
+
+1. Find the affected imports by running your suite with the SDK's deprecations as errors:
+
+    ```bash
+    uv run pytest -W error::tempest_fastapi_sdk.core.TempestDeprecationWarning
+    ```
+
+    Every module that imports a non-core name from the root stops at collection with the message above, which already carries the right import.
+
+2. Replace each import with the one the message gives, leaving only the core at the root:
+
+    ```diff
+    -from tempest_fastapi_sdk import BaseModel, PasswordUtils
+    +from tempest_fastapi_sdk import BaseModel
+    +from tempest_fastapi_sdk.utils import PasswordUtils
+    ```
+
+3. Keep the `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` filter in your `pyproject.toml` `filterwarnings`, so a new root import does not come back.
+
+!!! tip "Where each name lives"
+    The reference's [Top-level surface](../../reference/top/) lists the core and, for every other root name, the subpackage to import it from.
 
 ## For SDK contributors
 
@@ -95,6 +152,7 @@ Every deprecation is one entry of `DEPRECATIONS` in `tempest_fastapi_sdk/core/de
 - `deprecated_module_getattr(__name__, globals())` becomes the `__getattr__` of the module that lost the name: the old name resolves to the new one and warns once per process.
 - `@renamed_parameter("old")` accepts the parameter under its old name, warns, and forwards it under the new name; passing both raises `TypeError`.
 - `warn_deprecated(find_deprecation(...))` serves an old name that is still defined in code, like `test_database`.
+- The root names outside the core are not written one by one: `root_export_deprecations()` derives one entry per name from the root's name map (`tempest_fastapi_sdk/_root_exports.py`), and `tests/test_root_import_guard.py` fails when a module, test, template or doc of this repository imports one of them from the root.
 
 The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, when an entry removes in a 0.x version, or when one of the names does not resolve. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
 
@@ -102,6 +160,7 @@ The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version 
 
 - A renamed or removed public name keeps working for at least 10 minors, and nothing is removed before 1.0.0.
 - The warning is `TempestDeprecationWarning`, a `DeprecationWarning` subclass, naming the replacement and the removal version.
-- `error::tempest_fastapi_sdk.TempestDeprecationWarning` in `filterwarnings` makes your suite fail on the first use.
+- `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` in `filterwarnings` makes your suite fail on the first use.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silences only the SDK.
 - Every break in the CHANGELOG carries a **Migração:** line.
+- In 1.0.0 the root keeps only the 16-name core; since 0.391.0 every other root name warns with its subpackage import.

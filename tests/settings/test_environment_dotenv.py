@@ -14,7 +14,7 @@ from typing import ClassVar
 import pytest
 from pydantic_settings import SettingsError
 
-from tempest_fastapi_sdk import BaseAppSettings, EnvironmentSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, EnvironmentSettings
 
 
 class Probe(EnvironmentSettings, BaseAppSettings):

@@ -337,7 +337,7 @@ class _RepositoryPagination(_RepositoryReads[ModelType, ResponseT, PrimaryKeyT])
         mark at "now", and the loss with it.
 
         When the model mixes in
-        :class:`tempest_fastapi_sdk.SoftDeleteMixin`, keep
+        :class:`tempest_fastapi_sdk.db.SoftDeleteMixin`, keep
         ``include_deleted=True`` (the default) so soft-deleted rows are
         returned as tombstones (``deleted_at`` set) and the client can
         mirror the deletion locally. A pull that filtered them out would

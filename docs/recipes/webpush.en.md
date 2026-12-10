@@ -81,7 +81,7 @@ doesn't use push) never fails at import time.
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk import WebPushDispatcher
+from tempest_fastapi_sdk.webpush import WebPushDispatcher
 
 from src.core.settings import settings
 
@@ -119,7 +119,7 @@ from uuid import UUID
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import BaseWebPushSubscriptionModel
+from tempest_fastapi_sdk.db import BaseWebPushSubscriptionModel
 
 
 class WebPushSubscriptionModel(BaseWebPushSubscriptionModel):
@@ -145,7 +145,7 @@ add the `user_id` FK. Remember to generate a migration for the new table.
 
     ```python
     # src/db/models/webpush.py
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseWebPushSubscriptionModel,
         make_web_push_subscription_model,
     )
@@ -191,7 +191,7 @@ services package to keep a single import point:
 
 ```python
 # src/services/__init__.py
-from tempest_fastapi_sdk import WebPushSubscriptionService
+from tempest_fastapi_sdk.webpush import WebPushSubscriptionService
 
 # ... the project's other services ...
 
@@ -219,7 +219,8 @@ is where application policy lives — here, the active-user gate
 
 ```python
 # src/controllers/webpush.py
-from tempest_fastapi_sdk import WebPushSubscriptionSchema, require_active
+from tempest_fastapi_sdk.auth import require_active
+from tempest_fastapi_sdk.webpush import WebPushSubscriptionSchema
 
 from src.db.models import UserModel, WebPushSubscriptionModel
 from src.services import WebPushSubscriptionService
@@ -277,7 +278,7 @@ def get_webpush_subscription_repository(
 ```python
 # src/api/dependencies/services.py
 from fastapi import Depends
-from tempest_fastapi_sdk import WebPushDispatcher
+from tempest_fastapi_sdk.webpush import WebPushDispatcher
 
 from src.db.models import WebPushSubscriptionModel
 from src.db.repositories import WebPushSubscriptionRepository
@@ -331,7 +332,7 @@ the aggregate mount:
 ```python
 # src/api/routers/webpush.py
 from fastapi import APIRouter, Depends, Request, status
-from tempest_fastapi_sdk import WebPushSubscriptionSchema
+from tempest_fastapi_sdk.webpush import WebPushSubscriptionSchema
 
 from src.api.dependencies import get_current_user, get_webpush_controller
 from src.controllers import WebPushController
@@ -396,10 +397,7 @@ service/controller that holds the `WebPushSubscriptionService`:
 import asyncio
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.webpush import (
-    WebPushDispatcher,
-    WebPushSubscriptionService,
-)
+from tempest_fastapi_sdk.webpush import WebPushDispatcher, WebPushSubscriptionService
 
 from src.core.settings import settings
 from src.db.models import UserModel
@@ -439,7 +437,7 @@ prefer the layers above in production apps; use this only as a shortcut:
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.webpush import (
     WebPushDispatcher,
     WebPushSubscriptionService,
     make_web_push_router,
@@ -483,7 +481,7 @@ The `payload` accepts `WebPushPayloadSchema`, `dict`, `str`, or `bytes`
 the dead subscription from your store.
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.webpush import (
     WebPushGoneError,
     WebPushPayloadSchema,
     WebPushSubscriptionSchema,
@@ -536,7 +534,7 @@ The default click resolver only opens pages of the app's own origin over
 own `resolveUrl` in `installNotificationClickHandler`.
 
 ```python
-from tempest_fastapi_sdk import WebPushActionSchema, WebPushPayloadSchema
+from tempest_fastapi_sdk.webpush import WebPushActionSchema, WebPushPayloadSchema
 
 payload: WebPushPayloadSchema = WebPushPayloadSchema(
     title="Payment confirmed",
@@ -618,7 +616,7 @@ decided the refusal (`WebPushEndpointRefusedError.permanent`):
   turns the pruning off.
 
 ```python
-from tempest_fastapi_sdk import WebPushDispatcher
+from tempest_fastapi_sdk.webpush import WebPushDispatcher
 
 dispatcher: WebPushDispatcher = WebPushDispatcher(
     "<vapid-private-key>",
@@ -640,7 +638,7 @@ already stores the subscriptions — the "maintenance at 2am", "new release
 is out", campaign case:
 
 ```python
-from tempest_fastapi_sdk import WebPushPayloadSchema
+from tempest_fastapi_sdk.webpush import WebPushPayloadSchema
 from tempest_fastapi_sdk.webpush import WebPushSubscriptionService
 
 from src.db.models import WebPushSubscriptionModel
@@ -679,7 +677,7 @@ and both are about size:
   not a faster send. `None` fires the whole batch at once.
 
 ```python
-from tempest_fastapi_sdk import WebPushPayloadSchema
+from tempest_fastapi_sdk.webpush import WebPushPayloadSchema
 from tempest_fastapi_sdk.webpush import WebPushSubscriptionService
 
 from src.db.models import WebPushSubscriptionModel

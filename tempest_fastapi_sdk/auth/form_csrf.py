@@ -1,6 +1,6 @@
 """CSRF for HTML forms posted without JavaScript, and safe redirect targets.
 
-:class:`~tempest_fastapi_sdk.CSRFMiddleware` compares a header with a
+:class:`~tempest_fastapi_sdk.api.CSRFMiddleware` compares a header with a
 cookie, which a plain ``<form>`` cannot send: every POST from a page with
 no script is refused with a JSON ``403``. The server-side auth pages need
 the token in a form field instead.

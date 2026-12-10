@@ -21,15 +21,11 @@ from typing import Any
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import (
-    HTTPClient,
-    PayoutRejectedException,
-    PixKeyType,
-    RetryPolicy,
-)
+from tempest_fastapi_sdk.exceptions.wallet import PayoutRejectedException
 from tempest_fastapi_sdk.integrations.payment import PayoutRequest, PayoutStatusEnum
 from tempest_fastapi_sdk.integrations.payment.adapters import OpenPixPayoutProvider
 from tempest_fastapi_sdk.integrations.payment.openpix import OpenPixEnvironmentEnum
+from tempest_fastapi_sdk.utils import HTTPClient, PixKeyType, RetryPolicy
 
 SPEC: Path = Path(__file__).resolve().parents[4] / "vendor" / "openpix-openapi.json"
 BASE_URL: str = OpenPixEnvironmentEnum.SANDBOX.base_url

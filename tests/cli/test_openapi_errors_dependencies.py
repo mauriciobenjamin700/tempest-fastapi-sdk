@@ -417,7 +417,7 @@ app.include_router(items_router, dependencies=[Depends(require_api_key)])
         router = '''"""Items."""
 
 from fastapi import APIRouter, Depends
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.api.dependencies.gates import require_api_key, require_items_enabled
 from src.core.exceptions import ApiKeyMissingException, ItemsDisabledException
@@ -456,7 +456,7 @@ class TestSdkDependencyFactories:
         """
         auth = '''"""Auth."""
 
-from tempest_fastapi_sdk import make_token_dependency
+from tempest_fastapi_sdk.api import make_token_dependency
 
 require_token = make_token_dependency("secret")
 '''
@@ -488,7 +488,7 @@ async def list_items() -> list[str]:
         router = '''"""Items."""
 
 from fastapi import APIRouter, Depends
-from tempest_fastapi_sdk import make_role_dependency
+from tempest_fastapi_sdk.api import make_role_dependency
 
 router = APIRouter()
 
@@ -542,7 +542,8 @@ class TestRouterSubclasses:
     TEMPEST_ROUTER: str = '''"""Items."""
 
 from fastapi import Depends
-from tempest_fastapi_sdk import TempestAPIRouter, error_responses
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import error_responses
 
 from src.api.dependencies.gates import require_api_key, require_items_enabled
 from src.core.exceptions import ApiKeyMissingException, ItemsDisabledException

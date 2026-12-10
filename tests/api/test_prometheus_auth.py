@@ -23,12 +23,12 @@ import yaml
 from fastapi import Depends, FastAPI, Security
 from httpx import ASGITransport, AsyncClient, Headers
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     DependencyHeadersMiddleware,
     make_prometheus_registry,
     make_prometheus_router,
     make_token_dependency,
-    register_exception_handlers,
     require_x_token,
 )
 

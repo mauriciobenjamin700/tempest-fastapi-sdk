@@ -39,7 +39,8 @@ This page closes that hole.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import OrderItemModel, OrderModel
-from tempest_fastapi_sdk import BaseRepository, transaction
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import transaction
 
 
 async def create_order(
@@ -182,12 +183,8 @@ surrounding transaction stays usable:
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import AccountModel, AuditEntryModel, NicknameModel
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    ConflictException,
-    savepoint,
-    transaction,
-)
+from tempest_fastapi_sdk import BaseRepository, ConflictException
+from tempest_fastapi_sdk.db import savepoint, transaction
 
 
 async def open_account(

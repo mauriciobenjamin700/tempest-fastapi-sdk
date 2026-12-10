@@ -5982,3 +5982,22 @@ métodos herdados com `inherited_members`.
   `tempest check` (`tests/cli/test_scaffold_service_standard.py`).
 - `RTR006` segue só com `summary=`/`description=`; a mensagem cita o import
   do SDK.
+
+## Raiz da 1.0 = núcleo de 16 nomes (#1085, fase 2)
+
+- `tempest_fastapi_sdk._root_exports.CORE_NAMES`: os 16 nomes que ficam na
+  raiz na 1.0.0; `__all__` raiz = núcleo + `__version__`
+  (`tests/test_root_exports_frozen_guard.py`, catraca em 17).
+- Os outros 891 nomes da raiz resolvem para o mesmo objeto e avisam com
+  `TempestDeprecationWarning` dizendo o import do subpacote; entradas
+  derivadas do `LAZY_ATTRIBUTES` por `root_export_deprecations()`
+  (`tests/test_deprecation_registry_guard.py`: núcleo silencioso, resto
+  avisa, mesmo objeto, caminho canônico público no `__all__`). Os apelidos
+  da 0.390.0 (`CPF`...) mantêm a mensagem deles.
+- `TYPE_CHECKING` mantém todos os nomes: import antigo passa no
+  `mypy --strict` (`tests/core/test_root_deprecation.py`).
+- Repositório inteiro importa do subpacote (SDK, testes, templates do
+  `tempest new`, `openapi fix`, geradores de cliente/schemas, docs, README);
+  guard `tests/test_root_import_guard.py`.
+- Migração em `docs/deprecation.md` (seção "Raiz na 1.0"); a referência
+  `reference/top` mostra o núcleo e o subpacote de cada outro nome.

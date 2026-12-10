@@ -391,7 +391,7 @@ class LogSettings(BaseAppSettings):
             period. Default: ``1``.
         LOG_REDACT (bool): Redact e-mails, credentials and sensitive
             ``extra=`` keys from every record with the default
-            :class:`~tempest_fastapi_sdk.RedactionPolicy`. Default:
+            :class:`~tempest_fastapi_sdk.core.RedactionPolicy`. Default:
             ``False``.
     """
 
@@ -400,7 +400,7 @@ class LogSettings(BaseAppSettings):
         title="Root log level",
         description=(
             "Default logger level passed to "
-            ":func:`tempest_fastapi_sdk.configure_logging`."
+            ":func:`tempest_fastapi_sdk.core.configure_logging`."
         ),
         examples=["DEBUG", "INFO", "WARNING", "ERROR"],
     )

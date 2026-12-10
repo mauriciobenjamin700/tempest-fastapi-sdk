@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tempest_fastapi_sdk import BaseModel, PasswordUtils
+from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.utils import PasswordUtils
 from tests.cli._user_cli_support import (
     _count_active_refresh_tokens,
     _forget_project_modules,

@@ -73,7 +73,7 @@ class UtcDateTime(TypeDecorator[datetime]):
     Binding normalizes too, so a naive value handed in is stored as UTC
     rather than as whatever the driver's session zone makes of it. Naive
     input is read as UTC, which is the contract
-    :func:`~tempest_fastapi_sdk.to_utc` already documents.
+    :func:`~tempest_fastapi_sdk.utils.to_utc` already documents.
 
     Attributes:
         impl (TIMESTAMP): The wrapped type, declared as an **instance**

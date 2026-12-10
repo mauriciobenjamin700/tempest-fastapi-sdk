@@ -171,7 +171,8 @@ from sqlalchemy import ForeignKey, Numeric, String, delete
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseModel, enable_sqlite_foreign_keys
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import enable_sqlite_foreign_keys
 from tempest_fastapi_sdk.privacy import SubjectGraph
 
 
@@ -404,7 +405,7 @@ to find "all of Ana's files" is for the **key** to say so:
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 
 client = AsyncMinIOClient(
@@ -621,7 +622,7 @@ JavaScript is in the [storage recipe](storage.md)).
 import asyncio
 from uuid import uuid4
 
-from tempest_fastapi_sdk import PresignedPost
+from tempest_fastapi_sdk.storage import PresignedPost
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
 

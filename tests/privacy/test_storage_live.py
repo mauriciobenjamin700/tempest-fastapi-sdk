@@ -21,12 +21,9 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    PutObjectItem,
-    StorageObjectNotFoundException,
-)
+from tempest_fastapi_sdk.exceptions import StorageObjectNotFoundException
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-privacy-subject-storage-probe"

@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import BaseModel, BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.chat import (
     ChatService,
     MessageKindEnum,
@@ -34,6 +34,7 @@ from tempest_fastapi_sdk.chat import (
     make_message_model,
     make_message_reaction_model,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class _RouterUser(BaseUserModel):

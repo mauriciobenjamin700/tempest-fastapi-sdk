@@ -8,13 +8,8 @@ from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    RepositorySignalEnum,
-    on_signal,
-)
-from tempest_fastapi_sdk.db import connect, disconnect
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import RepositorySignalEnum, connect, disconnect, on_signal
 from tempest_fastapi_sdk.db.signals import clear_signals
 
 

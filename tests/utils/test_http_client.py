@@ -8,13 +8,13 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core.context import clear_request_id, set_request_id
+from tempest_fastapi_sdk.utils import (
     REQUEST_ID_HEADER,
     CircuitOpenError,
     HTTPClient,
     RetryPolicy,
 )
-from tempest_fastapi_sdk.core.context import clear_request_id, set_request_id
 
 
 def _mock_transport(handler: object) -> httpx.MockTransport:

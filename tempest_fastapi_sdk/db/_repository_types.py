@@ -133,7 +133,7 @@ passes a larger ``watermark_lag``.
 def _coerce_cursor_value(column: Any, value: Any) -> Any:
     """Rehydrate a decoded cursor value into the column's Python type.
 
-    :func:`~tempest_fastapi_sdk.encode_cursor` serializes through
+    :func:`~tempest_fastapi_sdk.schemas.encode_cursor` serializes through
     ``json.dumps(default=str)``, so a ``datetime`` leaves as an ISO
     string, a ``UUID`` as its hex form and a ``Decimal`` as digits. On
     SQLite the string comes back and compares fine (dynamic typing, and

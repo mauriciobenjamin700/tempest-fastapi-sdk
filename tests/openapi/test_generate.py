@@ -345,7 +345,7 @@ class TestGeneratedRuntimeBehavior:
             )
 
         async def run() -> Any:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,
@@ -376,7 +376,7 @@ class TestGeneratedRuntimeBehavior:
             return httpx.Response(200, json=[])
 
         async def run() -> None:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,
@@ -406,7 +406,7 @@ class TestGeneratedRuntimeBehavior:
             return httpx.Response(200, json=[])
 
         async def run() -> None:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,
@@ -435,7 +435,7 @@ class TestGeneratedRuntimeBehavior:
             return httpx.Response(200, json=[])
 
         async def run() -> None:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,
@@ -456,7 +456,7 @@ class TestGeneratedRuntimeBehavior:
             return httpx.Response(200, json=[])
 
         async def run() -> None:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,
@@ -488,7 +488,7 @@ class TestGeneratedRuntimeBehavior:
             )
 
         async def run() -> Any:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,
@@ -532,7 +532,7 @@ class TestGeneratedRuntimeBehavior:
         async def run() -> None:
             from uuid import UUID
 
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,
@@ -555,7 +555,7 @@ class TestGeneratedRuntimeBehavior:
         async def run() -> Any:
             from uuid import UUID
 
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=billing.DEFAULT_BASE_URL,

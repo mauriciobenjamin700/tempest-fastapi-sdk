@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import BaseModel, BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.chat import (
     PARTICIPANT_REMOVED_EVENT,
     ChatService,
@@ -36,6 +36,7 @@ from tempest_fastapi_sdk.chat import (
     make_conversation_participant_model,
     make_message_model,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.sse import SSEBroker
 from tempest_fastapi_sdk.utils.datetime import utcnow
 

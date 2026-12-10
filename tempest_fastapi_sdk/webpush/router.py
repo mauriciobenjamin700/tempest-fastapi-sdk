@@ -1,6 +1,6 @@
 """Opt-in FastAPI router exposing Web Push subscribe / unsubscribe.
 
-Mirrors :func:`tempest_fastapi_sdk.make_auth_router`: a factory that
+Mirrors :func:`tempest_fastapi_sdk.auth.make_auth_router`: a factory that
 wires the two endpoints ``tempest-react-sdk``'s ``WebPushClient`` calls
 (``onSubscribe`` / ``onUnsubscribe``) straight onto a
 :class:`WebPushSubscriptionService`, so a project gets a working push

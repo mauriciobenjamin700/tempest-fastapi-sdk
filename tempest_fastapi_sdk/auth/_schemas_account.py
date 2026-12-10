@@ -22,7 +22,7 @@ class SignupSchema(BaseSchema):
     account starts with. The email is normalized to lowercase
     before insert (matches the unique-index convention every SDK
     user table follows); the password is hashed with bcrypt by
-    :class:`tempest_fastapi_sdk.PasswordUtils` and never stored
+    :class:`tempest_fastapi_sdk.utils.PasswordUtils` and never stored
     in plaintext.
 
     Attributes:
@@ -586,7 +586,7 @@ class AuthUserSchema(BaseResponseSchema):
     A project whose user table carries extra fields (a display name, an
     avatar, a tenant id) subclasses this and passes the subclass as
     ``me_response_model`` to
-    :func:`tempest_fastapi_sdk.make_auth_router`::
+    :func:`tempest_fastapi_sdk.auth.make_auth_router`::
 
         class UserResponseSchema(AuthUserSchema):
             name: str | None = None

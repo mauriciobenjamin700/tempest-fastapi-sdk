@@ -20,13 +20,13 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.sessions import (
     MemorySessionStore,
     RedisSessionStore,
     Session,
     SessionAuth,
-    SessionSettings,
 )
+from tempest_fastapi_sdk.settings import SessionSettings
 from tempest_fastapi_sdk.utils.datetime import utcnow
 
 fake_aioredis = pytest.importorskip("fakeredis.aioredis")

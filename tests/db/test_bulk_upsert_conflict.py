@@ -37,12 +37,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    ConflictException,
-    enable_sqlite_savepoints,
-)
+from tempest_fastapi_sdk import BaseModel, BaseRepository, ConflictException
+from tempest_fastapi_sdk.db import enable_sqlite_savepoints
 
 POSTGRES_IMAGE: str = "postgres:16-alpine"
 POSTGRES_CONTAINER: str = "tempest-bulk-upsert-live"

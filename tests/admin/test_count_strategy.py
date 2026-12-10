@@ -13,17 +13,15 @@ from sqlalchemy import String, and_, event
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.admin import (
+    AdminCountStrategyEnum,
     AdminModel,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseRepository,
-    BaseUserModel,
     UserModelAuthBackend,
     make_admin_router,
 )
-from tempest_fastapi_sdk.admin import AdminCountStrategyEnum
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
 
 SECRET = "k" * 48

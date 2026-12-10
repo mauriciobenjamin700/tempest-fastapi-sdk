@@ -23,12 +23,10 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import DateTime, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
     UserModelAuthBackend,
     make_admin_router,
 )
@@ -39,6 +37,7 @@ from tempest_fastapi_sdk.admin.forms import (
     parse_submission,
     to_display_timezone,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
 
 SAO_PAULO = "America/Sao_Paulo"

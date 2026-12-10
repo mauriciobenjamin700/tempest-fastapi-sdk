@@ -20,22 +20,19 @@ from fastapi import APIRouter, Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.api import make_bearer_token_dependency
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.sse import (
     DEFAULT_SSE_TICKET_TTL,
     SSE_CHANNEL_CLAIM,
     SSE_TICKET_ERROR,
-    STREAM_TOKEN_TYPE,
-    AsyncDatabaseManager,
-    BaseUserModel,
-    JWTUtils,
     SSEBroker,
-    UserAuthService,
-    make_bearer_token_dependency,
     make_sse_router,
-    make_user_token_model,
-    register_exception_handlers,
 )
-from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import STREAM_TOKEN_TYPE, JWTUtils
 
 PASSWORD: str = "strong-pass-12-chars"
 SECRET: str = "x" * 32

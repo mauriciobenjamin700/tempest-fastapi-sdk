@@ -1,6 +1,6 @@
 """Enums the chat tables and schemas share.
 
-All three are :class:`~tempest_fastapi_sdk.BaseStrEnum`, and that is
+All three are :class:`~tempest_fastapi_sdk.core.BaseStrEnum`, and that is
 load-bearing rather than stylistic: ``BaseSchema`` sets
 ``use_enum_values=True``, so a schema field holds the enum's *value*.
 With a ``str``-based enum ``field == Member`` is still ``True``; with a

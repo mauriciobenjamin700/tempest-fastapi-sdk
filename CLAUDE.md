@@ -207,17 +207,36 @@ v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
   `**Quebra` passa — é julgamento de redação, fica na revisão.
 - Política para o consumidor: `docs/deprecation.md` (+ `.en.md`).
 
-## A raiz do pacote está congelada
+## A raiz do pacote é só o núcleo
 
 Até a 0.389.0 todo símbolo público era re-exportado de `tempest_fastapi_sdk`
 (#494), e cada feature crescia o `__init__.py` raiz (913 nomes, 4635
 linhas) — que a catraca de tamanho obrigava a subir à mão. Desde a 0.390.0
 **nome público novo sai do `__all__` do subpacote do domínio**
-(`tempest_fastapi_sdk.storage`, `.queue`...) e a doc ensina a importar de
-lá; o que já está na raiz continua funcionando até a 1.0.0. Esvaziar a raiz
-é quebra e entra no plano da 1.0. Guard:
-`tests/test_root_exports_frozen_guard.py` (catraca sobre
-`len(tempest_fastapi_sdk.__all__)`).
+(`tempest_fastapi_sdk.storage`, `.queue`...).
+
+Desde a 0.391.0 (#1085) a raiz da 1.0 é o **núcleo** de 16 nomes, no modelo
+do `from fastapi import FastAPI`: `TempestAPIRouter`,
+`register_exception_handlers`, `run_server`, as bases de camada
+(`BaseModel`, `BaseRepository`, `BaseService`, `BaseController`,
+`Controller`), `BaseSchema`, `BaseResponseSchema`, `AsyncDatabaseManager`
+e `AppException` com `NotFound`/`Conflict`/`Forbidden`/`UnauthorizedException`
+(`CORE_NAMES` em `tempest_fastapi_sdk/_root_exports.py`). O `__all__` raiz é
+só isso mais `__version__`. Todo outro nome da raiz continua resolvendo para
+o mesmo objeto até a 1.0.0, mas avisa com `TempestDeprecationWarning` dizendo
+`from tempest_fastapi_sdk.<sub> import X`; o bloco `TYPE_CHECKING` mantém
+todos até lá, para o type-checker do consumidor não quebrar na 0.x. As
+entradas de depreciação dessa família são derivadas do `LAZY_ATTRIBUTES`
+(`root_export_deprecations()`), não escritas à mão.
+
+Na prática: **nada neste repositório importa da raiz um nome fora do
+núcleo** — código do SDK (docstring e string que o CLI escreve no projeto do
+usuário inclusive), testes, templates do `tempest new`, docs e README.
+Guards: `tests/test_root_import_guard.py` (import e `tempest_fastapi_sdk.X`
+fora do núcleo), `tests/test_root_exports_frozen_guard.py` (`__all__` raiz =
+núcleo, catraca em 17) e a família da raiz em
+`tests/test_deprecation_registry_guard.py` (núcleo nunca avisa, o resto
+avisa e resolve para o mesmo objeto). Esvaziar a raiz é a 1.0 (#1073).
 
 ## Convenções deste repo
 

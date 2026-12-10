@@ -72,7 +72,7 @@ class _AdminModelChecks(Generic[ModelT]):
         ``list_filter``, ``search_fields`` and every lens' ``filters`` end
         up as keys of the ``filters`` mapping the list view hands to
         :meth:`BaseRepository.paginate`. Since #465 the repository raises
-        :class:`~tempest_fastapi_sdk.UnknownFilterKeyException` on a key
+        :class:`~tempest_fastapi_sdk.exceptions.UnknownFilterKeyException` on a key
         the model cannot resolve, so a typo here would turn the list view
         into a 422 the first time an operator opened the tab. Checking at
         construction makes it a boot error naming the option instead.

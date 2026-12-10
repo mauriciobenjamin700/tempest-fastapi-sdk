@@ -20,15 +20,15 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.testclient import TestClient
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     PrometheusMiddleware,
     RequestIDMiddleware,
-    get_request_id,
     make_prometheus_registry,
 )
 from tempest_fastapi_sdk.api.middlewares.graceful import (
     GracefulShutdownMiddleware,
 )
+from tempest_fastapi_sdk.core import get_request_id
 
 
 class _SeenAtResponseStart:

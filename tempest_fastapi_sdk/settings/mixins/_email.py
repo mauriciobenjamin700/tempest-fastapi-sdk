@@ -23,7 +23,7 @@ class EmailSettings(BaseAppSettings):
     """SMTP / transactional email configuration.
 
     Mirrors the constructor arguments of
-    :class:`tempest_fastapi_sdk.EmailUtils` so a service can wire it up
+    :class:`tempest_fastapi_sdk.utils.EmailUtils` so a service can wire it up
     with ``EmailUtils(**settings.email_kwargs())``.
 
     Each attribute below is also the name of the environment variable
@@ -183,7 +183,7 @@ class EmailSettings(BaseAppSettings):
         """Map these settings onto :class:`EmailUtils` constructor kwargs.
 
         The setting names follow SMTP conventions while
-        :class:`tempest_fastapi_sdk.EmailUtils` uses transport-oriented
+        :class:`tempest_fastapi_sdk.utils.EmailUtils` uses transport-oriented
         names, so this method bridges the two:
 
         * ``SMTP_USE_TLS`` (STARTTLS after connect, port 587) maps to
@@ -205,7 +205,7 @@ class EmailSettings(BaseAppSettings):
 
         Example:
 
-            >>> from tempest_fastapi_sdk import EmailUtils
+            >>> from tempest_fastapi_sdk.utils import EmailUtils
             >>> mailer = EmailUtils(**settings.email_kwargs())
         """
         kwargs: EmailKwargs = {
@@ -330,7 +330,7 @@ class UploadSettings(BaseAppSettings):
     """File upload constraints.
 
     Mirrors the constructor arguments of
-    :class:`tempest_fastapi_sdk.UploadUtils`.
+    :class:`tempest_fastapi_sdk.utils.UploadUtils`.
 
     Each attribute below is also the name of the environment variable
     that sets it (matched case-sensitively, no prefix).
@@ -400,7 +400,7 @@ class UploadSettings(BaseAppSettings):
 class TokenSettings(BaseAppSettings):
     """Shared-secret ``X-Token`` configuration.
 
-    Used by :func:`tempest_fastapi_sdk.make_token_dependency` for
+    Used by :func:`tempest_fastapi_sdk.api.make_token_dependency` for
     internal service-to-service authentication. Validation is performed
     with :func:`hmac.compare_digest`.
 
@@ -409,7 +409,7 @@ class TokenSettings(BaseAppSettings):
 
     Attributes:
         TOKEN_SECRET (SecretStr): Expected ``X-Token`` header value. Empty
-            makes :func:`~tempest_fastapi_sdk.make_token_dependency` raise
+            makes :func:`~tempest_fastapi_sdk.api.make_token_dependency` raise
             unless the caller passes ``allow_unauthenticated=True``.
             Default: ``""``.
     """
@@ -430,7 +430,7 @@ class TokenSettings(BaseAppSettings):
 
         An empty ``TOKEN_SECRET`` passed with
         ``allow_unauthenticated=True`` turns
-        :func:`~tempest_fastapi_sdk.make_token_dependency` into a gate
+        :func:`~tempest_fastapi_sdk.api.make_token_dependency` into a gate
         that lets every request through; production refuses that pair.
 
         Returns:

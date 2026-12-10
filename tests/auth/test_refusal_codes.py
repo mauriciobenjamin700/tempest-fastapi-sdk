@@ -27,27 +27,24 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.auth import (
     AccountInactiveException,
     AuthExceptions,
-    BaseModel,
-    BaseUserModel,
-    PasswordUtils,
-    PasswordViolationCodeEnum,
     UserAuthService,
-    default_message_catalog,
     make_auth_router,
-    make_user_token_model,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
 from tempest_fastapi_sdk.exceptions import (
     ConflictException,
     ForbiddenException,
     InvalidTokenException,
     UnauthorizedException,
     ValidationException,
+    default_message_catalog,
 )
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import PasswordUtils, PasswordViolationCodeEnum
 
 PASSWORD: str = "strong-pass-12-chars"
 

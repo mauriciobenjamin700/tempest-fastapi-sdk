@@ -351,7 +351,7 @@ BASELINE_MESSAGE: str = "baseline"
 _BASELINE_SCRIPT: str = """\
 import sys
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 AlembicHelper("alembic.ini", db_url=sys.argv[1]).revision(sys.argv[2])
 """
@@ -362,7 +362,7 @@ def _init_migrations(target: Path) -> list[Path]:
     """Write ``alembic.ini``, ``alembic/`` and the baseline revision.
 
     The project is migrated from its first boot: the generated lifespan
-    calls :meth:`~tempest_fastapi_sdk.AlembicHelper.sync_schema_async`,
+    calls :meth:`~tempest_fastapi_sdk.db.AlembicHelper.sync_schema_async`,
     which does nothing on a tree without revisions. So the scaffold
     autogenerates one — the tables of the models the extras brought (the
     ``users`` table with ``[auth]``, an empty ``upgrade()`` without) —
@@ -394,7 +394,7 @@ def _init_migrations(target: Path) -> list[Path]:
         typer.Exit: When the baseline revision cannot be generated; the
             child's output is printed first.
     """
-    from tempest_fastapi_sdk import AlembicHelper
+    from tempest_fastapi_sdk.db import AlembicHelper
 
     if (target / "alembic.ini").exists():
         return []

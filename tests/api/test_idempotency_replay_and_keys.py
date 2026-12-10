@@ -8,7 +8,7 @@ from fastapi import FastAPI, Response
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     IDEMPOTENCY_HEADER,
     IdempotencyMiddleware,
     MemoryIdempotencyStore,

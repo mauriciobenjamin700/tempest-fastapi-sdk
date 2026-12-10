@@ -32,12 +32,10 @@ O mixin não constrói nada: ele lê dois colaboradores de `self` —
 (tamanho, tipos aceitos, bucket):
 
 ```python
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    BaseService,
-    StoredFileServiceMixin,
-    UploadUtils,
-)
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -68,7 +66,8 @@ O serviço herda de **duas** bases genéricas ao mesmo tempo — é composição
 herança múltipla, e cada peça tem um papel:
 
 ```python
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -148,7 +147,8 @@ from datetime import timedelta
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -174,7 +174,8 @@ from datetime import timedelta
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -202,7 +203,8 @@ de candidatos, cada um com sua foto. Fazer isso num `for` com
 chave.
 
 ```python
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import CandidateModel
 from src.db.repositories import CandidateRepository
@@ -244,7 +246,8 @@ from datetime import timedelta
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -270,7 +273,8 @@ um **no-op**: a entidade volta sem `commit` e sem chamar o storage.
 ```python
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import EventModel
 from src.db.repositories import EventRepository

@@ -451,7 +451,7 @@ class TestEnumSuffix:
             tmp_path,
             "src/core/enums.py",
             """
-            from tempest_fastapi_sdk import BaseStrEnum
+            from tempest_fastapi_sdk.core import BaseStrEnum
 
 
             class OrderStatus(BaseStrEnum):
@@ -510,7 +510,7 @@ class TestEnumSuffix:
             """
             from enum import Enum, StrEnum
 
-            from tempest_fastapi_sdk import BaseIntEnum
+            from tempest_fastapi_sdk.core import BaseIntEnum
 
 
             class Color(StrEnum):

@@ -137,6 +137,6 @@ class TestTheMeasuredBehaviour:
         assert value != Plain.GROUP
 
     def test_base_str_enum_is_str_based(self) -> None:
-        from tempest_fastapi_sdk import BaseStrEnum
+        from tempest_fastapi_sdk.core import BaseStrEnum
 
         assert issubclass(BaseStrEnum, str)

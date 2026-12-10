@@ -12,11 +12,11 @@ from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from starlette.websockets import WebSocket
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     ErrorEnvelopeMiddleware,
     RequestIDMiddleware,
     apply_cors,
-    register_exception_handlers,
 )
 
 ALLOWED: str = "https://front.example"

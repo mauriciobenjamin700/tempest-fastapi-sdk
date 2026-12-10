@@ -6,7 +6,7 @@ write itself: a traceback that quotes the payload, an ``extra=`` dict
 someone passed whole, a third-party library logging an ``Authorization``
 header. :class:`RedactionPolicy` describes what to hide and
 :class:`RedactionFilter` applies it to a :class:`logging.LogRecord` before
-any formatter sees it. :func:`tempest_fastapi_sdk.configure_logging` hangs
+any formatter sees it. :func:`tempest_fastapi_sdk.core.configure_logging` hangs
 the filter on every handler it installs when called with ``redact=True``.
 """
 
@@ -86,7 +86,7 @@ SECRET_KEY_PATTERN: re.Pattern[str] = re.compile(
 Covers the RevenueCat secret key (``sk_`` and eight or more alphanumerics)
 and the Stripe secret and restricted keys (``sk_live_``, ``sk_test_``,
 ``rk_live_``, ``rk_test_``). Not part of :data:`DEFAULT_REDACT_PATTERNS`;
-:func:`~tempest_fastapi_sdk.make_sentry_before_send` adds it to its default
+:func:`~tempest_fastapi_sdk.core.make_sentry_before_send` adds it to its default
 policy, and a log policy opts in with ``extra_patterns``.
 """
 
@@ -175,7 +175,7 @@ def redact_capability_url(value: str, *, replacement: str = REDACTED) -> str:
     Replaces the token segment of every :data:`CAPABILITY_PATH_SEGMENTS`
     route and the value of every ``signature=`` / ``*token=`` query
     parameter. Apply it separately to a path and to a query string, which
-    is what :class:`~tempest_fastapi_sdk.AccessLogMiddleware` does by
+    is what :class:`~tempest_fastapi_sdk.api.AccessLogMiddleware` does by
     default.
 
     Args:
@@ -441,7 +441,7 @@ class RedactionPolicy:
         come back as lists); strings go through :meth:`redact_text`;
         ``bool``/``int``/``float``/``None`` are kept. Anything else is
         rendered with ``str`` first — which is what
-        :class:`~tempest_fastapi_sdk.JSONFormatter` would write for it
+        :class:`~tempest_fastapi_sdk.core.JSONFormatter` would write for it
         anyway — so an object whose ``repr`` quotes an e-mail does not slip
         past.
 
@@ -609,7 +609,7 @@ class RedactionFilter(logging.Filter):
 
     Attach it to a **handler**, not a logger: a logger's filters do not run
     for records propagated from its children, a handler's do.
-    :func:`tempest_fastapi_sdk.configure_logging` does that for every
+    :func:`tempest_fastapi_sdk.core.configure_logging` does that for every
     handler it installs when ``redact`` is set; attach it yourself to any
     handler you add on top (Sentry, a syslog sink).
 
@@ -621,14 +621,14 @@ class RedactionFilter(logging.Filter):
       replaced before rendering.
     * ``exc_text`` — the traceback is rendered from ``exc_info`` (unless a
       previous step already did) and redacted. Both the stdlib formatter
-      and :class:`~tempest_fastapi_sdk.JSONFormatter` prefer ``exc_text``
+      and :class:`~tempest_fastapi_sdk.core.JSONFormatter` prefer ``exc_text``
       over re-rendering ``exc_info``.
     * ``stack_info`` — redacted as text.
     * every ``extra=`` field — sensitive keys replaced whole, other values
       through :meth:`RedactionPolicy.redact_value`.
 
     The record is marked once redacted by a given policy, so the several
-    handlers :func:`~tempest_fastapi_sdk.configure_logging` installs pay for
+    handlers :func:`~tempest_fastapi_sdk.core.configure_logging` installs pay for
     it once per record. The filter never drops a record.
 
     Attributes:

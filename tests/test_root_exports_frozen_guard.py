@@ -11,6 +11,11 @@ subpackage of its domain (``tempest_fastapi_sdk.storage``,
 at the root keep working, because removing them breaks consumers and waits
 for 1.0.0.
 
+From 0.391.0 ``__all__`` holds only the core the root keeps in 1.0.0
+(``tempest_fastapi_sdk._root_exports.CORE_NAMES``) plus ``__version__``;
+every other root name still resolves but warns, and left ``__all__`` so
+``import *`` under ``-W error`` does not raise (#1085).
+
 The check is a ratchet over ``len(tempest_fastapi_sdk.__all__)``: it fails
 when the root gains a name, and when it loses one without the ceiling coming
 down with it, so the number always states the current size.
@@ -24,8 +29,11 @@ from __future__ import annotations
 
 import tempest_fastapi_sdk
 
-ROOT_EXPORT_CEILING: int = 908
-"""How many names ``tempest_fastapi_sdk.__all__`` holds; it only comes down."""
+ROOT_EXPORT_CEILING: int = 17
+"""How many names ``tempest_fastapi_sdk.__all__`` holds; it only comes down.
+
+The 16 core names and ``__version__``.
+"""
 
 
 def ratchet_problems(exported: int, ceiling: int) -> list[str]:
@@ -57,13 +65,18 @@ class TestRootExports:
         exported = len(tempest_fastapi_sdk.__all__)
         assert ratchet_problems(exported, ROOT_EXPORT_CEILING) == []
 
+    def test_the_root_exports_exactly_the_core(self) -> None:
+        from tempest_fastapi_sdk._root_exports import CORE_NAMES
+
+        assert set(tempest_fastapi_sdk.__all__) == {*CORE_NAMES, "__version__"}
+
 
 class TestGuardFires:
     def test_a_new_root_name_fails(self) -> None:
-        assert "subpackage" in ratchet_problems(909, 908)[0]
+        assert "subpackage" in ratchet_problems(18, 17)[0]
 
     def test_a_removed_root_name_asks_to_lower_the_ceiling(self) -> None:
-        assert "lower ROOT_EXPORT_CEILING" in ratchet_problems(907, 908)[0]
+        assert "lower ROOT_EXPORT_CEILING" in ratchet_problems(16, 17)[0]
 
     def test_the_recorded_size_passes(self) -> None:
-        assert ratchet_problems(908, 908) == []
+        assert ratchet_problems(17, 17) == []

@@ -31,28 +31,21 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    AMR_EXTERNAL,
-    AMR_OTP,
-    AMR_PASSWORD,
-    BaseModel,
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.api import OAuthTokens, OAuthUser, make_mfa_required_dependency
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
     MFAMixin,
     NameMixin,
-    OAuthTokens,
-    OAuthUser,
-    UserAuthService,
-    make_auth_router,
-    make_mfa_required_dependency,
     make_user_oauth_account_model,
     make_user_recovery_code_model,
     make_user_refresh_token_model,
     make_user_token_model,
-    register_exception_handlers,
-    token_amr,
 )
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
+from tempest_fastapi_sdk.utils import AMR_EXTERNAL, AMR_OTP, AMR_PASSWORD, token_amr
 
 PASSWORD: str = "strong-pass-12-chars"
 EMAIL: str = "ana@example.com"

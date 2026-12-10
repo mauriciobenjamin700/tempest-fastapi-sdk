@@ -4,17 +4,17 @@
 hand — :class:`~tempest_fastapi_sdk.utils.upload.UploadUtils` (validate +
 persist), :class:`~tempest_fastapi_sdk.utils.download.DownloadUtils` (serve
 bytes through the API) and the presigned-URL helpers of
-:class:`~tempest_fastapi_sdk.AsyncMinIOClient` — behind one object that
+:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` — behind one object that
 targets a single storage backend.
 
 The backend is picked once from ``source``:
 
 * a directory path (``str``/``Path``) -> local disk
-  (:class:`~tempest_fastapi_sdk.LocalUploadStorage`), or
-* an :class:`~tempest_fastapi_sdk.AsyncMinIOClient` -> MinIO / S3
-  (:class:`~tempest_fastapi_sdk.MinIOUploadStorage`).
+  (:class:`~tempest_fastapi_sdk.utils.LocalUploadStorage`), or
+* an :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` -> MinIO / S3
+  (:class:`~tempest_fastapi_sdk.utils.MinIOUploadStorage`).
 
-A single :class:`~tempest_fastapi_sdk.UploadStorage` backend is built and
+A single :class:`~tempest_fastapi_sdk.utils.UploadStorage` backend is built and
 injected into the internal ``UploadUtils`` (so save/delete/exists share it),
 while the download half receives the same ``source`` — for MinIO that is the
 very same client instance, so the connection pool is shared, not duplicated.

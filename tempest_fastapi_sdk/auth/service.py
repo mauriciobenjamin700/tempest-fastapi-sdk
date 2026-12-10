@@ -3,12 +3,12 @@
 Implements every step of the local-account lifecycle on top of
 the SDK primitives:
 
-* :class:`tempest_fastapi_sdk.PasswordUtils` for bcrypt hashing.
-* :class:`tempest_fastapi_sdk.JWTUtils` for token issuance.
-* :func:`tempest_fastapi_sdk.generate_opaque_token` /
+* :class:`tempest_fastapi_sdk.utils.PasswordUtils` for bcrypt hashing.
+* :class:`tempest_fastapi_sdk.utils.JWTUtils` for token issuance.
+* :func:`tempest_fastapi_sdk.utils.generate_opaque_token` /
   :func:`hash_opaque_token` for one-shot activation + reset
   tokens (plaintext returned once, hash persisted).
-* :class:`tempest_fastapi_sdk.EmailUtils` (optional) for
+* :class:`tempest_fastapi_sdk.utils.EmailUtils` (optional) for
   template-rendered transactional mail.
 
 The service is generic over the concrete ``UserModel`` and

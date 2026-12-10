@@ -1,6 +1,6 @@
 """``tempest db`` — Alembic migration helpers driven from the CLI.
 
-Wraps :class:`tempest_fastapi_sdk.AlembicHelper` so the project's
+Wraps :class:`tempest_fastapi_sdk.db.AlembicHelper` so the project's
 ``alembic.ini`` + ``alembic/env.py`` stay the single source of
 truth. All commands are thin shells over the underlying helper —
 the heavy lifting lives in the SDK so the same flow works
@@ -123,7 +123,7 @@ def _helper(
         before the helper runs. Without it ``alembic upgrade`` fails with
         ``ModuleNotFoundError: src``.
     """
-    from tempest_fastapi_sdk import AlembicHelper
+    from tempest_fastapi_sdk.db import AlembicHelper
 
     ini = Path(alembic_ini).resolve()
     if not ini.is_file():
@@ -306,7 +306,7 @@ def db_init(
     Safe to call multiple times — refuses to overwrite an existing
     ``alembic.ini`` (Alembic itself errors out, surfaced verbatim).
     """
-    from tempest_fastapi_sdk import AlembicHelper
+    from tempest_fastapi_sdk.db import AlembicHelper
 
     resolved_url = _resolve_database_url(database_url) or (
         "sqlite+aiosqlite:///./app.db"

@@ -26,15 +26,13 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from jwt.algorithms import RSAAlgorithm
 
-from tempest_fastapi_sdk import (
-    HTTPClient,
-    OAuthProviderUnavailableException,
+from tempest_fastapi_sdk.api import OAuthProviderUnavailableException, OIDCTokenVerifier
+from tempest_fastapi_sdk.api.oidc_verifier import ALWAYS_REQUIRED_CLAIMS
+from tempest_fastapi_sdk.exceptions import (
     OAuthTokenAudienceMismatchException,
     OAuthTokenRejectedException,
-    OIDCTokenVerifier,
-    RetryPolicy,
 )
-from tempest_fastapi_sdk.api.oidc_verifier import ALWAYS_REQUIRED_CLAIMS
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
 
 ISSUER: str = "https://id.test/realms/app"
 JWKS_URL: str = f"{ISSUER}/protocol/openid-connect/certs"

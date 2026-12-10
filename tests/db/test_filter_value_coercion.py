@@ -6,7 +6,7 @@ while PostgreSQL refused even ``{"price": "30"}`` with ``operator does
 not exist: integer = character varying`` and the handler answered 500.
 Measured on SQLite in memory and ``postgres:17-alpine``. The value is now
 converted from the column's ``python_type``; one that does not convert is
-an :class:`~tempest_fastapi_sdk.InvalidFilterValueException` (422).
+an :class:`~tempest_fastapi_sdk.exceptions.InvalidFilterValueException` (422).
 """
 
 from __future__ import annotations
@@ -22,14 +22,13 @@ from sqlalchemy.dialects.postgresql.asyncpg import PGDialect_asyncpg
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import Q
+from tempest_fastapi_sdk.db.expressions import build_filter_condition
+from tempest_fastapi_sdk.exceptions import (
     InvalidFilterValueException,
     ValidationException,
 )
-from tempest_fastapi_sdk.db import Q
-from tempest_fastapi_sdk.db.expressions import build_filter_condition
 
 REF: UUID = UUID("12345678-1234-5678-1234-567812345678")
 """The ``ref`` of the seeded row."""

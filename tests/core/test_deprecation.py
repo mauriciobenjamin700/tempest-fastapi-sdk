@@ -116,11 +116,12 @@ class TestCategory:
     def test_is_a_deprecation_warning(self) -> None:
         assert issubclass(TempestDeprecationWarning, DeprecationWarning)
 
-    def test_is_exported_from_the_top_level(self) -> None:
+    def test_is_exported_from_core(self) -> None:
         assert (
-            tempest_fastapi_sdk.TempestDeprecationWarning is TempestDeprecationWarning
+            tempest_fastapi_sdk.core.TempestDeprecationWarning
+            is TempestDeprecationWarning
         )
-        assert "TempestDeprecationWarning" in tempest_fastapi_sdk.__all__
+        assert "TempestDeprecationWarning" in tempest_fastapi_sdk.core.__all__
 
 
 class TestMessage:

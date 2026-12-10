@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import require_annotations, strict_types, typed
+from tempest_fastapi_sdk.core import require_annotations, strict_types, typed
 
 
 class TestStrictTypes:

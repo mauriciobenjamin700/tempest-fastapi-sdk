@@ -11,10 +11,8 @@ import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
-    WebhookSignatureVerifier,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import WebhookSignatureVerifier
 
 
 class TestWebhookSignatureVerifier:

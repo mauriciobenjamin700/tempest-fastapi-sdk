@@ -16,7 +16,8 @@
 * :class:`ProjectionRunner` — feed a read model from ``$all`` and a
   checkpoint.
 
-Both stores raise :class:`~tempest_fastapi_sdk.WrongExpectedVersionException`
+Both stores raise
+:class:`~tempest_fastapi_sdk.exceptions.eventsourcing.WrongExpectedVersionException`
 (409) when an append's ``expected_version`` does not match the stream.
 """
 

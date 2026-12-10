@@ -27,7 +27,7 @@ import warnings
 from collections.abc import Mapping
 from typing import ClassVar
 
-from tempest_fastapi_sdk import BaseAppSettings, StorageSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
 
 
 class Settings(StorageSettings, BaseAppSettings):
@@ -99,7 +99,7 @@ from collections.abc import Mapping
 from typing import ClassVar
 from urllib.parse import quote
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     EnvAliasConverter,
     JWTSettings,

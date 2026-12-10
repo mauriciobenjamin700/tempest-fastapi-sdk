@@ -308,7 +308,7 @@ def make_prometheus_router(
             whose parameters FastAPI would read from the query string.
 
     Examples:
-        >>> from tempest_fastapi_sdk import (
+        >>> from tempest_fastapi_sdk.api import (
         ...     make_prometheus_registry,
         ...     make_prometheus_router,
         ...     make_token_dependency,

@@ -17,8 +17,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from tempest_fastapi_sdk import AsyncMinIOClient, PresignedPost
-from tempest_fastapi_sdk.storage import POST_FILE_FIELD
+from tempest_fastapi_sdk.storage import POST_FILE_FIELD, AsyncMinIOClient, PresignedPost
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-storage-presign-probe"

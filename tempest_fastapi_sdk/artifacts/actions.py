@@ -1,6 +1,6 @@
 """Admin action factory for activating an artifact version.
 
-Builds an :class:`~tempest_fastapi_sdk.AdminAction` that mirrors the
+Builds an :class:`~tempest_fastapi_sdk.admin.AdminAction` that mirrors the
 downstream ``activate_model_version`` handler generically: it flips
 ``is_current`` on the single selected row and clears it on the siblings
 of the same ``name`` in one transaction. The concrete model is read from

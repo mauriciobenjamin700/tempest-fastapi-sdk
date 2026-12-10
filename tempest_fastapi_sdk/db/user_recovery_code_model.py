@@ -78,7 +78,7 @@ def make_user_recovery_code_model(
 ) -> type[BaseUserRecoveryCodeModel]:
     """Build a concrete recovery-code model bound to ``user_table``.
 
-    Mirrors :func:`tempest_fastapi_sdk.make_user_token_model` — a
+    Mirrors :func:`tempest_fastapi_sdk.db.make_user_token_model` — a
     one-call helper for projects that do not need to subclass the
     abstract base manually.
 

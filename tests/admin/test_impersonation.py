@@ -15,27 +15,23 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
-from tempest_fastapi_sdk import (
-    AdminModel,
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseAuditLogModel,
-    BaseUserModel,
-    JWTUtils,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.admin import (
     ADMIN_IMPERSONATION_EVENT,
     ADMIN_IMPERSONATION_TTL,
     AdminImpersonateHandler,
+    AdminModel,
     AdminPermissionEnum,
+    AdminSite,
+    UserModelAuthBackend,
+    make_admin_router,
     make_jwt_impersonation_handler,
 )
+from tempest_fastapi_sdk.db import BaseAuditLogModel, BaseUserModel
 from tempest_fastapi_sdk.db.audit import AuditRequestMixin
 from tempest_fastapi_sdk.exceptions import ConflictException
 from tempest_fastapi_sdk.testing import admin_csrf_token, admin_login
-from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, token_type_allowed
+from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, JWTUtils, token_type_allowed
 
 SECRET = "i" * 48
 JWT_SECRET = "j" * 48
@@ -514,7 +510,7 @@ def test_audit_entry_without_the_request_mixin_keeps_the_event_in_context() -> N
 async def test_jwt_handler_token_passes_the_bearer_dependency() -> None:
     from fastapi import Depends
 
-    from tempest_fastapi_sdk import make_bearer_token_dependency
+    from tempest_fastapi_sdk.api import make_bearer_token_dependency
 
     jwt = JWTUtils(JWT_SECRET)
     handler = make_jwt_impersonation_handler(jwt, redirect_url="{token}")

@@ -23,7 +23,8 @@ from fastapi.security import HTTPBearer
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
-from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 
 class Login(BaseModel):

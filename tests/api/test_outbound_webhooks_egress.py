@@ -13,7 +13,7 @@ from collections.abc import AsyncIterator
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import WebhookSender, WebhookSignatureVerifier
+from tempest_fastapi_sdk.api import WebhookSender, WebhookSignatureVerifier
 from tempest_fastapi_sdk.utils._egress import is_public_address
 
 PUBLIC_IP: str = "93.184.216.34"

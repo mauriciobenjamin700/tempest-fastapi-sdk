@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import HTTPClient, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
 from tempest_fastapi_sdk.integrations.payment import PixCharge
 from tempest_fastapi_sdk.integrations.payment.adapters.openpix import OpenPixPixProvider
 from tempest_fastapi_sdk.integrations.payment.openpix import (
@@ -22,6 +22,7 @@ from tempest_fastapi_sdk.integrations.payment.openpix import (
     OpenPixEventEnum,
     OpenPixWebhookEvent,
 )
+from tempest_fastapi_sdk.utils import HTTPClient
 
 BASE_URL: str = OpenPixEnvironmentEnum.SANDBOX.base_url
 """The host every request in this module is addressed to."""

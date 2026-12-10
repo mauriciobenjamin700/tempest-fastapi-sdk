@@ -15,9 +15,8 @@ from sqlalchemy import Integer, String, inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import (
     OrderByNotAllowedException,
     PageSizeTooLargeException,
     ValidationException,

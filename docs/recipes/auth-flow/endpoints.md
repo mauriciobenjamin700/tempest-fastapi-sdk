@@ -62,11 +62,8 @@ fechado:
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    UserAuthService,
-    make_auth_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserTokenModel
@@ -160,17 +157,10 @@ from fastapi import Depends, FastAPI
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    AuthSettings,
-    AuthUserSchema,
-    BaseUserModel,
-    DatabaseSettings,
-    JWTSettings,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import AuthUserSchema, UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.settings import AuthSettings, DatabaseSettings, JWTSettings
 
 
 class Settings(DatabaseSettings, JWTSettings, AuthSettings):
@@ -357,14 +347,14 @@ from fastapi import FastAPI
 from pydantic import Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import (
     AuthUserSchema,
     SignupSchema,
     UserAuthService,
-    ValidationException,
     make_auth_router,
 )
+from tempest_fastapi_sdk.exceptions import ValidationException
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserTokenModel
@@ -498,7 +488,7 @@ ninguém escrever schema à mão.
     ```python
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from tempest_fastapi_sdk import UserAuthService
+    from tempest_fastapi_sdk.auth import UserAuthService
 
 
     async def create_driver(
@@ -571,18 +561,11 @@ import asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    AttemptThrottle,
-    AuthSettings,
-    BaseUserModel,
-    InMemoryThrottleBackend,
-    JWTSettings,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.settings import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
 
 
 class UserModel(BaseUserModel):

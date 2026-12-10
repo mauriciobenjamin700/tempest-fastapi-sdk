@@ -42,7 +42,7 @@ from alembic.operations import Operations
 from alembic.operations.ops import UpgradeOps
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 from tempest_fastapi_sdk.db.enum_migrations import (
     CreateEnumTypeOp,
     EnumColumnRef,
@@ -62,7 +62,8 @@ import enum
 
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseModel, TempestEnum
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import TempestEnum
 
 
 class CandidateSlugEnum(enum.StrEnum):

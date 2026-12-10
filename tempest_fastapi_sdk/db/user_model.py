@@ -31,7 +31,7 @@ class BaseUserModel(BaseModel):
     * ``email`` (unique, indexed) — login identifier. Always stored
       lowercased; helpers handle the normalization.
     * ``hashed_password`` — bcrypt hash produced by
-      :class:`tempest_fastapi_sdk.PasswordUtils`. Use
+      :class:`tempest_fastapi_sdk.utils.PasswordUtils`. Use
       :meth:`set_password` to write and :meth:`check_password` to
       verify so the hashing strategy stays consistent across callers.
     * ``is_admin`` — gate enforced by the admin auth backend; only
@@ -47,8 +47,8 @@ class BaseUserModel(BaseModel):
     the auto-derived ``__tablename__`` (``user``) or override it.
 
     The TOTP columns (``totp_secret`` / ``totp_enabled_at`` /
-    ``totp_last_step``) live on :class:`~tempest_fastapi_sdk.MFAMixin`
-    and the display ``name`` on :class:`~tempest_fastapi_sdk.NameMixin`,
+    ``totp_last_step``) live on :class:`~tempest_fastapi_sdk.db.MFAMixin`
+    and the display ``name`` on :class:`~tempest_fastapi_sdk.db.NameMixin`,
     not here: a project that never enables MFA or never stores a display
     name should not carry the columns, so the migration lands only when
     the mixin is adopted (``class UserModel(MFAMixin, NameMixin,
@@ -66,7 +66,7 @@ class BaseUserModel(BaseModel):
         last_login_at (datetime | None): Last successful login timestamp.
         email_verified_at (datetime | None): When ownership of the
             current ``email`` was proven, or ``None`` when it never was.
-            :class:`~tempest_fastapi_sdk.UserAuthService` sets it only
+            :class:`~tempest_fastapi_sdk.auth.UserAuthService` sets it only
             where the SDK itself saw the proof: confirming an activation
             or e-mail-verification link that was mailed to this very
             address, confirming an e-mail change whose link was mailed to

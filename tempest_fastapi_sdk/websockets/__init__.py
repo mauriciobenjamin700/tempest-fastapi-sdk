@@ -1,6 +1,6 @@
 """WebSocket primitives — authenticated router + connection hub.
 
-Mounted by :func:`tempest_fastapi_sdk.make_websocket_router`. Adds
+Mounted by :func:`tempest_fastapi_sdk.websockets.make_websocket_router`. Adds
 three concerns FastAPI's bare ``WebSocket`` route doesn't ship:
 
 * **Bearer auth** at the handshake (query param ``?token=`` or

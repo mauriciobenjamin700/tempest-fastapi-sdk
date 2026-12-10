@@ -9,12 +9,9 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    make_signed_path_dependency,
-    register_exception_handlers,
-    sign_path,
-    utcnow,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_signed_path_dependency
+from tempest_fastapi_sdk.utils import sign_path, utcnow
 
 SECRET: str = "app-secret"
 

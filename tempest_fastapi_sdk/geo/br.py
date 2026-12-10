@@ -176,7 +176,7 @@ async def resolve_br_coordinate(
     ``geocoder.geocode`` is logged at ``WARNING`` (with the traceback) and
     the chain moves to the next step, so the worst outcome is the state
     centroid. Retrying belongs **on the geocoder you inject** — wrap its
-    ``geocode`` with :func:`~tempest_fastapi_sdk.async_retry` — because this
+    ``geocode`` with :func:`~tempest_fastapi_sdk.utils.async_retry` — because this
     function only sees the failure after your retries are spent.
 
     Args:

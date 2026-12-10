@@ -16,7 +16,7 @@ stateless JWT refresh token cannot offer:
   before its natural expiry.
 
 The SDK never stores the plaintext token — only its SHA-256 hash
-via :func:`tempest_fastapi_sdk.hash_opaque_token`. The plaintext
+via :func:`tempest_fastapi_sdk.utils.hash_opaque_token`. The plaintext
 is returned exactly once (at issuance) so the client can store it.
 
 Concrete subclasses live in the consuming application so the
@@ -26,7 +26,7 @@ application's naming convention. The pattern mirrors
 — the SDK ships the abstract row, the project ships the concrete
 table mapping. The whole flow is **opt-in**: pass the concrete
 model as ``refresh_token_model=`` to
-:class:`tempest_fastapi_sdk.UserAuthService`; omit it and the
+:class:`tempest_fastapi_sdk.auth.UserAuthService`; omit it and the
 service keeps issuing the legacy stateless JWT refresh token.
 """
 
@@ -136,7 +136,7 @@ def make_user_refresh_token_model(
 ) -> type[BaseUserRefreshTokenModel]:
     """Build a concrete refresh-token model bound to ``user_table``.
 
-    Mirrors :func:`tempest_fastapi_sdk.make_user_token_model` — a
+    Mirrors :func:`tempest_fastapi_sdk.db.make_user_token_model` — a
     one-call helper for projects that do not need to subclass the
     abstract base manually. Production projects should still ship a
     hand-written ``src/db/models/user_refresh_token.py`` so the FK

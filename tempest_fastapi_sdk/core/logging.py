@@ -182,7 +182,7 @@ class JSONFormatter(logging.Formatter):
     step already rendered it — the same precedence the stdlib
     :class:`logging.Formatter` uses — and from ``exc_info`` only
     otherwise. That is what lets a handler filter such as
-    :class:`~tempest_fastapi_sdk.RedactionFilter` redact the traceback:
+    :class:`~tempest_fastapi_sdk.core.RedactionFilter` redact the traceback:
     rendering ``exc_info`` again would write the original text back over
     the redacted one.
     """
@@ -424,7 +424,7 @@ def configure_logging(
       ``500.log``.
 
     File handlers always emit JSON regardless of ``json_output`` so the
-    :func:`tempest_fastapi_sdk.make_logs_router` endpoint can parse them.
+    :func:`tempest_fastapi_sdk.api.make_logs_router` endpoint can parse them.
 
     Args:
         level (str | int): The minimum level to emit (e.g. ``"INFO"``,
@@ -470,17 +470,17 @@ def configure_logging(
             grows that period's file. Rotated files are named with the
             period's UTC start (``info.log.2026-10-20``, or
             ``info.log.2026-10-20_13`` for ``"H"``) and are read by
-            :func:`~tempest_fastapi_sdk.read_log_entries` like
+            :func:`~tempest_fastapi_sdk.api.read_log_entries` like
             ``info.log.1`` is. ``None`` or ``""`` (default) keeps
             size-based rotation.
         rotate_interval (int): How many ``rotate_when`` units make one
             period (default ``1``). Must be at least ``1``.
         redact (bool | RedactionPolicy): When truthy, attach a
-            :class:`~tempest_fastapi_sdk.RedactionFilter` to **every**
+            :class:`~tempest_fastapi_sdk.core.RedactionFilter` to **every**
             handler installed here — on the handler and not on the logger,
             because a logger's filters do not run for records propagated
             from its children. ``True`` uses ``RedactionPolicy()``; pass a
-            :class:`~tempest_fastapi_sdk.RedactionPolicy` to add domain keys
+            :class:`~tempest_fastapi_sdk.core.RedactionPolicy` to add domain keys
             or patterns. ``False`` (default) installs no filter and leaves
             records untouched. Redaction rewrites the record in place
             (``msg`` becomes the rendered, redacted message and ``args`` is

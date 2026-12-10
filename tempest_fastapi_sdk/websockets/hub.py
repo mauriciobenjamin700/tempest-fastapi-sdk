@@ -69,7 +69,7 @@ class WebSocketHub:
     """In-process registry of live WebSocket connections.
 
     Tracks every connection accepted by
-    :func:`tempest_fastapi_sdk.make_websocket_router` and offers three
+    :func:`tempest_fastapi_sdk.websockets.make_websocket_router` and offers three
     delivery patterns:
 
     * ``send_to(user_id, envelope)`` — every socket the user has

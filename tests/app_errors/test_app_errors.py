@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import BaseModel, BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.app_errors import (
     APP_ERROR_CODE_MAX_LENGTH,
     APP_ERROR_MESSAGE_MAX_LENGTH,
@@ -34,6 +34,7 @@ from tempest_fastapi_sdk.app_errors import (
     make_app_error_model,
     make_app_error_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tests._seed import seed_users
 
 

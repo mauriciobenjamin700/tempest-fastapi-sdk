@@ -232,7 +232,13 @@ Every Brazilian app eventually needs a state/city `<select>`, or to validate tha
 The UF is a `StrEnum`, and every state knows its official IBGE macro-region:
 
 ```python
-from tempest_fastapi_sdk import UFEnum, RegionEnum, list_states, get_state, states_by_region
+from tempest_fastapi_sdk.utils import (
+    RegionEnum,
+    UFEnum,
+    get_state,
+    list_states,
+    states_by_region,
+)
 
 
 # All 27 states, ordered by acronym.
@@ -268,7 +274,7 @@ class AddressCreateSchema(BaseSchema):
 ```
 
 ```python
-from tempest_fastapi_sdk import UFEnum, is_valid_city, normalize_city
+from tempest_fastapi_sdk.utils import UFEnum, is_valid_city, normalize_city
 from tempest_fastapi_sdk.exceptions import ValidationException
 
 
@@ -485,7 +491,7 @@ from datetime import datetime, timedelta
 
 from fastapi import Request
 
-from tempest_fastapi_sdk import to_utc, utcnow
+from tempest_fastapi_sdk.utils import to_utc, utcnow
 
 
 now = utcnow()                      # timezone-aware UTC
@@ -506,7 +512,7 @@ A naive datetime is tagged with UTC (not converted from local time) so it's pred
 `modify_dict` is the tiny utility that powers `BaseSchema.to_dict(exclude=..., include=...)` and `BaseModel.update_from_dict(...)`. Use it directly when you don't want to call into Pydantic round-trips:
 
 ```python
-from tempest_fastapi_sdk import LogUtils, PasswordUtils, modify_dict
+from tempest_fastapi_sdk.utils import LogUtils, PasswordUtils, modify_dict
 
 passwords = PasswordUtils()
 

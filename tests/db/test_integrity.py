@@ -10,7 +10,7 @@ runs on every checkout, so a regex regression fails without a daemon.
 
 from sqlalchemy.exc import IntegrityError
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.db import (
     IntegrityFailure,
     IntegrityViolationEnum,
     parse_integrity_error,

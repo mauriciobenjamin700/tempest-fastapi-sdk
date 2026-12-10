@@ -34,7 +34,8 @@ from uuid import UUID
 from sqlalchemy import ForeignKey, JSON, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseAuditLogModel, BaseModel, BaseUserModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import BaseAuditLogModel, BaseUserModel
 from tempest_fastapi_sdk.core import BaseStrEnum
 
 
@@ -96,12 +97,8 @@ or `MetricPartition`.
 # src/admin/cards.py
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    MetricPartition,
-    MetricTrend,
-    MetricValue,
-)
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.admin import MetricPartition, MetricTrend, MetricValue
 
 from src.db.models import Order, OrderStatusEnum, Product
 
@@ -134,7 +131,7 @@ each `AdminModel`.
 
 ```python
 # src/admin/site.py
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminPermissionEnum,
     AdminSite,
@@ -223,7 +220,7 @@ for the writes it performs when `audit_model=` is set.
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import UserModelAuthBackend, make_admin_router
+from tempest_fastapi_sdk.admin import UserModelAuthBackend, make_admin_router
 
 from src.admin.site import access_policy, site
 from src.core.settings import settings
@@ -282,7 +279,7 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseWebPushSubscriptionModel
+from tempest_fastapi_sdk.db import BaseWebPushSubscriptionModel
 
 
 class WebPushSubscription(BaseWebPushSubscriptionModel):
@@ -300,12 +297,9 @@ the `WebPushSubscriptionService` comes from the [Web Push recipe](recipes/webpus
 
 ```python
 # src/services/notification.py
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    SSEBroker,
-    WebPushPayloadSchema,
-    WebPushSubscriptionService,
-)
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.sse import SSEBroker
+from tempest_fastapi_sdk.webpush import WebPushPayloadSchema, WebPushSubscriptionService
 
 from src.db.models import User
 
@@ -515,7 +509,7 @@ Step by step, what `require_admin` does on every stream request:
 from fastapi import APIRouter, Depends
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.api.dependencies.admin_stream import require_admin
 from src.api.dependencies.resources import get_broker
@@ -579,9 +573,9 @@ calls with the app it just built (`mount_notifications(app)` before
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    SSEBroker,
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.sse import SSEBroker
+from tempest_fastapi_sdk.webpush import (
     WebPushDispatcher,
     WebPushSubscriptionService,
     make_web_push_router,

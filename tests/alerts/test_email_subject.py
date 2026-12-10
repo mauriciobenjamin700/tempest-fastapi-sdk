@@ -12,7 +12,6 @@ from email.message import EmailMessage
 
 import pytest
 
-from tempest_fastapi_sdk import EmailUtils
 from tempest_fastapi_sdk.alerts import (
     AlertNotifier,
     AlertSchema,
@@ -20,6 +19,7 @@ from tempest_fastapi_sdk.alerts import (
     EmailAlertChannel,
     static_recipients,
 )
+from tempest_fastapi_sdk.utils import EmailUtils
 from tempest_fastapi_sdk.utils import email as email_module
 
 HOSTILE_TITLE: str = "App error on ios 1.0: E\r\nBcc: x@evil.test"

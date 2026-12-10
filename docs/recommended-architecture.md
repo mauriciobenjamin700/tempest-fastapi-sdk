@@ -403,7 +403,8 @@ GET_ORDER: EndpointDoc = {
 from uuid import UUID
 
 from fastapi import Depends
-from tempest_fastapi_sdk import TempestAPIRouter, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import raises
 
 from src.api.dependencies import get_order_controller
 from src.api.docs import orders as order_docs

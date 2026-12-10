@@ -3,11 +3,8 @@
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    AdminAuthError,
-    BaseUserModel,
-    UserModelAuthBackend,
-)
+from tempest_fastapi_sdk.admin import AdminAuthError, UserModelAuthBackend
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.db.model import BaseModel
 from tempest_fastapi_sdk.utils import password as _password_module
 

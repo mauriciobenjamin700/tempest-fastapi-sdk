@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 from pydantic_settings import SettingsConfigDict
 
-from tempest_fastapi_sdk import BaseAppSettings, EnvironmentSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, EnvironmentSettings
 
 FIELDS: tuple[str, ...] = (
     "DB_PASSWORD",

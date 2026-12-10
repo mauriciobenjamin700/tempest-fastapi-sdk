@@ -5,19 +5,21 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     GitHubOAuthClient,
     GoogleOAuthClient,
-    HTTPClient,
-    OAuthAudienceUnverifiableException,
     OAuthError,
-    OAuthTokenAudienceMismatchException,
-    OAuthTokenRejectedException,
     OAuthTokens,
     OAuthUser,
     OIDCProvider,
     generate_oauth_state,
 )
+from tempest_fastapi_sdk.exceptions import (
+    OAuthAudienceUnverifiableException,
+    OAuthTokenAudienceMismatchException,
+    OAuthTokenRejectedException,
+)
+from tempest_fastapi_sdk.utils import HTTPClient
 
 
 def _client_with_handler(
@@ -135,7 +137,7 @@ class TestFetchUser:
             )
 
         client = _client_with_handler(GoogleOAuthClient, handler)
-        from tempest_fastapi_sdk import OAuthTokens
+        from tempest_fastapi_sdk.api import OAuthTokens
 
         try:
             user = await client.fetch_user(
@@ -163,7 +165,7 @@ class TestFetchUser:
             )
 
         client = _client_with_handler(GitHubOAuthClient, handler)
-        from tempest_fastapi_sdk import OAuthTokens
+        from tempest_fastapi_sdk.api import OAuthTokens
 
         try:
             user = await client.fetch_user(
@@ -238,7 +240,7 @@ class TestEmailVerification:
             )
 
         client = _client_with_handler(GoogleOAuthClient, handler)
-        from tempest_fastapi_sdk import OAuthTokens
+        from tempest_fastapi_sdk.api import OAuthTokens
 
         try:
             user = await client.fetch_user(
@@ -260,7 +262,7 @@ class TestEmailVerification:
             )
 
         client = _client_with_handler(GoogleOAuthClient, handler)
-        from tempest_fastapi_sdk import OAuthTokens
+        from tempest_fastapi_sdk.api import OAuthTokens
 
         try:
             user = await client.fetch_user(
@@ -280,7 +282,7 @@ class TestEmailVerification:
             )
 
         client = _client_with_handler(GoogleOAuthClient, handler)
-        from tempest_fastapi_sdk import OAuthTokens
+        from tempest_fastapi_sdk.api import OAuthTokens
 
         try:
             user = await client.fetch_user(
@@ -295,7 +297,7 @@ class TestEmailVerification:
             return httpx.Response(200, json={"sub": "1", "email": "a@b.c"})
 
         client = _client_with_handler(GoogleOAuthClient, handler)
-        from tempest_fastapi_sdk import OAuthTokens
+        from tempest_fastapi_sdk.api import OAuthTokens
 
         try:
             user = await client.fetch_user(
@@ -315,7 +317,7 @@ class TestEmailVerification:
             )
 
         client = _client_with_handler(GitHubOAuthClient, handler)
-        from tempest_fastapi_sdk import OAuthTokens
+        from tempest_fastapi_sdk.api import OAuthTokens
 
         try:
             user = await client.fetch_user(

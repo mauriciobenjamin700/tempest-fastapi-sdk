@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    DEFAULT_STATIC_SECURITY_HEADERS,
-    AsyncMinIOClient,
-)
+from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tests.storage._minio_fakes import (
     PAYLOAD,
     _body,
@@ -100,7 +98,7 @@ class TestDownloadResponseSecurity:
 
 class TestDownloadUtilsWithMinio:
     async def test_download_delegates_to_minio(self, client: AsyncMinIOClient) -> None:
-        from tempest_fastapi_sdk import DownloadUtils
+        from tempest_fastapi_sdk.utils import DownloadUtils
 
         await client.ensure_bucket()
         await client.put_object("a/b.txt", b"payload", content_type="text/plain")
@@ -114,7 +112,7 @@ class TestDownloadUtilsWithMinio:
         assert "b.txt" in response.headers["content-disposition"]
 
     def test_resolve_raises_in_minio_mode(self, client: AsyncMinIOClient) -> None:
-        from tempest_fastapi_sdk import DownloadUtils
+        from tempest_fastapi_sdk.utils import DownloadUtils
 
         downloads = DownloadUtils(client)
         with pytest.raises(RuntimeError, match="MinIO-backed"):
@@ -291,7 +289,7 @@ class TestDownloadResponseValidators:
     async def test_download_utils_forwards_request(
         self, client: AsyncMinIOClient, stored: _FakeMinio
     ) -> None:
-        from tempest_fastapi_sdk import DownloadUtils
+        from tempest_fastapi_sdk.utils import DownloadUtils
 
         response = await DownloadUtils(client).download(
             "video.mp4",

@@ -14,12 +14,8 @@ declarada no broker e as **execuções** persistidas por um `JobStore`.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminSite, UserModelAuthBackend, make_admin_router
 from tempest_fastapi_sdk.admin import TaskPanelService
 from tempest_fastapi_sdk.tasks import JobStore, TaskQueue
 
@@ -105,7 +101,7 @@ Para a lista com paginação, filtro e export que o admin já sabe fazer,
 registre também o model de jobs — simétrico ao painel de dead-letter:
 
 ```python
-from tempest_fastapi_sdk import AdminSite
+from tempest_fastapi_sdk.admin import AdminSite
 from tempest_fastapi_sdk.tasks import make_job_admin_model
 
 from src.db.models import JobModel

@@ -67,9 +67,9 @@ def render_enum_types(
       spelled out, which avoids the import **and** freezes the members
       as they were when the migration was written — what a migration is
       supposed to record.
-    * :class:`~tempest_fastapi_sdk.UtcDateTime` renders as
+    * :class:`~tempest_fastapi_sdk.db.UtcDateTime` renders as
       ``sa.TIMESTAMP(timezone=True)`` and
-      :class:`~tempest_fastapi_sdk.NaiveUtcDateTime` renders as
+      :class:`~tempest_fastapi_sdk.db.NaiveUtcDateTime` renders as
       ``sa.TIMESTAMP(timezone=False)``, the exact DDL they emit. The
       Python-side normalization they add is a runtime behaviour of the
       model, not of the schema, so a migration has no reason to carry

@@ -14,13 +14,10 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
 from typer.testing import CliRunner
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseStrEnum,
-    BaseUserModel,
-    make_user_refresh_token_model,
-)
+from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_refresh_token_model
 
 runner = CliRunner()
 

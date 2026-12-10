@@ -133,7 +133,7 @@ Ollama não for local (o padrão é `DEFAULT_OLLAMA_URL`); `keep_alive`,
     volta passa a política explícita, que é usada como veio:
 
     ```python
-    from tempest_fastapi_sdk import RetryPolicy
+    from tempest_fastapi_sdk.utils import RetryPolicy
     from tempest_fastapi_sdk.genai import OllamaGenerator
 
     gen: OllamaGenerator = OllamaGenerator(

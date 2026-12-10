@@ -11,8 +11,9 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import BaseModel, BaseUserModel
+from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.alerts import admin_recipients, static_recipients
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class _AlertUser(BaseUserModel):

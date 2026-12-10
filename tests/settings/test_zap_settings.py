@@ -11,14 +11,18 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import BaseAppSettings, EnvironmentSettings, ZapSettings
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZAP_API_KEY_HEADER,
     SendTextRequest,
     ZapClient,
     zap_http_client,
 )
-from tempest_fastapi_sdk.settings import ZapHttpKwargs
+from tempest_fastapi_sdk.settings import (
+    BaseAppSettings,
+    EnvironmentSettings,
+    ZapHttpKwargs,
+    ZapSettings,
+)
 
 
 class ComposedZapSettings(EnvironmentSettings, ZapSettings, BaseAppSettings):

@@ -10,7 +10,8 @@ from fastapi import Depends, FastAPI, Response
 from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     IDEMPOTENCY_HEADER,
     CachedResponse,
     IdempotencyMiddleware,
@@ -18,7 +19,6 @@ from tempest_fastapi_sdk import (
     MemoryIdempotencyStore,
     RedisIdempotencyStore,
     make_token_dependency,
-    register_exception_handlers,
 )
 from tempest_fastapi_sdk.api.middlewares.idempotency import _request_fingerprint
 

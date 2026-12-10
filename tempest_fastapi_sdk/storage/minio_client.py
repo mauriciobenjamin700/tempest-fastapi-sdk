@@ -144,7 +144,7 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
 
     Example:
 
-        >>> from tempest_fastapi_sdk import AsyncMinIOClient
+        >>> from tempest_fastapi_sdk.storage import AsyncMinIOClient
         >>> storage = AsyncMinIOClient(
         ...     endpoint="localhost:9000",
         ...     access_key="minioadmin",

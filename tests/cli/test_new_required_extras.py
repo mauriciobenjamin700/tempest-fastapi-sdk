@@ -160,7 +160,7 @@ _BOOT_SCRIPT = textwrap.dedent(
 
     from src.db.configs import ALEMBIC_INI_PATH as ALEMBIC_INI
     from src.server import app
-    from tempest_fastapi_sdk import AlembicHelper
+    from tempest_fastapi_sdk.db import AlembicHelper
     from tempest_fastapi_sdk.testing import admin_login_sync
 
     with TestClient(app, base_url="https://testserver") as client:

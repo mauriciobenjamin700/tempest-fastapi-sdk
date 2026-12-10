@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     PrometheusMiddleware,
     make_prometheus_registry,
     make_prometheus_router,

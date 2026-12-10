@@ -19,10 +19,10 @@ import pytest
 import uvicorn
 from fastapi import FastAPI, WebSocket
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import WebSocketSettings
+from tempest_fastapi_sdk.websockets import (
     WebSocketConnection,
     WebSocketHub,
-    WebSocketSettings,
     make_websocket_router,
 )
 

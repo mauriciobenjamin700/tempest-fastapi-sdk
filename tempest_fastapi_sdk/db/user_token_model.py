@@ -54,7 +54,7 @@ class BaseUserTokenModel(BaseModel):
     by convention) and add an FK to the project's concrete
     ``UserModel``. The SDK never stores the plaintext token — only
     its hash via
-    :func:`tempest_fastapi_sdk.hash_opaque_token`. The plaintext
+    :func:`tempest_fastapi_sdk.utils.hash_opaque_token`. The plaintext
     is returned exactly once (at creation) so it can be embedded
     in the activation / reset link.
 

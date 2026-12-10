@@ -17,7 +17,7 @@ Primeiro, a tabela de auditoria e um repository que a alimenta:
 
 ```python
 # src/db/models/audit.py
-from tempest_fastapi_sdk import BaseAuditLogModel
+from tempest_fastapi_sdk.db import BaseAuditLogModel
 
 
 class AuditLog(BaseAuditLogModel):
@@ -60,7 +60,7 @@ Então plugue o mesmo `audit_model` no admin:
 ```python
 # src/admin/site.py
 
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import AuditLog, OrderModel
@@ -88,7 +88,7 @@ inteiro sem abrir registro por registro, ligue o feed do dashboard no
 `AdminSite`:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 from src.db.models import AuditLog, OrderModel, TicketModel
 

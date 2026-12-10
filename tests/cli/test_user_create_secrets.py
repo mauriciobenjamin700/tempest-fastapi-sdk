@@ -22,8 +22,9 @@ import pytest
 from sqlalchemy.ext.asyncio import create_async_engine
 from typer.testing import CliRunner
 
-from tempest_fastapi_sdk import BaseModel, BaseUserModel
+from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.db import BaseUserModel
 
 runner = CliRunner()
 

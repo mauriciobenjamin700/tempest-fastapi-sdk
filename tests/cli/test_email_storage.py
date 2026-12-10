@@ -14,9 +14,9 @@ from typing import Any, ClassVar
 import pytest
 from typer.testing import CliRunner
 
-from tempest_fastapi_sdk import EmailDeliveryException
 from tempest_fastapi_sdk.cli.main import app
 from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
+from tempest_fastapi_sdk.exceptions import EmailDeliveryException
 
 runner = CliRunner()
 
@@ -112,7 +112,7 @@ def mailer(monkeypatch: pytest.MonkeyPatch) -> type[_FakeMailer]:
     """Swap ``EmailUtils`` for the recorder above."""
     _FakeMailer.sent = []
     _FakeMailer.failure = None
-    monkeypatch.setattr("tempest_fastapi_sdk.EmailUtils", _FakeMailer)
+    monkeypatch.setattr("tempest_fastapi_sdk.utils.EmailUtils", _FakeMailer)
     return _FakeMailer
 
 
@@ -359,7 +359,7 @@ class TestStorage:
         """
         from minio.error import S3Error
 
-        from tempest_fastapi_sdk import StorageException
+        from tempest_fastapi_sdk.exceptions import StorageException
 
         async def _refuse(self: object, *args: object, **kwargs: object) -> list[str]:
             upstream = S3Error(

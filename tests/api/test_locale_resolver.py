@@ -10,15 +10,10 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, Field
 
-from tempest_fastapi_sdk import (
-    CPFField,
-    LocaleResolver,
-    MessageCatalog,
-    NotFoundException,
-    default_message_catalog,
-    make_locale_resolver,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import NotFoundException, register_exception_handlers
+from tempest_fastapi_sdk.api import LocaleResolver, make_locale_resolver
+from tempest_fastapi_sdk.exceptions import MessageCatalog, default_message_catalog
+from tempest_fastapi_sdk.utils import CPFField
 
 PT_HEADER: dict[str, str] = {"Accept-Language": "pt-BR"}
 EN_HEADER: dict[str, str] = {"Accept-Language": "en-US"}

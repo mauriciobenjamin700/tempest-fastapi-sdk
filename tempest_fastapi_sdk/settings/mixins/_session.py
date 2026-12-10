@@ -52,9 +52,9 @@ class SessionCookieKwargs(SessionCookieDeleteKwargs):
 class SessionSettings(BaseAppSettings):
     """Server-side session cookie + storage configuration.
 
-    Consumed by :class:`tempest_fastapi_sdk.SessionAuth`,
-    :class:`tempest_fastapi_sdk.SessionMiddleware`, and
-    :func:`tempest_fastapi_sdk.make_session_router`. Defaults assume
+    Consumed by :class:`tempest_fastapi_sdk.sessions.SessionAuth`,
+    :class:`tempest_fastapi_sdk.sessions.SessionMiddleware`, and
+    :func:`tempest_fastapi_sdk.sessions.make_session_router`. Defaults assume
     HTTPS in production (``SESSION_COOKIE_SECURE=True``) and a
     same-site SaaS topology (``SESSION_COOKIE_SAMESITE="lax"``) —
     relax both only for local HTTP development.
@@ -316,8 +316,8 @@ class SessionSettings(BaseAppSettings):
 class WebSocketSettings(BaseAppSettings):
     """WebSocket router configuration.
 
-    Consumed by :func:`tempest_fastapi_sdk.make_websocket_router` and
-    :class:`tempest_fastapi_sdk.WebSocketHub`. Defaults are tuned for
+    Consumed by :func:`tempest_fastapi_sdk.websockets.make_websocket_router` and
+    :class:`tempest_fastapi_sdk.websockets.WebSocketHub`. Defaults are tuned for
     typical browser ↔ FastAPI deployments — heartbeats every 30s,
     drop after 60s without pong, five concurrent connections per
     user.

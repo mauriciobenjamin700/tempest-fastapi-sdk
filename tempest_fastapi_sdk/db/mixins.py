@@ -109,14 +109,14 @@ class AuditMixin:
 class MFAMixin:
     """Add TOTP (2FA) columns to a user model.
 
-    Opt-in companion to :class:`tempest_fastapi_sdk.BaseUserModel`.
+    Opt-in companion to :class:`tempest_fastapi_sdk.db.BaseUserModel`.
     Mix it into the concrete user model when the project enables the
     bundled MFA flow (``AUTH_MFA_ENABLED=True``) so the secret, the
     activation timestamp and the last accepted TOTP step live on the
     user row:
 
     ```python
-    from tempest_fastapi_sdk import BaseUserModel, MFAMixin
+    from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin
 
 
     class UserModel(MFAMixin, BaseUserModel):
@@ -192,7 +192,7 @@ class MFAMixin:
         Returns:
             bool: ``True`` when ``totp_enabled_at`` is non-null. Does
             NOT account for the ``AUTH_MFA_ENABLED`` kill-switch — use
-            :meth:`tempest_fastapi_sdk.UserAuthService.is_mfa_enrolled`
+            :meth:`tempest_fastapi_sdk.auth.UserAuthService.is_mfa_enrolled`
             for the kill-switch-aware check.
         """
         return self.totp_enabled_at is not None
@@ -201,13 +201,13 @@ class MFAMixin:
 class NameMixin:
     """Add a display-name column to a user model.
 
-    Opt-in companion to :class:`tempest_fastapi_sdk.BaseUserModel`,
+    Opt-in companion to :class:`tempest_fastapi_sdk.db.BaseUserModel`,
     which ships no ``name`` column — the admin login flow it was built
     for needs an email and a password, not a greeting. Mix it in when
     the project wants one on the user row:
 
     ```python
-    from tempest_fastapi_sdk import BaseUserModel, NameMixin
+    from tempest_fastapi_sdk.db import BaseUserModel, NameMixin
 
 
     class UserModel(NameMixin, BaseUserModel):
@@ -215,9 +215,9 @@ class NameMixin:
     ```
 
     Two bundled flows write it when it exists:
-    :meth:`~tempest_fastapi_sdk.UserAuthService.signup` passes the
+    :meth:`~tempest_fastapi_sdk.auth.UserAuthService.signup` passes the
     ``name`` from the payload through, and
-    :meth:`~tempest_fastapi_sdk.UserAuthService.login_with_oauth`
+    :meth:`~tempest_fastapi_sdk.auth.UserAuthService.login_with_oauth`
     stores what the identity provider reported (falling back to a
     localized placeholder when the provider reports nothing). Enabling
     the OAuth router without this mixin is refused at construction
@@ -248,11 +248,11 @@ class LocaleColumnMixin:
     Injects a BCP-47 locale tag column (e.g. ``"pt-BR"``, ``"en-US"``) so a
     model — typically a user — can carry the language its notifications and
     localized text should render in, without every project re-declaring the
-    same column. Store a :class:`tempest_fastapi_sdk.LocaleEnum` member (it binds
+    same column. Store a :class:`tempest_fastapi_sdk.core.LocaleEnum` member (it binds
     as its string value) or any raw tag.
 
     ``NULL`` means "no preference": resolve it to your app's default locale
-    (e.g. via :class:`tempest_fastapi_sdk.MessageCatalog`) rather than
+    (e.g. via :class:`tempest_fastapi_sdk.exceptions.MessageCatalog`) rather than
     treating it as an error.
 
     Attributes:

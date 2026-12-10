@@ -16,7 +16,8 @@ from uuid import UUID
 
 from pydantic import ConfigDict, EmailStr, Field
 
-from tempest_fastapi_sdk import BaseSchema, BaseStrEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import BaseStrEnum
 
 
 class AnticipationBeneficiaryTaxIdType(BaseStrEnum):

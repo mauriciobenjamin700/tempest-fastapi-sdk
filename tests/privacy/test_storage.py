@@ -8,8 +8,9 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import AsyncMinIOClient, IntegrationDisabledException
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.privacy import SubjectErasureError, SubjectObjectStorage
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
 
 

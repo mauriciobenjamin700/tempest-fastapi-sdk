@@ -18,14 +18,11 @@ from sqlalchemy.ext.asyncio import (
     AsyncSession,
 )
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import OAuthTokens, OAuthUser
+from tempest_fastapi_sdk.auth import TokenDelivery, UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
     NameMixin,
-    OAuthTokens,
-    OAuthUser,
-    TokenDelivery,
-    UserAuthService,
-    make_auth_router,
     make_user_oauth_account_model,
     make_user_refresh_token_model,
     make_user_token_model,
@@ -75,7 +72,7 @@ _PASSWORD = "Str0ng-pass-12!"
 
 
 class _FakeClient:
-    """An :class:`~tempest_fastapi_sdk.OAuthClient` that never leaves the process.
+    """An :class:`~tempest_fastapi_sdk.api.OAuthClient` that never leaves the process.
 
     Records what it was asked to exchange so a test can assert the
     router actually called the provider, and returns a fixed profile.

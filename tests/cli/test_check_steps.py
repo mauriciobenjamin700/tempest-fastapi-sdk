@@ -60,7 +60,7 @@ async def get_item(item_id: str) -> dict[str, str]:
 DECLARED_ROUTER: str = '''"""Items."""
 
 from fastapi import APIRouter
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import ItemNotFoundException
 

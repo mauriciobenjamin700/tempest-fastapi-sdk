@@ -7,9 +7,9 @@ from uuid import UUID, uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    BaseUserModel,
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel, make_device_token_model
+from tempest_fastapi_sdk.push import (
     DeviceRegistrationSchema,
     DeviceService,
     PushDevice,
@@ -17,7 +17,6 @@ from tempest_fastapi_sdk import (
     PushError,
     PushPayloadSchema,
     PushPlatformEnum,
-    make_device_token_model,
 )
 from tests._seed import seed_users
 

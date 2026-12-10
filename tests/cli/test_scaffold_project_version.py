@@ -26,7 +26,6 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-import tempest_fastapi_sdk
 from tempest_fastapi_sdk.cli.main import app as cli_app
 
 runner = CliRunner()
@@ -123,7 +122,7 @@ def test_openapi_and_readiness_use_the_pyproject_version(
     generated: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Bumping the pyproject version changes both published surfaces."""
-    monkeypatch.setattr(tempest_fastapi_sdk, "configure_logging", _no_logging)
+    monkeypatch.setattr("tempest_fastapi_sdk.core.configure_logging", _no_logging)
     app_module = importlib.import_module("src.api.app")
     app = app_module.create_app()
 

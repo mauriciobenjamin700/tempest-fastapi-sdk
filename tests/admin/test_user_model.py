@@ -1,8 +1,8 @@
-"""Tests for tempest_fastapi_sdk.BaseUserModel."""
+"""Tests for tempest_fastapi_sdk.db.BaseUserModel."""
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class UserModel(BaseUserModel):

@@ -21,13 +21,9 @@ from sqlalchemy.ext.asyncio import (
 )
 from typer.testing import CliRunner
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseUserModel,
-    make_voice_profile_model,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
 from tempest_fastapi_sdk.cli.main import app as cli_app
+from tempest_fastapi_sdk.db import BaseUserModel, make_voice_profile_model
 from tempest_fastapi_sdk.genai.audio import (
     DiarizedTranscription,
     SpeakerTurn,

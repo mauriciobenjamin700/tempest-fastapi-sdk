@@ -45,7 +45,7 @@ imports fine and only fails on the first real delivery, in production.
 ## Configuration
 
 ```python
-from tempest_fastapi_sdk import OpenPixSettings
+from tempest_fastapi_sdk.settings import OpenPixSettings
 
 
 class Settings(OpenPixSettings):
@@ -129,7 +129,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment.openpix import OpenPixClient
 
 from src.core.settings import settings
@@ -751,7 +751,7 @@ exercises the whole flow without leaving the machine:
 ```python
 import httpx
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment.openpix import (
     ChargePayload,
     OpenPixClient,

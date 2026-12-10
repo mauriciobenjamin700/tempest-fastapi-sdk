@@ -16,12 +16,7 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    AttemptThrottle,
-    BaseModel,
-    InMemoryThrottleBackend,
-    TOTPHelper,
-)
+from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.auth.router import (
     MFA_THROTTLE_MAX_ATTEMPTS,
     MFA_THROTTLE_WINDOW_SECONDS,
@@ -29,6 +24,11 @@ from tempest_fastapi_sdk.auth.router import (
 from tempest_fastapi_sdk.exceptions import (
     TooManyRequestsException,
     UnauthorizedException,
+)
+from tempest_fastapi_sdk.utils import (
+    AttemptThrottle,
+    InMemoryThrottleBackend,
+    TOTPHelper,
 )
 from tests.auth.mfa_world import (
     _enrolled,

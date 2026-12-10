@@ -7,11 +7,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    ConflictException,
-    ErrorResponseSchema,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import ConflictException, register_exception_handlers
+from tempest_fastapi_sdk.schemas import ErrorResponseSchema
 
 
 class TestErrorResponseSchema:

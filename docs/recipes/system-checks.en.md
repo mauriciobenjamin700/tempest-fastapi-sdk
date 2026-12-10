@@ -170,7 +170,7 @@ still holds a development value:
 import os
 
 from pydantic import ValidationError
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     DatabaseSettings,
     EnvironmentSettings,
@@ -236,7 +236,7 @@ exported variables and the defaults apply.
 import os
 from pathlib import Path
 
-from tempest_fastapi_sdk import BaseAppSettings, EnvironmentSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, EnvironmentSettings
 
 
 class Settings(EnvironmentSettings, BaseAppSettings):
@@ -303,7 +303,11 @@ service:
 import os
 
 from pydantic import Field, ValidationError
-from tempest_fastapi_sdk import BaseAppSettings, DatabaseSettings, EnvironmentSettings
+from tempest_fastapi_sdk.settings import (
+    BaseAppSettings,
+    DatabaseSettings,
+    EnvironmentSettings,
+)
 
 
 class Settings(EnvironmentSettings, DatabaseSettings, BaseAppSettings):
@@ -401,18 +405,18 @@ import logging
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     DatabaseSettings,
     EmailSettings,
-    EmailUtils,
     EnvironmentSettings,
     FirebaseSettings,
     JWTSettings,
     StorageSettings,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import EmailUtils
 
 logger = logging.getLogger("app")
 

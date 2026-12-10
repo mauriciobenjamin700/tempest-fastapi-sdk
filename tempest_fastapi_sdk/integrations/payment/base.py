@@ -24,7 +24,8 @@ from typing import Any, Protocol
 
 from pydantic import ConfigDict, Field
 
-from tempest_fastapi_sdk import BaseSchema, BaseStrEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import BaseStrEnum
 from tempest_fastapi_sdk.utils.regex import PixKeyType
 
 
@@ -726,8 +727,8 @@ class PayoutRequest(BaseSchema):
         pix_key (str): The destination key, read from the payee's profile
             and never from the request that asked for the payout.
         pix_key_type (PixKeyType): The kind of key — the SDK's
-            :class:`~tempest_fastapi_sdk.PixKeyType`, which
-            :func:`~tempest_fastapi_sdk.detect_pix_key_type` can infer from
+            :class:`~tempest_fastapi_sdk.utils.PixKeyType`, which
+            :func:`~tempest_fastapi_sdk.utils.detect_pix_key_type` can infer from
             the key itself.
         correlation_id (str): The service's id for this payout. Providers
             use it to make a retried request idempotent.

@@ -9,13 +9,13 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
-    BaseSchema,
-    CursorPaginationFilterSchema,
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.schemas import CursorPaginationFilterSchema
+from tempest_fastapi_sdk.utils import (
+    AllowedImageMediaTypes,
     ImageMediaTypeEnum,
     image_media_type_field,
 )
-from tempest_fastapi_sdk.utils import AllowedImageMediaTypes
 
 PHOTO_TYPES: tuple[ImageMediaTypeEnum, ...] = (
     ImageMediaTypeEnum.JPEG,

@@ -15,7 +15,7 @@ from fastapi import FastAPI, Response
 from httpx import ASGITransport, AsyncClient
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     IDEMPOTENCY_HEADER,
     IdempotencyMiddleware,
     MemoryIdempotencyStore,

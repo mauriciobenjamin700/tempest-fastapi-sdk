@@ -14,9 +14,9 @@ from tempest_core import Stack, Widget
 from tempest_fastapi_sdk import (
     ConflictException,
     NotFoundException,
-    default_message_catalog,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 from tempest_fastapi_sdk.ssr import (
     GENERIC_ERROR_MESSAGE,
     FlashMiddleware,

@@ -9,7 +9,7 @@ import pytest_asyncio
 from sqlalchemy import select
 from taskiq import InMemoryBroker
 
-from tempest_fastapi_sdk import AdminActionContext
+from tempest_fastapi_sdk.admin import AdminActionContext
 from tempest_fastapi_sdk.db import AsyncDatabaseManager, BaseRepository
 from tempest_fastapi_sdk.tasks import (
     DbDeadLetterSink,

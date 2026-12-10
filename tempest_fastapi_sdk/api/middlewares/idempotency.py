@@ -523,7 +523,7 @@ class IdempotencyMiddleware:
 
     Add to FastAPI like any other ASGI middleware:
 
-        from tempest_fastapi_sdk import (
+        from tempest_fastapi_sdk.api import (
             IdempotencyMiddleware,
             MemoryIdempotencyStore,
         )

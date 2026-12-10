@@ -14,7 +14,7 @@ Na listagem de clientes, quantos pedidos cada um tem? Declare no admin do
 **pai** a coluna FK do **filho**:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, RelatedCount
+from tempest_fastapi_sdk.admin import AdminModel, RelatedCount
 
 from src.admin import site
 from src.db.models import CustomerModel, OrderModel
@@ -59,7 +59,7 @@ O admin já exporta a listagem (CSV/JSON). A contraparte: subir um CSV
 para **criar** registros em massa. Habilite com `can_import=True`:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import Product
@@ -171,7 +171,7 @@ Para criar um registro parecido com um que já existe, `can_duplicate=True`
 põe **Duplicar** no detail:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import ProductModel
@@ -200,7 +200,7 @@ levanta `ValueError`.
 Arquivar 40 pedidos de uma vez sem abrir um por um:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import OrderModel
@@ -250,7 +250,7 @@ acima da listagem. Em vez de o operador reentrar "status=aberto,
 prioridade>=3, mais antigos primeiro" toda vez, ele clica na aba:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, Lens
+from tempest_fastapi_sdk.admin import AdminModel, Lens
 
 from src.admin import site
 from src.db.models import Ticket
@@ -289,7 +289,7 @@ A listagem roda `COUNT(*)` a cada página para mostrar "N registros" e
 contagem é a parte cara da página. `count_strategy=` troca:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import EventModel, LedgerEntryModel

@@ -7,10 +7,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    AdminActionContext,
-    make_activate_artifact_action,
-)
+from tempest_fastapi_sdk.admin import AdminActionContext
+from tempest_fastapi_sdk.artifacts import make_activate_artifact_action
 from tests.artifacts.support import add_version, make_repository
 
 

@@ -16,15 +16,17 @@ import pytest
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import WebSocketSettings
+from tempest_fastapi_sdk.utils import (
     ACCESS_TOKEN_TYPE,
     MFA_TOKEN_TYPE,
     REFRESH_TOKEN_TYPE,
     STREAM_TOKEN_TYPE,
     JWTUtils,
+)
+from tempest_fastapi_sdk.websockets import (
     WebSocketConnection,
     WebSocketHub,
-    WebSocketSettings,
     make_jwt_bearer_resolver,
     make_websocket_router,
 )

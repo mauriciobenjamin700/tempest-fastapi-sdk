@@ -1,7 +1,7 @@
 """Server-side session module — store + service + middleware + router.
 
 Alternative to the JWT-based auth flow shipped by
-:class:`tempest_fastapi_sdk.UserAuthService`. The cookie carries
+:class:`tempest_fastapi_sdk.auth.UserAuthService`. The cookie carries
 only an opaque session id; the rest of the state (user id, TTL,
 client metadata, app-level bag) lives in a pluggable
 :class:`SessionStore` (``Memory`` for dev / tests, ``Redis`` for

@@ -9,14 +9,14 @@ import pytest
 from fastapi import Depends, FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     LogReadResult,
     clear_log_files,
-    configure_logging,
     make_logs_router,
     read_log_entries,
 )
 from tempest_fastapi_sdk.api.routers.logs import resolve_log_files
+from tempest_fastapi_sdk.core import configure_logging
 from tempest_fastapi_sdk.core.logging import HTTP_500_LOG_FILE, HTTP_500_MARKER
 
 

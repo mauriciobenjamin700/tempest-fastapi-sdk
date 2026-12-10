@@ -523,7 +523,7 @@ def _import_block(client: ClientIR) -> list[str]:
         sdk_names.append("form_encode")
     third_party: dict[str, list[str]] = {
         "pydantic": pydantic_names,
-        "tempest_fastapi_sdk": sdk_names,
+        "tempest_fastapi_sdk.utils": sdk_names,
     }
 
     lines: list[str] = ["from __future__ import annotations", ""]

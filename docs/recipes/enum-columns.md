@@ -12,7 +12,8 @@ dele, porém, custam segurança de três formas — e o SDK troca as três.
 ```python
 from sqlalchemy.orm import Mapped
 
-from tempest_fastapi_sdk import BaseModel, BaseStrEnum
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
 
 
 class OrderStatusEnum(BaseStrEnum):
@@ -80,7 +81,9 @@ precisa de argumentos:
 ```python
 from sqlalchemy.orm import Mapped
 
-from tempest_fastapi_sdk import BaseModel, BaseStrEnum, enum_column
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import enum_column
 
 
 class OrderStatusEnum(BaseStrEnum):
@@ -117,7 +120,7 @@ autogenerate e a migration sai preenchida:
 ```python
 from alembic import op
 
-from tempest_fastapi_sdk import EnumColumnRef
+from tempest_fastapi_sdk.db import EnumColumnRef
 
 
 def upgrade() -> None:
@@ -169,7 +172,7 @@ das linhas que ainda têm `wip`. Diga o mapeamento:
 ```python
 from alembic import op
 
-from tempest_fastapi_sdk import EnumColumnRef
+from tempest_fastapi_sdk.db import EnumColumnRef
 
 
 def upgrade() -> None:

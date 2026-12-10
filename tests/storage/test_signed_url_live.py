@@ -23,12 +23,10 @@ import pytest_asyncio
 from fastapi import Depends, FastAPI, Request
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    make_signed_path_dependency,
-    register_exception_handlers,
-    sign_path,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_signed_path_dependency
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import sign_path
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-storage-signed-url-probe"

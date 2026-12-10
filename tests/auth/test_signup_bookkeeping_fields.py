@@ -18,14 +18,13 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from tempest_fastapi_sdk import (
-    SIGNUP_PROTECTED_FIELDS,
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import SIGNUP_PROTECTED_FIELDS, UserAuthService
+from tempest_fastapi_sdk.db import (
     AuditMixin,
-    BaseModel,
     BaseUserModel,
     MFAMixin,
     SoftDeleteMixin,
-    UserAuthService,
     make_user_token_model,
 )
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings

@@ -1,4 +1,4 @@
-"""Schemas served by :func:`~tempest_fastapi_sdk.make_sse_router`."""
+"""Schemas served by :func:`~tempest_fastapi_sdk.sse.make_sse_router`."""
 
 from pydantic import Field
 
@@ -11,7 +11,7 @@ class SSETicketResponseSchema(BaseSchema):
     The ticket goes in the stream URL (``?ticket=...``) because the browser
     ``EventSource`` cannot send a header. It is a JWT with
     ``typ="stream"``: every guard built on
-    :func:`~tempest_fastapi_sdk.token_type_allowed` refuses it, so a ticket
+    :func:`~tempest_fastapi_sdk.utils.token_type_allowed` refuses it, so a ticket
     copied out of an access log opens that one stream until it expires and
     calls nothing else. It is not single-use: until it expires it opens the
     stream every time it is presented.

@@ -9,14 +9,14 @@ Every schema in this module inherits from :class:`BaseSchema`
 The schemas split into two groups:
 
 * **Request / response DTOs** consumed by
-  :func:`tempest_fastapi_sdk.make_auth_router` — wired into the
+  :func:`tempest_fastapi_sdk.auth.make_auth_router` — wired into the
   ``signup`` / ``activate`` / ``login`` / ``password-reset``
   endpoints. These end up in the OpenAPI ``/docs`` page so every
   field carries ``title``, ``description`` and ``examples``
   metadata.
 * **Service-level value objects** (``ActivationToken``,
   ``ActivationWithheld``, ``PasswordResetToken``) returned by
-  :class:`tempest_fastapi_sdk.UserAuthService` to the caller —
+  :class:`tempest_fastapi_sdk.auth.UserAuthService` to the caller —
   carry the one-time plaintext token alongside the rendered URL
   and expiry so the caller can either mail it, log it, or hand
   it back to the client (dev mode).

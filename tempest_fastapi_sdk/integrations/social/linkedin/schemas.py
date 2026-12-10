@@ -1,6 +1,6 @@
 """Typed enums and Pydantic schemas for LinkedIn OAuth and Posts API.
 
-Every hand-written enum inherits :class:`~tempest_fastapi_sdk.BaseStrEnum`
+Every hand-written enum inherits :class:`~tempest_fastapi_sdk.core.BaseStrEnum`
 and ends in ``Enum`` so it survives ``BaseSchema``'s
 ``use_enum_values=True`` equality checks. Wire-name aliases use
 ``validation_alias`` and ``serialization_alias`` (never ``Field(alias=...)``)

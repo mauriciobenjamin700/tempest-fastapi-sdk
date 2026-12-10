@@ -8,12 +8,11 @@ from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from tempest_fastapi_sdk import (
-    AppException,
+from tempest_fastapi_sdk import AppException, register_exception_handlers
+from tempest_fastapi_sdk.flags import (
     FeatureFlags,
     MemoryFeatureFlagBackend,
     make_flag_dependency,
-    register_exception_handlers,
 )
 
 GATE_BODY: dict[str, object] = {

@@ -1,6 +1,6 @@
 """Tests for tempest_fastapi_sdk.core.context."""
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core import (
     clear_request_id,
     get_request_id,
     request_id_ctx,

@@ -11,7 +11,8 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.security import HTTPAuthorizationCredentials
 
-from tempest_fastapi_sdk import IntrospectionAuth, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 from tempest_fastapi_sdk.exceptions import (
     ForbiddenException,
     UnauthorizedException,

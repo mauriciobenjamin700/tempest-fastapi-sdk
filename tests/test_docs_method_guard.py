@@ -303,7 +303,7 @@ async def on_order_paid() -> None:
 '''
 
 SELF_ASSIGNED_ATTRIBUTE: str = """```python
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 store = FileStoreUtils(upload_dir="/tmp/uploads")
 print(store.uploader)

@@ -98,7 +98,7 @@ def make_jwt_bearer_resolver(
     The handshake is the WebSocket's only authentication step, and the
     resolver is all of it. Checking the signature and the expiry is not
     enough when one secret signs several kinds of token:
-    :class:`~tempest_fastapi_sdk.UserAuthService` signs the access token,
+    :class:`~tempest_fastapi_sdk.auth.UserAuthService` signs the access token,
     the refresh token and the MFA-pending token with the same
     ``JWTUtils``, and all three carry ``sub``. A resolver that returns
     ``sub`` after ``decode`` opens a full session for the token handed
@@ -109,9 +109,9 @@ def make_jwt_bearer_resolver(
     the HTTP guards use.
 
     ``strict`` defaults to ``True``, unlike
-    :func:`~tempest_fastapi_sdk.make_bearer_token_dependency`: a token
+    :func:`~tempest_fastapi_sdk.api.make_bearer_token_dependency`: a token
     with no type marker at all is refused. Every token
-    :class:`~tempest_fastapi_sdk.UserAuthService` issues carries one;
+    :class:`~tempest_fastapi_sdk.auth.UserAuthService` issues carries one;
     pass ``strict=False`` only while access tokens a project signed
     itself, without ``typ``, are still in circulation.
 

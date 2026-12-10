@@ -16,7 +16,10 @@ import pytest
 from pydantic import Field, SecretStr
 from pydantic_settings import EnvSettingsSource, SettingsConfigDict, SettingsError
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core import configure_logging
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
+from tempest_fastapi_sdk.settings import (
+    ENV_ALIASES_STRICT_VAR,
     BaseAppSettings,
     DeprecatedEnvAliasesSettingsSource,
     EnvAliasConverter,
@@ -24,11 +27,6 @@ from tempest_fastapi_sdk import (
     JWTSettings,
     RedisSettings,
     StorageSettings,
-    configure_logging,
-)
-from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
-from tempest_fastapi_sdk.settings import (
-    ENV_ALIASES_STRICT_VAR,
     reject_conflicting_env_aliases,
 )
 from tempest_fastapi_sdk.settings.env_aliases import sdk_declared_env_aliases

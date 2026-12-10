@@ -459,7 +459,7 @@ row without an uploader stays claimable by any sender.
 ```python
 from uuid import UUID
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 from tempest_fastapi_sdk.chat import ChatService
 
 

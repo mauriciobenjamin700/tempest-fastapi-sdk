@@ -14,8 +14,8 @@ from typing import Annotated, Any
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import prune_orphan_enum_schemas, register_exception_handlers
-from tempest_fastapi_sdk.api import drop_orphan_enum_schemas
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import drop_orphan_enum_schemas, prune_orphan_enum_schemas
 from tempest_fastapi_sdk.schemas import BaseSchema
 from tempest_fastapi_sdk.utils.fields import image_media_type_field
 from tempest_fastapi_sdk.utils.media_types import ImageMediaTypeEnum

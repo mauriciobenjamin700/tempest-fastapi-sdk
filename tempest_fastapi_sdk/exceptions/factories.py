@@ -154,8 +154,8 @@ def not_found_exception(
     The returned class is a real
     :class:`~tempest_fastapi_sdk.exceptions.NotFoundException` subclass —
     it declares ``code`` in its body, so
-    :func:`~tempest_fastapi_sdk.error_responses` documents it and no
-    :class:`~tempest_fastapi_sdk.InheritedErrorCodeWarning` is raised —
+    :func:`~tempest_fastapi_sdk.api.error_responses` documents it and no
+    :class:`~tempest_fastapi_sdk.exceptions.InheritedErrorCodeWarning` is raised —
     and it accepts both call shapes::
 
         BudgetNotFoundException = not_found_exception(

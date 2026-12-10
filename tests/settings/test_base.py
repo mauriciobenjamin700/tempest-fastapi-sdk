@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import BaseAppSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings
 
 
 class TestBaseAppSettings:

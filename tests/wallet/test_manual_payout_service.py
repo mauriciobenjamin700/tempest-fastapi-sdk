@@ -11,13 +11,8 @@ from sqlalchemy import String, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseRepository,
-    BaseUserModel,
-    PixKeyType,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
     ManualPayoutNotFoundException,
@@ -27,6 +22,7 @@ from tempest_fastapi_sdk.exceptions import (
     PayoutUncertainException,
 )
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.wallet import (
     DEFAULT_REFUND_DESCRIPTION,
     ManualPayoutHooks,

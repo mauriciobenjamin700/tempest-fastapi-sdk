@@ -13,9 +13,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import BaseSearchSchema, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
 from tempest_fastapi_sdk.exceptions import ValidationException
-from tempest_fastapi_sdk.schemas import DEFAULT_MAX_SEARCH_TERM
+from tempest_fastapi_sdk.schemas import DEFAULT_MAX_SEARCH_TERM, BaseSearchSchema
 
 
 class _ProductSearch(BaseSearchSchema):

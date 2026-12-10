@@ -21,7 +21,6 @@ import uvicorn
 from fastapi import Depends, FastAPI
 from typer.testing import CliRunner
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.cli.main import app
 from tempest_fastapi_sdk.integrations.payment.adapters import (
     MercadoPagoOrderDelivery,
@@ -32,6 +31,7 @@ from tempest_fastapi_sdk.testing.fakes.mercado_pago import (
     FakeMercadoPagoOrdersAPI,
     make_fake_orders_app,
 )
+from tempest_fastapi_sdk.utils import HTTPClient
 
 runner = CliRunner()
 

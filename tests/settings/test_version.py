@@ -113,4 +113,4 @@ def test_exported_from_settings_and_top_level() -> None:
     from tempest_fastapi_sdk import settings as settings_module
 
     assert settings_module.read_project_version is read_project_version
-    assert tempest_fastapi_sdk.read_project_version is read_project_version
+    assert tempest_fastapi_sdk.settings.read_project_version is read_project_version

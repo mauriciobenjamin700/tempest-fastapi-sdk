@@ -134,7 +134,7 @@ import os
 import uuid
 from typing import Any
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 BASE_URL: str = "https://api.mercadopago.com"
 

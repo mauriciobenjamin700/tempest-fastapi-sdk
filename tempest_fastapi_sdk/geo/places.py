@@ -586,7 +586,7 @@ class OverpassPlacesBackend:
     When ``client`` is omitted, the backend creates and owns an
     :class:`httpx.AsyncClient` — use ``async with backend:`` or call
     :meth:`aclose` when finished. When ``client`` is supplied by the caller
-    (either :class:`~tempest_fastapi_sdk.HTTPClient` or
+    (either :class:`~tempest_fastapi_sdk.utils.HTTPClient` or
     :class:`httpx.AsyncClient`), ownership stays with the caller and
     :meth:`aclose` is a no-op.
 
@@ -621,7 +621,7 @@ class OverpassPlacesBackend:
             client (HTTPClient | httpx.AsyncClient | None): Optional pre-built
                 client owned by the caller. When ``None``, the backend creates
                 and owns an :class:`httpx.AsyncClient`. When an
-                :class:`~tempest_fastapi_sdk.HTTPClient` is passed, retries and
+                :class:`~tempest_fastapi_sdk.utils.HTTPClient` is passed, retries and
                 circuit breaking are handled by that client.
             amenity_types (Sequence[str]): OSM ``amenity`` tag values to query
                 alongside ``shop`` elements. Every item must match

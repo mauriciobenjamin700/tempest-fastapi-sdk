@@ -680,9 +680,9 @@ def apply_password_fields(
     """Hash each submitted plaintext onto the instance.
 
     Prefers the model's own ``set_password`` — which is what
-    :class:`~tempest_fastapi_sdk.BaseUserModel` ships and where a project
+    :class:`~tempest_fastapi_sdk.db.BaseUserModel` ships and where a project
     that overrides the hashing algorithm puts it — and falls back to
-    :class:`~tempest_fastapi_sdk.PasswordUtils` for a model that declares
+    :class:`~tempest_fastapi_sdk.utils.PasswordUtils` for a model that declares
     a password column without one.
 
     Args:

@@ -353,7 +353,7 @@ recomenda reler o cliente por `GET /subscribers` depois de qualquer webhook.
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
     RevenueCatClient,
 )

@@ -7,11 +7,13 @@ from fastapi.testclient import TestClient
 
 from tempest_fastapi_sdk import (
     AppException,
-    MessageCatalog,
     NotFoundException,
+    register_exception_handlers,
+)
+from tempest_fastapi_sdk.exceptions import (
+    MessageCatalog,
     default_message_catalog,
     parse_accept_language,
-    register_exception_handlers,
 )
 
 # --------------------------------------------------------------------------- #

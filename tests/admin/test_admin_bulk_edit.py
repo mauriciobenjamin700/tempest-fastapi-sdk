@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import AdminModel, AsyncDatabaseManager
-from tempest_fastapi_sdk.admin import AdminPermissionEnum
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminModel, AdminPermissionEnum
 from tests.admin.wave2_world import (
     ARTICLES,
     COMMENTS,

@@ -20,7 +20,7 @@ um singleton em [`resources.py`](../architecture.md) e feche no lifespan).
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 
 async def fetch_user(user_id: str) -> dict[str, Any]:
@@ -52,7 +52,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import CircuitOpenError, HTTPClient, RetryPolicy
+from tempest_fastapi_sdk.utils import CircuitOpenError, HTTPClient, RetryPolicy
 
 client = HTTPClient(
     base_url="https://api.example.com",
@@ -152,7 +152,8 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import HTTPClient, RequestIDMiddleware
+from tempest_fastapi_sdk.api import RequestIDMiddleware
+from tempest_fastapi_sdk.utils import HTTPClient
 
 seen: list[dict[str, str | None]] = []
 
@@ -218,7 +219,7 @@ boot, um dispatch de push e uma chamada a terceiro querem a mesma curva. Só o
 `async_retry` aplica a curva a qualquer corrotina:
 
 ```python
-from tempest_fastapi_sdk import RetryPolicy, async_retry
+from tempest_fastapi_sdk.utils import RetryPolicy, async_retry
 
 BOOT: RetryPolicy = RetryPolicy(max_attempts=5, backoff_initial_seconds=0.5)
 
@@ -255,7 +256,7 @@ duas chamadas — o `logging.Logger` da stdlib, ou o `LogUtils` que este própri
 SDK entrega ao serviço:
 
 ```python
-from tempest_fastapi_sdk import LogUtils, RetryPolicy, async_retry
+from tempest_fastapi_sdk.utils import LogUtils, RetryPolicy, async_retry
 
 logger: LogUtils = LogUtils(__name__)
 BROKER: RetryPolicy = RetryPolicy(max_attempts=4, backoff_initial_seconds=0.2)

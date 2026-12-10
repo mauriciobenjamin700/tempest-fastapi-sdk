@@ -22,12 +22,12 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.integrations.payment.openpix import (
     ChargePayload,
     ChargePayloadSplitsItem,
     OpenPixClient,
 )
+from tempest_fastapi_sdk.utils import HTTPClient
 
 _CHARGE_ANSWER: dict[str, Any] = {
     "charge": {

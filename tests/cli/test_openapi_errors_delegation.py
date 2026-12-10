@@ -236,7 +236,7 @@ class TestGenericDelegates:
             .replace(
                 "from fastapi import APIRouter, Depends",
                 "from fastapi import APIRouter, Depends\n"
-                "from tempest_fastapi_sdk import error_responses\n"
+                "from tempest_fastapi_sdk.api import error_responses\n"
                 "\n"
                 "from src.core.exceptions import (\n"
                 "    CategoryInUseException,\n"

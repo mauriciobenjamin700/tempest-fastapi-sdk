@@ -5,7 +5,7 @@ controller, tenant and admin layers documents the same behavior: column
 name to value, ANDed; a list is ``IN``; ``None`` is ``IS NULL``; a
 ``<column>__<op>`` key applies an operator; and a key the model has no
 column for, or an unknown operator, raises
-:class:`~tempest_fastapi_sdk.UnknownFilterKeyException` before any
+:class:`~tempest_fastapi_sdk.exceptions.UnknownFilterKeyException` before any
 statement runs. These tests are the measurement behind those sentences —
 when one of them changes, the docstrings have to change with it.
 
@@ -34,11 +34,10 @@ from tempest_fastapi_sdk import (
     BaseModel,
     BaseRepository,
     BaseService,
-    TenantScopedRepository,
-    UnknownFilterKeyException,
     register_exception_handlers,
 )
-from tempest_fastapi_sdk.db import Q
+from tempest_fastapi_sdk.db import Q, TenantScopedRepository
+from tempest_fastapi_sdk.exceptions import UnknownFilterKeyException
 
 
 class FilterProbe(BaseModel):

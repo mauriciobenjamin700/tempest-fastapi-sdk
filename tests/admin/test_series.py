@@ -14,10 +14,9 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import (
     AdminSite,
-    AsyncDatabaseManager,
-    BaseUserModel,
     DateRangeFilter,
     MetricsArea,
     MetricSeries,
@@ -26,6 +25,7 @@ from tempest_fastapi_sdk import (
 )
 from tempest_fastapi_sdk.admin.dashboard import card_entry, card_kind
 from tempest_fastapi_sdk.admin.series import MAX_TICKS, series_view, tick_indices
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
 
 

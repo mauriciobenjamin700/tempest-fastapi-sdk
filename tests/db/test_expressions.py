@@ -5,13 +5,9 @@ from sqlalchemy import Integer, String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    F,
-    InvalidFilterValueException,
-    Q,
-)
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import F, Q
+from tempest_fastapi_sdk.exceptions import InvalidFilterValueException
 
 
 class Item(BaseModel):

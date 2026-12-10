@@ -19,16 +19,13 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    ACCESS_TOKEN_TYPE,
-    MFA_AMR,
-    PASSWORD_AMR,
-    JWTUtils,
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     make_bearer_token_dependency,
     make_jwt_user_dependency,
     make_mfa_required_dependency,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, MFA_AMR, PASSWORD_AMR, JWTUtils
 
 _SECRET: str = "a-32-character-secret-for-tests!"
 _INVALID: str = 'Bearer error="invalid_token"'

@@ -31,7 +31,7 @@ Por isso ele não tem espelho `.en.md` nem entrada no `nav:`.
    tema, em ordem alfabética depois do `Índice`/`Index`. A
    `reference/top.md` não renderiza docstring: o hook
    `mkdocs_hooks/reference_top.py` troca o marcador por links `autorefs`
-   para cada nome do `__all__` da raiz, e nome sem âncora em página nenhuma
+   para o núcleo e para cada outro nome do mapa da raiz (`_root_exports.py`), com o subpacote de onde importá-lo, e nome sem âncora em página nenhuma
    derruba o `--strict`. Histórico: numa página só o HTML chegou a 76,7 MB
    (#820); por tema, a 22,8 MB (#878). O `test_site_page_size_guard` falha
    acima de 3 MB por página de referência.

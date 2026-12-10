@@ -10,12 +10,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    ArtifactRegistry,
-    ArtifactVersionMixin,
-    BaseModel,
-    BaseRepository,
-)
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.artifacts import ArtifactRegistry, ArtifactVersionMixin
 
 
 class ArtifactVersionModel(ArtifactVersionMixin, BaseModel):

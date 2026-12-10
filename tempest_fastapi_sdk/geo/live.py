@@ -351,7 +351,7 @@ class LivePositionStore:
             audience (AudienceResolver | None): Called with the channel id
                 on every delivery; answers the broker channels (usually user
                 ids, the default channel of
-                :func:`~tempest_fastapi_sdk.make_sse_router`) allowed to see
+                :func:`~tempest_fastapi_sdk.sse.make_sse_router`) allowed to see
                 it. Required with ``broker``; an empty answer delivers to
                 nobody.
             event_name (str): SSE event name of an accepted position.

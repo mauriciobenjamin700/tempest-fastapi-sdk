@@ -17,12 +17,9 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    IntegrationDisabledException,
-    PutObjectItem,
-)
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
 
 Operation = Callable[[AsyncMinIOClient], Awaitable[Any]]
 """One public call against the client under test."""

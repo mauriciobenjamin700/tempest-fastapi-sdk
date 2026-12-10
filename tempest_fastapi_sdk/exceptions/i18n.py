@@ -489,7 +489,7 @@ Every one of these reaches pydantic as the single error type
 whose users read Portuguese. A consumer could not repair that without
 matching substrings of this SDK's English text.
 
-:class:`~tempest_fastapi_sdk.ValidationValueError` carries a ``code``
+:class:`~tempest_fastapi_sdk.exceptions.ValidationValueError` carries a ``code``
 instead, and the validation handler resolves it here. English is carried
 too — unlike the pydantic table above, where upstream's own ``msg`` is
 already the English message. Here it is not: pydantic renders

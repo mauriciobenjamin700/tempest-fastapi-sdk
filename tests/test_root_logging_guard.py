@@ -16,7 +16,7 @@ import sys
 
 import pytest
 
-from tempest_fastapi_sdk import configure_logging
+from tempest_fastapi_sdk.core import configure_logging
 from tests._logging_guard import restored_root_logging
 
 

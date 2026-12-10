@@ -37,22 +37,22 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    AttemptThrottle,
-    BaseModel,
-    BaseUserModel,
-    InMemoryThrottleBackend,
-    MFAMixin,
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.auth import (
+    MFAAlreadyEnrolledException,
     UserAuthService,
     make_auth_router,
+)
+from tempest_fastapi_sdk.auth.router import MFA_THROTTLE_MAX_ATTEMPTS
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
+    MFAMixin,
     make_user_recovery_code_model,
     make_user_token_model,
-    register_exception_handlers,
 )
-from tempest_fastapi_sdk.auth import MFAAlreadyEnrolledException
-from tempest_fastapi_sdk.auth.router import MFA_THROTTLE_MAX_ATTEMPTS
 from tempest_fastapi_sdk.exceptions import UnauthorizedException
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
 
 PASSWORD: str = "strong-pass-12-chars"
 WRONG_ATTEMPTS: int = 8

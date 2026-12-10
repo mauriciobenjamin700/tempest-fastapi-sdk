@@ -66,7 +66,8 @@ class CandidateService:
 
 ROUTER_MODULE: str = '''"""Job routes."""
 
-from tempest_fastapi_sdk import TempestAPIRouter, error_responses, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import error_responses, raises
 
 from src.core.exceptions import ServiceFullException, ServiceNotFoundException
 from src.services.candidate import CandidateService
@@ -163,7 +164,7 @@ class TestAnalyzePaths:
         under = next(f for f in findings if f.function.name == "under_declared")
         assert under.route.method == "POST"
         assert under.route.path == "/{service_id}/candidates"
-        assert under.location.endswith("jobs.py:15")
+        assert under.location.endswith("jobs.py:16")
 
     def test_builtin_exceptions_are_ignored(self, tmp_path: Path) -> None:
         """``raise ValueError`` is not an API error worth documenting."""
@@ -197,7 +198,8 @@ class TestAnalyzePaths:
         (src / "routes.py").write_text(
             '"""Routes."""\n\n'
             "from fastapi import APIRouter\n\n"
-            "from tempest_fastapi_sdk import NotFoundException, error_responses\n\n\n"
+            "from tempest_fastapi_sdk import NotFoundException\n"
+            "from tempest_fastapi_sdk.api import error_responses\n\n\n"
             "class ThingNotFoundException(NotFoundException):\n"
             '    """Thing does not exist."""\n\n'
             '    code = "THING_NOT_FOUND"\n\n\n'
@@ -219,7 +221,8 @@ class TestAnalyzePaths:
         (src / "routes.py").write_text(
             '"""Routes."""\n\n'
             "from fastapi import APIRouter\n\n"
-            "from tempest_fastapi_sdk import NotFoundException, error_responses\n\n\n"
+            "from tempest_fastapi_sdk import NotFoundException\n"
+            "from tempest_fastapi_sdk.api import error_responses\n\n\n"
             "class ThingNotFoundException(NotFoundException):\n"
             '    """Thing does not exist."""\n\n'
             '    code = "THING_NOT_FOUND"\n\n\n'
@@ -306,11 +309,8 @@ class TestOpenapiErrorsCommand:
         (src / "routes.py").write_text(
             '"""Routes."""\n\n'
             "from fastapi import APIRouter\n\n"
-            "from tempest_fastapi_sdk import (\n"
-            "    ConflictException,\n"
-            "    NotFoundException,\n"
-            "    error_responses,\n"
-            ")\n\n\n"
+            "from tempest_fastapi_sdk import ConflictException, NotFoundException\n"
+            "from tempest_fastapi_sdk.api import error_responses\n\n\n"
             "class ThingNotFoundException(NotFoundException):\n"
             '    """Thing does not exist."""\n\n'
             '    code = "THING_NOT_FOUND"\n\n\n'

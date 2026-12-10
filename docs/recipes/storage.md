@@ -22,7 +22,7 @@ O pacote `minio` é lazy-loaded — só carrega quando `AsyncMinIOClient` é ins
 ## Configuração via settings mixin
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     ServerSettings,
     StorageSettings,
@@ -104,7 +104,7 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
 
 from fastapi import FastAPI
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 from src.core.settings import settings
 
@@ -276,7 +276,8 @@ STORAGE_ACCEL_PREFIX=/_bucket/      # a location interna do nginx
 ```python
 from fastapi import APIRouter, Request
 from starlette.responses import Response
-from tempest_fastapi_sdk import AsyncMinIOClient, guess_media_type
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import guess_media_type
 
 from src.core.settings import settings
 
@@ -431,13 +432,10 @@ from datetime import timedelta
 
 from fastapi import Depends, FastAPI, Request
 from starlette.responses import Response
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    BaseSchema,
-    make_signed_path_dependency,
-    register_exception_handlers,
-    sign_path,
-)
+from tempest_fastapi_sdk import BaseSchema, register_exception_handlers
+from tempest_fastapi_sdk.api import make_signed_path_dependency
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import sign_path
 
 FILES_SECRET: str = "troque-pelo-settings.JWT_SECRET"
 FILES_PURPOSE: str = "files"
@@ -815,7 +813,7 @@ Upload em lote usa `PutObjectItem`, que espelha os argumentos por-objeto de `put
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import AsyncMinIOClient, PutObjectItem
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
 
 from src.core.settings import settings
 
@@ -869,7 +867,7 @@ que o storage recusou:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 storage = AsyncMinIOClient(
     endpoint="localhost:9000",
@@ -899,7 +897,7 @@ Lista vazia é sucesso. Para apagar **os arquivos de um titular** (LGPD), use
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 from src.core.settings import settings
 
@@ -955,12 +953,12 @@ STORAGE_SECRET_KEY=app-secret-value
 ```
 
 ```python
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     EnvironmentSettings,
     StorageSettings,
 )
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 
 class Settings(EnvironmentSettings, StorageSettings, BaseAppSettings):
@@ -1060,11 +1058,8 @@ anotação e as chamadas do serviço não mudam. Cada operação que recebe
 import asyncio
 from urllib.parse import parse_qs, urlsplit
 
-from tempest_fastapi_sdk import (
-    BaseAppSettings,
-    BucketRoutedMinIOClient,
-    StorageSettings,
-)
+from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
+from tempest_fastapi_sdk.storage import BucketRoutedMinIOClient
 
 
 class Settings(StorageSettings, BaseAppSettings):

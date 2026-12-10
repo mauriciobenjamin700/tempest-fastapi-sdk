@@ -22,14 +22,9 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    OAuthError,
-    OAuthTokens,
-    UserAuthService,
-    make_auth_router,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.api import OAuthError, OAuthTokens
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 from tempest_fastapi_sdk.exceptions import ConflictException
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 from tests.auth.oauth_login_world import (

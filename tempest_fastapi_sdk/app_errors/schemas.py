@@ -15,7 +15,8 @@ from uuid import UUID
 
 from pydantic import Field
 
-from tempest_fastapi_sdk import BaseSchema, BaseStrEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import BaseStrEnum
 from tempest_fastapi_sdk.core.alerting import (
     AppErrorSeverityEnum as AppErrorSeverityEnum,
 )

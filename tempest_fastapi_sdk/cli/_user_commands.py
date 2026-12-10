@@ -35,7 +35,7 @@ from tempest_fastapi_sdk.cli._user_writes import (
 )
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseUserRecoveryCodeModel,
         BaseUserRefreshTokenModel,
         BaseWebAuthnCredentialModel,

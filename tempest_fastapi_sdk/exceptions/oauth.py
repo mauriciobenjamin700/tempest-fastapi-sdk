@@ -21,7 +21,7 @@ the wire for the client to switch on — and the field
 does not declare one.
 
 Not to be confused with
-:class:`~tempest_fastapi_sdk.OAuthError`, which is the **transport**
+:class:`~tempest_fastapi_sdk.api.OAuthError`, which is the **transport**
 failure — the provider rejected the token exchange or the userinfo
 call — and answers 502. The classes here are the flow's own decisions
 about an exchange that succeeded.
@@ -204,7 +204,7 @@ class OAuthAudienceUnverifiableException(AppException):
     weakening it.
 
     It is a wiring fault, not a caller mistake — hence 501 and not 4xx.
-    Fix it by giving :class:`~tempest_fastapi_sdk.OIDCProvider` a
+    Fix it by giving :class:`~tempest_fastapi_sdk.api.OIDCProvider` a
     ``token_verifier`` or an RFC 7662 ``introspection_url``, pointing a
     client at a Google-shaped ``tokeninfo_url``, or by overriding
     ``verify_token_audience`` with whatever the provider does offer.

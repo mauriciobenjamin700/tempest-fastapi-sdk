@@ -19,7 +19,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import make_logs_router, read_log_entries
+from tempest_fastapi_sdk.api import make_logs_router, read_log_entries
 
 GOOD: dict[str, str] = {
     "timestamp": "2026-01-01T00:00:00.000Z",

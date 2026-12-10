@@ -81,7 +81,7 @@ async def apply_to_service(service_id: str) -> dict[str, str]:
 PARTIAL_ROUTER = '''"""Job routes."""
 
 from fastapi import APIRouter
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import ServiceNotFoundException
 from src.services.candidate import CandidateService
@@ -134,7 +134,7 @@ punctuation would also go wrong here.
 FORMATTED_PARTIAL_ROUTER = '''"""Job routes."""
 
 from fastapi import APIRouter
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import ServiceNotFoundException
 from src.services.candidate import CandidateService
@@ -275,7 +275,7 @@ class TestWrite:
         """
         _run(project, "--fix", monkeypatch=monkeypatch)
         source = (project / "src" / "api" / "routers" / "jobs.py").read_text()
-        assert "from tempest_fastapi_sdk import error_responses" in source
+        assert "from tempest_fastapi_sdk.api import error_responses" in source
         assert "from src.core.exceptions import" in source
 
     def test_result_is_valid_python(

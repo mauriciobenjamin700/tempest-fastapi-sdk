@@ -38,7 +38,7 @@ from sqlalchemy import (
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.db import (
     LEGACY_NAMING_CONVENTION,
     NAMING_CONVENTION,
     IntegrityViolationEnum,

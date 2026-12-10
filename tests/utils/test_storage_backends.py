@@ -12,10 +12,12 @@ import pytest
 from fastapi import UploadFile
 from starlette.datastructures import Headers
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
+from tempest_fastapi_sdk.exceptions import (
     FileTooLargeException,
     InvalidFileTypeException,
+)
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import (
     LocalUploadStorage,
     MinIOUploadStorage,
     UploadResult,

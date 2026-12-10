@@ -7,7 +7,7 @@ Editing either file by hand is caught by
 
 .. code-block:: python
 
-    from tempest_fastapi_sdk import HTTPClient
+    from tempest_fastapi_sdk.utils import HTTPClient
     from tempest_fastapi_sdk.integrations.messaging.zap import (
         AcceptedResponseStatus,
         SendTextRequest,

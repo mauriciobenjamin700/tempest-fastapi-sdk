@@ -15,16 +15,16 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseUserModel,
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.sessions import (
     MemorySessionStore,
     Session,
     SessionAuth,
     SessionMiddleware,
-    SessionSettings,
     make_session_router,
 )
+from tempest_fastapi_sdk.settings import SessionSettings
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tempest_fastapi_sdk.utils.password import PasswordUtils
 

@@ -15,13 +15,9 @@ from sqlalchemy import Boolean, Column, DateTime, String, Table, Uuid
 from sqlalchemy.exc import NoInspectionAvailable
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AdminModel,
-    AdminSite,
-    BaseModel,
-    BaseUserModel,
-    BaseUserTokenModel,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
+from tempest_fastapi_sdk.db import BaseUserModel, BaseUserTokenModel
 
 
 class TableNameProbeItemModel(BaseModel):

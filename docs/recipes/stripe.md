@@ -68,7 +68,7 @@ escrita da spec declaram `application/x-www-form-urlencoded`. Aninhamento
 vira colchete:
 
 ```python
-from tempest_fastapi_sdk import form_encode
+from tempest_fastapi_sdk.utils import form_encode
 
 print(
     form_encode(
@@ -402,7 +402,7 @@ asyncio.run(main())
 ## Configuração
 
 ```python
-from tempest_fastapi_sdk import BaseAppSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings
 from tempest_fastapi_sdk.integrations.payment.stripe import (
     StripeClient,
     stripe_http_client,

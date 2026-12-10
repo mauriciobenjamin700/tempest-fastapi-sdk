@@ -199,7 +199,7 @@ class AdminModel(_AdminModelChecks[ModelT]):
             an upload field takes (``{"receipt_key": ["application/pdf"]}``).
             The input gets ``accept=``, and a submission is refused with a
             field error unless the declared type is listed **and**, when the
-            list holds any type :func:`~tempest_fastapi_sdk.sniff_mime`
+            list holds any type :func:`~tempest_fastapi_sdk.utils.sniff_mime`
             recognises (:data:`~tempest_fastapi_sdk.utils.SNIFFABLE_MIMETYPES`),
             the leading bytes sniff as a listed type — a PNG renamed ``.pdf``
             is refused. The check is per list, not per type: mixing

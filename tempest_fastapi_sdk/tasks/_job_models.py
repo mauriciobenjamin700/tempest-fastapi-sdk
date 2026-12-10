@@ -162,7 +162,7 @@ class JobNotFoundError(LookupError):
     store runs in the worker as often as in a request, and a worker has
     no HTTP status to answer with. Map it at the boundary — a route that
     exposes job status can raise its own 404 from
-    :func:`~tempest_fastapi_sdk.not_found_exception`.
+    :func:`~tempest_fastapi_sdk.exceptions.not_found_exception`.
     """
 
 

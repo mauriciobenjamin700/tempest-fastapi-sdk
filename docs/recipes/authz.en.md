@@ -23,7 +23,8 @@ per token:
 
 from fastapi import Depends
 
-from tempest_fastapi_sdk import JWTUtils, make_permission_dependency
+from tempest_fastapi_sdk.api import make_permission_dependency
+from tempest_fastapi_sdk.utils import JWTUtils
 
 from src.core.settings import settings
 
@@ -170,7 +171,7 @@ database:
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import permission
+from tempest_fastapi_sdk.authz import permission
 
 from src.db.models import ProjectModel, UserModel
 from src.db.repositories import MembershipRepository
@@ -193,7 +194,7 @@ from `user.permissions`. Both are injectable — build your own registry:
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import has_perm, permission
+from tempest_fastapi_sdk.authz import has_perm, permission
 from tempest_fastapi_sdk.authz import PermissionRegistry
 
 from src.db.models import OrderModel, UserModel
@@ -233,7 +234,7 @@ Inherit `PermissionMixin` on your user model for the shortcut:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.authz import PermissionMixin
 
 from src.db.models import OrderModel, UserModel

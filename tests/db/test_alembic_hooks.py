@@ -9,7 +9,7 @@ from uuid import uuid4
 import sqlalchemy as sa
 from alembic.operations import ops
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.db import (
     BASE_COLUMN_ORDER,
     backfill_non_nullable_defaults,
     compose_hooks,

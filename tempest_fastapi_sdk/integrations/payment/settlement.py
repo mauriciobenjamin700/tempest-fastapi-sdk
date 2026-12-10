@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from tempest_fastapi_sdk import BaseStrEnum
+from tempest_fastapi_sdk.core import BaseStrEnum
 from tempest_fastapi_sdk.integrations.payment.base import (
     PaymentStatusEnum,
     PixCharge,
