@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from tempest_fastapi_sdk import LocaleEnum
+from tempest_fastapi_sdk.core import LocaleEnum
 from tempest_fastapi_sdk.utils import (
     CentsField,
     DecimalPercentField,
@@ -264,9 +264,9 @@ class TestRawTextField:
 
         assert chunk.delta == "  y "
 
-    def test_is_exported_at_the_top_level(self) -> None:
+    def test_is_exported_from_utils(self) -> None:
         import tempest_fastapi_sdk
         from tempest_fastapi_sdk.utils import RawTextField
 
-        assert tempest_fastapi_sdk.RawTextField is RawTextField
-        assert "RawTextField" in tempest_fastapi_sdk.__all__
+        assert tempest_fastapi_sdk.utils.RawTextField is RawTextField
+        assert "RawTextField" in tempest_fastapi_sdk.utils.__all__

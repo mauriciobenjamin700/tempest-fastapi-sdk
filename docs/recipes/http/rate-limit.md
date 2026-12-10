@@ -18,7 +18,7 @@ Parte da receita [Camada HTTP](../http.md).
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RateLimitMiddleware
+from tempest_fastapi_sdk.api import RateLimitMiddleware
 
 
 def create_app() -> FastAPI:
@@ -53,7 +53,7 @@ Por padrão a chave é o IP do cliente. Para limitar **por principal** (usuário
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RateLimitMiddleware, key_by_jwt_subject
+from tempest_fastapi_sdk.api import RateLimitMiddleware, key_by_jwt_subject
 
 from src.api.dependencies.resources import get_jwt_utils
 
@@ -84,7 +84,7 @@ Nessa liberação o `RateLimit-Remaining` sai como `max_requests - 1` — o mesm
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     RateLimitMiddleware,
     RedisRateLimitStore,
     key_by_jwt_subject,
@@ -142,7 +142,7 @@ da janela. Para isso existe `max_entries`:
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import MemoryRateLimitStore, RateLimitMiddleware
+from tempest_fastapi_sdk.api import MemoryRateLimitStore, RateLimitMiddleware
 
 
 def create_app() -> FastAPI:
@@ -174,7 +174,7 @@ por segundo) e a rajada que ele absorve (capacidade do balde). Uma
 deslizante.
 
 ```python
-from tempest_fastapi_sdk import RateLimitRule
+from tempest_fastapi_sdk.api import RateLimitRule
 
 # 10 req/s sustentadas (600 por minuto), absorvendo rajada de 100.
 rule = RateLimitRule(max_requests=600, window_seconds=60.0, burst=100)
@@ -188,7 +188,7 @@ tier único, `StaticRateLimitPolicy` aplica a mesma lista a todo mundo:
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     RateLimitMiddleware,
     RateLimitRule,
     StaticRateLimitPolicy,
@@ -226,7 +226,7 @@ são checadas **juntas**: um limite por minuto embaixo de um teto diário.
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     PlanRateLimitPolicy,
     RateLimitMiddleware,
     RateLimitRule,
@@ -300,7 +300,7 @@ que a sua API usa:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RateLimitMiddleware
+from tempest_fastapi_sdk.api import RateLimitMiddleware
 
 
 app = FastAPI()
@@ -358,7 +358,7 @@ número chutado é pior que header ausente.
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     RateLimitMiddleware,
     RateLimitRule,
     RedisQuotaStore,
@@ -435,7 +435,7 @@ taxa de recarga:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import MemoryQuotaStore, RateLimitRule
+from tempest_fastapi_sdk.api import MemoryQuotaStore, RateLimitRule
 
 
 class ManualClock:
@@ -496,12 +496,12 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     MemoryRateLimitStore,
     key_by_body_field,
     key_by_ip,
     make_rate_limit_dependency,
-    register_exception_handlers,
 )
 
 

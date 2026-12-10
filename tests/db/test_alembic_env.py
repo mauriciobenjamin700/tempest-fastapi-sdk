@@ -33,7 +33,7 @@ import pytest
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 from tempest_fastapi_sdk.db.enum_migrations import type_bound_check_include_object
 from tempest_fastapi_sdk.db.model import NAMING_CONVENTION
 

@@ -20,7 +20,7 @@ class ErrorResponseSchema(BaseSchema):
     Its reason to exist is the OpenAPI schema: without a declared model
     a route can only document *that* it returns a 409, never *what* the
     body looks like. Point ``responses=`` at this class (or let
-    :func:`tempest_fastapi_sdk.error_responses` do it) and the generated
+    :func:`tempest_fastapi_sdk.api.error_responses` do it) and the generated
     client gets the envelope for free.
 
     Branch on ``code``, never on ``detail``. ``detail`` is

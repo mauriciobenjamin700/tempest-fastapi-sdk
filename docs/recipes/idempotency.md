@@ -37,11 +37,8 @@ A entrada guarda um digest de método, path, query e corpo. Repetir a chave com 
 ```python
 from fastapi import FastAPI, Request
 
-from tempest_fastapi_sdk import (
-    IdempotencyMiddleware,
-    JWTUtils,
-    MemoryIdempotencyStore,
-)
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, MemoryIdempotencyStore
+from tempest_fastapi_sdk.utils import JWTUtils
 
 app = FastAPI()
 tokens = JWTUtils("change-me")
@@ -77,10 +74,7 @@ Use `principal_resolver=` quando a identidade vive em outro lugar, e derive-a de
 
 ```python
 from fastapi import FastAPI
-from tempest_fastapi_sdk import (
-    IdempotencyMiddleware,
-    MemoryIdempotencyStore,
-)
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, MemoryIdempotencyStore
 
 
 app = FastAPI()
@@ -109,10 +103,7 @@ app.add_middleware(
 ```python
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from tempest_fastapi_sdk import (
-    IdempotencyMiddleware,
-    RedisIdempotencyStore,
-)
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, RedisIdempotencyStore
 
 from src.core.settings import settings
 
@@ -181,7 +172,7 @@ Em qualquer das 3 tentativas que chegar ao servidor, o resultado final é o mesm
 Implemente o protocolo `IdempotencyStore`:
 
 ```python
-from tempest_fastapi_sdk import CachedResponse, IdempotencyStore
+from tempest_fastapi_sdk.api import CachedResponse, IdempotencyStore
 
 
 class DynamoIdempotencyStore:

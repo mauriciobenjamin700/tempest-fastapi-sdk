@@ -20,7 +20,8 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from tempest_fastapi_sdk import BaseIntEnum, BaseSchema, BaseStrEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import BaseIntEnum, BaseStrEnum
 
 
 class StatusEnum(BaseStrEnum):

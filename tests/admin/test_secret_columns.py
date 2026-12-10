@@ -25,19 +25,16 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import ForeignKey, String, Uuid, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminPermissionEnum,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
-    BaseWebPushSubscriptionModel,
     Inline,
-    MFAMixin,
     UserModelAuthBackend,
     make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel, BaseWebPushSubscriptionModel, MFAMixin
 from tempest_fastapi_sdk.db.audit import audit_redacted_columns
 from tempest_fastapi_sdk.testing import admin_login
 

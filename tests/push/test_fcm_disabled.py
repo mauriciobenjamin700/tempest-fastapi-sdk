@@ -14,16 +14,16 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.auth import FirebaseAuth
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
+from tempest_fastapi_sdk.push import (
     DeviceService,
     FCMTransport,
-    FirebaseSettings,
-    IntegrationDisabledException,
     PushDevice,
     PushPayloadSchema,
     PushPlatformEnum,
 )
-from tempest_fastapi_sdk.auth import FirebaseAuth
+from tempest_fastapi_sdk.settings import FirebaseSettings
 
 
 def disabled_auth() -> FirebaseAuth:

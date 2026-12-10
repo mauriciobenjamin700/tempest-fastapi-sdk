@@ -20,7 +20,7 @@ Design notes:
   it. A request ``httpx`` refuses to build (``LocalProtocolError``, such
   as a header value with a newline) is never retried.
 * ``X-Request-ID`` is read from the current
-  :func:`tempest_fastapi_sdk.get_request_id` contextvar so the
+  :func:`tempest_fastapi_sdk.core.get_request_id` contextvar so the
   outbound call propagates the inbound correlation id.
 * The circuit-breaker is **per-host** and trips after
   ``failure_threshold`` consecutive failures (a retryable status or a

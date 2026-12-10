@@ -6,7 +6,8 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import RequestIDMiddleware, get_request_id
+from tempest_fastapi_sdk.api import RequestIDMiddleware
+from tempest_fastapi_sdk.core import get_request_id
 
 
 def _make_app() -> FastAPI:

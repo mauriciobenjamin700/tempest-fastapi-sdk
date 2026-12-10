@@ -22,15 +22,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import (
     AdminModel,
+    AdminSessionRevocations,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseUserModel,
     UserModelAuthBackend,
 )
-from tempest_fastapi_sdk.admin import AdminSessionRevocations
 from tempest_fastapi_sdk.admin.router import make_admin_router
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_csrf_token, admin_login_sync
 
 SECRET = "s" * 48

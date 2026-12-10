@@ -14,10 +14,10 @@ email can change hands; a provider subject cannot.
 Concrete subclasses live in the consuming application so the table
 joins the project's metadata and Alembic emits it under the
 application's naming convention, mirroring
-:class:`~tempest_fastapi_sdk.BaseUserRefreshTokenModel` and
-:class:`~tempest_fastapi_sdk.BaseUserTokenModel`. The whole flow is
+:class:`~tempest_fastapi_sdk.db.BaseUserRefreshTokenModel` and
+:class:`~tempest_fastapi_sdk.db.BaseUserTokenModel`. The whole flow is
 **opt-in**: pass the concrete model as ``oauth_account_model=`` to
-:class:`~tempest_fastapi_sdk.UserAuthService`.
+:class:`~tempest_fastapi_sdk.auth.UserAuthService`.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ class BaseUserOAuthAccountModel(BaseModel):
             declare this as a ``ForeignKey`` so cascading deletes wipe
             the links alongside the user.
         provider (str): Provider key as
-            :attr:`~tempest_fastapi_sdk.OAuthUser.provider` reports it
+            :attr:`~tempest_fastapi_sdk.api.OAuthUser.provider` reports it
             (``"google"``, ``"github"``, ``"oidc:auth0"`` …).
         subject (str): Stable per-provider user id. Opaque; compare,
             never parse.
@@ -145,7 +145,7 @@ def make_user_oauth_account_model(
     """Build a concrete OAuth-account model bound to ``user_table``.
 
     Mirrors
-    :func:`~tempest_fastapi_sdk.make_user_refresh_token_model` — a
+    :func:`~tempest_fastapi_sdk.db.make_user_refresh_token_model` — a
     one-call helper for projects that do not need to subclass the
     abstract base manually. Production projects should still ship a
     hand-written ``src/db/models/user_oauth_account.py`` so the FK

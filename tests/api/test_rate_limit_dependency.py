@@ -19,7 +19,8 @@ from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from starlette.requests import Request
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     MemoryRateLimitStore,
     RateLimitMiddleware,
     RateLimitStore,
@@ -27,7 +28,6 @@ from tempest_fastapi_sdk import (
     key_by_body_field,
     key_by_ip,
     make_rate_limit_dependency,
-    register_exception_handlers,
 )
 
 RATE_HEADERS: tuple[str, ...] = (

@@ -11,16 +11,16 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
     UserModelAuthBackend,
+    admin_plural,
+    admin_text,
     make_admin_router,
 )
-from tempest_fastapi_sdk.admin import admin_plural, admin_text
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_csrf_token, admin_login
 
 SECRET = "l" * 48

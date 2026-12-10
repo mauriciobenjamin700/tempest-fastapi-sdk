@@ -180,7 +180,7 @@ from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
-from tempest_fastapi_sdk import parse_integrity_error
+from tempest_fastapi_sdk.db import parse_integrity_error
 
 
 def to_response(error: IntegrityError) -> dict[str, Any]:
@@ -429,7 +429,7 @@ across every service, register a **signal**. The repository emits four
 moments on the unit-of-work path:
 
 ```python
-from tempest_fastapi_sdk import RepositorySignalEnum, on_signal
+from tempest_fastapi_sdk.db import RepositorySignalEnum, on_signal
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 from tempest_fastapi_sdk.db import connect, disconnect
 
@@ -514,7 +514,7 @@ from tempest_fastapi_sdk import BaseRepository
 from db_setup import db
 from src.db.models import UserModel
 
-from tempest_fastapi_sdk import F
+from tempest_fastapi_sdk.db import F
 
 
 async def main() -> None:
@@ -545,7 +545,8 @@ there is no read first, so there is no window for another request:
 import asyncio
 from uuid import UUID
 
-from tempest_fastapi_sdk import BaseRepository, F
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import F
 
 from db_setup import db
 from src.db.models import UserModel
@@ -586,7 +587,7 @@ from tempest_fastapi_sdk import BaseRepository
 from db_setup import db
 from src.db.models import UserModel
 
-from tempest_fastapi_sdk import Q
+from tempest_fastapi_sdk.db import Q
 
 
 async def main() -> None:

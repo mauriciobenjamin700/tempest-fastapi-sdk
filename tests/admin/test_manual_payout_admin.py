@@ -15,20 +15,17 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseRepository,
-    BaseUserModel,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseRepository
 from tempest_fastapi_sdk.admin import (
     REJECT_ACTION,
     STATUS_LABELS,
     AdminModel,
+    AdminSite,
+    UserModelAuthBackend,
+    make_admin_router,
     manual_payout_admin,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
 from tempest_fastapi_sdk.utils import LocalUploadStorage
 from tempest_fastapi_sdk.wallet import (

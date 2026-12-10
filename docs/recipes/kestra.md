@@ -121,16 +121,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
-    BaseOutboxModel,
     BaseRepository,
     BaseSchema,
-    BaseWebhookEventModel,
-    HTTPClient,
-    OutboxRelay,
-    WebhookInbox,
-    make_token_dependency,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.api import make_token_dependency
+from tempest_fastapi_sdk.db import (
+    BaseOutboxModel,
+    BaseWebhookEventModel,
+    OutboxRelay,
+    WebhookInbox,
+)
+from tempest_fastapi_sdk.utils import HTTPClient
 
 TOKEN_SECRET: str = os.environ.get("TOKEN_SECRET", "tool-secret-123")
 KESTRA_URL: str = os.environ.get("KESTRA_URL", "http://127.0.0.1:18080")
@@ -432,7 +434,7 @@ import asyncio
 from base64 import b64encode
 from typing import Any
 
-from tempest_fastapi_sdk import HTTPClient, RetryPolicy
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
 
 TENANT: str = "main"
 

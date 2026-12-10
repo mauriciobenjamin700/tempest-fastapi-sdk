@@ -8,7 +8,7 @@ The SQLite engine is a **file**, not ``:memory:``: the concurrency guard
 needs two connections with their own transactions, and a shared in-memory
 database behind ``StaticPool`` is one connection — both "concurrent"
 sessions would be the same transaction and prove nothing. It gets
-:func:`~tempest_fastapi_sdk.enable_sqlite_savepoints` and foreign keys,
+:func:`~tempest_fastapi_sdk.db.enable_sqlite_savepoints` and foreign keys,
 which is what :class:`~tempest_fastapi_sdk.AsyncDatabaseManager` applies
 to every SQLite engine it builds.
 
@@ -45,7 +45,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseModel, BaseRepository, enable_sqlite_savepoints
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import enable_sqlite_savepoints
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
 from tempest_fastapi_sdk.wallet import (
     WalletBalanceMixin,

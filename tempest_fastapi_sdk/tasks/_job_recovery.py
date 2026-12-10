@@ -90,7 +90,7 @@ class _JobRecoveryMixin(Generic[JobT]):
         sweep that reads the rows and then writes them is a lock
         promotion, which on SQLite fails outright against a concurrent
         writer — measured, and the reason ``busy_timeout`` cannot help
-        there (see :func:`~tempest_fastapi_sdk.enable_sqlite_wal`). The
+        there (see :func:`~tempest_fastapi_sdk.db.enable_sqlite_wal`). The
         cost is that the give-up message names the budget rather than the
         row's own attempt count. ``RETURNING`` needs SQLite 3.35+ or
         PostgreSQL.

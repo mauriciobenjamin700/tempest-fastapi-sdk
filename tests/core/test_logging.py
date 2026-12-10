@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core import (
     JSONFormatter,
     clear_request_id,
     configure_logging,

@@ -7,7 +7,7 @@ not describe.
 
 .. code-block:: python
 
-    from tempest_fastapi_sdk import HTTPClient
+    from tempest_fastapi_sdk.utils import HTTPClient
     from tempest_fastapi_sdk.integrations.payment.mercado_pago import (
         DEFAULT_BASE_URL,
         MercadoPagoClient,

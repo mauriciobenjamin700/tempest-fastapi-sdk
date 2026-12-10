@@ -329,7 +329,7 @@ class EventStream:
             int: Count of events lost to ``drop_oldest`` / ``drop_newest``
             since the stream was created. Under ``"block"`` or an unbounded
             queue it only counts the events still queued when
-            :class:`~tempest_fastapi_sdk.SSEBroker` drops the stream for
+            :class:`~tempest_fastapi_sdk.sse.SSEBroker` drops the stream for
             exceeding its ``publish_timeout``.
         """
         return self._dropped

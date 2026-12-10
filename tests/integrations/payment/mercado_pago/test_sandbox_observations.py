@@ -25,13 +25,13 @@ import httpx
 import pytest
 import yaml
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.integrations.payment.mercado_pago import (
     DEFAULT_BASE_URL,
     AuthenticatedUser,
     ChargebackSearchResponse,
     MercadoPagoClient,
 )
+from tempest_fastapi_sdk.utils import HTTPClient
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[4]
 SCRIPTS: str = str(REPO_ROOT / "scripts")

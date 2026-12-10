@@ -264,7 +264,7 @@ class TestTheBytesArrive:
         """
 
         async def run() -> Any:
-            from tempest_fastapi_sdk import HTTPClient
+            from tempest_fastapi_sdk.utils import HTTPClient
 
             http = HTTPClient(
                 base_url=client_module.DEFAULT_BASE_URL,

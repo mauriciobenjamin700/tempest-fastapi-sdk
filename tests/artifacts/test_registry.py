@@ -7,7 +7,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import NotFoundException, build_manifest_entries
+from tempest_fastapi_sdk import NotFoundException
+from tempest_fastapi_sdk.artifacts import build_manifest_entries
 from tests.artifacts.support import ArtifactVersionModel, add_version, make_registry
 
 

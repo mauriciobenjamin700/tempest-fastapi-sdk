@@ -8,7 +8,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import make_tool_spec_router
+from tempest_fastapi_sdk.api import make_tool_spec_router
 
 
 async def _make_request(app: FastAPI, path: str = "/tool-spec") -> dict[str, Any]:

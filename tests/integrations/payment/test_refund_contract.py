@@ -33,7 +33,6 @@ from typing import Any
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.exceptions import (
     PixRefundExceedsBalanceException,
     PixRefundReferenceConflictException,
@@ -60,6 +59,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakeMercadoPagoOrdersAPI,
     FakePixProvider,
 )
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.utils.retry import RetryPolicy
 
 TOTAL_CENTS: int = 1990

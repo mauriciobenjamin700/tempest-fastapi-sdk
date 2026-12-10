@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     TOTPHelper,
     provisioning_qr_data_uri,
     provisioning_qr_terminal,

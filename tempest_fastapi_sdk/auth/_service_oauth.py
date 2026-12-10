@@ -62,7 +62,7 @@ class AuthOAuthFlows(AuthAccountFlows):
         """Resolve a third-party identity to a local user and log them in.
 
         The half of social login the OAuth clients deliberately leave
-        out: they end at a :class:`~tempest_fastapi_sdk.OAuthUser`, and
+        out: they end at a :class:`~tempest_fastapi_sdk.api.OAuthUser`, and
         this turns it into a session. Feeding the result through
         :meth:`issue_token_pair` — rather than signing a token by hand
         at the call site — is what makes a Google login the *same*
@@ -126,7 +126,7 @@ class AuthOAuthFlows(AuthAccountFlows):
             profile (OAuthUser): The identity the provider returned,
                 normalized by the client.
             locale (str): Canonical locale for this request, as
-                :func:`~tempest_fastapi_sdk.resolve_locale` resolved it.
+                :func:`~tempest_fastapi_sdk.auth.resolve_locale` resolved it.
                 Required rather than defaulted because it is what picks
                 the placeholder display name — a silent default would
                 answer a Portuguese user in English.
@@ -352,7 +352,7 @@ class AuthOAuthFlows(AuthAccountFlows):
         mailbox, so a stranger could pre-register the address and absorb
         its owner's first social login. The column is stamped only where
         the SDK saw the proof (see
-        :attr:`~tempest_fastapi_sdk.BaseUserModel.email_verified_at`), and
+        :attr:`~tempest_fastapi_sdk.db.BaseUserModel.email_verified_at`), and
         it is a fact about the row, so it keeps counting after the
         service's configuration changes.
 
@@ -480,14 +480,14 @@ class AuthOAuthFlows(AuthAccountFlows):
         The password is generated rather than left empty because
         ``hashed_password`` is ``NOT NULL`` and every other flow
         assumes a real hash sits there — an empty column would make
-        :meth:`~tempest_fastapi_sdk.BaseUserModel.check_password`
+        :meth:`~tempest_fastapi_sdk.db.BaseUserModel.check_password`
         silently return ``False`` for every input, which is correct but
         indistinguishable from a wrong password.
 
         The generated value is passed back through
         :meth:`_enforce_password_policy` before use. It cannot fail for
         the shipped policy — that is what
-        :func:`~tempest_fastapi_sdk.generate_password` guarantees by
+        :func:`~tempest_fastapi_sdk.utils.generate_password` guarantees by
         construction — but a project that overrides the policy with
         something the generator cannot satisfy should learn that here,
         loudly, rather than by storing a hash that violates its own

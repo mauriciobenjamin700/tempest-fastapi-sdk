@@ -8,7 +8,7 @@ are needed for read-only management.
 
 Requires the ``[admin]`` optional extra (``jinja2`` +
 ``itsdangerous``). Authentication relies on
-:class:`tempest_fastapi_sdk.BaseUserModel`: any user with
+:class:`tempest_fastapi_sdk.db.BaseUserModel`: any user with
 ``is_admin=True`` may sign in.
 """
 

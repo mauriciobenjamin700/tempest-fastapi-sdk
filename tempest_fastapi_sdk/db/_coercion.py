@@ -31,7 +31,7 @@ def wants_timezone(column_type: object) -> bool:
     """Return whether a column type stores an aware ``datetime``.
 
     ``TIMESTAMP`` answers through its own ``timezone`` flag, but a
-    ``TypeDecorator`` — :class:`~tempest_fastapi_sdk.UtcDateTime`, or a
+    ``TypeDecorator`` — :class:`~tempest_fastapi_sdk.db.UtcDateTime`, or a
     project's own — carries the flag on the type it wraps, so reading
     the attribute off the outer type alone answers ``False`` for a
     column that is in fact aware. The wrapped type is read through

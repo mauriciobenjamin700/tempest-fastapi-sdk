@@ -2,7 +2,7 @@
 
 SQLAlchemy marks its transaction inactive the moment ``COMMIT`` raises,
 so closing the connection afterwards neither rolls back nor lets the
-pool do it. Under :func:`~tempest_fastapi_sdk.enable_sqlite_savepoints`
+pool do it. Under :func:`~tempest_fastapi_sdk.db.enable_sqlite_savepoints`
 the driver connection then goes back to the pool still inside the
 explicit ``BEGIN``, and the next checkout fails with ``cannot start a
 transaction within a transaction`` (issue #411).
@@ -26,8 +26,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 
-from tempest_fastapi_sdk import enable_sqlite_savepoints
-from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import AsyncDatabaseManager, enable_sqlite_savepoints
 from tempest_fastapi_sdk.db.transaction import transaction
 
 BUSY_TIMEOUT: float = 0.1

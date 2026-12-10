@@ -193,7 +193,7 @@ class SSEBroker:
 
         Returns:
             EventStream: A fresh stream to hand to
-            :func:`tempest_fastapi_sdk.sse_response`.
+            :func:`tempest_fastapi_sdk.sse.sse_response`.
 
         Raises:
             ValueError: When ``channel`` is :data:`BROADCAST_CHANNEL`,
@@ -219,7 +219,7 @@ class SSEBroker:
         """Subscribe to ``channel`` and return the SSE response in one call.
 
         Bundles the whole per-connection lifecycle: :meth:`register` opens
-        a local stream, :func:`tempest_fastapi_sdk.sse_response` wraps it,
+        a local stream, :func:`tempest_fastapi_sdk.sse.sse_response` wraps it,
         and an ``on_disconnect`` hook calls :meth:`unregister` when the
         client goes away. This removes the hand-rolled ``try/finally``
         wrapper — forgetting which used to leak a stream per disconnect.

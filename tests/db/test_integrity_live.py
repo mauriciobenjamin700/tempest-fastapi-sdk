@@ -36,11 +36,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import StaticPool
 
-from tempest_fastapi_sdk import (
-    IntegrityViolationEnum,
-    parse_integrity_error,
-    redact_database_errors,
-)
+from tempest_fastapi_sdk.api import redact_database_errors
+from tempest_fastapi_sdk.db import IntegrityViolationEnum, parse_integrity_error
 
 DDL_POSTGRES: tuple[str, ...] = (
     "DROP TABLE IF EXISTS orders, users CASCADE",

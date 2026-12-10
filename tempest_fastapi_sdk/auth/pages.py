@@ -1,11 +1,11 @@
 """Server-side login, signup and activation pages over a cookie session.
 
-:func:`~tempest_fastapi_sdk.make_auth_router` speaks JSON to a separate
+:func:`~tempest_fastapi_sdk.auth.make_auth_router` speaks JSON to a separate
 frontend. A service that serves its own HTML needs the same flows as
 pages: the browser gets a form, posts it without JavaScript, and the
 session is a cookie. :func:`make_auth_pages_router` mounts them on top of
-the same :class:`~tempest_fastapi_sdk.UserAuthService` and an opaque,
-revocable :class:`~tempest_fastapi_sdk.SessionAuth` session.
+the same :class:`~tempest_fastapi_sdk.auth.UserAuthService` and an opaque,
+revocable :class:`~tempest_fastapi_sdk.sessions.SessionAuth` session.
 
 Every rule the JSON routes enforce holds here too, because both call the
 same code: the login budget rule (the shared ``throttled_login``), the
@@ -13,7 +13,7 @@ generic refusal for a wrong password or an inactive account, the
 second-factor anti-replay and budget of :meth:`UserAuthService.mfa_verify`,
 the signup kill-switch and the resend answer that does not tell accounts
 apart by content. The *budget itself* is one only when both routers are
-handed the same :class:`~tempest_fastapi_sdk.AttemptThrottle` instance —
+handed the same :class:`~tempest_fastapi_sdk.utils.AttemptThrottle` instance —
 each builds its own in-memory one by default. What the pages add is what
 HTML needs: a CSRF field on every form
 (:class:`~tempest_fastapi_sdk.auth.form_csrf.FormCSRF`, login included),

@@ -16,10 +16,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    make_auth_router,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import make_auth_router
 from tests.auth.service_world import (
     _backend_service,
     _service,

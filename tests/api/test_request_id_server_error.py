@@ -17,11 +17,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    AccessLogMiddleware,
-    RequestIDMiddleware,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import AccessLogMiddleware, RequestIDMiddleware
 
 LOGGER_NAME: str = "tempest.access.test_964"
 

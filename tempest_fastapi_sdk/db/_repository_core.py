@@ -545,7 +545,7 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
         """Resolve ``order_by`` to a real, orderable column on the model.
 
         ``order_by`` reaches the repository straight from a query parameter
-        (:class:`~tempest_fastapi_sdk.BasePaginationFilterSchema` declares it
+        (:class:`~tempest_fastapi_sdk.schemas.BasePaginationFilterSchema` declares it
         as a plain ``str``), so it is untrusted input. A bare
         ``getattr(self.model, order_by)`` turned any other name into an
         ``AttributeError`` — and, worse, a name that happens to exist on the

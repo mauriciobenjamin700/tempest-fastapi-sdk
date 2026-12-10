@@ -8,7 +8,8 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, make_health_router
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.api import make_health_router
 
 HEALTH_LOGGER: str = "tempest_fastapi_sdk.api.routers.health"
 

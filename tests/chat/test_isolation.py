@@ -14,7 +14,7 @@ from uuid import UUID
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseRepository
 from tempest_fastapi_sdk.chat import (
     ChatService,
     MessageCreateSchema,
@@ -23,6 +23,7 @@ from tempest_fastapi_sdk.chat import (
     make_conversation_participant_model,
     make_message_model,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.exceptions import ForbiddenException
 from tests._seed import seed_users
 

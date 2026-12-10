@@ -34,7 +34,8 @@ import uvicorn
 from fastapi import FastAPI, Request
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import AsyncMinIOClient, MinIOSettings
+from tempest_fastapi_sdk.settings import MinIOSettings
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 MINIO_IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 NGINX_IMAGE: str = os.environ.get("TEMPEST_NGINX_IMAGE", "nginx:1.27-alpine")

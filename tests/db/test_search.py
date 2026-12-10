@@ -17,7 +17,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseModel, BaseRepository, ValidationException
+from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.db.search import (
     POSTGRESQL_DIALECT,
     TextSearchLanguageEnum,
@@ -30,6 +30,7 @@ from tempest_fastapi_sdk.db.search import (
     supports_full_text,
     tokenize,
 )
+from tempest_fastapi_sdk.exceptions import ValidationException
 
 
 class Article(BaseModel):

@@ -272,7 +272,8 @@ class TestServiceRepositoryBinding:
         written with the class's own type variables, so this test pins the shape
         rather than a diagnostic.
         """
-        from tempest_fastapi_sdk import BaseRepository, TenantScopedRepository
+        from tempest_fastapi_sdk import BaseRepository
+        from tempest_fastapi_sdk.db import TenantScopedRepository
 
         assert len(BaseRepository.__parameters__) == 3
         assert len(TenantScopedRepository.__parameters__) == 3

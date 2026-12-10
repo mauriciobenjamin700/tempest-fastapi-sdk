@@ -5,11 +5,10 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    AppException,
+from tempest_fastapi_sdk import AppException, register_exception_handlers
+from tempest_fastapi_sdk.exceptions import (
     IntegrationDisabledException,
     default_message_catalog,
-    register_exception_handlers,
 )
 
 

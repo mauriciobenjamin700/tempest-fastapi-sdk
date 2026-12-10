@@ -20,7 +20,7 @@ application writes its own kinds ("SALE", "TIP") next to the SDK's.
 column:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 from tempest_fastapi_sdk.wallet.models import make_wallet_entry_model
 from tempest_fastapi_sdk.wallet.schemas import WalletEntryKindEnum
 
@@ -70,7 +70,7 @@ input** on the form. List the column in `upload_fields` and pass an
 **returned key** is written to the column.
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 from tempest_fastapi_sdk.utils import LocalUploadStorage
 
 from src.admin import site
@@ -121,7 +121,8 @@ storage.
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminModel, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 from tempest_fastapi_sdk.utils import LocalUploadStorage
 
 
@@ -170,7 +171,8 @@ from collections.abc import Sequence
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminModel, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 
 class TicketModel(BaseModel):
@@ -221,7 +223,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.admin import AdminModel, manual_payout_admin
 from tempest_fastapi_sdk.utils import LocalUploadStorage
 from tempest_fastapi_sdk.wallet import (
@@ -328,7 +331,7 @@ box** (HTMX) that queries the target on demand:
 ```python
 # src/admin/site.py
 
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import Company, Employee
@@ -361,7 +364,7 @@ an **Add** button that pre-fills the parent FK.
 ```python
 # src/admin/site.py
 
-from tempest_fastapi_sdk import AdminModel, Inline
+from tempest_fastapi_sdk.admin import AdminModel, Inline
 
 from src.admin import site
 from src.db.models import Member, Team
@@ -392,7 +395,7 @@ becomes a formset: one input row per existing child plus a blank row to
 add another.
 
 ```python
-from tempest_fastapi_sdk import AdminModel, Inline
+from tempest_fastapi_sdk.admin import AdminModel, Inline
 
 from src.admin import site
 from src.db.models import Member, Team
@@ -438,7 +441,8 @@ is not a column, so the form did not show it. Declare it in `m2m_fields`:
 ```python
 from sqlalchemy import Column, ForeignKey, String, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from tempest_fastapi_sdk import AdminModel, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 
@@ -527,7 +531,8 @@ stores the hash.
 
 ```python
 # src/admin.py
-from tempest_fastapi_sdk import AdminModel, AdminSite, PasswordPolicy
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
+from tempest_fastapi_sdk.utils import PasswordPolicy
 
 from src.db.models import LocalUserModel
 
@@ -583,7 +588,7 @@ value in the detail view, to every admin.
 
 ```python
 # src/admin.py
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 from src.db.models import LocalUserModel, WebPushSubscriptionModel
 

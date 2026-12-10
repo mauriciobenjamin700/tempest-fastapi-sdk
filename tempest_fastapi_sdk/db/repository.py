@@ -125,7 +125,7 @@ class BaseRepository(_RepositoryBulk[ModelType, ResponseT, PrimaryKeyT]):
     A key the model has no SQL-expressible attribute for — a typo such as
     ``{"usr_id": 1234}``, or an unknown operator suffix such as
     ``{"user_id__bogus": 1}`` — raises
-    :class:`~tempest_fastapi_sdk.UnknownFilterKeyException` (422,
+    :class:`~tempest_fastapi_sdk.exceptions.UnknownFilterKeyException` (422,
     ``code="UNKNOWN_FILTER_KEY"``, ``details={"filter": <key>}``) before
     any statement runs, in every method that takes ``filters`` and in
     :class:`Q`. Until #465 the key was dropped in silence: with only a
@@ -158,7 +158,7 @@ class BaseRepository(_RepositoryBulk[ModelType, ResponseT, PrimaryKeyT]):
       ``start_in`` / ``end_in`` (whole-day); this is what delta-sync queries
       filter on. A ``None`` value on one of these suffixes has nothing to
       compare against, so the condition is dropped **with a**
-      :class:`~tempest_fastapi_sdk.DroppedFilterWarning`.
+      :class:`~tempest_fastapi_sdk.db.DroppedFilterWarning`.
     * ``None`` on a bare column → ``col IS NULL``
       (``{"deleted_at": None}`` matches what was never deleted), and on
       ``__ne`` → ``col IS NOT NULL``. It used to be dropped, which
@@ -284,7 +284,7 @@ class BaseRepository(_RepositoryBulk[ModelType, ResponseT, PrimaryKeyT]):
                 writes first, since the id is what the *caller* holds —
                 turns every miss into a ``TypeError``: a 500 where the
                 404 belongs, with nothing naming the cause.
-                :func:`~tempest_fastapi_sdk.not_found_exception` builds
+                :func:`~tempest_fastapi_sdk.exceptions.not_found_exception` builds
                 a class that accepts both call shapes.
             conflict_exception (type[AppException]): Exception class
                 raised when a write hits ``IntegrityError``. Defaults to

@@ -26,7 +26,9 @@ São dois arquivos, e a ordem entre eles importa. Os objetos compartilhados
 ```python
 # src/api/dependencies/resources.py
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, EmailUtils, UserAuthService
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserTokenModel
@@ -63,7 +65,7 @@ auth_service = UserAuthService(
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_auth_router
+from tempest_fastapi_sdk.auth import make_auth_router
 
 from src.api.dependencies.resources import auth_service, db
 
@@ -110,7 +112,7 @@ from uuid import UUID
 
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import BaseUserTokenModel
+from tempest_fastapi_sdk.db import BaseUserTokenModel
 
 
 class UserTokenModel(BaseUserTokenModel):

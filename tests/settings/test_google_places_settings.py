@@ -8,10 +8,6 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
-    GooglePlacesHTTPKwargs,
-    GooglePlacesSettings,
-)
 from tempest_fastapi_sdk.integrations.places.google_places import (
     DEFAULT_GOOGLE_PLACES_BASE_URL,
     GOOGLE_PLACES_API_KEY_HEADER,
@@ -20,6 +16,8 @@ from tempest_fastapi_sdk.integrations.places.google_places import (
 from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     EnvironmentSettings,
+    GooglePlacesHTTPKwargs,
+    GooglePlacesSettings,
 )
 
 

@@ -203,7 +203,7 @@ from typing import Any
 import uvicorn
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import PixChargeRequest, PixPayer
 from tempest_fastapi_sdk.integrations.payment.adapters import (
     MercadoPagoOrderDelivery,
@@ -865,14 +865,9 @@ from fastapi import Depends, FastAPI
 from sqlalchemy import String, update
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import AdminSite, UserModelAuthBackend, make_admin_router
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.admin import AdminModel, mercado_pago_simulation_actions
 from tempest_fastapi_sdk.integrations.payment.adapters import (
     MercadoPagoOrderDelivery,
@@ -1031,11 +1026,11 @@ from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
     BaseRepository,
-    BaseUserModel,
-    PixKeyType,
-    UserModelAuthBackend,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.admin import UserModelAuthBackend
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.admin import AdminSite, make_admin_router, manual_payout_admin
 from tempest_fastapi_sdk.integrations.payment.adapters import (
     MercadoPagoOrderDelivery,
@@ -1281,7 +1276,7 @@ from typing import Any
 from fastapi import Depends, FastAPI
 import httpx
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import PixChargeRequest, PixPayer
 from tempest_fastapi_sdk.integrations.payment.adapters import (
     MercadoPagoOrderDelivery,

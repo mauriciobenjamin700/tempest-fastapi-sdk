@@ -9,14 +9,14 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import read_log_entries
+from tempest_fastapi_sdk.core import (
     LOG_ROTATE_WHEN_CHOICES,
-    LogUtils,
     configure_logging,
-    read_log_entries,
     validate_rotate_when,
 )
 from tempest_fastapi_sdk.settings import LogSettings
+from tempest_fastapi_sdk.utils import LogUtils
 
 
 def _file_handlers() -> list[logging.FileHandler]:

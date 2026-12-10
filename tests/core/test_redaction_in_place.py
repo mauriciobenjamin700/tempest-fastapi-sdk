@@ -4,7 +4,7 @@ import sys
 from collections.abc import Mapping
 from typing import NamedTuple
 
-from tempest_fastapi_sdk import REDACTED, SECRET_KEY_PATTERN, RedactionPolicy
+from tempest_fastapi_sdk.core import REDACTED, SECRET_KEY_PATTERN, RedactionPolicy
 
 JWT: str = (
     "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ."

@@ -26,7 +26,7 @@ Quatro factories de dependência vivem em `tempest_fastapi_sdk.api.dependencies.
     `make_token_dependency(secret)` — o Swagger mostra o header.
 
     ```python
-    from tempest_fastapi_sdk import require_x_token
+    from tempest_fastapi_sdk.api import require_x_token
 
     from src.core.settings import settings
 
@@ -43,13 +43,13 @@ Quatro factories de dependência vivem em `tempest_fastapi_sdk.api.dependencies.
 # src/api/dependencies/auth.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
+from tempest_fastapi_sdk.api import (
     make_bearer_token_dependency,
     make_jwt_user_dependency,
     make_permission_dependency,
     make_role_dependency,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 
 from src.api.app import db
 from src.core.settings import settings
@@ -132,7 +132,8 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
 
-from tempest_fastapi_sdk import JWTUtils, make_jwt_user_dependency
+from tempest_fastapi_sdk.api import make_jwt_user_dependency
+from tempest_fastapi_sdk.utils import JWTUtils
 
 
 async def load_user(subject: str) -> dict[str, str]:

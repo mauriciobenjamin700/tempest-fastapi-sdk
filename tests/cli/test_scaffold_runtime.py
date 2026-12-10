@@ -34,7 +34,6 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from typer.testing import CliRunner
 
-import tempest_fastapi_sdk
 from tempest_fastapi_sdk.cli.main import app as cli_app
 
 pytestmark = pytest.mark.keeps_aiosqlite_threads
@@ -290,7 +289,7 @@ def _write_domain_from_claude_md(project: Path) -> None:
         if 'tags=["products"])' in block and "BasePagination" in block
     )
     pagination_import = re.search(
-        r"from tempest_fastapi_sdk import \([^)]*BasePagination[^)]*\)\n",
+        r"from tempest_fastapi_sdk\.schemas import [^\n]*BasePagination[^\n]*\n",
         listing.split("router: TempestAPIRouter", 1)[0],
     )
     assert pagination_import is not None, listing
@@ -548,7 +547,7 @@ def test_generated_app_mounts_logs_only_with_a_secret(
     def _no_logging(**_: Any) -> None:
         """Stand in for ``configure_logging`` during the import."""
 
-    monkeypatch.setattr(tempest_fastapi_sdk, "configure_logging", _no_logging)
+    monkeypatch.setattr("tempest_fastapi_sdk.core.configure_logging", _no_logging)
     app_module = importlib.import_module("src.api.app")
     settings = app_module.settings
 

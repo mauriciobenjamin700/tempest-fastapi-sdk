@@ -13,7 +13,8 @@ from typing import Any, cast
 from starlette.requests import Request
 from starlette.types import Message, Receive, Scope, Send
 
-from tempest_fastapi_sdk import SessionAuth, SessionMiddleware, SessionSettings
+from tempest_fastapi_sdk.sessions import SessionAuth, SessionMiddleware
+from tempest_fastapi_sdk.settings import SessionSettings
 
 
 class _FakeAuth:

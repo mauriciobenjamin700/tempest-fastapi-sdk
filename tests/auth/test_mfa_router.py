@@ -14,12 +14,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    make_auth_router,
-    register_exception_handlers,
-)
-from tempest_fastapi_sdk.auth import MFAAlreadyEnrolledException
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.auth import MFAAlreadyEnrolledException, make_auth_router
 from tests.auth.mfa_world import (
     _make_user,
     _MfaRecoveryCode,

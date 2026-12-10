@@ -18,7 +18,7 @@ from tempest_fastapi_sdk.cli._user_loaders import (
 )
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseAuditLogModel,
         BaseUserModel,
         BaseUserRecoveryCodeModel,
@@ -355,13 +355,13 @@ async def _set_user_password(
     against an account whose owner believes it was just secured. With
     ``webauthn_credential_model`` every passkey of the user is deleted in
     that same transaction
-    (:meth:`~tempest_fastapi_sdk.UserAuthService.revoke_user_passkeys`):
+    (:meth:`~tempest_fastapi_sdk.auth.UserAuthService.revoke_user_passkeys`):
     a passkey signs in without the password, so one registered by whoever
     held the account would survive the rotation.
 
     An account with MFA active (and the ``AUTH_MFA_ENABLED`` kill-switch on,
     as at login) is changed through
-    :meth:`~tempest_fastapi_sdk.UserAuthService.change_password_with_mfa`:
+    :meth:`~tempest_fastapi_sdk.auth.UserAuthService.change_password_with_mfa`:
     the operator types a TOTP code — or a recovery code, when
     ``recovery_code_model`` is known — up to :data:`MFA_CODE_ATTEMPTS`
     times, and without an accepted one nothing is written. Only an account
@@ -518,12 +518,12 @@ async def _reset_user_mfa(
 ) -> tuple[str, int, int] | None:
     """Switch one user's MFA off, found by email, without proof of the factor.
 
-    Runs :meth:`~tempest_fastapi_sdk.UserAuthService.mfa_reset`, which
+    Runs :meth:`~tempest_fastapi_sdk.auth.UserAuthService.mfa_reset`, which
     clears the TOTP columns and deletes the recovery codes; with
     ``refresh_token_model`` it also revokes every refresh token of the
     user, and with ``webauthn_credential_model`` it deletes every passkey
     of the user
-    (:meth:`~tempest_fastapi_sdk.UserAuthService.revoke_user_passkeys`).
+    (:meth:`~tempest_fastapi_sdk.auth.UserAuthService.revoke_user_passkeys`).
     With ``audit_model`` a ``record_event`` row is written before the
     single commit, so the reset and its audit entry land together or not
     at all.
@@ -531,7 +531,7 @@ async def _reset_user_mfa(
     Args:
         database_url (str): The resolved database URL.
         user_model (type[BaseUserModel]): The concrete user model, with
-            :class:`~tempest_fastapi_sdk.MFAMixin` composed in.
+            :class:`~tempest_fastapi_sdk.db.MFAMixin` composed in.
         email (str): Email of the user (normalized to lower).
         recovery_code_model (type[BaseUserRecoveryCodeModel]): The
             project's recovery-code table, whose rows for the user are

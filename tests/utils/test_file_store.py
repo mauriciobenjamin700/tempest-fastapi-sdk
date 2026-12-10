@@ -12,13 +12,13 @@ from fastapi import UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from starlette.datastructures import Headers
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
+from tempest_fastapi_sdk import NotFoundException
+from tempest_fastapi_sdk.exceptions import InvalidFileTypeException
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import (
     FileStoreUtils,
-    InvalidFileTypeException,
     LocalUploadStorage,
     MinIOUploadStorage,
-    NotFoundException,
     UploadStorage,
     UploadUtils,
 )

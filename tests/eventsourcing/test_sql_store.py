@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import func, select
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, WrongExpectedVersionException
+from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.db.outbox import OutboxRelay, OutboxStatusEnum
 from tempest_fastapi_sdk.eventsourcing import (
     EventMetadata,
@@ -15,6 +15,7 @@ from tempest_fastapi_sdk.eventsourcing import (
     StreamStateEnum,
     UnknownEventTypeError,
 )
+from tempest_fastapi_sdk.exceptions.eventsourcing import WrongExpectedVersionException
 from tests.eventsourcing.support import (
     EsEventModel,
     EsOutboxModel,

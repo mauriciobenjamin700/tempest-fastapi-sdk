@@ -15,11 +15,7 @@ from fastapi import FastAPI
 from pydantic import Field
 
 from scripts.bench.scenario import Probe, Scenario
-from tempest_fastapi_sdk import (
-    BaseSchema,
-    configure_logging,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseSchema, register_exception_handlers
 from tempest_fastapi_sdk.alerts import (
     AlertNotifier,
     AlertSchema,
@@ -31,6 +27,7 @@ from tempest_fastapi_sdk.api.middlewares import (
     PublicSchemeMiddleware,
     RequestIDMiddleware,
 )
+from tempest_fastapi_sdk.core import configure_logging
 
 
 class ItemSchema(BaseSchema):

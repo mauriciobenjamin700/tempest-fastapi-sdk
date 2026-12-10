@@ -10,13 +10,12 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import ForbiddenException
+from tempest_fastapi_sdk.exceptions import (
     ExpiredSignedURLException,
-    ForbiddenException,
     InvalidSignedURLException,
-    sign_path,
-    verify_path,
 )
+from tempest_fastapi_sdk.utils import sign_path, verify_path
 from tempest_fastapi_sdk.utils import signed_url as signed_url_module
 
 SECRET: str = "app-secret"

@@ -17,12 +17,10 @@ import uvicorn
 from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, Field
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
-    make_bearer_token_dependency,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_bearer_token_dependency
 from tempest_fastapi_sdk.mcp import add_fastapi_routes, mcp_principal, mount_mcp
+from tempest_fastapi_sdk.utils import JWTUtils
 from tests.mcp.mcp_fixture_server import build_server
 
 JWT_SECRET: str = "mcp-test-secret-with-enough-bytes-for-hs256"

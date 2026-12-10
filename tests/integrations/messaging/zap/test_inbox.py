@@ -18,7 +18,7 @@ import pytest_asyncio
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseModel, BaseRepository, HTTPClient
+from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.exceptions import ZapSendFailedException
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     REPLYABLE_OUTCOMES,
@@ -36,6 +36,7 @@ from tempest_fastapi_sdk.integrations.messaging.zap import (
     ZapWebhookResponseSchema,
     is_replyable,
 )
+from tempest_fastapi_sdk.utils import HTTPClient
 
 WHEN: str = "2026-04-21T18:30:00.000Z"
 """A fixed ``timestamp`` for every body."""

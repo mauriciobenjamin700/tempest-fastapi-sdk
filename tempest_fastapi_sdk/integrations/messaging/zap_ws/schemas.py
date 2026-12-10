@@ -12,7 +12,8 @@ from __future__ import annotations
 
 from pydantic import ConfigDict, Field
 
-from tempest_fastapi_sdk import BaseSchema, BaseStrEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import BaseStrEnum
 
 
 class AckFrameEvent(BaseStrEnum):

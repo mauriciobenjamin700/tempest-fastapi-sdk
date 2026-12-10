@@ -325,7 +325,7 @@ class CompactPaginationFilterSchema(BasePaginationFilterSchema):
 
         from fastapi import Depends
 
-        from tempest_fastapi_sdk import CompactPaginationFilterSchema
+        from tempest_fastapi_sdk.schemas import CompactPaginationFilterSchema
 
         # GET /users?size=50
         filters = CompactPaginationFilterSchema.model_validate({"size": 50})
@@ -362,7 +362,7 @@ class CompactPaginationSchema(BasePaginationSchema[T], Generic[T]):
 
     .. code-block:: python
 
-        from tempest_fastapi_sdk import CompactPaginationSchema
+        from tempest_fastapi_sdk.schemas import CompactPaginationSchema
 
         page = CompactPaginationSchema[int](
             items=[1], total=1, page=1, page_size=20, pages=1

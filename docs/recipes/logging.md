@@ -9,7 +9,8 @@ Nesta receita você configura logs JSON estruturados com correlação por reques
 `configure_logging` instala um handler JSON no logger raiz que emite registros JSON de uma linha carregando o request ID ativo. `LogUtils` é uma fachada fina que adiciona métodos por nível aceitando `**fields` estruturados.
 
 ```python
-from tempest_fastapi_sdk import LogUtils, configure_logging
+from tempest_fastapi_sdk.core import configure_logging
+from tempest_fastapi_sdk.utils import LogUtils
 from tempest_fastapi_sdk.core import get_request_id
 
 from src.db.models import UserModel
@@ -46,7 +47,7 @@ request_id = get_request_id()
     o template estável que a ferramenta de log agrega:
 
     ```python
-    from tempest_fastapi_sdk import LogUtils
+    from tempest_fastapi_sdk.utils import LogUtils
 
     log = LogUtils("app.email", level="INFO")
 
@@ -88,7 +89,7 @@ topo de cada módulo. Desde a v0.280.0 é também o que ela faz bem.
 
 ```python
 # src/services/user.py
-from tempest_fastapi_sdk import LogUtils
+from tempest_fastapi_sdk.utils import LogUtils
 
 logger: LogUtils = LogUtils(__name__)
 
@@ -97,7 +98,7 @@ logger.info("Usuário %s criado", "u-1")
 
 ```python
 # src/services/payment.py
-from tempest_fastapi_sdk import LogUtils
+from tempest_fastapi_sdk.utils import LogUtils
 
 logger: LogUtils = LogUtils(__name__)
 
@@ -132,7 +133,7 @@ Para isolar um logger de propósito — um subsistema cujo stream você não que
 misturado —, peça a forma antiga:
 
 ```python
-from tempest_fastapi_sdk import LogUtils
+from tempest_fastapi_sdk.utils import LogUtils
 
 audit: LogUtils = LogUtils("audit", log_dir="logs/audit", scope="logger")
 ```
@@ -143,7 +144,7 @@ audit: LogUtils = LogUtils("audit", log_dir="logs/audit", scope="logger")
 **Por padrão, o SDK escreve simultaneamente no stdout E em `logs/`** (um arquivo JSON por nível). Cada arquivo recebe **apenas o seu próprio nível** (correspondência exata — um `ERROR` nunca cai no `warning.log`), então toda severidade vira um fluxo isolado e fácil de inspecionar com `grep`.
 
 ```python
-from tempest_fastapi_sdk import configure_logging
+from tempest_fastapi_sdk.core import configure_logging
 
 # Defaults — stdout + logs/{debug,info,warning,error,critical,500}.log
 configure_logging(level="INFO")
@@ -241,7 +242,7 @@ campo → argumento mora num lugar só, em vez de numa chamada escrita à mão o
 os dois argumentos mais novos são justamente os que ficam de fora:
 
 ```python
-from tempest_fastapi_sdk import configure_logging
+from tempest_fastapi_sdk.core import configure_logging
 from tempest_fastapi_sdk.settings import LogSettings
 
 
@@ -275,7 +276,7 @@ tempo: `rotate_when` troca cada handler de arquivo por um
 contar **períodos**.
 
 ```python
-from tempest_fastapi_sdk import configure_logging
+from tempest_fastapi_sdk.core import configure_logging
 
 configure_logging(
     level="INFO",
@@ -344,7 +345,7 @@ que não vira exceção — um crédito de carteira que fez rollback, uma
 transferência retida no gateway —, `error_500` põe o registro no mesmo arquivo:
 
 ```python
-from tempest_fastapi_sdk import LogUtils
+from tempest_fastapi_sdk.utils import LogUtils
 
 logger: LogUtils = LogUtils(__name__)
 
@@ -371,7 +372,7 @@ traceback vai junto sempre que houver um sendo tratado.
     lugares pede a terceira opção:
 
     ```python
-    from tempest_fastapi_sdk import LogUtils
+    from tempest_fastapi_sdk.utils import LogUtils
 
     logger: LogUtils = LogUtils(__name__)
 
@@ -400,11 +401,8 @@ from typing import ClassVar
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    AppException,
-    IntegrationDisabledException,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import AppException, register_exception_handlers
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -534,7 +532,8 @@ uma política própria, passe qualquer callable
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import redact_database_errors, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import redact_database_errors
 
 
 class PaymentGatewayError(Exception):
@@ -569,7 +568,7 @@ isso num parâmetro:
 ```python
 import logging
 
-from tempest_fastapi_sdk import RedactionPolicy, configure_logging
+from tempest_fastapi_sdk.core import RedactionPolicy, configure_logging
 
 policy: RedactionPolicy = RedactionPolicy(extra_keys={"cpf"})
 configure_logging(file_output=False, redact=policy)
@@ -639,7 +638,7 @@ passa por handler de log nenhum —, e quem o redige é o `before_send` da
 import logging
 import sys
 
-from tempest_fastapi_sdk import RedactionFilter, RedactionPolicy
+from tempest_fastapi_sdk.core import RedactionFilter, RedactionPolicy
 
 handler: logging.Handler = logging.StreamHandler(sys.stderr)
 handler.addFilter(RedactionFilter(RedactionPolicy(extra_keys={"cpf"})))
@@ -675,7 +674,7 @@ pelo `logging_kwargs()`.
 parâmetro nomeado — `bool` ou `"auto"`:
 
 ```python
-from tempest_fastapi_sdk import LogUtils
+from tempest_fastapi_sdk.utils import LogUtils
 
 logger: LogUtils = LogUtils(__name__)
 
@@ -710,7 +709,7 @@ campo com esse nome agora é recusado **na chamada**, com `TypeError`,
 independente do nível:
 
 ```python
-from tempest_fastapi_sdk import LogUtils
+from tempest_fastapi_sdk.utils import LogUtils
 
 logger: LogUtils = LogUtils(__name__)
 
@@ -746,7 +745,7 @@ registros são descartados antes de qualquer handler ver, o que parece problema
 de configuração de log e não é.
 
 ```python
-from tempest_fastapi_sdk import reinitialize_logging
+from tempest_fastapi_sdk.core import reinitialize_logging
 
 reinitialize_logging()
 ```
@@ -763,7 +762,7 @@ próximo `LogUtils(...)` volta a instalar handlers.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_logs_router
+from tempest_fastapi_sdk.api import make_logs_router
 
 from src.core.settings import settings
 
@@ -800,7 +799,7 @@ nome, onde quem lê a chamada vê:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_logs_router
+from tempest_fastapi_sdk.api import make_logs_router
 
 app = FastAPI()
 
@@ -925,13 +924,10 @@ para `GET` **e** `DELETE`:
 ```python
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
-    configure_logging,
-    make_logs_router,
-    make_role_dependency,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_logs_router, make_role_dependency
+from tempest_fastapi_sdk.core import configure_logging
+from tempest_fastapi_sdk.utils import JWTUtils
 
 configure_logging(log_dir="logs")
 
@@ -985,13 +981,13 @@ import asyncio
 from fastapi import APIRouter, Depends, FastAPI
 from pydantic import BaseModel
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
+from tempest_fastapi_sdk.api import (
     LogReadResult,
     clear_log_files,
     make_role_dependency,
     read_log_entries,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 
 tokens: JWTUtils = JWTUtils(secret="a-32-character-secret-for-tests!")
 require_admin = make_role_dependency(tokens, ["admin"])
@@ -1066,7 +1062,7 @@ de correlação, mas nada disso emite a **linha por request** que faz o
 import logging
 
 from fastapi import FastAPI
-from tempest_fastapi_sdk import AccessLogMiddleware, RequestIDMiddleware
+from tempest_fastapi_sdk.api import AccessLogMiddleware, RequestIDMiddleware
 
 app: FastAPI = FastAPI()
 
@@ -1139,7 +1135,7 @@ cliente vê continua sendo o seu tratamento de erro.
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import AccessLogMiddleware
+from tempest_fastapi_sdk.api import AccessLogMiddleware
 
 app: FastAPI = FastAPI()
 
@@ -1178,7 +1174,7 @@ separadamente, **depois** da redação acima:
 import re
 
 from fastapi import FastAPI
-from tempest_fastapi_sdk import AccessLogMiddleware
+from tempest_fastapi_sdk.api import AccessLogMiddleware
 
 _LEGACY_TOKEN_PATH: re.Pattern[str] = re.compile(
     r"^(?P<prefix>/api)?/auth/google/[^/]+$"
@@ -1202,7 +1198,7 @@ app.add_middleware(AccessLogMiddleware, redact=redact_path)
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import AccessLogMiddleware
+from tempest_fastapi_sdk.api import AccessLogMiddleware
 
 app: FastAPI = FastAPI()
 

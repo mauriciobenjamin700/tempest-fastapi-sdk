@@ -29,7 +29,7 @@ from cryptography.hazmat.primitives import serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
 from firebase_admin import credentials  # noqa: E402
 
-from tempest_fastapi_sdk import (  # noqa: E402
+from tempest_fastapi_sdk.push import (  # noqa: E402
     FCMTransport,
     PushDevice,
     PushDeviceGoneError,

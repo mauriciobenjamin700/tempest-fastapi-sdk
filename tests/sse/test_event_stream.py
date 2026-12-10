@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import EventStream, ServerSentEvent, sse_response
+from tempest_fastapi_sdk.sse import EventStream, ServerSentEvent, sse_response
 
 
 class TestServerSentEvent:

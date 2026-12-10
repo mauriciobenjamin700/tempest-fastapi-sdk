@@ -18,14 +18,13 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from taskiq import InMemoryBroker
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminSite,
-    BaseUserModel,
     UserModelAuthBackend,
     make_admin_router,
 )
-from tempest_fastapi_sdk.db import AsyncDatabaseManager, BaseRepository
+from tempest_fastapi_sdk.db import AsyncDatabaseManager, BaseRepository, BaseUserModel
 from tempest_fastapi_sdk.tasks import (
     BaseDeadLetterModel,
     DbDeadLetterSink,

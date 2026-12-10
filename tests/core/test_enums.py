@@ -2,7 +2,7 @@
 
 import re
 
-from tempest_fastapi_sdk import BaseIntEnum, BaseStrEnum, LocaleEnum
+from tempest_fastapi_sdk.core import BaseIntEnum, BaseStrEnum, LocaleEnum
 
 
 class Color(BaseStrEnum):

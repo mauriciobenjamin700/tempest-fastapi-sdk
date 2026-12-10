@@ -64,7 +64,7 @@ get_current_user_or_none = auth_service.current_user_dependency(soft=True)
     language passes its own phrase — that is what the app shows the user:
 
     ```python
-    from tempest_fastapi_sdk import UserAuthService
+    from tempest_fastapi_sdk.auth import UserAuthService
 
     def build_current_user(auth_service: UserAuthService):
         return auth_service.current_user_dependency(
@@ -103,7 +103,8 @@ get_current_user_or_none = auth_service.current_user_dependency(soft=True)
     ```python
     from uuid import UUID
 
-    from tempest_fastapi_sdk import JWTUtils, make_jwt_user_dependency
+    from tempest_fastapi_sdk.api import make_jwt_user_dependency
+    from tempest_fastapi_sdk.utils import JWTUtils
 
     from src.api.dependencies.resources import db
     from src.core.settings import settings
@@ -159,7 +160,7 @@ async def profile(current: UserModel = Depends(get_current_user)) -> UserRespons
     subclass the schema instead of rewriting the route:
 
     ```python
-    from tempest_fastapi_sdk import AuthUserSchema, make_auth_router
+    from tempest_fastapi_sdk.auth import AuthUserSchema, make_auth_router
 
 
     class UserResponseSchema(AuthUserSchema):
@@ -220,7 +221,7 @@ async def feed(
 The dependencies above gate the **route** (before the handler runs). But what about when you already hold the user deeper in the stack (service, controller) and just want to **assert** a condition before continuing? Since v0.50.0 the SDK ships three ready-made guards — no rewriting `if user is None: raise ...` in every service:
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.auth import (
     require_active,
     require_admin,
     require_authenticated,
@@ -236,7 +237,7 @@ from tempest_fastapi_sdk import (
 The detail that matters: each one **returns the user already narrowed** — non-`None`, with the concrete type preserved — so the rest of the function stops seeing `| None`:
 
 ```python
-from tempest_fastapi_sdk import require_admin
+from tempest_fastapi_sdk.auth import require_admin
 
 from src.db.models import UserModel
 

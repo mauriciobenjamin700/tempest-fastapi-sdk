@@ -18,13 +18,13 @@ class InheritedErrorCodeWarning(UserWarning):
     of the SDK's generic identifiers (``"CONFLICT"``, ``"NOT_FOUND"``,
     …). Clients cannot tell such a failure apart from any other with the
     same status, and OpenAPI tooling cannot document it — see
-    :func:`tempest_fastapi_sdk.error_responses`.
+    :func:`tempest_fastapi_sdk.api.error_responses`.
 
     Silence it per-project when the pattern is deliberate::
 
         import warnings
 
-        from tempest_fastapi_sdk import InheritedErrorCodeWarning
+        from tempest_fastapi_sdk.exceptions import InheritedErrorCodeWarning
 
         warnings.filterwarnings("ignore", category=InheritedErrorCodeWarning)
     """
@@ -62,7 +62,7 @@ class AppException(HTTPException):
     answer ``"CATEGORY_IN_USE"``. Since reading it would then require
     instantiating — which means knowing each ``__init__`` signature —
     tooling that documents the errors a route can raise
-    (:func:`tempest_fastapi_sdk.error_responses`) cannot work at all.
+    (:func:`tempest_fastapi_sdk.api.error_responses`) cannot work at all.
     A subclass that declares no ``code`` of its own warns with
     :class:`InheritedErrorCodeWarning`.
 
@@ -114,10 +114,10 @@ class AppException(HTTPException):
             that: the record is logged at it, without a traceback, without
             the marker, and ``on_server_error`` is not called. The status
             code and the envelope do not change.
-            :class:`~tempest_fastapi_sdk.IntegrationDisabledException`
+            :class:`~tempest_fastapi_sdk.exceptions.IntegrationDisabledException`
             declares ``logging.WARNING`` (an integration switched off by
             configuration answers ``503`` by design), and so does
-            :class:`~tempest_fastapi_sdk.EmailDeliveryException`, whose SMTP
+            :class:`~tempest_fastapi_sdk.exceptions.EmailDeliveryException`, whose SMTP
             failure the mailer already logged at ``ERROR``.
 
     Instance attributes:

@@ -133,7 +133,7 @@ class TestEncodingSelection:
         ``form_encode`` appears only in call sites — so this pins that it is
         decided from the operations instead.
         """
-        assert "from tempest_fastapi_sdk import HTTPClient, form_encode" in (
+        assert "from tempest_fastapi_sdk.utils import HTTPClient, form_encode" in (
             generated_client
         )
 

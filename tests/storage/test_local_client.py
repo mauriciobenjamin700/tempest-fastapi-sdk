@@ -19,7 +19,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from tempest_fastapi_sdk import IntegrationDisabledException
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
 from tempest_fastapi_sdk.privacy import SubjectErasureError, SubjectObjectStorage
 from tempest_fastapi_sdk.storage import (

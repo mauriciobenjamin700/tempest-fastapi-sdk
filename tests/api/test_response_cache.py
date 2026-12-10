@@ -11,13 +11,13 @@ from fastapi import Depends, FastAPI
 from fastapi.responses import PlainTextResponse
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     MemoryResponseCacheStore,
     ResponseCacheMiddleware,
     ResponseCacheStore,
     make_logs_router,
     make_token_dependency,
-    register_exception_handlers,
 )
 
 

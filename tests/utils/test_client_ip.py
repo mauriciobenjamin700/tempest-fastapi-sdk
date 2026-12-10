@@ -2,7 +2,11 @@
 
 from starlette.requests import Request
 
-from tempest_fastapi_sdk import get_client_ip, get_client_ip_from_scope, parse_client_ip
+from tempest_fastapi_sdk.utils import (
+    get_client_ip,
+    get_client_ip_from_scope,
+    parse_client_ip,
+)
 
 
 def _scope(

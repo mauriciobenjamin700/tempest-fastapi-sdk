@@ -10,13 +10,8 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    AccessLogMiddleware,
-    RequestIDMiddleware,
-    get_layer_timings,
-    instrument_layer,
-    timed,
-)
+from tempest_fastapi_sdk.api import AccessLogMiddleware, RequestIDMiddleware
+from tempest_fastapi_sdk.core import get_layer_timings, instrument_layer, timed
 
 LOGGER_NAME: str = "tempest.access.test"
 

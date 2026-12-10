@@ -22,15 +22,15 @@ from sqlalchemy import func, insert, select
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from typer.testing import CliRunner
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.db import (
     AuditRequestMixin,
     BaseAuditLogModel,
-    BaseModel,
     BaseUserModel,
-    PasswordUtils,
     make_user_refresh_token_model,
 )
-from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.utils import PasswordUtils
 
 runner = CliRunner()
 

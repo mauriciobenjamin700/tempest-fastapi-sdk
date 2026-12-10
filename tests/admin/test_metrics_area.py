@@ -11,11 +11,10 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import (
     AdminSite,
     AdminSurfaceEnum,
-    AsyncDatabaseManager,
-    BaseUserModel,
     MetricLevelEnum,
     MetricsArea,
     MetricTrend,
@@ -23,6 +22,7 @@ from tempest_fastapi_sdk import (
     UserModelAuthBackend,
     make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
 
 

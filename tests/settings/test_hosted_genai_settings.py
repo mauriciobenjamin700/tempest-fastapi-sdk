@@ -9,13 +9,6 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsConfigDict
 
-from tempest_fastapi_sdk import (
-    BaseAppSettings,
-    EnvironmentSettings,
-    GenAISettings,
-    HostedGenAISettings,
-    ServerSettings,
-)
 from tempest_fastapi_sdk.genai import (
     DEFAULT_ANTHROPIC_MODEL,
     DEFAULT_ANTHROPIC_URL,
@@ -29,6 +22,13 @@ from tempest_fastapi_sdk.genai import (
     OpenAICompatGenerator,
     OpenAICompatSpeech,
     hosted_generator,
+)
+from tempest_fastapi_sdk.settings import (
+    BaseAppSettings,
+    EnvironmentSettings,
+    GenAISettings,
+    HostedGenAISettings,
+    ServerSettings,
 )
 
 

@@ -336,7 +336,7 @@ Se a sua conta precisa mandar o valor novo, envie pelo `HTTPClient` — é o
 mesmo transporte, com os mesmos headers, retry e circuit breaker:
 
 ```python
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 
 async def bump_to(http: HTTPClient, reference: str, cents: int) -> None:

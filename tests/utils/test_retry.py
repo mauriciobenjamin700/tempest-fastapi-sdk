@@ -12,13 +12,8 @@ import logging
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    LogUtils,
-    RetryLogger,
-    RetryPolicy,
-    async_retry,
-    reinitialize_logging,
-)
+from tempest_fastapi_sdk.core import reinitialize_logging
+from tempest_fastapi_sdk.utils import LogUtils, RetryLogger, RetryPolicy, async_retry
 
 FAST = RetryPolicy(max_attempts=3, backoff_initial_seconds=0.001)
 

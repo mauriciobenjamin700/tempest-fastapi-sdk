@@ -91,7 +91,7 @@ class DroppedFilterWarning(UserWarning):
 
         import warnings
 
-        from tempest_fastapi_sdk import DroppedFilterWarning
+        from tempest_fastapi_sdk.db import DroppedFilterWarning
 
         warnings.filterwarnings("ignore", category=DroppedFilterWarning)
     """

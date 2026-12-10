@@ -27,9 +27,11 @@ from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
     BaseRepository,
+    register_exception_handlers,
+)
+from tempest_fastapi_sdk.exceptions import (
     OrderByNotAllowedException,
     ValidationException,
-    register_exception_handlers,
 )
 
 

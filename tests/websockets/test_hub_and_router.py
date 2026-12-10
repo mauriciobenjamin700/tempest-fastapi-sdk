@@ -11,10 +11,10 @@ import pytest
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import WebSocketSettings
+from tempest_fastapi_sdk.websockets import (
     WebSocketConnection,
     WebSocketHub,
-    WebSocketSettings,
     WSEnvelope,
     make_websocket_router,
 )

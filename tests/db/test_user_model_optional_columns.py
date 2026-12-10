@@ -2,8 +2,8 @@
 
 Up to 0.372.0 the base declared ``totp_secret``, ``totp_enabled_at``,
 ``totp_last_step`` and ``name`` under ``TYPE_CHECKING``. The runtime columns
-come from :class:`~tempest_fastapi_sdk.MFAMixin` and
-:class:`~tempest_fastapi_sdk.NameMixin`, so ``mypy --strict`` accepted
+come from :class:`~tempest_fastapi_sdk.db.MFAMixin` and
+:class:`~tempest_fastapi_sdk.db.NameMixin`, so ``mypy --strict`` accepted
 ``user.name`` on a model without ``NameMixin`` and the line raised
 ``AttributeError``. These tests pin both halves: the checker now refuses the
 read, and the SDK's own readers of those columns work on a model that has
@@ -22,19 +22,18 @@ from mypy import api as mypy_api
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from tempest_fastapi_sdk import (
-    AuthSettings,
-    BaseModel,
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import UserModelAuthBackend
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
-    JWTSettings,
     MFAMixin,
     NameMixin,
-    UserAuthService,
-    ValidationException,
     make_user_recovery_code_model,
     make_user_token_model,
 )
-from tempest_fastapi_sdk.admin import UserModelAuthBackend
+from tempest_fastapi_sdk.exceptions import ValidationException
+from tempest_fastapi_sdk.settings import AuthSettings, JWTSettings
 
 
 class PlainOptionalColumnsUser(BaseUserModel):
@@ -214,7 +213,7 @@ CONSUMER_HEADER: str = textwrap.dedent(
     """
     from datetime import datetime
 
-    from tempest_fastapi_sdk import BaseUserModel, MFAMixin, NameMixin
+    from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin, NameMixin
 
 
     class UserModel(BaseUserModel):

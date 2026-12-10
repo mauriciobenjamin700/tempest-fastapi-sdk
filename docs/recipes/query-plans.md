@@ -14,7 +14,8 @@ lento?". Cronômetro na aplicação diz *quanto* demorou; o plano do banco diz
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, explain_queries
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import explain_queries
 
 
 async def profile_page(
@@ -51,7 +52,8 @@ O repositório expõe o mesmo bloco como açúcar:
 
 ```python
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, ExplainReport
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import ExplainReport
 
 
 async def profile_list(orders: BaseRepository[OrderModel]) -> ExplainReport:
@@ -92,7 +94,8 @@ que consulta o planejador sem tocar nos dados.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, explain_queries
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import explain_queries
 
 
 async def insert_once(
@@ -124,7 +127,8 @@ Se até o plano estimado for caro demais, desligue a análise:
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, ExplainReport, explain_queries
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import ExplainReport, explain_queries
 
 
 async def estimate_only(
@@ -148,7 +152,7 @@ async def estimate_only(
 ## Lendo o relatório
 
 ```python
-from tempest_fastapi_sdk import ExplainReport, QueryPlan
+from tempest_fastapi_sdk.db import ExplainReport, QueryPlan
 
 
 def worst(report: ExplainReport) -> QueryPlan | None:

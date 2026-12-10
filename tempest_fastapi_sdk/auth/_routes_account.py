@@ -416,7 +416,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
     ) -> LoginResponseSchema:
         """Change the caller's password and hand back what ``/login`` would.
 
-        :meth:`~tempest_fastapi_sdk.UserAuthService.change_password` revokes
+        :meth:`~tempest_fastapi_sdk.auth.UserAuthService.change_password` revokes
         every session of the user, the caller's own refresh token included,
         so the route answers with the session the same proofs would open at
         ``/login`` — never a fuller one:
@@ -424,8 +424,8 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
         * **Account without MFA** — a new pair, issued after the revocation
           so its refresh token is the only one left. It repeats the ``amr``
           of the access token that authenticated the request minus any
-          second-factor method (:data:`~tempest_fastapi_sdk.MFA_AMR_METHODS`),
-          or :data:`~tempest_fastapi_sdk.PASSWORD_AMR` when nothing is left.
+          second-factor method (:data:`~tempest_fastapi_sdk.utils.MFA_AMR_METHODS`),
+          or :data:`~tempest_fastapi_sdk.utils.PASSWORD_AMR` when nothing is left.
         * **Account with MFA, no ``code``** — the password is changed and
           the sessions revoked, then the response is the ``/login`` challenge
           (``mfa_required=true`` plus an ``mfa_token`` for
@@ -435,7 +435,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
           spends the TOTP step or the recovery code under the ``mfa_throttle``
           budget); a wrong code answers ``401`` and changes nothing. Then
           the password changes and a pair stamped
-          :data:`~tempest_fastapi_sdk.MFA_AMR` is issued.
+          :data:`~tempest_fastapi_sdk.utils.MFA_AMR` is issued.
 
         The ``amr`` of the current access token never carries a second
         factor into the new pair: only a code proved in this request does.

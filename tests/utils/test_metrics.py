@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     CPUMetrics,
     DiskMetrics,
     GPUMetrics,

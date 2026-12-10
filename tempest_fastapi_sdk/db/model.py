@@ -441,7 +441,7 @@ class BaseModel(
 
         Example:
 
-            >>> from tempest_fastapi_sdk import BaseUserModel, MFAMixin
+            >>> from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin
             >>> class AgentModel(BaseUserModel, MFAMixin):
             ...     pass
             >>> sorted(AgentModel.get_secret_columns())

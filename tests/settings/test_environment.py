@@ -9,7 +9,8 @@ from pathlib import Path
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     CORSSettings,
     DatabaseSettings,
@@ -20,7 +21,6 @@ from tempest_fastapi_sdk import (
     TaskIQSettings,
     TokenSettings,
 )
-from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 
 KNOWN_SECRET: str = "s3cr3t-value-that-must-never-print-0123456789"
 """A secret placed in the environment; no error message may contain it."""

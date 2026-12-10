@@ -23,16 +23,16 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseUserModel,
-    PasswordPolicy,
     UserModelAuthBackend,
     make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
+from tempest_fastapi_sdk.utils import PasswordPolicy
 
 
 class PanelUser(BaseUserModel):

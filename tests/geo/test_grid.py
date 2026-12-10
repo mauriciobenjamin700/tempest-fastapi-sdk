@@ -288,11 +288,11 @@ class TestRootLazyExports:
     def test_grid_symbols_reexported_at_package_root(self) -> None:
         """All new grid symbols resolve lazily from ``tempest_fastapi_sdk``."""
         assert (
-            tempest_fastapi_sdk.DEFAULT_GRID_DECIMAL_PLACES
+            tempest_fastapi_sdk.geo.DEFAULT_GRID_DECIMAL_PLACES
             == DEFAULT_GRID_DECIMAL_PLACES
         )
-        assert tempest_fastapi_sdk.GridCellSchema is GridCellSchema
-        assert tempest_fastapi_sdk.round_to_grid is round_to_grid
-        assert tempest_fastapi_sdk.cell_for is cell_for
-        assert tempest_fastapi_sdk.generate_grid is generate_grid
-        assert tempest_fastapi_sdk.neighbor_cells is neighbor_cells
+        assert tempest_fastapi_sdk.geo.GridCellSchema is GridCellSchema
+        assert tempest_fastapi_sdk.geo.round_to_grid is round_to_grid
+        assert tempest_fastapi_sdk.geo.cell_for is cell_for
+        assert tempest_fastapi_sdk.geo.generate_grid is generate_grid
+        assert tempest_fastapi_sdk.geo.neighbor_cells is neighbor_cells

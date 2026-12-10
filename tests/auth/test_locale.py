@@ -24,14 +24,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseUserModel,
-    LocaleColumnMixin,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 from tempest_fastapi_sdk.auth.locale import (
     LOCALE_QUERY_PARAM,
     auth_email_message,
@@ -43,6 +37,11 @@ from tempest_fastapi_sdk.auth.locale import (
     stamp_locale,
 )
 from tempest_fastapi_sdk.auth.page_renderer import render_auth_page
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
+    LocaleColumnMixin,
+    make_user_token_model,
+)
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.utils.email import EmailUtils
 

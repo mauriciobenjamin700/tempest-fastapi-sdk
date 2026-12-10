@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.storage import (
     AsyncMinIOClient,
     ObjectDeleteError,
     PutObjectItem,

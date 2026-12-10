@@ -20,7 +20,7 @@ no application table), where there is no data to lose and the whole tree runs �
 see [Migrations](migrations.en.md#the-three-states-it-tells-apart).
 
 ```python
-from tempest_fastapi_sdk import AlembicHelper, DestructiveMigrationError
+from tempest_fastapi_sdk.db import AlembicHelper, DestructiveMigrationError
 
 
 def deploy_migrations() -> None:
@@ -45,7 +45,7 @@ When the DROP is intentional (you took a backup, you reviewed it), pass
 `force=True` — the destructive operations are logged and the upgrade runs:
 
 ```python
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 helper: AlembicHelper = AlembicHelper(db_url="postgresql+asyncpg://...")
 helper.safe_upgrade("head", force=True)  # I know what I'm doing
@@ -70,7 +70,7 @@ intentional. The right order then is backup → `force=True` → verify.
 # scripts/deploy.py
 from pathlib import Path
 
-from tempest_fastapi_sdk import DatabaseBackup
+from tempest_fastapi_sdk.db import DatabaseBackup
 
 from src.core.settings import settings
 
@@ -99,7 +99,7 @@ Restoring mirrors it — the format comes from the extension:
 ```python
 from pathlib import Path
 
-from tempest_fastapi_sdk import DatabaseBackup
+from tempest_fastapi_sdk.db import DatabaseBackup
 
 from src.core.settings import settings
 
@@ -124,7 +124,7 @@ dead weight carried for a nightly job. The database image already ships the
 ```python
 from pathlib import Path
 
-from tempest_fastapi_sdk import DatabaseBackup
+from tempest_fastapi_sdk.db import DatabaseBackup
 
 from src.core.settings import settings
 
@@ -214,7 +214,7 @@ import signal
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import GracefulShutdownMiddleware
+from tempest_fastapi_sdk.api import GracefulShutdownMiddleware
 
 shutdown: GracefulShutdownMiddleware = GracefulShutdownMiddleware(drain_timeout=25.0)
 

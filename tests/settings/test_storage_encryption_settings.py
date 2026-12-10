@@ -17,11 +17,8 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
-    EnvironmentSettings,
-    LocalObjectStorageClient,
-    StorageSettings,
-)
+from tempest_fastapi_sdk.settings import EnvironmentSettings, StorageSettings
+from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 
 KEY_1: bytes = bytes(range(32))
 """First test key."""

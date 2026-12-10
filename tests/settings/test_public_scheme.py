@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import BaseAppSettings, ServerSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, ServerSettings
 
 
 class _Settings(ServerSettings, BaseAppSettings):

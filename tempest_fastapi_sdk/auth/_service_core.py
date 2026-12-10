@@ -91,15 +91,15 @@ SIGNUP_PROTECTED_FIELDS: frozenset[str] = frozenset(
 The service owns each of them: ``email`` is normalized and checked for
 duplicates, ``hashed_password`` comes from the policy-checked password,
 ``is_active`` from ``AUTH_AUTO_ACTIVATE``, ``email_verified_at`` from a
-confirmed mailed link, and the :class:`~tempest_fastapi_sdk.MFAMixin`
+confirmed mailed link, and the :class:`~tempest_fastapi_sdk.db.MFAMixin`
 columns (``totp_secret``, ``totp_enabled_at``, ``totp_last_step``) from the
 enrollment flow, which proves the authenticator holds the secret before the
 factor turns on. ``is_admin`` and ``id`` are never something a sign-up form
 decides, and neither are the bookkeeping columns the SDK models keep:
 ``last_login_at`` (written by login), ``created_at`` / ``updated_at`` (the
-database clock), ``deleted_at`` (:class:`~tempest_fastapi_sdk.SoftDeleteMixin`
+database clock), ``deleted_at`` (:class:`~tempest_fastapi_sdk.db.SoftDeleteMixin`
 -- a row born deleted hides itself from every query) and ``created_by`` /
-``updated_by`` (:class:`~tempest_fastapi_sdk.AuditMixin`, which would let a
+``updated_by`` (:class:`~tempest_fastapi_sdk.db.AuditMixin`, which would let a
 sign-up claim another principal authored it). On top of this set, every
 column the user model declares in
 ``__secret_columns__`` (:meth:`~tempest_fastapi_sdk.BaseModel.get_secret_columns`)
@@ -368,7 +368,7 @@ class AuthServiceCore:
             session (AsyncSession): The session the write must land on.
             user (UserT): The user handed in by the caller. The type is
                 carried through, so a ``user`` narrowed to
-                :class:`~tempest_fastapi_sdk.MFAMixin` comes back narrowed.
+                :class:`~tempest_fastapi_sdk.db.MFAMixin` comes back narrowed.
 
         Returns:
             UserT: ``user`` itself when already attached, otherwise the
@@ -414,7 +414,7 @@ class AuthServiceCore:
         """Resolve a JWT subject to a user, opening the service's own session.
 
         This is the single-argument async callable that
-        :func:`tempest_fastapi_sdk.make_jwt_user_dependency` expects, so
+        :func:`tempest_fastapi_sdk.api.make_jwt_user_dependency` expects, so
         a project can wire the authenticated-user dependency without
         hand-writing a loader:
 
@@ -470,7 +470,7 @@ class AuthServiceCore:
         """Assert the user is authenticated; return it narrowed to non-``None``.
 
         Thin static mirror of
-        :func:`tempest_fastapi_sdk.require_authenticated` so a service
+        :func:`tempest_fastapi_sdk.auth.require_authenticated` so a service
         already in scope can guard without an extra import:
 
             >>> user = auth_service.require_authenticated(current)
@@ -580,7 +580,7 @@ class AuthServiceCore:
 
         The exception class comes from :attr:`exceptions` — one field
         per violation — and its ``message_key`` is the violation's
-        :class:`~tempest_fastapi_sdk.PasswordViolationCodeEnum`, so a message
+        :class:`~tempest_fastapi_sdk.utils.PasswordViolationCodeEnum`, so a message
         catalog renders "too short" and "too long" differently while the
         ``details`` stay structured.
 

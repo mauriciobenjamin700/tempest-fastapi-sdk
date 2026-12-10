@@ -25,22 +25,19 @@ from pydantic import Field
 from sqlalchemy import Boolean, String, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
 from tempest_fastapi_sdk.admin import (
     AdminAction,
     AdminActionContext,
     AdminActionResult,
     AdminModel,
     AdminPermissionEnum,
+    AdminSite,
+    UserModelAuthBackend,
     admin_action,
+    make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.exceptions import ValidationException
 from tempest_fastapi_sdk.testing import admin_login
 

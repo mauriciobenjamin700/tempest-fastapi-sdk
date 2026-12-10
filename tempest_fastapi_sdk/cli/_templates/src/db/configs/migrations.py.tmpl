@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from tempest_fastapi_sdk import AlembicHelper, SchemaSyncOutcomeEnum
+from tempest_fastapi_sdk.db import AlembicHelper, SchemaSyncOutcomeEnum
 
 ALEMBIC_INI_PATH: Path = Path(__file__).resolve().parents[3] / "alembic.ini"
 """Absolute path of the project's ``alembic.ini``.

@@ -15,14 +15,9 @@ import pytest
 from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseUserModel,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.utils.token_types import ACCESS_TOKEN_TYPE
 

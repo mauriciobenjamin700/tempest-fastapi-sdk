@@ -97,7 +97,7 @@ Inherit the mixins instead of declaring `DATABASE_URL`, `JWT_SECRET` or
 
 ```python
 # src/core/settings.py
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     AuthSettings,
     DatabaseSettings,
     EnvironmentSettings,
@@ -161,7 +161,11 @@ and `make_user_token_model` the activation and reset tokens table.
 ```python
 # src/db/models.py
 from tempest_fastapi_sdk import BaseModel as BaseModel
-from tempest_fastapi_sdk import BaseUserModel, BaseUserTokenModel, make_user_token_model
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
+    BaseUserTokenModel,
+    make_user_token_model,
+)
 
 
 class UserModel(BaseUserModel):
@@ -187,7 +191,7 @@ database at head, whether it is empty, already migrated or older than Alembic.
 # src/db/migrations.py
 from pathlib import Path
 
-from tempest_fastapi_sdk import AlembicHelper, SchemaSyncOutcomeEnum
+from tempest_fastapi_sdk.db import AlembicHelper, SchemaSyncOutcomeEnum
 
 ALEMBIC_INI_PATH: Path = Path(__file__).resolve().parents[2] / "alembic.ini"
 
@@ -237,7 +241,9 @@ Build the database, auth and uploads **once per process**, in
 from collections.abc import Callable, Coroutine
 from typing import Any
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, UploadUtils, UserAuthService
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core import settings
 from src.db import UserModel, UserTokenModel
@@ -294,7 +300,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, UploadFile
 from pydantic import BaseModel
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.api.dependencies import get_current_user, get_uploads
 from src.db import UserModel
@@ -350,11 +356,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from tempest_fastapi_sdk import (
-    make_auth_router,
-    make_health_router,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_health_router
+from tempest_fastapi_sdk.auth import make_auth_router
 
 from src.api.dependencies import auth_service, db
 from src.api.routers import files_router

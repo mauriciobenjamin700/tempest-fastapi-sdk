@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import ClientDisconnect
 
-from tempest_fastapi_sdk import BodySizeLimitMiddleware
+from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
 
 
 def _build_app(*, max_bytes: int, exclude: tuple[str, ...] = ()) -> FastAPI:

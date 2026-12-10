@@ -18,7 +18,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, TypeAdapter
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from .schemas import (
     ActivateAnticipationBeneficiaryResponse,

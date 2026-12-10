@@ -19,11 +19,11 @@ from pydantic import BaseModel, Field
 
 from tempest_fastapi_sdk import (
     AppException,
-    ErrorEnvelopeContext,
     NotFoundException,
-    default_message_catalog,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.api import ErrorEnvelopeContext
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 PT: dict[str, str] = {"Accept-Language": "pt-BR"}
 

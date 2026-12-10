@@ -31,18 +31,16 @@ import pytest
 from fastapi import APIRouter, Depends, Request
 from fastapi.routing import APIRoute
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseUserModel,
-    UserModelAuthBackend,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.admin import (
+    AdminSite,
     SqlShellService,
     StorageBrowserService,
     TaskPanelService,
+    UserModelAuthBackend,
 )
 from tempest_fastapi_sdk.admin.router import make_admin_router
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 from tempest_fastapi_sdk.tasks import JobStore, make_job_model
 

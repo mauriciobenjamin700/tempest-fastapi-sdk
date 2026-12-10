@@ -272,7 +272,7 @@ class TestCursorWalkStillWorks:
         self,
         repo: BaseRepository[Reading],
     ) -> None:
-        from tempest_fastapi_sdk import encode_cursor
+        from tempest_fastapi_sdk.schemas import encode_cursor
 
         cursor = encode_cursor({"value": "2026-09-11T12:00:00+00:00", "id": "nope"})
 

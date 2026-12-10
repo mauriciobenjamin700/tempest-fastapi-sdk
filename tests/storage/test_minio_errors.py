@@ -29,15 +29,14 @@ from fastapi.testclient import TestClient
 from minio.error import InvalidResponseError, S3Error, ServerError
 from urllib3.exceptions import MaxRetryError, NewConnectionError, ProtocolError
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    PutObjectItem,
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.admin.storage import _is_missing
+from tempest_fastapi_sdk.exceptions import (
     StorageException,
     StorageObjectNotFoundException,
     StorageUnavailableException,
-    register_exception_handlers,
 )
-from tempest_fastapi_sdk.admin.storage import _is_missing
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
 from tempest_fastapi_sdk.storage._errors import translate_storage_error
 
 BUCKET: str = "secret-bucket-name"

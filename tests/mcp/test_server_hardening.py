@@ -19,18 +19,16 @@ pytest.importorskip("fastmcp")
 from fastapi import FastAPI
 from fastmcp import FastMCP
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
-    make_bearer_token_dependency,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
 from tempest_fastapi_sdk.agents import AgentContext, AgentToolError
+from tempest_fastapi_sdk.api import make_bearer_token_dependency
 from tempest_fastapi_sdk.mcp import MCPToolset, mcp_principal, mount_mcp
 from tempest_fastapi_sdk.mcp._sessions import (
     SESSION_NOT_FOUND_BODY,
     SessionBindings,
     principal_key,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 from tests.mcp.conftest import JWT_SECRET, serve
 
 TOOL_SECRET: str = "postgres://admin:hunter2@db.internal/prod"

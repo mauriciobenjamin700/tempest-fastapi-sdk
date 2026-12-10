@@ -9,7 +9,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel, ValidationError
 
-from tempest_fastapi_sdk import SNIFFABLE_MIMETYPES, ImageMediaTypeEnum, sniff_mime
+from tempest_fastapi_sdk.utils import (
+    SNIFFABLE_MIMETYPES,
+    ImageMediaTypeEnum,
+    sniff_mime,
+)
 
 _SAMPLES: dict[ImageMediaTypeEnum, bytes] = {
     ImageMediaTypeEnum.JPEG: b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01" + b"\x00" * 20,

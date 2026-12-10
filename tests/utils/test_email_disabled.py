@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from tempest_fastapi_sdk import EmailUtils, IntegrationDisabledException
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
+from tempest_fastapi_sdk.utils import EmailUtils
 from tempest_fastapi_sdk.utils import email as email_module
 
 

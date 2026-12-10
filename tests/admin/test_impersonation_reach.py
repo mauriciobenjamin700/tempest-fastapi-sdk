@@ -22,23 +22,19 @@ from sqlalchemy import ColumnElement, ForeignKey, String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from tempest_fastapi_sdk import (
-    AdminModel,
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseAuditLogModel,
-    BaseModel,
-    BaseUserModel,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
 from tempest_fastapi_sdk.admin import (
     ADMIN_IMPERSONATION_EVENT,
     ADMIN_IMPERSONATION_FAILED_EVENT,
     AdminAuthBackend,
     AdminAuthError,
+    AdminModel,
     AdminPermissionEnum,
+    AdminSite,
+    UserModelAuthBackend,
+    make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseAuditLogModel, BaseUserModel
 from tempest_fastapi_sdk.exceptions import ConflictException
 from tempest_fastapi_sdk.testing import admin_csrf_token, admin_login
 

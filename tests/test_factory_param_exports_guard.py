@@ -25,14 +25,15 @@ from typing import Any
 import pytest
 
 import tempest_fastapi_sdk
-from tempest_fastapi_sdk import RateLimitKeyFunc
+from tempest_fastapi_sdk._root_exports import LAZY_ATTRIBUTES
+from tempest_fastapi_sdk.api import RateLimitKeyFunc
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 """Directory holding the SDK source the scan reads."""
 
 PUBLIC_FACTORIES: tuple[str, ...] = (
-    "tempest_fastapi_sdk.make_rate_limit_dependency",
-    "tempest_fastapi_sdk.make_auth_router",
+    "tempest_fastapi_sdk.api.make_rate_limit_dependency",
+    "tempest_fastapi_sdk.auth.make_auth_router",
 )
 """Factories whose parameter types a consumer must be able to import."""
 
@@ -119,12 +120,18 @@ def unexported_param_types(
 def test_factory_parameter_types_are_exported() -> None:
     """Every SDK type a public factory names is importable from a public path.
 
-    The root counts, and so does the factory's own subpackage: the root is
-    frozen from 0.390.0 (``tests/test_root_exports_frozen_guard.py``), so a
-    type added after that is exported from its domain's subpackage.
+    The root's core counts, and so does the factory's own subpackage: the
+    root is frozen from 0.390.0 (``tests/test_root_exports_frozen_guard.py``),
+    so a type added after that is exported from its domain's subpackage. A
+    name of the root's map counts too: from 0.392.0 it is imported from the
+    public subpackage the map names (``tests/test_deprecation_registry_guard.py``
+    checks that subpackage exports it), the root only forwarding it with a
+    deprecation warning (#1085).
     """
     sdk_names = _sdk_defined_names()
-    root = frozenset(getattr(tempest_fastapi_sdk, "__all__", ()))
+    root = frozenset(getattr(tempest_fastapi_sdk, "__all__", ())) | frozenset(
+        LAZY_ATTRIBUTES
+    )
     problems: list[str] = []
     for dotted in PUBLIC_FACTORIES:
         module_name, _, attr = dotted.rpartition(".")

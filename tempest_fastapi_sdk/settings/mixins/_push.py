@@ -18,7 +18,7 @@ class WebPushSettings(BaseAppSettings):
     """Web Push / VAPID configuration.
 
     Mirrors the constructor arguments of
-    :class:`tempest_fastapi_sdk.WebPushDispatcher`.
+    :class:`tempest_fastapi_sdk.webpush.WebPushDispatcher`.
 
     Each attribute below is also the name of the environment variable
     that sets it (matched case-sensitively, no prefix).

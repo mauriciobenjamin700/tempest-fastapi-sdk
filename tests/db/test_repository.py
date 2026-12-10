@@ -8,15 +8,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk import (
-    DEFAULT_SYNC_WATERMARK_LAG,
     AsyncDatabaseManager,
     BaseModel,
     BaseRepository,
     ConflictException,
-    F,
-    InvalidFilterValueException,
     NotFoundException,
-    SoftDeleteMixin,
+)
+from tempest_fastapi_sdk.db import DEFAULT_SYNC_WATERMARK_LAG, F, SoftDeleteMixin
+from tempest_fastapi_sdk.exceptions import (
+    InvalidFilterValueException,
     UnknownFilterKeyException,
     ValidationException,
 )
@@ -603,7 +603,7 @@ class TestComparisonOperators:
         that made the old blanket ``None`` handling expensive, so the
         one case that still drops has to announce itself.
         """
-        from tempest_fastapi_sdk import DroppedFilterWarning
+        from tempest_fastapi_sdk.db import DroppedFilterWarning
 
         await sync_repo.add_all([SyncItem(name=f"i{n}", value=n) for n in (1, 2, 3)])
 

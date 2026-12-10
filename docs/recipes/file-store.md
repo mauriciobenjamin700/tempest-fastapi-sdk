@@ -27,7 +27,7 @@ em disco local.
 from fastapi import APIRouter, UploadFile
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 router = APIRouter()
 store = FileStoreUtils("var/uploads", max_size_bytes=10 * 1024 * 1024)
@@ -58,7 +58,8 @@ import asyncio
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import AsyncMinIOClient, FileStoreUtils
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 file: UploadFile = ...  # comes from the endpoint signature
 
@@ -94,7 +95,8 @@ cliente baixar/subir direto do MinIO, sem passar os bytes pela sua API:
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk import AsyncMinIOClient, FileStoreUtils
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 key = "users/42/ana.png"
 
@@ -137,7 +139,7 @@ A validação (tamanho, extensão, MIME, magic bytes, `content_validator`) é a 
 ir pro backend:
 
 ```python
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 
 store = FileStoreUtils(
@@ -165,7 +167,7 @@ intacto), depois apaga o antigo — pelo mesmo backend:
 ```python
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 from src.db.models import UserModel
 
@@ -188,7 +190,7 @@ async def change_avatar(user: UserModel, file: UploadFile) -> None:
 As peças internas continuam acessíveis quando você precisa do controle fino:
 
 ```python
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 store = FileStoreUtils(source="./uploads")
 

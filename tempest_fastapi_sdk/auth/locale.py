@@ -161,9 +161,9 @@ def resolve_locale(
     2. ``user.locale`` — the preference the consumer persisted, and what
        the email side resolves from (there is no link yet when the email
        is built). Read with ``getattr`` because
-       :class:`~tempest_fastapi_sdk.BaseUserModel` declares no such
+       :class:`~tempest_fastapi_sdk.db.BaseUserModel` declares no such
        column; mix in
-       :class:`~tempest_fastapi_sdk.LocaleColumnMixin` to have one.
+       :class:`~tempest_fastapi_sdk.db.LocaleColumnMixin` to have one.
     3. ``accept_language`` — the browser's own negotiation.
     4. ``default`` — usually ``AUTH_DEFAULT_LOCALE``.
 

@@ -23,7 +23,7 @@ Four pieces, and each exists because getting it wrong costs money:
 - **A typed client** over :class:`~tempest_fastapi_sdk.utils.HTTPClient`,
   with an ``Idempotency-Key`` on every write. Bodies are form-encoded —
   Stripe accepts no JSON on writes — and nested values become bracket
-  notation through :func:`~tempest_fastapi_sdk.form_encode`.
+  notation through :func:`~tempest_fastapi_sdk.utils.form_encode`.
 - **Money that respects zero-decimal currencies.** ``¥1050`` is ``1050``,
   not ``105000``; dividing everything by 100 is a silent billing bug no
   BRL-only test will catch.

@@ -206,7 +206,7 @@ def redirect_to_login(
 
     Unlike :func:`redirect_to`, it carries the requested path and query
     along as ``?next=``, so the login page can bring the user back. The
-    login pages of :func:`~tempest_fastapi_sdk.make_auth_pages_router`
+    login pages of :func:`~tempest_fastapi_sdk.auth.make_auth_pages_router`
     only follow a ``next`` that is a path on the same site.
 
     Args:

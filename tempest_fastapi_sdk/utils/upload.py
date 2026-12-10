@@ -240,7 +240,7 @@ class UploadUtils:
             backend (UploadStorage | None): A pre-built storage backend to
                 use directly, bypassing the ``source``-based selection.
                 Lets a facade such as
-                :class:`~tempest_fastapi_sdk.FileStoreUtils` construct one
+                :class:`~tempest_fastapi_sdk.utils.FileStoreUtils` construct one
                 backend and share it. When given, ``source`` is used only
                 to expose :attr:`upload_dir` (set from a path, ``None``
                 otherwise) and no backend is built here.

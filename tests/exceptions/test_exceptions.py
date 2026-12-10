@@ -7,10 +7,9 @@ from tempest_fastapi_sdk import (
     ConflictException,
     ForbiddenException,
     NotFoundException,
-    TooManyRequestsException,
     UnauthorizedException,
-    ValidationException,
 )
+from tempest_fastapi_sdk.exceptions import TooManyRequestsException, ValidationException
 
 
 class TestTooManyRequestsException:

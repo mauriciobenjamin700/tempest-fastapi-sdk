@@ -22,7 +22,7 @@ a linha fica com `20:00Z`, três horas à frente
 Declare o fuso e as três telas passam a concordar:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import EventModel
@@ -87,7 +87,7 @@ Todo filtro de intervalo de data (`list_filter` numa coluna `date` ou
 `AdminSite(locale="pt-BR")`):
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import OrderModel
@@ -119,7 +119,7 @@ salva por cima sem saber. O form de edição evita isso sozinho, para
 todo model com coluna `updated_at` — e todo `BaseModel` tem uma:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import CustomerModel
@@ -157,7 +157,7 @@ no form (`This field is required.`, o aviso de conflito, o de escopo) —
 sai de um catálogo com inglês e português do Brasil. Escolha no site:
 
 ```python
-from tempest_fastapi_sdk import AdminSite
+from tempest_fastapi_sdk.admin import AdminSite
 
 site = AdminSite(
     title="Backoffice",

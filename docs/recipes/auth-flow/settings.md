@@ -13,7 +13,7 @@ Toda a config do flow vem de mixins de settings. Mixe-as na sua classe `Settings
 
 ```python
 # src/core/settings.py
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     AuthSettings,
     BaseAppSettings,
     DatabaseSettings,

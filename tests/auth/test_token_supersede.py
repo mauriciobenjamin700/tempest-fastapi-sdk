@@ -27,12 +27,9 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseUserModel,
-    UserAuthService,
-    make_user_token_model,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
 from tempest_fastapi_sdk.db.user_token_model import UserTokenPurposeEnum
 from tempest_fastapi_sdk.exceptions import InvalidTokenException
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings

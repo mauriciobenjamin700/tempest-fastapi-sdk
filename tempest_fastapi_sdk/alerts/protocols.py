@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 class AdminMailer(Protocol):
     """What an SDK component needs from a mailer to write to an admin.
 
-    :class:`~tempest_fastapi_sdk.EmailUtils` satisfies it as is, and so does
+    :class:`~tempest_fastapi_sdk.utils.EmailUtils` satisfies it as is, and so does
     :class:`~tempest_fastapi_sdk.testing.fakes.FakeEmailUtils`. Parameters
     are positional-only so an implementation may name them anything.
     """

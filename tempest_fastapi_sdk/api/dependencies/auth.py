@@ -117,7 +117,7 @@ def make_token_dependency(
     copies a dependency's headers only onto a response it serializes from
     returned data; for a route that returns a ``Response`` of its own
     (``JSONResponse``, ``StreamingResponse``…), install
-    :class:`~tempest_fastapi_sdk.DependencyHeadersMiddleware`, which puts
+    :class:`~tempest_fastapi_sdk.api.DependencyHeadersMiddleware`, which puts
     the header on the response actually sent, and on the ``401`` too (#978).
 
     Args:
@@ -256,7 +256,7 @@ def make_bearer_token_dependency(
 
     The header/cookie seam is what lets the same dependency serve both
     bearer clients and the cookie delivery mode of
-    :func:`tempest_fastapi_sdk.make_auth_router`.
+    :func:`tempest_fastapi_sdk.auth.make_auth_router`.
 
     Every ``401`` carries the RFC 6750 §3 challenge: ``WWW-Authenticate:
     Bearer`` when no token was found, ``Bearer error="invalid_token"``
@@ -313,12 +313,12 @@ def make_bearer_token_dependency(
             such a service wants ``strict=True`` plus ``legacy_claims``.
         legacy_claims (Collection[str]): Claim names to read the token
             type from when ``typ`` is absent, in order. Defaults to
-            :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+            :data:`~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS`
             (``type``, then ``token_type``); an explicit value replaces
             it, and ``()`` reads none. Pair a custom name with
             ``strict=True``: the claims classify the old tokens, and
             strict refuses whatever stays unclassified. See
-            :func:`~tempest_fastapi_sdk.token_type_allowed`.
+            :func:`~tempest_fastapi_sdk.utils.token_type_allowed`.
         error_message (str): Message attached to the raised
             :class:`UnauthorizedException` when ``soft`` is ``False``.
 
@@ -481,12 +481,12 @@ def make_jwt_user_dependency(
             such a service wants ``strict=True`` plus ``legacy_claims``.
         legacy_claims (Collection[str]): Claim names to read the token
             type from when ``typ`` is absent, in order. Defaults to
-            :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+            :data:`~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS`
             (``type``, then ``token_type``); an explicit value replaces
             it, and ``()`` reads none. Pair a custom name with
             ``strict=True``: the claims classify the old tokens, and
             strict refuses whatever stays unclassified. See
-            :func:`~tempest_fastapi_sdk.token_type_allowed`.
+            :func:`~tempest_fastapi_sdk.utils.token_type_allowed`.
         subject_claim (str): Which JWT claim carries the user id.
             Defaults to ``"sub"``.
         error_message (str): Message attached to the raised
@@ -598,7 +598,7 @@ def make_mfa_required_dependency(
 
     Reads the access token the same way :func:`make_bearer_token_dependency`
     does and checks its ``amr`` claim (RFC 8176), which
-    :class:`~tempest_fastapi_sdk.UserAuthService` stamps on every access
+    :class:`~tempest_fastapi_sdk.auth.UserAuthService` stamps on every access
     token: ``["pwd"]`` after a password login, ``["pwd", "otp"]`` after
     ``/auth/mfa/verify`` or ``/auth/mfa/confirm``. The token passes when
     ``amr`` holds at least one of ``methods``.
@@ -626,14 +626,14 @@ def make_mfa_required_dependency(
             to verify the token, or a factory called with each request that
             returns it.
         methods (Collection[str]): ``amr`` values that count as a second
-            factor. Defaults to :data:`~tempest_fastapi_sdk.MFA_AMR_METHODS`
+            factor. Defaults to :data:`~tempest_fastapi_sdk.utils.MFA_AMR_METHODS`
             (``{"otp"}``, which covers TOTP and recovery codes). Add
             ``"hwk"`` when your WebAuthn ceremony requires user
             verification and a passkey login should satisfy the gate.
         bearer_scheme (HTTPBearer | None): Override the bearer scheme.
         cookie_name (str | None): When set, fall back to this cookie for the
             access token if the ``Authorization`` header is absent — the
-            cookie delivery mode of :func:`~tempest_fastapi_sdk.make_auth_router`.
+            cookie delivery mode of :func:`~tempest_fastapi_sdk.auth.make_auth_router`.
         strict (bool): Forwarded to :func:`make_bearer_token_dependency`.
         legacy_claims (Collection[str]): Forwarded to
             :func:`make_bearer_token_dependency`.
@@ -641,7 +641,7 @@ def make_mfa_required_dependency(
             :class:`UnauthorizedException` raised when the token is missing
             or invalid.
         forbidden_message (str): Message of the
-            :class:`~tempest_fastapi_sdk.MFARequiredException` (``403``,
+            :class:`~tempest_fastapi_sdk.exceptions.MFARequiredException` (``403``,
             code ``MFA_REQUIRED``) raised when the token is valid but no
             second factor is recorded on it.
 

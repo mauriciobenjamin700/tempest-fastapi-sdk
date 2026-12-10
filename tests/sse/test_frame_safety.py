@@ -7,7 +7,12 @@ from collections.abc import AsyncIterator
 import fakeredis.aioredis as fakeredis_async
 import pytest
 
-from tempest_fastapi_sdk import EventStream, ServerSentEvent, SSEBroker, sse_response
+from tempest_fastapi_sdk.sse import (
+    EventStream,
+    ServerSentEvent,
+    SSEBroker,
+    sse_response,
+)
 
 LINE_BREAKS: list[str] = ["\n", "\r", "\r\n"]
 

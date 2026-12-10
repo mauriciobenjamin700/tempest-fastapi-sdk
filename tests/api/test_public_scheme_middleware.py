@@ -11,16 +11,15 @@ from httpx import ASGITransport, AsyncClient
 from starlette.testclient import TestClient
 from starlette.types import Receive, Scope, Send
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
-    PublicSchemeMiddleware,
     UserModelAuthBackend,
     make_admin_router,
 )
+from tempest_fastapi_sdk.api import PublicSchemeMiddleware
+from tempest_fastapi_sdk.db import BaseUserModel
 
 SECRET = "x" * 48
 """Admin signing key of the panel under test."""

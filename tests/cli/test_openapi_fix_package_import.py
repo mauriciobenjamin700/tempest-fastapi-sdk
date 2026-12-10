@@ -92,7 +92,7 @@ class AudioService:
 ROUTER_WITH_PACKAGE_IMPORT = '''"""Audio routes."""
 
 from fastapi import APIRouter
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import (
     ServiceNotFoundException,

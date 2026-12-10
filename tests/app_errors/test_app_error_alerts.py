@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
-from tempest_fastapi_sdk import BaseModel, BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.alerts import (
     AlertNotifier,
     EmailAlertChannel,
@@ -22,6 +22,7 @@ from tempest_fastapi_sdk.app_errors import (
     AppPlatformEnum,
     make_app_error_model,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 from tests._seed import seed_users
 

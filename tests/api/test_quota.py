@@ -19,7 +19,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     MemoryQuotaStore,
     PlanRateLimitPolicy,
     QuotaStore,

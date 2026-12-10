@@ -14,23 +14,20 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    ACCESS_TOKEN_TYPE,
-    MFA_TOKEN_TYPE,
-    REFRESH_TOKEN_TYPE,
-    BaseModel,
-    BaseUserModel,
-    UserAuthService,
-    make_auth_router,
-    make_jwt_user_dependency,
-    make_user_token_model,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.api import make_jwt_user_dependency
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
 from tempest_fastapi_sdk.exceptions import (
     ForbiddenException,
     InvalidTokenException,
 )
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import (
+    ACCESS_TOKEN_TYPE,
+    MFA_TOKEN_TYPE,
+    REFRESH_TOKEN_TYPE,
+)
 
 
 class _RefreshUser(BaseUserModel):

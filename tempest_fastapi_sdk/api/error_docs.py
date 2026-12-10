@@ -51,7 +51,7 @@ def describe_validation_envelope(app: FastAPI) -> None:
     FastAPI documents the ``422`` it generates itself as
     ``HTTPValidationError`` with ``detail`` as an *array*, and every route
     with a body or a parameter references that one component. Registering
-    :func:`~tempest_fastapi_sdk.make_validation_exception_handler` changes
+    :func:`~tempest_fastapi_sdk.api.make_validation_exception_handler` changes
     the runtime shape to the SDK envelope, so leaving the schema alone
     would ship the documented-versus-real divergence this SDK exists to
     avoid — in the one response a generated client is most likely to
@@ -196,7 +196,7 @@ def error_responses(
     ``__init__`` signature is needed. This is why the SDK documents
     declaring ``code`` in the class body: an exception that only receives
     its ``code`` at the raise site reports the inherited generic value
-    here, and :class:`~tempest_fastapi_sdk.InheritedErrorCodeWarning`
+    here, and :class:`~tempest_fastapi_sdk.exceptions.InheritedErrorCodeWarning`
     flags that at class creation.
 
     OpenAPI allows exactly **one** response object per status code, so
@@ -218,7 +218,7 @@ def error_responses(
 
     Usage::
 
-        from tempest_fastapi_sdk import error_responses
+        from tempest_fastapi_sdk.api import error_responses
 
         @router.post(
             "/{service_id}/candidates",
@@ -241,7 +241,7 @@ def error_responses(
             declaration. ``None`` (the default) uses the class-level
             ``message`` verbatim, so the generated spec never picks a
             language implicitly — pass
-            :func:`tempest_fastapi_sdk.default_message_catalog` (merged
+            :func:`tempest_fastapi_sdk.exceptions.default_message_catalog` (merged
             with the project's codes) to localize.
         locale (str): Locale resolved against ``catalog``. Ignored when
             ``catalog`` is ``None``.
@@ -394,7 +394,8 @@ class TempestAPIRouter(APIRouter):
 
     ::
 
-        from tempest_fastapi_sdk import TempestAPIRouter, raises
+        from tempest_fastapi_sdk import TempestAPIRouter
+        from tempest_fastapi_sdk.api import raises
 
         router: TempestAPIRouter = TempestAPIRouter(prefix="/api/jobs")
 

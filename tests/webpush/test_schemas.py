@@ -2,7 +2,7 @@
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.webpush import (
     WebPushActionSchema,
     WebPushKeysSchema,
     WebPushPayloadSchema,

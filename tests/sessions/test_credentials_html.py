@@ -15,24 +15,24 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.exceptions import UnauthorizedException
+from tempest_fastapi_sdk.sessions import (
     STATIC_CREDENTIAL_NAMESPACE,
-    BaseUserModel,
     MemorySessionStore,
-    PasswordUtils,
     Session,
     SessionAuth,
     SessionAuthenticator,
     SessionMiddleware,
-    SessionSettings,
     StaticCredentialAuthenticator,
     make_session_dependency,
     make_session_router,
     redirect_to,
-    register_exception_handlers,
 )
-from tempest_fastapi_sdk.exceptions import UnauthorizedException
 from tempest_fastapi_sdk.sessions import authenticator as authenticator_module
+from tempest_fastapi_sdk.settings import SessionSettings
+from tempest_fastapi_sdk.utils import PasswordUtils
 from tempest_fastapi_sdk.utils import password as password_module
 
 

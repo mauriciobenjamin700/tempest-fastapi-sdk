@@ -212,7 +212,7 @@ class DownloadUtils:
 
     * pass a directory (``DownloadUtils("var/uploads")``) to serve files
       from local disk, or
-    * pass an :class:`~tempest_fastapi_sdk.AsyncMinIOClient`
+    * pass an :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`
       (``DownloadUtils(minio_client)``) to stream objects straight from a
       bucket.
 

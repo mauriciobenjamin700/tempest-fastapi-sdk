@@ -26,18 +26,18 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import create_async_engine
 from typer.testing import CliRunner
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.db import (
     AuditRequestMixin,
     BaseAuditLogModel,
-    BaseModel,
     BaseUserModel,
     MFAMixin,
-    PasswordUtils,
     make_user_recovery_code_model,
     make_user_refresh_token_model,
     make_web_authn_credential_model,
 )
-from tempest_fastapi_sdk.cli.main import app
+from tempest_fastapi_sdk.utils import PasswordUtils
 from tempest_fastapi_sdk.utils.totp import TOTPHelper, provisioning_qr_terminal
 
 runner = CliRunner()

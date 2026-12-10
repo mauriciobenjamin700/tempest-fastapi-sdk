@@ -12,7 +12,7 @@ mounts. These tests measure the remaining paths instead of assuming:
   for the second factor;
 * the pair an activation link hands to a brand-new account (the STAFF
   scenario of the issue: no factor enrolled yet) is refused by
-  :func:`~tempest_fastapi_sdk.make_mfa_required_dependency`;
+  :func:`~tempest_fastapi_sdk.api.make_mfa_required_dependency`;
 * a social login of an MFA-enrolled account issues a pair without the TOTP
   step, stamped ``amr=["ext"]``, which the same dependency refuses.
 
@@ -38,24 +38,19 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    AMR_EMAIL_LINK,
-    AMR_EXTERNAL,
-    BaseModel,
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.api import OAuthUser, make_mfa_required_dependency
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
     MFAMixin,
-    OAuthUser,
-    UserAuthService,
-    make_auth_router,
-    make_mfa_required_dependency,
     make_user_oauth_account_model,
     make_user_recovery_code_model,
     make_user_refresh_token_model,
     make_user_token_model,
-    register_exception_handlers,
-    token_amr,
 )
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import AMR_EMAIL_LINK, AMR_EXTERNAL, token_amr
 
 PASSWORD: str = "strong-pass-12-chars"
 NEW_PASSWORD: str = "brand-new-pass-12-chars"

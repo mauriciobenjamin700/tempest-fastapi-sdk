@@ -20,8 +20,8 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import (
 )
 from sqlalchemy import text
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, setup_tracing
-from tempest_fastapi_sdk.api import instrument_sqlalchemy_engine
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.api import instrument_sqlalchemy_engine, setup_tracing
 
 
 class TestArgumentValidation:

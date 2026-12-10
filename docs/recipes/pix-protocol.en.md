@@ -158,7 +158,7 @@ A whole program, from the HTTP client to the charge:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import (
     PaymentStatusEnum,
     PixChargeRequest,
@@ -363,7 +363,7 @@ on the day of the switch.
 ### Step 1 — configuration
 
 ```python
-from tempest_fastapi_sdk import DatabaseSettings, OpenPixSettings
+from tempest_fastapi_sdk.settings import DatabaseSettings, OpenPixSettings
 
 
 class Settings(OpenPixSettings, DatabaseSettings):
@@ -391,7 +391,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Request
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import PixProvider
 from tempest_fastapi_sdk.integrations.payment.adapters import OpenPixPixProvider
 from tempest_fastapi_sdk.integrations.payment.openpix import (
@@ -614,7 +614,8 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, session_dependency_for
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import session_dependency_for
 
 from src.core.settings import settings
 from src.db.repositories import OrderRepository
@@ -898,7 +899,8 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, session_dependency_for
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import session_dependency_for
 from tempest_fastapi_sdk.integrations.payment import PixProvider
 
 from src.api.app import create_app

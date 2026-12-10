@@ -20,20 +20,16 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from tempest_fastapi_sdk import (
-    AccessLogMiddleware,
-    BaseModel,
-    BaseUserModel,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.api import AccessLogMiddleware
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 from tempest_fastapi_sdk.core.redaction import (
     REDACTED,
     RedactionFilter,
     RedactionPolicy,
     redact_capability_url,
 )
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.utils.signed_url import sign_path
 

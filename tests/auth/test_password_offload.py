@@ -26,21 +26,18 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    AdminAuthError,
-    BaseModel,
-    BaseUserModel,
-    MemorySessionStore,
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminAuthError, UserModelAuthBackend
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.exceptions import (
     PasswordTooLongException,
-    PasswordUtils,
-    SessionAuth,
-    SessionSettings,
-    UserAuthService,
-    UserModelAuthBackend,
-    make_user_token_model,
+    UnauthorizedException,
 )
-from tempest_fastapi_sdk.exceptions import UnauthorizedException
+from tempest_fastapi_sdk.sessions import MemorySessionStore, SessionAuth
+from tempest_fastapi_sdk.settings import SessionSettings
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import PasswordUtils
 
 PASSWORD: str = "strong-pass-12-chars"
 GATE_TIMEOUT_SECONDS: float = 2.0

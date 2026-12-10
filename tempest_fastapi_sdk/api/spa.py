@@ -267,7 +267,7 @@ def make_spa_router(
     order, so anything mounted afterwards becomes unreachable::
 
         from fastapi import FastAPI
-        from tempest_fastapi_sdk import make_spa_router
+        from tempest_fastapi_sdk.api import make_spa_router
 
         app = FastAPI()
         app.include_router(users_router, prefix="/api/users")

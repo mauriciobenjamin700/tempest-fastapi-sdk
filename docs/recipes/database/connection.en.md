@@ -87,7 +87,8 @@ from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from tempest_fastapi_sdk import AsyncDatabaseManager, session_dependency_for
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import session_dependency_for
 
 
 @lru_cache
@@ -157,7 +158,7 @@ in [Lifespan dependencies](../lifespan-dependencies.md).
 # src/db/configs/migrations.py
 from pathlib import Path
 
-from tempest_fastapi_sdk import AlembicHelper, SchemaSyncOutcomeEnum
+from tempest_fastapi_sdk.db import AlembicHelper, SchemaSyncOutcomeEnum
 
 ALEMBIC_INI_PATH: Path = Path(__file__).resolve().parents[3] / "alembic.ini"
 

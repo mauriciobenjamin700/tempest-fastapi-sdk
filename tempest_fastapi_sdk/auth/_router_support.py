@@ -253,7 +253,7 @@ def _make_user_loader(
     """Build the awaitable ``(user_id, session) -> BaseUserModel`` JWT user loader.
 
     Loads the user on the **request-scoped** session handed in by
-    :func:`~tempest_fastapi_sdk.make_jwt_user_dependency`, so the instance stays
+    :func:`~tempest_fastapi_sdk.api.make_jwt_user_dependency`, so the instance stays
     attached to the same session the route body writes through. The earlier
     version opened a private session per call and returned the user after that
     session closed, which left every authenticated route of this router holding a

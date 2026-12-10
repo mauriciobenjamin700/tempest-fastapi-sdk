@@ -159,11 +159,8 @@ from typing import ClassVar
 from fastapi import APIRouter, FastAPI
 
 from src.db.models import ArticleModel
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    BaseSearchSchema,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseRepository, register_exception_handlers
+from tempest_fastapi_sdk.schemas import BaseSearchSchema
 
 
 class ArticleRepository(BaseRepository[ArticleModel]):
@@ -291,7 +288,8 @@ The `if` is not decoration: a blank term makes `search_condition` return
 
 ```python
 from src.db.models import ArticleModel
-from tempest_fastapi_sdk import BaseRepository, TextSearchLanguageEnum
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import TextSearchLanguageEnum
 
 
 async def ranked(articles: BaseRepository[ArticleModel]) -> list[ArticleModel]:
@@ -330,7 +328,8 @@ A term in the title should outrank the same term in the body:
 
 ```python
 from src.db.models import ArticleModel
-from tempest_fastapi_sdk import BaseRepository, TextSearchWeightEnum
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import TextSearchWeightEnum
 
 
 async def title_first(articles: BaseRepository[ArticleModel]) -> list[ArticleModel]:

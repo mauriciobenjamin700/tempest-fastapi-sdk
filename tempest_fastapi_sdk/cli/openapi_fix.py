@@ -47,7 +47,7 @@ documentation gap. An existing ``@raises`` **is** extended, since its
 presence proves the project already opted into that style.
 """
 
-HELPER_IMPORT: str = "from tempest_fastapi_sdk import error_responses"
+HELPER_IMPORT: str = "from tempest_fastapi_sdk.api import error_responses"
 """Import added when a file gains its first ``error_responses`` call."""
 
 

@@ -96,7 +96,7 @@ class AuthMFAFlows(AuthSessionFlows):
         Args:
             user (BaseUserModel): The user to inspect.
             amr (Sequence[str] | None): RFC 8176 methods the first step
-                proved — :data:`~tempest_fastapi_sdk.PASSWORD_AMR` after
+                proved — :data:`~tempest_fastapi_sdk.utils.PASSWORD_AMR` after
                 ``/auth/login``, ``["ext"]`` after a social login,
                 ``["email"]`` after an activation or reset link. Stored as
                 the token's ``amr`` claim, which :meth:`second_factor_amr`
@@ -124,7 +124,7 @@ class AuthMFAFlows(AuthSessionFlows):
 
         The first-step methods recorded in ``mfa_token`` by
         :meth:`issue_mfa_token`, followed by ``otp`` — so a password login
-        becomes :data:`~tempest_fastapi_sdk.MFA_AMR` (``["pwd", "otp"]``), a
+        becomes :data:`~tempest_fastapi_sdk.utils.MFA_AMR` (``["pwd", "otp"]``), a
         social login ``["ext", "otp"]`` and an emailed link
         ``["email", "otp"]``. Each value names a method that actually ran,
         which is what RFC 8176 asks of the claim. A token minted without
@@ -186,7 +186,7 @@ class AuthMFAFlows(AuthSessionFlows):
             MFAAlreadyEnrolledException: When MFA is already active for
                 ``user`` (409, code ``MFA_ALREADY_ENROLLED``).
             TypeError: When ``user`` does not compose
-                :class:`~tempest_fastapi_sdk.MFAMixin`, so there is no
+                :class:`~tempest_fastapi_sdk.db.MFAMixin`, so there is no
                 column to stage the secret in. Raised before any write.
             ImportError: When the ``[mfa]`` extra is not installed.
 
@@ -246,10 +246,10 @@ class AuthMFAFlows(AuthSessionFlows):
         session opened with the password alone, before the factor existed,
         does not get to keep refreshing past it. Access tokens already
         issued live until their short TTL ends, and carry ``amr ==
-        ["pwd"]``, so :func:`~tempest_fastapi_sdk.make_mfa_required_dependency`
+        ["pwd"]``, so :func:`~tempest_fastapi_sdk.api.make_mfa_required_dependency`
         refuses them meanwhile. The bundled ``/auth/mfa/confirm`` route then
         issues the caller a fresh pair with
-        :data:`~tempest_fastapi_sdk.MFA_AMR`, so the device that confirmed
+        :data:`~tempest_fastapi_sdk.utils.MFA_AMR`, so the device that confirmed
         stays signed in.
 
         Stateless refresh tokens (no ``refresh_token_model``) have no row to

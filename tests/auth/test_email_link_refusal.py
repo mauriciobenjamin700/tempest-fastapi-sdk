@@ -4,7 +4,7 @@
 account. When it matches, the *request* routes mint no token and send no
 mail but answer exactly like an unknown address, so the refusal cannot be
 enumerated; the *confirm* routes raise
-:class:`~tempest_fastapi_sdk.EmailLinkForbiddenException` — ``403`` — after
+:class:`~tempest_fastapi_sdk.auth.EmailLinkForbiddenException` — ``403`` — after
 spending the token and before touching the password, so a link that leaked
 anyway authorizes nothing. ``None`` (the default) keeps the old behavior.
 """
@@ -26,23 +26,24 @@ from sqlalchemy.ext.asyncio import (
 )
 
 import tempest_fastapi_sdk
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel, register_exception_handlers
+from tempest_fastapi_sdk.auth import (
     ActivationToken,
     ActivationWithheld,
     AuthExceptions,
-    BaseModel,
-    BaseUserModel,
     EmailLinkForbiddenException,
-    EmailUtils,
     UserAuthService,
-    default_message_catalog,
     make_auth_router,
+)
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
     make_user_refresh_token_model,
     make_user_token_model,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 
 PASSWORD: str = "strong-pass-12-chars"
 NEW_PASSWORD: str = "brand-new-pass-12-chars"
@@ -194,7 +195,7 @@ async def _count_tokens(session: AsyncSession) -> int:
 class TestTheExceptionIsPublic:
     def test_it_is_exported_with_its_code(self) -> None:
         """Both the class and its ``403`` code reach the consumer."""
-        assert "EmailLinkForbiddenException" in tempest_fastapi_sdk.__all__
+        assert "EmailLinkForbiddenException" in tempest_fastapi_sdk.auth.__all__
         assert EmailLinkForbiddenException.code == "EMAIL_LINK_FORBIDDEN"
         assert EmailLinkForbiddenException().status_code == 403
 

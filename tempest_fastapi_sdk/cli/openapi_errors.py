@@ -1,7 +1,7 @@
 """Static drift check between raised and documented ``AppException``s.
 
-:func:`tempest_fastapi_sdk.error_responses` and
-:func:`tempest_fastapi_sdk.raises` are explicit by design — the list of
+:func:`tempest_fastapi_sdk.api.error_responses` and
+:func:`tempest_fastapi_sdk.api.raises` are explicit by design — the list of
 exceptions a route can produce is versioned, type-checked and free of
 import-time magic. The cost of explicitness is that a list can go stale:
 a service starts raising a new exception three layers down and nobody

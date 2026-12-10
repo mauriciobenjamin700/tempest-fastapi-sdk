@@ -12,7 +12,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from tempest_fastapi_sdk import BaseUserModel
 from tempest_fastapi_sdk.admin import AdminSite, make_admin_router
 from tempest_fastapi_sdk.admin.auth import UserModelAuthBackend
 from tempest_fastapi_sdk.admin.sql_shell import (
@@ -21,6 +20,7 @@ from tempest_fastapi_sdk.admin.sql_shell import (
     SqlShellPolicy,
     SqlShellService,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.testing import admin_login_sync
 

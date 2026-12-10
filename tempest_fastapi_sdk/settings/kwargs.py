@@ -20,7 +20,7 @@ _StructuredOutputMode = Literal["json_schema", "json_object"]
 
 
 class LoggingKwargs(TypedDict):
-    """Keyword arguments for :func:`~tempest_fastapi_sdk.configure_logging`.
+    """Keyword arguments for :func:`~tempest_fastapi_sdk.core.configure_logging`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.LogSettings.logging_kwargs`.
 
@@ -95,7 +95,7 @@ class RedisKwargs(TypedDict):
 
 
 class JWTKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.JWTUtils`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.JWTUtils`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.JWTSettings.jwt_kwargs`.
 
@@ -114,7 +114,7 @@ class JWTKwargs(TypedDict):
 
 
 class EmailKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.EmailUtils`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.EmailUtils`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.EmailSettings.email_kwargs`.
 
@@ -147,7 +147,7 @@ class EmailKwargs(TypedDict):
 
 
 class UploadKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.UploadUtils`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.UploadUtils`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.UploadSettings.upload_kwargs`.
 
@@ -168,7 +168,7 @@ class UploadKwargs(TypedDict):
 
 
 class WebPushKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.WebPushDispatcher`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.webpush.WebPushDispatcher`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.WebPushSettings.webpush_kwargs`.
 
@@ -226,7 +226,7 @@ class KafkaKwargs(TypedDict):
 
 
 class GoogleOAuthKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.GoogleOAuthClient`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.api.GoogleOAuthClient`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.OAuthSettings.google_kwargs`.
 
@@ -246,7 +246,7 @@ class GoogleOAuthKwargs(TypedDict):
 
 
 class GitHubOAuthKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.GitHubOAuthClient`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.api.GitHubOAuthClient`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.OAuthSettings.github_kwargs`.
 
@@ -263,7 +263,9 @@ class GitHubOAuthKwargs(TypedDict):
 
 
 class LocalStorageKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.LocalObjectStorageClient`.
+    """Keyword arguments for the local object storage client.
+
+    The client is :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient`.
 
     Returned by
     :meth:`~tempest_fastapi_sdk.settings.StorageSettings.local_storage_kwargs`.
@@ -301,7 +303,7 @@ class LocalStorageKwargs(TypedDict):
 
 
 class StorageKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.AsyncMinIOClient`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs`
     and its pre-rename alias
@@ -474,7 +476,7 @@ class HostedGenAIKwargs(TypedDict):
 
 
 class HTTPClientKwargs(TypedDict):
-    """Keyword arguments for :class:`~tempest_fastapi_sdk.HTTPClient`.
+    """Keyword arguments for :class:`~tempest_fastapi_sdk.utils.HTTPClient`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.OpenPixSettings.openpix_kwargs`,
     :meth:`~tempest_fastapi_sdk.settings.MercadoPagoSettings.mercado_pago_kwargs`,

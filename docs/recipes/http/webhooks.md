@@ -12,7 +12,7 @@ Parte da receita [Camada HTTP](../http.md).
 
 ```python
 # src/api/dependencies/webhooks.py
-from tempest_fastapi_sdk import WebhookSignatureVerifier
+from tempest_fastapi_sdk.api import WebhookSignatureVerifier
 
 from src.core.settings import settings
 
@@ -58,7 +58,7 @@ Suporta encodings `hex` (default) e `base64`, qualquer algoritmo hashlib garanti
 A assinatura cobre **só o corpo**, então uma entrega capturada continua válida pra sempre — quem observar uma pode reenviar indefinidamente. Passe `timestamp_header=` pra também exigir um timestamp unix recente e recusar o que estiver fora da janela:
 
 ```python
-from tempest_fastapi_sdk import WebhookSignatureVerifier
+from tempest_fastapi_sdk.api import WebhookSignatureVerifier
 
 from src.core.settings import settings
 
@@ -83,7 +83,7 @@ check_github = github.dependency(
 Para provedores que assinam com uma chave privada RSA (Apple App Store, Google Play, serviços enterprise custom), troque `WebhookSignatureVerifier` por `RSAWebhookSignatureVerifier` — mesma superfície `verify(body, signature)`, mas valida a assinatura contra uma chave pública codificada em PEM. Usa `RSASSA-PKCS1-v1_5` sobre SHA-256/384/512 (configurável via `algorithm=`). Requer o pacote `cryptography` (instalado com o extra `[webpush]`).
 
 ```python
-from tempest_fastapi_sdk import RSAWebhookSignatureVerifier
+from tempest_fastapi_sdk.api import RSAWebhookSignatureVerifier
 
 from src.core.settings import settings
 
@@ -120,7 +120,7 @@ import asyncio
 
 import httpx
 
-from tempest_fastapi_sdk import WebhookSender, WebhookSignatureVerifier
+from tempest_fastapi_sdk.api import WebhookSender, WebhookSignatureVerifier
 
 from src.core.settings import settings
 
@@ -191,7 +191,7 @@ perdia, as entregas boas inclusive.
 ```python
 import httpx
 
-from tempest_fastapi_sdk import WebhookSender
+from tempest_fastapi_sdk.api import WebhookSender
 
 
 def internal_sender(client: httpx.AsyncClient) -> WebhookSender:

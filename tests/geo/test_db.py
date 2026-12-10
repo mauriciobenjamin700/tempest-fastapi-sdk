@@ -11,12 +11,9 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    PageSizeTooLargeException,
-    Q,
-)
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import Q
+from tempest_fastapi_sdk.exceptions import PageSizeTooLargeException
 from tempest_fastapi_sdk.geo import (
     EARTH_RADIUS_KM,
     Coordinate,

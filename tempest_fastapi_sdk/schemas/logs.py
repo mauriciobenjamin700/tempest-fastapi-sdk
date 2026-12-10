@@ -10,7 +10,7 @@ from tempest_fastapi_sdk.schemas.base import BaseSchema
 class LogEntrySchema(BaseSchema):
     """A single structured log record parsed from a JSON log file.
 
-    The SDK's :class:`tempest_fastapi_sdk.JSONFormatter` writes one JSON
+    The SDK's :class:`tempest_fastapi_sdk.core.JSONFormatter` writes one JSON
     object per line. This schema mirrors its core fields and accepts any
     additional ``extra={...}`` keys (e.g. ``path``, ``request_id``,
     ``http_500``) via ``extra="allow"`` so nothing is silently dropped

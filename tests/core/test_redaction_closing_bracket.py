@@ -7,7 +7,7 @@ the secret reached the log, Sentry and alerts in clear.
 
 import pytest
 
-from tempest_fastapi_sdk import REDACTED, RedactionPolicy, make_sentry_before_send
+from tempest_fastapi_sdk.core import REDACTED, RedactionPolicy, make_sentry_before_send
 
 MARKERS: tuple[str, ...] = (REDACTED, "***", "[secret]", "<hidden>", "[Filtered]")
 """Replacements the idempotence checks run under, bracketed or not."""

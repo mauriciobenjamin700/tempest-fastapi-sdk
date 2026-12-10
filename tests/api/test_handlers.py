@@ -10,9 +10,9 @@ from tempest_fastapi_sdk import (
     AppException,
     ConflictException,
     NotFoundException,
-    RequestIDMiddleware,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.api import RequestIDMiddleware
 
 
 def _make_app(

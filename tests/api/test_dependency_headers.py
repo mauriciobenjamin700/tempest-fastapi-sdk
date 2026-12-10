@@ -14,7 +14,7 @@ from fastapi import Depends, FastAPI, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     CSRF_COOKIE_NAME,
     DependencyHeadersMiddleware,
     MemoryRateLimitStore,

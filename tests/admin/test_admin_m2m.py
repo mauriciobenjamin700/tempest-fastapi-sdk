@@ -9,7 +9,8 @@ import pytest
 from sqlalchemy import ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, mapped_column, relationship, selectinload
 
-from tempest_fastapi_sdk import AdminModel, AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 from tests.admin.wave2_world import (
     ARTICLES,
     OWN,

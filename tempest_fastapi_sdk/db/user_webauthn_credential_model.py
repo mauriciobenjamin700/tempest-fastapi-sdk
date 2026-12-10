@@ -126,7 +126,7 @@ def make_web_authn_credential_model(
 ) -> type[BaseWebAuthnCredentialModel]:
     """Build a concrete credential model bound to ``user_table``.
 
-    Mirrors :func:`tempest_fastapi_sdk.make_user_recovery_code_model` — a
+    Mirrors :func:`tempest_fastapi_sdk.db.make_user_recovery_code_model` — a
     one-call helper for projects that do not need to subclass the
     abstract base manually.
 

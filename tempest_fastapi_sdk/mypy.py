@@ -9,7 +9,7 @@ function that expects ``StatusEnum`` all type-check and all raise
 ``AttributeError``.
 
 With this plugin, reading such a field yields the type of the value instead:
-``str`` for a ``str``-based enum (:class:`~tempest_fastapi_sdk.BaseStrEnum`,
+``str`` for a ``str``-based enum (:class:`~tempest_fastapi_sdk.core.BaseStrEnum`,
 ``StrEnum``), ``int`` for an ``int``-based one, and ``object`` for a plain
 ``Enum``, whose values can be anything. ``Optional``, unions, ``list``,
 ``tuple``, ``dict`` and the other generics are rewritten argument by

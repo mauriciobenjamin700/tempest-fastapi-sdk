@@ -35,10 +35,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    make_auth_router,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import make_auth_router
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 from tempest_fastapi_sdk.utils.token_types import (
     ACCESS_TOKEN_TYPE,

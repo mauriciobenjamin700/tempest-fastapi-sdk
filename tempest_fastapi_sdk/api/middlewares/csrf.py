@@ -110,7 +110,7 @@ def make_csrf_token_dependency(
             FastAPI copies the ``Set-Cookie`` onto the final response only
             when the handler returns data. A handler that returns its own
             ``Response`` gets it through
-            :class:`~tempest_fastapi_sdk.DependencyHeadersMiddleware`; without
+            :class:`~tempest_fastapi_sdk.api.DependencyHeadersMiddleware`; without
             that middleware it reads the token from
             ``request.state.csrf_token`` and sets the cookie itself.
         """

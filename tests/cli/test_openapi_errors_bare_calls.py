@@ -283,7 +283,7 @@ class TestGuardsStillResolve:
             '"""Thing routes."""\n'
             "\n"
             "from fastapi import APIRouter\n"
-            "from tempest_fastapi_sdk import requires\n"
+            "from tempest_fastapi_sdk.authz import requires\n"
             "\n"
             "from src.guards import require_thing\n"
             "\n"

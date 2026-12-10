@@ -16,12 +16,10 @@ from tempest_fastapi_sdk import (
     BaseResponseSchema,
     BaseSchema,
     BaseService,
-    IntegerPrimaryKeyMixin,
-    NaiveTimestampMixin,
     NotFoundException,
-    PrimaryKeySchemaMixin,
-    TimestampSchemaMixin,
 )
+from tempest_fastapi_sdk.db import IntegerPrimaryKeyMixin, NaiveTimestampMixin
+from tempest_fastapi_sdk.schemas import PrimaryKeySchemaMixin, TimestampSchemaMixin
 
 
 class Widget(BaseModel):

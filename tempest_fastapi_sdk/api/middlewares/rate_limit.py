@@ -458,7 +458,7 @@ def _rate_limit_headers(
     """Build the ``RateLimit-*`` / ``Retry-After`` headers of a decision.
 
     Shared by :class:`RateLimitMiddleware` and
-    :func:`~tempest_fastapi_sdk.make_rate_limit_dependency`, so a route
+    :func:`~tempest_fastapi_sdk.api.make_rate_limit_dependency`, so a route
     limited by either one advertises its limit with the same headers.
 
     Args:
@@ -492,7 +492,7 @@ def _rate_limit_details(*, retry_after: int, limit: int) -> dict[str, Any]:
     """Build the ``details`` object of the ``429`` envelope.
 
     Shared by :class:`RateLimitMiddleware` and
-    :func:`~tempest_fastapi_sdk.make_rate_limit_dependency`.
+    :func:`~tempest_fastapi_sdk.api.make_rate_limit_dependency`.
 
     Args:
         retry_after (int): Seconds to wait — the ``Retry-After`` value.
@@ -798,7 +798,7 @@ class RateLimitMiddleware:
                 for humans -- clients branch on ``code``.
             error_code (str): ``code`` of the 429 envelope, the stable
                 identifier a client branches on. Defaults to
-                :class:`~tempest_fastapi_sdk.TooManyRequestsException`'s
+                :class:`~tempest_fastapi_sdk.exceptions.TooManyRequestsException`'s
                 own ``TOO_MANY_REQUESTS``, so a route documented with
                 ``error_responses(TooManyRequestsException)`` matches
                 what the middleware actually sends.

@@ -49,7 +49,7 @@ at any depth:
 ```python
 import sentry_sdk
 
-from tempest_fastapi_sdk import make_sentry_before_send
+from tempest_fastapi_sdk.core import make_sentry_before_send
 
 sentry_sdk.init(
     dsn="https://public@sentry.example.com/1",
@@ -119,7 +119,7 @@ You can use it outside Sentry, on any payload that must leave without
 secrets and without changing shape:
 
 ```python
-from tempest_fastapi_sdk import RedactionPolicy
+from tempest_fastapi_sdk.core import RedactionPolicy
 
 payload: dict[str, object] = {
     "headers": [(b"host", b"api.example.com"), (b"x-auth", b"Bearer abc123")],
@@ -150,7 +150,7 @@ and Sentry's marker:
 ```python
 import sentry_sdk
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core import (
     SECRET_KEY_PATTERN,
     SENTRY_FILTERED,
     RedactionPolicy,

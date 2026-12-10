@@ -14,18 +14,20 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.push import (
     FCMTransport,
     PushDevice,
     PushDeviceGoneError,
     PushError,
     PushPayloadSchema,
     PushPlatformEnum,
+    WebPushTransport,
+)
+from tempest_fastapi_sdk.webpush import (
     WebPushDispatcher,
     WebPushGoneError,
     WebPushPayloadSchema,
     WebPushSubscriptionSchema,
-    WebPushTransport,
 )
 from tempest_fastapi_sdk.webpush.dispatcher import (
     WebPushEndpointRefusedError,

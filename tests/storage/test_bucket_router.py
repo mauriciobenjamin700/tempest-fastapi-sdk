@@ -17,10 +17,10 @@ from typing import Any
 import pytest
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
+from tempest_fastapi_sdk.storage import (
     AsyncMinIOClient,
     BucketRoutedMinIOClient,
-    IntegrationDisabledException,
     PutObjectItem,
     StorageBucketCredential,
 )

@@ -46,7 +46,7 @@ vazamento completo dessa tabela não autentica ninguém.
 ```python
 # src/db/models.py
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
     make_user_token_model,
     make_web_authn_credential_model,
@@ -72,7 +72,7 @@ Gere a migration como sempre — `tempest db revision -m "webauthn credentials"`
 
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import BaseAppSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings
 from tempest_fastapi_sdk.settings.mixins import (
     AuthSettings,
     DatabaseSettings,
@@ -139,12 +139,8 @@ settings = Settings(
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    UserAuthService,
-    WebAuthnService,
-    make_auth_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService, WebAuthnService, make_auth_router
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserTokenModel, UserWebAuthnCredentialModel
@@ -276,7 +272,7 @@ na B não encontra estado nenhum:
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import RedisWebAuthnChallengeStore, WebAuthnService
+from tempest_fastapi_sdk.auth import RedisWebAuthnChallengeStore, WebAuthnService
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserWebAuthnCredentialModel

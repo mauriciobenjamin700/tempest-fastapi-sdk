@@ -46,13 +46,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from scripts.bench.scenario import Probe, Scenario, ServiceName
-from tempest_fastapi_sdk import BasePaginationSchema, BaseSchema
+from tempest_fastapi_sdk import BaseSchema
 from tempest_fastapi_sdk.db import (
     AsyncDatabaseManager,
     BaseModel,
     BaseRepository,
     session_dependency_for,
 )
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
 
 SEED_ROWS: int = 10_000
 """Rows in ``bench_item``."""

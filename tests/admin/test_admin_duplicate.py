@@ -11,8 +11,12 @@ from pydantic import BaseModel as Schema
 from sqlalchemy import Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminModel, AsyncDatabaseManager, BaseModel
-from tempest_fastapi_sdk.admin import AdminCreateHandler, AdminPermissionEnum
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
+    AdminCreateHandler,
+    AdminModel,
+    AdminPermissionEnum,
+)
 from tempest_fastapi_sdk.admin.forms import unique_field_names
 from tests.admin.wave2_world import (
     ARTICLES,

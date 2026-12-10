@@ -56,12 +56,12 @@ Three objects: the **hub** (in-memory state), the **resolver** (token → user U
 # src/api/app.py
 from fastapi import FastAPI, WebSocket
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
+from tempest_fastapi_sdk.settings import WebSocketSettings
+from tempest_fastapi_sdk.utils import JWTUtils
+from tempest_fastapi_sdk.websockets import (
     WSEnvelope,
     WebSocketConnection,
     WebSocketHub,
-    WebSocketSettings,
     make_jwt_bearer_resolver,
     make_websocket_router,
 )
@@ -194,7 +194,7 @@ ws.addEventListener("close", (event) => {
 import asyncio
 from uuid import UUID, uuid4
 
-from tempest_fastapi_sdk import WSEnvelope, WebSocketHub
+from tempest_fastapi_sdk.websockets import WSEnvelope, WebSocketHub
 
 hand_a, hand_b = ["7♣"], ["A♥"]
 
@@ -249,7 +249,7 @@ Subscription lifecycle is owned by the handler:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import WebSocketConnection, WebSocketHub
+from tempest_fastapi_sdk.websockets import WebSocketConnection, WebSocketHub
 
 connection: WebSocketConnection = ...  # handed to your handler
 
@@ -278,7 +278,7 @@ why the hub writes every socket **concurrently**, each bounded by
 close code `1013` (*Try Again Later*); everyone else gets the frame as usual.
 
 ```python
-from tempest_fastapi_sdk import WebSocketHub
+from tempest_fastapi_sdk.websockets import WebSocketHub
 
 hub = WebSocketHub(max_per_user=5, send_timeout=5.0)
 ```
@@ -368,7 +368,7 @@ endpoint — no bearer at the handshake, no hub registration:
 ```python
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 
-from tempest_fastapi_sdk import WebSocketSettings
+from tempest_fastapi_sdk.settings import WebSocketSettings
 from tempest_fastapi_sdk.websockets import heartbeat
 
 app = FastAPI()
@@ -429,7 +429,7 @@ Mix `WebSocketSettings` into your `Settings` class:
 
 ```python
 # src/core/settings.py
-from tempest_fastapi_sdk import BaseAppSettings, WebSocketSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, WebSocketSettings
 
 
 class Settings(WebSocketSettings, BaseAppSettings):

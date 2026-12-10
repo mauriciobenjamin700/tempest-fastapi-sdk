@@ -37,7 +37,7 @@ serviço não muda.
 Componha o mixin `HostedGenAISettings` nas settings do serviço:
 
 ```python
-from tempest_fastapi_sdk import BaseAppSettings, HostedGenAISettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, HostedGenAISettings
 
 
 class Settings(HostedGenAISettings, BaseAppSettings):
@@ -90,7 +90,7 @@ backend é um splat:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import BaseAppSettings, HostedGenAISettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, HostedGenAISettings
 from tempest_fastapi_sdk.genai import AnthropicGenerator, OpenAICompatGenerator
 
 
@@ -312,7 +312,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from tempest_fastapi_sdk import BaseAppSettings, HostedGenAISettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, HostedGenAISettings
 from tempest_fastapi_sdk.genai import (
     StructuredCompletion,
     StructuredCompletionBackend,
@@ -447,7 +447,7 @@ AI_MODEL_FAMILY=gpt-5
 ```
 
 ```python
-from tempest_fastapi_sdk import BaseAppSettings, HostedGenAISettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, HostedGenAISettings
 from tempest_fastapi_sdk.genai import TextBackend, hosted_generator
 
 
@@ -506,7 +506,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from tempest_fastapi_sdk import BaseAppSettings, HostedGenAISettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, HostedGenAISettings
 from tempest_fastapi_sdk.genai import (
     StructuredCompletion,
     StructuredCompletionBackend,

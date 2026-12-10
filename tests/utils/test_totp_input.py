@@ -6,7 +6,7 @@ import base64
 
 import pytest
 
-from tempest_fastapi_sdk import TOTPHelper, verify_opaque_token
+from tempest_fastapi_sdk.utils import TOTPHelper, verify_opaque_token
 
 pytest.importorskip("pyotp")
 

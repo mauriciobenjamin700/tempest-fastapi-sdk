@@ -115,14 +115,14 @@ class PageSizeTooLargeException(ValidationException):
 class PasswordTooLongException(ValidationException, ValueError):  # noqa: N818
     """Raised when a password is above bcrypt's 72-byte input limit.
 
-    :meth:`~tempest_fastapi_sdk.PasswordUtils.hash` raises it instead of
+    :meth:`~tempest_fastapi_sdk.utils.PasswordUtils.hash` raises it instead of
     letting bcrypt's own ``ValueError`` escape, which reached the client
     as a ``500`` whenever a caller hashed a password without running
-    :func:`~tempest_fastapi_sdk.check_password_policy` first (a seed
+    :func:`~tempest_fastapi_sdk.utils.check_password_policy` first (a seed
     script, an admin action, a hand-written signup). The limit is in
     UTF-8 **bytes**, so an accented letter costs two and an emoji four.
 
-    The response is the one :class:`~tempest_fastapi_sdk.UserAuthService`
+    The response is the one :class:`~tempest_fastapi_sdk.auth.UserAuthService`
     already gives for the same violation: status ``422``, code
     ``VALIDATION_ERROR``, catalog key ``PASSWORD_TOO_LONG`` and
     ``details={"max_bytes": 72, "length_bytes": <n>}``.

@@ -10,7 +10,7 @@ especificação oficial do provedor.
 ## Instalando e conectando
 
 ```python
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment.mercado_pago import (
     DEFAULT_BASE_URL,
     MercadoPagoClient,
@@ -26,7 +26,8 @@ client: MercadoPagoClient = MercadoPagoClient(http)
 Ou pelo mixin de settings, que já resolve o prefixo:
 
 ```python
-from tempest_fastapi_sdk import HTTPClient, MercadoPagoSettings
+from tempest_fastapi_sdk.settings import MercadoPagoSettings
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment.mercado_pago import MercadoPagoClient
 
 
@@ -140,7 +141,7 @@ import asyncio
 import os
 from datetime import timedelta
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import (
     CardChargeRequest,
     PixChargeRequest,
@@ -478,7 +479,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import (
     PixEventTypeEnum,
     confirm_pix_payment,
@@ -635,7 +636,7 @@ perda:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.payment.mercado_pago import (
     DEFAULT_BASE_URL,
     AuthenticatedUser,

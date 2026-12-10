@@ -139,7 +139,8 @@ enum, então o mypy aceita código que o runtime recusa:
 ```python
 from typing import reveal_type
 
-from tempest_fastapi_sdk import BaseSchema, BaseStrEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import BaseStrEnum
 
 # docs-guard: skip — os erros abaixo são o assunto da seção
 
@@ -267,7 +268,7 @@ Rejeita qualquer valor que não seja **já** do tipo anotado. Argumentos
 **e** retorno são validados.
 
 ```python
-from tempest_fastapi_sdk import strict_types
+from tempest_fastapi_sdk.core import strict_types
 
 # docs-guard: skip — a chamada recusada abaixo é o assunto da seção
 
@@ -287,7 +288,7 @@ Igual, mas coage quando o pydantic consegue sem ambiguidade
 (`"1"` -> `1`). Útil para input "stringly-typed".
 
 ```python
-from tempest_fastapi_sdk import typed
+from tempest_fastapi_sdk.core import typed
 
 # docs-guard: skip — a chamada recusada abaixo é o assunto da seção
 
@@ -310,7 +311,7 @@ na importação (não depende de rodar o linter). `self`/`cls` e
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import require_annotations
+from tempest_fastapi_sdk.core import require_annotations
 
 
 @require_annotations
@@ -347,7 +348,7 @@ def bad(a) -> int:                 # TypeError no import:
 `BaseStrEnum` / `BaseIntEnum` estendem o `Enum` da stdlib com helpers ajustados para o round-trip Pydantic + SQLAlchemy (lookup por valor, herança serializável `str` / `int` em JSON, `__contains__` que aceita valores crus). Use-os em todo enum que cruza a fronteira da API.
 
 ```python
-from tempest_fastapi_sdk import BaseIntEnum, BaseStrEnum
+from tempest_fastapi_sdk.core import BaseIntEnum, BaseStrEnum
 
 
 class OrderStatusEnum(BaseStrEnum):

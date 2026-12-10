@@ -711,7 +711,8 @@ from typing import Annotated
 
 from fastapi import FastAPI, File, Form, UploadFile
 
-from tempest_fastapi_sdk import BodySizeLimitMiddleware, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
 from tempest_fastapi_sdk.pdf import PdfExtractorEnum, PdfPagesResult, read_pdf_pages
 
 app: FastAPI = FastAPI()

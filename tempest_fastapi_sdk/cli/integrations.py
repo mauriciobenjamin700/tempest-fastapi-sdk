@@ -230,7 +230,7 @@ def integrations_verify(
     async def _call() -> Any:
         import importlib
 
-        from tempest_fastapi_sdk import HTTPClient
+        from tempest_fastapi_sdk.utils import HTTPClient
 
         module = importlib.import_module(module_name)
         client_class = getattr(module, class_name)

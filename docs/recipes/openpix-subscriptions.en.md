@@ -337,7 +337,7 @@ If your account needs to send the new amount, send it through the
 `HTTPClient` — same transport, same headers, retry and circuit breaker:
 
 ```python
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 
 async def bump_to(http: HTTPClient, reference: str, cents: int) -> None:

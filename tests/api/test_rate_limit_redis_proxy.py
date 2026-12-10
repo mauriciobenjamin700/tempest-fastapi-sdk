@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import RateLimitMiddleware, RedisRateLimitStore
+from tempest_fastapi_sdk.api import RateLimitMiddleware, RedisRateLimitStore
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 fakeredis = pytest.importorskip("fakeredis")

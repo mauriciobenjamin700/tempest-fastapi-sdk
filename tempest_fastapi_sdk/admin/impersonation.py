@@ -8,7 +8,7 @@ the confirmation page, the refusal of a target that is itself an admin
 account, the record of who entered as whom, and the redirect.
 
 :func:`make_jwt_impersonation_handler` is the handler for a service whose
-users carry a :class:`~tempest_fastapi_sdk.JWTUtils` access token: it signs
+users carry a :class:`~tempest_fastapi_sdk.utils.JWTUtils` access token: it signs
 a short-lived token for the target, with the operator in the RFC 8693
 ``act`` claim, and places it in a URL template the service provides.
 """
@@ -84,14 +84,14 @@ def make_jwt_impersonation_handler(
 
     The token carries ``sub`` (the ``id`` of the account the admin resolved
     and checked — see ``AdminModel(impersonate_account=...)``), ``typ`` set to
-    :data:`~tempest_fastapi_sdk.ACCESS_TOKEN_TYPE` — so
-    :func:`~tempest_fastapi_sdk.make_bearer_token_dependency` and
-    :func:`~tempest_fastapi_sdk.make_jwt_user_dependency` accept it like any
+    :data:`~tempest_fastapi_sdk.utils.ACCESS_TOKEN_TYPE` — so
+    :func:`~tempest_fastapi_sdk.api.make_bearer_token_dependency` and
+    :func:`~tempest_fastapi_sdk.api.make_jwt_user_dependency` accept it like any
     access token signed with the same secret — the target's ``email`` when
     it has one, and ``act = {"sub": <operator id>}``, the RFC 8693 actor
     claim, so the app can tell an impersonated session from the user's own
     and log the operator behind each request
-    (:func:`~tempest_fastapi_sdk.token_actor` reads it back, so a sensitive
+    (:func:`~tempest_fastapi_sdk.utils.token_actor` reads it back, so a sensitive
     route can refuse an impersonated session). ``iat`` / ``exp`` come from
     :meth:`JWTUtils.encode` with ``ttl``. The token is otherwise an ordinary
     access token: every route that accepts the user's own token accepts it.

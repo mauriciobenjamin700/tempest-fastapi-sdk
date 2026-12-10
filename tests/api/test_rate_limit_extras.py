@@ -10,8 +10,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from starlette.requests import Request
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
+from tempest_fastapi_sdk.api import (
     MemoryRateLimitStore,
     RateLimitMiddleware,
     RateLimitResult,
@@ -21,6 +20,7 @@ from tempest_fastapi_sdk import (
     key_by_jwt_claim,
     key_by_jwt_subject,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 
 
 def _request(

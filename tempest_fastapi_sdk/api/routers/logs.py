@@ -87,7 +87,7 @@ Ported from the ``suffix`` formats of
 def rotated_log_files(path: str | Path) -> list[Path]:
     """List the rotated backups of one log file, newest first.
 
-    :func:`~tempest_fastapi_sdk.configure_logging` rotates either by size
+    :func:`~tempest_fastapi_sdk.core.configure_logging` rotates either by size
     (``info.log.1`` is the newest backup, higher numbers are older) or by
     time (``info.log.2026-10-20``, ``info.log.2026-10-20_13`` for hourly
     rotation; later dates are newer). Both shapes are listed, so a reader
@@ -546,7 +546,7 @@ def clear_log_files(
 
     The truncate behind ``DELETE /logs``, public for the same reason as
     :func:`read_log_entries`. Files are **truncated in place**, not unlinked:
-    the handlers :func:`tempest_fastapi_sdk.configure_logging` attached hold
+    the handlers :func:`tempest_fastapi_sdk.core.configure_logging` attached hold
     an open descriptor on each path, and deleting the file would leave them
     writing to an inode nothing can read back. A missing file is created
     empty, so the post-condition is the same either way.
@@ -645,7 +645,7 @@ def make_logs_router(
     """Build a router that serves the on-disk JSON logs, paginated.
 
     Mounts ``GET <prefix>`` which reads the files produced by
-    :func:`tempest_fastapi_sdk.configure_logging` (called with
+    :func:`tempest_fastapi_sdk.core.configure_logging` (called with
     ``log_dir=...``) through :func:`read_log_entries` and returns a
     :class:`BasePaginationSchema` of :class:`LogEntrySchema`, newest
     records first. ``DELETE <prefix>`` empties the same files through

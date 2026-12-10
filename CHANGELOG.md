@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+
+- **A raiz `tempest_fastapi_sdk` da 1.0 é só o núcleo (#1085).** Como o
+  `from fastapi import FastAPI, APIRouter, Depends`, a raiz fica na 1.0.0
+  com 16 nomes: `TempestAPIRouter`, `register_exception_handlers`,
+  `run_server`, `BaseModel`, `BaseRepository`, `BaseService`,
+  `BaseController`, `Controller`, `BaseSchema`, `BaseResponseSchema`,
+  `AsyncDatabaseManager`, `AppException`, `NotFoundException`,
+  `ConflictException`, `ForbiddenException` e `UnauthorizedException`. Os
+  outros 891 nomes da raiz continuam importando e resolvem para o mesmo
+  objeto do subpacote, mas agora emitem `TempestDeprecationWarning`
+  (`removed_in="1.0.0"`) com o import novo, por exemplo
+  `from tempest_fastapi_sdk.auth import UserAuthService`; os apelidos
+  `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` seguem com a mensagem da 0.390.0.
+  O `__all__` raiz passou a ter só o núcleo e `__version__`, então
+  `from tempest_fastapi_sdk import *` não avisa; o bloco `TYPE_CHECKING`
+  mantém todos os nomes, e um import antigo da raiz continua passando no
+  `mypy --strict` do consumidor (`tests/core/test_root_deprecation.py`).
+  As 891 entradas do registro saem do mapa da raiz
+  (`root_export_deprecations()`), conferidas por
+  `tests/test_deprecation_registry_guard.py`, e o
+  `tests/test_root_import_guard.py` falha quando código, teste, template ou
+  doc do repositório importa da raiz um nome fora do núcleo. Código que o
+  SDK escreve no seu projeto também mudou: o `tempest new` importa dos
+  subpacotes, o `tempest openapi fix` insere
+  `from tempest_fastapi_sdk.api import error_responses`, o cliente gerado
+  importa `HTTPClient`/`form_encode` de `tempest_fastapi_sdk.utils` e os
+  schemas gerados importam `BaseStrEnum`/`BaseIntEnum` de
+  `tempest_fastapi_sdk.core`. Docs, README e exemplos de docstring passam a
+  ensinar o import do subpacote; a política está em `docs/deprecation.md`
+  (seção "Raiz na 1.0").
+  **Migração:** rode a suíte com
+  `-W error::tempest_fastapi_sdk.core.TempestDeprecationWarning` e troque
+  cada import que ela acusar pelo que a mensagem diz
+  (`from tempest_fastapi_sdk import PasswordUtils` →
+  `from tempest_fastapi_sdk.utils import PasswordUtils`); deixe na raiz só
+  os 16 nomes do núcleo.
+
 ## [0.391.0] — 2026-12-10
 
 ### Added

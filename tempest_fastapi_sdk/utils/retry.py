@@ -40,7 +40,7 @@ class RetryLogger(Protocol):
     when the budget runs out. Typing the parameter as
     ``logging.Logger`` named the *implementation* the SDK happens to
     use rather than that requirement — and excluded
-    :class:`~tempest_fastapi_sdk.LogUtils`, which is the logger this
+    :class:`~tempest_fastapi_sdk.utils.LogUtils`, which is the logger this
     same SDK hands the service. A module that opens with
     ``logger: LogUtils = LogUtils(__name__)`` could not pass that
     ``logger`` to a decorator shipped alongside it: the call worked at
@@ -99,10 +99,10 @@ class RetryPolicy:
         retry_statuses (frozenset[int]): HTTP status codes worth
             retrying. Defaults to common 5xx; ``429`` is included
             because it usually means "back off and try again". Read by
-            :class:`~tempest_fastapi_sdk.HTTPClient` only —
+            :class:`~tempest_fastapi_sdk.utils.HTTPClient` only —
             :func:`async_retry` branches on exceptions instead.
         retry_on_read_timeout (bool): Whether
-            :class:`~tempest_fastapi_sdk.HTTPClient` retries a request
+            :class:`~tempest_fastapi_sdk.utils.HTTPClient` retries a request
             whose response did not arrive within the read timeout.
             ``True`` (default) suits a call the server answers quickly,
             where a slow read means a stalled connection. Set it to
@@ -113,7 +113,7 @@ class RetryPolicy:
             ``max_attempts`` x the timeout instead of once. The
             generators in :mod:`tempest_fastapi_sdk.genai` default to
             ``False``. ``ConnectError`` is retried either way, since no
-            work started. Read by :class:`~tempest_fastapi_sdk.HTTPClient`
+            work started. Read by :class:`~tempest_fastapi_sdk.utils.HTTPClient`
             only.
     """
 
@@ -148,7 +148,7 @@ def async_retry(
 
     Example:
 
-        >>> from tempest_fastapi_sdk import RetryPolicy, async_retry
+        >>> from tempest_fastapi_sdk.utils import RetryPolicy, async_retry
         >>>
         >>> @async_retry(RetryPolicy(max_attempts=5), (ConnectionError,))
         ... async def connect(url: str) -> None:
@@ -176,7 +176,7 @@ def async_retry(
         logger (RetryLogger | None): Where the retry and give-up
             records go. Anything with ``warning`` and ``error`` fits —
             a ``logging.Logger``, or the
-            :class:`~tempest_fastapi_sdk.LogUtils` this SDK hands the
+            :class:`~tempest_fastapi_sdk.utils.LogUtils` this SDK hands the
             service. ``None`` uses this module's logger.
 
     Returns:

@@ -21,7 +21,8 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import BaseModel, BaseUserModel, make_voice_profile_model
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import BaseUserModel, make_voice_profile_model
 from tempest_fastapi_sdk.exceptions import NotFoundException
 from tempest_fastapi_sdk.genai.audio import (
     ConsentRequired,

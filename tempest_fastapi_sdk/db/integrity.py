@@ -379,7 +379,7 @@ def parse_integrity_error(error: BaseException) -> IntegrityFailure:
     Example:
 
         >>> from sqlalchemy.exc import IntegrityError
-        >>> from tempest_fastapi_sdk import parse_integrity_error
+        >>> from tempest_fastapi_sdk.db import parse_integrity_error
         >>>
         >>> def to_conflict(error: IntegrityError) -> dict[str, object]:
         ...     failure = parse_integrity_error(error)
@@ -505,7 +505,7 @@ def describe_database_error(error: DBAPIError) -> str:
     """Summarize a database error without the server's text.
 
     What the SDK logs in place of ``str(error)``: the 5xx handlers through
-    :func:`~tempest_fastapi_sdk.redact_database_errors`, and
+    :func:`~tempest_fastapi_sdk.api.redact_database_errors`, and
     :class:`~tempest_fastapi_sdk.BaseRepository` when it turns an
     ``IntegrityError`` into a ``409``. Postgres's text quotes the row —
     ``DETAIL:  Key (cpf)=(123.456.789-00) already exists.`` — so the value

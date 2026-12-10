@@ -274,7 +274,7 @@ def make_auth_router(
             ``AUTH_OAUTH_ENABLED`` is on. The key is stored on every
             linked-identity row, so renaming one after accounts exist
             orphans them. Anything satisfying
-            :class:`~tempest_fastapi_sdk.OAuthClient` is accepted, so a
+            :class:`~tempest_fastapi_sdk.api.OAuthClient` is accepted, so a
             provider the SDK does not ship is wired the same way Google
             is.
         token_strict (bool): Whether the router's authenticated routes
@@ -290,11 +290,11 @@ def make_auth_router(
             the length of its TTL.
         token_legacy_claims (Collection[str]): Claim names to read the
             token type from when ``typ`` is absent, in order. Defaults to
-            :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+            :data:`~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS`
             (``type``, ``token_type``); ``()`` reads none. Pair a custom
             name with ``token_strict=True``: the claims classify the old
             tokens, strict refuses whatever stays unclassified. See
-            :func:`~tempest_fastapi_sdk.token_type_allowed`.
+            :func:`~tempest_fastapi_sdk.utils.token_type_allowed`.
         mfa_throttle (AttemptThrottle | None): Failure budget for
             every route of this router that checks a TOTP or recovery
             code (``POST /auth/mfa/verify``, ``/auth/mfa/confirm`` and
@@ -305,11 +305,11 @@ def make_auth_router(
             ``Retry-After`` before the code is checked; a successful
             verification clears the key.
             ``None`` (default) builds one over an
-            :class:`~tempest_fastapi_sdk.InMemoryThrottleBackend` with
+            :class:`~tempest_fastapi_sdk.utils.InMemoryThrottleBackend` with
             ``MFA_THROTTLE_MAX_ATTEMPTS`` (5) wrong codes per
             ``MFA_THROTTLE_WINDOW_SECONDS`` (900). That counter lives in
             the process: with more than one worker or replica, pass an
-            :class:`~tempest_fastapi_sdk.AttemptThrottle` over the shared
+            :class:`~tempest_fastapi_sdk.utils.AttemptThrottle` over the shared
             Redis client instead.
         login_throttle (AttemptThrottle | Literal[False] | None): Failure
             budget for ``POST /auth/login`` (and the cookie login), keyed
@@ -322,7 +322,7 @@ def make_auth_router(
             spent the same way for an e-mail that has no account, so the
             ``429`` does not tell which addresses exist. ``None``
             (default) builds one over an
-            :class:`~tempest_fastapi_sdk.InMemoryThrottleBackend` with
+            :class:`~tempest_fastapi_sdk.utils.InMemoryThrottleBackend` with
             ``LOGIN_THROTTLE_MAX_ATTEMPTS`` (5) per
             ``LOGIN_THROTTLE_WINDOW_SECONDS`` (900) — per process, so pass
             one over Redis with more than one worker. ``False`` turns the
@@ -350,7 +350,7 @@ def make_auth_router(
         trusted_ip_header (str | None): Single edge-set header holding the
             real client IP (e.g. ``"x-real-ip"``) for the IP-keyed
             throttles. ``None`` uses the transport peer. See
-            :func:`~tempest_fastapi_sdk.get_client_ip`.
+            :func:`~tempest_fastapi_sdk.utils.get_client_ip`.
         docs_locale (str | None): Language of the OpenAPI ``summary``
             and ``description`` text — ``"en-US"`` or ``"pt-BR"``.
             ``None`` (default) reads ``API_DOCS_LOCALE`` through

@@ -2,7 +2,7 @@
 
 .. code-block:: python
 
-    from tempest_fastapi_sdk import UploadUtils
+    from tempest_fastapi_sdk.utils import UploadUtils
     from tempest_fastapi_sdk.integrations.storage.google_drive import (
         GoogleDriveUploadStorage,
     )

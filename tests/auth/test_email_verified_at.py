@@ -23,17 +23,19 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.api import OAuthUser
+from tempest_fastapi_sdk.auth import (
     SIGNUP_PROTECTED_FIELDS,
-    BaseModel,
+    AuthUserSchema,
+    UserAuthService,
+)
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
     NameMixin,
-    OAuthUser,
-    UserAuthService,
     make_user_oauth_account_model,
     make_user_token_model,
 )
-from tempest_fastapi_sdk.auth import AuthUserSchema
 from tempest_fastapi_sdk.exceptions import OAuthEmailTakenException
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils

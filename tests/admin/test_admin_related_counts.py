@@ -9,7 +9,8 @@ from typing import Any
 import pytest
 from sqlalchemy import event
 
-from tempest_fastapi_sdk import AdminModel, AsyncDatabaseManager, RelatedCount
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminModel, RelatedCount
 from tests.admin.wave2_world import (
     ARTICLES,
     COMMENTS,

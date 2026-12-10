@@ -259,10 +259,10 @@ class PasswordUtils:
         characters, so an emoji costs four and an accented Latin letter
         two. The length is checked here, before bcrypt sees the input,
         and a longer password raises
-        :class:`~tempest_fastapi_sdk.PasswordTooLongException`: under
+        :class:`~tempest_fastapi_sdk.exceptions.PasswordTooLongException`: under
         :func:`~tempest_fastapi_sdk.register_exception_handlers` that is
         the same ``422`` (catalog key ``PASSWORD_TOO_LONG``) that
-        :class:`~tempest_fastapi_sdk.UserAuthService` answers, not a
+        :class:`~tempest_fastapi_sdk.auth.UserAuthService` answers, not a
         ``500``. The exception also subclasses :class:`ValueError`, the
         type bcrypt raised before, so an existing ``except ValueError``
         keeps catching it. This method never truncates, even when

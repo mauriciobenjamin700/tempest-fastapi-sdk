@@ -51,7 +51,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     EnvironmentSettings,
     ZapSettings,
@@ -109,7 +109,7 @@ WhatsApp recebeu:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     AcceptedResponseStatus,
     SendTextRequest,
@@ -162,7 +162,7 @@ repetir aquela mensagem:
 import asyncio
 from uuid import uuid4
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     SendTextRequest,
     ZapClient,
@@ -244,7 +244,7 @@ os campos do formulário achatados — o arquivo em `files`, os escalares em
 import asyncio
 from pathlib import Path
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import ZapClient
 
 
@@ -295,7 +295,7 @@ e adivinhar um corrompe em silêncio.
 import asyncio
 from pathlib import Path
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import ZapClient
 
 

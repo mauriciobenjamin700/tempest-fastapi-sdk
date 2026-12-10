@@ -2,7 +2,7 @@
 
 :class:`BaseSearchSchema` is to :meth:`BaseRepository.search
 <tempest_fastapi_sdk.BaseRepository.search>` what
-:class:`~tempest_fastapi_sdk.BasePaginationFilterSchema` is to ``paginate``:
+:class:`~tempest_fastapi_sdk.schemas.BasePaginationFilterSchema` is to ``paginate``:
 its fields carry the names of the repository's arguments (``q`` is the term,
 ``fields`` the columns), and its ``searchable_columns`` mirrors the
 repository's, the way ``orderable_columns`` mirrors ``order_by``. A column

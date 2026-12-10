@@ -77,7 +77,8 @@ ALERT_APP_MIN_SEVERITY=fatal
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import EmailUtils, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.utils import EmailUtils
 from tempest_fastapi_sdk.alerts import (
     AlertNotifier,
     EmailAlertChannel,
@@ -307,7 +308,7 @@ sem restart:
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.alerts import AlertRecipientsProvider, admin_recipients
 
 

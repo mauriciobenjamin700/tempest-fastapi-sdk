@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     BusinessMetrics,
     make_prometheus_registry,
     make_prometheus_router,

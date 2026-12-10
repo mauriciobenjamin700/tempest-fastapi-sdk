@@ -101,7 +101,7 @@ def email_test(
     )
 
     async def _send() -> None:
-        from tempest_fastapi_sdk import EmailUtils
+        from tempest_fastapi_sdk.utils import EmailUtils
 
         mailer = EmailUtils(**kwargs)
         await mailer.send(

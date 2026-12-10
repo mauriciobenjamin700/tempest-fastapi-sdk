@@ -210,7 +210,7 @@ class DbDeadLetterSink:
     What a row holds, by default:
 
     * ``error`` — the exception's message after
-      :func:`~tempest_fastapi_sdk.redact_database_errors` (a database
+      :func:`~tempest_fastapi_sdk.api.redact_database_errors` (a database
       error's ``DETAIL``, with the row's values, is replaced) and the
       :class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy` (e-mail,
       bearer, JWT and ``key=value`` secrets become ``[REDACTED]``);

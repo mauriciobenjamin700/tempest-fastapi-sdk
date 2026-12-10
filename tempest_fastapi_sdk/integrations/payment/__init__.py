@@ -29,7 +29,7 @@ Available:
 
 .. code-block:: python
 
-    from tempest_fastapi_sdk import HTTPClient
+    from tempest_fastapi_sdk.utils import HTTPClient
     from tempest_fastapi_sdk.integrations.payment.openpix import (
         OpenPixClient,
         OpenPixEnvironmentEnum,

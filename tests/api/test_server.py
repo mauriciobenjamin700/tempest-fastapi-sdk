@@ -5,7 +5,8 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import patch
 
-from tempest_fastapi_sdk import ServerSettings, run_server
+from tempest_fastapi_sdk import run_server
+from tempest_fastapi_sdk.settings import ServerSettings
 
 
 class TestRunServer:

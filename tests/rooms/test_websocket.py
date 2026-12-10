@@ -235,8 +235,8 @@ class TestJwtIdentity:
     """``make_jwt_room_identity_resolver`` admits access tokens only."""
 
     async def test_access_token_maps_to_an_identity(self) -> None:
-        from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, JWTUtils
         from tempest_fastapi_sdk.rooms import make_jwt_room_identity_resolver
+        from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, JWTUtils
 
         tokens = JWTUtils(secret="s" * 32)
         resolve = make_jwt_room_identity_resolver(tokens)
@@ -248,8 +248,12 @@ class TestJwtIdentity:
 
     @pytest.mark.parametrize("token_type", ["refresh", "mfa", None])
     async def test_other_token_types_are_refused(self, token_type: str | None) -> None:
-        from tempest_fastapi_sdk import MFA_TOKEN_TYPE, REFRESH_TOKEN_TYPE, JWTUtils
         from tempest_fastapi_sdk.rooms import make_jwt_room_identity_resolver
+        from tempest_fastapi_sdk.utils import (
+            MFA_TOKEN_TYPE,
+            REFRESH_TOKEN_TYPE,
+            JWTUtils,
+        )
 
         tokens = JWTUtils(secret="s" * 32)
         typ = {"refresh": REFRESH_TOKEN_TYPE, "mfa": MFA_TOKEN_TYPE}.get(

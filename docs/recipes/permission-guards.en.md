@@ -82,7 +82,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import error_responses, requires
+from tempest_fastapi_sdk.api import error_responses
+from tempest_fastapi_sdk.authz import requires
 from tempest_fastapi_sdk.auth import require_active
 
 from src.api.dependencies import get_current_user, get_order_controller
@@ -131,7 +132,7 @@ When the signature holds more than one user, point at the right one:
 ```python
 from fastapi import Depends
 
-from tempest_fastapi_sdk import requires
+from tempest_fastapi_sdk.authz import requires
 
 from src.api.dependencies.auth import get_current_user, get_target_user
 from src.core.guards import can_ban_users
@@ -175,7 +176,8 @@ the function body**. That is how the SDK guards
 ```python
 from fastapi import Depends
 
-from tempest_fastapi_sdk import require_active, requires
+from tempest_fastapi_sdk.auth import require_active
+from tempest_fastapi_sdk.authz import requires
 
 from src.api.dependencies.auth import get_current_user_soft
 from src.db.models import UserModel
@@ -219,7 +221,8 @@ and broken your clients.
 The refusal is now a parameter:
 
 ```python
-from tempest_fastapi_sdk import ForbiddenException, require_admin
+from tempest_fastapi_sdk import ForbiddenException
+from tempest_fastapi_sdk.auth import require_admin
 
 
 class UserIsNotAdminError(ForbiddenException):
@@ -238,7 +241,8 @@ For the flags the SDK does not model — `is_producer`, `is_staff`,
 `is_verified`, which you were hand-writing anyway — use the factory:
 
 ```python
-from tempest_fastapi_sdk import ForbiddenException, make_flag_guard
+from tempest_fastapi_sdk import ForbiddenException
+from tempest_fastapi_sdk.auth import make_flag_guard
 
 
 class UserIsNotProducerError(ForbiddenException):
@@ -271,7 +275,8 @@ truthy":
 ```python
 from enum import StrEnum
 
-from tempest_fastapi_sdk import ForbiddenException, make_value_guard
+from tempest_fastapi_sdk import ForbiddenException
+from tempest_fastapi_sdk.auth import make_value_guard
 
 
 class Role(StrEnum):
@@ -309,7 +314,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import ForbiddenException, requires
+from tempest_fastapi_sdk import ForbiddenException
+from tempest_fastapi_sdk.authz import requires
 
 from src.api.dependencies.auth import get_current_user
 from src.core.exceptions import MissingRoleException
@@ -359,7 +365,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import require_active, requires
+from tempest_fastapi_sdk.auth import require_active
+from tempest_fastapi_sdk.authz import requires
 
 from src.api.dependencies.auth import get_current_user
 from src.core.exceptions import NotOrderOwnerException
@@ -421,7 +428,7 @@ The guard receives `{"order_id": UUID(...)}` without the route handing anything 
 To audit what a route declared:
 
 ```python
-from tempest_fastapi_sdk import guard_metadata
+from tempest_fastapi_sdk.authz import guard_metadata
 
 from src.services.billing import close_month
 
@@ -439,7 +446,7 @@ service, sync or `async`:
 ```python
 from uuid import UUID
 
-from tempest_fastapi_sdk import requires
+from tempest_fastapi_sdk.authz import requires
 
 from src.api.guards import order_owner
 from src.db.models import UserModel
@@ -569,7 +576,8 @@ route, like any other exception in the flow. Details in the
 ## Auditing a route's guards
 
 ```python
-from tempest_fastapi_sdk import declared_guards, guarded_user_param, require_active
+from tempest_fastapi_sdk.auth import require_active
+from tempest_fastapi_sdk.authz import declared_guards, guarded_user_param
 
 from src.core.guards import order_owner
 from src.services.orders import delete_order

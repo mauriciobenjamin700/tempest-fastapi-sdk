@@ -10,16 +10,15 @@ import pytest
 from pydantic import SecretStr, ValidationError
 from pydantic_settings import SettingsError
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     EnvironmentSettings,
-    LocalObjectStorageClient,
     MinIOSettings,
     StorageSettings,
+    reject_conflicting_env_aliases,
 )
-from tempest_fastapi_sdk.settings import reject_conflicting_env_aliases
 from tempest_fastapi_sdk.settings.mixins import DEV_LOCAL_STORAGE_SIGNING_SECRET
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, LocalObjectStorageClient
 
 RENAMES: dict[str, tuple[str, object]] = {
     "ENDPOINT": ("s3.amazonaws.com", "s3.amazonaws.com"),

@@ -495,7 +495,8 @@ reaproveite os metadados do envelope:
 from typing import Any
 
 from pydantic import Field
-from tempest_fastapi_sdk import BasePaginationSchema, BaseSchema
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
 
 
 class EventNearbyResponse(BaseSchema):
@@ -1060,7 +1061,7 @@ None
 
 ```python
 import httpx
-from tempest_fastapi_sdk import RetryPolicy, async_retry
+from tempest_fastapi_sdk.utils import RetryPolicy, async_retry
 from tempest_fastapi_sdk.geo import (
     Coordinate,
     GeocodeResult,
@@ -1120,7 +1121,7 @@ import asyncio
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.geo import (
     BRLocationMixin,
     BRLocationSchema,

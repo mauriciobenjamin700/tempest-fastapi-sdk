@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.types import Message, Scope
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     DEFAULT_HONEYPOT_PATTERNS,
     BanStore,
     HoneypotBanMiddleware,

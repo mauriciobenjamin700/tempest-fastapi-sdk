@@ -1,6 +1,6 @@
 """Static contract check for the ``@requires`` permission decorator.
 
-:func:`tempest_fastapi_sdk.requires` validates what it can see at import
+:func:`tempest_fastapi_sdk.authz.requires` validates what it can see at import
 time — the guards it was handed and the signature it was applied to. Two
 whole classes of mistake are outside that reach:
 
@@ -159,7 +159,7 @@ def _is_requires_decorator(decorator: ast.expr) -> ast.Call | None:
     """Return the ``requires(...)`` call of a decorator, if it is one.
 
     Matches both ``@requires(...)`` and a qualified
-    ``@authz.requires(...)`` / ``@tempest_fastapi_sdk.requires(...)``.
+    ``@authz.requires(...)`` / ``@tempest_fastapi_sdk.authz.requires(...)``.
 
     Args:
         decorator (ast.expr): The decorator expression.

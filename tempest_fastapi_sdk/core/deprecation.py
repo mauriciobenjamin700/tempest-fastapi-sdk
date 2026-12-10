@@ -36,7 +36,8 @@ class TempestDeprecationWarning(DeprecationWarning):
     Subclasses :class:`DeprecationWarning`, so every filter that already
     matches deprecations (``-W error::DeprecationWarning``, pytest's
     summary) keeps matching, and a consumer can target the SDK's
-    deprecations alone with ``error::tempest_fastapi_sdk.TempestDeprecationWarning``.
+    deprecations alone with
+    ``error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning``.
     The message always names the replacement and the version that removes
     the old name.
     """
@@ -97,7 +98,7 @@ class Deprecation:
         )
 
 
-DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
+_DECLARED_DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
     Deprecation(
         module="tempest_fastapi_sdk.settings",
         old="MinIOSettings",
@@ -169,13 +170,61 @@ DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
         removed_in="1.0.0",
     ),
 )
+"""The deprecations written one by one: renames and removed aliases."""
+
+ROOT_PACKAGE: Final[str] = "tempest_fastapi_sdk"
+"""The package whose top-level names outside the core are deprecated (#1085)."""
+
+ROOT_EXPORTS_DEPRECATED_SINCE: Final[str] = "0.392.0"
+"""The release that started warning on a root name outside the core."""
+
+
+def root_export_deprecations() -> tuple[Deprecation, ...]:
+    """Derive one entry per root name that leaves the root in 1.0.0.
+
+    In 1.0.0 ``tempest_fastapi_sdk`` keeps only
+    :data:`~tempest_fastapi_sdk._root_exports.CORE_NAMES`; every other name
+    is imported from the subpackage of its domain, the module
+    :data:`~tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES` maps it to.
+    Writing ~890 entries by hand would be a second copy of that map, so the
+    family is derived from it: ``module`` is the root, ``new`` the dotted
+    canonical path. The 0.390.0 aliases in
+    :data:`~tempest_fastapi_sdk._root_exports.SUBPACKAGE_ALIASES` are left
+    out, because their subpackage already warns with its own entry.
+
+    Returns:
+        tuple[Deprecation, ...]: The entries, sorted by name.
+    """
+    from tempest_fastapi_sdk._root_exports import (
+        CORE_NAMES,
+        LAZY_ATTRIBUTES,
+        SUBPACKAGE_ALIASES,
+    )
+
+    return tuple(
+        Deprecation(
+            module=ROOT_PACKAGE,
+            old=name,
+            new=f"{module}.{name}",
+            since=ROOT_EXPORTS_DEPRECATED_SINCE,
+            removed_in="1.0.0",
+        )
+        for name, module in sorted(LAZY_ATTRIBUTES.items())
+        if name not in CORE_NAMES and name not in SUBPACKAGE_ALIASES
+    )
+
+
+DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
+    _DECLARED_DEPRECATIONS + root_export_deprecations()
+)
 """Every deprecated public name the SDK still ships.
 
 Nothing public is removed before 1.0.0: every entry's ``removed_in`` is
 ``1.0.0`` while the SDK is on 0.x, so a 0.x release never deletes a name a
 consumer imports. The entries deprecated before the policy existed
-(0.309.0) and the silent pre-0.76 aliases registered in 0.390.0 all leave
-together at 1.0.0.
+(0.309.0), the silent pre-0.76 aliases registered in 0.390.0 and the root
+names outside the core (0.392.0, :func:`root_export_deprecations`) all
+leave together at 1.0.0.
 """
 
 

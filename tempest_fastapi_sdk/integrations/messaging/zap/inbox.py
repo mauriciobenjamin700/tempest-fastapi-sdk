@@ -195,7 +195,7 @@ class ZapInboundMessageResponseSchema(BaseResponseSchema):
     :class:`ZapInboundMessageMixin` and :class:`~tempest_fastapi_sdk.BaseModel`
     via ``ZapInboundMessageResponseSchema.model_validate(row)``.
 
-    ``text`` uses :data:`~tempest_fastapi_sdk.RawTextField` so leading or
+    ``text`` uses :data:`~tempest_fastapi_sdk.utils.RawTextField` so leading or
     trailing whitespace typed by the sender is preserved on serialization.
 
     Attributes:

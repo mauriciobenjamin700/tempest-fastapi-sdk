@@ -20,17 +20,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseUserModel,
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.auth import (
     UserAuthService,
     make_flag_guard,
     make_value_guard,
-    register_exception_handlers,
     require_active,
     require_admin,
     require_authenticated,
-    requires,
 )
+from tempest_fastapi_sdk.authz import requires
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.exceptions import (
     ForbiddenException,
     UnauthorizedException,

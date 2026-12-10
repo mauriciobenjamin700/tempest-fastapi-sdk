@@ -20,9 +20,9 @@ from httpx import ASGITransport, AsyncClient, Response
 from starlette.requests import Request
 from starlette.types import Receive, Scope, Send
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import UnauthorizedException
+from tempest_fastapi_sdk.api import (
     CSRFMiddleware,
-    UnauthorizedException,
     WebhookSignatureVerifier,
     make_token_dependency,
     require_x_token,

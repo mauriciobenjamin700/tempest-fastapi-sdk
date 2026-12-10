@@ -9,9 +9,7 @@ from datetime import timedelta
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-)
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tests.storage._minio_fakes import (
     _FakeMinio,
     _RecordingMinio,

@@ -202,7 +202,7 @@ Password reset follows the same pattern: GET renders an HTML form; POST (form-en
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings

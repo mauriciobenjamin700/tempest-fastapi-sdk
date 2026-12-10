@@ -6,8 +6,7 @@ import asyncio
 
 import pytest
 
-from tempest_fastapi_sdk import SSEBroker
-from tempest_fastapi_sdk.sse import EventStream
+from tempest_fastapi_sdk.sse import EventStream, SSEBroker
 
 TIMEOUT: float = 0.2
 """Per-stream bound the tests build the broker with."""

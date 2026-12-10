@@ -64,7 +64,7 @@ class AuthDependencyFlows(AuthMFAFlows):
     ) -> Callable[..., Coroutine[Any, Any, Any]]:
         """Build a FastAPI dependency that returns the authenticated user.
 
-        Wraps :func:`tempest_fastapi_sdk.make_jwt_user_dependency` with
+        Wraps :func:`tempest_fastapi_sdk.api.make_jwt_user_dependency` with
         this service's own :class:`JWTUtils` and :meth:`get_user`, so
         the bearer token is verified with the **same** secret the
         service signs with — there is no second ``JWTUtils`` to keep in
@@ -127,15 +127,15 @@ class AuthDependencyFlows(AuthMFAFlows):
                 ``legacy_claims``.
             legacy_claims (Collection[str]): Claim names to read the token
                 type from when ``typ`` is absent, in order. Defaults to
-                :data:`~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS`
+                :data:`~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS`
                 (``type``, ``token_type``); ``()`` reads none. See
-                :func:`~tempest_fastapi_sdk.token_type_allowed`.
+                :func:`~tempest_fastapi_sdk.utils.token_type_allowed`.
             require_active (bool): Refuse a token whose account is no
                 longer active (default ``True``). ``login`` already
                 refuses an inactive account, but a token issued before the
                 deactivation stays valid until it expires — up to the
                 whole access TTL — so without this check every route had
-                to remember :func:`~tempest_fastapi_sdk.require_active`.
+                to remember :func:`~tempest_fastapi_sdk.auth.require_active`.
                 ``False`` restores the pre-0.305.0 behavior, for the one
                 route that must serve an inactive account (reactivation).
             inactive_exception (GuardException | None): Factory for the
@@ -152,7 +152,7 @@ class AuthDependencyFlows(AuthMFAFlows):
                 in English. Before this parameter a service answering in
                 another language could not reword it: the dependency built
                 here forwarded no message to
-                :func:`~tempest_fastapi_sdk.make_jwt_user_dependency`, and
+                :func:`~tempest_fastapi_sdk.api.make_jwt_user_dependency`, and
                 the English phrase reached the end user.
 
         Returns:
@@ -187,7 +187,7 @@ class AuthDependencyFlows(AuthMFAFlows):
             end that treats ``401`` as "session over, back to login" kept
             the dead session forever. Returning ``None`` is the loader
             declining the subject, which
-            :func:`~tempest_fastapi_sdk.make_jwt_user_dependency` answers
+            :func:`~tempest_fastapi_sdk.api.make_jwt_user_dependency` answers
             like a missing or invalid token: ``401``, or ``None`` under
             ``soft=True``.
 
@@ -275,7 +275,7 @@ class AuthDependencyFlows(AuthMFAFlows):
     ) -> APIRouter:
         """Build the authenticated SSE router for this service's users.
 
-        Wires :func:`~tempest_fastapi_sdk.make_sse_router` to the service:
+        Wires :func:`~tempest_fastapi_sdk.sse.make_sse_router` to the service:
         ``POST <prefix>/ticket`` is guarded by
         :meth:`current_user_dependency` (header or the login cookie, active
         account), the ticket is signed with this service's ``jwt``, and
@@ -316,7 +316,7 @@ class AuthDependencyFlows(AuthMFAFlows):
             tag (str): OpenAPI tag. Defaults to ``"SSE"``.
             ticket_ttl (timedelta | None): Ticket lifetime. ``None``
                 (default) uses
-                :data:`~tempest_fastapi_sdk.DEFAULT_SSE_TICKET_TTL`.
+                :data:`~tempest_fastapi_sdk.sse.DEFAULT_SSE_TICKET_TTL`.
             ticket_param (str): Query parameter of the ticket. Defaults to
                 ``"ticket"``.
 

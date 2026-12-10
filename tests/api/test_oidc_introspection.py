@@ -15,16 +15,17 @@ from urllib.parse import parse_qs
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import (
-    HTTPClient,
+from tempest_fastapi_sdk.api import (
     OAuthError,
     OAuthProviderUnavailableException,
-    OAuthTokenAudienceMismatchException,
-    OAuthTokenRejectedException,
     OAuthTokens,
     OIDCProvider,
-    RetryPolicy,
 )
+from tempest_fastapi_sdk.exceptions import (
+    OAuthTokenAudienceMismatchException,
+    OAuthTokenRejectedException,
+)
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
 
 CLIENT_ID: str = "api"
 CLIENT_SECRET: str = "s3cret"

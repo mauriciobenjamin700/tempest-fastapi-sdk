@@ -21,17 +21,15 @@ from sqlalchemy import ForeignKey, String
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
     AdminModel,
+    AdminPermissionEnum,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseAuditLogModel,
-    BaseModel,
-    BaseUserModel,
     UserModelAuthBackend,
     make_admin_router,
 )
-from tempest_fastapi_sdk.admin import AdminPermissionEnum
+from tempest_fastapi_sdk.db import BaseAuditLogModel, BaseUserModel
 from tempest_fastapi_sdk.testing import admin_csrf_token, admin_login
 
 SECRET = "h" * 48
@@ -316,7 +314,7 @@ async def test_inactive_admin_is_still_an_admin_identity() -> None:
 
 
 def test_token_actor_reads_the_act_claim() -> None:
-    from tempest_fastapi_sdk import ACT_CLAIM, token_actor
+    from tempest_fastapi_sdk.utils import ACT_CLAIM, token_actor
 
     assert ACT_CLAIM == "act"
     assert token_actor({"sub": "u", "act": {"sub": "op"}}) == "op"
@@ -329,13 +327,10 @@ def test_token_actor_reads_the_act_claim() -> None:
 async def test_sensitive_route_refuses_the_impersonation_token() -> None:
     from fastapi import Depends
 
-    from tempest_fastapi_sdk import (
-        ForbiddenException,
-        JWTUtils,
-        make_bearer_token_dependency,
-        token_actor,
-    )
+    from tempest_fastapi_sdk import ForbiddenException
     from tempest_fastapi_sdk.admin import make_jwt_impersonation_handler
+    from tempest_fastapi_sdk.api import make_bearer_token_dependency
+    from tempest_fastapi_sdk.utils import JWTUtils, token_actor
 
     jwt = JWTUtils("t" * 48)
     bearer = make_bearer_token_dependency(jwt)

@@ -55,11 +55,11 @@ class DependencyHeadersMiddleware:
     """Put the headers SDK dependencies wrote on the response actually sent.
 
     Install it once and the headers written by
-    :func:`~tempest_fastapi_sdk.make_token_dependency`
+    :func:`~tempest_fastapi_sdk.api.make_token_dependency`
     (``Cache-Control: no-store``),
-    :func:`~tempest_fastapi_sdk.make_rate_limit_dependency`
+    :func:`~tempest_fastapi_sdk.api.make_rate_limit_dependency`
     (``RateLimit-*``) and
-    :func:`~tempest_fastapi_sdk.make_csrf_token_dependency`
+    :func:`~tempest_fastapi_sdk.api.make_csrf_token_dependency`
     (``Set-Cookie``) reach the client whatever the endpoint returns,
     including a ``JSONResponse`` or ``StreamingResponse`` it built itself,
     and an error response raised after the dependency ran.

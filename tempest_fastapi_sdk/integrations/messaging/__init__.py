@@ -14,7 +14,7 @@ Available:
 
 .. code-block:: python
 
-    from tempest_fastapi_sdk import HTTPClient
+    from tempest_fastapi_sdk.utils import HTTPClient
     from tempest_fastapi_sdk.integrations.messaging.zap import (
         SendTextRequest,
         ZapClient,

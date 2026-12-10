@@ -273,7 +273,7 @@ from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 
-from tempest_fastapi_sdk import parse_integrity_error
+from tempest_fastapi_sdk.db import parse_integrity_error
 
 CONFLICT_CODES: dict[str, str] = {
     "uq_books_isbn": "ISBN_TAKEN",
@@ -358,7 +358,8 @@ A dict key, a panel lookup, a test assertion: when you need the table name,
 ask the model, not the dunder:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, AdminSite, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 
 class OrderItemModel(BaseModel):

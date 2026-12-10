@@ -12,14 +12,12 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    TOTPHelper,
-)
+from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.exceptions import (
     UnauthorizedException,
     ValidationException,
 )
+from tempest_fastapi_sdk.utils import TOTPHelper
 from tests.auth.mfa_world import (
     _make_user,
     _MfaRecoveryCode,

@@ -34,7 +34,7 @@ class EmailAlertChannel:
 
         Args:
             mailer (AdminMailer): Sends the message —
-                :class:`~tempest_fastapi_sdk.EmailUtils` as is.
+                :class:`~tempest_fastapi_sdk.utils.EmailUtils` as is.
             subject_prefix (str): Prepended to every subject
                 (``ALERT_SUBJECT_PREFIX``).
         """

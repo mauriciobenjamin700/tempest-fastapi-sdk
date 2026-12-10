@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import SessionCookieSameSite, SessionSettings
+from tempest_fastapi_sdk.settings import SessionCookieSameSite, SessionSettings
 
 SAMESITES: tuple[SessionCookieSameSite, ...] = ("lax", "strict", "none")
 VALID_COMBINATIONS: list[tuple[bool, SessionCookieSameSite]] = [

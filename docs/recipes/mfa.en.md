@@ -51,7 +51,7 @@ The MFA columns (`totp_secret`, `totp_enabled_at`, `totp_last_step`) do **not** 
 
 ```python
 # src/db/models/user.py
-from tempest_fastapi_sdk import BaseUserModel, MFAMixin
+from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin
 
 
 class UserModel(MFAMixin, BaseUserModel):
@@ -77,7 +77,7 @@ Recovery codes save the user who lost their phone. They are **single-use**, show
 
 ```python
 # src/db/models/__init__.py
-from tempest_fastapi_sdk import make_user_recovery_code_model
+from tempest_fastapi_sdk.db import make_user_recovery_code_model
 
 from src.db.models.user import UserModel
 from src.db.models.user_token import UserTokenModel
@@ -103,7 +103,7 @@ __all__: list[str] = [
 
     from sqlalchemy import ForeignKey
     from sqlalchemy.orm import Mapped, mapped_column
-    from tempest_fastapi_sdk import BaseUserRecoveryCodeModel
+    from tempest_fastapi_sdk.db import BaseUserRecoveryCodeModel
 
 
     class UserRecoveryCodeModel(BaseUserRecoveryCodeModel):
@@ -127,7 +127,8 @@ Turn on the `AUTH_MFA_ENABLED` flag and pass the `recovery_code_model` to the ro
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, UserAuthService, make_auth_router
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserRecoveryCodeModel, UserTokenModel
@@ -227,7 +228,8 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService, provisioning_qr_data_uri
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import provisioning_qr_data_uri
 
 from src.api.dependencies import get_auth_service, get_current_user, get_session
 from src.db.models import UserModel, UserRecoveryCodeModel
@@ -268,7 +270,8 @@ async def enroll_page(
 import typer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService, provisioning_qr_terminal
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import provisioning_qr_terminal
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -416,7 +419,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import JWTUtils, make_mfa_required_dependency
+from tempest_fastapi_sdk.api import make_mfa_required_dependency
+from tempest_fastapi_sdk.utils import JWTUtils
 
 jwt = JWTUtils("replace-with-a-secret-of-32-bytes-or-more")
 require_mfa = make_mfa_required_dependency(jwt)
@@ -432,9 +436,8 @@ async def invite_staff(claims: dict[str, Any] = Depends(require_mfa)) -> dict[st
 
 A password-only token gets `403` with `code` `MFA_REQUIRED`
 (`MFARequiredException`); no token at all, `401`. A token **without** `amr` —
-issued before this version — also gets `403`: the rollout window never counts
-an unknown session as MFA, and the user leaves it by redoing the two-step
-login.
+issued before this version — also gets `403`: the rollout window never counts an
+unknown session as MFA, and the user leaves it by redoing the two-step login.
 
 !!! info "Does a passkey count as MFA?"
     Not by default: `methods=` defaults to `{"otp"}`. If your
@@ -468,7 +471,7 @@ The values have names, so you do not scatter `"otp"` across your code:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     AMR_CLAIM,
     MFA_AMR,
     MFA_AMR_METHODS,
@@ -502,10 +505,9 @@ no amr          None                 False
 malformed amr   None                 False
 ```
 
-`None` counts as "second factor not proven", the same rule as the gate: a
-token minted before the claim existed, or by another issuer, never passes
-as an MFA session. The passkey case above becomes
-`methods={AMR_OTP, AMR_HARDWARE_KEY}`.
+`None` counts as "second factor not proven", the same rule as the gate: a token
+minted before the claim existed, or by another issuer, never passes as an MFA
+session. The passkey case above becomes `methods={AMR_OTP, AMR_HARDWARE_KEY}`.
 
 ### Confirming MFA ends the other sessions
 
@@ -517,11 +519,10 @@ loses nothing — the `/auth/mfa/confirm` route answers `200` with a new pair,
 already carrying the MFA `amr` (in the body for a bearer caller, as cookies
 for a caller authenticated by the access cookie).
 
-Calling the service directly, the opt-out is explicit:
-`mfa_confirm(session, user=user, code=code, revoke_sessions=False)`. The
-session it keeps stays `["pwd"]`, never `"otp"`. An access token already
-issued lives until its short TTL ends, but it is `["pwd"]` too, so the
-dependency above refuses it.
+Calling the service directly, the opt-out is explicit: `mfa_confirm(session,
+user=user, code=code, revoke_sessions=False)`. The session it keeps stays
+`["pwd"]`, never `"otp"`. An access token already issued lives until its short
+TTL ends, but it is `["pwd"]` too, so the dependency above refuses it.
 
 ---
 
@@ -573,7 +574,8 @@ The same budget covers `POST /auth/mfa/confirm` and `POST /auth/mfa/disable`, un
     from fastapi import FastAPI
     from redis.asyncio import Redis
 
-    from tempest_fastapi_sdk import AttemptThrottle, UserAuthService, make_auth_router
+    from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+    from tempest_fastapi_sdk.utils import AttemptThrottle
 
     from src.api.dependencies import get_session
     from src.db.models import UserRecoveryCodeModel
@@ -614,7 +616,7 @@ If you mount your own endpoints (no `make_auth_router`), the `UserAuthService` m
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -659,7 +661,7 @@ A staff account forgot its password, and the e-mailed reset link will not do —
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -780,7 +782,7 @@ From code, without the CLI — in a support panel, say, behind your own permissi
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -808,17 +810,16 @@ async def support_mfa_reset(
 
 ## Accounts that do not use emailed links *(v0.316.0+)* { #email-link-refusal }
 
-An operator, a staff account, a service account: whoever reads the inbox
-should not be able, on their own, to change the password or activate the
-account. With MFA enrolled the link no longer *logs in* (it answers the
-challenge), but it still **changes the password** — and whoever controls
-the inbox locks the owner out. The SDK accepts a per-account predicate
-that closes both link flows:
+An operator, a staff account, a service account: whoever reads the inbox should
+not be able, on their own, to change the password or activate the account. With
+MFA enrolled the link no longer *logs in* (it answers the challenge), but it
+still **changes the password** — and whoever controls the inbox locks the owner
+out. The SDK accepts a per-account predicate that closes both link flows:
 
 ```python
 # src/api/app.py
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserTokenModel

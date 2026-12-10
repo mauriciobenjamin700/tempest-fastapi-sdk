@@ -4,7 +4,7 @@ What goes in is decided here, and so is what stays out. Never in an
 alert: request headers, query string, body, client address, ``user_id``,
 device identifier, a task's arguments, a message's body, source lines and
 frame locals. The exception message is
-passed through :func:`~tempest_fastapi_sdk.redact_database_errors` and a
+passed through :func:`~tempest_fastapi_sdk.api.redact_database_errors` and a
 :class:`~tempest_fastapi_sdk.core.redaction.RedactionPolicy`, the same two
 steps the SDK's 500 log uses.
 """
@@ -164,7 +164,7 @@ def server_error_alert(
             the SDK defaults (e-mail, bearer, JWT, ``key=value`` secrets).
         redact_exception (Callable[[BaseException], BaseException]):
             Replaces a database error's text before it is read. Defaults to
-            :func:`~tempest_fastapi_sdk.redact_database_errors`.
+            :func:`~tempest_fastapi_sdk.api.redact_database_errors`.
 
     Returns:
         AlertSchema: The alert.
@@ -316,7 +316,7 @@ def dead_letter_alert(
             the SDK defaults (e-mail, bearer, JWT, ``key=value`` secrets).
         redact_exception (Callable[[BaseException], BaseException]):
             Replaces a database error's text before it is read. Defaults to
-            :func:`~tempest_fastapi_sdk.redact_database_errors`.
+            :func:`~tempest_fastapi_sdk.api.redact_database_errors`.
 
     Returns:
         AlertSchema: The alert.

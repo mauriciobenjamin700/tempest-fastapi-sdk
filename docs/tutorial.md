@@ -107,7 +107,7 @@ Cinco arquivos mapeiam em cinco responsabilidades:
 
 ```python
 # src/core/settings.py
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     DatabaseSettings,
     EmailSettings,
@@ -173,11 +173,8 @@ def get_db() -> AsyncDatabaseManager:
 # src/api/app.py
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import (
-    RequestIDMiddleware,
-    make_health_router,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import RequestIDMiddleware, make_health_router
 
 from src.api.dependencies.resources import db
 from src.api.routers import build_api_router
@@ -322,7 +319,7 @@ escrever `alembic.ini` e `alembic/env.py` à mão:
 
 ```python
 # scripts/alembic_init.py
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 AlembicHelper("alembic.ini").init(
     "alembic",
@@ -352,7 +349,7 @@ gera:
 # src/db/configs/migrations.py
 from pathlib import Path
 
-from tempest_fastapi_sdk import AlembicHelper, SchemaSyncOutcomeEnum
+from tempest_fastapi_sdk.db import AlembicHelper, SchemaSyncOutcomeEnum
 
 ALEMBIC_INI_PATH: Path = Path(__file__).resolve().parents[3] / "alembic.ini"
 
@@ -389,11 +386,8 @@ O padrão de nomenclatura recomendado: um schema `*Create`, `*Update`, `*Respons
 # src/schemas/user.py
 from pydantic import EmailStr, Field
 
-from tempest_fastapi_sdk import (
-    BasePaginationFilterSchema,
-    BaseResponseSchema,
-    BaseSchema,
-)
+from tempest_fastapi_sdk import BaseResponseSchema, BaseSchema
+from tempest_fastapi_sdk.schemas import BasePaginationFilterSchema
 
 
 class UserCreateSchema(BaseSchema):
@@ -663,7 +657,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseService, PasswordUtils
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.utils import PasswordUtils
 
 from src.core.exceptions import UserEmailAlreadyTakenError
 from src.db.repositories import UserRepository
@@ -833,7 +828,7 @@ O grafo `repository → service → controller` é montado **num lugar só**, o 
 # src/scripts/composition.py
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import PasswordUtils
+from tempest_fastapi_sdk.utils import PasswordUtils
 
 from src.controllers import UserController
 from src.db.repositories import UserRepository
@@ -962,7 +957,9 @@ Num `APIRouter` comum a mesma tag não faz nada
 from uuid import UUID
 
 from fastapi import Depends, status
-from tempest_fastapi_sdk import BasePaginationSchema, TempestAPIRouter, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import raises
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
 
 from src.api.dependencies import get_user_controller
 from src.api.docs import users as user_docs

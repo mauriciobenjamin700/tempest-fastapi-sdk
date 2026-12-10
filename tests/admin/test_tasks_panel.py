@@ -19,18 +19,16 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from taskiq import InMemoryBroker
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseUserModel,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.admin import (
+    AdminSite,
     ScheduledTask,
     TaskPanelService,
     TaskTrigger,
+    UserModelAuthBackend,
+    make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.tasks import (
     CronOffsetEnum,
     JobStatusEnum,

@@ -177,7 +177,7 @@ class TOTPHelper:
         again until the window moves past it. A caller that needs
         single-use semantics compares :meth:`matching_step` against the
         last accepted step — which is what
-        :meth:`~tempest_fastapi_sdk.UserAuthService.mfa_verify` does.
+        :meth:`~tempest_fastapi_sdk.auth.UserAuthService.mfa_verify` does.
 
         Args:
             secret (str): Base32 secret persisted on the user row.
@@ -296,7 +296,7 @@ def provisioning_qr_terminal(
 
     Example:
 
-        >>> from tempest_fastapi_sdk import TOTPHelper, provisioning_qr_terminal
+        >>> from tempest_fastapi_sdk.utils import TOTPHelper, provisioning_qr_terminal
         >>> totp = TOTPHelper(issuer="Tempest")
         >>> uri = totp.provisioning_uri(totp.generate_secret(), "ana@example.com")
         >>> print(provisioning_qr_terminal(uri))  # doctest: +SKIP
@@ -352,7 +352,7 @@ def provisioning_qr_data_uri(
 
     Example:
 
-        >>> from tempest_fastapi_sdk import TOTPHelper, provisioning_qr_data_uri
+        >>> from tempest_fastapi_sdk.utils import TOTPHelper, provisioning_qr_data_uri
         >>> totp = TOTPHelper(issuer="Tempest")
         >>> uri = totp.provisioning_uri(totp.generate_secret(), "ana@example.com")
         >>> provisioning_qr_data_uri(uri).startswith("data:image/svg+xml;base64,")

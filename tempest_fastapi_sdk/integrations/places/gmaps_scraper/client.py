@@ -2,7 +2,7 @@
 
 Talks to the scraper REST v1 API (``POST /api/v1/jobs``,
 ``GET /api/v1/jobs/{id}``, ``GET /api/v1/jobs/{id}/download``,
-``DELETE /api/v1/jobs/{id}``) over :class:`~tempest_fastapi_sdk.HTTPClient`
+``DELETE /api/v1/jobs/{id}``) over :class:`~tempest_fastapi_sdk.utils.HTTPClient`
 and satisfies :class:`~tempest_fastapi_sdk.geo.PlacesBackend`.
 
 Hardening enforced directly in the Python API:
@@ -130,7 +130,7 @@ def gmaps_scraper_http_client(
     extra_headers: Mapping[str, str] | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> HTTPClient:
-    """Build an :class:`~tempest_fastapi_sdk.HTTPClient` for the scraper sidecar.
+    """Build an :class:`~tempest_fastapi_sdk.utils.HTTPClient` for the scraper sidecar.
 
     Args:
         base_url (str): Internal base URL of the ``gosom/google-maps-scraper``
@@ -138,7 +138,7 @@ def gmaps_scraper_http_client(
         timeout (float): Per-request HTTP timeout in seconds. Must be strictly
             positive. Defaults to ``30.0``.
         retry_policy (RetryPolicy | None): Optional retry policy forwarded to
-            :class:`~tempest_fastapi_sdk.HTTPClient`.
+            :class:`~tempest_fastapi_sdk.utils.HTTPClient`.
         extra_headers (Mapping[str, str] | None): Optional extra headers merged
             on top of ``{"Accept": "application/json"}``.
         transport (httpx.AsyncBaseTransport | None): Transport override (for
@@ -171,7 +171,7 @@ def gmaps_scraper_http_client(
 class GmapsScraperClient:
     """Async client for ``gosom/google-maps-scraper`` satisfying ``PlacesBackend``.
 
-    Wraps a caller-owned :class:`~tempest_fastapi_sdk.HTTPClient` pointed at
+    Wraps a caller-owned :class:`~tempest_fastapi_sdk.utils.HTTPClient` pointed at
     the sidecar. Supports direct scraping with explicit keywords via
     :meth:`scrape` as well as provider-agnostic discovery through
     :meth:`search_nearby` (implementing

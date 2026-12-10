@@ -15,16 +15,15 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminSite,
-    AsyncDatabaseManager,
-    AttemptThrottle,
-    InMemoryThrottleBackend,
     UserModelAuthBackend,
     make_admin_router,
 )
 from tempest_fastapi_sdk.testing import admin_login
+from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
 from tempest_fastapi_sdk.utils.datetime import utcnow
 from tests.admin.test_mfa import SECRET, MfaUser, Thing, _csrf_from
 

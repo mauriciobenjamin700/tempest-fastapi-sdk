@@ -18,13 +18,13 @@ from tempest_fastapi_sdk.utils._settings_discovery import (
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.auth import UserAuthService
+    from tempest_fastapi_sdk.db import (
         BaseAuditLogModel,
         BaseUserModel,
         BaseUserRecoveryCodeModel,
         BaseUserRefreshTokenModel,
         BaseWebAuthnCredentialModel,
-        UserAuthService,
     )
 
 
@@ -177,7 +177,7 @@ def _load_user_model(dotted: str) -> type[BaseUserModel]:
         typer.Exit: When the import fails or the class is not a
             :class:`BaseUserModel` subclass.
     """
-    from tempest_fastapi_sdk import BaseUserModel as _BaseUserModel
+    from tempest_fastapi_sdk.db import BaseUserModel as _BaseUserModel
 
     model = _import_symbol(dotted, "--model")
     if not isinstance(model, type) or not issubclass(model, _BaseUserModel):
@@ -209,7 +209,7 @@ def _load_refresh_token_model(dotted: str) -> type[BaseUserRefreshTokenModel]:
         dotted (str): ``"module.path:ClassName"`` for the concrete
             :class:`BaseUserRefreshTokenModel` subclass — the table the
             project passes as ``refresh_token_model=`` to
-            :class:`~tempest_fastapi_sdk.UserAuthService`.
+            :class:`~tempest_fastapi_sdk.auth.UserAuthService`.
 
     Returns:
         type[BaseUserRefreshTokenModel]: The concrete model class.
@@ -218,7 +218,7 @@ def _load_refresh_token_model(dotted: str) -> type[BaseUserRefreshTokenModel]:
         typer.Exit: When the import fails or the class is not a
             :class:`BaseUserRefreshTokenModel` subclass.
     """
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseUserRefreshTokenModel as _BaseUserRefreshTokenModel,
     )
 
@@ -249,7 +249,7 @@ def _find_default_refresh_token_model() -> type[BaseUserRefreshTokenModel] | Non
         type[BaseUserRefreshTokenModel] | None: The scaffolded
         refresh-token model, or ``None`` when the project has none.
     """
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseUserRefreshTokenModel as _BaseUserRefreshTokenModel,
     )
 
@@ -328,7 +328,7 @@ def _load_recovery_code_model(dotted: str) -> type[BaseUserRecoveryCodeModel]:
         typer.Exit: When the import fails or the class is not a
             :class:`BaseUserRecoveryCodeModel` subclass.
     """
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseUserRecoveryCodeModel as _BaseUserRecoveryCodeModel,
     )
 
@@ -356,7 +356,7 @@ def _find_default_recovery_code_model() -> type[BaseUserRecoveryCodeModel] | Non
         type[BaseUserRecoveryCodeModel] | None: The conventional model, or
         ``None`` when the project has none at that path.
     """
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseUserRecoveryCodeModel as _BaseUserRecoveryCodeModel,
     )
 
@@ -381,7 +381,7 @@ def _resolve_webauthn_credential_model(
     """Resolve the passkey table from a spec or the convention.
 
     A spec the operator typed is a promise: it must import and be a
-    :class:`~tempest_fastapi_sdk.BaseWebAuthnCredentialModel` subclass, or
+    :class:`~tempest_fastapi_sdk.db.BaseWebAuthnCredentialModel` subclass, or
     the command stops. The conventional path
     (:data:`_DEFAULT_WEBAUTHN_CREDENTIAL_MODEL`) is a guess, so every failure
     there — absent module, absent attribute, wrong base — reads as "this
@@ -399,7 +399,7 @@ def _resolve_webauthn_credential_model(
         typer.Exit: Code 2 when a typed spec does not resolve to a
             credential model.
     """
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseWebAuthnCredentialModel as _BaseWebAuthnCredentialModel,
     )
 
@@ -434,7 +434,7 @@ def _load_audit_model(dotted: str) -> type[BaseAuditLogModel]:
     """Import the project's audit-log model via dotted spec.
 
     ``record_event`` stores the event name in the ``event`` column that
-    :class:`~tempest_fastapi_sdk.AuditRequestMixin` adds, so a model
+    :class:`~tempest_fastapi_sdk.db.AuditRequestMixin` adds, so a model
     without the mixin is refused here, before anything is written, rather
     than by a ``ValueError`` after the user row is already flushed.
 
@@ -448,10 +448,10 @@ def _load_audit_model(dotted: str) -> type[BaseAuditLogModel]:
     Raises:
         typer.Exit: When the import fails, the class is not a
             :class:`BaseAuditLogModel` subclass, or it lacks
-            :class:`~tempest_fastapi_sdk.AuditRequestMixin`.
+            :class:`~tempest_fastapi_sdk.db.AuditRequestMixin`.
     """
-    from tempest_fastapi_sdk import AuditRequestMixin as _AuditRequestMixin
-    from tempest_fastapi_sdk import BaseAuditLogModel as _BaseAuditLogModel
+    from tempest_fastapi_sdk.db import AuditRequestMixin as _AuditRequestMixin
+    from tempest_fastapi_sdk.db import BaseAuditLogModel as _BaseAuditLogModel
 
     model = _import_symbol(dotted, "--audit-model")
     if not isinstance(model, type) or not issubclass(model, _BaseAuditLogModel):
@@ -480,8 +480,8 @@ def _build_auth_service(
     Enrolling, confirming and the MFA password change are the service's own
     methods, so the CLI calls them instead of re-deriving the TOTP rules.
     The settings are the project's when its settings object composes
-    :class:`~tempest_fastapi_sdk.AuthSettings` (and
-    :class:`~tempest_fastapi_sdk.JWTSettings`); otherwise each mixin is read
+    :class:`~tempest_fastapi_sdk.settings.AuthSettings` (and
+    :class:`~tempest_fastapi_sdk.settings.JWTSettings`); otherwise each mixin is read
     from the environment on its own, which is where ``AUTH_MFA_ENABLED`` and
     ``AUTH_MFA_ISSUER`` live in a project that never composed them.
 
@@ -500,12 +500,9 @@ def _build_auth_service(
     Returns:
         UserAuthService: The service wired for the CLI.
     """
-    from tempest_fastapi_sdk import (
-        AuthSettings,
-        BaseUserTokenModel,
-        JWTSettings,
-        UserAuthService,
-    )
+    from tempest_fastapi_sdk.auth import UserAuthService
+    from tempest_fastapi_sdk.db import BaseUserTokenModel
+    from tempest_fastapi_sdk.settings import AuthSettings, JWTSettings
 
     try:
         settings = _load_project_settings()

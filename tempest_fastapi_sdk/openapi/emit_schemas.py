@@ -597,18 +597,21 @@ def _collect_imports(spec: SpecIR) -> list[str]:
         pydantic_names.append("Field")
 
     sdk_names: list[str] = []
-    if has_int_enum:
-        sdk_names.append("BaseIntEnum")
     if has_models:
         sdk_names.append("BaseSchema")
+    enum_names: list[str] = []
+    if has_int_enum:
+        enum_names.append("BaseIntEnum")
     if has_str_enum:
-        sdk_names.append("BaseStrEnum")
+        enum_names.append("BaseStrEnum")
 
     third_party: dict[str, list[str]] = {}
     if pydantic_names:
         third_party["pydantic"] = pydantic_names
     if sdk_names:
         third_party["tempest_fastapi_sdk"] = sdk_names
+    if enum_names:
+        third_party["tempest_fastapi_sdk.core"] = enum_names
 
     return _import_block(stdlib, third_party)
 

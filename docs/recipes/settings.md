@@ -17,19 +17,18 @@ mixins de que precisa e declare só o que é seu.
 import asyncio
 import logging
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.core import configure_logging
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     DatabaseSettings,
     EnvironmentSettings,
     JWTSettings,
-    JWTUtils,
     LogSettings,
     ServerSettings,
     UploadSettings,
-    UploadUtils,
-    configure_logging,
 )
+from tempest_fastapi_sdk.utils import JWTUtils, UploadUtils
 
 
 class Settings(
@@ -138,7 +137,7 @@ ser criada — o erro sai no import:
 
 ```python
 # docs-guard: skip — este é o erro descrito abaixo
-from tempest_fastapi_sdk import BaseAppSettings, JWTSettings, ServerSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, JWTSettings, ServerSettings
 
 
 class Settings(BaseAppSettings, ServerSettings, JWTSettings):
@@ -213,7 +212,8 @@ Use o mapper do mixin para construir o cliente: a tradução campo → argumento
 fica num lugar só e o `TypedDict` deixa o mypy conferir o splat.
 
 ```python
-from tempest_fastapi_sdk import EmailSettings, EmailUtils
+from tempest_fastapi_sdk.settings import EmailSettings
+from tempest_fastapi_sdk.utils import EmailUtils
 
 
 class Settings(EmailSettings):
@@ -277,7 +277,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `ZapSettings` | — | `ZAP_ENABLED`, `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (5) | `zap_http_kwargs()` → `ZapHttpKwargs` |
 
 Todos importam de `tempest_fastapi_sdk.settings` e também da raiz
-(`from tempest_fastapi_sdk import JWTSettings`). O nome do campo é o
+(`from tempest_fastapi_sdk.settings import JWTSettings`). O nome do campo é o
 nome da variável de ambiente, sem prefixo. A lista completa de campos, com
 default e descrição, está na [referência](../reference/top.md).
 
@@ -293,7 +293,7 @@ entregam o texto puro ao cliente; quem lê o campo direto chama
 ```python
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import BaseAppSettings, StorageSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
 
 
 class Settings(StorageSettings, BaseAppSettings):

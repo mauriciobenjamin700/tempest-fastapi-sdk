@@ -10,7 +10,7 @@ import logging
 
 import pytest
 
-from tempest_fastapi_sdk import RedactionFilter, RedactionPolicy
+from tempest_fastapi_sdk.core import RedactionFilter, RedactionPolicy
 from tempest_fastapi_sdk.core.redaction import redact_capability_url
 
 EMAIL: str = "ana.souza@example.com.br"

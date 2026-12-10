@@ -49,13 +49,8 @@ from pydantic import BaseModel as Schema
 from sqlalchemy import Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseRepository,
-    IdempotencyMiddleware,
-    MemoryIdempotencyStore,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, MemoryIdempotencyStore
 from tempest_fastapi_sdk.ssr import make_web_app_router
 
 
@@ -269,7 +264,7 @@ asyncio.run(main())
   ```python
   from fastapi import FastAPI
 
-  from tempest_fastapi_sdk import apply_cors
+  from tempest_fastapi_sdk.api import apply_cors
 
   app: FastAPI = FastAPI()
   apply_cors(app, origins=["http://localhost:5173"])

@@ -63,7 +63,7 @@ def _localize_error(
     type ``value_error``, so the catalog had one key for all of them and
     the useful half of the message — the phrase the validator wrote —
     stayed in English inside the localized template. A
-    :class:`~tempest_fastapi_sdk.ValidationValueError` names a code, and
+    :class:`~tempest_fastapi_sdk.exceptions.ValidationValueError` names a code, and
     the code is what gets resolved here.
 
     The fallback chain is what keeps a consumer's own validators working

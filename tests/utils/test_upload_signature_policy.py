@@ -21,11 +21,8 @@ import pytest
 from fastapi import UploadFile
 from starlette.datastructures import Headers
 
-from tempest_fastapi_sdk import (
-    SNIFFABLE_MIMETYPES,
-    InvalidFileTypeException,
-    UploadUtils,
-)
+from tempest_fastapi_sdk.exceptions import InvalidFileTypeException
+from tempest_fastapi_sdk.utils import SNIFFABLE_MIMETYPES, UploadUtils
 
 _JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01" + b"\x00" * 16
 _TEXT = b"nome,email\nana,ana@example.com\n"

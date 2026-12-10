@@ -30,10 +30,10 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
-    UserAuthService,
     make_user_refresh_token_model,
     make_user_token_model,
 )

@@ -8,12 +8,12 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    LogUtils,
+from tempest_fastapi_sdk.core import (
     clear_request_id,
     reinitialize_logging,
     set_request_id,
 )
+from tempest_fastapi_sdk.utils import LogUtils
 
 
 class TestStaticHelpers:

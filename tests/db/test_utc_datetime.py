@@ -22,7 +22,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.schema import CreateTable
 from sqlalchemy.types import TypeDecorator
 
-from tempest_fastapi_sdk import BaseModel, UtcDateTime
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import UtcDateTime
 
 
 class Stamped(BaseModel):

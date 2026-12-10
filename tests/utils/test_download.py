@@ -8,11 +8,11 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    DEFAULT_STATIC_SECURITY_HEADERS,
+from tempest_fastapi_sdk import NotFoundException
+from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS
+from tempest_fastapi_sdk.utils import (
     INLINE_SAFE_MEDIA_TYPES,
     DownloadUtils,
-    NotFoundException,
     build_content_disposition,
 )
 

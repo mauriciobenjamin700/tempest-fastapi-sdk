@@ -46,15 +46,14 @@ from fastapi import FastAPI
 
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.sessions import (
     RedisSessionStore,
     SessionAuth,
     SessionMiddleware,
-    SessionSettings,
     make_session_router,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.settings import SessionSettings
 
 from src.core.settings import settings
 from src.db.models import UserModel
@@ -141,7 +140,7 @@ Cinco endpoints bundled cobrindo o ciclo todo:
 Mixe `SessionSettings` na sua `Settings`:
 
 ```python
-from tempest_fastapi_sdk import BaseAppSettings, SessionSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, SessionSettings
 
 
 class Settings(SessionSettings, BaseAppSettings):
@@ -192,7 +191,7 @@ Para escrever e apagar o cookie, use os dois mappers em vez de repetir sete sett
 ```python
 from fastapi import Response
 
-from tempest_fastapi_sdk import BaseAppSettings, SessionSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, SessionSettings
 
 
 class Settings(SessionSettings, BaseAppSettings):
@@ -222,7 +221,7 @@ def end_session(response: Response) -> None:
 ### `MemorySessionStore` — dev/testes
 
 ```python
-from tempest_fastapi_sdk import MemorySessionStore
+from tempest_fastapi_sdk.sessions import MemorySessionStore
 
 session_store = MemorySessionStore()
 ```
@@ -237,7 +236,7 @@ State no dict do processo. **Não escala** — restart do uvicorn limpa tudo, um
 ```python
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import RedisSessionStore
+from tempest_fastapi_sdk.sessions import RedisSessionStore
 
 from src.core.settings import settings
 
@@ -276,7 +275,7 @@ O `touch(session) -> bool` é o que faz a revogação valer contra uma requisiç
 ```python
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import Session, make_session_dependency
+from tempest_fastapi_sdk.sessions import Session, make_session_dependency
 
 router = APIRouter()
 
@@ -295,7 +294,7 @@ Acesso direto (sem dependency):
 ```python
 from fastapi import APIRouter, Request
 
-from tempest_fastapi_sdk import Session
+from tempest_fastapi_sdk.sessions import Session
 
 router = APIRouter()
 
@@ -319,17 +318,15 @@ from fastapi import Depends, FastAPI, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import (
-    BaseAppSettings,
+from tempest_fastapi_sdk import UnauthorizedException, register_exception_handlers
+from tempest_fastapi_sdk.sessions import (
     MemorySessionStore,
     Session,
     SessionAuth,
-    SessionSettings,
-    UnauthorizedException,
     make_session_dependency,
     redirect_to,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.settings import BaseAppSettings, SessionSettings
 
 
 class Settings(SessionSettings, BaseAppSettings):
@@ -435,16 +432,15 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import (
-    BaseAppSettings,
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.sessions import (
     MemorySessionStore,
     Session,
     SessionAuth,
-    SessionSettings,
     make_session_dependency,
     redirect_to,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.settings import BaseAppSettings, SessionSettings
 
 
 class Settings(SessionSettings, BaseAppSettings):

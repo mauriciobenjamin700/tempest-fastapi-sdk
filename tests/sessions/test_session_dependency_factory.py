@@ -20,15 +20,15 @@ from fastapi import Depends, FastAPI, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.sessions import (
     MemorySessionStore,
     Session,
     SessionAuth,
     SessionMiddleware,
-    SessionSettings,
     make_session_dependency,
     redirect_to,
 )
+from tempest_fastapi_sdk.settings import SessionSettings
 
 CREDENTIALS: dict[str, str] = {"user": "root", "password": "first-pass-123"}
 """What the cached settings read — the environment, in a real service."""
@@ -213,7 +213,7 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import Request
 
-from tempest_fastapi_sdk import Session, SessionAuth, make_session_dependency
+from tempest_fastapi_sdk.sessions import Session, SessionAuth, make_session_dependency
 
 
 def get_auth(request: Request) -> SessionAuth:

@@ -151,7 +151,7 @@ class AdminAuthBackend(ABC, Generic[PrincipalT]):
         such a target: entering as another operator would turn one admin's
         grant into another's, and the audit trail would credit the wrong
         person. The default reads a truthy ``is_admin`` attribute, which is
-        what :class:`~tempest_fastapi_sdk.BaseUserModel` carries; override
+        what :class:`~tempest_fastapi_sdk.db.BaseUserModel` carries; override
         it when admin access is decided by something else (a role column,
         a group).
 
@@ -292,7 +292,7 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
 
     Authenticates by selecting the row whose ``email`` matches the
     inbound identifier (case-insensitive), verifying the password via
-    :class:`tempest_fastapi_sdk.PasswordUtils` and enforcing both
+    :class:`tempest_fastapi_sdk.utils.PasswordUtils` and enforcing both
     ``is_admin=True`` and ``is_active=True``. The
     :attr:`last_login_at` column is stamped on every successful login.
 
@@ -331,7 +331,7 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
                 it signed in. The admin has **no** enrollment screen:
                 enrollment happens out of band, through the
                 ``/auth/mfa/enroll`` + ``/auth/mfa/confirm`` routes of
-                :func:`~tempest_fastapi_sdk.make_auth_router` or
+                :func:`~tempest_fastapi_sdk.auth.make_auth_router` or
                 ``tempest user create --require-mfa`` on the CLI. Default
                 ``False``: MFA is asked for only from accounts that
                 enrolled.
@@ -542,7 +542,7 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
 
         True when the user carries a populated ``totp_secret`` and a
         non-null ``totp_enabled_at`` (from
-        :class:`tempest_fastapi_sdk.MFAMixin`). Users without the mixin
+        :class:`tempest_fastapi_sdk.db.MFAMixin`). Users without the mixin
         simply never enable MFA.
 
         Args:
@@ -590,7 +590,7 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
         Resolves the 30-second step ``code`` belongs to and stores it with
         one conditional ``UPDATE`` that only matches while the stored step
         is ``NULL`` or older, the same claim
-        :class:`~tempest_fastapi_sdk.UserAuthService` uses for
+        :class:`~tempest_fastapi_sdk.auth.UserAuthService` uses for
         ``/auth/mfa/verify``. The row count is the verdict, so a replayed
         code, or a stale copy of the row in another session, cannot be
         accepted twice.

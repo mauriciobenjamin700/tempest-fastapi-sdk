@@ -276,7 +276,7 @@ class GeoRepositoryMixin:
             query (Select[Any] | None): A pre-built ``Select`` whose first
                 entity is the model; ``None`` starts from
                 ``select(model)``. The distance column is appended to it.
-            where (WhereClause | None): A :class:`~tempest_fastapi_sdk.Q`
+            where (WhereClause | None): A :class:`~tempest_fastapi_sdk.db.Q`
                 condition tree ANDed with the rest.
             latitude_field (str): Name of the latitude column.
             longitude_field (str): Name of the longitude column.

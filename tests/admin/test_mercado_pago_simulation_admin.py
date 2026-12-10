@@ -21,20 +21,17 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import String, select, update
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseUserModel,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
 from tempest_fastapi_sdk.admin import (
     SIMULATION_ACTION_PREFIX,
     AdminModel,
+    AdminSite,
+    UserModelAuthBackend,
+    make_admin_router,
     mercado_pago_simulation_actions,
 )
 from tempest_fastapi_sdk.admin.actions import resolve_admin_action
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.integrations.payment import PixChargeRequest, PixPayer
 from tempest_fastapi_sdk.integrations.payment.adapters import (
     MercadoPagoOrderDelivery,

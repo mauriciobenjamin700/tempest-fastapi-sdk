@@ -26,12 +26,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
-from tempest_fastapi_sdk import (
-    LogUtils,
-    ServerErrorCallback,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import ServerErrorCallback
 from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.utils import LogUtils
 
 
 class UpstreamDown(AppException):

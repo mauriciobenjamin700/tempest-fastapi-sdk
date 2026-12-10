@@ -6,17 +6,14 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import (
-    ErrorResponseSchema,
-    NotFoundException,
-    RateLimitMiddleware,
-    TooManyRequestsException,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import NotFoundException, register_exception_handlers
+from tempest_fastapi_sdk.api import RateLimitMiddleware
 from tempest_fastapi_sdk.api.middlewares.quota import (
     RateLimitRule,
     StaticRateLimitPolicy,
 )
+from tempest_fastapi_sdk.exceptions import TooManyRequestsException
+from tempest_fastapi_sdk.schemas import ErrorResponseSchema
 
 
 def _make_app(**kwargs: object) -> FastAPI:

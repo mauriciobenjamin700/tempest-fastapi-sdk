@@ -21,19 +21,17 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    BaseUserModel,
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel, make_device_token_model
+from tempest_fastapi_sdk.push import (
     DeviceService,
     PushDevice,
     PushPayloadSchema,
-    WebPushDispatcher,
     WebPushTransport,
-    make_device_token_model,
     make_push_router,
 )
 from tempest_fastapi_sdk.utils._egress import Resolver
+from tempest_fastapi_sdk.webpush import WebPushDispatcher
 
 
 class _EgressDeviceUser(BaseUserModel):

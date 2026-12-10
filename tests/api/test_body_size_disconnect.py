@@ -19,7 +19,8 @@ from fastapi.responses import PlainTextResponse
 from fastapi.testclient import TestClient
 from starlette.requests import ClientDisconnect
 
-from tempest_fastapi_sdk import BodySizeLimitMiddleware, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
 
 MAX_BYTES: int = 10
 

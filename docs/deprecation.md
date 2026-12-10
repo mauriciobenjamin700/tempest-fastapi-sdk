@@ -55,7 +55,7 @@ O jeito mais seguro de não ser pego pela remoção é fazer a suíte falhar no 
 ```toml
 [tool.pytest.ini_options]
 filterwarnings = [
-    "error::tempest_fastapi_sdk.TempestDeprecationWarning",
+    "error::tempest_fastapi_sdk.core.TempestDeprecationWarning",
 ]
 ```
 
@@ -68,7 +68,7 @@ Se você precisa de um tempo, silencie **só** as depreciações do SDK, não to
 ```python
 import warnings
 
-from tempest_fastapi_sdk import TempestDeprecationWarning
+from tempest_fastapi_sdk.core import TempestDeprecationWarning
 from tempest_fastapi_sdk.testing import test_database
 
 
@@ -83,10 +83,67 @@ if __name__ == "__main__":
 ```
 
 A saída é só `sem aviso`. Na suíte, o equivalente é
-`"ignore::tempest_fastapi_sdk.TempestDeprecationWarning"` em `filterwarnings`.
+`"ignore::tempest_fastapi_sdk.core.TempestDeprecationWarning"` em `filterwarnings`.
 
 !!! tip "Silenciar não adia a remoção"
     O nome some na versão que a mensagem anuncia. Silenciar só tira o aviso da frente; anote a versão e migre antes dela.
+
+## Raiz na 1.0
+
+Na 1.0.0 a raiz `tempest_fastapi_sdk` fica só com o **núcleo**, como o FastAPI faz com `from fastapi import FastAPI, APIRouter, Depends`. Todo o resto vem do subpacote do domínio. Use esta seção para saber o que continua na raiz e como trocar os seus imports antes da 1.0.0.
+
+O núcleo são 16 nomes:
+
+| Para quê | Nomes |
+| --- | --- |
+| Aplicação | `TempestAPIRouter`, `register_exception_handlers`, `run_server` |
+| Camadas | `BaseModel`, `BaseRepository`, `BaseService`, `BaseController`, `Controller` |
+| Schemas | `BaseSchema`, `BaseResponseSchema` |
+| Banco | `AsyncDatabaseManager` |
+| Exceções | `AppException`, `NotFoundException`, `ConflictException`, `ForbiddenException`, `UnauthorizedException` |
+
+```python
+from tempest_fastapi_sdk import BaseRepository, BaseService, NotFoundException
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import PasswordUtils
+```
+
+Desde a 0.392.0, `from tempest_fastapi_sdk import X` com `X` fora do núcleo **continua funcionando** e devolve o mesmo objeto que `tempest_fastapi_sdk.<subpacote>.X`, mas emite `TempestDeprecationWarning` com o import novo. O `__all__` da raiz já tem só o núcleo (mais `__version__`), então `from tempest_fastapi_sdk import *` não avisa. O seu type-checker continua aceitando o import antigo até a 1.0.0 (`tests/core/test_root_deprecation.py` roda `mypy --strict` sobre ele).
+
+Um `app.py` que importa um nome de cada lado na primeira linha, `from tempest_fastapi_sdk import BaseModel, PasswordUtils`, e imprime `BaseModel.__name__` e `PasswordUtils.__name__` dentro de `main()`.
+
+Rodando `python app.py` (0.392.0):
+
+```text
+app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
+  from tempest_fastapi_sdk import BaseModel, PasswordUtils
+BaseModel PasswordUtils
+```
+
+`BaseModel` é núcleo e não avisa; `PasswordUtils` avisa uma vez e diz a linha que você escreve no lugar.
+
+### Migrar os imports
+
+1. Ache os imports afetados rodando a suíte com as depreciações do SDK como erro:
+
+    ```bash
+    uv run pytest -W error::tempest_fastapi_sdk.core.TempestDeprecationWarning
+    ```
+
+    Cada módulo que importa da raiz um nome fora do núcleo para na coleta com a mensagem acima, que já traz o import certo.
+
+2. Troque cada import pelo que a mensagem manda, deixando na raiz só o núcleo:
+
+    ```diff
+    -from tempest_fastapi_sdk import BaseModel, PasswordUtils
+    +from tempest_fastapi_sdk import BaseModel
+    +from tempest_fastapi_sdk.utils import PasswordUtils
+    ```
+
+3. Deixe o filtro `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` no `filterwarnings` do seu `pyproject.toml`, para um import novo da raiz não voltar.
+
+!!! tip "Onde mora cada nome"
+    A [Superfície de topo](reference/top.md) da referência lista o núcleo e, para cada outro nome da raiz, o subpacote de onde importá-lo.
 
 ## Para quem contribui com o SDK
 
@@ -95,6 +152,7 @@ Toda depreciação é uma entrada de `DEPRECATIONS` em `tempest_fastapi_sdk/core
 - `deprecated_module_getattr(__name__, globals())` vira o `__getattr__` do módulo que perdeu o nome: o nome antigo resolve para o novo e avisa uma vez por processo.
 - `@renamed_parameter("antigo")` aceita o parâmetro com o nome velho, avisa e repassa com o nome novo; passar os dois levanta `TypeError`.
 - `warn_deprecated(find_deprecation(...))` serve ao nome antigo que continua definido no código, como `test_database`.
+- Os nomes da raiz fora do núcleo não são escritos um a um: `root_export_deprecations()` deriva uma entrada por nome do mapa de nomes da raiz (`tempest_fastapi_sdk/_root_exports.py`), e o `tests/test_root_import_guard.py` falha quando um módulo, teste, template ou página deste repositório importa um deles da raiz.
 
 O guard `tests/test_deprecation_registry_guard.py` falha quando a versão do SDK alcança o `removed_in` de alguma entrada, quando a janela é menor que 10 minors, quando uma entrada marca remoção numa versão 0.x ou quando um dos nomes não resolve. O `tests/test_changelog_migration_guard.py` falha quando uma entrada de `[Unreleased]` marcada com **Quebra** não tem a linha **Migração:**.
 
@@ -102,6 +160,7 @@ O guard `tests/test_deprecation_registry_guard.py` falha quando a versão do SDK
 
 - Nome público renomeado ou removido continua funcionando por pelo menos 10 minors, e nada sai antes da 1.0.0.
 - O aviso é `TempestDeprecationWarning`, subclasse de `DeprecationWarning`, com o nome novo e a versão de remoção.
-- `error::tempest_fastapi_sdk.TempestDeprecationWarning` no `filterwarnings` faz a sua suíte falhar no primeiro uso.
+- `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` no `filterwarnings` faz a sua suíte falhar no primeiro uso.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silencia só o SDK.
 - Toda quebra no CHANGELOG traz uma linha **Migração:**.
+- Na 1.0.0 a raiz fica só com o núcleo de 16 nomes; desde a 0.392.0 os outros avisam com o import do subpacote.

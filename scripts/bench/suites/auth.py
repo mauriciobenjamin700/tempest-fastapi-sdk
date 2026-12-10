@@ -18,9 +18,9 @@ from collections.abc import Mapping
 from scripts.bench.ops_runner import bench_op
 from scripts.bench.scenario import OpResult, Suite
 from scripts.bench.scenarios.auth import FORGED_TOKEN, SECRET, VALID_TOKEN
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import MemoryRateLimitStore
+from tempest_fastapi_sdk.utils import (
     JWTUtils,
-    MemoryRateLimitStore,
     PasswordUtils,
     hash_opaque_token,
     verify_opaque_token,

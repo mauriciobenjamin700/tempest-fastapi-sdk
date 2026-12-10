@@ -16,19 +16,19 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
+from tempest_fastapi_sdk.auth import FirebaseAuth
+from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     EmailSettings,
-    EmailUtils,
     EnvironmentSettings,
     FirebaseSettings,
-    IntegrationDisabledException,
     PushSettings,
     RevenueCatSettings,
     StorageSettings,
 )
-from tempest_fastapi_sdk.auth import FirebaseAuth
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import EmailUtils
 
 REAL_SENDER: str = "noreply@mail.acme.com.br"
 """A sender domain the e-mail rule accepts."""

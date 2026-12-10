@@ -1,6 +1,6 @@
 """Tests for tempest_fastapi_sdk.utils.opaque_token."""
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     generate_opaque_token,
     hash_opaque_token,
     verify_opaque_token,

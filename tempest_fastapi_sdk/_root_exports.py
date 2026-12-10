@@ -10,9 +10,56 @@ still loads one SDK module. Type checkers never read it; they read the
 
 ``tests/test_lazy_init_guard.py`` fails when this map and the root's
 ``TYPE_CHECKING`` imports name a different submodule for any name.
+
+The map is also the table of canonical import paths: every value is a public
+subpackage whose ``__all__`` holds the name, so ``from <value> import
+<name>`` is where a name outside :data:`CORE_NAMES` is imported from. The
+root keeps only the core in 1.0.0 (#1085); until then every other name still
+resolves at the root and warns with ``TempestDeprecationWarning``
+(``tempest_fastapi_sdk.core.deprecation.root_export_deprecations`` derives
+one registry entry per name from this map).
 """
 
 from __future__ import annotations
+
+CORE_NAMES: frozenset[str] = frozenset(
+    {
+        "AppException",
+        "AsyncDatabaseManager",
+        "BaseController",
+        "BaseModel",
+        "BaseRepository",
+        "BaseResponseSchema",
+        "BaseSchema",
+        "BaseService",
+        "ConflictException",
+        "Controller",
+        "ForbiddenException",
+        "NotFoundException",
+        "TempestAPIRouter",
+        "UnauthorizedException",
+        "register_exception_handlers",
+        "run_server",
+    }
+)
+"""The names the root keeps in 1.0.0: ``from tempest_fastapi_sdk import X``.
+
+The minimum a service writes against, the way ``from fastapi import
+FastAPI, APIRouter, Depends`` is FastAPI's: the router, the exception
+handlers and the server entry point, the four layer bases, the two schema
+bases, the database manager and the base exception with its four most
+common HTTP subclasses. Accessing one of them never warns.
+"""
+
+SUBPACKAGE_ALIASES: frozenset[str] = frozenset(
+    {"CEP", "CNPJ", "CPF", "CPFOrCNPJ", "PhoneBR"}
+)
+"""Root names that are deprecated aliases in their own subpackage (0.390.0).
+
+``tempest_fastapi_sdk.utils`` already warns when one of them is accessed,
+naming the field that replaced it (``CPF`` → ``CPFField``), so the root
+forwards the lookup and adds no second warning of its own.
+"""
 
 LAZY_ATTRIBUTES: dict[str, str] = {
     "AllowedImageMediaTypes": "tempest_fastapi_sdk.utils",

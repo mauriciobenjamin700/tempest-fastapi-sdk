@@ -25,15 +25,15 @@ from cryptography.hazmat.primitives import serialization  # noqa: E402
 from cryptography.hazmat.primitives.asymmetric import ec  # noqa: E402
 from py_vapid import Vapid01, VapidException  # noqa: E402
 
-from tempest_fastapi_sdk import (  # noqa: E402
+from tempest_fastapi_sdk.exceptions.validation import (  # noqa: E402
+    PushEndpointNotPublicException,
+)
+from tempest_fastapi_sdk.push import (  # noqa: E402
     PushDevice,
     PushDeviceGoneError,
     PushPayloadSchema,
     PushPlatformEnum,
     WebPushTransport,
-)
-from tempest_fastapi_sdk.exceptions.validation import (  # noqa: E402
-    PushEndpointNotPublicException,
 )
 from tempest_fastapi_sdk.webpush.dispatcher import (  # noqa: E402
     WebPushDispatcher,

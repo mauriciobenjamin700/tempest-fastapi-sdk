@@ -17,7 +17,8 @@ the domain asks. `SoftDeleteMixin` adds `deleted_at` (+ `mark_deleted()` /
 # src/db/models/user.py
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AuditMixin, BaseModel, SoftDeleteMixin
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import AuditMixin, SoftDeleteMixin
 
 
 class UserModel(BaseModel, SoftDeleteMixin, AuditMixin):
@@ -101,7 +102,8 @@ same column. Mix it in like any other mixin:
 # src/db/models/user.py
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseModel, LocaleColumnMixin
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import LocaleColumnMixin
 
 
 class UserModel(BaseModel, LocaleColumnMixin):
@@ -116,7 +118,7 @@ instead of typing the string by hand — each member **is** the tag itself, so
 it compares and stores as that tag:
 
 ```python
-from tempest_fastapi_sdk import LocaleEnum
+from tempest_fastapi_sdk.core import LocaleEnum
 
 from src.db.models import UserModel
 

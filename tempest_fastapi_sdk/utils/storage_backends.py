@@ -7,7 +7,7 @@ implementations:
   directory using ``aiofiles``. The default when no backend is
   provided to :class:`UploadUtils`.
 * :class:`MinIOUploadStorage` — persists to MinIO / S3 via
-  :class:`tempest_fastapi_sdk.AsyncMinIOClient`. Requires the
+  :class:`tempest_fastapi_sdk.storage.AsyncMinIOClient`. Requires the
   ``[minio]`` extra.
 
 Validation (extension, MIME, size, magic bytes) stays in

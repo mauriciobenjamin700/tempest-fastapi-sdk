@@ -13,7 +13,7 @@ import sentry_sdk
 from sentry_sdk.envelope import Envelope
 from sentry_sdk.transport import Transport
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core import (
     SENTRY_FILTERED,
     RedactionPolicy,
     make_sentry_before_send,

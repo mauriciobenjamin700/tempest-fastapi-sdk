@@ -16,8 +16,9 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import EmailUtils, UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 from tempest_fastapi_sdk.settings.mixins import AuthSettings, JWTSettings
+from tempest_fastapi_sdk.utils import EmailUtils
 from tempest_fastapi_sdk.utils.color import is_light, relative_luminance
 
 URL: str = "https://app.acme.com.br/activate?token=abc"

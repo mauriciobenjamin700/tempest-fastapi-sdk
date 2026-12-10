@@ -16,7 +16,8 @@ would build the settings every time Alembic loads the models.
 
 from __future__ import annotations
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, DatabaseSettings
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.settings import DatabaseSettings
 
 
 def make_db_manager(settings: DatabaseSettings) -> AsyncDatabaseManager:

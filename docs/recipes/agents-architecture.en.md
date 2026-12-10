@@ -117,7 +117,8 @@ raises, and length floors that turn a reasonable guess into a validation error.
 
 ```python title="src/ai/schemas/service.py"
 from pydantic import Field
-from tempest_fastapi_sdk import BaseSchema, CityNameField, UFField
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.utils import CityNameField, UFField
 
 
 class ServiceSearchArgsSchema(BaseSchema):

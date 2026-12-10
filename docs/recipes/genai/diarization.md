@@ -172,7 +172,7 @@ Diarização separa falante 0 de falante 1. Identificação diz que o falante 0
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import make_voice_profile_model
+from tempest_fastapi_sdk.db import make_voice_profile_model
 from tempest_fastapi_sdk.genai.audio import VoiceProfileService
 
 from src.db.models import UserModel
@@ -186,7 +186,7 @@ Cadastro exige consentimento — não é opcional e não é configurável:
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import make_voice_profile_model
+from tempest_fastapi_sdk.db import make_voice_profile_model
 from tempest_fastapi_sdk.genai.audio import (
     ConversationTranscriber,
     SpeechToText,
@@ -217,7 +217,7 @@ Depois, a transcrição já sai com nome:
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import make_voice_profile_model
+from tempest_fastapi_sdk.db import make_voice_profile_model
 from tempest_fastapi_sdk.genai.audio import (
     ConversationTranscriber,
     SpeechToText,

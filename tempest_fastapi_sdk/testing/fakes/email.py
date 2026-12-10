@@ -1,6 +1,6 @@
 """An outbox instead of an SMTP connection.
 
-:class:`~tempest_fastapi_sdk.EmailUtils` is a concrete class, and
+:class:`~tempest_fastapi_sdk.utils.EmailUtils` is a concrete class, and
 ``UserAuthService`` is typed against it, so this fake **subclasses** it
 rather than reimplementing a protocol: that is what lets it be passed
 straight into ``UserAuthService(email=...)`` with the type-checker satisfied.

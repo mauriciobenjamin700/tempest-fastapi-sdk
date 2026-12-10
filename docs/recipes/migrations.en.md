@@ -23,7 +23,7 @@ Do not write `alembic.ini` or `alembic/env.py` by hand:
 
 ```python
 # scripts/alembic_init.py
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 AlembicHelper("alembic.ini").init(
     "alembic",
@@ -104,7 +104,7 @@ so the lifespan finds it from any directory:
 # src/db/configs/migrations.py
 from pathlib import Path
 
-from tempest_fastapi_sdk import AlembicHelper, SchemaSyncOutcomeEnum
+from tempest_fastapi_sdk.db import AlembicHelper, SchemaSyncOutcomeEnum
 
 ALEMBIC_INI_PATH: Path = Path(__file__).resolve().parents[3] / "alembic.ini"
 
@@ -230,7 +230,7 @@ to regenerate it.
     from alembic import command
     from sqlalchemy.engine import Connection
     from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
-    from tempest_fastapi_sdk import AlembicHelper
+    from tempest_fastapi_sdk.db import AlembicHelper
 
     from src.core.settings import settings
 
@@ -278,7 +278,9 @@ every few seconds. `AlembicHelper` ships the check ready for
 ```python
 # src/api/health.py
 from fastapi import APIRouter
-from tempest_fastapi_sdk import AlembicHelper, AsyncDatabaseManager, make_health_router
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.api import make_health_router
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -337,7 +339,8 @@ Two things keep this cheap:
 
     ```python
     # src/db/revision.py
-    from tempest_fastapi_sdk import AlembicHelper, AsyncDatabaseManager
+    from tempest_fastapi_sdk import AsyncDatabaseManager
+    from tempest_fastapi_sdk.db import AlembicHelper
 
 
     async def stamped_revision(helper: AlembicHelper, db: AsyncDatabaseManager) -> str | None:
@@ -391,7 +394,8 @@ The real defect, which took a service down for a day:
 
 ```python
 # scripts/broken_bootstrap.py — the defect, reproduced; not a recipe.
-from tempest_fastapi_sdk import AlembicHelper, AsyncDatabaseManager
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -440,7 +444,7 @@ stamp `head` — it is to stamp the **base revision**:
 
 ```python
 # src/db/schema.py
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -476,7 +480,7 @@ pointer; the second re-adopts properly:
 
 ```python
 # scripts/repair_schema.py
-from tempest_fastapi_sdk import AlembicHelper, SchemaSyncOutcomeEnum
+from tempest_fastapi_sdk.db import AlembicHelper, SchemaSyncOutcomeEnum
 
 from src.core.settings import settings
 
@@ -538,7 +542,8 @@ manager just for that:
 # src/db/shared_connection.py
 from alembic import command
 from sqlalchemy.engine import Connection
-from tempest_fastapi_sdk import AlembicHelper, AsyncDatabaseManager
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -651,11 +656,7 @@ from collections.abc import Iterable
 
 from alembic.operations.ops import MigrationScript
 from alembic.runtime.migration import MigrationContext
-from tempest_fastapi_sdk.db import (
-    DEFAULT_REVISION_HOOKS,
-    compose_hooks,
-    run_alembic_env,
-)
+from tempest_fastapi_sdk.db import DEFAULT_REVISION_HOOKS, compose_hooks, run_alembic_env
 
 from src.db.models import BaseModel
 

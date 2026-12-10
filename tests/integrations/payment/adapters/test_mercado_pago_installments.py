@@ -17,7 +17,6 @@ from typing import Any
 
 import httpx
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import (
     CardChargeRequest,
     PaymentStatusEnum,
@@ -27,6 +26,7 @@ from tempest_fastapi_sdk.integrations.payment.adapters.mercado_pago import (
     MercadoPagoCardProvider,
 )
 from tempest_fastapi_sdk.integrations.payment.mercado_pago import DEFAULT_BASE_URL
+from tempest_fastapi_sdk.utils import HTTPClient
 
 FIXTURES: Path = Path(__file__).parent / "fixtures" / "mercado_pago_orders"
 

@@ -9,17 +9,14 @@ from fastapi import APIRouter, FastAPI
 from tempest_fastapi_sdk import (
     BaseSchema,
     ConflictException,
-    ErrorResponseSchema,
     ForbiddenException,
-    MessageCatalog,
     NotFoundException,
     TempestAPIRouter,
-    ValidationException,
-    declared_raises,
-    error_responses,
-    raises,
 )
+from tempest_fastapi_sdk.api import declared_raises, error_responses, raises
 from tempest_fastapi_sdk.api.error_docs import RAISES_ATTRIBUTE, RaisesSpec
+from tempest_fastapi_sdk.exceptions import MessageCatalog, ValidationException
+from tempest_fastapi_sdk.schemas import ErrorResponseSchema
 
 
 class ServiceNotFoundException(NotFoundException):

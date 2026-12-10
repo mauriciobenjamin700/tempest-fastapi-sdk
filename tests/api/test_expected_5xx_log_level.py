@@ -17,13 +17,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.requests import Request
 
-from tempest_fastapi_sdk import (
-    AppException,
+from tempest_fastapi_sdk import AppException, register_exception_handlers
+from tempest_fastapi_sdk.core.logging import HTTP_500_MARKER
+from tempest_fastapi_sdk.exceptions import (
     EmailDeliveryException,
     IntegrationDisabledException,
-    register_exception_handlers,
 )
-from tempest_fastapi_sdk.core.logging import HTTP_500_MARKER
 
 HANDLER_LOGGER: str = "tempest_fastapi_sdk.api.handlers"
 

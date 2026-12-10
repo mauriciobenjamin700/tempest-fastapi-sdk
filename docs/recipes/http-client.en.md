@@ -22,7 +22,7 @@ lifespan).
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 
 async def fetch_user(user_id: str) -> dict[str, Any]:
@@ -54,7 +54,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import CircuitOpenError, HTTPClient, RetryPolicy
+from tempest_fastapi_sdk.utils import CircuitOpenError, HTTPClient, RetryPolicy
 
 client = HTTPClient(
     base_url="https://api.example.com",
@@ -156,7 +156,8 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import HTTPClient, RequestIDMiddleware
+from tempest_fastapi_sdk.api import RequestIDMiddleware
+from tempest_fastapi_sdk.utils import HTTPClient
 
 seen: list[dict[str, str | None]] = []
 
@@ -222,7 +223,7 @@ cares about `retry_statuses`.
 `async_retry` applies the curve to any coroutine:
 
 ```python
-from tempest_fastapi_sdk import RetryPolicy, async_retry
+from tempest_fastapi_sdk.utils import RetryPolicy, async_retry
 
 BOOT: RetryPolicy = RetryPolicy(max_attempts=5, backoff_initial_seconds=0.5)
 
@@ -259,7 +260,7 @@ two calls — the stdlib `logging.Logger`, or the `LogUtils` this same SDK
 hands the service:
 
 ```python
-from tempest_fastapi_sdk import LogUtils, RetryPolicy, async_retry
+from tempest_fastapi_sdk.utils import LogUtils, RetryPolicy, async_retry
 
 logger: LogUtils = LogUtils(__name__)
 BROKER: RetryPolicy = RetryPolicy(max_attempts=4, backoff_initial_seconds=0.2)

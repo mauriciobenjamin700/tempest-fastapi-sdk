@@ -13,7 +13,7 @@ What is left is small and honest:
 * one generic :class:`StripeResource` with the five verbs Stripe gives
   every resource, so adding one is a line rather than a file;
 * request bodies as plain mappings, form-encoded by
-  :func:`~tempest_fastapi_sdk.form_encode` — Stripe takes no JSON on
+  :func:`~tempest_fastapi_sdk.utils.form_encode` — Stripe takes no JSON on
   writes, and its parameter surface is far too wide to retype;
 * responses validated into the thin models in
   :mod:`~tempest_fastapi_sdk.integrations.payment.stripe.schemas`, which

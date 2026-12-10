@@ -6,7 +6,6 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
-from tempest_fastapi_sdk import AlertKwargs, AlertSettings
 from tempest_fastapi_sdk.alerts import (
     AlertNotifier,
     AlertSchema,
@@ -15,6 +14,7 @@ from tempest_fastapi_sdk.alerts import (
     static_recipients,
 )
 from tempest_fastapi_sdk.app_errors import AppErrorSeverityEnum
+from tempest_fastapi_sdk.settings import AlertKwargs, AlertSettings
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 
 

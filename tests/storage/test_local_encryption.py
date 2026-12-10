@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk import StorageIntegrityException
+from tempest_fastapi_sdk.exceptions import StorageIntegrityException
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 from tempest_fastapi_sdk.storage import (
     LOCAL_ENCRYPTION_BLOCK_SIZE,

@@ -11,7 +11,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
-from tempest_fastapi_sdk import AdminModel, AdminSite, AsyncDatabaseManager
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 from tempest_fastapi_sdk.db.audit import AuditActionEnum
 from tests.admin.wave2_world import (
     ARTICLES,

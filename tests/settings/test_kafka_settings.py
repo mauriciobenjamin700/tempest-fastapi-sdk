@@ -13,8 +13,8 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsConfigDict
 
-from tempest_fastapi_sdk import EnvironmentSettings
 from tempest_fastapi_sdk.settings import (
+    EnvironmentSettings,
     KafkaSaslMechanismEnum,
     KafkaSecurityProtocolEnum,
     KafkaSettings,

@@ -22,7 +22,7 @@ _BODY_REJECTED_SCOPE_KEY: Final[str] = "tempest.body_size_rejected"
 The streaming guard answers and then reports ``http.disconnect``, so a
 handler reading the body raises ``ClientDisconnect``. That exception is the
 middleware's own doing, not a server error:
-:class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware`, which sits inside
+:class:`~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware`, which sits inside
 this middleware, reads the key to let it through without logging it or
 calling ``on_server_error``, and this middleware then drops it (#973).
 """
@@ -134,7 +134,7 @@ class BodySizeLimitMiddleware:
         ASGI server, which logged it as an unhandled exception with a
         traceback on every oversized upload (#973). The scope is marked
         under ``"tempest.body_size_rejected"`` so
-        :class:`~tempest_fastapi_sdk.ErrorEnvelopeMiddleware` lets it through
+        :class:`~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware` lets it through
         without logging it either. Any other exception, or a
         ``ClientDisconnect`` before the 413, propagates as before.
 

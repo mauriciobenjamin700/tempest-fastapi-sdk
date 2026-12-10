@@ -5,16 +5,14 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from tempest_fastapi_sdk import (
-    ApifyHttpKwargs,
-    ApifyRequestException,
-    ApifySettings,
-)
+from tempest_fastapi_sdk.exceptions import ApifyRequestException
 from tempest_fastapi_sdk.integrations.scraping.apify import (
     APIFY_BASE_URL,
     apify_http_client,
 )
 from tempest_fastapi_sdk.settings import (
+    ApifyHttpKwargs,
+    ApifySettings,
     BaseAppSettings,
     EnvironmentSettings,
     RevenueCatSettings,

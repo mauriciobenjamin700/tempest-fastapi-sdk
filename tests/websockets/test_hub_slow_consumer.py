@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 import pytest
 from starlette.websockets import WebSocket
 
-from tempest_fastapi_sdk import WebSocketHub, WSEnvelope
+from tempest_fastapi_sdk.websockets import WebSocketHub, WSEnvelope
 
 SEND_TIMEOUT: float = 0.2
 """Per-socket bound the tests build the hub with."""

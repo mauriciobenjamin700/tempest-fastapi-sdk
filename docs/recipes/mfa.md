@@ -51,7 +51,7 @@ As colunas do MFA (`totp_secret`, `totp_enabled_at`, `totp_last_step`) **não** 
 
 ```python
 # src/db/models/user.py
-from tempest_fastapi_sdk import BaseUserModel, MFAMixin
+from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin
 
 
 class UserModel(MFAMixin, BaseUserModel):
@@ -77,7 +77,7 @@ Códigos de recuperação salvam o usuário que perdeu o celular. São **single-
 
 ```python
 # src/db/models/__init__.py
-from tempest_fastapi_sdk import make_user_recovery_code_model
+from tempest_fastapi_sdk.db import make_user_recovery_code_model
 
 from src.db.models.user import UserModel
 from src.db.models.user_token import UserTokenModel
@@ -103,7 +103,7 @@ __all__: list[str] = [
 
     from sqlalchemy import ForeignKey
     from sqlalchemy.orm import Mapped, mapped_column
-    from tempest_fastapi_sdk import BaseUserRecoveryCodeModel
+    from tempest_fastapi_sdk.db import BaseUserRecoveryCodeModel
 
 
     class UserRecoveryCodeModel(BaseUserRecoveryCodeModel):
@@ -127,7 +127,8 @@ Ligue a flag `AUTH_MFA_ENABLED` e passe o `recovery_code_model` pro router. Sem 
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, UserAuthService, make_auth_router
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserRecoveryCodeModel, UserTokenModel
@@ -227,7 +228,8 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService, provisioning_qr_data_uri
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import provisioning_qr_data_uri
 
 from src.api.dependencies import get_auth_service, get_current_user, get_session
 from src.db.models import UserModel, UserRecoveryCodeModel
@@ -268,7 +270,8 @@ O `Cache-Control: no-store` pede ao navegador e a qualquer proxy que não guarde
 import typer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService, provisioning_qr_terminal
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.utils import provisioning_qr_terminal
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -414,7 +417,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import JWTUtils, make_mfa_required_dependency
+from tempest_fastapi_sdk.api import make_mfa_required_dependency
+from tempest_fastapi_sdk.utils import JWTUtils
 
 jwt = JWTUtils("troque-por-um-segredo-de-32-bytes-ou-mais")
 require_mfa = make_mfa_required_dependency(jwt)
@@ -464,7 +468,7 @@ Os valores têm nome, para você não espalhar `"otp"` pelo código:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     AMR_CLAIM,
     MFA_AMR,
     MFA_AMR_METHODS,
@@ -568,7 +572,8 @@ O `confirm` também recusa um fator que já está ativo: responde `409` com o me
     from fastapi import FastAPI
     from redis.asyncio import Redis
 
-    from tempest_fastapi_sdk import AttemptThrottle, UserAuthService, make_auth_router
+    from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+    from tempest_fastapi_sdk.utils import AttemptThrottle
 
     from src.api.dependencies import get_session
     from src.db.models import UserRecoveryCodeModel
@@ -609,7 +614,7 @@ Se você monta os próprios endpoints (sem `make_auth_router`), os métodos do `
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -654,7 +659,7 @@ A conta de equipe esqueceu a senha, e o link de reset por e-mail não serve — 
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -775,7 +780,7 @@ Do código, sem a CLI — num painel de suporte, por exemplo, atrás da sua pró
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.db.models import UserModel, UserRecoveryCodeModel
 
@@ -812,7 +817,7 @@ aceita um predicado por conta que fecha os dois fluxos de link:
 ```python
 # src/api/app.py
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserTokenModel

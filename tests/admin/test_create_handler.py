@@ -15,22 +15,20 @@ from pydantic import Field
 from sqlalchemy import ForeignKey, String, func, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, ConflictException
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminCreateHandler,
     AdminModel,
     AdminSecret,
     AdminSite,
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseStrEnum,
-    BaseUserModel,
-    ConflictException,
     UserModelAuthBackend,
     admin_action,
     make_admin_router,
 )
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
 
 

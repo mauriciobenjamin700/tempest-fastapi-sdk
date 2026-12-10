@@ -48,11 +48,9 @@ from fastapi import Depends, FastAPI
 from fastmcp import FastMCP
 from pydantic import BaseModel, Field
 
-from tempest_fastapi_sdk import (
-    JWTUtils,
-    make_bearer_token_dependency,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_bearer_token_dependency
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.agents import AgentContext, text_tool
 from tempest_fastapi_sdk.mcp import (
     add_agent_tools,
@@ -327,12 +325,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
-    JWTUtils,
-    LogUtils,
-    RequestIDMiddleware,
-    make_bearer_token_dependency,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.api import RequestIDMiddleware, make_bearer_token_dependency
+from tempest_fastapi_sdk.utils import JWTUtils, LogUtils
 from tempest_fastapi_sdk.mcp import mcp_principal, mount_mcp
 
 logger: LogUtils = LogUtils(__name__, log_dir=None)
@@ -451,7 +447,7 @@ Run it with `uvicorn pedidos_camadas:app --port 8765`, and call the tool with
 ```python title="chamar_pedidos.py"
 import asyncio
 
-from tempest_fastapi_sdk import JWTUtils
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.agents import AgentContext
 from tempest_fastapi_sdk.mcp import MCPToolset
 
@@ -548,7 +544,7 @@ lists into `AgentTool`s. Against the server above, with the model scripted by
 ```python title="mcp_client.py"
 import asyncio
 
-from tempest_fastapi_sdk import JWTUtils
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.agents import Agent
 from tempest_fastapi_sdk.agents.testing import (
     ScriptedBackend,

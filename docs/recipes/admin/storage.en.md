@@ -17,12 +17,8 @@ deletes.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminSite, UserModelAuthBackend, make_admin_router
 from tempest_fastapi_sdk.admin import StorageBrowserService
 from tempest_fastapi_sdk.storage import LocalObjectStorageClient
 

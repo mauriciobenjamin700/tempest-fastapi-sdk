@@ -17,12 +17,8 @@ from decimal import Decimal
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminSite, UserModelAuthBackend, make_admin_router
 from tempest_fastapi_sdk.admin.router import _to_csv
 from tests.admin import wave2_world as wave2
 

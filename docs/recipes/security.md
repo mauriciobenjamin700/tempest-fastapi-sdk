@@ -26,12 +26,9 @@ O construtor recebe um `backend` (qualquer objeto que case com o `Protocol` `Thr
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import (
-    AttemptThrottle,
-    PasswordUtils,
-    TooManyRequestsException,
-    UnauthorizedException,
-)
+from tempest_fastapi_sdk import UnauthorizedException
+from tempest_fastapi_sdk.exceptions import TooManyRequestsException
+from tempest_fastapi_sdk.utils import AttemptThrottle, PasswordUtils
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 from src.core.settings import settings
@@ -115,12 +112,8 @@ O `typ` é o que separa. `UserAuthService` estampa um em tudo que emite:
 `make_bearer_token_dependency` e `make_jwt_user_dependency` aceitam **só** `access` por padrão:
 
 ```python
-from tempest_fastapi_sdk import (
-    ACCESS_TOKEN_TYPE,
-    REFRESH_TOKEN_TYPE,
-    JWTUtils,
-    make_bearer_token_dependency,
-)
+from tempest_fastapi_sdk.api import make_bearer_token_dependency
+from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, REFRESH_TOKEN_TYPE, JWTUtils
 
 tokens = JWTUtils(secret="…" * 8)
 
@@ -150,7 +143,7 @@ require_refresh = make_bearer_token_dependency(
     padrão** (`DEFAULT_LEGACY_TYPE_CLAIMS`), sempre depois de `typ`:
 
     ```python
-    from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, token_type_allowed
+    from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, token_type_allowed
 
     token_type_allowed({"sub": "u1", "type": "refresh"}, [ACCESS_TOKEN_TYPE])
     # False — `type` é lido, e refresh não é access
@@ -167,7 +160,7 @@ require_refresh = make_bearer_token_dependency(
     keyword-only fecham o buraco:
 
     ```python
-    from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, token_type_allowed
+    from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, token_type_allowed
 
     legado = {"sub": "u1", "kind": "refresh"}
 
@@ -191,7 +184,8 @@ require_refresh = make_bearer_token_dependency(
     As factories repassam os dois:
 
     ```python
-    from tempest_fastapi_sdk import make_bearer_token_dependency, JWTUtils
+    from tempest_fastapi_sdk.api import make_bearer_token_dependency
+    from tempest_fastapi_sdk.utils import JWTUtils
 
     tokens: JWTUtils = JWTUtils(secret="a-32-character-secret-for-tests!")
     claims_dependency = make_bearer_token_dependency(
@@ -254,7 +248,7 @@ from datetime import timedelta
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     generate_opaque_token,
     hash_opaque_token,
     verify_opaque_token,
@@ -311,7 +305,7 @@ async def consume_reset_token(plaintext: str, user_id: UUID) -> bool:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import DEFAULT_STATIC_SECURITY_HEADERS, HardenedStaticFiles
+from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS, HardenedStaticFiles
 
 app = FastAPI()
 app.mount(
@@ -350,7 +344,7 @@ antigo. `CSRFMiddleware` fecha com double-submit:
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import CSRFMiddleware
+from tempest_fastapi_sdk.api import CSRFMiddleware
 
 app: FastAPI = FastAPI()
 
@@ -386,7 +380,7 @@ pra ele chegar à resposta.
 ```python
 # src/api/routers/pages.py
 from fastapi import APIRouter, Depends
-from tempest_fastapi_sdk import make_csrf_token_dependency
+from tempest_fastapi_sdk.api import make_csrf_token_dependency
 
 router: APIRouter = APIRouter()
 csrf_token = make_csrf_token_dependency()
@@ -434,7 +428,7 @@ de uma dependency (um handler SSR, por exemplo).
 ```python
 from fastapi import Response
 
-from tempest_fastapi_sdk import clear_cookie, set_cookie
+from tempest_fastapi_sdk.api import clear_cookie, set_cookie
 
 
 def login(response: Response, token: str) -> None:
@@ -466,7 +460,7 @@ O valor do header precisa ser **um** endereço IP (`parse_client_ip`, sobre `ipa
 ```python
 from fastapi import APIRouter, Request
 
-from tempest_fastapi_sdk import AttemptThrottle, get_client_ip
+from tempest_fastapi_sdk.utils import AttemptThrottle, get_client_ip
 
 from src.schemas import LoginIn, LoginOut
 
@@ -504,15 +498,14 @@ TRUSTED_IP_HEADER=X-Real-IP
 
 ```python
 from fastapi import FastAPI, Request
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     AccessLogMiddleware,
-    BaseAppSettings,
     HoneypotBanMiddleware,
     MemoryBanStore,
     RateLimitMiddleware,
-    ServerSettings,
-    get_client_ip,
 )
+from tempest_fastapi_sdk.settings import BaseAppSettings, ServerSettings
+from tempest_fastapi_sdk.utils import get_client_ip
 
 
 class Settings(ServerSettings, BaseAppSettings):
@@ -575,7 +568,8 @@ SERVER_PUBLIC_SCHEME=https
 
 ```python
 from fastapi import FastAPI, Request
-from tempest_fastapi_sdk import BaseAppSettings, PublicSchemeMiddleware, ServerSettings
+from tempest_fastapi_sdk.api import PublicSchemeMiddleware
+from tempest_fastapi_sdk.settings import BaseAppSettings, ServerSettings
 
 
 class Settings(ServerSettings, BaseAppSettings):
@@ -633,7 +627,7 @@ cliente honesto, este delimita o desonesto.
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import HoneypotBanMiddleware, RedisBanStore
+from tempest_fastapi_sdk.api import HoneypotBanMiddleware, RedisBanStore
 
 from src.db.configs.redis import redis_manager
 
@@ -669,7 +663,7 @@ algum lugar existe um serviço que serve `/wp-admin` legitimamente:
 import re
 
 from fastapi import FastAPI
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     DEFAULT_HONEYPOT_PATTERNS,
     HoneypotBanMiddleware,
     RedisBanStore,

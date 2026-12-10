@@ -24,12 +24,12 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.storage import (
     LocalTusStore,
     TusStore,
     TusUpload,
     make_tus_router,
-    register_exception_handlers,
 )
 
 
@@ -108,7 +108,7 @@ upload, inside the request of the last `PATCH`**, under the upload's lock, befor
 import shutil
 from pathlib import Path
 
-from tempest_fastapi_sdk import LocalTusStore, TusStore, TusUpload
+from tempest_fastapi_sdk.storage import LocalTusStore, TusStore, TusUpload
 
 ARCHIVE = Path("var/photos")
 
@@ -186,7 +186,7 @@ and the retry no longer matches.
 ## MinIO / S3: `S3TusStore`
 
 ```python
-from tempest_fastapi_sdk import AsyncMinIOClient, S3TusStore, make_tus_router
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, S3TusStore, make_tus_router
 
 client = AsyncMinIOClient(
     endpoint="localhost:9000",
@@ -251,7 +251,7 @@ upload never expires: its bytes already belong to the service.
 Deleting what expired is up to you, on a schedule:
 
 ```python
-from tempest_fastapi_sdk import LocalTusStore
+from tempest_fastapi_sdk.storage import LocalTusStore
 
 store = LocalTusStore("var/tus")
 
@@ -270,7 +270,7 @@ Without a limit, a signed-in user creates uploads until the disk or the bucket i
 Two router parameters close that, counting the owner's **unfinished, unexpired** uploads:
 
 ```python
-from tempest_fastapi_sdk import LocalTusStore, make_tus_router
+from tempest_fastapi_sdk.storage import LocalTusStore, make_tus_router
 
 router = make_tus_router(
     LocalTusStore("var/tus"),
@@ -337,7 +337,7 @@ cannot find the upload it created:
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
-from tempest_fastapi_sdk import TUS_CORS_ALLOW_HEADERS, TUS_CORS_EXPOSE_HEADERS
+from tempest_fastapi_sdk.storage import TUS_CORS_ALLOW_HEADERS, TUS_CORS_EXPOSE_HEADERS
 
 app = FastAPI()
 app.add_middleware(

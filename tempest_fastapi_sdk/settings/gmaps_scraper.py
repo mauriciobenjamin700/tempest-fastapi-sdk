@@ -19,7 +19,7 @@ class GmapsScraperHTTPKwargs(TypedDict):
     Returned by :meth:`GmapsScraperSettings.gmaps_scraper_http_kwargs`, typed
     so the splat is statically checked against both
     :func:`~tempest_fastapi_sdk.integrations.places.gmaps_scraper.gmaps_scraper_http_client`
-    and :class:`~tempest_fastapi_sdk.HTTPClient`.
+    and :class:`~tempest_fastapi_sdk.utils.HTTPClient`.
 
     Attributes:
         base_url (str): Sidecar base URL (``GMAPS_SCRAPER_URL``).
@@ -158,7 +158,7 @@ class GmapsScraperSettings(BaseAppSettings):
         Returns:
             GmapsScraperHTTPKwargs: ``base_url`` and ``timeout`` ready to
             splat into :func:`gmaps_scraper_http_client` or
-            :class:`~tempest_fastapi_sdk.HTTPClient`.
+            :class:`~tempest_fastapi_sdk.utils.HTTPClient`.
         """
         return {
             "base_url": self.GMAPS_SCRAPER_URL,

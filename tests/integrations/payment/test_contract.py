@@ -24,7 +24,6 @@ from typing import Any, get_overloads, get_type_hints
 import httpx
 import pytest
 
-from tempest_fastapi_sdk import HTTPClient
 from tempest_fastapi_sdk.integrations.payment import (
     CardProvider,
     PaymentStatusEnum,
@@ -66,6 +65,7 @@ from tempest_fastapi_sdk.testing.fakes import (
     FakePayoutProvider,
     FakePixProvider,
 )
+from tempest_fastapi_sdk.utils import HTTPClient
 
 ADAPTERS: list[type[Any]] = [OpenPixPixProvider, MercadoPagoPixProvider]
 

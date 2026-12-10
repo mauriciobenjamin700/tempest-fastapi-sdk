@@ -24,7 +24,7 @@ class NotOrderOwnerException(ForbiddenException):
 
 MODELS_MODULE: str = '''"""Database models."""
 
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 
 
 class UserModel(BaseUserModel):
@@ -59,7 +59,7 @@ def order_owner(user: UserModel) -> UserModel:
 GOOD_ROUTER: str = '''"""Order routes."""
 
 from fastapi import Depends
-from tempest_fastapi_sdk import requires
+from tempest_fastapi_sdk.authz import requires
 from tempest_fastapi_sdk.auth import require_active
 
 from src.api.guards import order_owner
@@ -297,7 +297,7 @@ class TestUsageFindings:
     def test_decorator_on_a_service_method(self, tmp_path: Path) -> None:
         router = '''"""Order service."""
 
-from tempest_fastapi_sdk import requires
+from tempest_fastapi_sdk.authz import requires
 
 from src.api.guards import order_owner
 from src.db.models import UserModel

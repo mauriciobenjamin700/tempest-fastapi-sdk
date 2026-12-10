@@ -16,15 +16,17 @@ from fastapi import Depends, FastAPI, Query
 from fastapi.testclient import TestClient
 from pydantic import Field, ValidationError
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import (
+    OrderByNotAllowedException,
+    ValidationException,
+)
+from tempest_fastapi_sdk.schemas import (
     DEFAULT_MAX_CURSOR_LIMIT,
     DEFAULT_MAX_PAGE_SIZE,
     BasePaginationFilterSchema,
     CompactPaginationFilterSchema,
     CursorPaginationFilterSchema,
-    OrderByNotAllowedException,
-    ValidationException,
-    register_exception_handlers,
 )
 
 

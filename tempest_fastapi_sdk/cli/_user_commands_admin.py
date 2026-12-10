@@ -33,7 +33,7 @@ from tempest_fastapi_sdk.cli._user_reads import (
 from tempest_fastapi_sdk.cli._user_writes import _reset_user_mfa, _set_user_admin
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk import (
+    from tempest_fastapi_sdk.db import (
         BaseUserRefreshTokenModel,
         BaseWebAuthnCredentialModel,
     )

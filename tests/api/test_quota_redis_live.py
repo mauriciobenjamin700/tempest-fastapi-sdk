@@ -24,7 +24,7 @@ import pytest
 import pytest_asyncio
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import RateLimitRule, RedisQuotaStore, RedisRateLimitStore
+from tempest_fastapi_sdk.api import RateLimitRule, RedisQuotaStore, RedisRateLimitStore
 
 IMAGES: list[tuple[str, int]] = [("redis:4-alpine", 56394), ("redis:7-alpine", 56397)]
 """``(image, host port)``: the server that needs the guard, and a current one."""

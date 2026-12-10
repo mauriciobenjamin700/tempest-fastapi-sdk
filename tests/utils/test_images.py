@@ -17,21 +17,23 @@ import pytest
 from PIL import Image, ImageCms, PngImagePlugin
 from PIL.ExifTags import GPS, IFD, Base
 
-from tempest_fastapi_sdk import (
-    DEFAULT_JPEG_QUALITY,
-    DEFAULT_MAX_IMAGE_PIXELS,
-    DEFAULT_WEBP_QUALITY,
-    AppException,
+from tempest_fastapi_sdk import AppException
+from tempest_fastapi_sdk.exceptions import (
     FileTooLargeException,
     ImageDecodeException,
     ImageFormatUnsupportedException,
-    ImageMediaTypeEnum,
     ImageTooLargeException,
     ImageTypeMismatchException,
     InvalidFileTypeException,
+    default_message_catalog,
+)
+from tempest_fastapi_sdk.utils import (
+    DEFAULT_JPEG_QUALITY,
+    DEFAULT_MAX_IMAGE_PIXELS,
+    DEFAULT_WEBP_QUALITY,
+    ImageMediaTypeEnum,
     strip_image_metadata,
 )
-from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 SECRET_MAKE: str = "AcmePhone"
 SECRET_MODEL: str = "Model-SN-123456"

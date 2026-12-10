@@ -9,10 +9,7 @@ import httpx
 import pytest
 from fastapi import Depends, FastAPI, Response
 
-from tempest_fastapi_sdk import (
-    WebhookSender,
-    WebhookSignatureVerifier,
-)
+from tempest_fastapi_sdk.api import WebhookSender, WebhookSignatureVerifier
 
 SECRET = "shared-secret"
 

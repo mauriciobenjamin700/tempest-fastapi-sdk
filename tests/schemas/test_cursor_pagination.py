@@ -7,15 +7,14 @@ from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import ValidationException
+from tempest_fastapi_sdk.schemas import (
     CursorPaginationFilterSchema,
     CursorPaginationSchema,
     decode_cursor,
     encode_cursor,
 )
-from tempest_fastapi_sdk.exceptions import ValidationException
 
 
 class Note(BaseModel):

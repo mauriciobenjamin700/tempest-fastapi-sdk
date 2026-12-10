@@ -33,7 +33,7 @@ class MFAAlreadyEnrolledException(ConflictException):
 class MFANotEnrolledException(ValidationException):
     """Raised when a flow that proves the second factor meets an account without one.
 
-    :meth:`~tempest_fastapi_sdk.UserAuthService.change_password_with_mfa`
+    :meth:`~tempest_fastapi_sdk.auth.UserAuthService.change_password_with_mfa`
     rotates the password on the strength of a TOTP or recovery code; an
     account with no active factor has nothing to prove, so it is refused
     rather than silently downgraded to a password change with no proof.
@@ -56,7 +56,7 @@ class AccountInactiveException(ForbiddenException):
     them in either.
 
     The social-login counterpart is
-    :class:`~tempest_fastapi_sdk.OAuthAccountInactiveException`, which
+    :class:`~tempest_fastapi_sdk.exceptions.OAuthAccountInactiveException`, which
     keeps its own ``OAUTH_ACCOUNT_INACTIVE`` code and ``401``.
     """
 

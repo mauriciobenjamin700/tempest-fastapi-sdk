@@ -598,7 +598,7 @@ class OAuthAccountSchema(BaseSchema):
     """One linked social identity, as returned by the listing endpoint.
 
     Deliberately omits the raw provider payload
-    (:attr:`~tempest_fastapi_sdk.OAuthUser.raw`): it is whatever the
+    (:attr:`~tempest_fastapi_sdk.api.OAuthUser.raw`): it is whatever the
     IdP felt like sending, it is not part of any contract, and it is
     the field most likely to carry something the account owner did not
     expect to see echoed back.

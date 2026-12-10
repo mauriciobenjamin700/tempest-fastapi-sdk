@@ -52,7 +52,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     EnvironmentSettings,
     ZapSettings,
@@ -110,7 +110,7 @@ WhatsApp got it:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     AcceptedResponseStatus,
     SendTextRequest,
@@ -164,7 +164,7 @@ you repeat that message:
 import asyncio
 from uuid import uuid4
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import (
     SendTextRequest,
     ZapClient,
@@ -246,7 +246,7 @@ on `data`:
 import asyncio
 from pathlib import Path
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import ZapClient
 
 
@@ -297,7 +297,7 @@ carries no charset, and guessing one corrupts silently.
 import asyncio
 from pathlib import Path
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.messaging.zap import ZapClient
 
 

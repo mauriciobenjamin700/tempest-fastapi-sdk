@@ -10,19 +10,20 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Response
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminSite,
-    AsyncDatabaseManager,
-    AttemptThrottle,
-    BaseModel,
-    BaseUserModel,
-    InMemoryThrottleBackend,
     UserModelAuthBackend,
-    login_throttle_key,
     make_admin_router,
 )
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.testing import admin_login
+from tempest_fastapi_sdk.utils import (
+    AttemptThrottle,
+    InMemoryThrottleBackend,
+    login_throttle_key,
+)
 
 SECRET = "x" * 48
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from urllib.parse import parse_qs, urlparse
 
-from tempest_fastapi_sdk import build_pagination_link_header
+from tempest_fastapi_sdk.schemas import build_pagination_link_header
 
 
 def _parse_links(value: str) -> dict[str, dict[str, list[str]]]:

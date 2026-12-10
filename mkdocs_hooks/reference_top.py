@@ -6,12 +6,14 @@ docstring. Every one of them is also documented on a module page, so the
 page was a second copy of the reference: 22 819 038 bytes of HTML in the
 0.374.0 build, the largest page of the site (#878).
 
-This hook replaces the :data:`MARKER` comment on that page with one list per
-module page: each name is an ``autorefs`` link to the anchor where that page
-documents it, and a deprecated alias links to the name it aliases. The list
-is derived from ``tempest_fastapi_sdk.__all__`` at build time, so a new root
-export shows up here without editing the page; a
-name whose anchor no page renders makes ``autorefs`` warn, which fails
+This hook replaces the :data:`MARKER` comment on that page with the core
+the root keeps in 1.0.0 (``tempest_fastapi_sdk._root_exports.CORE_NAMES``,
+#1085), then one list per module page with every other root name and the
+subpackage to import it from: each name is an ``autorefs`` link to the
+anchor where that page documents it, and a deprecated alias links to the
+name it aliases. The lists are derived from the root's name map at build
+time, so a new root export shows up here without editing the page; a name
+whose anchor no page renders makes ``autorefs`` warn, which fails
 ``mkdocs build --strict``.
 """
 
@@ -25,7 +27,11 @@ from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tempest_fastapi_sdk._root_exports import LAZY_ATTRIBUTES
+from tempest_fastapi_sdk._root_exports import (
+    CORE_NAMES,
+    LAZY_ATTRIBUTES,
+    SUBPACKAGE_ALIASES,
+)
 from tempest_fastapi_sdk.core.deprecation import (
     DEPRECATIONS,
     TempestDeprecationWarning,
@@ -119,7 +125,11 @@ def alias_target(name: str, package: str, exports: dict[str, object]) -> str | N
         str | None: ``OTHER`` when a module of ``package`` binds ``name`` to
         another root export bound to the same object; ``None`` otherwise.
     """
-    registered = {entry.old: entry.new for entry in DEPRECATIONS if entry.owner is None}
+    registered = {
+        entry.old: entry.new
+        for entry in DEPRECATIONS
+        if entry.owner is None and entry.module != ROOT_PACKAGE
+    }
     if registered.get(name) in exports:
         return registered[name]
     spec = importlib.util.find_spec(package)
@@ -175,47 +185,66 @@ def _is_package(module: str) -> bool:
 
 
 def render_index(
-    lazy: dict[str, str], exported: list[str], pages: dict[str, str]
+    lazy: dict[str, str], core: frozenset[str], pages: dict[str, str]
 ) -> str:
     """Build the Markdown that replaces :data:`MARKER`.
 
     Args:
         lazy (dict[str, str]): Root export name to the package it is loaded
             from (``tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES``).
-        exported (list[str]): ``tempest_fastapi_sdk.__all__``.
+        core (frozenset[str]): The names the root keeps in 1.0.0
+            (``tempest_fastapi_sdk._root_exports.CORE_NAMES``).
         pages (dict[str, str]): Output of :func:`module_pages`.
 
     Returns:
-        str: One ``##`` section per module page, sorted by module, each
-        linking that page and listing its names as ``autorefs`` links,
-        sorted case-insensitively. An alias links to the name it aliases
-        (see :func:`alias_target`). Names outside ``lazy``
-        (``__version__``) are left out.
+        str: A ``##`` section with the core, then one ``##`` section per
+        module page, sorted by module, each linking that page, naming the
+        subpackage to import from and listing its names as ``autorefs``
+        links, sorted case-insensitively. An alias links to the name it
+        aliases (see :func:`alias_target`). The 0.390.0 aliases that warn
+        in their own subpackage
+        (``tempest_fastapi_sdk._root_exports.SUBPACKAGE_ALIASES``) are left
+        out, as they were when the list came from ``__all__``.
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", TempestDeprecationWarning)
         exports: dict[str, object] = {
-            name: getattr(importlib.import_module(lazy[name]), name)
-            for name in exported
-            if name in lazy
+            name: getattr(importlib.import_module(package), name)
+            for name, package in lazy.items()
+            if name not in SUBPACKAGE_ALIASES
         }
+    core_links: list[str] = []
     groups: dict[str, list[str]] = defaultdict(list)
+    imports: dict[str, set[str]] = defaultdict(set)
     for name, value in exports.items():
         package = lazy[name]
         target = alias_target(name, package, exports)
         label = f"`{name}` (= `{target}`)" if target else f"`{name}`"
-        link = identifier(package, target or name)
-        groups[owning_module(value, package, pages)].append(f"[{label}][{link}]")
-    parts: list[str] = []
+        link = f"[{label}][{identifier(package, target or name)}]"
+        if name in core:
+            core_links.append(link)
+            continue
+        module = owning_module(value, package, pages)
+        groups[module].append(link)
+        imports[module].add(package)
+    parts: list[str] = [
+        f"## Núcleo\n\n{len(core_links)} nomes que ficam na raiz na 1.0.0: "
+        f"`from {ROOT_PACKAGE} import X`.\n\n"
+        f"{' · '.join(sorted(core_links, key=str.lower))}\n"
+    ]
     for module in sorted(groups):
         entries = sorted(groups[module], key=str.lower)
         short = module.removeprefix(f"{ROOT_PACKAGE}.")
         page = pages.get(module)
         where = f"[`{short}`]({page})" if page else f"`{short}`"
+        sources = " ou ".join(
+            f"`from {package} import X`" for package in sorted(imports[module])
+        )
         links = " · ".join(entries)
         parts.append(
-            f"## `{short}`\n\n{len(entries)} nomes, documentados em {where}.\n\n"
-            f"{links}\n"
+            f"## `{short}`\n\n{len(entries)} nomes, documentados em {where}. "
+            f"Importe com {sources}; da raiz, avisam desde a 0.392.0 e saem "
+            f"na 1.0.0.\n\n{links}\n"
         )
     return "\n".join(parts)
 
@@ -237,10 +266,9 @@ def on_page_markdown(
     """
     if page.file.src_uri != PAGE or MARKER not in markdown:
         return markdown
-    root = importlib.import_module(ROOT_PACKAGE)
     index = render_index(
         dict(LAZY_ATTRIBUTES),
-        list(root.__all__),
+        CORE_NAMES,
         module_pages(Path(config["docs_dir"])),
     )
     return markdown.replace(MARKER, index)

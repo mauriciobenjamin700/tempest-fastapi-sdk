@@ -323,7 +323,8 @@ recebe aquela chamada única e a desdobra em dois envios:
 # src/services/notification.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import SSEBroker, WebPushPayloadSchema, WebPushSubscriptionService
+from tempest_fastapi_sdk.sse import SSEBroker
+from tempest_fastapi_sdk.webpush import WebPushPayloadSchema, WebPushSubscriptionService
 
 
 class NotificationService:
@@ -373,7 +374,7 @@ metade SSE. O endpoint é uma linha: `broker.response(str(user.id))`.
 from fastapi import APIRouter, Depends
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.api.dependencies.auth import get_current_user
 from src.api.dependencies.resources import get_broker

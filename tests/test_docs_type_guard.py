@@ -505,7 +505,7 @@ SHIPPED_ARGUMENT_DEFECT: str = '''```python
 import asyncio
 from typing import Any
 
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -549,7 +549,7 @@ class ZapMessageModel(BaseModel, ZapInboundMessageMixin):
 ELISION_IDIOM: str = """```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import IdempotencyMiddleware
+from tempest_fastapi_sdk.api import IdempotencyMiddleware
 
 app = FastAPI()
 app.add_middleware(IdempotencyMiddleware, store=...)
@@ -616,7 +616,7 @@ top2 = nearest(center, stores, k=2, key=lambda s: s.location)
 EXCERPTED_CLASS: str = """```python
 from uuid import UUID
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.schemas import UserResponseSchema
 

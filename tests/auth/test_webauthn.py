@@ -21,13 +21,15 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseUserModel,
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.auth import (
     MemoryWebAuthnChallengeStore,
     UserAuthService,
     WebAuthnService,
     make_auth_router,
+)
+from tempest_fastapi_sdk.db import (
+    BaseUserModel,
     make_user_token_model,
     make_web_authn_credential_model,
 )

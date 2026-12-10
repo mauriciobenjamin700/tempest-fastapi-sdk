@@ -6,13 +6,9 @@ from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AuditMixin,
-    BaseModel,
-    LocaleColumnMixin,
-    LocaleEnum,
-    SoftDeleteMixin,
-)
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import LocaleEnum
+from tempest_fastapi_sdk.db import AuditMixin, LocaleColumnMixin, SoftDeleteMixin
 
 
 class Article(SoftDeleteMixin, AuditMixin, BaseModel):

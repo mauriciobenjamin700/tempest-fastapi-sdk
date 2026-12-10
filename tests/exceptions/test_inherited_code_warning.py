@@ -5,12 +5,8 @@ from typing import Any, ClassVar
 
 import pytest
 
-from tempest_fastapi_sdk import (
-    AppException,
-    ConflictException,
-    InheritedErrorCodeWarning,
-    NotFoundException,
-)
+from tempest_fastapi_sdk import AppException, ConflictException, NotFoundException
+from tempest_fastapi_sdk.exceptions import InheritedErrorCodeWarning
 
 
 class TestInheritedErrorCodeWarning:

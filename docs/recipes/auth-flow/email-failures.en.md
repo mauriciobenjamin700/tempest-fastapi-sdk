@@ -29,18 +29,11 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    AuthSettings,
-    BaseUserModel,
-    EmailSettings,
-    EmailUtils,
-    JWTSettings,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.settings import AuthSettings, EmailSettings, JWTSettings
+from tempest_fastapi_sdk.utils import EmailUtils
 
 
 class Settings(EmailSettings, JWTSettings, AuthSettings):
@@ -139,18 +132,11 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    AuthSettings,
-    BaseUserModel,
-    EmailSettings,
-    EmailUtils,
-    JWTSettings,
-    UserAuthService,
-    make_auth_router,
-    make_user_token_model,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.settings import AuthSettings, EmailSettings, JWTSettings
+from tempest_fastapi_sdk.utils import EmailUtils
 
 
 class Settings(EmailSettings, JWTSettings, AuthSettings):
