@@ -257,16 +257,16 @@ class TestApiDocs:
     def test_router_spreads_an_endpoint_doc(self, project: Path) -> None:
         """Cenário: ``api/docs`` e o router da rota raiz.
 
-        Esperado: ``EndpointDoc`` em ``api/docs/base.py``, uma constante por
-        handler em ``api/docs/service_info.py`` e o decorator espalhando-a.
+        Esperado: ``EndpointDoc`` importado do SDK, sem ``api/docs/base.py``
+        (#1063), uma constante por handler em ``api/docs/service_info.py`` e
+        o decorator espalhando-a.
         """
         docs = project / "src" / "api" / "docs"
-        assert "class EndpointDoc(TypedDict):" in (docs / "base.py").read_text(
-            encoding="utf-8"
-        )
-        assert "INDEX: EndpointDoc = {" in (docs / "service_info.py").read_text(
-            encoding="utf-8"
-        )
+        assert not (docs / "base.py").exists()
+        service_info = (docs / "service_info.py").read_text(encoding="utf-8")
+        assert "from tempest_fastapi_sdk.api import EndpointDoc" in service_info
+        assert "INDEX: EndpointDoc = {" in service_info
+        assert ".base" not in (docs / "__init__.py").read_text(encoding="utf-8")
         router = (project / "src" / "api" / "routers" / "service_info.py").read_text(
             encoding="utf-8"
         )
@@ -347,12 +347,76 @@ def test_the_generated_project_passes_tempest_check(
     testes dela passando.
     """
     project = _scaffold(tmp_path, extras)
+    assert not (project / "src" / "api" / "docs" / "base.py").exists()
     completed = _run(project, "tempest", "check")
     output = completed.stdout + completed.stderr
     assert completed.returncode == 0, output
     assert "Layer rules: no findings." in output
     assert "Every route's declared errors match its flow" in output
     assert "src.schemas is fully documented" in output
+    assert "9 passed" in output
+
+
+LEGACY_DOCS_BASE: str = '''"""``EndpointDoc`` — the OpenAPI text of one route."""
+
+from __future__ import annotations
+
+from typing import TypedDict
+
+
+class EndpointDoc(TypedDict):
+    """Summary and description of one endpoint in the OpenAPI document.
+
+    Attributes:
+        summary (str): The operation's title in Swagger.
+        description (str): What the endpoint does.
+    """
+
+    summary: str
+    description: str
+
+
+__all__: list[str] = ["EndpointDoc"]
+'''
+"""The ``src/api/docs/base.py`` ``tempest new`` wrote before #1063."""
+
+
+def test_a_project_with_the_legacy_docs_base_still_passes(tmp_path: Path) -> None:
+    """Cenário: projeto com o ``api/docs/base.py`` local de antes do #1063.
+
+    Esperado: ``tempest check`` sai com ``0`` — a ``RTR006`` olha o
+    decorator, não de onde vem o tipo, então quem não migrou não quebra.
+    """
+    project = _scaffold(tmp_path, "sqlite")
+    docs = project / "src" / "api" / "docs"
+    (docs / "base.py").write_text(LEGACY_DOCS_BASE, encoding="utf-8")
+    service_info = docs / "service_info.py"
+    service_info.write_text(
+        service_info.read_text(encoding="utf-8").replace(
+            "from tempest_fastapi_sdk.api import EndpointDoc",
+            "from .base import EndpointDoc",
+        ),
+        encoding="utf-8",
+    )
+    package = docs / "__init__.py"
+    package.write_text(
+        package.read_text(encoding="utf-8").replace(
+            "from . import service_info as service_info\n\n"
+            '__all__: list[str] = ["service_info"]',
+            "from . import service_info as service_info\n"
+            "from .base import EndpointDoc as EndpointDoc\n\n"
+            '__all__: list[str] = ["EndpointDoc", "service_info"]',
+        ),
+        encoding="utf-8",
+    )
+    assert "from .base import EndpointDoc" in service_info.read_text(encoding="utf-8")
+    assert "from .base import EndpointDoc as EndpointDoc" in package.read_text(
+        encoding="utf-8"
+    )
+    completed = _run(project, "tempest", "check")
+    output = completed.stdout + completed.stderr
+    assert completed.returncode == 0, output
+    assert "Layer rules: no findings." in output
     assert "9 passed" in output
 
 

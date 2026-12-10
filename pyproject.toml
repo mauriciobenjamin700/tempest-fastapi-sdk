@@ -643,6 +643,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S101"]
 "**/__init__.py" = ["F401"]
+"tempest_fastapi_sdk/__init__.py" = ["I001"]
 "tempest_fastapi_sdk/db/repository.py" = ["UP006", "UP035"]
 "tempest_fastapi_sdk/db/_repository_*.py" = ["UP006", "UP035"]
 # Renders YAML compose snippets as f-string literals — long lines

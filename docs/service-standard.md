@@ -467,23 +467,12 @@ juntas e um job roda `tempest db upgrade`.
 **Por quê:** o router é fiação — método, caminho, `Depends`, `responses=`.
 A prosa que o Swagger mostra muda por outros motivos, e misturada no
 decorator ela some no diff da fiação. O `api/docs/<router>.py` guarda um
-`EndpointDoc` por handler, em `UPPER_SNAKE`:
-
-```python
-# src/api/docs/base.py
-from typing import TypedDict
-
-
-class EndpointDoc(TypedDict):
-    """Summary and description of one endpoint in the OpenAPI document."""
-
-    summary: str
-    description: str
-```
+`EndpointDoc` por handler, em `UPPER_SNAKE`. O `EndpointDoc` vem do SDK
+(`tempest_fastapi_sdk.api`) — o serviço não declara o tipo:
 
 ```python
 # src/api/docs/service_info.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 INDEX: EndpointDoc = {
     "summary": "Describe the service",
@@ -524,8 +513,20 @@ async def index(
     return await controller.describe()
 ```
 
-As duas chaves são os parâmetros `summary` e `description` de
-`APIRouter.get`/`post`, então o mypy confere o espalhamento.
+`summary` e `description` são obrigatórias; `deprecated`,
+`operation_id` e `response_description` são opcionais. Cada chave é o
+parâmetro de mesmo nome de `APIRouter.get`/`post`/`put`/`patch`/`delete`,
+então o mypy confere o espalhamento: chave desconhecida ou valor de tipo
+errado é erro de tipo (`tests/api/test_endpoint_doc.py` roda o mypy sobre
+os dois casos).
+
+!!! tip "Projeto com `src/api/docs/base.py`"
+    Serviço gerado antes do `EndpointDoc` sair no SDK tem uma cópia local do
+    tipo em `src/api/docs/base.py`. Ela continua válida — a `RTR006` olha o
+    decorator, não de onde vem o tipo. Para migrar, apague o arquivo e troque
+    `from .base import EndpointDoc` por
+    `from tempest_fastapi_sdk.api import EndpointDoc` (inclusive no
+    `src/api/docs/__init__.py`, que re-exportava o nome).
 
 O formato errado é o que aparece quando o texto fica no router: constantes
 `SUMMARY_*` soltas no topo do módulo, ou `summary="..."` escrito no
@@ -564,22 +565,13 @@ async def index(
 ```text
 $ tempest lint-layers . --rule RTR005 --rule RTR006
 src/api/routers/service_info.py:10: RTR005 (warning) APIRouter(...) builds this router (`router`); build it with `TempestAPIRouter` from tempest_fastapi_sdk, which turns each handler's `@raises(...)` into its `responses=` (a plain APIRouter ignores the tag).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
 3 layer finding(s): 0 error(s), 3 warning(s).
 ```
 
 Mesmo texto, outro lugar: mova cada par para um `EndpointDoc` em
 `api/docs/service_info.py` e espalhe no decorator, como acima.
-
-??? info "Por que `EndpointDoc` mora no template e não no SDK"
-    O SDK já tem o `RouteDoc` (em `tempest_fastapi_sdk.api.route_docs`),
-    mas ele é o catálogo bilíngue das rotas **do próprio SDK**: aceita
-    `None` para cair no nome da função, e é lido por chave. O
-    `EndpointDoc` do serviço é um `TypedDict` de dois campos obrigatórios,
-    espalhado direto no decorator. Publicá-lo no SDK seria superfície
-    pública para um tipo de duas linhas que cada serviço lê do próprio
-    `api/docs` — o tipo de wrapper que a gente prefere não depender.
 
 ## Erros da rota: `TempestAPIRouter` + `@raises`
 

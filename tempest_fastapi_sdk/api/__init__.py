@@ -45,6 +45,9 @@ from tempest_fastapi_sdk.api.dependencies import (
 from tempest_fastapi_sdk.api.dependencies import (
     require_x_token as require_x_token,
 )
+from tempest_fastapi_sdk.api.endpoint_doc import (
+    EndpointDoc as EndpointDoc,
+)
 from tempest_fastapi_sdk.api.error_docs import (
     RAISES_ATTRIBUTE as RAISES_ATTRIBUTE,
 )
@@ -425,6 +428,7 @@ __all__: list[str] = [
     "CSRFMiddleware",
     "CachedResponse",
     "DependencyHeadersMiddleware",
+    "EndpointDoc",
     "ErrorEnvelopeBuilder",
     "ErrorEnvelopeContext",
     "ErrorEnvelopeMiddleware",

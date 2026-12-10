@@ -32,6 +32,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/recipes/lifespan-dependencies.md` (+ `.en.md`), que também mostra
   `Depends(..., max_concurrency=N)` (FastAPI 0.163.0) limitando uma rota
   cara — e por que nenhuma factory `make_*_dependency` ganhou o parâmetro.
+- **`EndpointDoc` sai no SDK (#1063).** O `TypedDict` que guarda o texto
+  OpenAPI de uma rota, espalhado no decorator
+  (`@router.get("/", **docs.INDEX)`), deixa de existir só como template e
+  passa a ser importado de `tempest_fastapi_sdk.api` (não da raiz, que está
+  congelada). `summary` e `description` continuam obrigatórias; ganhou as
+  opcionais `deprecated`, `operation_id` e `response_description`
+  (`NotRequired`), com os nomes e tipos dos parâmetros de
+  `APIRouter.get`/`post`/`put`/`patch`/`delete` no `fastapi` 0.166.0 (o piso
+  e o lock). `tests/api/test_endpoint_doc.py` roda o mypy sobre um consumidor:
+  o espalhamento válido passa; chave desconhecida, valor de tipo errado e
+  `description` faltando falham na constante; e uma chave fora dos
+  parâmetros da rota falha no próprio decorator. O `tempest new` não gera
+  mais `src/api/docs/base.py`: `api/docs/service_info.py` importa do SDK e o
+  `api/docs/__init__.py` não re-exporta mais o tipo. `CLAUDE.md` do projeto
+  gerado, `service-standard`, `tutorial`, `recommended-architecture`,
+  `new-service`, README e a mensagem da `RTR006` apontam para o import do
+  SDK. A `RTR006` continua reportando só `summary=`/`description=` no
+  decorator.
+
+  Migração opcional: projeto com `src/api/docs/base.py` continua passando no
+  `tempest check` (`tests/cli/test_scaffold_service_standard.py`). Para
+  migrar, apague o arquivo e troque `from .base import EndpointDoc` por
+  `from tempest_fastapi_sdk.api import EndpointDoc` nos módulos de
+  `src/api/docs/` (e tire o re-export do `src/api/docs/__init__.py`).
 
 ### Changed
 
