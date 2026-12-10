@@ -175,13 +175,24 @@ públicos para `TypedDict` numa minor qualquer — as duas foram revertidas e
 entraram na 1.0.0. Medir antes de estreitar: o snippet do consumidor com a
 anotação antiga roda no `mypy --strict`; se quebra, é quebra.
 
+**A major quebra direto, sem apelido.** Decisão do usuário na 1.0.0: o que a
+própria major renomeia ou remove sem ter avisado antes sai naquela versão,
+sem nome antigo resolvendo e sem aviso dentro dela — o guia de migração da
+major (`docs/migration/<major>.md`) dá o de-para e o comando de busca. A
+1.0.0 trocou os nomes MinIO por S3 assim (`AsyncMinIOClient` →
+`AsyncS3Client`, `[minio]` → `[s3]`); a primeira versão do rename deixou
+apelidos avisando por 10 minors, e eles saíram antes da tag. A depreciação abaixo
+vale para minor e patch: na 0.x avisou até a 1.0; depois da 1.0, avisa por
+pelo menos 10 minors e sai só na major seguinte.
+
 ## Quebrar superfície pública passa por depreciação
 
 Renomear ou remover nome público (classe, função, constante, parâmetro)
-**deixa o nome antigo funcionando** por pelo menos **10 minors**
-(`MIN_DEPRECATION_MINORS`; uma major conta como janela inteira), com
-`TempestDeprecationWarning` (subclasse de `DeprecationWarning`) dizendo o
-nome novo e a versão de remoção. A v0.343.0 renomeou 80 enums de uma vez e a
+numa minor ou patch **deixa o nome antigo funcionando** por pelo menos
+**10 minors** (`MIN_DEPRECATION_MINORS`; uma major conta como janela
+inteira), com `TempestDeprecationWarning` (subclasse de
+`DeprecationWarning`) dizendo o nome novo e a versão de remoção, que é
+sempre uma major (`X.0.0`). A v0.343.0 renomeou 80 enums de uma vez e a
 v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
 (#1065). A 1.0.0 removeu tudo que a 0.x depreciou e deixou `DEPRECATIONS`
 vazio.
@@ -200,8 +211,8 @@ vazio.
   antigo ainda definido (foi o que a 1.0.0 fez com as `MINIO_*`) — o deploy
   esquecido não cai em silêncio no default. Guard:
   `tests/test_deprecation_registry_guard.py` (versão atual × `removed_in`,
-  alias de env vencido, janela mínima, `since` no futuro, nomes que não
-  resolvem; `RELEASE_UNDER_PREPARATION` simula a versão que o branch vai
+  alias de env vencido, janela mínima, `removed_in` fora de major, `since`
+  no futuro, nomes que não resolvem; `RELEASE_UNDER_PREPARATION` simula a versão que o branch vai
   cortar). A suíte roda com
   `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`,
   então o SDK usar o próprio nome depreciado também falha.

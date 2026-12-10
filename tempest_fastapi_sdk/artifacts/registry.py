@@ -23,11 +23,6 @@ from pydantic import Field
 from sqlalchemy import update
 
 from tempest_fastapi_sdk.artifacts.model import ArtifactVersionMixin
-from tempest_fastapi_sdk.core.deprecation import (
-    find_deprecation,
-    renamed_parameter,
-    warn_deprecated,
-)
 from tempest_fastapi_sdk.db.repository import BaseRepository
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
@@ -102,7 +97,6 @@ class ArtifactRegistry(Generic[TModel]):
 
     s3: AsyncS3Client | None
 
-    @renamed_parameter("minio")
     def __init__(
         self,
         repository: BaseRepository[TModel],
@@ -112,9 +106,8 @@ class ArtifactRegistry(Generic[TModel]):
     ) -> None:
         """Initialize the registry.
 
-        The keyword was ``minio`` until 1.0.0; the old spelling still maps
-        to ``s3`` with :class:`~tempest_fastapi_sdk.core.TempestDeprecationWarning`
-        until 1.10.0.
+        The keyword was ``minio`` until 0.392.x; 1.0.0 renamed it to ``s3``
+        with no alias, so ``minio=`` raises ``TypeError``.
 
         Args:
             repository (BaseRepository[TModel]): Repository bound to the
@@ -126,30 +119,6 @@ class ArtifactRegistry(Generic[TModel]):
         self.repository: BaseRepository[TModel] = repository
         self.s3 = s3
         self.bucket: str | None = bucket
-
-    @property
-    def minio(self) -> AsyncS3Client | None:
-        """Return :attr:`s3` under its pre-1.0 name, warning.
-
-        Returns:
-            AsyncS3Client | None: The same client as :attr:`s3`.
-        """
-        warn_deprecated(
-            find_deprecation(__name__, "ArtifactRegistry.minio"), stacklevel=2
-        )
-        return self.s3
-
-    @minio.setter
-    def minio(self, value: AsyncS3Client | None) -> None:
-        """Set :attr:`s3` under its pre-1.0 name, warning.
-
-        Args:
-            value (AsyncS3Client | None): The client to hold.
-        """
-        warn_deprecated(
-            find_deprecation(__name__, "ArtifactRegistry.minio"), stacklevel=2
-        )
-        self.s3 = value
 
     async def current(self, name: str) -> TModel | None:
         """Return the current version for ``name``, or ``None``.

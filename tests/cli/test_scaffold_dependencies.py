@@ -145,7 +145,7 @@ def test_router_receives_its_controller_from_a_factory(tmp_path: Path) -> None:
         (
             "minio",
             "get_mailer=- listed=False",
-            "get_storage=AsyncS3Client listed=True",
+            "get_storage=- listed=False",
         ),
     ],
 )

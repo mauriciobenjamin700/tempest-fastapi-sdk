@@ -27,7 +27,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tempest_fastapi_sdk._root_exports import CORE_NAMES, LAZY_ATTRIBUTES
-from tempest_fastapi_sdk.core.deprecation import DEPRECATIONS
 
 if TYPE_CHECKING:
     from mkdocs.config.defaults import MkDocsConfig
@@ -52,27 +51,21 @@ from its subpackage from day one. ``tests/_root_names.py`` reads it too.
 ROOT_PACKAGE: str = "tempest_fastapi_sdk"
 """Package whose public names the page lists."""
 
+RENAMED_IN_1_0: dict[tuple[str, str], str] = {
+    ("tempest_fastapi_sdk.storage", "AsyncMinIOClient"): "AsyncS3Client",
+    ("tempest_fastapi_sdk.storage", "BucketRoutedMinIOClient"): "BucketRoutedS3Client",
+    ("tempest_fastapi_sdk.utils", "MinIOUploadStorage"): "S3UploadStorage",
+}
+"""Former root names 1.0.0 renamed, ``(package, old)`` to the current name.
+
+1.0.0 renamed the object-storage surface from MinIO to S3 with no alias, so
+the old names no longer resolve anywhere; the migration index still lists
+them (a 0.x reader looks them up by the name they import) and links the
+current name. Frozen like :data:`FORMER_ROOT_EXPORTS`.
+"""
+
 _TITLE_RE: re.Pattern[str] = re.compile(r"^# (.+)$", re.MULTILINE)
 _MODULE_RE: re.Pattern[str] = re.compile(r"`(tempest_fastapi_sdk[\w.]*)`")
-
-
-def renamed_names() -> dict[tuple[str, str], str]:
-    """Map a renamed module attribute to its current name, per package.
-
-    1.0.0 renamed some former root names (``AsyncMinIOClient`` →
-    ``AsyncS3Client``); the old name still resolves, warning, but the
-    reference documents only the new one, so the index links there.
-
-    Returns:
-        dict[tuple[str, str], str]: ``(package, old)`` to ``new`` for every
-        ``DEPRECATIONS`` entry that renames a module attribute to another
-        attribute of the same module.
-    """
-    return {
-        (entry.module, entry.old): entry.new
-        for entry in DEPRECATIONS
-        if entry.owner is None and "." not in entry.old and "." not in entry.new
-    }
 
 
 def domain_names() -> dict[str, str]:
@@ -225,9 +218,9 @@ def render_index(
         subpackage to import from and listing its names as ``autorefs``
         links, sorted case-insensitively. An alias links to the name it
         aliases (see :func:`alias_target`), and a name renamed in 1.0.0
-        links to its current name (see :func:`renamed_names`).
+        links to its current name (see :data:`RENAMED_IN_1_0`).
     """
-    renamed = renamed_names()
+    renamed = RENAMED_IN_1_0
     exports: dict[str, object] = {
         name: getattr(
             importlib.import_module(package), renamed.get((package, name), name)

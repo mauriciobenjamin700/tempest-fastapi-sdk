@@ -724,15 +724,6 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
 }
 """Exported name → submodule that defines it, for :func:`__getattr__`."""
 
-_DEPRECATED_NAMES: frozenset[str] = frozenset({"MinIOUploadStorage"})
-"""Names renamed in 1.0.0 that :func:`__getattr__` still resolves, warning.
-
-Each has an entry in :data:`tempest_fastapi_sdk.core.deprecation.DEPRECATIONS`
-(``MinIOUploadStorage`` → :class:`S3UploadStorage`, removed in 1.10.0); the
-deprecation module is imported only when one is looked up.
-"""
-
-
 if not TYPE_CHECKING:
 
     def __getattr__(name: str) -> Any:
@@ -760,17 +751,6 @@ if not TYPE_CHECKING:
         """
         module_name = _LAZY_ATTRIBUTES.get(name)
         if module_name is None:
-            if name in _DEPRECATED_NAMES:
-                from tempest_fastapi_sdk.core.deprecation import (
-                    find_deprecation,
-                    warn_deprecated,
-                )
-
-                entry = find_deprecation(__name__, name)
-                replacement: Any = __getattr__(entry.new)
-                warn_deprecated(entry)
-                globals()[name] = replacement
-                return replacement
             submodule = f"{__name__}.{name}"
             if importlib.util.find_spec(submodule) is None:
                 raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -13,16 +13,8 @@ of the server and signs links to the app's own routes, which
 :class:`BucketRoutedS3Client` is the S3 client for a store that binds each
 access key to one bucket: every call is signed with the credential of the
 bucket it names.
-
-The MinIO-era names (``AsyncMinIOClient``, ``BucketRoutedMinIOClient``, the
-``minio_client`` module) still resolve here until 1.10.0, emitting
-:class:`~tempest_fastapi_sdk.core.TempestDeprecationWarning` with the S3
-name to use.
 """
 
-from typing import TYPE_CHECKING
-
-from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.settings.storage_credential import (
     StorageBucketCredential as StorageBucketCredential,
 )
@@ -166,6 +158,3 @@ __all__: list[str] = [
     "make_tus_router",
     "object_download_response",
 ]
-
-if not TYPE_CHECKING:
-    __getattr__ = deprecated_module_getattr(__name__, globals())

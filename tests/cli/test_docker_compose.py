@@ -106,8 +106,8 @@ class TestGenerate:
         assert "127.0.0.1:9000:9000" in out
         assert "127.0.0.1:9001:9001" in out
 
-    def test_the_pre_1_0_minio_alias_adds_the_same_services(self) -> None:
-        assert generate("svc", "minio") == generate("svc", "s3")
+    def test_the_pre_1_0_minio_extra_adds_no_storage(self) -> None:
+        assert "minio:" not in generate("svc", "minio")
 
     def test_email_extra_adds_mailhog(self) -> None:
         out = generate("svc", "email")

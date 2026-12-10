@@ -306,7 +306,7 @@ class StorageKwargs(TypedDict):
     """Keyword arguments for :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`.
 
     Returned by :meth:`~tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs`
-    and its deprecated pre-rename alias ``minio_kwargs`` (removed in 1.10.0).
+    (``minio_kwargs`` until 0.392.x; 1.0.0 removed it).
 
     Attributes:
         endpoint (str): S3-compatible ``host[:port]`` (``STORAGE_ENDPOINT``).

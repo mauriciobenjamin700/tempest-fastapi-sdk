@@ -1,9 +1,11 @@
 """Deprecation policy: the SDK's warning category, the registry and the helpers.
 
-A public name the SDK renames or removes keeps working for at least
-:data:`MIN_DEPRECATION_MINORS` minor releases, emitting
+A public name a minor or patch release renames or removes keeps working
+for at least :data:`MIN_DEPRECATION_MINORS` minor releases, emitting
 :class:`TempestDeprecationWarning` with the replacement and the version
-that removes it. Every such name is one :class:`Deprecation` entry in
+that removes it; it leaves only in a major release. A major release breaks
+directly, without an alias or a warning period of its own (1.0.0 renamed
+the MinIO names to S3 that way). Every such name is one :class:`Deprecation` entry in
 :data:`DEPRECATIONS`; the helpers look their entry up there and refuse a
 name that is not registered, so a deprecation cannot ship without the
 removal version that ``tests/test_deprecation_registry_guard.py`` checks
@@ -98,85 +100,19 @@ class Deprecation:
         )
 
 
-S3_RENAME_SINCE: Final[str] = "1.0.0"
-"""The release that renamed the object-storage surface from MinIO to S3."""
-
-S3_RENAME_REMOVED_IN: Final[str] = "1.10.0"
-"""The release that drops the MinIO-era names, :data:`MIN_DEPRECATION_MINORS` later."""
-
-_STORAGE: Final[str] = "tempest_fastapi_sdk.storage"
-_S3_CLIENT: Final[str] = "tempest_fastapi_sdk.storage.s3_client"
-
-
-def _s3_rename(
-    module: str, old: str, new: str, owner: str | None = None
-) -> Deprecation:
-    """Build one entry of the 1.0.0 MinIO → S3 rename.
-
-    Args:
-        module (str): The public module of the old name.
-        old (str): The MinIO-era name.
-        new (str): The S3 name (a dotted path when it lives elsewhere).
-        owner (str | None): The callable's qualified name, for a renamed
-            parameter.
-
-    Returns:
-        Deprecation: The entry, deprecated in :data:`S3_RENAME_SINCE` and
-        removed in :data:`S3_RENAME_REMOVED_IN`.
-    """
-    return Deprecation(
-        module=module,
-        old=old,
-        new=new,
-        since=S3_RENAME_SINCE,
-        removed_in=S3_RENAME_REMOVED_IN,
-        owner=owner,
-    )
-
-
-DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
-    _s3_rename(_STORAGE, "AsyncMinIOClient", "AsyncS3Client"),
-    _s3_rename(_STORAGE, "BucketRoutedMinIOClient", "BucketRoutedS3Client"),
-    _s3_rename(_STORAGE, "minio_client", _S3_CLIENT),
-    _s3_rename(
-        "tempest_fastapi_sdk.storage.bucket_router",
-        "BucketRoutedMinIOClient",
-        "BucketRoutedS3Client",
-    ),
-    _s3_rename("tempest_fastapi_sdk.utils", "MinIOUploadStorage", "S3UploadStorage"),
-    _s3_rename(
-        "tempest_fastapi_sdk.utils.storage_backends",
-        "MinIOUploadStorage",
-        "S3UploadStorage",
-    ),
-    _s3_rename(
-        "tempest_fastapi_sdk.settings",
-        "StorageSettings.minio_kwargs",
-        "tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs",
-    ),
-    _s3_rename(
-        "tempest_fastapi_sdk.artifacts.registry",
-        "ArtifactRegistry.minio",
-        "tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.s3",
-    ),
-    _s3_rename(
-        "tempest_fastapi_sdk.artifacts.registry",
-        "minio",
-        "s3",
-        owner="ArtifactRegistry.__init__",
-    ),
-)
+DEPRECATIONS: Final[tuple[Deprecation, ...]] = ()
 """Every deprecated public name the SDK still ships.
 
-1.0.0 removed every name the 0.x line deprecated (the 0.309.0 renames, the
+Empty since 1.0.0. A major release breaks without a warning period: 1.0.0
+removed every name the 0.x line deprecated (the 0.309.0 renames, the
 pre-0.76 aliases registered in 0.390.0, the root names outside the core
 deprecated in 0.392.0) together with its entry, and renamed the
-object-storage surface from MinIO to S3: the MinIO-era names keep working,
-warning, until :data:`S3_RENAME_REMOVED_IN`. A name deprecated from 1.0.0
-on keeps working for at least :data:`MIN_DEPRECATION_MINORS` minor
-releases before its ``removed_in``. ``old`` may be dotted
-(``StorageSettings.minio_kwargs``) for a method or attribute of a public
-class; ``new`` then names the full dotted path of the replacement.
+object-storage surface from MinIO to S3 with no alias. From 1.0.0 on, a
+minor release that renames or removes a public name keeps the old one
+working, warning, for at least :data:`MIN_DEPRECATION_MINORS` minor
+releases, and the name leaves only in the next major. ``old`` may be
+dotted (``Class.method``) for a method or attribute of a public class;
+``new`` then names the full dotted path of the replacement.
 """
 
 

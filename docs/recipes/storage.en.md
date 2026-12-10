@@ -64,9 +64,8 @@ variables as a fallback, with a warning. 1.0.0 removed both:
   still set stops the boot with `SettingsError` naming the `STORAGE_*` that
   replaces it, without printing a value — the forgotten deploy does not boot
   on the local MinIO defaults.
-- **`minio_kwargs()` is deprecated** since 1.0.0: it returns the same
-  dict as `storage_kwargs()`, warns with `TempestDeprecationWarning` and
-  leaves in 1.10.0. Call `storage_kwargs()`.
+- **`minio_kwargs()` left** in 1.0.0, with no alias: call
+  `storage_kwargs()`, which returns the same dict.
 
 | Old variable | New variable |
 | --- | --- |

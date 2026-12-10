@@ -6027,28 +6027,29 @@ métodos herdados com `inherited_members`.
   núcleo, de-para de cada grupo, `MINIO_*` → `STORAGE_*`, retornos
   estreitados.
 
-## 1.0.0: MinIO → S3 em toda a superfície
+## 1.0.0: MinIO → S3 em toda a superfície, sem apelido
 
 - O cliente fala a API S3 com qualquer storage compatível; a superfície
   passa a se chamar S3: `AsyncS3Client`, `BucketRoutedS3Client`,
   `S3UploadStorage`, módulo `storage.s3_client` (os privados
   `_s3_presign`/`_s3_serve`/`_s3_surface` também), `ArtifactRegistry(s3=)`
-  + `.s3`, extra `[s3]`, `tempest new --extras s3` (flag `@@if s3@@` nos
-  templates; `--extras minio` grava `[s3]` e avisa), linha `s3` do
-  `tempest doctor`, `S3_EXTRAS` no `cli.docker_compose`.
-- Nome antigo continua, com `TempestDeprecationWarning`, até a 1.10.0:
-  9 entradas em `DEPRECATIONS` (`S3_RENAME_SINCE`/`S3_RENAME_REMOVED_IN` em
-  `core/deprecation.py`); `storage.minio_client` é shim que avisa no import;
-  `StorageSettings.minio_kwargs()` avisa e devolve `storage_kwargs()`;
-  `[minio]` segue no `pyproject.toml` com as mesmas deps
-  (`tests/storage/test_minio_names_deprecated.py`).
-- O registro aceita nome antigo pontilhado (`StorageSettings.minio_kwargs`,
-  `ArtifactRegistry.minio`) e mede o `since` contra
-  `RELEASE_UNDER_PREPARATION`; a `reference/top` liga o nome antigo da raiz
-  da 0.x ao novo.
+  + `.s3`, `StorageSettings.storage_kwargs()`, extra `[s3]`,
+  `tempest new --extras s3` (flag `@@if s3@@` nos templates), linha `s3` do
+  `tempest doctor`, `S3_EXTRAS = {"s3"}` no `cli.docker_compose`.
+- A major quebra direto: nenhum nome MinIO resolve (`ImportError`,
+  `ModuleNotFoundError`, `AttributeError`, `TypeError`), o extra `[minio]`
+  saiu do `pyproject.toml` e `--extras minio` não é apelido de nada
+  (`tests/storage/test_minio_names_removed.py`). `DEPRECATIONS` fica vazio.
+- Política (`CLAUDE.md`, `docs/deprecation.md`): a major quebra sem
+  apelido; depois da 1.0 uma minor avisa por ≥ 10 minors e o `removed_in` é
+  sempre major — guard `removed_outside_a_major` em
+  `tests/test_deprecation_registry_guard.py`, que também aceita nome antigo
+  pontilhado e mede o `since` contra `RELEASE_UNDER_PREPARATION`. A
+  `reference/top` liga os três nomes antigos da raiz da 0.x ao novo
+  (`RENAMED_IN_1_0` em `mkdocs_hooks/reference_top.py`).
 - Guard `tests/test_s3_naming_guard.py`: nome com `minio` não volta à
-  superfície pública (exceções: shim, nomes registrados, `MINIO_IMAGE`/
-  `MINIO_MC_IMAGE` do servidor MinIO do compose).
+  superfície pública (exceções: `MINIO_IMAGE`/`MINIO_MC_IMAGE` do servidor
+  MinIO do compose).
 - Mantêm o nome do produto: dependência `minio>=7.2.20` e `from minio
   import`, serviço `minio` do compose (servidor MinIO local), `minioadmin`,
   `MINIO_ROOT_*`, `REMOVED_ENV_VARS` `MINIO_* -> STORAGE_*`.

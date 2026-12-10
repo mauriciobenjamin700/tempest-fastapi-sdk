@@ -21,11 +21,15 @@ The checks, all against ``tempest_fastapi_sdk.__version__``:
   consumer imports; removals wait for the major. The first registry put
   the three 0.309.0 entries at ``removed_in="0.400.0"``, which would have
   turned a routine 0.400.0 release into a breaking one.
+- **Removal in a major:** every ``removed_in`` is ``X.0.0``. After 1.0 a
+  minor or patch release still never deletes a name; a deprecated name
+  leaves in the next major. The major itself breaks directly, with no alias
+  and no entry of its own (1.0.0 renamed the MinIO names to S3 that way),
+  so nothing here requires a removed name to have been registered.
 - **Resolvable:** the old and the new name both exist — for a module
-  attribute (or a dotted method/attribute of a public class, as the 1.0.0
-  MinIO → S3 rename registers), the dotted path resolves (warning
-  silenced); for a renamed parameter, the owner exists and has the new
-  parameter.
+  attribute (or a dotted method/attribute of a public class), the dotted
+  path resolves (warning silenced); for a renamed parameter, the owner
+  exists and has the new parameter.
 
 - **Root surface (#1085):** since 1.0.0 the root resolves only the core.
   Accessing a core name never warns and returns the object of its
@@ -203,6 +207,23 @@ def removed_in_zero_x(registry: tuple[Deprecation, ...], current: str) -> list[s
     ]
 
 
+def removed_outside_a_major(registry: tuple[Deprecation, ...]) -> list[str]:
+    """List the entries whose ``removed_in`` is not a major release.
+
+    Args:
+        registry (tuple[Deprecation, ...]): The entries to check.
+
+    Returns:
+        list[str]: One message per entry removed in a minor or patch.
+    """
+    return [
+        f"{label(entry)}: removed_in {entry.removed_in} is not a major (X.0.0); "
+        "a deprecated name leaves only in the next major"
+        for entry in registry
+        if parse_version(entry.removed_in)[1:] != (0, 0)
+    ]
+
+
 def _has_path(path: str) -> bool:
     """Tell whether a dotted path names a module, attribute or declared field.
 
@@ -241,8 +262,8 @@ def _has_path(path: str) -> bool:
 def unresolvable(registry: tuple[Deprecation, ...]) -> list[str]:
     """List the entries whose old or new name does not exist.
 
-    ``old`` may be dotted (``StorageSettings.minio_kwargs``, a method or
-    attribute of a public class) and ``new_path`` may cross into another
+    ``old`` may be dotted (``Class.method``, a method or attribute of a
+    public class) and ``new_path`` may cross into another
     module or a class; both resolve through :func:`_has_path`.
 
     Args:
@@ -433,11 +454,11 @@ class TestRegistry:
     def test_no_entry_starts_in_the_future(self) -> None:
         """``since`` is measured against the release being prepared.
 
-        The 1.0.0 MinIO → S3 entries carry ``since="1.0.0"`` while
-        ``__version__`` is still the 0.x number ``make release`` bumps last;
-        :data:`RELEASE_UNDER_PREPARATION` is never behind ``__version__``
-        (``TestReadyForTheRelease``), so this is the stricter ceiling of the
-        two once the bump lands.
+        An entry added on a release branch carries the ``since`` of the
+        release it ships in while ``__version__`` is still the number
+        ``make release`` bumps last; :data:`RELEASE_UNDER_PREPARATION` is
+        never behind ``__version__`` (``TestReadyForTheRelease``), so this
+        is the stricter ceiling of the two once the bump lands.
         """
         assert future_since(DEPRECATIONS, RELEASE_UNDER_PREPARATION) == []
 
@@ -447,6 +468,9 @@ class TestRegistry:
 
     def test_nothing_is_removed_in_zero_x(self) -> None:
         assert removed_in_zero_x(DEPRECATIONS, tempest_fastapi_sdk.__version__) == []
+
+    def test_every_removal_is_a_major(self) -> None:
+        assert removed_outside_a_major(DEPRECATIONS) == []
 
     @pytest.mark.usefixtures("restored_root")
     def test_every_name_resolves(self) -> None:
@@ -510,7 +534,7 @@ class TestGuardFires:
         assert removed_in_zero_x((_entry(removed_in="1.0.0"),), "0.390.0") == []
 
     def test_rule_lifts_after_one_point_zero(self) -> None:
-        entry = _entry(since="1.0.0", removed_in="1.10.0")
+        entry = _entry(since="1.0.0", removed_in="2.0.0")
         assert removed_in_zero_x((entry,), "1.2.0") == []
 
     def test_next_minor_since_passes(self) -> None:
@@ -533,8 +557,8 @@ class TestGuardFires:
             module="tempest_fastapi_sdk.settings",
             old="StorageSettings.never_existed",
             new="tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs",
-            since="1.0.0",
-            removed_in="1.10.0",
+            since="1.1.0",
+            removed_in="2.0.0",
         )
         assert unresolvable((entry,)) == [
             "tempest_fastapi_sdk.settings.StorageSettings.never_existed: "
@@ -544,20 +568,20 @@ class TestGuardFires:
     def test_missing_dotted_new_path_fails(self) -> None:
         entry = Deprecation(
             module="tempest_fastapi_sdk.artifacts.registry",
-            old="ArtifactRegistry.minio",
+            old="ArtifactRegistry.current",
             new="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.nope",
-            since="1.0.0",
-            removed_in="1.10.0",
+            since="1.1.0",
+            removed_in="2.0.0",
         )
         assert len(unresolvable((entry,))) == 1
 
     def test_declared_instance_attribute_resolves(self) -> None:
         entry = Deprecation(
             module="tempest_fastapi_sdk.artifacts.registry",
-            old="ArtifactRegistry.minio",
+            old="ArtifactRegistry.current",
             new="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.s3",
-            since="1.0.0",
-            removed_in="1.10.0",
+            since="1.1.0",
+            removed_in="2.0.0",
         )
         assert unresolvable((entry,)) == []
 
@@ -674,6 +698,20 @@ class TestPostOneWindow:
 
     def test_ten_minors_after_one_point_zero_pass(self) -> None:
         assert short_windows((_entry(since="1.2.0", removed_in="1.12.0"),)) == []
+
+    def test_a_removal_in_a_minor_after_one_point_zero_fails(self) -> None:
+        assert removed_outside_a_major((_entry(since="1.2.0", removed_in="1.12.0"),))
+
+    def test_a_removal_in_a_patch_fails(self) -> None:
+        assert removed_outside_a_major((_entry(since="1.2.0", removed_in="2.0.1"),))
+
+    def test_a_removal_in_the_next_major_passes(self) -> None:
+        entry = _entry(since="1.2.0", removed_in="2.0.0")
+        assert short_windows((entry,)) == []
+        assert removed_outside_a_major((entry,)) == []
+
+    def test_the_zero_x_removal_that_shipped_fails(self) -> None:
+        assert removed_outside_a_major((_entry(removed_in="0.400.0"),))
 
     def test_the_release_under_preparation_catches_a_leftover(self) -> None:
         assert expired((_entry(removed_in="1.0.0"),), RELEASE_UNDER_PREPARATION)

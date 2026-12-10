@@ -230,10 +230,6 @@ KWARGS_TARGETS: dict[
         StorageKwargs,
         (AsyncS3Client.__init__, BucketRoutedS3Client.__init__),
     ),
-    (StorageSettings, "minio_kwargs"): (
-        StorageKwargs,
-        (AsyncS3Client.__init__, BucketRoutedS3Client.__init__),
-    ),
     (SessionSettings, "session_cookie_kwargs"): (
         SessionCookieKwargs,
         (Response.set_cookie,),
@@ -698,7 +694,6 @@ def check_all(
     GitHubOAuthClient(**oauth_s.github_kwargs())
     LocalObjectStorageClient(**storage_s.local_storage_kwargs())
     AsyncS3Client(**storage_s.storage_kwargs())
-    AsyncS3Client(**storage_s.minio_kwargs())
     BucketRoutedS3Client(**storage_s.storage_kwargs(), bucket_credentials=creds)
     resp = Response()
     resp.set_cookie(value="tok", **session_s.session_cookie_kwargs())

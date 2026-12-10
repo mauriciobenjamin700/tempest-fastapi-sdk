@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from tempest_fastapi_sdk.core.deprecation import DEPRECATIONS
+from mkdocs_hooks.reference_top import RENAMED_IN_1_0
 from tests._root_names import former_root_exports
 
 PUBLIC_MODULES: tuple[str, ...] = (
@@ -150,11 +150,7 @@ def test_former_root_names_are_in_the_reference(
     Args:
         rendered_anchors (frozenset[str]): Symbols the reference renders.
     """
-    renamed = {
-        entry.old: entry.new
-        for entry in DEPRECATIONS
-        if entry.owner is None and "." not in entry.old and "." not in entry.new
-    }
+    renamed = {old: new for (_, old), new in RENAMED_IN_1_0.items()}
     missing = sorted(
         name
         for name in former_root_exports()

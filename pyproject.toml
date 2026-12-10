@@ -125,10 +125,6 @@ admin-sql = [
 s3 = [
     "minio>=7.2.20",
 ]
-# The pre-1.0 name of `[s3]`, same dependencies, kept as an alias until 1.10.0.
-minio = [
-    "minio>=7.2.20",
-]
 # Encryption at rest of the local object store (`encryption_keys` on
 # `LocalObjectStorageClient`): AES-256-GCM from `cryptography`, imported on
 # first use. The store itself needs no extra.

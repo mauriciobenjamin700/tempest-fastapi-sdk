@@ -9,7 +9,6 @@ import pytest
 from pydantic import SecretStr, ValidationError
 from pydantic_settings import SettingsError
 
-from tempest_fastapi_sdk.core import TempestDeprecationWarning
 from tempest_fastapi_sdk.settings import (
     EnvironmentSettings,
     StorageSettings,
@@ -82,15 +81,13 @@ class TestRename:
 
 
 class TestKwargs:
-    def test_minio_kwargs_warns_and_matches_storage_kwargs(
+    def test_storage_kwargs_reads_the_storage_names(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("STORAGE_ENDPOINT", "s3.amazonaws.com")
         settings = StorageSettings()
-        with pytest.warns(TempestDeprecationWarning, match="storage_kwargs"):
-            legacy = settings.minio_kwargs()
-        assert legacy == settings.storage_kwargs()
         assert settings.storage_kwargs()["endpoint"] == "s3.amazonaws.com"
+        assert not hasattr(settings, "minio_kwargs")
 
 
 class TestLocalBackend:

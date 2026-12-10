@@ -1,23 +1,24 @@
 ---
-description: "Use to know how long a deprecated SDK name keeps working; shows the TempestDeprecationWarning, how to turn it into an error and how to silence it."
+description: "Use to know how long a deprecated SDK name keeps working and what only a major breaks; shows the TempestDeprecationWarning, how to make it an error and silence it."
 ---
 
 # Deprecation policy
 
-When the SDK renames or removes a public name, the old name **keeps working** for at least **10 minor releases**, emitting a `TempestDeprecationWarning` that names the replacement and the version that removes the old one. Only in that version is the name deleted.
+When a minor or patch release of the SDK renames or removes a public name, the old name **keeps working** for at least **10 minor releases**, emitting a `TempestDeprecationWarning` that names the replacement and the version that removes the old one — always the next major. A **major** release is different: it breaks directly, with no alias and no warning period of its own.
 
 This page shows what you see when you use a deprecated name, how to turn the warning into an error in your suite and how to silence it while you migrate.
 
 ## The rule
 
-- Renaming or removing a public name (class, function, constant, parameter) keeps the old name in place, resolving to the new one.
-- Using the old name emits `TempestDeprecationWarning`, with the new name and the removal version in the message.
-- At least 10 minor releases separate the release that deprecates from the one that removes. A major release also counts as a full window.
+- **In 0.x**, renaming or removing a public name (class, function, constant, parameter) kept the old name in place, resolving to the new one, until 1.0.0.
+- **After 1.0**, the same rule in a minor or patch: the old name stays, resolving to the new one, for at least 10 minor releases, and leaves only in the next major (`removed_in` is always `X.0.0`). A major release also counts as a full window.
+- **The major itself breaks directly.** What it renames or removes without having warned first gets no alias: the old name stops existing in that version, and its migration guide says what to change. That is how 1.0.0 swapped the MinIO names for S3.
+- Using a deprecated name emits `TempestDeprecationWarning`, with the new name and the removal version in the message.
 - The removal happens in the announced version. The SDK's suite fails when the current version reaches it and the name is still there.
 - Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
 
 !!! info "1.0.0 removed everything 0.x deprecated"
-    During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. What to change in each case is in the [1.0 migration guide](migration/1-0.md). The only deprecated names today are the MinIO ones 1.0.0 renamed to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest), which warn until 1.10.0 — table in [MinIO → S3](migration/1-0.md#minio-s3).
+    During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. In the same release it renamed the MinIO names to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest) with no alias — table in [MinIO → S3](migration/1-0.md#minio-s3). What to change in each case is in the [1.0 migration guide](migration/1-0.md). No name is deprecated today.
 
 ## What you see
 
@@ -81,11 +82,12 @@ Every deprecation is an entry of `DEPRECATIONS` in `tempest_fastapi_sdk/core/dep
 - `@renamed_parameter("old")` accepts the parameter under the old name, warns and forwards it under the new one; passing both raises `TypeError`.
 - `warn_deprecated(find_deprecation(...))` serves an old name that is still defined in code.
 
-The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, when a name does not resolve, and when the root resolves any name outside the core. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
+The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, when `removed_in` is not a major (`X.0.0`), when a name does not resolve, and when the root resolves any name outside the core. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
 
 ## Recap
 
-- A renamed or removed public name keeps working for at least 10 minors.
+- A public name renamed or removed in a minor keeps working for at least 10 minors and leaves in the next major.
+- The major breaks directly, with no alias; its migration guide says what to change.
 - The warning is `TempestDeprecationWarning`, a `DeprecationWarning` subclass, with the new name and the removal version.
 - `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` in `filterwarnings` makes your suite fail on the first use.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silences only the SDK.

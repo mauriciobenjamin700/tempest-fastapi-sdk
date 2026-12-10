@@ -6,8 +6,8 @@ compose file. The mapping from extra → service:
 
 * ``[cache]`` or ``[tasks-redis]`` → Redis 8
 * ``[queue]`` or ``[tasks]`` → RabbitMQ 4 (management UI exposed)
-* ``[s3]`` (or its pre-1.0 alias ``[minio]``) → MinIO, an S3-compatible
-  server, + a one-shot bootstrap container that creates the default bucket
+* ``[s3]`` → MinIO, an S3-compatible server, + a one-shot bootstrap
+  container that creates the default bucket
 * ``[email]`` → MailHog (catches outbound SMTP for dev)
 
 Postgres is always included because the SDK's DB primitives are
@@ -54,10 +54,10 @@ REDIS_EXTRAS: frozenset[str] = frozenset({"cache", "tasks-redis"})
 RABBITMQ_EXTRAS: frozenset[str] = frozenset({"queue", "tasks"})
 """Extras whose runtime talks to RabbitMQ, so the compose file ships one."""
 
-S3_EXTRAS: frozenset[str] = frozenset({"s3", "minio"})
+S3_EXTRAS: frozenset[str] = frozenset({"s3"})
 """Extras whose runtime talks to S3 storage, so the compose file ships MinIO.
 
-``[minio]`` is the pre-1.0 name of ``[s3]``, accepted until 1.10.0. The
+``[minio]`` was the pre-1.0 name of ``[s3]``; 1.0.0 dropped it. The
 service it adds is the MinIO server (an S3-compatible store that runs
 locally), which is why its names (``minio``, :data:`MINIO_IMAGE`) keep the
 product's name.

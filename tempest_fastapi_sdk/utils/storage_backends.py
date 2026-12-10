@@ -8,9 +8,7 @@ implementations:
   provided to :class:`UploadUtils`.
 * :class:`S3UploadStorage` — persists to S3 via
   :class:`tempest_fastapi_sdk.storage.AsyncS3Client`. Requires the
-  ``[s3]`` extra. Its pre-1.0 name, ``MinIOUploadStorage``, still
-  resolves here and from :mod:`tempest_fastapi_sdk.utils` until 1.10.0,
-  emitting :class:`~tempest_fastapi_sdk.core.TempestDeprecationWarning`.
+  ``[s3]`` extra.
 
 Validation (extension, MIME, size, magic bytes) stays in
 :class:`UploadUtils` so the same checks run against every backend.
@@ -442,38 +440,3 @@ __all__: list[str] = [
     "UploadResult",
     "UploadStorage",
 ]
-
-if not TYPE_CHECKING:
-
-    def __getattr__(name: str) -> object:
-        """Resolve a MinIO-era name to its S3 replacement, warning once.
-
-        The deprecation module is imported here, not at the top, so
-        importing this module stays as light as before; the lookup is
-        inlined (not ``deprecated_module_getattr``) so the warning
-        points at the caller's line.
-
-        Args:
-            name (str): The attribute being looked up.
-
-        Returns:
-            object: The replacement object.
-
-        Raises:
-            AttributeError: When ``name`` is not a registered rename.
-        """
-        from tempest_fastapi_sdk.core.deprecation import (
-            find_deprecation,
-            warn_deprecated,
-        )
-
-        try:
-            entry = find_deprecation(__name__, name)
-        except LookupError:
-            raise AttributeError(
-                f"module {__name__!r} has no attribute {name!r}"
-            ) from None
-        replacement: object = globals()[entry.new]
-        warn_deprecated(entry)
-        globals()[name] = replacement
-        return replacement

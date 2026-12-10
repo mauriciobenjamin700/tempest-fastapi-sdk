@@ -10,7 +10,6 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 
-from tempest_fastapi_sdk.core.deprecation import find_deprecation, warn_deprecated
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 from tempest_fastapi_sdk.settings.kwargs import (
     LocalStorageKwargs,
@@ -526,24 +525,6 @@ class StorageSettings(BaseAppSettings):
         if not self.STORAGE_ENABLED:
             kwargs["enabled"] = False
         return kwargs
-
-    def minio_kwargs(self) -> StorageKwargs:
-        """Return :meth:`storage_kwargs` under its MinIO-era name, warning.
-
-        Kept from the ``MinIOSettings`` era (the class left in 1.0.0).
-        Deprecated in 1.0.0 with the rest of the MinIO names and removed in
-        1.10.0; the output is the same dictionary.
-
-        Returns:
-            StorageKwargs: Same as :meth:`storage_kwargs`.
-        """
-        warn_deprecated(
-            find_deprecation(
-                "tempest_fastapi_sdk.settings", "StorageSettings.minio_kwargs"
-            ),
-            stacklevel=2,
-        )
-        return self.storage_kwargs()
 
     def production_violations(self) -> list[str]:
         """Refuse the local MinIO credentials and plain HTTP in production.

@@ -64,9 +64,8 @@ Até a 0.x o mixin também se chamava `MinIOSettings` e lia as variáveis
   definida derruba o boot com `SettingsError` nomeando a `STORAGE_*` que a
   substitui, sem imprimir valor — o deploy esquecido não sobe no default do
   MinIO local.
-- **`minio_kwargs()` está depreciado** desde a 1.0.0: devolve o mesmo
-  dicionário que `storage_kwargs()`, avisa com `TempestDeprecationWarning` e
-  sai na 1.10.0. Chame `storage_kwargs()`.
+- **`minio_kwargs()` saiu** na 1.0.0, sem apelido: chame
+  `storage_kwargs()`, que devolve o mesmo dicionário.
 
 | Variável antiga | Variável nova |
 | --- | --- |

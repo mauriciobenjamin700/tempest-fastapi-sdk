@@ -36,7 +36,7 @@ Use esta lista para achar a mudança pelo nome; cada item abre a seção na subp
 - [1.0.0 — `AsyncBrokerManager`](migration/1-0.md#asyncbrokermanager)
 - [1.0.0 — `test_database` e `test_session`](migration/1-0.md#test_database-e-test_session)
 - [1.0.0 — `MinIOSettings` e as variáveis `MINIO_*`](migration/1-0.md#miniosettings-e-as-variaveis-minio_)
-- [1.0.0 — MinIO → S3 (nomes antigos avisam até a 1.10.0)](migration/1-0.md#minio-s3)
+- [1.0.0 — MinIO → S3 (renomeados sem apelido)](migration/1-0.md#minio-s3)
 - [1.0.0 — retornos públicos mais estreitos](migration/1-0.md#retornos-publicos-mais-estreitos)
 - [0.386.0 — segredos dos settings viram `SecretStr`](migration/0-38x.md#03860-segredos-dos-settings-viram-secretstr)
 - [0.386.0 — o 500 não é mais relançado](migration/0-38x.md#03860-o-500-nao-e-mais-relancado)

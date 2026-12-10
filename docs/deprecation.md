@@ -1,23 +1,24 @@
 ---
-description: "Use para saber quanto tempo um nome depreciado do SDK continua funcionando; mostra o aviso TempestDeprecationWarning, como transformá-lo em erro e como silenciá-lo."
+description: "Use para saber quanto tempo um nome depreciado do SDK continua funcionando e o que só uma major quebra; mostra o TempestDeprecationWarning, como torná-lo erro e silenciá-lo."
 ---
 
 # Política de depreciação
 
-Quando o SDK renomeia ou remove um nome público, o nome antigo **continua funcionando** por pelo menos **10 releases minor**, emitindo um `TempestDeprecationWarning` que diz o nome novo e a versão em que o antigo sai. Só nessa versão o nome é apagado.
+Quando uma release minor ou patch do SDK renomeia ou remove um nome público, o nome antigo **continua funcionando** por pelo menos **10 releases minor**, emitindo um `TempestDeprecationWarning` que diz o nome novo e a versão em que o antigo sai — sempre a major seguinte. Uma release **major** é diferente: ela quebra direto, sem apelido nem período de aviso dentro dela.
 
 Esta página mostra o que você vê quando usa um nome depreciado, como transformar o aviso em erro na sua suíte e como silenciá-lo enquanto migra.
 
 ## A regra
 
-- Renomear ou remover um nome público (classe, função, constante, parâmetro) deixa o nome antigo de pé, resolvendo para o novo.
-- Usar o nome antigo emite `TempestDeprecationWarning`, com o nome novo e a versão de remoção na mensagem.
-- Entre a release que deprecia e a que remove há pelo menos 10 releases minor. Uma release major também conta como janela inteira.
+- **Na 0.x**, renomear ou remover um nome público (classe, função, constante, parâmetro) deixou o nome antigo de pé, resolvendo para o novo, até a 1.0.0.
+- **Depois da 1.0**, a mesma regra numa minor ou patch: o nome antigo continua, resolvendo para o novo, por pelo menos 10 releases minor, e sai só na major seguinte (`removed_in` é sempre `X.0.0`). Uma release major também conta como janela inteira.
+- **A própria major quebra direto.** O que ela renomeia ou remove sem ter avisado antes não ganha apelido: o nome antigo deixa de existir naquela versão, e o guia de migração dela diz o que trocar. Foi assim que a 1.0.0 trocou os nomes MinIO por S3.
+- Usar um nome depreciado emite `TempestDeprecationWarning`, com o nome novo e a versão de remoção na mensagem.
 - A remoção acontece na versão anunciada. A suíte do SDK falha quando a versão atual alcança essa versão e o nome ainda está lá.
 - Toda entrada do CHANGELOG que quebra compatibilidade (prosa marcada com **Quebra**) traz uma linha **Migração:** dizendo o que trocar no seu código.
 
 !!! info "A 1.0.0 removeu tudo que a 0.x depreciou"
-    Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` e as variáveis `MINIO_*`. O que trocar em cada caso está no [Guia de migração 1.0](migration/1-0.md). Depreciados hoje são só os nomes MinIO que a 1.0.0 trocou por S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` e os outros), que avisam até a 1.10.0 — tabela em [MinIO → S3](migration/1-0.md#minio-s3).
+    Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` e as variáveis `MINIO_*`. Na mesma release ela renomeou os nomes MinIO para S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` e os outros) sem apelido — tabela em [MinIO → S3](migration/1-0.md#minio-s3). O que trocar em cada caso está no [Guia de migração 1.0](migration/1-0.md). Nenhum nome está depreciado hoje.
 
 ## O que você vê
 
@@ -81,11 +82,12 @@ Toda depreciação é uma entrada de `DEPRECATIONS` em `tempest_fastapi_sdk/core
 - `@renamed_parameter("antigo")` aceita o parâmetro com o nome velho, avisa e repassa com o nome novo; passar os dois levanta `TypeError`.
 - `warn_deprecated(find_deprecation(...))` serve ao nome antigo que continua definido no código.
 
-O guard `tests/test_deprecation_registry_guard.py` falha quando a versão do SDK alcança o `removed_in` de alguma entrada, quando a janela é menor que 10 minors, quando um dos nomes não resolve, e quando a raiz resolve qualquer nome fora do núcleo. O `tests/test_changelog_migration_guard.py` falha quando uma entrada de `[Unreleased]` marcada com **Quebra** não tem a linha **Migração:**.
+O guard `tests/test_deprecation_registry_guard.py` falha quando a versão do SDK alcança o `removed_in` de alguma entrada, quando a janela é menor que 10 minors, quando o `removed_in` não é uma major (`X.0.0`), quando um dos nomes não resolve, e quando a raiz resolve qualquer nome fora do núcleo. O `tests/test_changelog_migration_guard.py` falha quando uma entrada de `[Unreleased]` marcada com **Quebra** não tem a linha **Migração:**.
 
 ## Recap
 
-- Nome público renomeado ou removido continua funcionando por pelo menos 10 minors.
+- Nome público renomeado ou removido numa minor continua funcionando por pelo menos 10 minors e sai na major seguinte.
+- A major quebra direto, sem apelido; o guia de migração dela diz o que trocar.
 - O aviso é `TempestDeprecationWarning`, subclasse de `DeprecationWarning`, com o nome novo e a versão de remoção.
 - `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` no `filterwarnings` faz a sua suíte falhar no primeiro uso.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silencia só o SDK.

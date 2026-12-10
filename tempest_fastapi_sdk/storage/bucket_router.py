@@ -19,7 +19,6 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.settings.storage_credential import StorageBucketCredential
 from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
 
@@ -263,6 +262,3 @@ class BucketRoutedS3Client(AsyncS3Client):
 
 
 __all__: list[str] = ["BucketRoutedS3Client"]
-
-if not TYPE_CHECKING:
-    __getattr__ = deprecated_module_getattr(__name__, globals())

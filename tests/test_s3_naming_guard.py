@@ -4,20 +4,20 @@
 (``AsyncMinIOClient`` → ``AsyncS3Client``, ``storage.minio_client`` →
 ``storage.s3_client``, ``[minio]`` → ``[s3]``): the client speaks the S3 API
 to any compatible store, and the MinIO name told readers it needed a MinIO
-server. The old names stay, warning, as ``DEPRECATIONS`` entries until
-1.10.0. Nothing else in the package may be named after the product again.
+server. The major removed the old names with no alias
+(``tests/storage/test_minio_names_removed.py``), and nothing in the package
+may be named after the product again.
 
 What the guard reads, by AST over every ``.py`` of the package (no import,
 so optional extras do not matter):
 
-- a module file named with ``minio`` (other than the deprecated shim);
+- a module file named with ``minio``;
 - a string in a module's ``__all__``;
 - a public (no leading ``_``) top-level function or class, public method or
   property, and the parameters of public functions and methods.
 
-A name passes when it is the old name of a ``DEPRECATIONS`` entry or sits in
-:data:`ALLOWED` with its reason. An allowlist entry no name uses any more
-fails, so the list cannot rot.
+A name passes only when it sits in :data:`ALLOWED` with its reason. An
+allowlist entry no name uses any more fails, so the list cannot rot.
 
 Blind spot: prose (docstrings, docs, error messages) and private names. A
 docstring that says "MinIO" where it means "S3" is a review item; where it
@@ -30,13 +30,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from tempest_fastapi_sdk.core.deprecation import DEPRECATIONS
-
 PACKAGE: Path = Path(__file__).resolve().parents[1] / "tempest_fastapi_sdk"
 """Root of the package the guard scans."""
-
-SHIM: str = "storage/minio_client.py"
-"""The deprecated module alias of ``storage/s3_client.py``, removed in 1.10.0."""
 
 ALLOWED: dict[tuple[str, str], str] = {
     ("cli/docker_compose.py", "MINIO_IMAGE"): (
@@ -47,15 +42,6 @@ ALLOWED: dict[tuple[str, str], str] = {
     ),
 }
 """``(module path, name)`` pairs that keep the product name, with the reason."""
-
-
-def _deprecated_names() -> frozenset[str]:
-    """Return the last segment of every registered old name.
-
-    Returns:
-        frozenset[str]: ``AsyncMinIOClient``, ``minio_kwargs``, ``minio``...
-    """
-    return frozenset(entry.old.rsplit(".", 1)[-1] for entry in DEPRECATIONS)
 
 
 def _is_public(name: str) -> bool:
@@ -132,25 +118,22 @@ def public_names(source: str) -> list[str]:
     return names
 
 
-def violations(module: str, source: str, deprecated: frozenset[str]) -> list[str]:
+def violations(module: str, source: str) -> list[str]:
     """List the MinIO names a module puts on the public surface.
 
     Args:
         module (str): The module path relative to the package.
         source (str): Its source code.
-        deprecated (frozenset[str]): Old names the registry keeps on purpose.
 
     Returns:
         list[str]: ``module: name`` for each offending name, file name
         included.
     """
     found: list[str] = []
-    if "minio" in Path(module).name.lower() and module != SHIM:
+    if "minio" in Path(module).name.lower():
         found.append(f"{module}: module name")
-    if module == SHIM:
-        return found
     for name in sorted(set(public_names(source))):
-        if "minio" not in name.lower() or name in deprecated:
+        if "minio" not in name.lower():
             continue
         if (module, name) in ALLOWED:
             continue
@@ -173,15 +156,13 @@ def _scan() -> dict[str, str]:
 
 class TestPackage:
     def test_no_minio_name_on_the_public_surface(self) -> None:
-        deprecated = _deprecated_names()
         found = [
             problem
             for module, source in _scan().items()
-            for problem in violations(module, source, deprecated)
+            for problem in violations(module, source)
         ]
         assert found == [], (
-            "the object-storage surface is named S3 since 1.0.0; rename these "
-            f"(or register the old name in DEPRECATIONS): {found}"
+            f"the object-storage surface is named S3 since 1.0.0; rename these: {found}"
         )
 
     def test_no_stale_allowlist_entry(self) -> None:
@@ -193,14 +174,6 @@ class TestPackage:
         ]
         assert stale == []
 
-    def test_the_shim_still_exists_while_registered(self) -> None:
-        registered = any(
-            entry.module == "tempest_fastapi_sdk.storage"
-            and entry.old == "minio_client"
-            for entry in DEPRECATIONS
-        )
-        assert (PACKAGE / SHIM).exists() == registered
-
 
 class TestGuardFires:
     def test_an_exported_minio_class_fails(self) -> None:
@@ -209,7 +182,7 @@ class TestGuardFires:
             "    pass\n"
             '__all__: list[str] = ["AsyncMinIOClient"]\n'
         )
-        assert violations("storage/client.py", source, frozenset()) == [
+        assert violations("storage/client.py", source) == [
             "storage/client.py: AsyncMinIOClient"
         ]
 
@@ -221,20 +194,23 @@ class TestGuardFires:
             "    def minio_kwargs(self) -> dict[str, str]:\n"
             "        return {}\n"
         )
-        assert violations("artifacts/registry.py", source, frozenset()) == [
+        assert violations("artifacts/registry.py", source) == [
             "artifacts/registry.py: minio",
             "artifacts/registry.py: minio_kwargs",
         ]
 
     def test_a_minio_module_file_fails(self) -> None:
-        assert violations("storage/minio_store.py", "", frozenset()) == [
+        assert violations("storage/minio_store.py", "") == [
             "storage/minio_store.py: module name"
         ]
 
-    def test_a_registered_old_name_passes(self) -> None:
-        source = "def minio_kwargs() -> None:\n    pass\n"
-        assert violations("settings/x.py", source, frozenset({"minio_kwargs"})) == []
+    def test_the_old_shim_module_fails(self) -> None:
+        source = "from x import AsyncS3Client\nAsyncMinIOClient = AsyncS3Client\n"
+        assert violations("storage/minio_client.py", source) == [
+            "storage/minio_client.py: module name",
+            "storage/minio_client.py: AsyncMinIOClient",
+        ]
 
     def test_a_private_name_passes(self) -> None:
         source = "def _minio_check(minio: object) -> None:\n    pass\n"
-        assert violations("cli/doctor.py", source, frozenset()) == []
+        assert violations("cli/doctor.py", source) == []
