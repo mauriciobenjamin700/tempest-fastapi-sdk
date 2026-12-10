@@ -552,6 +552,8 @@ def _check_route_docs(modules: list[_ParsedModule]) -> list[LayerFinding]:
                             f"route `{function.name}` passes `{keyword.arg}=` "
                             f"in its decorator; keep the OpenAPI text in an "
                             f"`EndpointDoc` constant of api/docs/<router>.py "
+                            f"(`from tempest_fastapi_sdk.api import "
+                            f"EndpointDoc`) "
                             f"and spread it into the decorator "
                             f"(`**docs.{function.name.upper()}`)."
                         ),

@@ -159,7 +159,11 @@ the project's own subclasses.
 
 
 ROUTE_DOC_KEYWORDS: tuple[str, ...] = ("summary", "description")
-"""Route-decorator keywords ``RTR006`` reports: the keys of ``EndpointDoc``."""
+"""Route-decorator keywords ``RTR006`` reports: the required keys of ``EndpointDoc``.
+
+The optional keys (``deprecated``, ``operation_id``, ``response_description``)
+are not reported: they may stay in the decorator.
+"""
 
 
 API_PREFIX: str = "/api"

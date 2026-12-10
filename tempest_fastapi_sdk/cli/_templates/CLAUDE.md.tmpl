@@ -545,14 +545,15 @@ One router per module, declaring only its own prefix, built with
 (`tempest check` reports one as `RTR005`).
 
 The text Swagger shows lives in `src/api/docs/product.py`, one
-`EndpointDoc` per handler, re-exported as a module from
+`EndpointDoc` (from `tempest_fastapi_sdk.api`) per handler, re-exported
+as a module from
 `src/api/docs/__init__.py` (`from . import product as product`). Never
 write `summary=` / `description=` in the route decorator, nor a
 `SUMMARY_*` constant at the top of the router (`RTR006`):
 
 ```python
 # src/api/docs/product.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 CREATE_PRODUCT: EndpointDoc = {
     "summary": "Create a product",

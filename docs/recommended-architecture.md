@@ -390,7 +390,7 @@ async def get_order(
 
 ```python
 # src/api/docs/orders.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 GET_ORDER: EndpointDoc = {
     "summary": "Busca um pedido",

@@ -76,7 +76,6 @@ my-service/
         ├── app.py                # create_app() — middleware, CORS, exception handlers, build_api_router()
         ├── docs/                 # texto do OpenAPI, um módulo por router
         │   ├── __init__.py
-        │   ├── base.py           # EndpointDoc — TypedDict de summary + description
         │   └── users.py          # um EndpointDoc por handler de routers/users.py
         ├── routers/
         │   ├── __init__.py
@@ -898,13 +897,13 @@ Routers recebem controllers via `Depends` do FastAPI — sem construção inline
 O texto que o Swagger mostra não fica no router. Ele mora em
 `src/api/docs/users.py`, um `EndpointDoc` por handler, e o router o espalha
 no decorator (`**user_docs.CREATE_USER`). O `EndpointDoc` é o `TypedDict`
-de `summary` + `description` que o `tempest new` já escreve em
-`src/api/docs/base.py` — o porquê está em
+de `summary` + `description` que vem do SDK
+(`tempest_fastapi_sdk.api`) — o porquê está em
 [Padrão de serviço › Texto do OpenAPI fora do router](service-standard.md#texto-do-openapi-fora-do-router):
 
 ```python
 # src/api/docs/users.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 CREATE_USER: EndpointDoc = {
     "summary": "Cadastra um usuário",

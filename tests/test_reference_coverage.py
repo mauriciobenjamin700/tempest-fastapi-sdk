@@ -30,6 +30,7 @@ import pytest
 PUBLIC_MODULES: tuple[str, ...] = (
     "tempest_fastapi_sdk",
     "tempest_fastapi_sdk.admin",
+    "tempest_fastapi_sdk.api",
     "tempest_fastapi_sdk.chat",
     "tempest_fastapi_sdk.eventsourcing",
     "tempest_fastapi_sdk.faces",

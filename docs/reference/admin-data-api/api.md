@@ -20,6 +20,7 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.error_docs.error_responses
 ::: tempest_fastapi_sdk.api.error_docs.raises
 ::: tempest_fastapi_sdk.api.error_docs.TempestAPIRouter
+::: tempest_fastapi_sdk.api.endpoint_doc.EndpointDoc
 ::: tempest_fastapi_sdk.api.error_docs.RaisesSpec
 ::: tempest_fastapi_sdk.api.error_docs.declared_raises
 ::: tempest_fastapi_sdk.api.openapi_pruning.prune_orphan_enum_schemas
