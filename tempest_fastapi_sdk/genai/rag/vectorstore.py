@@ -575,8 +575,9 @@ class PgVectorStore:
             top_k (int): How many chunks to return.
             ef_search (int | None): ``hnsw.ef_search`` for this search: the
                 HNSW candidate list size. Higher raises recall and latency;
-                an HNSW scan returns at most this many rows, so keep it
-                ``>= top_k``. ``None`` keeps the server setting.
+                with ``hnsw.iterative_scan`` off (pgvector's default before
+                1.0.0) an HNSW scan returns at most this many rows, so keep
+                it ``>= top_k``. ``None`` keeps the server setting.
             probes (int | None): ``ivfflat.probes`` for this search: how
                 many IVFFlat lists are scanned. ``None`` keeps the server
                 setting.

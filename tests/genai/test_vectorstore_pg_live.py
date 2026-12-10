@@ -115,6 +115,67 @@ async def db(postgres_url: str) -> AsyncIterator[AsyncDatabaseManager]:
     await manager.disconnect()
 
 
+@pytest_asyncio.fixture
+async def db_without_iterative_scan(
+    postgres_url: str,
+) -> AsyncIterator[AsyncDatabaseManager]:
+    """Yield a manager whose sessions start with HNSW iterative scans off.
+
+    pgvector 1.0.0 ships ``hnsw.iterative_scan = strict_order`` as the
+    server default; 0.8.x shipped ``off``. A test that needs the plain HNSW
+    scan (one that stops after ``hnsw.ef_search`` rows) pins it per
+    connection through asyncpg's ``server_settings``, so it reads the same
+    on either release instead of on whatever the image tag resolves to.
+
+    Args:
+        postgres_url (str): URL from the container fixture.
+
+    Yields:
+        AsyncDatabaseManager: The manager, disconnected afterwards.
+    """
+    manager = AsyncDatabaseManager(
+        postgres_url,
+        connect_args={"server_settings": {"hnsw.iterative_scan": "off"}},
+    )
+    await manager.connect()
+    yield manager
+    await manager.disconnect()
+
+
+async def _iterative_scan(db: AsyncDatabaseManager) -> str:
+    """Return the ``hnsw.iterative_scan`` a fresh session of ``db`` reads.
+
+    Args:
+        db (AsyncDatabaseManager): The manager.
+
+    Returns:
+        str: The setting, e.g. ``"off"`` or ``"strict_order"``.
+    """
+    async with db.get_session_context() as session:
+        await session.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        value: str = (
+            await session.execute(text("SHOW hnsw.iterative_scan"))
+        ).scalar_one()
+    return value
+
+
+async def _search_settings(db: AsyncDatabaseManager) -> tuple[str, str]:
+    """Return ``(hnsw.ef_search, ivfflat.probes)`` as a fresh session reads them.
+
+    Args:
+        db (AsyncDatabaseManager): The manager.
+
+    Returns:
+        tuple[str, str]: The two settings, as ``SHOW`` prints them.
+    """
+    async with db.get_session_context() as session:
+        ef_search: str = (
+            await session.execute(text("SHOW hnsw.ef_search"))
+        ).scalar_one()
+        probes: str = (await session.execute(text("SHOW ivfflat.probes"))).scalar_one()
+    return ef_search, probes
+
+
 async def _rows(db: AsyncDatabaseManager, table: str) -> list[tuple[str, str]]:
     """Return every stored ``(source, text)`` pair, sorted.
 
@@ -337,16 +398,31 @@ async def test_existing_index_is_kept_or_refused_never_rebuilt(
 
 @pytest.mark.docker
 async def test_search_settings_are_local_to_the_search(
-    db: AsyncDatabaseManager,
+    db_without_iterative_scan: AsyncDatabaseManager,
 ) -> None:
+    """``ef_search`` and ``probes`` reach the scan, then are gone.
+
+    The cap of 5 rows is how the test sees ``ef_search=5`` applied, and it
+    only shows with HNSW iterative scans off — on pgvector 1.0.0's default
+    (``strict_order``) the scan keeps going and returns all 20. Hence the
+    manager that pins them off, and the premise check before the search.
+
+    The next session must read the server's own values again. Those are
+    read before the searches instead of written down, because they moved
+    between releases: ``40`` and ``1`` on pgvector 0.8.1, ``40`` and ``-1``
+    on 1.0.0. The values the searches set differ from both, so a leak shows.
+    """
+    db = db_without_iterative_scan
+    assert await _iterative_scan(db) == "off"
     store = PgVectorStore(db, dim=8, table="rag_local")
     await store.ensure_schema(ann_index="hnsw")
     await _seed(db, store, 2000)
+    defaults = await _search_settings(db)
+    assert "64" not in defaults
+    assert "7" not in defaults
 
     assert len(await store.search([1.0] * 8, top_k=20, ef_search=5)) == 5
-    assert len(await store.search([1.0] * 8, top_k=20, ef_search=64)) == 20
+    hits = await store.search([1.0] * 8, top_k=20, ef_search=64, probes=7)
+    assert len(hits) == 20
 
-    async with db.get_session_context() as session:
-        ef_search = (await session.execute(text("SHOW hnsw.ef_search"))).scalar_one()
-        probes = (await session.execute(text("SHOW ivfflat.probes"))).scalar_one()
-    assert (ef_search, probes) == ("40", "1")
+    assert await _search_settings(db) == defaults
