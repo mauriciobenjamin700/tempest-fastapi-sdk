@@ -42,12 +42,19 @@ GENERATED_MARKER: str = "Do not edit by hand"
 """Phrase in the module docstring of every generated module."""
 
 OVERSIZED_FILES: dict[str, int] = {
-    "tempest_fastapi_sdk/__init__.py": 4630,
+    "tempest_fastapi_sdk/__init__.py": 1952,
 }
 """Files above :data:`MAX_LINES`, keyed by path from the repository root.
 
 Value: the exact line count the file may have. Splitting a file removes its
 entry; shrinking one lowers its number; growing one is not an option.
+
+The root ``__init__`` went from 4630 to 1952 in #1085 (imports combined per
+submodule, name map moved to ``_root_exports.py``) and cannot go lower
+without changing what it exports: under ``ruff format`` its 912
+``Y as Y`` re-exports and the literal 908-name ``__all__`` that type
+checkers read take one line each. It leaves this list when the 1.0.0
+shrinks the root to its core (#1073).
 """
 
 
