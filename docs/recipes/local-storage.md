@@ -11,7 +11,7 @@ vigiar.
 
 `LocalObjectStorageClient` guarda os objetos **num diretório do próprio
 servidor** e responde às mesmas chamadas do
-[`AsyncMinIOClient`](storage.md) — `put_object`, `stat_object`,
+[`AsyncS3Client`](storage.md) — `put_object`, `stat_object`,
 `stream_object`, `list_objects`, `remove_object`, `remove_objects`,
 `presigned_get_url`, `presigned_put_url`. O resto do serviço não muda.
 
@@ -244,7 +244,7 @@ falha. Um link assinado sem nenhum deles continua valendo como antes.
 
 ```python
 from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, LocalObjectStorageClient
+from tempest_fastapi_sdk.storage import AsyncS3Client, LocalObjectStorageClient
 
 
 class Settings(StorageSettings, BaseAppSettings):
@@ -252,7 +252,7 @@ class Settings(StorageSettings, BaseAppSettings):
 
 
 settings = Settings()
-client: AsyncMinIOClient | LocalObjectStorageClient = settings.build_storage_client()
+client: AsyncS3Client | LocalObjectStorageClient = settings.build_storage_client()
 ```
 
 ```env
@@ -623,7 +623,7 @@ Não protege:
 ## Recap
 
 * `LocalObjectStorageClient` guarda objetos num diretório e fala a mesma
-  língua do `AsyncMinIOClient`.
+  língua do `AsyncS3Client`.
 * Os links "presigned" apontam para a API; `make_local_storage_router` os
   serve, na raiz do app.
 * `STORAGE_BACKEND=local` + `build_storage_client()` trocam o backend sem

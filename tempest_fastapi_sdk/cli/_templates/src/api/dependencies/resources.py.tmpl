@@ -1,6 +1,6 @@
 """Shared infrastructure singletons + their FastAPI ``Depends`` providers.
 
-Resources (the database, plus object storage with ``[minio]`` and the
+Resources (the database, plus object storage with ``[s3]`` and the
 mailer with ``[email]``) are built **once** here and reached everywhere
 through ``get_*`` dependencies. This keeps ``app.py`` thin (middleware +
 handlers + router wiring only) and gives the service a single place that
@@ -16,8 +16,8 @@ test replace one with ``app.dependency_overrides``.
 from __future__ import annotations
 
 from tempest_fastapi_sdk import AsyncDatabaseManager
-@@if minio@@
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+@@if s3@@
+from tempest_fastapi_sdk.storage import AsyncS3Client
 @@endif@@
 @@if email@@
 from tempest_fastapi_sdk.utils import EmailUtils
@@ -51,18 +51,18 @@ def get_db() -> AsyncDatabaseManager:
         app lifespan).
     """
     return db
-@@if minio@@
+@@if s3@@
 
 
-storage: AsyncMinIOClient = AsyncMinIOClient(**settings.storage_kwargs())
-"""The process-wide MinIO / S3 client, built from the ``STORAGE_*`` settings."""
+storage: AsyncS3Client = AsyncS3Client(**settings.storage_kwargs())
+"""The process-wide S3 client, built from the ``STORAGE_*`` settings."""
 
 
-def get_storage() -> AsyncMinIOClient:
-    """Return the shared MinIO / S3 client.
+def get_storage() -> AsyncS3Client:
+    """Return the shared S3 client.
 
     Returns:
-        AsyncMinIOClient: The client built from the ``STORAGE_*`` settings.
+        AsyncS3Client: The client built from the ``STORAGE_*`` settings.
     """
     return storage
 @@endif@@
@@ -90,13 +90,13 @@ __all__: list[str] = [
     "get_mailer",
 @@endif@@
     "get_session",
-@@if minio@@
+@@if s3@@
     "get_storage",
 @@endif@@
 @@if email@@
     "mailer",
 @@endif@@
-@@if minio@@
+@@if s3@@
     "storage",
 @@endif@@
 ]

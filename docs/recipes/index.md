@@ -259,8 +259,8 @@ Receitas: [Camada HTTP](http.md), [Idempotência](idempotency.md),
 
 ### Arquivos
 
-`UploadUtils` (local/MinIO), `DownloadUtils`, `FileStoreUtils` (facade),
-storage MinIO/S3, presigned URLs.
+`UploadUtils` (local/S3), `DownloadUtils`, `FileStoreUtils` (facade),
+storage S3, presigned URLs.
 
 ```python
 import asyncio
@@ -272,7 +272,7 @@ from tempest_fastapi_sdk.utils import FileStoreUtils
 upload_file: UploadFile = ...  # comes from the endpoint signature
 
 
-store = FileStoreUtils(source="./uploads")     # ou um AsyncMinIOClient
+store = FileStoreUtils(source="./uploads")     # ou um AsyncS3Client
 
 
 async def main() -> None:
@@ -601,8 +601,8 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[Slides, gabaritos e Markdown em PDF »](slides.md)** | `parse_slides` + `SlideRenderer` (HTML, PDF, PPTX com notas, DOCX de roteiro, Markdown reveal.js), `SlideVocabulary` para texto em português, `parse_answer_key` + `AnswerKeyRenderer`, `MarkdownPdfRenderer` com folha de estilo como parâmetro (`ABNT_MARKDOWN_CSS`), zip com imagens conferido antes de extrair, Mermaid via `[slides-mermaid]` |
 | **[SPA React no FastAPI »](react-spa.md)** | `make_spa_router` — servir o build do Vite pelo mesmo processo, com history fallback |
 | **[SSR (páginas tipadas) »](../ssr.md)** | `Page`, `html_response`, `make_htmx_router`, hospedar um build do `tempestweb` |
-| **[Storage (MinIO/S3) »](storage.md)** | `AsyncMinIOClient`, `MinIOUploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
-| **[Storage em disco local »](local-storage.md)** | `LocalObjectStorageClient` (objetos num diretório do servidor, escrita atômica, as mesmas chamadas do `AsyncMinIOClient`), links assinados para a própria API servidos por `make_local_storage_router` (`GET` com `Range`, `PUT` com teto), `STORAGE_BACKEND=local` + `build_storage_client()` |
+| **[Storage (S3) »](storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
+| **[Storage em disco local »](local-storage.md)** | `LocalObjectStorageClient` (objetos num diretório do servidor, escrita atômica, as mesmas chamadas do `AsyncS3Client`), links assinados para a própria API servidos por `make_local_storage_router` (`GET` com `Range`, `PUT` com teto), `STORAGE_BACKEND=local` + `build_storage_client()` |
 | **[Stripe (cartão + assinatura) »](stripe.md)** | `StripeClient`, `stripe_http_client`, `to_minor_units` / `from_minor_units`, `make_stripe_webhook_dependency`, `StripeEvent` — escrita form-encoded, idempotência por padrão, moeda de zero decimais |
 | **[Sync offline-first (delta) »](offline-sync.md)** | `BaseRepository.changes_since`, `SyncFilterSchema`, `SyncPaginationSchema`, deltas por cursor + soft-delete |
 | **[System checks (check-config) »](system-checks.md)** | `run_system_checks`, `@check`, `CheckMessage`, `tempest check-config` — validar settings antes de servir |
@@ -612,7 +612,7 @@ aqui pra plugar cada capacidade conforme precisar.
 | **[Transações (commit e savepoint) »](transactions.md)** | `transaction()` compartilhado pela sessão, `commit()` / `flush()` / `rollback()` no repositório, `autocommit=False`, `savepoint()` para o passo recuperável |
 | **[Trânsito da frota (GPS anônimo) »](fleet-traffic.md)** | `TrafficAggregator` (velocidade mediana por trecho, k-anonimato, corte de início e fim, sal rotativo), `match_to_roads` (HMM, porte do tempest-react-sdk), `RoadGraph` + `road_graph_from_overpass`/`load_road_graph`, `make_traffic_router` (por caixa + tile do grafo), qualidade do encaixe na frota real só agregada (`MatchQualityOptions` + `make_match_quality_router`), `OffRoadDensity` + `infer_road_candidates` (ruas que o OSM não tem, para revisão) |
 | **[Upload resumível (tus) »](resumable-upload.md)** | `make_tus_router` (servidor tus 1.0.0 do `createResumableUpload` do `tempest-react-sdk`: `POST`/`HEAD`/`PATCH`/`DELETE`, `Idempotency-Key` por dono, expiração, `409` de offset sob lock por upload), `LocalTusStore` e `S3TusStore` (estado que sobrevive a restart), `on_complete` |
-| **[Uploads (backends) »](uploads.md)** | `UploadUtils`, validação de extensão/MIME (`sniff_mime`), backends local / MinIO |
+| **[Uploads (backends) »](uploads.md)** | `UploadUtils`, validação de extensão/MIME (`sniff_mime`), backends local / S3 |
 | **[Utilitários »](utilities.md)** | `utcnow`/`to_utc`, `modify_dict`, `get_client_ip`, tokens opacos, `generate_password`, URL assinada (`sign_path`), `form_encode`, `is_light` |
 | **[Visão computacional (ONNX) »](vision.md)** | `Detector` / `Classifier` / `Segmenter` + schemas de predição |
 | **[Web Push »](webpush.md)** | `WebPushDispatcher`, schemas VAPID, broadcast com poda |

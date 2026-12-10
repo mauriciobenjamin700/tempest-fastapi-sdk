@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage.minio_client import AsyncMinIOClient
+    from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
     from tempest_fastapi_sdk.utils.storage_backends import UploadStorage
 
 try:
@@ -190,7 +190,7 @@ class UploadUtils:
 
     Attributes:
         upload_dir (Path | None): Local base directory when constructed
-            with a path; ``None`` in MinIO mode.
+            with a path; ``None`` in S3 mode.
         max_size_bytes (int | None): Reject uploads larger than this.
             ``None`` disables the size check; a constructor value of
             ``0`` is stored as ``None``.
@@ -218,7 +218,7 @@ class UploadUtils:
 
     def __init__(
         self,
-        source: str | Path | AsyncMinIOClient | None = None,
+        source: str | Path | AsyncS3Client | None = None,
         *,
         backend: UploadStorage | None = None,
         max_size_bytes: int | None = None,
@@ -228,12 +228,12 @@ class UploadUtils:
         require_known_signature: bool = True,
         chunk_size: int = 1024 * 1024,
     ) -> None:
-        """Initialize with a local directory, a MinIO client, or a backend.
+        """Initialize with a local directory, an S3 client, or a backend.
 
         Args:
-            source (str | Path | AsyncMinIOClient | None): Where uploads
+            source (str | Path | AsyncS3Client | None): Where uploads
                 are persisted. A directory path stores files on local disk
-                (created if missing); an ``AsyncMinIOClient`` stores them
+                (created if missing); an ``AsyncS3Client`` stores them
                 in its bucket. The backend is fixed here, so callers never
                 pass it per :meth:`save`. May be ``None`` only when a
                 ready-made ``backend`` is supplied.
@@ -287,7 +287,7 @@ class UploadUtils:
         """
         from tempest_fastapi_sdk.utils.storage_backends import (
             LocalUploadStorage,
-            MinIOUploadStorage,
+            S3UploadStorage,
         )
 
         if backend is not None:
@@ -305,7 +305,7 @@ class UploadUtils:
             self._storage = LocalUploadStorage(source)
         elif source is not None:
             self.upload_dir = None
-            self._storage = MinIOUploadStorage(source)
+            self._storage = S3UploadStorage(source)
         else:
             raise ValueError("UploadUtils requires either `source` or `backend`.")
         self.max_size_bytes: int | None = max_size_bytes or None
@@ -433,7 +433,7 @@ class UploadUtils:
     ) -> Path:
         """Validate and persist ``file`` to the configured backend.
 
-        The backend (local disk or MinIO) is the one chosen at
+        The backend (local disk or S3) is the one chosen at
         construction — the validation pipeline (extension / MIME / size /
         magic bytes / ``content_validator``) is identical for either.
 
@@ -441,7 +441,7 @@ class UploadUtils:
             file (UploadFile): The FastAPI upload.
             subdir (str): Optional sub-directory / key prefix
                 (e.g. ``"avatars"``). Created on demand for local; used as
-                a key prefix for MinIO.
+                a key prefix for S3.
             filename (str | None): Explicit final filename (e.g.
                 ``f"{user_id}.jpg"``) for deterministic, addressable
                 names. Reduced to its basename and guarded against path
@@ -601,7 +601,7 @@ class UploadUtils:
 
         For the local backend the key resolves under the base directory
         (path-traversal attempts raise ``InvalidFileTypeException``); for
-        MinIO it is the object key.
+        S3 it is the object key.
 
         Args:
             key (Path | str): The storage key returned by :meth:`save`.

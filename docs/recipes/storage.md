@@ -1,10 +1,10 @@
 ---
-description: "Use para guardar objetos em MinIO/S3 com `AsyncMinIOClient`; contém settings, upload, streaming, `X-Accel-Redirect`, URLs assinadas e presigned, lote, bucket privado em HTTPS."
+description: "Use para guardar objetos em S3 com `AsyncS3Client`; contém settings, upload, streaming, `X-Accel-Redirect`, URLs assinadas e presigned, lote, bucket privado em HTTPS."
 ---
 
-# Object storage — MinIO / S3
+# Object storage — S3
 
-`AsyncMinIOClient` é uma fachada async sobre o pacote oficial `minio`. Cobre o que serviço FastAPI típico precisa: bucket (ensure/exists/list/remove), object I/O (put/get/stream/stat/list/remove/copy) e presigned URLs (GET/PUT). Operações avançadas (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) ficam acessíveis via atributo `.client`.
+`AsyncS3Client` é uma fachada async sobre o pacote oficial `minio`. Cobre o que serviço FastAPI típico precisa: bucket (ensure/exists/list/remove), object I/O (put/get/stream/stat/list/remove/copy) e presigned URLs (GET/PUT). Operações avançadas (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) ficam acessíveis via atributo `.client`.
 
 !!! tip "Por que esse wrapper existe"
     `minio-py` é **síncrono**. Chamar `client.put_object(...)` direto dentro de uma rota FastAPI bloqueia o event loop durante o upload inteiro. O wrapper envolve cada chamada em `asyncio.to_thread`, então o loop continua respondendo enquanto a operação roda no executor.
@@ -12,12 +12,12 @@ description: "Use para guardar objetos em MinIO/S3 com `AsyncMinIOClient`; cont�
 ## Instalação
 
 ```bash
-pip install "tempest-fastapi-sdk[minio]"
+pip install "tempest-fastapi-sdk[s3]"
 # ou:
-uv add "tempest-fastapi-sdk[minio]"
+uv add "tempest-fastapi-sdk[s3]"
 ```
 
-O pacote `minio` é lazy-loaded — só carrega quando `AsyncMinIOClient` é instanciado. Projetos sem storage não precisam do extra.
+O pacote `minio` é lazy-loaded — só carrega quando `AsyncS3Client` é instanciado. Projetos sem storage não precisam do extra.
 
 ## Configuração via settings mixin
 
@@ -49,9 +49,9 @@ STORAGE_DEFAULT_BUCKET=uploads
 ```
 
 O mixin fala com **qualquer** storage S3-compatível (AWS S3, MinIO, R2, B2,
-Wasabi, Spaces) — o `MinIO` de `AsyncMinIOClient` é a biblioteca que o
-cliente usa, não exigência sobre o servidor. Por isso as variáveis se chamam
-`STORAGE_*`.
+Wasabi, Spaces). O `AsyncS3Client` usa por baixo o pacote `minio`, o cliente
+S3 do MinIO — biblioteca, não exigência sobre o servidor. Por isso as
+variáveis se chamam `STORAGE_*`.
 
 ### Vindo de `MinIOSettings`
 
@@ -64,8 +64,9 @@ Até a 0.x o mixin também se chamava `MinIOSettings` e lia as variáveis
   definida derruba o boot com `SettingsError` nomeando a `STORAGE_*` que a
   substitui, sem imprimir valor — o deploy esquecido não sobe no default do
   MinIO local.
-- **`minio_kwargs()` continua existindo** e devolve o mesmo dicionário que
-  `storage_kwargs()`.
+- **`minio_kwargs()` está depreciado** desde a 1.0.0: devolve o mesmo
+  dicionário que `storage_kwargs()`, avisa com `TempestDeprecationWarning` e
+  sai na 1.10.0. Chame `storage_kwargs()`.
 
 | Variável antiga | Variável nova |
 | --- | --- |
@@ -94,7 +95,7 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
 
 from fastapi import FastAPI
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
@@ -102,7 +103,7 @@ from src.core.settings import settings
 # settings.storage_kwargs() mapeia os STORAGE_* -> endpoint,
 # access_key, secret_key, default_bucket, secure, region, public_endpoint,
 # public_secure, accel_redirect e accel_prefix: nada a repetir campo a campo.
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 @asynccontextmanager
@@ -147,7 +148,7 @@ async def upload_file(file: UploadFile) -> dict[str, str]:
 Quando o download precisa passar pelo backend — arquivo com autorização, ou
 bucket que o navegador não alcança —, `download_response` faz stat + stream
 numa chamada só, chunk a chunk, sem carregar o objeto na memória. O
-[`DownloadUtils(minio)`](downloads.md) embrulha a mesma chamada.
+[`DownloadUtils(s3)`](downloads.md) embrulha a mesma chamada.
 
 Passe o `request`. É ele que deixa o `<video>` avançar, o download retomar e
 a imagem ser revalidada em vez de baixada de novo:
@@ -266,13 +267,13 @@ STORAGE_ACCEL_PREFIX=/_bucket/      # a location interna do nginx
 ```python
 from fastapi import APIRouter, Request
 from starlette.responses import Response
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import guess_media_type
 
 from src.core.settings import settings
 
 router = APIRouter()
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 @router.get("/files/{key:path}")
@@ -424,13 +425,13 @@ from fastapi import Depends, FastAPI, Request
 from starlette.responses import Response
 from tempest_fastapi_sdk import BaseSchema, register_exception_handlers
 from tempest_fastapi_sdk.api import make_signed_path_dependency
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import sign_path
 
 FILES_SECRET: str = "troque-pelo-settings.JWT_SECRET"
 FILES_PURPOSE: str = "files"
 
-storage = AsyncMinIOClient(
+storage = AsyncS3Client(
     endpoint="minio.internal:9000",
     access_key="minioadmin",
     secret_key="minioadmin",
@@ -577,7 +578,7 @@ hoje; a suíte roda no 1.10.0.
 
 ### Presigned URL — upload direto do browser
 
-Padrão recomendado pra arquivos grandes: o cliente faz `PUT` direto no MinIO/S3, os bytes não passam pelo FastAPI.
+Padrão recomendado pra arquivos grandes: o cliente faz `PUT` direto no S3, os bytes não passam pelo FastAPI.
 
 ```python
 from datetime import timedelta
@@ -738,9 +739,9 @@ nenhum dos três, o link responde com o que foi gravado, como antes.
 
 ### Endpoint público separado para presigned URLs *(v0.88.0+)*
 
-Cenário comum em produção: o backend fala com o MinIO por uma **rede privada rápida** (`servus-storage:9000`, sem TLS), mas o **browser** não alcança esse host — precisa de um host **público com HTTPS**. Se você assinar a presigned URL com o endpoint interno, o link vem com `servus-storage:9000` e o navegador não abre.
+Cenário comum em produção: o backend fala com o storage S3 por uma **rede privada rápida** (`servus-storage:9000`, sem TLS), mas o **browser** não alcança esse host — precisa de um host **público com HTTPS**. Se você assinar a presigned URL com o endpoint interno, o link vem com `servus-storage:9000` e o navegador não abre.
 
-Solução: `STORAGE_PUBLIC_ENDPOINT`. As presigned URLs (`presigned_get_url` / `presigned_put_url`) passam a ser **assinadas contra o host público**, enquanto **todas as operações servidor→MinIO continuam no endpoint interno**.
+Solução: `STORAGE_PUBLIC_ENDPOINT`. As presigned URLs (`presigned_get_url` / `presigned_put_url`) passam a ser **assinadas contra o host público**, enquanto **todas as operações servidor→S3 continuam no endpoint interno**.
 
 ```bash
 # .env
@@ -751,12 +752,12 @@ STORAGE_PUBLIC_ENDPOINT=https://storage.example.com   # browser (presigned)
 ```
 
 !!! info "Por que dois clients e não um replace de host"
-    A presigned URL é assinada (SigV4) incluindo o header `Host`. Trocar o host **depois** de assinar invalida a assinatura. Por isso o SDK mantém um segundo `minio.Minio` (mesmas credenciais) só para **assinar** contra o host público — o `AsyncMinIOClient.client` interno segue fazendo put/get/stat/ensure_bucket pela rede privada.
+    A presigned URL é assinada (SigV4) incluindo o header `Host`. Trocar o host **depois** de assinar invalida a assinatura. Por isso o SDK mantém um segundo `minio.Minio` (mesmas credenciais) só para **assinar** contra o host público — o `AsyncS3Client.client` interno segue fazendo put/get/stat/ensure_bucket pela rede privada.
 
 !!! tip "Sem `STORAGE_PUBLIC_ENDPOINT`"
     Comportamento inalterado: presigned URLs são assinadas com `STORAGE_ENDPOINT` (modo endpoint único). O split é 100% opt-in.
 
-O proxy do host público precisa rotear para a **API S3 do MinIO (porta 9000)** com TLS e repassar o `Host` correto (a assinatura valida o host).
+O proxy do host público precisa rotear para a **API S3 do storage (porta 9000 no MinIO)** com TLS e repassar o `Host` correto (a assinatura valida o host).
 
 ### Operações em lote — presign / upload / download *(v0.133.0+)*
 
@@ -803,11 +804,11 @@ Upload em lote usa `PutObjectItem`, que espelha os argumentos por-objeto de `put
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
+from tempest_fastapi_sdk.storage import AsyncS3Client, PutObjectItem
 
 from src.core.settings import settings
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 # No seu código estes vêm do disco (`Path(...).read_bytes()`) ou do upload.
 thumb_a = b"\xff\xd8\xff\xdb bytes do primeiro JPEG"
@@ -857,9 +858,9 @@ que o storage recusou:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
-storage = AsyncMinIOClient(
+storage = AsyncS3Client(
     endpoint="localhost:9000",
     access_key="minioadmin",
     secret_key="minioadmin",
@@ -887,11 +888,11 @@ Lista vazia é sucesso. Para apagar **os arquivos de um titular** (LGPD), use
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 async def main() -> None:
@@ -903,10 +904,10 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-## Quando NÃO usar `AsyncMinIOClient`
+## Quando NÃO usar `AsyncS3Client`
 
 - Quando você precisa de operações **fora** das listadas (SSE-KMS, ACLs S3 v2, bucket replication). Use `storage.client.<método>` direto — `minio-py` continua acessível.
-- Para upload com retomada vindo do navegador — `minio-py` faz multipart automático, mas não retoma um envio interrompido. Use o servidor tus do SDK: [Upload resumível (tus)](resumable-upload.md), com `S3TusStore` sobre este mesmo `AsyncMinIOClient`.
+- Para upload com retomada vindo do navegador — `minio-py` faz multipart automático, mas não retoma um envio interrompido. Use o servidor tus do SDK: [Upload resumível (tus)](resumable-upload.md), com `S3TusStore` sobre este mesmo `AsyncS3Client`.
 
 ## Bucket privado atrás de HTTPS
 
@@ -948,7 +949,7 @@ from tempest_fastapi_sdk.settings import (
     EnvironmentSettings,
     StorageSettings,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 
 class Settings(EnvironmentSettings, StorageSettings, BaseAppSettings):
@@ -957,7 +958,7 @@ class Settings(EnvironmentSettings, StorageSettings, BaseAppSettings):
 
 settings = Settings()
 print(settings.production_violations())
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 print(storage.endpoint, storage.secure, storage.public_endpoint, storage.public_secure)
 ```
 
@@ -1040,7 +1041,7 @@ STORAGE_BUCKET_CREDENTIALS='{"documents": {"access_key": "documents-key", "secre
 ```
 
 Com ele preenchido, `build_storage_client()` devolve um
-`BucketRoutedMinIOClient` — subclasse de `AsyncMinIOClient`, então a
+`BucketRoutedS3Client` — subclasse de `AsyncS3Client`, então a
 anotação e as chamadas do serviço não mudam. Cada operação que recebe
 `bucket` é assinada com a chave daquele bucket, URL pré-assinada inclusive:
 
@@ -1049,7 +1050,7 @@ import asyncio
 from urllib.parse import parse_qs, urlsplit
 
 from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
-from tempest_fastapi_sdk.storage import BucketRoutedMinIOClient
+from tempest_fastapi_sdk.storage import BucketRoutedS3Client
 
 
 class Settings(StorageSettings, BaseAppSettings):
@@ -1061,7 +1062,7 @@ async def main() -> None:
     settings = Settings()
     print(settings.STORAGE_BUCKET_CREDENTIALS)
     storage = settings.build_storage_client()
-    assert isinstance(storage, BucketRoutedMinIOClient)
+    assert isinstance(storage, BucketRoutedS3Client)
     print(sorted(storage.routed_buckets))
     for bucket in ("images", "documents"):
         url = await storage.presigned_get_url("contrato.pdf", bucket=bucket)
@@ -1117,32 +1118,32 @@ Em `ENV=production` o guard também recusa um bucket cujo segredo ainda é o
 `STORAGE_BACKEND=local`, que nunca o lê.
 
 !!! tip "Quem monta o cliente na mão"
-    `storage_kwargs()` não muda: `AsyncMinIOClient(**settings.storage_kwargs())`
+    `storage_kwargs()` não muda: `AsyncS3Client(**settings.storage_kwargs())`
     continua com uma credencial só. Para o roteamento, use
     `settings.build_storage_client()` ou passe
     `bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS` para
-    `BucketRoutedMinIOClient`.
+    `BucketRoutedS3Client`.
 
 ## Erros do store viram `StorageException`
 
-Use para responder falha do MinIO sem importar `minio`: todo método do `AsyncMinIOClient` levanta `StorageException` (#852) no lugar de `S3Error` e de erro de transporte do `urllib3`, `from` o original (o log guarda código, bucket e request id; o envelope não leva nenhum deles, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, que também é `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` ou endpoint que não responde (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; o resto (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — o bucket vem do seu settings, então não é `404`) → `502 STORAGE_ERROR`. O código S3 fica em `exc.s3_code`. Medido contra um servidor MinIO (a tabela inteira está em `tests/storage/test_minio_errors.py`); `storage.client.<método>` chamado direto não é traduzido.
+Use para responder falha do storage S3 sem importar `minio`: todo método do `AsyncS3Client` levanta `StorageException` (#852) no lugar de `S3Error` e de erro de transporte do `urllib3`, `from` o original (o log guarda código, bucket e request id; o envelope não leva nenhum deles, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, que também é `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` ou endpoint que não responde (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; o resto (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — o bucket vem do seu settings, então não é `404`) → `502 STORAGE_ERROR`. O código S3 fica em `exc.s3_code`. Medido contra um servidor MinIO (a tabela inteira está em `tests/storage/test_s3_errors.py`); `storage.client.<método>` chamado direto não é traduzido.
 
 ## Storage desligado (`STORAGE_ENABLED=false`)
 
 Subindo para produção antes de o bucket existir? `STORAGE_ENABLED=false`
 faz o guard de produção pular as regras de `STORAGE_*`, e o mesmo
-`AsyncMinIOClient(**settings.storage_kwargs())` passa a recusar **toda**
+`AsyncS3Client(**settings.storage_kwargs())` passa a recusar **toda**
 operação — inclusive o atributo `client` — com
 `IntegrationDisabledException` (`503`, `code="INTEGRATION_DISABLED"`,
 `details={"integration": "storage"}`). Um `SubjectObjectStorage` por cima
-herda a recusa. Sem `if` no seu código, e sem o extra `[minio]` instalado
+herda a recusa. Sem `if` no seu código, e sem o extra `[s3]` instalado
 enquanto a integração estiver desligada. O exemplo completo está em
 [Ligar e desligar integrações](system-checks.md#ligar-e-desligar-integracoes-deploy-por-partes).
 
 ## Recap
 
-- `AsyncMinIOClient` é fachada async sobre o pacote oficial `minio`, no extra
-  `[minio]`: bucket, objeto e URL pré-assinada, que é o que um serviço FastAPI
+- `AsyncS3Client` é fachada async sobre o pacote oficial `minio`, no extra
+  `[s3]`: bucket, objeto e URL pré-assinada, que é o que um serviço FastAPI
   costuma precisar.
 - A configuração vem do settings mixin, e o cliente é montado no `lifespan` do
   `create_app()` — uma instância por processo, não uma por request.
@@ -1161,14 +1162,14 @@ enquanto a integração estiver desligada. O exemplo completo está em
   `make_signed_path_dependency`: a assinatura cobre path, `expires` e
   `purpose`, e a recusa é `403` (`SIGNED_URL_INVALID` ou `SIGNED_URL_EXPIRED`).
 - Storage que amarra cada chave a um bucket: `STORAGE_BUCKET_CREDENTIALS`
-  faz o `build_storage_client()` devolver o `BucketRoutedMinIOClient`, que
+  faz o `build_storage_client()` devolver o `BucketRoutedS3Client`, que
   assina cada chamada com a chave do bucket dela e cai na principal.
 - Falha do store responde `502`/`503`/`404` com envelope limpo (`StorageException`, `exc.s3_code`), sem `except S3Error` na sua rota.
 - Operação fora da fachada não é bloqueada: chame `storage.client.<método>` e
   use o `minio-py` direto, em vez de esperar que a fachada cresça.
-- Para alternar disco local e MinIO por configuração, o backend pluggável de
-  upload é o caminho — a fachada é para quem já decidiu usar MinIO.
+- Para alternar disco local e S3 por configuração, o backend pluggável de
+  upload é o caminho — a fachada é para quem já decidiu usar S3.
 
 ## Próximos passos
 
-- O backend pluggable de upload `MinIOUploadStorage` está disponível desde a v0.24.0 — para o pipeline que alterna disco local ↔ MinIO/S3 via flag de settings, veja a [receita de uploads](uploads.md).
+- O backend pluggable de upload `S3UploadStorage` está disponível desde a v0.24.0 — para o pipeline que alterna disco local ↔ S3 via flag de settings, veja a [receita de uploads](uploads.md).

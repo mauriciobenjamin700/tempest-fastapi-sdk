@@ -79,7 +79,7 @@ def run_mypy(module: Path) -> list[str]:
     return [line for line in stdout.splitlines() if ": error:" in line]
 
 
-class TestRawIsNoneOffMinio:
+class TestRawIsNoneOffS3:
     async def test_local_client_stat_has_no_raw(self, tmp_path: Path) -> None:
         client = LocalObjectStorageClient(
             tmp_path,

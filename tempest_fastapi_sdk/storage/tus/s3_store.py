@@ -1,4 +1,4 @@
-"""Keep tus uploads in an S3-compatible bucket (MinIO, AWS S3, R2).
+"""Keep tus uploads in an S3-compatible bucket (AWS S3, R2, MinIO).
 
 S3 has no append, and a multipart part must be at least 5 MiB except the
 last — while a tus client chooses its own chunk size (``tempest-react-sdk``'s
@@ -52,8 +52,8 @@ _MISSING_CODES: frozenset[str] = frozenset({"NoSuchKey", "NoSuchObject"})
 class TusObjectClient(Protocol):
     """The object-storage calls :class:`S3TusStore` makes.
 
-    :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`,
-    :class:`~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient`,
+    :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`,
+    :class:`~tempest_fastapi_sdk.storage.BucketRoutedS3Client`,
     :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient` and
     :class:`~tempest_fastapi_sdk.testing.fakes.FakeObjectStorageClient` all satisfy
     it. A missing object must raise :class:`FileNotFoundError` or an error
@@ -150,8 +150,8 @@ class S3TusStore(TusStore):
     """Keep tus uploads in an S3-compatible bucket.
 
     See the module docstring for the layout and why chunks are separate
-    objects. Install the ``[minio]`` extra for
-    :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`.
+    objects. Install the ``[s3]`` extra for
+    :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`.
 
     Attributes:
         client (TusObjectClient): The object-storage client.
@@ -173,7 +173,7 @@ class S3TusStore(TusStore):
 
         Args:
             client (TusObjectClient): The object-storage client, e.g. an
-                :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`.
+                :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`.
             bucket (str | None): Bucket override.
             prefix (str): Key prefix, ``"tus/"`` by default. A trailing
                 ``/`` is added when missing.

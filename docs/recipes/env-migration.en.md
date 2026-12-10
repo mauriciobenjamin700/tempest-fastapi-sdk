@@ -309,5 +309,5 @@ is merged across the whole MRO; a name some class still lists in
   still set refuses the boot instead of falling back to the default.
 
 See also: [Settings (mixins and composition order)](settings.md),
-[Storage (MinIO/S3)](storage.md),
+[Storage (S3)](storage.md),
 [`settings` reference](../../../reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.DeprecatedEnvAliasesSettingsSource).

@@ -1,6 +1,6 @@
 """Shapes shared by the presigned links of both storage backends.
 
-:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` and
+:class:`~tempest_fastapi_sdk.storage.AsyncS3Client` and
 :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient` answer the
 same calls, so a service swaps one for the other through settings. The
 size-capped upload (:class:`PresignedPost`) and the download overrides

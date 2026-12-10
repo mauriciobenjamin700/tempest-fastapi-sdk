@@ -1,7 +1,7 @@
 """The admin storage browser: list, preview, upload, edit, rename, delete.
 
 Measured against :class:`LocalObjectStorageClient` on a temporary directory —
-the same five calls :class:`AsyncMinIOClient` answers — so every assertion is
+the same five calls :class:`AsyncS3Client` answers — so every assertion is
 about bytes that really landed on (or left) the store, not about a fake's
 bookkeeping.
 """

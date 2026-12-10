@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 
+from tempest_fastapi_sdk.core.deprecation import find_deprecation, warn_deprecated
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 from tempest_fastapi_sdk.settings.kwargs import (
     LocalStorageKwargs,
@@ -27,7 +28,7 @@ from tempest_fastapi_sdk.settings.storage_credential import StorageBucketCredent
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.storage import (
-        AsyncMinIOClient,
+        AsyncS3Client,
         LocalObjectStorageClient,
     )
 
@@ -35,11 +36,11 @@ if TYPE_CHECKING:
 class StorageSettings(BaseAppSettings):
     """S3-compatible object storage configuration.
 
-    Consumed by :class:`tempest_fastapi_sdk.storage.AsyncMinIOClient`, which
+    Consumed by :class:`tempest_fastapi_sdk.storage.AsyncS3Client`, which
     speaks the S3 API to any compatible target (AWS S3, MinIO, Backblaze
-    B2, Cloudflare R2, Wasabi, DigitalOcean Spaces) — the ``MinIO`` in
-    the client's name is the library it uses, not a requirement on the
-    server.
+    B2, Cloudflare R2, Wasabi, DigitalOcean Spaces). The client is built on
+    the ``minio`` library, which is MinIO's S3 client, not a requirement on
+    the server.
 
     Each attribute below is also the name of the environment variable
     that sets it (matched case-sensitively, no prefix). The ``MINIO_*``
@@ -49,8 +50,9 @@ class StorageSettings(BaseAppSettings):
     use (:attr:`REMOVED_ENV_VARS`), so a deploy that never renamed them does
     not boot on the local MinIO defaults.
 
-    The defaults are a local MinIO's (``minioadmin``/``minioadmin`` over
-    plain HTTP). In ``ENV=production`` (see :class:`EnvironmentSettings`)
+    The defaults are those of a local MinIO (an S3-compatible server:
+    ``minioadmin``/``minioadmin`` over plain HTTP). In ``ENV=production``
+    (see :class:`EnvironmentSettings`)
     those keys, ``STORAGE_SECURE=False`` and an explicit
     ``STORAGE_PUBLIC_SECURE=False`` are refused — except that
     ``STORAGE_SECURE=False`` is accepted for the split-endpoint shape
@@ -76,7 +78,7 @@ class StorageSettings(BaseAppSettings):
             endpoint; ``None`` falls back to ``STORAGE_SECURE``.
             Default: ``None``.
         STORAGE_ACCEL_REDIRECT (bool): ``True`` makes
-            ``AsyncMinIOClient.serve_object`` answer with
+            ``AsyncS3Client.serve_object`` answer with
             ``X-Accel-Redirect`` for nginx instead of proxying the bytes.
             Default: ``False``.
         STORAGE_ACCEL_PREFIX (str): nginx ``internal`` location the
@@ -84,12 +86,12 @@ class StorageSettings(BaseAppSettings):
         STORAGE_ENABLED (bool): Kill-switch for the whole integration.
             ``False`` skips the production checks above, lists
             ``"storage"`` in :meth:`disabled_integrations` and makes
-            :meth:`storage_kwargs` build an ``AsyncMinIOClient`` whose
+            :meth:`storage_kwargs` build an ``AsyncS3Client`` whose
             every operation raises ``IntegrationDisabledException``
             (``503``). Default: ``True``.
         STORAGE_BACKEND (Literal["s3", "local"]): Where objects live.
             ``"s3"`` (default) is an S3-compatible store through
-            :class:`AsyncMinIOClient`; ``"local"`` is a directory of the
+            :class:`AsyncS3Client`; ``"local"`` is a directory of the
             server through :class:`LocalObjectStorageClient`, with links
             signed to the app's own routes. :meth:`build_storage_client`
             picks the client from it.
@@ -118,7 +120,7 @@ class StorageSettings(BaseAppSettings):
             Bucket name to ``{"access_key": ..., "secret_key": ...}``, as
             JSON, for a store that binds each key to one bucket. Set,
             :meth:`build_storage_client` returns a
-            :class:`~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient`
+            :class:`~tempest_fastapi_sdk.storage.BucketRoutedS3Client`
             that signs each call with the credential of the bucket it
             names, and ``STORAGE_ACCESS_KEY`` / ``STORAGE_SECRET_KEY``
             answer every other bucket. A credential missing either key, or
@@ -192,7 +194,7 @@ class StorageSettings(BaseAppSettings):
         default="uploads",
         title="Default bucket name",
         description=(
-            "Bucket created by :meth:`AsyncMinIOClient.ensure_bucket` "
+            "Bucket created by :meth:`AsyncS3Client.ensure_bucket` "
             "and used as the implicit target for object operations."
         ),
         examples=["uploads", "media", "user-content"],
@@ -229,7 +231,7 @@ class StorageSettings(BaseAppSettings):
         default=False,
         title="Deliver objects through nginx X-Accel-Redirect",
         description=(
-            "Delivery mode of ``AsyncMinIOClient.serve_object``. ``False`` "
+            "Delivery mode of ``AsyncS3Client.serve_object``. ``False`` "
             "(default) streams the bytes through the app "
             "(``download_response``); ``True`` answers with an empty "
             "response carrying ``X-Accel-Redirect`` so nginx fetches the "
@@ -459,7 +461,7 @@ class StorageSettings(BaseAppSettings):
             kwargs["enabled"] = False
         return kwargs
 
-    def build_storage_client(self) -> AsyncMinIOClient | LocalObjectStorageClient:
+    def build_storage_client(self) -> AsyncS3Client | LocalObjectStorageClient:
         """Build the object-storage client ``STORAGE_BACKEND`` names.
 
         Both clients satisfy
@@ -469,34 +471,34 @@ class StorageSettings(BaseAppSettings):
         so the links it signs have a route to land on.
 
         With ``s3`` and ``STORAGE_BUCKET_CREDENTIALS`` set, the client is a
-        :class:`~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient` — a
-        subclass of :class:`AsyncMinIOClient`, so the annotation and every
+        :class:`~tempest_fastapi_sdk.storage.BucketRoutedS3Client` — a
+        subclass of :class:`AsyncS3Client`, so the annotation and every
         call site stay the same — that signs each bucket with its own key.
 
         Returns:
-            AsyncMinIOClient | LocalObjectStorageClient: The client, built
+            AsyncS3Client | LocalObjectStorageClient: The client, built
             from :meth:`storage_kwargs` or :meth:`local_storage_kwargs`.
 
         Raises:
-            ImportError: For ``s3`` without the ``[minio]`` extra.
+            ImportError: For ``s3`` without the ``[s3]`` extra.
         """
         from tempest_fastapi_sdk.storage import (
-            AsyncMinIOClient,
-            BucketRoutedMinIOClient,
+            AsyncS3Client,
+            BucketRoutedS3Client,
             LocalObjectStorageClient,
         )
 
         if self.STORAGE_BACKEND == "local":
             return LocalObjectStorageClient(**self.local_storage_kwargs())
         if self.STORAGE_BUCKET_CREDENTIALS:
-            return BucketRoutedMinIOClient(
+            return BucketRoutedS3Client(
                 **self.storage_kwargs(),
                 bucket_credentials=self.STORAGE_BUCKET_CREDENTIALS,
             )
-        return AsyncMinIOClient(**self.storage_kwargs())
+        return AsyncS3Client(**self.storage_kwargs())
 
     def storage_kwargs(self) -> StorageKwargs:
-        """Map these settings onto :class:`AsyncMinIOClient` kwargs.
+        """Map these settings onto :class:`AsyncS3Client` kwargs.
 
         With ``STORAGE_ENABLED`` off the dictionary also carries
         ``enabled=False``, so the same construction line builds a client
@@ -507,7 +509,7 @@ class StorageSettings(BaseAppSettings):
 
         Returns:
             StorageKwargs: Keyword arguments ready to splat into
-            ``AsyncMinIOClient(**settings.storage_kwargs())``.
+            ``AsyncS3Client(**settings.storage_kwargs())``.
         """
         kwargs: StorageKwargs = {
             "endpoint": self.STORAGE_ENDPOINT,
@@ -526,14 +528,21 @@ class StorageSettings(BaseAppSettings):
         return kwargs
 
     def minio_kwargs(self) -> StorageKwargs:
-        """Return :meth:`storage_kwargs` under its pre-rename name.
+        """Return :meth:`storage_kwargs` under its MinIO-era name, warning.
 
-        Kept from the ``MinIOSettings`` era (the class left in 1.0.0; this
-        method was never deprecated); the output is the same dictionary.
+        Kept from the ``MinIOSettings`` era (the class left in 1.0.0).
+        Deprecated in 1.0.0 with the rest of the MinIO names and removed in
+        1.10.0; the output is the same dictionary.
 
         Returns:
             StorageKwargs: Same as :meth:`storage_kwargs`.
         """
+        warn_deprecated(
+            find_deprecation(
+                "tempest_fastapi_sdk.settings", "StorageSettings.minio_kwargs"
+            ),
+            stacklevel=2,
+        )
         return self.storage_kwargs()
 
     def production_violations(self) -> list[str]:
@@ -677,7 +686,7 @@ class StorageSettings(BaseAppSettings):
         * ``STORAGE_PUBLIC_ENDPOINT`` is set;
         * the public scheme is HTTPS — ``STORAGE_PUBLIC_SECURE=True``, or
           ``None`` with an ``https://`` public endpoint (what
-          ``AsyncMinIOClient`` resolves the same way).
+          ``AsyncS3Client`` resolves the same way).
 
         Returns:
             bool: ``True`` when plain HTTP is confined to the private hop.

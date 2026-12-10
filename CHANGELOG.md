@@ -22,6 +22,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **A superfície de object storage passa a se chamar S3, não MinIO.** O
+  cliente sempre falou a API S3 com qualquer storage compatível (AWS S3,
+  MinIO, R2, B2...); o nome sugeria que precisava de um servidor MinIO.
+  `AsyncMinIOClient` → `AsyncS3Client`, `BucketRoutedMinIOClient` →
+  `BucketRoutedS3Client` (`tempest_fastapi_sdk.storage`),
+  `MinIOUploadStorage` → `S3UploadStorage` (`tempest_fastapi_sdk.utils`),
+  módulo `storage.minio_client` → `storage.s3_client`,
+  `ArtifactRegistry(minio=)` / `.minio` → `s3=` / `.s3`, extra `[minio]` →
+  `[s3]` (mesmas dependências: `uv pip install ".[s3]"` e `".[minio]"` numa
+  venv limpa dão o mesmo `uv pip freeze`, 32 pacotes, `minio==7.2.20`).
+  `tempest new --extras minio` grava `[s3]` e avisa no stderr; os templates
+  usam `@@if s3@@`; o compose sobe o mesmo serviço `minio` (o servidor
+  MinIO local) para `[s3]` ou `[minio]` (`S3_EXTRAS`); a linha do
+  `tempest doctor` passa de `minio` a `s3`. Docs, README e docstrings
+  falam S3; a navegação mostra "Storage (S3)". Ficam com o nome do produto
+  a dependência `minio>=7.2.20`, o serviço e as imagens do servidor MinIO no
+  compose (`MINIO_IMAGE`, `MINIO_MC_IMAGE`, `MINIO_ROOT_*`), o default
+  `minioadmin` e as `MINIO_*` de `REMOVED_ENV_VARS`. Novo guard
+  `tests/test_s3_naming_guard.py`: nome público com `minio` não volta.
+
 - **Quebra (tipagem): 51 retornos públicos que a 0.x publicou com `Any` aninhado saem estreitados (#843, #1073).** Nada muda em runtime — o valor devolvido é o mesmo da 0.392.0 (`tests/utils/test_metrics.py::TestMetricsUtils::test_to_dict_is_the_asdict_of_0x` fixa o `to_dict()` das métricas contra o `dataclasses.asdict` da 0.x, com `load_average` ainda tupla) —, mas o type-checker do consumidor passa a ver o tipo. Medido com `uv run pytest tests/test_public_nested_any_return_guard.py`: o `mypy --strict` recusa, função por função, o consumidor escrito contra as anotações da 0.x (`REFUSED_0X_FUNCTIONS`, 12 formas) e aceita o mesmo consumidor migrado como abaixo.
   - **Paginação → `TypedDict` genérico** (`tempest_fastapi_sdk.db`: `OffsetPageDict`, `CursorPageDict`, `ChangesPageDict`): `BaseRepository.paginate`/`cursor_paginate`/`changes_since`, `TenantScopedRepository.paginate`/`cursor_paginate`, `BaseService.paginate`, `BaseController.paginate`, `ChatService.list_messages`, `ReviewService.list_comments`, `WalletLedger.statement`, `WalletService.statement` e a rota `get_statement` do `make_wallet_router`. `changes_since` devolve um dict novo (`{**page, "server_time": ...}`) em vez de mutar o da página.
   - **Snapshots → `TypedDict`**: `RoomMember.public` → `RoomPlayerDict`, `Room.snapshot` → `RoomSnapshotDict` (`tempest_fastapi_sdk.rooms`, definidos em `rooms.snapshots`, que também passa a definir `RoomState`), `PushFanoutResult.as_dict` → `PushFanoutSummaryDict` (`.push`), `RetryPolicy.as_labels` → `RetryLabelsDict` (`.tasks`), `CPUMetrics`/`MemoryMetrics`/`DiskMetrics`/`GPUMetrics`/`SystemMetrics.to_dict` → `*MetricsDict` (`.utils`).
@@ -32,6 +52,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Alargados, sem quebra (aceitam mais do que antes): `make_sse_router(current_user=, fallback_user=)`, o `authorize=` (e `channel_active=`) dos routers de `geo`, para receberem as dependencies `Awaitable` acima.
 
   **Migração:** rota ou variável anotada `dict[str, Any]` que recebe um desses retornos passa a anotar o `TypedDict` (`-> OffsetPageDict[UserModel]`, `-> RoomSnapshotDict`, `-> SystemMetricsDict`) ou copia (`dict(page)`); quem passava a dependency para `asyncio.create_task` ou a guardava numa variável `Coroutine` usa `await dep()` ou `asyncio.ensure_future(dep())` e anota `Callable[..., Awaitable[X]]`; leitura aninhada de `JsonValue` (`schema_of(M)["properties"].keys()`, `decode_cursor(c)["id"]`) estreita com `isinstance` antes de usar; handler de `subscribe`/`task_method` é chamado com o tipo que declara (`Args(city="x")`, não `{"city": "x"}`); o usuário de `make_jwt_user_dependency(..., soft=True)` é checado contra `None` antes de ler atributo.
+
+### Deprecated
+
+- **Os nomes MinIO da superfície de storage, até a 1.10.0.** Cada nome
+  antigo resolve para o mesmo objeto do novo e emite
+  `TempestDeprecationWarning` com o substituto: `AsyncMinIOClient` e
+  `BucketRoutedMinIOClient` (de `storage` e `storage.bucket_router`),
+  `MinIOUploadStorage` (de `utils` e `utils.storage_backends`), o módulo
+  `storage.minio_client` (avisa no import), `StorageSettings.minio_kwargs()`
+  (devolve `storage_kwargs()`), o parâmetro `minio=` e o atributo `.minio`
+  do `ArtifactRegistry`; o extra `[minio]` continua instalando o mesmo que
+  `[s3]`. São 9 entradas de `DEPRECATIONS` com `since="1.0.0"` e
+  `removed_in="1.10.0"` (`tests/storage/test_minio_names_deprecated.py`);
+  o registro passou a aceitar nome antigo pontilhado (método ou atributo de
+  classe pública) e mede o `since` contra `RELEASE_UNDER_PREPARATION`
+  (`tests/test_deprecation_registry_guard.py`). De-para no guia
+  `docs/migration/1-0.md#minio-s3`.
 
 ### Removed
 
@@ -75,7 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Quebra: `MinIOSettings` sai.** A subclasse depreciada de
   `StorageSettings` (0.309.0) sai de `tempest_fastapi_sdk.settings`, com as
   propriedades `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY` e as outras `MINIO_*`
-  que só ela tinha. `minio_kwargs()` continua no `StorageSettings`.
+  que só ela tinha. `minio_kwargs()` continua no `StorageSettings`,
+  depreciado (veja Deprecated).
   **Migração:** componha `StorageSettings` e leia os campos `STORAGE_*`.
 - **Quebra: as variáveis `MINIO_*` do storage não são mais lidas.** O
   `StorageSettings` deixa de declará-las em `DEPRECATED_ENV_ALIASES`
@@ -89,8 +127,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.env` e apague a antiga (`ENDPOINT`, `ACCESS_KEY`, `SECRET_KEY`,
   `SECURE`, `REGION`, `DEFAULT_BUCKET`, `PUBLIC_ENDPOINT`,
   `PUBLIC_SECURE`).
-- `DEPRECATIONS` fica vazio. Depois da 1.0 a janela de depreciação volta a
-  ser de pelo menos `MIN_DEPRECATION_MINORS` (10) minors, coberta por
+- As entradas da 0.x saem de `DEPRECATIONS` (que passa a guardar só o
+  rename MinIO → S3, em Deprecated). Depois da 1.0 a janela de depreciação
+  volta a ser de pelo menos `MIN_DEPRECATION_MINORS` (10) minors, coberta por
   `tests/test_deprecation_registry_guard.py::TestPostOneWindow`, e o guard
   roda as checagens na versão que o branch vai cortar
   (`RELEASE_UNDER_PREPARATION`).

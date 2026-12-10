@@ -17,7 +17,7 @@ import httpx
 import pytest
 import pytest_asyncio
 
-from tempest_fastapi_sdk.storage import POST_FILE_FIELD, AsyncMinIOClient, PresignedPost
+from tempest_fastapi_sdk.storage import POST_FILE_FIELD, AsyncS3Client, PresignedPost
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-storage-presign-probe"
@@ -77,16 +77,16 @@ def minio_endpoint() -> Iterator[str]:
 
 
 @pytest_asyncio.fixture
-async def storage(minio_endpoint: str) -> AsyncIterator[AsyncMinIOClient]:
+async def storage(minio_endpoint: str) -> AsyncIterator[AsyncS3Client]:
     """Yield a client over an empty bucket.
 
     Args:
         minio_endpoint (str): The container endpoint.
 
     Yields:
-        AsyncMinIOClient: The client.
+        AsyncS3Client: The client.
     """
-    client = AsyncMinIOClient(
+    client = AsyncS3Client(
         endpoint=minio_endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",
@@ -133,7 +133,7 @@ def s3_code(response: httpx.Response) -> str:
 
 
 class TestPostPolicy:
-    async def test_a_file_at_the_cap_is_stored(self, storage: AsyncMinIOClient) -> None:
+    async def test_a_file_at_the_cap_is_stored(self, storage: AsyncS3Client) -> None:
         post = await storage.presigned_post_policy(
             KEY, max_bytes=1000, content_type="image/jpeg"
         )
@@ -145,7 +145,7 @@ class TestPostPolicy:
         assert (stat.size, stat.content_type) == (1000, "image/jpeg")
 
     async def test_one_byte_over_is_entity_too_large(
-        self, storage: AsyncMinIOClient
+        self, storage: AsyncS3Client
     ) -> None:
         post = await storage.presigned_post_policy(KEY, max_bytes=1000)
 
@@ -155,7 +155,7 @@ class TestPostPolicy:
         assert await storage.list_objects() == []
 
     async def test_under_the_minimum_is_entity_too_small(
-        self, storage: AsyncMinIOClient
+        self, storage: AsyncS3Client
     ) -> None:
         post = await storage.presigned_post_policy(KEY, max_bytes=1000, min_bytes=10)
 
@@ -163,9 +163,7 @@ class TestPostPolicy:
 
         assert (response.status_code, s3_code(response)) == (400, "EntityTooSmall")
 
-    async def test_another_type_or_key_is_refused(
-        self, storage: AsyncMinIOClient
-    ) -> None:
+    async def test_another_type_or_key_is_refused(self, storage: AsyncS3Client) -> None:
         post = await storage.presigned_post_policy(
             KEY, max_bytes=1000, content_type="image/jpeg"
         )
@@ -180,7 +178,7 @@ class TestPostPolicy:
 
 class TestGetOverrides:
     async def test_the_link_serves_the_signed_headers(
-        self, storage: AsyncMinIOClient
+        self, storage: AsyncS3Client
     ) -> None:
         await storage.put_object(KEY, b"data", content_type="text/html")
         url = await storage.presigned_get_url(

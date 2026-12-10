@@ -29,7 +29,7 @@ TOOLS: tuple[tuple[str, ...], ...] = (
 
 @pytest.mark.parametrize(
     "extras",
-    ["", "auth,queue,tasks,ssr,admin,email,minio"],
+    ["", "auth,queue,tasks,ssr,admin,email,s3"],
     ids=["no-extras", "most-extras"],
 )
 def test_the_generated_project_passes_its_own_tools(

@@ -98,7 +98,7 @@ sequenceDiagram
     participant CT as ProductController
     participant PS as ProductService
     participant VS as VariantService
-    participant ST as AsyncMinIOClient
+    participant ST as AsyncS3Client
     participant DB as Postgres
 
     M->>R: POST /products {title, description, variants:[{sku, attrs, price_cents}]}
@@ -119,7 +119,7 @@ sequenceDiagram
     R->>ST: presigned_put_url("products/{id}/{uuid}.jpg", 15min)
     ST-->>R: {key, url}
     R-->>M: {key, url}
-    M->>ST: PUT bytes direto no MinIO via URL presigned
+    M->>ST: PUT bytes direto no S3 via URL presigned
     M->>R: PATCH /products/{id} {image_keys: [...keys]}
     R->>PS: attach_images(product_id, keys)
     PS->>DB: UPDATE products SET image_keys = ...
@@ -130,7 +130,7 @@ sequenceDiagram
 **Pontos do SDK:**
 
 - Criação de produto é transação única — produto + variantes + primeira linha de `PriceHistory`.
-- Imagens **não trafegam pela API** — cliente faz `PUT` direto no MinIO via URL presigned gerada por `AsyncMinIOClient.presigned_put_url` (o `MinIOUploadStorage.presigned_url` é GET/leitura, não serve pra upload).
+- Imagens **não trafegam pela API** — cliente faz `PUT` direto no S3 via URL presigned gerada por `AsyncS3Client.presigned_put_url` (o `S3UploadStorage.presigned_url` é GET/leitura, não serve pra upload).
 - Catálogo público lê `image_keys` e gera URLs presigned de leitura (TTL 1h).
 
 ## 4. Checkout idempotente

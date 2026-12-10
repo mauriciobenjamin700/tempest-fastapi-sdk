@@ -21,7 +21,7 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.storage.tus import S3TusStore
 from tests.storage.tus.test_restart import TUS, ServerProcess, free_port
 
@@ -68,7 +68,7 @@ def s3_endpoint() -> Iterator[str]:
         pytest.skip(f"could not start {IMAGE}: {started.stderr.strip()}")
     endpoint = f"127.0.0.1:{port}"
     try:
-        client = AsyncMinIOClient(
+        client = AsyncS3Client(
             endpoint=endpoint,
             access_key="minioadmin",
             secret_key="minioadmin",
@@ -144,7 +144,7 @@ async def _read_back(s3_endpoint: str, upload_id: str) -> tuple[bytes, list[str]
     Returns:
         tuple[bytes, list[str]]: The file and the keys under the upload.
     """
-    client = AsyncMinIOClient(
+    client = AsyncS3Client(
         endpoint=s3_endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",

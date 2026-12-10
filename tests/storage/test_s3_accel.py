@@ -1,6 +1,6 @@
-"""``X-Accel-Redirect`` delivery and ``serve_object`` of ``AsyncMinIOClient``.
+"""``X-Accel-Redirect`` delivery and ``serve_object`` of ``AsyncS3Client``.
 
-Uses the in-memory fake of ``minio.Minio`` from ``tests/storage/_minio_fakes.py``.
+Uses the in-memory fake of ``minio.Minio`` from ``tests/storage/_s3_fakes.py``.
 """
 
 from __future__ import annotations
@@ -9,8 +9,8 @@ from datetime import timedelta
 
 import pytest
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
-from tests.storage._minio_fakes import (
+from tempest_fastapi_sdk.storage import AsyncS3Client
+from tests.storage._s3_fakes import (
     _FakeMinio,
     _RecordingMinio,
     _request,
@@ -19,7 +19,7 @@ from tests.storage._minio_fakes import (
 
 class TestAccelRedirect:
     async def test_header_points_into_internal_prefix(
-        self, client: AsyncMinIOClient, fake_minio: _FakeMinio
+        self, client: AsyncS3Client, fake_minio: _FakeMinio
     ) -> None:
         response = await client.accel_redirect_response("videos/aula.mp4")
         assert response.status_code == 200
@@ -38,7 +38,7 @@ class TestAccelRedirect:
         }
 
     async def test_inline_needs_a_safe_media_type(
-        self, client: AsyncMinIOClient, fake_minio: _FakeMinio
+        self, client: AsyncS3Client, fake_minio: _FakeMinio
     ) -> None:
         """No ``stat`` is made, so only a type the caller names can go inline."""
         await client.accel_redirect_response(
@@ -67,7 +67,7 @@ class TestAccelRedirect:
         ],
     )
     async def test_media_type_checked_like_presigned_get_url(
-        self, client: AsyncMinIOClient, fake_minio: _FakeMinio, media_type: str
+        self, client: AsyncS3Client, fake_minio: _FakeMinio, media_type: str
     ) -> None:
         """The redirect signs only a bare ``type/subtype``, like the presigned link."""
         with pytest.raises(ValueError, match="type/subtype"):
@@ -82,7 +82,7 @@ class TestAccelRedirect:
         self, fake_minio: _FakeMinio
     ) -> None:
         """``serve_object`` in redirect mode reaches the same check."""
-        client = AsyncMinIOClient(
+        client = AsyncS3Client(
             endpoint="fake:9000", access_key="ak", secret_key="sk", accel_redirect=True
         )
         with pytest.raises(ValueError, match="type/subtype"):
@@ -92,7 +92,7 @@ class TestAccelRedirect:
         assert fake_minio.presign_overrides == []
 
     async def test_overrides_carry_type_cache_and_attachment(
-        self, client: AsyncMinIOClient, fake_minio: _FakeMinio
+        self, client: AsyncS3Client, fake_minio: _FakeMinio
     ) -> None:
         response = await client.accel_redirect_response(
             "k",
@@ -114,7 +114,7 @@ class TestAccelRedirect:
         assert "relat%C3%B3rio.pdf" in overrides["response-content-disposition"]
 
     async def test_rejects_prefix_without_leading_slash(
-        self, client: AsyncMinIOClient
+        self, client: AsyncS3Client
     ) -> None:
         with pytest.raises(ValueError, match="must start with '/'"):
             await client.accel_redirect_response("k", internal_prefix="_bucket/")
@@ -123,14 +123,14 @@ class TestAccelRedirect:
         self, fake_minio: _FakeMinio
     ) -> None:
         with pytest.raises(ValueError, match="must start with '/'"):
-            AsyncMinIOClient(
+            AsyncS3Client(
                 endpoint="fake:9000", access_key="a", secret_key="s", accel_prefix="x"
             )
 
     async def test_signs_against_internal_endpoint_not_public(
         self, recording_minio: list[_RecordingMinio]
     ) -> None:
-        client = AsyncMinIOClient(
+        client = AsyncS3Client(
             endpoint="bucket:9000",
             access_key="ak",
             secret_key="sk",
@@ -146,7 +146,7 @@ class TestAccelRedirect:
 
 class TestServeObject:
     async def test_proxy_mode_by_default(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         response = await client.serve_object(
             "video.mp4", request=_request(range="bytes=0-9")
@@ -155,7 +155,7 @@ class TestServeObject:
         assert "x-accel-redirect" not in response.headers
 
     async def test_redirect_mode_from_constructor(self, fake_minio: _FakeMinio) -> None:
-        client = AsyncMinIOClient(
+        client = AsyncS3Client(
             endpoint="fake:9000",
             access_key="ak",
             secret_key="sk",

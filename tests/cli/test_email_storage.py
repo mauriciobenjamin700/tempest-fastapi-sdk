@@ -189,7 +189,7 @@ class TestEmailTest:
 
 
 class _FakeStore:
-    """Stand-in for ``AsyncMinIOClient`` with an in-memory bucket."""
+    """Stand-in for ``AsyncS3Client`` with an in-memory bucket."""
 
     objects: ClassVar[dict[str, bytes]] = {}
     buckets: ClassVar[list[str]] = ["uploads"]
@@ -260,19 +260,19 @@ class _FakeStore:
 
 @pytest.fixture
 def store(monkeypatch: pytest.MonkeyPatch) -> type[_FakeStore]:
-    """Swap ``AsyncMinIOClient`` for the in-memory store above."""
+    """Swap ``AsyncS3Client`` for the in-memory store above."""
     _FakeStore.objects = {}
     _FakeStore.buckets = ["uploads"]
     _FakeStore.calls = []
     monkeypatch.setattr(
-        "tempest_fastapi_sdk.storage.AsyncMinIOClient",
+        "tempest_fastapi_sdk.storage.AsyncS3Client",
         _FakeStore,
     )
     return _FakeStore
 
 
 @pytest.fixture
-def minio_project(
+def s3_project(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     forget_project: None,
@@ -286,7 +286,7 @@ def minio_project(
 class TestStorage:
     def test_check_reports_the_bucket(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
     ) -> None:
         result = runner.invoke(app, ["storage", "check"])
@@ -295,7 +295,7 @@ class TestStorage:
 
     def test_check_exits_one_on_a_missing_bucket(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
     ) -> None:
         result = runner.invoke(app, ["storage", "check", "--bucket", "absent"])
@@ -304,7 +304,7 @@ class TestStorage:
 
     def test_put_then_ls_then_get(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
         tmp_path: Path,
     ) -> None:
@@ -327,7 +327,7 @@ class TestStorage:
 
     def test_empty_bucket_lists_nothing_and_succeeds(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
     ) -> None:
         result = runner.invoke(app, ["storage", "ls"])
@@ -336,7 +336,7 @@ class TestStorage:
 
     def test_a_translated_store_error_still_names_the_s3_code(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -368,7 +368,7 @@ class TestStorage:
 
     def test_put_of_a_missing_file_is_a_usage_error(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
         tmp_path: Path,
     ) -> None:
@@ -377,7 +377,7 @@ class TestStorage:
 
     def test_presign_says_which_host_it_signed_for(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
     ) -> None:
         """A URL signed for the internal endpoint is valid and unusable."""
@@ -388,7 +388,7 @@ class TestStorage:
 
     def test_rm_deletes(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
         tmp_path: Path,
     ) -> None:
@@ -415,7 +415,7 @@ class TestStorage:
 
     def test_bucket_credentials_build_the_routed_client(
         self,
-        minio_project: Path,
+        s3_project: Path,
         store: type[_FakeStore],
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
@@ -431,7 +431,7 @@ class TestStorage:
                 built.append(self)
 
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.storage.BucketRoutedMinIOClient", _RoutedStore
+            "tempest_fastapi_sdk.storage.BucketRoutedS3Client", _RoutedStore
         )
         monkeypatch.setenv(
             "STORAGE_BUCKET_CREDENTIALS",

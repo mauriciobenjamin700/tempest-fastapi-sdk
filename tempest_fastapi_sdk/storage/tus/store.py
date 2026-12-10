@@ -1,7 +1,7 @@
 """Where a tus upload's bytes and record live between requests.
 
 :class:`TusStore` is the contract the router writes through;
-:class:`LocalTusStore` keeps both on the server's disk. The S3/MinIO
+:class:`LocalTusStore` keeps both on the server's disk. The S3
 backend is :class:`~tempest_fastapi_sdk.storage.tus.S3TusStore`.
 
 Every method reads and writes the persisted state, never a copy in memory,

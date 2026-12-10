@@ -1,4 +1,4 @@
-"""``AsyncMinIOClient`` never lets a ``minio``/``urllib3`` error escape (#852).
+"""``AsyncS3Client`` never lets a ``minio``/``urllib3`` error escape (#852).
 
 Before #852 every method let ``minio.error.S3Error`` through, so a rejected
 credential on ``put_object`` reached the app as an ``Unhandled exception``
@@ -36,7 +36,7 @@ from tempest_fastapi_sdk.exceptions import (
     StorageObjectNotFoundException,
     StorageUnavailableException,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
+from tempest_fastapi_sdk.storage import AsyncS3Client, PutObjectItem
 from tempest_fastapi_sdk.storage._errors import translate_storage_error
 
 BUCKET: str = "secret-bucket-name"
@@ -93,9 +93,7 @@ class RaisingMinio:
         return _raise
 
 
-def client_raising(
-    error: Exception, monkeypatch: pytest.MonkeyPatch
-) -> AsyncMinIOClient:
+def client_raising(error: Exception, monkeypatch: pytest.MonkeyPatch) -> AsyncS3Client:
     """Build a client whose ``Minio`` raises ``error`` on every call.
 
     Args:
@@ -103,10 +101,10 @@ def client_raising(
         monkeypatch (pytest.MonkeyPatch): Patches ``minio.Minio``.
 
     Returns:
-        AsyncMinIOClient: The client under test.
+        AsyncS3Client: The client under test.
     """
     monkeypatch.setattr("minio.Minio", lambda *args, **kwargs: RaisingMinio(error))
-    return AsyncMinIOClient(
+    return AsyncS3Client(
         endpoint=ENDPOINT,
         access_key="ak",
         secret_key="sk",
@@ -115,14 +113,14 @@ def client_raising(
     )
 
 
-Call = Callable[[AsyncMinIOClient, Path], Awaitable[object]]
+Call = Callable[[AsyncS3Client, Path], Awaitable[object]]
 
 
-async def _stream(client: AsyncMinIOClient, tmp: Path) -> object:
+async def _stream(client: AsyncS3Client, tmp: Path) -> object:
     """Open a stream, the call that reaches the store.
 
     Args:
-        client (AsyncMinIOClient): The client.
+        client (AsyncS3Client): The client.
         tmp (Path): Unused.
 
     Returns:
@@ -131,11 +129,11 @@ async def _stream(client: AsyncMinIOClient, tmp: Path) -> object:
     return await client.stream_object(KEY)
 
 
-async def _fput(client: AsyncMinIOClient, tmp: Path) -> object:
+async def _fput(client: AsyncS3Client, tmp: Path) -> object:
     """Upload a file that exists.
 
     Args:
-        client (AsyncMinIOClient): The client.
+        client (AsyncS3Client): The client.
         tmp (Path): Where the file is written.
 
     Returns:
@@ -173,7 +171,7 @@ CALLS: dict[str, Call] = {
     "stat_object": lambda c, t: c.stat_object(KEY),
     "stream_object": _stream,
 }
-"""One call per public coroutine of :class:`AsyncMinIOClient`."""
+"""One call per public coroutine of :class:`AsyncS3Client`."""
 
 
 class TestEveryMethodTranslates:
@@ -185,7 +183,7 @@ class TestEveryMethodTranslates:
         """
         public = {
             name
-            for name, member in inspect.getmembers(AsyncMinIOClient)
+            for name, member in inspect.getmembers(AsyncS3Client)
             if not name.startswith("_") and inspect.iscoroutinefunction(member)
         }
         assert public == set(CALLS)
@@ -250,7 +248,7 @@ class TestEveryMethodTranslates:
                 return BrokenBody()
 
         monkeypatch.setattr("minio.Minio", lambda *args, **kwargs: StreamingMinio())
-        client = AsyncMinIOClient(endpoint=ENDPOINT, access_key="ak", secret_key="sk")
+        client = AsyncS3Client(endpoint=ENDPOINT, access_key="ak", secret_key="sk")
         stream = await client.stream_object(KEY)
         with pytest.raises(StorageUnavailableException):
             async for _ in stream:

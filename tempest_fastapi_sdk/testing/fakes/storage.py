@@ -1,7 +1,7 @@
 """An object-storage client that keeps every object in a dict.
 
 Wire it where :class:`~tempest_fastapi_sdk.privacy.SubjectObjectStorage` takes
-its client and export, retention and erasure run with no MinIO — including the
+its client and export, retention and erasure run with no S3 store — including the
 branch that is hard to reach against a real store: a key the store refuses to
 delete, which is what makes ``delete_all`` raise ``SubjectErasureError``.
 """
@@ -16,19 +16,19 @@ from types import MappingProxyType
 from typing import BinaryIO
 from urllib.parse import urlencode
 
-from tempest_fastapi_sdk.storage.minio_client import ObjectDeleteError, ObjectStat
 from tempest_fastapi_sdk.storage.presign import (
     PresignedPost,
     check_post_limits,
     download_overrides,
 )
+from tempest_fastapi_sdk.storage.s3_client import ObjectDeleteError, ObjectStat
 from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
 DEFAULT_FAKE_BUCKET: str = "fake-bucket"
 """Bucket an operation lands in when it passes no ``bucket``."""
 
 FAKE_STREAM_CHUNK_SIZE: int = 64 * 1024
-"""Default ``chunk_size`` of ``stream_object``, the ``AsyncMinIOClient`` default."""
+"""Default ``chunk_size`` of ``stream_object``, the ``AsyncS3Client`` default."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,7 +50,7 @@ class FakeObjectStorageClient(_Steerable):
     """A :class:`~tempest_fastapi_sdk.privacy.SubjectStorageClient` in memory.
 
     Same signatures and return shapes as the
-    :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` calls it stands in
+    :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` calls it stands in
     for: ``put_object`` answers an ETag, ``list_objects`` the keys,
     ``remove_objects`` the :class:`~tempest_fastapi_sdk.storage.ObjectDeleteError`
     of each key the store refused.

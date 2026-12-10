@@ -9,7 +9,7 @@ FastAPI a ready-to-send response.
 The heavy dependency (``tempestweb``) is imported **lazily** inside the
 function body so ``import tempest_fastapi_sdk.ssr`` never hard-requires the
 optional ``[ssr]`` extra. The import only runs when a response is actually
-rendered, mirroring how the ``[webpush]`` / ``[minio]`` extras behave.
+rendered, mirroring how the ``[webpush]`` / ``[s3]`` extras behave.
 """
 
 from __future__ import annotations

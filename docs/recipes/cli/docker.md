@@ -17,7 +17,7 @@ Desde a v0.25.0 o scaffold gera um `docker-compose.yaml` com **apenas** os servi
 | (sempre) | `postgres:18-alpine` | 5432 |
 | `[cache]` / `[tasks-redis]` | `redis:8-alpine` | 6379 |
 | `[queue]` / `[tasks]` | `rabbitmq:4-management-alpine` | 5672 (AMQP) + 15672 (UI) |
-| `[minio]` | `quay.io/minio/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
+| `[s3]` | `quay.io/minio/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
 | `[email]` | `mailhog/mailhog` | 1025 (SMTP) + 8025 (UI) |
 
 Toda porta da infra é publicada **só no loopback** (`"127.0.0.1:5432:5432"`):
@@ -29,7 +29,7 @@ portas — dentro do compose ela fala com a infra pelo nome do serviço (veja o
 Exemplo — projeto que usa cache + uploads em S3 + emails:
 
 ```bash
-tempest new my_service --extras auth,cache,minio,email
+tempest new my_service --extras auth,cache,s3,email
 ```
 
 Gera:
@@ -148,7 +148,7 @@ Pedaço por pedaço:
     | `REDIS_URL` | `redis://redis:6379/0` | `[cache]` |
     | `RABBITMQ_URL` / `TASKIQ_BROKER_URL` | `amqp://…@rabbitmq:5672/` | `[queue]` / `[tasks]` |
     | `TASKIQ_BROKER_URL` | `redis://redis:6379/0` | `[tasks-redis]` (vence o `amqp://` do `[tasks]`) |
-    | `STORAGE_ENDPOINT` | `minio:9000` | `[minio]` |
+    | `STORAGE_ENDPOINT` | `minio:9000` | `[s3]` |
 
     Sem essa reescrita a API não quebra — ela sobe **no lugar errado**. A
     mesma imagem rodada só com `--env-file .env` respondeu
@@ -164,7 +164,7 @@ Pedaço por pedaço:
   templates: aquele vale para o processo no host; dentro do container o bind
   precisa aceitar a rede do compose.
 - **`depends_on` com `condition: service_healthy`**, um por serviço de extra
-  (todos têm `healthcheck`). Com `[minio]`, a API também espera o
+  (todos têm `healthcheck`). Com `[s3]`, a API também espera o
   `minio-bootstrap` terminar (`service_completed_successfully`), para o
   bucket `uploads` existir antes do primeiro request.
 - **`healthcheck` em `/health/readiness`, via `urllib`.** A
@@ -173,7 +173,7 @@ Pedaço por pedaço:
   — **`/health` sozinho responde `404`**. A readiness responde `503`
   enquanto o banco não atende, e o `urlopen` levanta nesse caso, então
   `healthy` significa que a app alcançou o Postgres. Ela checa **só o
-  banco**: Redis, RabbitMQ e MinIO não entram no payload do scaffold.
+  banco**: Redis, RabbitMQ e S3 não entram no payload do scaffold.
 - **`env_file: .env` é obrigatório no profile.** Sem `.env`,
   `docker compose --profile prod config` falha com
   `env file .../.env not found`; o `docker compose up -d` de dev continua
@@ -228,11 +228,11 @@ As tags das imagens são fixadas — atualize por `pyproject.toml` da SDK, não 
 
 ## Regerar o `docker-compose.yaml` num projeto existente
 
-Quando você muda os extras instalados (`uv add "tempest-fastapi-sdk[minio]"`) ou o SDK bumpa as imagens, regenere com:
+Quando você muda os extras instalados (`uv add "tempest-fastapi-sdk[s3]"`) ou o SDK bumpa as imagens, regenere com:
 
 ```bash
 tempest generate --docker                        # lê extras do pyproject.toml local
-tempest generate --docker --extras cache,minio   # força extras explicitos
+tempest generate --docker --extras cache,s3   # força extras explicitos
 tempest generate --docker --name my-svc          # sobrescreve prefixo do container
 tempest generate --docker --force                # sobrescreve compose existente
 ```

@@ -22,4 +22,4 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`share`](documents-files/share.md) | Prévia de link compartilhado: a página Open Graph e a imagem do card. |
 | [`slides`](documents-files/slides.md) | Slides, gabaritos e documentos Markdown em PDF a partir de texto puro. |
 | [`spreadsheet`](documents-files/spreadsheet.md) | Geração de planilhas `.xlsx` que o destinatário consegue usar. |
-| [`storage`](documents-files/storage.md) | Object storage (MinIO, S3 ou disco local), upload resumível (tus) e os clientes de storage. |
+| [`storage`](documents-files/storage.md) | Object storage (S3 ou disco local), upload resumível (tus) e os clientes de storage. |

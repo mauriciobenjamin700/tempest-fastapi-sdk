@@ -77,7 +77,7 @@ This page is the **domain contract**. Every modeling, endpoint, or test decision
 | **P-05** | Price **MUST** be versioned — changing emits a new row in `PriceHistory(variant_id, amount_cents, currency, valid_from)`. History is never deleted. |
 | **P-06** | Display price **MUST** be the latest record with `valid_from <= now()`. |
 | **P-07** | Public catalog (`GET /catalog`) **MUST** filter `is_active=True AND organization.is_active=True AND variant.stock > 0`. |
-| **P-08** | Each product **MAY** carry up to **8 images** (`UploadUtils + MinIOUploadStorage`). |
+| **P-08** | Each product **MAY** carry up to **8 images** (`UploadUtils + S3UploadStorage`). |
 | **P-09** | Images **MUST** be served via presigned URL with 1h TTL. |
 
 ## 6. Stock

@@ -1,7 +1,7 @@
 """Sign and verify short-lived URLs that point at the app's own routes.
 
-:meth:`AsyncMinIOClient.presigned_get_url
-<tempest_fastapi_sdk.storage.AsyncMinIOClient.presigned_get_url>` signs a URL
+:meth:`AsyncS3Client.presigned_get_url
+<tempest_fastapi_sdk.storage.AsyncS3Client.presigned_get_url>` signs a URL
 for the **bucket**. When the frontend may only talk to the backend, a private
 file needs a URL **of the backend** that the browser can open on its own —
 ``<img src>``, ``<video src>`` and a plain download link send no

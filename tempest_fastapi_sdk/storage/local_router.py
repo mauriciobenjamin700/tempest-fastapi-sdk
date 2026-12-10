@@ -104,8 +104,8 @@ def make_local_storage_router(
     * ``GET {route_prefix}/{bucket}/{key}`` verifies a download signature
       and streams the object with its stored content type, honouring
       ``Range`` and the validators (``206``/``304``/``416``) the same way
-      :meth:`AsyncMinIOClient.download_response
-      <tempest_fastapi_sdk.storage.AsyncMinIOClient.download_response>`
+      :meth:`AsyncS3Client.download_response
+      <tempest_fastapi_sdk.storage.AsyncS3Client.download_response>`
       does. A missing object answers ``404 NOT_FOUND``. A link signed with
       ``filename``/``media_type``/``as_attachment`` answers with those,
       the way S3 answers a link with signed ``response-*`` overrides.

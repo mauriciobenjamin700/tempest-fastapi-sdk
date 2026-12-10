@@ -47,6 +47,15 @@ alone pins just ``[auth]`` (the ``UserModel`` and the JWT settings, no
 panel).
 """
 
+EXTRA_ALIASES: dict[str, str] = {"minio": "s3"}
+"""Pre-1.0 extra names ``--extras`` still accepts, mapped to the current one.
+
+1.0.0 renamed the object-storage extra from ``[minio]`` to ``[s3]``. The
+package keeps ``[minio]`` as an alias with the same dependencies until
+1.10.0, but a new project pins the current name: ``--extras minio`` writes
+``[s3]`` and prints a notice.
+"""
+
 CONDITIONAL_TEMPLATES: dict[str, str] = {
     "src/db/models/users/__init__.py.tmpl": "auth",
     "src/db/models/users/user.py.tmpl": "auth",
@@ -63,7 +72,9 @@ def _resolve_extras(extras: str) -> str:
 
     Up to v0.312.x ``admin`` and ``auth`` were always pinned, so a service
     without users started by dismantling the template (#522). Now they are
-    opt-in, and only :data:`IMPLIED_EXTRAS` is added on top.
+    opt-in, and only :data:`IMPLIED_EXTRAS` is added on top. A pre-1.0 name
+    in :data:`EXTRA_ALIASES` is replaced by the current one (``minio`` →
+    ``s3``).
 
     Args:
         extras (str): Comma-separated extras passed to ``--extras``.
@@ -75,7 +86,11 @@ def _resolve_extras(extras: str) -> str:
         pinned requirement is stable regardless of input order
         (``"cache,admin,cache"`` becomes ``"admin,auth,cache"``).
     """
-    requested = {part.strip().lower() for part in extras.split(",") if part.strip()}
+    requested = {
+        EXTRA_ALIASES.get(name, name)
+        for name in (part.strip().lower() for part in extras.split(","))
+        if name
+    }
     implied = {
         extra for name in requested for extra in IMPLIED_EXTRAS.get(name, frozenset())
     }
@@ -184,7 +199,8 @@ _BLOCK_CLOSE = "@@endif@@"
 def template_flags(extras: str) -> frozenset[str]:
     """Return the flags conditional template blocks are evaluated against.
 
-    Every pinned extra is a flag under its own name. ``taskiq`` is added
+    Every pinned extra is a flag under its own name, a pre-1.0 alias under
+    the current one (``minio`` → ``s3``, :data:`EXTRA_ALIASES`). ``taskiq`` is added
     when either TaskIQ transport (``tasks`` or ``tasks-redis``) is pinned,
     because the settings mixin and the ``tasks`` layer are the same for
     both — only the broker URL differs.
@@ -195,7 +211,11 @@ def template_flags(extras: str) -> frozenset[str]:
     Returns:
         frozenset[str]: The flags.
     """
-    flags = {part.strip().lower() for part in extras.split(",") if part.strip()}
+    flags = {
+        EXTRA_ALIASES.get(name, name)
+        for name in (part.strip().lower() for part in extras.split(","))
+        if name
+    }
     if flags & {"tasks", "tasks-redis"}:
         flags.add("taskiq")
     return frozenset(flags)
@@ -465,6 +485,15 @@ def scaffold(
         generated lifespan applies them on startup.
     """
     resolved_name, target = _resolve_name_and_target(name, path)
+    for alias in sorted(
+        {part.strip().lower() for part in extras.split(",")} & EXTRA_ALIASES.keys()
+    ):
+        typer.echo(
+            f"warning: the [{alias}] extra is [{EXTRA_ALIASES[alias]}] since "
+            f"1.0.0; pinning [{EXTRA_ALIASES[alias]}] ([{alias}] stays an alias "
+            "until 1.10.0).",
+            err=True,
+        )
     extras = _resolve_extras(extras)
 
     is_cwd_scaffold = target == Path.cwd().resolve()

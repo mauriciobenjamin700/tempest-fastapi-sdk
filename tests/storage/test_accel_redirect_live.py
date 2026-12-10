@@ -35,7 +35,7 @@ from fastapi import FastAPI, Request
 from starlette.responses import Response
 
 from tempest_fastapi_sdk.settings import StorageSettings
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 MINIO_IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 NGINX_IMAGE: str = os.environ.get("TEMPEST_NGINX_IMAGE", "nginx:1.27-alpine")
@@ -139,10 +139,10 @@ def _build_app() -> FastAPI:
         "STORAGE_DEFAULT_BUCKET": "media",
         "STORAGE_PUBLIC_ENDPOINT": "https://storage.example.com",
     }
-    redirecting = AsyncMinIOClient(
-        **StorageSettings(**base, STORAGE_ACCEL_REDIRECT=True).minio_kwargs()
+    redirecting = AsyncS3Client(
+        **StorageSettings(**base, STORAGE_ACCEL_REDIRECT=True).storage_kwargs()
     )
-    proxying = AsyncMinIOClient(**StorageSettings(**base).minio_kwargs())
+    proxying = AsyncS3Client(**StorageSettings(**base).storage_kwargs())
     app = FastAPI()
 
     @app.get("/files/{key:path}")
@@ -221,7 +221,7 @@ def nginx_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     try:
         if not _wait_for(f"http://{INTERNAL}/minio/health/live"):
             pytest.skip("minio never became ready")
-        seed = AsyncMinIOClient(
+        seed = AsyncS3Client(
             endpoint=INTERNAL,
             access_key="minioadmin",
             secret_key="minioadmin",

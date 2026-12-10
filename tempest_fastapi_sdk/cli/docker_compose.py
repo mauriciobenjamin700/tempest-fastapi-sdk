@@ -6,8 +6,8 @@ compose file. The mapping from extra → service:
 
 * ``[cache]`` or ``[tasks-redis]`` → Redis 8
 * ``[queue]`` or ``[tasks]`` → RabbitMQ 4 (management UI exposed)
-* ``[minio]`` → MinIO + a one-shot bootstrap container that
-  creates the default bucket
+* ``[s3]`` (or its pre-1.0 alias ``[minio]``) → MinIO, an S3-compatible
+  server, + a one-shot bootstrap container that creates the default bucket
 * ``[email]`` → MailHog (catches outbound SMTP for dev)
 
 Postgres is always included because the SDK's DB primitives are
@@ -54,12 +54,21 @@ REDIS_EXTRAS: frozenset[str] = frozenset({"cache", "tasks-redis"})
 RABBITMQ_EXTRAS: frozenset[str] = frozenset({"queue", "tasks"})
 """Extras whose runtime talks to RabbitMQ, so the compose file ships one."""
 
+S3_EXTRAS: frozenset[str] = frozenset({"s3", "minio"})
+"""Extras whose runtime talks to S3 storage, so the compose file ships MinIO.
+
+``[minio]`` is the pre-1.0 name of ``[s3]``, accepted until 1.10.0. The
+service it adds is the MinIO server (an S3-compatible store that runs
+locally), which is why its names (``minio``, :data:`MINIO_IMAGE`) keep the
+product's name.
+"""
+
 
 def _parse_extras(extras: str) -> set[str]:
     """Split a CLI ``--extras`` value into a clean set.
 
     Args:
-        extras (str): Comma-separated extras (``"auth,upload,minio"``).
+        extras (str): Comma-separated extras (``"auth,upload,s3"``).
 
     Returns:
         set[str]: Lower-cased, whitespace-stripped extras. Empty
@@ -289,7 +298,7 @@ def _api_block(project_name: str, extras_set: set[str], port: int) -> str:
         depends_on.append("      rabbitmq:\n        condition: service_healthy")
     if "tasks-redis" in extras_set:
         environment.append("      TASKIQ_BROKER_URL: redis://redis:6379/0")
-    if "minio" in extras_set:
+    if extras_set & S3_EXTRAS:
         environment.append("      STORAGE_ENDPOINT: minio:9000")
         depends_on.append("      minio:\n        condition: service_healthy")
         depends_on.append(
@@ -359,7 +368,7 @@ def generate(project_name: str, extras: str, *, port: int = 8000) -> str:
         services.append(_rabbitmq_block(project_name))
         volumes.append("rabbitmq-data")
 
-    if "minio" in extras_set:
+    if extras_set & S3_EXTRAS:
         services.append(_minio_blocks(project_name))
         volumes.append("minio-data")
 
@@ -458,7 +467,7 @@ def env_block_for(extras: str) -> str:
             "TASKIQ_BROKER_URL=redis://localhost:6379/0\n"
         )
 
-    if "minio" in extras_set:
+    if extras_set & S3_EXTRAS:
         blocks.append(
             "\n# MinIO container credentials — read by docker compose.\n"
             "MINIO_ROOT_USER=minioadmin\n"
@@ -497,6 +506,7 @@ __all__: list[str] = [
     "RABBITMQ_IMAGE",
     "REDIS_EXTRAS",
     "REDIS_IMAGE",
+    "S3_EXTRAS",
     "env_block_for",
     "generate",
 ]

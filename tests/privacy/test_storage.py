@@ -10,7 +10,7 @@ import pytest
 
 from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.privacy import SubjectErasureError, SubjectObjectStorage
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
 
 
@@ -18,7 +18,7 @@ class _FakeMinio:
     """In-memory stand-in for the ``minio.Minio`` calls the storage makes.
 
     Kept beside the public :class:`FakeObjectStorageClient` on purpose: this
-    one sits **under** the real ``AsyncMinIOClient``, so the tests built on
+    one sits **under** the real ``AsyncS3Client``, so the tests built on
     it also cover the wrapper's translation to ``minio``; the public fake
     replaces the wrapper and covers what a service tests.
     """
@@ -145,7 +145,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> _FakeMinio:
 def storage(fake: _FakeMinio) -> SubjectObjectStorage:
     """Build a subject storage on a fake-backed client."""
     del fake
-    client = AsyncMinIOClient("fake:9000", "ak", "sk", default_bucket="media")
+    client = AsyncS3Client("fake:9000", "ak", "sk", default_bucket="media")
     return SubjectObjectStorage(client, prefix="/users/")
 
 
@@ -250,7 +250,7 @@ class TestOperations:
         ]
 
     async def test_bucket_override(self, fake: _FakeMinio) -> None:
-        client = AsyncMinIOClient("fake:9000", "ak", "sk", default_bucket="media")
+        client = AsyncS3Client("fake:9000", "ak", "sk", default_bucket="media")
         storage = SubjectObjectStorage(client, bucket="private")
         await storage.put("u", "a", b"x")
         assert list(fake.objects) == ["private"]
@@ -393,7 +393,7 @@ class TestDirectUpload:
         assert await storage.read(7, "a.jpg") == b"seven"
 
     async def test_disabled_storage_refuses_with_503(self) -> None:
-        client = AsyncMinIOClient(
+        client = AsyncS3Client(
             endpoint="localhost:9000",
             access_key="minioadmin",
             secret_key="minioadmin",

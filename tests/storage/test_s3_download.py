@@ -1,6 +1,6 @@
-"""Download responses of ``AsyncMinIOClient``: streaming, ranges, validators.
+"""Download responses of ``AsyncS3Client``: streaming, ranges, validators.
 
-Uses the in-memory fake of ``minio.Minio`` from ``tests/storage/_minio_fakes.py``.
+Uses the in-memory fake of ``minio.Minio`` from ``tests/storage/_s3_fakes.py``.
 """
 
 from __future__ import annotations
@@ -8,8 +8,8 @@ from __future__ import annotations
 import pytest
 
 from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
-from tests.storage._minio_fakes import (
+from tempest_fastapi_sdk.storage import AsyncS3Client
+from tests.storage._s3_fakes import (
     PAYLOAD,
     _body,
     _FakeMinio,
@@ -18,7 +18,7 @@ from tests.storage._minio_fakes import (
 
 
 class TestDownloadResponse:
-    async def test_streams_object_with_headers(self, client: AsyncMinIOClient) -> None:
+    async def test_streams_object_with_headers(self, client: AsyncS3Client) -> None:
         await client.ensure_bucket()
         await client.put_object(
             "docs/report.txt", b"hello world", content_type="text/plain"
@@ -36,7 +36,7 @@ class TestDownloadResponse:
         assert "report.txt" in disposition
         assert response.headers["content-length"] == "11"
 
-    async def test_inline_with_custom_filename(self, client: AsyncMinIOClient) -> None:
+    async def test_inline_with_custom_filename(self, client: AsyncS3Client) -> None:
         await client.ensure_bucket()
         await client.put_object("k", b"x", content_type="application/pdf")
         response = await client.download_response(
@@ -51,7 +51,7 @@ class TestDownloadResponseSecurity:
     """The proxied bytes reach the client on the API's origin."""
 
     async def test_stored_html_inline_is_attachment_with_headers(
-        self, client: AsyncMinIOClient
+        self, client: AsyncS3Client
     ) -> None:
         await client.ensure_bucket()
         await client.put_object(
@@ -63,7 +63,7 @@ class TestDownloadResponseSecurity:
         for name, value in DEFAULT_STATIC_SECURITY_HEADERS.items():
             assert response.headers[name] == value
 
-    async def test_stored_png_stays_inline(self, client: AsyncMinIOClient) -> None:
+    async def test_stored_png_stays_inline(self, client: AsyncS3Client) -> None:
         await client.ensure_bucket()
         await client.put_object("p.png", b"\x89PNG", content_type="image/png")
         response = await client.download_response("p.png", as_attachment=False)
@@ -71,7 +71,7 @@ class TestDownloadResponseSecurity:
         assert response.headers["x-content-type-options"] == "nosniff"
 
     async def test_headers_ride_on_304_and_416(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         not_modified = await client.download_response(
             "video.mp4", request=_request(if_none_match='"etag-video.mp4"')
@@ -85,7 +85,7 @@ class TestDownloadResponseSecurity:
             for name, value in DEFAULT_STATIC_SECURITY_HEADERS.items():
                 assert response.headers[name] == value
 
-    async def test_caller_header_wins(self, client: AsyncMinIOClient) -> None:
+    async def test_caller_header_wins(self, client: AsyncS3Client) -> None:
         await client.ensure_bucket()
         await client.put_object("k.pdf", b"%PDF", content_type="application/pdf")
         response = await client.download_response(
@@ -96,8 +96,8 @@ class TestDownloadResponseSecurity:
         ]
 
 
-class TestDownloadUtilsWithMinio:
-    async def test_download_delegates_to_minio(self, client: AsyncMinIOClient) -> None:
+class TestDownloadUtilsWithS3:
+    async def test_download_delegates_to_s3(self, client: AsyncS3Client) -> None:
         from tempest_fastapi_sdk.utils import DownloadUtils
 
         await client.ensure_bucket()
@@ -111,41 +111,41 @@ class TestDownloadUtilsWithMinio:
         assert b"".join(chunks) == b"payload"
         assert "b.txt" in response.headers["content-disposition"]
 
-    def test_resolve_raises_in_minio_mode(self, client: AsyncMinIOClient) -> None:
+    def test_resolve_raises_in_s3_mode(self, client: AsyncS3Client) -> None:
         from tempest_fastapi_sdk.utils import DownloadUtils
 
         downloads = DownloadUtils(client)
-        with pytest.raises(RuntimeError, match="MinIO-backed"):
+        with pytest.raises(RuntimeError, match="S3-backed"):
             downloads.resolve("anything")
 
 
 class TestStreamObjectRange:
     async def test_offset_and_length_reach_get_object(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         stream = await client.stream_object("video.mp4", offset=10, length=5)
         assert b"".join([chunk async for chunk in stream]) == PAYLOAD[10:15]
         assert stored.get_calls == [("video.mp4", 10, 5)]
 
     async def test_default_reads_whole_object(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         stream = await client.stream_object("video.mp4")
         assert b"".join([chunk async for chunk in stream]) == PAYLOAD
         assert stored.get_calls == [("video.mp4", 0, 0)]
 
-    async def test_rejects_negative_offset(self, client: AsyncMinIOClient) -> None:
+    async def test_rejects_negative_offset(self, client: AsyncS3Client) -> None:
         with pytest.raises(ValueError, match="offset"):
             await client.stream_object("video.mp4", offset=-1)
 
-    async def test_rejects_non_positive_length(self, client: AsyncMinIOClient) -> None:
+    async def test_rejects_non_positive_length(self, client: AsyncS3Client) -> None:
         with pytest.raises(ValueError, match="length"):
             await client.stream_object("video.mp4", length=0)
 
 
 class TestDownloadResponseValidators:
     async def test_without_request_is_full_200_with_validators(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         response = await client.download_response("video.mp4")
         assert response.status_code == 200
@@ -158,7 +158,7 @@ class TestDownloadResponseValidators:
         assert stored.get_calls == [("video.mp4", 0, 0)]
 
     async def test_cache_control(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         response = await client.download_response(
             "video.mp4", cache_control="private, max-age=60"
@@ -177,7 +177,7 @@ class TestDownloadResponseValidators:
     )
     async def test_single_range_is_206_reading_only_the_slice(
         self,
-        client: AsyncMinIOClient,
+        client: AsyncS3Client,
         stored: _FakeMinio,
         header: str,
         start: int,
@@ -195,7 +195,7 @@ class TestDownloadResponseValidators:
 
     @pytest.mark.parametrize("header", ["bytes=100-", "bytes=500-600", "bytes=-0"])
     async def test_unsatisfiable_range_is_416(
-        self, client: AsyncMinIOClient, stored: _FakeMinio, header: str
+        self, client: AsyncS3Client, stored: _FakeMinio, header: str
     ) -> None:
         response = await client.download_response(
             "video.mp4", request=_request(range=header)
@@ -210,7 +210,7 @@ class TestDownloadResponseValidators:
         ["bytes=0-1,5-6", "bytes=abc", "items=0-5", "bytes=9-3", "bytes=-", "bytes=²-"],
     )
     async def test_ignored_range_serves_whole_object(
-        self, client: AsyncMinIOClient, stored: _FakeMinio, header: str
+        self, client: AsyncS3Client, stored: _FakeMinio, header: str
     ) -> None:
         response = await client.download_response(
             "video.mp4", request=_request(range=header)
@@ -220,7 +220,7 @@ class TestDownloadResponseValidators:
         assert "content-range" not in response.headers
 
     async def test_if_none_match_is_304_without_reading(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         response = await client.download_response(
             "video.mp4",
@@ -232,7 +232,7 @@ class TestDownloadResponseValidators:
         assert stored.get_calls == []
 
     async def test_weak_and_listed_if_none_match(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         response = await client.download_response(
             "video.mp4", request=_request(if_none_match='"x", W/"etag-video.mp4"')
@@ -240,7 +240,7 @@ class TestDownloadResponseValidators:
         assert response.status_code == 304
 
     async def test_stale_if_none_match_wins_over_fresh_date(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         response = await client.download_response(
             "video.mp4",
@@ -261,7 +261,7 @@ class TestDownloadResponseValidators:
         ],
     )
     async def test_if_modified_since(
-        self, client: AsyncMinIOClient, stored: _FakeMinio, since: str, status: int
+        self, client: AsyncS3Client, stored: _FakeMinio, since: str, status: int
     ) -> None:
         response = await client.download_response(
             "video.mp4", request=_request(if_modified_since=since)
@@ -279,7 +279,7 @@ class TestDownloadResponseValidators:
         ],
     )
     async def test_if_range_guards_resume(
-        self, client: AsyncMinIOClient, stored: _FakeMinio, if_range: str, status: int
+        self, client: AsyncS3Client, stored: _FakeMinio, if_range: str, status: int
     ) -> None:
         response = await client.download_response(
             "video.mp4", request=_request(range="bytes=10-19", if_range=if_range)
@@ -287,7 +287,7 @@ class TestDownloadResponseValidators:
         assert response.status_code == status
 
     async def test_download_utils_forwards_request(
-        self, client: AsyncMinIOClient, stored: _FakeMinio
+        self, client: AsyncS3Client, stored: _FakeMinio
     ) -> None:
         from tempest_fastapi_sdk.utils import DownloadUtils
 

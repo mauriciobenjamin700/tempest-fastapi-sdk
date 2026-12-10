@@ -193,7 +193,7 @@ class AdminModel(_AdminModelChecks[ModelT]):
             saved through ``upload_storage`` and the returned storage key
             is written to the column.
         upload_storage (UploadStorage | None): Backend used to persist
-            uploaded files (``LocalUploadStorage`` / ``MinIOUploadStorage``).
+            uploaded files (``LocalUploadStorage`` / ``S3UploadStorage``).
             Required when ``upload_fields`` is non-empty.
         upload_accept (Mapping[FieldRef, Sequence[str]] | None): MIME types
             an upload field takes (``{"receipt_key": ["application/pdf"]}``).
@@ -492,7 +492,7 @@ class AdminModel(_AdminModelChecks[ModelT]):
         if self.upload_fields and self.upload_storage is None:
             raise ValueError(
                 "AdminModel `upload_fields` requires an `upload_storage` "
-                "(e.g. LocalUploadStorage / MinIOUploadStorage).",
+                "(e.g. LocalUploadStorage / S3UploadStorage).",
             )
         self.upload_accept: dict[str, list[str]] = {
             _field_key(ref): list(types) for ref, types in (upload_accept or {}).items()

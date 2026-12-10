@@ -9,12 +9,13 @@ import pytest
 from pydantic import SecretStr, ValidationError
 from pydantic_settings import SettingsError
 
+from tempest_fastapi_sdk.core import TempestDeprecationWarning
 from tempest_fastapi_sdk.settings import (
     EnvironmentSettings,
     StorageSettings,
 )
 from tempest_fastapi_sdk.settings.mixins import DEV_LOCAL_STORAGE_SIGNING_SECRET
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, LocalObjectStorageClient
+from tempest_fastapi_sdk.storage import AsyncS3Client, LocalObjectStorageClient
 
 RENAMES: dict[str, tuple[str, object]] = {
     "ENDPOINT": ("s3.amazonaws.com", "s3.amazonaws.com"),
@@ -81,12 +82,14 @@ class TestRename:
 
 
 class TestKwargs:
-    def test_minio_kwargs_matches_storage_kwargs(
+    def test_minio_kwargs_warns_and_matches_storage_kwargs(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("STORAGE_ENDPOINT", "s3.amazonaws.com")
         settings = StorageSettings()
-        assert settings.minio_kwargs() == settings.storage_kwargs()
+        with pytest.warns(TempestDeprecationWarning, match="storage_kwargs"):
+            legacy = settings.minio_kwargs()
+        assert legacy == settings.storage_kwargs()
         assert settings.storage_kwargs()["endpoint"] == "s3.amazonaws.com"
 
 
@@ -94,7 +97,7 @@ class TestLocalBackend:
     def test_s3_is_the_default_backend(self) -> None:
         settings = StorageSettings()
         assert settings.STORAGE_BACKEND == "s3"
-        assert isinstance(settings.build_storage_client(), AsyncMinIOClient)
+        assert isinstance(settings.build_storage_client(), AsyncS3Client)
 
     def test_local_backend_builds_the_local_client(
         self, monkeypatch: pytest.MonkeyPatch, isolated_env: Path

@@ -4,23 +4,23 @@
 hand — :class:`~tempest_fastapi_sdk.utils.upload.UploadUtils` (validate +
 persist), :class:`~tempest_fastapi_sdk.utils.download.DownloadUtils` (serve
 bytes through the API) and the presigned-URL helpers of
-:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` — behind one object that
+:class:`~tempest_fastapi_sdk.storage.AsyncS3Client` — behind one object that
 targets a single storage backend.
 
 The backend is picked once from ``source``:
 
 * a directory path (``str``/``Path``) -> local disk
   (:class:`~tempest_fastapi_sdk.utils.LocalUploadStorage`), or
-* an :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` -> MinIO / S3
-  (:class:`~tempest_fastapi_sdk.utils.MinIOUploadStorage`).
+* an :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` -> S3
+  (:class:`~tempest_fastapi_sdk.utils.S3UploadStorage`).
 
 A single :class:`~tempest_fastapi_sdk.utils.UploadStorage` backend is built and
 injected into the internal ``UploadUtils`` (so save/delete/exists share it),
-while the download half receives the same ``source`` — for MinIO that is the
+while the download half receives the same ``source`` — for S3 that is the
 very same client instance, so the connection pool is shared, not duplicated.
 
-Requires the ``[upload]`` extra for local disk, the ``[minio]`` extra for
-MinIO. Both are imported lazily, so ``import tempest_fastapi_sdk`` keeps
+Requires the ``[upload]`` extra for local disk, the ``[s3]`` extra for
+S3. Both are imported lazily, so ``import tempest_fastapi_sdk`` keeps
 working without them — :class:`FileStoreUtils` raises on first use instead.
 """
 
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import Response
 
-    from tempest_fastapi_sdk.storage.minio_client import AsyncMinIOClient
+    from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
     from tempest_fastapi_sdk.utils.storage_backends import UploadStorage
 
 
@@ -49,7 +49,7 @@ class FileStoreUtils:
 
     Composes an :class:`~tempest_fastapi_sdk.utils.upload.UploadUtils` and a
     :class:`~tempest_fastapi_sdk.utils.download.DownloadUtils` over one
-    storage backend, plus presign shortcuts for the MinIO backend. Use it
+    storage backend, plus presign shortcuts for the S3 backend. Use it
     when a service both persists and serves the same files and you want one
     configured object instead of three.
 
@@ -61,14 +61,14 @@ class FileStoreUtils:
         uploader (UploadUtils): Validation + persistence half.
         downloader (DownloadUtils): Read + serve half.
         backend (UploadStorage): The shared storage backend
-            (``LocalUploadStorage`` or ``MinIOUploadStorage``).
-        client (AsyncMinIOClient | None): The MinIO client when
-            MinIO-backed, otherwise ``None`` (local disk).
+            (``LocalUploadStorage`` or ``S3UploadStorage``).
+        client (AsyncS3Client | None): The S3 client when
+            S3-backed, otherwise ``None`` (local disk).
     """
 
     def __init__(
         self,
-        source: str | Path | AsyncMinIOClient,
+        source: str | Path | AsyncS3Client,
         *,
         max_size_bytes: int | None = None,
         allowed_extensions: set[str] | None = None,
@@ -79,8 +79,8 @@ class FileStoreUtils:
         """Build the facade, selecting the backend from ``source``.
 
         Args:
-            source (str | Path | AsyncMinIOClient): A directory path for
-                local disk, or an ``AsyncMinIOClient`` for MinIO / S3. To
+            source (str | Path | AsyncS3Client): A directory path for
+                local disk, or an ``AsyncS3Client`` for S3. To
                 target a non-default bucket, set the client's
                 ``default_bucket`` — both halves read it.
             max_size_bytes (int | None): Reject uploads larger than this.
@@ -96,20 +96,20 @@ class FileStoreUtils:
 
         Raises:
             ImportError: When the required extra (``[upload]`` for local,
-                ``[minio]`` for MinIO) is not installed.
+                ``[s3]`` for S3) is not installed.
         """
         from tempest_fastapi_sdk.utils.storage_backends import (
             LocalUploadStorage,
-            MinIOUploadStorage,
+            S3UploadStorage,
         )
 
         backend: UploadStorage
         if isinstance(source, (str, Path)):
-            self.client: AsyncMinIOClient | None = None
+            self.client: AsyncS3Client | None = None
             backend = LocalUploadStorage(source)
         else:
             self.client = source
-            backend = MinIOUploadStorage(source)
+            backend = S3UploadStorage(source)
 
         self.backend: UploadStorage = backend
         self.uploader: UploadUtils = UploadUtils(
@@ -257,7 +257,7 @@ class FileStoreUtils:
 
         Args:
             key (str): File path (local, relative to the base dir) or object
-                key (MinIO).
+                key (S3).
             subdir (str): Optional sub-directory / key prefix.
             filename (str | None): Name presented to the client. Defaults to
                 the basename of ``key``.
@@ -265,9 +265,9 @@ class FileStoreUtils:
             as_attachment (bool): ``True`` forces a download; ``False`` asks
                 for ``inline``, granted only to a type in
                 :data:`~tempest_fastapi_sdk.utils.download.INLINE_SAFE_MEDIA_TYPES`.
-            request (Request | None): The incoming request. MinIO mode needs
+            request (Request | None): The incoming request. S3 mode needs
                 it to answer ``Range`` with ``206`` and validators with
-                ``304`` (see :meth:`AsyncMinIOClient.download_response`);
+                ``304`` (see :meth:`AsyncS3Client.download_response`);
                 local mode ignores it, because ``FileResponse`` already reads
                 ``Range`` from the ASGI scope.
             cache_control (str | None): ``Cache-Control`` value for the
@@ -277,12 +277,12 @@ class FileStoreUtils:
 
         Returns:
             Response: A ``FileResponse`` (local) or ``StreamingResponse``
-            (MinIO) ready to return from a router.
+            (S3) ready to return from a router.
 
         Raises:
             NotFoundException: Local mode, when the path escapes the base
                 directory or the file is missing.
-            StorageObjectNotFoundException: MinIO mode, when the object is
+            StorageObjectNotFoundException: S3 mode, when the object is
                 missing (a :class:`FileNotFoundError`).
         """
         return await self.downloader.download(
@@ -328,7 +328,7 @@ class FileStoreUtils:
 
         Raises:
             NotFoundException: If the file cannot be located.
-            RuntimeError: When this store is MinIO-backed — use
+            RuntimeError: When this store is S3-backed — use
                 :meth:`download` instead.
         """
         return self.downloader.file_response(
@@ -394,7 +394,7 @@ class FileStoreUtils:
         Raises:
             NotFoundException: If the path escapes the base directory, does
                 not exist, or is not a regular file.
-            RuntimeError: When this store is MinIO-backed — use
+            RuntimeError: When this store is S3-backed — use
                 :meth:`download` instead.
         """
         return self.downloader.resolve(relative_path, subdir=subdir)
@@ -435,7 +435,7 @@ class FileStoreUtils:
     ) -> str | None:
         """Return a presigned PUT URL, or ``None`` for the local backend.
 
-        Lets the client upload directly to MinIO / S3 without streaming the
+        Lets the client upload directly to S3 without streaming the
         bytes through the API.
 
         Args:

@@ -22,8 +22,10 @@ The checks, all against ``tempest_fastapi_sdk.__version__``:
   the three 0.309.0 entries at ``removed_in="0.400.0"``, which would have
   turned a routine 0.400.0 release into a breaking one.
 - **Resolvable:** the old and the new name both exist — for a module
-  attribute, ``getattr`` on the module (warning silenced); for a renamed
-  parameter, the owner exists and has the new parameter.
+  attribute (or a dotted method/attribute of a public class, as the 1.0.0
+  MinIO → S3 rename registers), the dotted path resolves (warning
+  silenced); for a renamed parameter, the owner exists and has the new
+  parameter.
 
 - **Root surface (#1085):** since 1.0.0 the root resolves only the core.
   Accessing a core name never warns and returns the object of its
@@ -201,8 +203,47 @@ def removed_in_zero_x(registry: tuple[Deprecation, ...], current: str) -> list[s
     ]
 
 
+def _has_path(path: str) -> bool:
+    """Tell whether a dotted path names a module, attribute or declared field.
+
+    Imports the longest prefix that is a module, then walks the rest with
+    ``getattr``. A class counts as having an instance attribute it declares
+    in ``__annotations__`` (``ArtifactRegistry.s3``), which ``getattr`` on
+    the class cannot see. Warnings are silenced: resolving a deprecated
+    name must not raise under the suite's ``error`` filter.
+
+    Args:
+        path (str): The dotted path, e.g.
+            ``"tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs"``.
+
+    Returns:
+        bool: Whether every part resolves.
+    """
+    parts = path.split(".")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for cut in range(len(parts), 0, -1):
+            try:
+                current: object = importlib.import_module(".".join(parts[:cut]))
+            except ImportError:
+                continue
+            for part in parts[cut:]:
+                if hasattr(current, part):
+                    current = getattr(current, part)
+                    continue
+                if part in getattr(current, "__annotations__", {}):
+                    return part == parts[-1]
+                return False
+            return True
+    return False
+
+
 def unresolvable(registry: tuple[Deprecation, ...]) -> list[str]:
     """List the entries whose old or new name does not exist.
+
+    ``old`` may be dotted (``StorageSettings.minio_kwargs``, a method or
+    attribute of a public class) and ``new_path`` may cross into another
+    module or a class; both resolve through :func:`_has_path`.
 
     Args:
         registry (tuple[Deprecation, ...]): The entries to check.
@@ -212,17 +253,13 @@ def unresolvable(registry: tuple[Deprecation, ...]) -> list[str]:
     """
     problems: list[str] = []
     for entry in registry:
-        module = importlib.import_module(entry.module)
         if entry.owner is None:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                if not hasattr(module, entry.old):
-                    problems.append(f"{label(entry)}: old name does not resolve")
-            target_module, _, target_name = entry.new_path.rpartition(".")
-            if not hasattr(importlib.import_module(target_module), target_name):
+            if not _has_path(f"{entry.module}.{entry.old}"):
+                problems.append(f"{label(entry)}: old name does not resolve")
+            if not _has_path(entry.new_path):
                 problems.append(f"{label(entry)}: {entry.new_path} does not exist")
             continue
-        owner: object = module
+        owner: object = importlib.import_module(entry.module)
         for part in entry.owner.split("."):
             owner = getattr(owner, part, None)
         if not callable(owner):
@@ -394,7 +431,15 @@ class TestRegistry:
         assert short_windows(DEPRECATIONS) == []
 
     def test_no_entry_starts_in_the_future(self) -> None:
-        assert future_since(DEPRECATIONS, tempest_fastapi_sdk.__version__) == []
+        """``since`` is measured against the release being prepared.
+
+        The 1.0.0 MinIO → S3 entries carry ``since="1.0.0"`` while
+        ``__version__`` is still the 0.x number ``make release`` bumps last;
+        :data:`RELEASE_UNDER_PREPARATION` is never behind ``__version__``
+        (``TestReadyForTheRelease``), so this is the stricter ceiling of the
+        two once the bump lands.
+        """
+        assert future_since(DEPRECATIONS, RELEASE_UNDER_PREPARATION) == []
 
     def test_no_sdk_env_alias_outlives_its_removal(self) -> None:
         declared = sdk_declared_env_aliases(StorageSettings)
@@ -482,6 +527,39 @@ class TestGuardFires:
         assert unresolvable((entry,)) == [
             "tempest_fastapi_sdk.testing.never_existed: old name does not resolve"
         ]
+
+    def test_missing_dotted_old_name_fails(self) -> None:
+        entry = Deprecation(
+            module="tempest_fastapi_sdk.settings",
+            old="StorageSettings.never_existed",
+            new="tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs",
+            since="1.0.0",
+            removed_in="1.10.0",
+        )
+        assert unresolvable((entry,)) == [
+            "tempest_fastapi_sdk.settings.StorageSettings.never_existed: "
+            "old name does not resolve"
+        ]
+
+    def test_missing_dotted_new_path_fails(self) -> None:
+        entry = Deprecation(
+            module="tempest_fastapi_sdk.artifacts.registry",
+            old="ArtifactRegistry.minio",
+            new="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.nope",
+            since="1.0.0",
+            removed_in="1.10.0",
+        )
+        assert len(unresolvable((entry,))) == 1
+
+    def test_declared_instance_attribute_resolves(self) -> None:
+        entry = Deprecation(
+            module="tempest_fastapi_sdk.artifacts.registry",
+            old="ArtifactRegistry.minio",
+            new="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.s3",
+            since="1.0.0",
+            removed_in="1.10.0",
+        )
+        assert unresolvable((entry,)) == []
 
     def test_missing_new_parameter_fails(self) -> None:
         entry = Deprecation(

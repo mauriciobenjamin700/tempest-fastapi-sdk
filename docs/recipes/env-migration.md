@@ -307,5 +307,5 @@ juntado por toda a MRO; um nome que alguma classe ainda lista em
   ainda definido recusa o boot em vez de cair no default.
 
 Veja também: [Settings (mixins e ordem de composição)](settings.md),
-[Storage (MinIO/S3)](storage.md),
+[Storage (S3)](storage.md),
 [Referência de `settings`](../reference/admin-data-api/settings.md#tempest_fastapi_sdk.settings.base.DeprecatedEnvAliasesSettingsSource).

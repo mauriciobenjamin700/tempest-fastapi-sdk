@@ -23,11 +23,16 @@ from pydantic import Field
 from sqlalchemy import update
 
 from tempest_fastapi_sdk.artifacts.model import ArtifactVersionMixin
+from tempest_fastapi_sdk.core.deprecation import (
+    find_deprecation,
+    renamed_parameter,
+    warn_deprecated,
+)
 from tempest_fastapi_sdk.db.repository import BaseRepository
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage import AsyncMinIOClient
+    from tempest_fastapi_sdk.storage import AsyncS3Client
 
 TModel = TypeVar("TModel", bound=ArtifactVersionMixin)
 
@@ -79,7 +84,7 @@ class ArtifactRegistry(Generic[TModel]):
 
     Generic over the concrete
     :class:`~tempest_fastapi_sdk.artifacts.ArtifactVersionMixin` table so
-    every method returns the project's own rows. The optional ``minio`` /
+    every method returns the project's own rows. The optional ``s3`` /
     ``bucket`` pair is not used by the registry itself — it is held so
     callers (and the manifest ``digest_source``) can reach object storage
     without threading a second dependency through.
@@ -90,30 +95,61 @@ class ArtifactRegistry(Generic[TModel]):
     Attributes:
         repository (BaseRepository[TModel]): Data access for the
             artifact-version table.
-        minio (AsyncMinIOClient | None): Optional object-storage client
+        s3 (AsyncS3Client | None): Optional object-storage client
             for digesting / serving the stored bytes.
         bucket (str | None): Optional bucket the artifact objects live in.
     """
 
+    s3: AsyncS3Client | None
+
+    @renamed_parameter("minio")
     def __init__(
         self,
         repository: BaseRepository[TModel],
         *,
-        minio: AsyncMinIOClient | None = None,
+        s3: AsyncS3Client | None = None,
         bucket: str | None = None,
     ) -> None:
         """Initialize the registry.
 
+        The keyword was ``minio`` until 1.0.0; the old spelling still maps
+        to ``s3`` with :class:`~tempest_fastapi_sdk.core.TempestDeprecationWarning`
+        until 1.10.0.
+
         Args:
             repository (BaseRepository[TModel]): Repository bound to the
                 concrete artifact-version model.
-            minio (AsyncMinIOClient | None): Optional object-storage
+            s3 (AsyncS3Client | None): Optional object-storage
                 client used to digest / serve the stored bytes.
             bucket (str | None): Optional bucket the objects live in.
         """
         self.repository: BaseRepository[TModel] = repository
-        self.minio: AsyncMinIOClient | None = minio
+        self.s3 = s3
         self.bucket: str | None = bucket
+
+    @property
+    def minio(self) -> AsyncS3Client | None:
+        """Return :attr:`s3` under its pre-1.0 name, warning.
+
+        Returns:
+            AsyncS3Client | None: The same client as :attr:`s3`.
+        """
+        warn_deprecated(
+            find_deprecation(__name__, "ArtifactRegistry.minio"), stacklevel=2
+        )
+        return self.s3
+
+    @minio.setter
+    def minio(self, value: AsyncS3Client | None) -> None:
+        """Set :attr:`s3` under its pre-1.0 name, warning.
+
+        Args:
+            value (AsyncS3Client | None): The client to hold.
+        """
+        warn_deprecated(
+            find_deprecation(__name__, "ArtifactRegistry.minio"), stacklevel=2
+        )
+        self.s3 = value
 
     async def current(self, name: str) -> TModel | None:
         """Return the current version for ``name``, or ``None``.
@@ -178,7 +214,7 @@ async def build_manifest_entries[TModel: ArtifactVersionMixin](
     every artifact and asks ``digest_source`` for each row's ``(sha256,
     size)``. The caller's ``digest_source`` decides where the bytes come
     from — typically
-    :func:`~tempest_fastapi_sdk.artifacts.object_digest` against MinIO,
+    :func:`~tempest_fastapi_sdk.artifacts.object_digest` against S3,
     with a :func:`~tempest_fastapi_sdk.artifacts.file_digest` fallback to
     a bundled on-disk file.
 

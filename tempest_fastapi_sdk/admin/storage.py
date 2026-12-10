@@ -9,7 +9,7 @@ carries out the writes — upload, replace, rename, in-place text edit and
 delete — with the limits checked here rather than in the template.
 
 It talks to any store with the five calls of :class:`AdminStorageClient`,
-which :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` and
+which :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` and
 :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient` both
 implement. Folders are not objects on either: they are the ``/``-separated
 prefixes of the keys, so an empty folder does not exist and a folder appears
@@ -95,7 +95,7 @@ from tempest_fastapi_sdk.admin._storage_types import (
 )
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage.minio_client import ObjectStat
+    from tempest_fastapi_sdk.storage.s3_client import ObjectStat
 
 
 class StorageBrowserService:

@@ -4,7 +4,7 @@ Erasing a data subject has to reach their files too, and listing a bucket to
 find "everything that belongs to user 42" only works when the key says so.
 :class:`SubjectObjectStorage` puts every object of a subject under one
 prefix, ``<prefix>/<subject_id>/<name>``, on top of
-:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`, so export lists one
+:class:`~tempest_fastapi_sdk.storage.AsyncS3Client`, so export lists one
 prefix and erasure deletes it in S3 batch requests.
 
 The prefix ends in ``/``: subject ``"1"`` never matches the objects of
@@ -18,17 +18,17 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, BinaryIO, Protocol
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage.minio_client import ObjectDeleteError, ObjectStat
     from tempest_fastapi_sdk.storage.presign import PresignedPost
+    from tempest_fastapi_sdk.storage.s3_client import ObjectDeleteError, ObjectStat
 
 
 class SubjectStorageClient(Protocol):
     """The object-storage calls :class:`SubjectObjectStorage` makes.
 
-    :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` satisfies it, and so
+    :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` satisfies it, and so
     does :class:`~tempest_fastapi_sdk.testing.fakes.FakeObjectStorageClient`,
-    which is what lets a test build the storage without MinIO. The
-    signatures are ``AsyncMinIOClient``'s, minus the keyword arguments the
+    which is what lets a test build the storage without an S3 store. The
+    signatures are ``AsyncS3Client``'s, minus the keyword arguments the
     storage never passes.
     """
 
@@ -291,7 +291,7 @@ class SubjectObjectStorage:
 
     Attributes:
         client (SubjectStorageClient): The underlying object-storage client
-            — an :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`, or
+            — an :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`, or
             :class:`~tempest_fastapi_sdk.testing.fakes.FakeObjectStorageClient`
             in a test.
         prefix (str): Root prefix every subject lives under, without
@@ -391,7 +391,7 @@ class SubjectObjectStorage:
         Raises:
             ValueError: When the subject id or name is invalid, or file-like
                 data omits ``length``.
-            StorageException: When the upload fails (``AsyncMinIOClient``).
+            StorageException: When the upload fails (``AsyncS3Client``).
         """
         key = self.key(subject_id, name)
         await self.client.put_object(
@@ -471,7 +471,7 @@ class SubjectObjectStorage:
             name (str): Object name relative to the subject's prefix.
             expires (timedelta): URL lifetime; at most 7 days. Default 15
                 minutes, the same as
-                :meth:`~tempest_fastapi_sdk.storage.AsyncMinIOClient.presigned_put_url`.
+                :meth:`~tempest_fastapi_sdk.storage.AsyncS3Client.presigned_put_url`.
 
         Returns:
             str: Presigned PUT URL.
@@ -548,10 +548,10 @@ class SubjectObjectStorage:
         Raises:
             ValueError: When the subject id or name is invalid.
             FileNotFoundError: When the object is missing — from
-                ``AsyncMinIOClient`` it is a
+                ``AsyncS3Client`` it is a
                 ``StorageObjectNotFoundException``, which is one.
             StorageException: When the store refuses the request or cannot
-                be reached (``AsyncMinIOClient``).
+                be reached (``AsyncS3Client``).
             IntegrationDisabledException: When the client was built with
                 ``enabled=False``.
         """
@@ -570,7 +570,7 @@ class SubjectObjectStorage:
 
         With ``max_bytes``, only the first ``max_bytes`` bytes are requested
         from the store (a ``Range`` read through
-        :meth:`~tempest_fastapi_sdk.storage.AsyncMinIOClient.stream_object`),
+        :meth:`~tempest_fastapi_sdk.storage.AsyncS3Client.stream_object`),
         and reading stops there even if the store answers with more. An
         object that was swapped for a larger one after a :meth:`stat` never
         enters memory whole.
@@ -592,10 +592,10 @@ class SubjectObjectStorage:
             ValueError: When the subject id or name is invalid, or
                 ``max_bytes`` is not positive.
             FileNotFoundError: When the object is missing — from
-                ``AsyncMinIOClient`` it is a
+                ``AsyncS3Client`` it is a
                 ``StorageObjectNotFoundException``, which is one.
             StorageException: When the store refuses the request or cannot
-                be reached (``AsyncMinIOClient``).
+                be reached (``AsyncS3Client``).
             IntegrationDisabledException: When the client was built with
                 ``enabled=False``.
         """
@@ -648,7 +648,7 @@ class SubjectObjectStorage:
         """Erase every object under the subject's prefix.
 
         Lists the prefix and removes the keys with
-        :meth:`~tempest_fastapi_sdk.storage.AsyncMinIOClient.remove_objects`
+        :meth:`~tempest_fastapi_sdk.storage.AsyncS3Client.remove_objects`
         (one S3 ``DeleteObjects`` request per 1000 keys). Objects of other
         subjects are never listed, so never deleted. Calling it again is a
         no-op that returns ``0``.

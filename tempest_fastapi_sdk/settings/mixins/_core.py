@@ -50,7 +50,7 @@ class EnvironmentSettings(BaseAppSettings):
     * :class:`CORSSettings` — ``"*"`` in ``CORS_ORIGINS``.
     * :class:`TokenSettings` — an empty ``TOKEN_SECRET``.
     * :class:`TaskIQSettings` — an empty ``TASKIQ_BROKER_URL``.
-    * :class:`StorageSettings` — the MinIO default access or secret key,
+    * :class:`StorageSettings` — the local MinIO default access or secret key,
       ``STORAGE_SECURE`` off, or ``STORAGE_PUBLIC_SECURE`` explicitly
       off.
     * :class:`EmailSettings` — a Mailpit/MailHog host, loopback on port
@@ -79,7 +79,7 @@ class EnvironmentSettings(BaseAppSettings):
         description=(
             "Required. ``production`` refuses to build while a composed "
             "mixin holds a development value (SQLite, placeholder secrets, "
-            "CORS ``*``, debug/reload, in-memory broker, MinIO default keys)."
+            "CORS ``*``, debug/reload, in-memory broker, local MinIO default keys)."
         ),
         examples=["development", "test", "production"],
     )

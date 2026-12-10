@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import Response
 
-    from tempest_fastapi_sdk.storage.minio_client import AsyncMinIOClient
+    from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
 
 _DEFAULT_MEDIA_TYPE: str = "application/octet-stream"
 
@@ -206,14 +206,14 @@ def _strip_control_chars(value: str) -> str:
 
 
 class DownloadUtils:
-    """Serve files for download — from a local directory **or** MinIO.
+    """Serve files for download — from a local directory **or** S3.
 
     Pick the backend **once at construction**:
 
     * pass a directory (``DownloadUtils("var/uploads")``) to serve files
       from local disk, or
-    * pass an :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`
-      (``DownloadUtils(minio_client)``) to stream objects straight from a
+    * pass an :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`
+      (``DownloadUtils(s3_client)``) to stream objects straight from a
       bucket.
 
     Then call :meth:`download` with the file's path/key for either backend.
@@ -223,25 +223,25 @@ class DownloadUtils:
     arbitrary files — the same 404 as a missing file.
 
     Attributes:
-        base_dir (Path | None): Resolved local root, or ``None`` in MinIO
+        base_dir (Path | None): Resolved local root, or ``None`` in S3
             mode.
     """
 
-    def __init__(self, source: str | Path | AsyncMinIOClient) -> None:
-        """Initialize with a local directory or a MinIO client.
+    def __init__(self, source: str | Path | AsyncS3Client) -> None:
+        """Initialize with a local directory or an S3 client.
 
         Args:
-            source (str | Path | AsyncMinIOClient): A directory path to
-                serve files from local disk, or an ``AsyncMinIOClient`` to
+            source (str | Path | AsyncS3Client): A directory path to
+                serve files from local disk, or an ``AsyncS3Client`` to
                 stream objects from a bucket. The local directory is
                 resolved to an absolute path; it need not exist yet.
         """
         if isinstance(source, (str, Path)):
             self.base_dir: Path | None = Path(source).resolve()
-            self._minio: AsyncMinIOClient | None = None
+            self._s3: AsyncS3Client | None = None
         else:
             self.base_dir = None
-            self._minio = source
+            self._s3 = source
 
     async def download(
         self,
@@ -258,13 +258,13 @@ class DownloadUtils:
         """Build a download response for ``key`` from the configured backend.
 
         Works the same for both backends: local disk returns a streamed
-        ``FileResponse`` (range-aware), MinIO returns a ``StreamingResponse``
+        ``FileResponse`` (range-aware), S3 returns a ``StreamingResponse``
         proxied from the bucket — range- and validator-aware when
         ``request`` is passed.
 
         Args:
             key (str): File path (local, relative to ``base_dir``) or object
-                key (MinIO).
+                key (S3).
             subdir (str): Optional sub-directory / key prefix.
             filename (str | None): Name presented to the client. Defaults to
                 the basename of ``key``.
@@ -272,9 +272,9 @@ class DownloadUtils:
             as_attachment (bool): ``True`` forces a download; ``False`` asks
                 for ``inline``, granted only to a type in
                 :data:`INLINE_SAFE_MEDIA_TYPES`.
-            request (Request | None): The incoming request. MinIO mode needs
+            request (Request | None): The incoming request. S3 mode needs
                 it to answer ``Range`` with ``206`` and validators with
-                ``304`` (see :meth:`AsyncMinIOClient.download_response`);
+                ``304`` (see :meth:`AsyncS3Client.download_response`);
                 local mode ignores it, because ``FileResponse`` already reads
                 ``Range`` from the ASGI scope.
             cache_control (str | None): ``Cache-Control`` value for the
@@ -286,17 +286,17 @@ class DownloadUtils:
 
         Returns:
             Response: A ``FileResponse`` (local) or ``StreamingResponse``
-            (MinIO) ready to return from a router.
+            (S3) ready to return from a router.
 
         Raises:
             NotFoundException: Local mode, when the path escapes ``base_dir``
                 or the file is missing.
-            StorageObjectNotFoundException: MinIO mode, when the object is
+            StorageObjectNotFoundException: S3 mode, when the object is
                 missing (a :class:`FileNotFoundError`).
         """
-        if self._minio is not None:
+        if self._s3 is not None:
             object_key = f"{subdir.rstrip('/')}/{key}" if subdir else key
-            return await self._minio.download_response(
+            return await self._s3.download_response(
                 object_key,
                 request=request,
                 filename=filename,
@@ -333,13 +333,13 @@ class DownloadUtils:
         Raises:
             NotFoundException: If the path escapes ``base_dir``, does not
                 exist, or is not a regular file.
-            RuntimeError: When this ``DownloadUtils`` was built with a MinIO
+            RuntimeError: When this ``DownloadUtils`` was built with an S3
                 client (no local ``base_dir``) — use :meth:`download`.
         """
         if self.base_dir is None:
             raise RuntimeError(
                 "resolve()/file_response() need a local DownloadUtils; "
-                "this one is MinIO-backed — call download(key) instead."
+                "this one is S3-backed — call download(key) instead."
             )
         root: Path = (self.base_dir / subdir).resolve() if subdir else self.base_dir
         target: Path = (root / relative_path).resolve()

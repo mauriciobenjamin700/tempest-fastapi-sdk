@@ -421,7 +421,7 @@ def ratchet_violations(
 
 STORAGE_PT_V0389: str = (
     "Use para responder falha do MinIO sem importar `minio`: todo método do "
-    "`AsyncMinIOClient` levanta `StorageException` (#852) no lugar de `S3Error`. "
+    "`AsyncS3Client` levanta `StorageException` (#852) no lugar de `S3Error`. "
     "O código S3 fica em `exc.s3_code`. Medido contra um servidor MinIO; "
     "`storage.client.<método>` chamado direto não é traduzido.\n"
 )
@@ -429,14 +429,14 @@ STORAGE_PT_V0389: str = (
 
 STORAGE_EN_V0389: str = (
     "Use this to answer a MinIO failure without importing `minio`: every "
-    "`AsyncMinIOClient` method raises `StorageException` (#852). The S3 code is "
+    "`AsyncS3Client` method raises `StorageException` (#852). The S3 code is "
     "in `exc.s3_code`. Measured against a MinIO server; "
     "`storage.client.<method>` called directly is not translated.\n"
 )
 """The English mirror of :data:`STORAGE_PT_V0389`."""
 
 CHANGELOG_V0389: str = (
-    "- `AsyncMinIOClient` não deixa escapar `S3Error`. Medido contra um servidor\n"
+    "- `AsyncS3Client` não deixa escapar `S3Error`. Medido contra um servidor\n"
     "  MinIO: `put_object` com access key inexistente → `502`,\n"
     "  `get_object_bytes` de chave ausente → `404`.\n"
 )
@@ -456,7 +456,7 @@ class TestTheGuardFires:
     def test_citing_the_test_file_clears_it(self) -> None:
         cited = STORAGE_PT_V0389.replace(
             "Medido contra um servidor MinIO;",
-            "Medido contra um servidor MinIO (`tests/storage/test_minio_errors.py`);",
+            "Medido contra um servidor MinIO (`tests/storage/test_s3_errors.py`);",
         )
         assert uncited_claims(cited) == []
 
@@ -487,22 +487,18 @@ class TestTheGuardFires:
         assert len(uncited_claims("Medido no bloco `python` acima.\n")) == 1
 
     def test_a_test_cited_in_the_next_paragraph_does_not_count(self) -> None:
-        text = (
-            "Medido contra o MinIO.\n\nTestes: `tests/storage/test_minio_errors.py`.\n"
-        )
+        text = "Medido contra o MinIO.\n\nTestes: `tests/storage/test_s3_errors.py`.\n"
         assert uncited_claims(text) == ["Medido contra o MinIO."]
 
     def test_a_test_cited_in_the_next_bullet_does_not_count(self) -> None:
         text = (
-            "- Medido contra o MinIO.\n"
-            "- Testes: `tests/storage/test_minio_errors.py`.\n"
+            "- Medido contra o MinIO.\n- Testes: `tests/storage/test_s3_errors.py`.\n"
         )
         assert uncited_claims(text) == ["- Medido contra o MinIO."]
 
     def test_a_continuation_line_of_the_same_bullet_counts(self) -> None:
         text = (
-            "- Medido contra o MinIO.\n"
-            "  Testes: `tests/storage/test_minio_errors.py`.\n"
+            "- Medido contra o MinIO.\n  Testes: `tests/storage/test_s3_errors.py`.\n"
         )
         assert uncited_claims(text) == []
 

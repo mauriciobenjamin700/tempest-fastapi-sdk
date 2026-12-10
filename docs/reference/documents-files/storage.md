@@ -1,16 +1,16 @@
 ---
-description: "Object storage (MinIO, S3 ou disco local), upload resumível (tus) e os clientes de storage."
+description: "Object storage (S3 ou disco local), upload resumível (tus) e os clientes de storage."
 ---
 
 # `tempest_fastapi_sdk.storage`
 
-Object storage (MinIO, S3 ou disco local), upload resumível (tus) e os clientes de storage.
+Object storage (S3 ou disco local), upload resumível (tus) e os clientes de storage.
 
 [« Documentos e arquivos](../documents-files.md)
 
 ---
 
-::: tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient
+::: tempest_fastapi_sdk.storage.s3_client.AsyncS3Client
     options:
       inherited_members:
         - stream_object
@@ -23,9 +23,9 @@ Object storage (MinIO, S3 ou disco local), upload resumível (tus) e os clientes
         - presigned_get_urls
         - put_objects
         - get_objects_bytes
-::: tempest_fastapi_sdk.storage.minio_client.ObjectStat
-::: tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError
-::: tempest_fastapi_sdk.storage.bucket_router.BucketRoutedMinIOClient
+::: tempest_fastapi_sdk.storage.s3_client.ObjectStat
+::: tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError
+::: tempest_fastapi_sdk.storage.bucket_router.BucketRoutedS3Client
 ::: tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient
     options:
       inherited_members:
@@ -56,6 +56,6 @@ Object storage (MinIO, S3 ou disco local), upload resumível (tus) e os clientes
 ::: tempest_fastapi_sdk.storage.tus.s3_store.TusObjectClient
 ::: tempest_fastapi_sdk.storage.tus.models.TusUpload
 
-::: tempest_fastapi_sdk.storage.minio_client.PutObjectItem
+::: tempest_fastapi_sdk.storage.s3_client.PutObjectItem
 ::: tempest_fastapi_sdk.storage.tus.router.TUS_CORS_ALLOW_HEADERS
 ::: tempest_fastapi_sdk.storage.tus.router.TUS_CORS_EXPOSE_HEADERS

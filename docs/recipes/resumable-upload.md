@@ -12,7 +12,7 @@ lado servidor com `make_tus_router`.
 
 !!! info "Sem extra novo"
     O router e o `LocalTusStore` usam só o que a instalação base já traz (FastAPI e a
-    stdlib). O `S3TusStore` sobre o `AsyncMinIOClient` pede o extra `[minio]`.
+    stdlib). O `S3TusStore` sobre o `AsyncS3Client` pede o extra `[s3]`.
 
 ## O exemplo mínimo
 
@@ -179,12 +179,12 @@ essa função (fora de contexto seguro, isto é, sem HTTPS), cai num UUID montad
 deixa um upload órfão, que o `purge_expired()` apaga. Não precisa do `IdempotencyMiddleware` para esta rota: ele guarda a resposta pela
 digest das credenciais, e um token renovado entre a tentativa e a repetição já não casa.
 
-## MinIO / S3: `S3TusStore`
+## S3: `S3TusStore`
 
 ```python
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, S3TusStore, make_tus_router
+from tempest_fastapi_sdk.storage import AsyncS3Client, S3TusStore, make_tus_router
 
-client = AsyncMinIOClient(
+client = AsyncS3Client(
     endpoint="localhost:9000",
     access_key="minioadmin",
     secret_key="minioadmin",

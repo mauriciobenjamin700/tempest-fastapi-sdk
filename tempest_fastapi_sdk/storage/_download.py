@@ -1,7 +1,7 @@
 """Stream a stored object as an HTTP download, for any object store.
 
-:meth:`AsyncMinIOClient.download_response
-<tempest_fastapi_sdk.storage.AsyncMinIOClient.download_response>` and
+:meth:`AsyncS3Client.download_response
+<tempest_fastapi_sdk.storage.AsyncS3Client.download_response>` and
 :meth:`LocalObjectStorageClient.download_response
 <tempest_fastapi_sdk.storage.LocalObjectStorageClient.download_response>`
 answer the same request the same way — validators, ``Range``, security
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from starlette.requests import Request
     from starlette.responses import StreamingResponse
 
-    from tempest_fastapi_sdk.storage.minio_client import ObjectStat
+    from tempest_fastapi_sdk.storage.s3_client import ObjectStat
 
 
 class DownloadableStore(Protocol):
@@ -83,8 +83,8 @@ async def object_download_response(
 
     The behaviour (validators, ``Range``, ``304``/``206``/``416``, security
     headers, content disposition) is documented on
-    :meth:`AsyncMinIOClient.download_response
-    <tempest_fastapi_sdk.storage.AsyncMinIOClient.download_response>`, which
+    :meth:`AsyncS3Client.download_response
+    <tempest_fastapi_sdk.storage.AsyncS3Client.download_response>`, which
     delegates here.
 
     Args:

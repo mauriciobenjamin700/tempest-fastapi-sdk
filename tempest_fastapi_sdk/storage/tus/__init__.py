@@ -7,7 +7,7 @@ persist every upload's state, so an interrupted upload resumes across a
 restart of the process.
 
 Needs no extra beyond the base install; :class:`S3TusStore` over
-:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` needs ``[minio]``.
+:class:`~tempest_fastapi_sdk.storage.AsyncS3Client` needs ``[s3]``.
 """
 
 from tempest_fastapi_sdk.storage.tus.models import (

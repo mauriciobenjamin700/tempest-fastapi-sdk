@@ -16,10 +16,10 @@ from tempest_fastapi_sdk.exceptions import (
     FileTooLargeException,
     InvalidFileTypeException,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import (
     LocalUploadStorage,
-    MinIOUploadStorage,
+    S3UploadStorage,
     UploadResult,
     UploadStorage,
     UploadUtils,
@@ -101,7 +101,7 @@ class _FakeMinioObject:
 
 
 class _FakeMinioInline:
-    """Compact stand-in covering only the methods MinIOUploadStorage uses."""
+    """Compact stand-in covering only the methods S3UploadStorage uses."""
 
     def __init__(self) -> None:
         self.objects: dict[str, _FakeMinioObject] = {}
@@ -153,10 +153,10 @@ class _FakeMinioInline:
 
 
 @pytest.fixture
-def minio_client(monkeypatch: pytest.MonkeyPatch) -> AsyncMinIOClient:
+def s3_client(monkeypatch: pytest.MonkeyPatch) -> AsyncS3Client:
     fake = _FakeMinioInline()
     monkeypatch.setattr("minio.Minio", lambda *a, **kw: fake)
-    return AsyncMinIOClient(
+    return AsyncS3Client(
         endpoint="x",
         access_key="ak",
         secret_key="sk",
@@ -164,9 +164,9 @@ def minio_client(monkeypatch: pytest.MonkeyPatch) -> AsyncMinIOClient:
     )
 
 
-class TestMinIOUploadStorage:
-    async def test_write_via_client(self, minio_client: AsyncMinIOClient) -> None:
-        storage = MinIOUploadStorage(minio_client)
+class TestS3UploadStorage:
+    async def test_write_via_client(self, s3_client: AsyncS3Client) -> None:
+        storage = S3UploadStorage(s3_client)
         result = await storage.write_stream(
             "x.bin",
             _stream(b"abcdefgh"),
@@ -177,8 +177,8 @@ class TestMinIOUploadStorage:
         assert result.path is None
         assert result.url is not None and "x.bin" in result.url
 
-    async def test_write_enforces_size(self, minio_client: AsyncMinIOClient) -> None:
-        storage = MinIOUploadStorage(minio_client)
+    async def test_write_enforces_size(self, s3_client: AsyncS3Client) -> None:
+        storage = S3UploadStorage(s3_client)
         with pytest.raises(FileTooLargeException):
             await storage.write_stream(
                 "big",
@@ -186,33 +186,33 @@ class TestMinIOUploadStorage:
                 max_size_bytes=20,
             )
 
-    async def test_delete_then_exists(self, minio_client: AsyncMinIOClient) -> None:
-        storage = MinIOUploadStorage(minio_client)
+    async def test_delete_then_exists(self, s3_client: AsyncS3Client) -> None:
+        storage = S3UploadStorage(s3_client)
         await storage.write_stream("k", _stream(b"x"))
         assert await storage.exists("k") is True
         await storage.delete("k")
         assert await storage.exists("k") is False
 
-    async def test_presigned_url(self, minio_client: AsyncMinIOClient) -> None:
-        storage = MinIOUploadStorage(minio_client)
+    async def test_presigned_url(self, s3_client: AsyncS3Client) -> None:
+        storage = S3UploadStorage(s3_client)
         await storage.write_stream("k", _stream(b"x"))
         url = await storage.presigned_url("k")
         assert url and "k" in url
 
-    def test_satisfies_protocol(self, minio_client: AsyncMinIOClient) -> None:
-        storage = MinIOUploadStorage(minio_client)
+    def test_satisfies_protocol(self, s3_client: AsyncS3Client) -> None:
+        storage = S3UploadStorage(s3_client)
         assert isinstance(storage, UploadStorage)
 
 
 class TestUploadUtilsBackendIntegration:
-    async def test_save_with_minio_client(
+    async def test_save_with_s3_client(
         self,
         tmp_path: Path,
-        minio_client: AsyncMinIOClient,
+        s3_client: AsyncS3Client,
     ) -> None:
         # Pass the MinIO client straight to the constructor — no per-call
         # storage argument anymore.
-        utils = UploadUtils(minio_client)
+        utils = UploadUtils(s3_client)
         upload = UploadFile(
             file=BytesIO(b"\x89PNG\r\n\x1a\nrest"),
             filename="logo.png",
@@ -222,7 +222,7 @@ class TestUploadUtilsBackendIntegration:
         assert str(key) == "logo.png"
         # The object landed in MinIO (no local dir), reachable via the client.
         assert utils.upload_dir is None
-        assert (await minio_client.stat_object("logo.png")).key == "logo.png"
+        assert (await s3_client.stat_object("logo.png")).key == "logo.png"
 
     async def test_save_with_local_dir(self, tmp_path: Path) -> None:
         utils = UploadUtils(tmp_path)

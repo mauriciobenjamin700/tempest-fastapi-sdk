@@ -17,7 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.storage.presign import (
     check_post_limits,
     download_overrides,
@@ -25,14 +25,14 @@ from tempest_fastapi_sdk.storage.presign import (
 from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
 
 
-def minio(**kwargs: Any) -> AsyncMinIOClient:
+def minio(**kwargs: Any) -> AsyncS3Client:
     """Build a client against an endpoint nothing listens on.
 
     Args:
         **kwargs (Any): Overrides for the constructor.
 
     Returns:
-        AsyncMinIOClient: The client.
+        AsyncS3Client: The client.
     """
     options: dict[str, Any] = {
         "endpoint": "127.0.0.1:9",
@@ -42,7 +42,7 @@ def minio(**kwargs: Any) -> AsyncMinIOClient:
         "default_bucket": "media",
     }
     options.update(kwargs)
-    return AsyncMinIOClient(**options)
+    return AsyncS3Client(**options)
 
 
 def conditions(policy: str) -> list[Any]:
@@ -109,7 +109,7 @@ class TestPostLimits:
             check_post_limits(min_bytes=min_bytes, max_bytes=max_bytes)
 
 
-class TestMinIOPostPolicy:
+class TestS3PostPolicy:
     async def test_the_policy_signs_the_key_type_and_size_range(self) -> None:
         post = await minio().presigned_post_policy(
             "ev/photo.jpg", max_bytes=1000, min_bytes=1, content_type="image/jpeg"
@@ -152,7 +152,7 @@ class TestMinIOPostPolicy:
             )
 
 
-class TestMinIOGetOverrides:
+class TestS3GetOverrides:
     async def test_overrides_are_signed_query_parameters(self) -> None:
         url = await minio().presigned_get_url(
             "ev/photo.jpg", media_type="image/jpeg", as_attachment=False

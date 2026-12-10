@@ -1,13 +1,13 @@
 ---
-description: "Use para validar e gravar `UploadFile` em disco ou MinIO/S3 com `UploadUtils`; contém allowlist de extensão, `ImageMediaTypeEnum`, magic bytes, `replace`, `write_stream` e migração."
+description: "Use para validar e gravar `UploadFile` em disco ou S3 com `UploadUtils`; contém allowlist de extensão, `ImageMediaTypeEnum`, magic bytes, `replace`, `write_stream` e migração."
 ---
 
-# Uploads — disco local + S3 / MinIO
+# Uploads — disco local + S3
 
 `UploadUtils` valida e grava o `UploadFile` do FastAPI. O backend é escolhido
 **uma vez, no construtor**: uma **pasta** grava em disco local, um
-**`AsyncMinIOClient`** grava num bucket S3/MinIO, e o resto do código não muda.
-Requer o extra `[upload]` (e `[minio]` para MinIO).
+**`AsyncS3Client`** grava num bucket S3, e o resto do código não muda.
+Requer o extra `[upload]` (e `[s3]` para S3).
 
 !!! tip "Validação fica no `UploadUtils`"
     Extensão, MIME, tamanho, magic bytes e `content_validator` rodam no
@@ -31,7 +31,7 @@ recusa.
 
 ```text
 UploadUtils(
-    source: str | Path | AsyncMinIOClient | None = None,
+    source: str | Path | AsyncS3Client | None = None,
     *,
     backend: UploadStorage | None = None,
     max_size_bytes: int | None = None,
@@ -45,7 +45,7 @@ UploadUtils(
 
 | Parâmetro | O que faz |
 | --- | --- |
-| `source` | Pasta (disco local, criada se faltar) ou `AsyncMinIOClient` (bucket). `None` só com `backend=` |
+| `source` | Pasta (disco local, criada se faltar) ou `AsyncS3Client` (bucket). `None` só com `backend=` |
 | `backend` | Backend pronto (`GoogleDriveUploadStorage`, um `UploadStorage` seu); ignora a seleção por `source` |
 | `max_size_bytes` | Teto do arquivo, conferido enquanto o stream é lido. `None` ou `0` desliga |
 | `allowed_extensions` | Allowlist de extensão. Ponto e caixa normalizados (`{"PNG", ".jpg"}` funciona). `None` ou `set()` desliga |
@@ -73,7 +73,7 @@ await uploads.save(
 
 | Parâmetro | O que faz |
 | --- | --- |
-| `subdir` | Subpasta local ou prefixo de key no MinIO (`"avatars"`, `str(user.id)`) |
+| `subdir` | Subpasta local ou prefixo de key no S3 (`"avatars"`, `str(user.id)`) |
 | `filename` | Nome final fixo (`f"{user_id}.jpg"`); reduzido ao basename, protegido contra path traversal |
 | `keep_original_name` | Mantém o nome enviado; sem ele (e sem `filename`) o nome é um UUID com a extensão original |
 | `content_validator` | Predicado sobre o **primeiro chunk**; `False` recusa e remove o parcial |
@@ -216,21 +216,21 @@ async def upload(file: UploadFile) -> dict[str, str]:
         return uploads
     ```
 
-## Fazer upload para MinIO / S3
+## Fazer upload para S3
 
-Passe o `AsyncMinIOClient` no lugar da pasta; a rota é a mesma.
+Passe o `AsyncS3Client` no lugar da pasta; a rota é a mesma.
 
 ```python
 from fastapi import APIRouter, UploadFile
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
 router = APIRouter()
-minio = AsyncMinIOClient(**settings.storage_kwargs())
-uploads = UploadUtils(minio, max_size_bytes=10 * 1024 * 1024)
+s3 = AsyncS3Client(**settings.storage_kwargs())
+uploads = UploadUtils(s3, max_size_bytes=10 * 1024 * 1024)
 
 
 @router.post("/logos")
@@ -613,13 +613,13 @@ precisa de backend pluggável manual.
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
-if settings.UPLOAD_BACKEND == "minio":
-    uploads = UploadUtils(AsyncMinIOClient(**settings.storage_kwargs()))
+if settings.UPLOAD_BACKEND == "s3":
+    uploads = UploadUtils(AsyncS3Client(**settings.storage_kwargs()))
 else:
     uploads = UploadUtils(settings.UPLOAD_DIR)
 ```
@@ -661,7 +661,7 @@ salva. Tudo passa pelo **mesmo backend**, então não há como salvar num e apag
 no outro. Para apagar sem substituir, `await uploads.delete(key)` devolve
 `True`/`False`.
 
-Para **baixar** o que foi enviado (local ou MinIO), use o
+Para **baixar** o que foi enviado (local ou S3), use o
 [`DownloadUtils`](downloads.md) — ele aceita o mesmo backend no construtor.
 
 ## Gravar um stream direto no backend — `write_stream` e `UploadResult`
@@ -690,7 +690,7 @@ async def store_report(chunks: AsyncIterator[bytes]) -> UploadResult:
 
 | Campo | Tipo | Conteúdo |
 | --- | --- | --- |
-| `key` | `str` | Identificador canônico — caminho relativo no local, key S3 no MinIO |
+| `key` | `str` | Identificador canônico — caminho relativo no local, key do objeto no S3 |
 | `size` | `int` | Bytes gravados |
 | `path` | `Path` ou `None` | Caminho em disco, só quando o backend escreve em filesystem |
 | `url` | `str` ou `None` | URL de download (presigned ou estática), quando o backend sabe gerar |
@@ -702,8 +702,8 @@ async def store_report(chunks: AsyncIterator[bytes]) -> UploadResult:
 ## Arquivo grande: presigned PUT direto no bucket
 
 Acima de ~50 MB, evite que o arquivo passe pelo seu processo: o cliente faz
-`PUT` direto no MinIO por uma URL presigned. Veja
-[Storage MinIO/S3](storage.md#presigned-url-upload-direto-do-browser).
+`PUT` direto no S3 por uma URL presigned. Veja
+[Storage S3](storage.md#presigned-url-upload-direto-do-browser).
 
 ## Migrar de < v0.41.0
 
@@ -711,7 +711,7 @@ Na v0.41.0 o backend passou para o construtor e o `save(file, storage=...)` por
 chamada **foi removido**.
 
 - `UploadUtils("./dir")` continua igual (disco local).
-- `UploadUtils("./tmp")` + `save(file, storage=MinIOUploadStorage(client))`
+- `UploadUtils("./tmp")` + `save(file, storage=S3UploadStorage(client))`
   → vira `UploadUtils(client)` + `save(file)`.
 - `save()` agora devolve a **key** (relativa), não um caminho absoluto —
   guarde a key e use `DownloadUtils.download(key)` pra servir.
@@ -720,7 +720,7 @@ chamada **foi removido**.
 ## Recap
 
 - `UploadUtils` escolhe o backend **uma vez, no construtor**: pasta grava em
-  disco, `AsyncMinIOClient` grava no bucket.
+  disco, `AsyncS3Client` grava no bucket.
 - `save()` devolve a **key** relativa (`Path`); é ela que vai para o banco.
 - Recusas: tipo, MIME, magic bytes e `content_validator` → `415
   INVALID_FILE_TYPE`; tamanho → `413 FILE_TOO_LARGE`; sem token numa rota com

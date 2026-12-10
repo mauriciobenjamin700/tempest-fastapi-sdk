@@ -78,8 +78,8 @@ class PresignedUrlUnsupportedException(AppException):
 class StorageException(AppException):
     """Raised when the object store refuses or fails an operation.
 
-    :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` (and
-    :class:`~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient`) raise this
+    :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` (and
+    :class:`~tempest_fastapi_sdk.storage.BucketRoutedS3Client`) raise this
     hierarchy instead of letting ``minio.error.S3Error`` and the transport
     errors of ``urllib3`` escape, so a route that stores a file answers a
     clean envelope without importing ``minio``. The original error is

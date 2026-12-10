@@ -234,16 +234,16 @@ class RegistryModelSource:
         if path.exists():
             return version, path
 
-        minio = self._registry.minio
+        s3 = self._registry.s3
         bucket = self._registry.bucket
-        if minio is None or bucket is None:
+        if s3 is None or bucket is None:
             raise RuntimeError(
                 f"{self.name} version {version} is registered but the registry "
                 "has no object-storage client to download it with",
             )
         partial = path.with_name(f"{path.name}.part")
         try:
-            await minio.fget_object(str(row.file_key), partial, bucket=bucket)
+            await s3.fget_object(str(row.file_key), partial, bucket=bucket)
             expected = self._expected_digest(row)
             if expected is not None:
                 actual, _ = await asyncio.to_thread(_read_file_digest, partial)

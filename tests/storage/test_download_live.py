@@ -2,7 +2,7 @@
 
 Opt-in (``make test-docker``): starts a MinIO container and serves one of
 its objects through a FastAPI route built on
-:meth:`AsyncMinIOClient.download_response`, so "``206`` for the three range
+:meth:`AsyncS3Client.download_response`, so "``206`` for the three range
 forms, ``416``, ``304`` by ETag and by date" is measured against the real
 store — its ETag format, its ``Last-Modified`` resolution and its answer to
 ``get_object(offset=, length=)`` — rather than against the in-memory fake.
@@ -22,7 +22,7 @@ import pytest_asyncio
 from fastapi import FastAPI, Request
 from starlette.responses import Response
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-storage-download-probe"
@@ -122,7 +122,7 @@ async def served(
         tuple[httpx.AsyncClient, _GetObjectSpy]: The client and the spy on
         the store reads.
     """
-    storage = AsyncMinIOClient(
+    storage = AsyncS3Client(
         endpoint=minio_endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",

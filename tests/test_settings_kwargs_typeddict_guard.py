@@ -135,8 +135,8 @@ from tempest_fastapi_sdk.settings import (
     ZapSettings,
 )
 from tempest_fastapi_sdk.storage import (
-    AsyncMinIOClient,
-    BucketRoutedMinIOClient,
+    AsyncS3Client,
+    BucketRoutedS3Client,
     LocalObjectStorageClient,
 )
 from tempest_fastapi_sdk.utils import EmailUtils, JWTUtils, UploadUtils
@@ -228,11 +228,11 @@ KWARGS_TARGETS: dict[
     ),
     (StorageSettings, "storage_kwargs"): (
         StorageKwargs,
-        (AsyncMinIOClient.__init__, BucketRoutedMinIOClient.__init__),
+        (AsyncS3Client.__init__, BucketRoutedS3Client.__init__),
     ),
     (StorageSettings, "minio_kwargs"): (
         StorageKwargs,
-        (AsyncMinIOClient.__init__, BucketRoutedMinIOClient.__init__),
+        (AsyncS3Client.__init__, BucketRoutedS3Client.__init__),
     ),
     (SessionSettings, "session_cookie_kwargs"): (
         SessionCookieKwargs,
@@ -648,8 +648,8 @@ from tempest_fastapi_sdk.settings import (
     ZapSettings,
 )
 from tempest_fastapi_sdk.storage import (
-    AsyncMinIOClient,
-    BucketRoutedMinIOClient,
+    AsyncS3Client,
+    BucketRoutedS3Client,
     LocalObjectStorageClient,
     StorageBucketCredential,
 )
@@ -697,9 +697,9 @@ def check_all(
     GoogleOAuthClient(**oauth_s.google_kwargs())
     GitHubOAuthClient(**oauth_s.github_kwargs())
     LocalObjectStorageClient(**storage_s.local_storage_kwargs())
-    AsyncMinIOClient(**storage_s.storage_kwargs())
-    AsyncMinIOClient(**storage_s.minio_kwargs())
-    BucketRoutedMinIOClient(**storage_s.storage_kwargs(), bucket_credentials=creds)
+    AsyncS3Client(**storage_s.storage_kwargs())
+    AsyncS3Client(**storage_s.minio_kwargs())
+    BucketRoutedS3Client(**storage_s.storage_kwargs(), bucket_credentials=creds)
     resp = Response()
     resp.set_cookie(value="tok", **session_s.session_cookie_kwargs())
     resp.delete_cookie(**session_s.session_cookie_delete_kwargs())

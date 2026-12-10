@@ -65,10 +65,10 @@ def bound_purpose(purpose: str, params: dict[str, str]) -> str:
 
 
 LOCAL_STORAGE_CHUNK_SIZE: int = 64 * 1024
-"""Chunk size of reads and stream copies, the ``AsyncMinIOClient`` default."""
+"""Chunk size of reads and stream copies, the ``AsyncS3Client`` default."""
 
 LOCAL_PRESIGN_MAX_EXPIRES: timedelta = timedelta(days=7)
-"""Longest link lifetime accepted, the S3 limit ``AsyncMinIOClient`` has."""
+"""Longest link lifetime accepted, the S3 limit ``AsyncS3Client`` has."""
 
 LOCAL_META_SUFFIX: str = ".meta.json"
 """Suffix of the metadata file beside each object in the ``meta/`` tree.

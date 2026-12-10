@@ -27,6 +27,7 @@ from pathlib import Path
 
 import pytest
 
+from tempest_fastapi_sdk.core.deprecation import DEPRECATIONS
 from tests._root_names import former_root_exports
 
 PUBLIC_MODULES: tuple[str, ...] = (
@@ -142,15 +143,23 @@ def test_former_root_names_are_in_the_reference(
     Until 1.0.0 the root was in ``PUBLIC_MODULES`` with ~900 names in its
     ``__all__``, which kept each one documented. The root now exports only
     the core, so the frozen 0.392.0 map takes that job: the migration guide
-    sends a reader to the reference's top-level page for each of them.
+    sends a reader to the reference's top-level page for each of them. A
+    name renamed in 1.0.0 (``AsyncMinIOClient``) counts by its current name,
+    which is the one the page links.
 
     Args:
         rendered_anchors (frozenset[str]): Symbols the reference renders.
     """
+    renamed = {
+        entry.old: entry.new
+        for entry in DEPRECATIONS
+        if entry.owner is None and "." not in entry.old and "." not in entry.new
+    }
     missing = sorted(
         name
         for name in former_root_exports()
-        if name not in rendered_anchors and name not in ALLOWED_ABSENT
+        if renamed.get(name, name) not in rendered_anchors
+        and name not in ALLOWED_ABSENT
     )
     assert not missing, (
         f"names the 0.x root exported lost their reference anchor: {missing}"

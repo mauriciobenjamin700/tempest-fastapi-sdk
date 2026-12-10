@@ -6016,7 +6016,7 @@ métodos herdados com `inherited_members`.
   `OVERSIZED_FILES` vazio.
 - Saem `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`,
   `testing.test_database`/`test_session`, `settings.MinIOSettings` e a
-  leitura de `MINIO_*`; `DEPRECATIONS` vazio.
+  leitura de `MINIO_*`; as entradas da 0.x saem de `DEPRECATIONS`.
 - `BaseAppSettings.REMOVED_ENV_VARS`: nome antigo ainda definido (ambiente ou
   `.env`) recusa o boot com `SettingsError` `ANTIGO -> NOVO`, sem valor;
   `StorageSettings` lista as oito `MINIO_*`
@@ -6026,3 +6026,30 @@ métodos herdados com `inherited_members`.
 - Guia `docs/migration/1-0.md` (+ `.en.md`): como achar os usos na 0.392.0,
   núcleo, de-para de cada grupo, `MINIO_*` → `STORAGE_*`, retornos
   estreitados.
+
+## 1.0.0: MinIO → S3 em toda a superfície
+
+- O cliente fala a API S3 com qualquer storage compatível; a superfície
+  passa a se chamar S3: `AsyncS3Client`, `BucketRoutedS3Client`,
+  `S3UploadStorage`, módulo `storage.s3_client` (os privados
+  `_s3_presign`/`_s3_serve`/`_s3_surface` também), `ArtifactRegistry(s3=)`
+  + `.s3`, extra `[s3]`, `tempest new --extras s3` (flag `@@if s3@@` nos
+  templates; `--extras minio` grava `[s3]` e avisa), linha `s3` do
+  `tempest doctor`, `S3_EXTRAS` no `cli.docker_compose`.
+- Nome antigo continua, com `TempestDeprecationWarning`, até a 1.10.0:
+  9 entradas em `DEPRECATIONS` (`S3_RENAME_SINCE`/`S3_RENAME_REMOVED_IN` em
+  `core/deprecation.py`); `storage.minio_client` é shim que avisa no import;
+  `StorageSettings.minio_kwargs()` avisa e devolve `storage_kwargs()`;
+  `[minio]` segue no `pyproject.toml` com as mesmas deps
+  (`tests/storage/test_minio_names_deprecated.py`).
+- O registro aceita nome antigo pontilhado (`StorageSettings.minio_kwargs`,
+  `ArtifactRegistry.minio`) e mede o `since` contra
+  `RELEASE_UNDER_PREPARATION`; a `reference/top` liga o nome antigo da raiz
+  da 0.x ao novo.
+- Guard `tests/test_s3_naming_guard.py`: nome com `minio` não volta à
+  superfície pública (exceções: shim, nomes registrados, `MINIO_IMAGE`/
+  `MINIO_MC_IMAGE` do servidor MinIO do compose).
+- Mantêm o nome do produto: dependência `minio>=7.2.20` e `from minio
+  import`, serviço `minio` do compose (servidor MinIO local), `minioadmin`,
+  `MINIO_ROOT_*`, `REMOVED_ENV_VARS` `MINIO_* -> STORAGE_*`.
+- Guia `docs/migration/1-0.md#minio-s3` (+ `.en.md`) com o de-para.

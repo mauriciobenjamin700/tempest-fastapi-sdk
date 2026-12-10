@@ -26,7 +26,7 @@ from tempest_fastapi_sdk.storage.local_crypto import (
     EncryptedHeader,
     LocalObjectCipher,
 )
-from tempest_fastapi_sdk.storage.minio_client import ObjectDeleteError
+from tempest_fastapi_sdk.storage.s3_client import ObjectDeleteError
 
 if TYPE_CHECKING:
     pass

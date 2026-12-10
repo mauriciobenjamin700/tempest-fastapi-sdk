@@ -25,7 +25,7 @@ from starlette.responses import Response
 
 from tempest_fastapi_sdk import register_exception_handlers
 from tempest_fastapi_sdk.api import make_signed_path_dependency
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import sign_path
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
@@ -101,7 +101,7 @@ async def served(
         tuple[httpx.AsyncClient, list[str]]: The client and the keys the
         store was asked to ``stat``.
     """
-    storage = AsyncMinIOClient(
+    storage = AsyncS3Client(
         endpoint=minio_endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",
@@ -194,7 +194,7 @@ async def test_rejected_url_never_reaches_the_store(
 async def test_serve_object_in_redirect_mode_behind_the_signature(
     minio_endpoint: str,
 ) -> None:
-    storage = AsyncMinIOClient(
+    storage = AsyncS3Client(
         endpoint=minio_endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",

@@ -17,7 +17,7 @@ This page shows what you see when you use a deprecated name, how to turn the war
 - Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
 
 !!! info "1.0.0 removed everything 0.x deprecated"
-    During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. What to change in each case is in the [1.0 migration guide](migration/1-0.md). Today no public name is deprecated.
+    During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. What to change in each case is in the [1.0 migration guide](migration/1-0.md). The only deprecated names today are the MinIO ones 1.0.0 renamed to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest), which warn until 1.10.0 — table in [MinIO → S3](migration/1-0.md#minio-s3).
 
 ## What you see
 

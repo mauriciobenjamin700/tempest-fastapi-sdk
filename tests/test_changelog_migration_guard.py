@@ -11,7 +11,7 @@ The rule: an entry (a top-level ``- `` bullet with its indented lines, or a
 loose paragraph) whose text contains ``**Quebra`` also contains a line that
 starts with ``**Migração:**``, saying what to change in the calling code::
 
-    - **`AsyncMinIOClient` não deixa mais vazar `S3Error`** (#852). ...
+    - **`AsyncS3Client` não deixa mais vazar `S3Error`** (#852). ...
       **Quebra quem fazia `except S3Error`.**
       **Migração:** troque por `except StorageException` e leia `s3_code`.
 
@@ -139,7 +139,7 @@ def violations(text: str) -> list[str]:
 SHIPPED_0_389_0: str = """\
 ### Changed
 
-- **`AsyncMinIOClient` não deixa mais vazar `minio.error.S3Error`** (#852).
+- **`AsyncS3Client` não deixa mais vazar `minio.error.S3Error`** (#852).
   Todo método traduz `S3Error` para exceções novas do SDK.
   `503` (`MaxRetryError`). **Quebra quem fazia `except S3Error`**: troque por
   `except StorageException` (ou `FileNotFoundError` para chave ausente) e
@@ -178,7 +178,7 @@ class TestChangelog:
 class TestGuardFires:
     def test_the_shipped_shape_fails_in_unreleased(self) -> None:
         assert violations(_changelog(SHIPPED_0_389_0)) == [
-            "[Unreleased] - **`AsyncMinIOClient` não deixa mais vazar "
+            "[Unreleased] - **`AsyncS3Client` não deixa mais vazar "
             "`minio.error.S3Error`** (#852)."
         ]
 
@@ -203,7 +203,7 @@ class TestGuardFires:
     def test_migration_in_another_entry_does_not_count(self) -> None:
         moved = SHIPPED_0_389_0 + "  **Migração:** troque o import.\n"
         assert violations(_changelog(moved)) == [
-            "[Unreleased] - **`AsyncMinIOClient` não deixa mais vazar "
+            "[Unreleased] - **`AsyncS3Client` não deixa mais vazar "
             "`minio.error.S3Error`** (#852)."
         ]
 

@@ -17,7 +17,7 @@ Esta página mostra o que você vê quando usa um nome depreciado, como transfor
 - Toda entrada do CHANGELOG que quebra compatibilidade (prosa marcada com **Quebra**) traz uma linha **Migração:** dizendo o que trocar no seu código.
 
 !!! info "A 1.0.0 removeu tudo que a 0.x depreciou"
-    Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` e as variáveis `MINIO_*`. O que trocar em cada caso está no [Guia de migração 1.0](migration/1-0.md). Hoje nenhum nome público está depreciado.
+    Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` e as variáveis `MINIO_*`. O que trocar em cada caso está no [Guia de migração 1.0](migration/1-0.md). Depreciados hoje são só os nomes MinIO que a 1.0.0 trocou por S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` e os outros), que avisam até a 1.10.0 — tabela em [MinIO → S3](migration/1-0.md#minio-s3).
 
 ## O que você vê
 

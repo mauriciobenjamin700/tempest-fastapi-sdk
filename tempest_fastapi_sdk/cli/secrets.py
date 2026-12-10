@@ -32,7 +32,7 @@ from pathlib import Path
 
 import typer
 
-# Secret env vars a Tempest service signs/authenticates with. MinIO and
+# Secret env vars a Tempest service signs/authenticates with. S3 and
 # database credentials are intentionally excluded — those are external
 # credentials, not values the service is free to regenerate.
 _DEFAULT_KEYS: tuple[str, ...] = ("JWT_SECRET", "TOKEN_SECRET")

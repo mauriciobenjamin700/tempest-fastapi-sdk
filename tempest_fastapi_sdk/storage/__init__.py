@@ -1,20 +1,28 @@
-"""Object-storage primitives — MinIO / S3-compatible, or the local disk.
+"""Object-storage primitives — S3-compatible, or the local disk.
 
-The MinIO client wraps the official ``minio`` package via
+The S3 client wraps the official ``minio`` package via
 ``asyncio.to_thread`` so it slots into the SDK's async-first
 conventions without forking the wire protocol. Install with the
-``[minio]`` extra.
+``[s3]`` extra.
 
 :class:`LocalObjectStorageClient` answers the same calls from a directory
 of the server and signs links to the app's own routes, which
 :func:`make_local_storage_router` serves. It needs no extra, except
 ``[storage-encryption]`` to encrypt the files at rest (``encryption_keys``).
 
-:class:`BucketRoutedMinIOClient` is the S3 client for a store that binds each
+:class:`BucketRoutedS3Client` is the S3 client for a store that binds each
 access key to one bucket: every call is signed with the credential of the
 bucket it names.
+
+The MinIO-era names (``AsyncMinIOClient``, ``BucketRoutedMinIOClient``, the
+``minio_client`` module) still resolve here until 1.10.0, emitting
+:class:`~tempest_fastapi_sdk.core.TempestDeprecationWarning` with the S3
+name to use.
 """
 
+from typing import TYPE_CHECKING
+
+from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.settings.storage_credential import (
     StorageBucketCredential as StorageBucketCredential,
 )
@@ -25,7 +33,7 @@ from tempest_fastapi_sdk.storage._download import (
     object_download_response as object_download_response,
 )
 from tempest_fastapi_sdk.storage.bucket_router import (
-    BucketRoutedMinIOClient as BucketRoutedMinIOClient,
+    BucketRoutedS3Client as BucketRoutedS3Client,
 )
 from tempest_fastapi_sdk.storage.local_client import (
     DEFAULT_LOCAL_MAX_UPLOAD_BYTES as DEFAULT_LOCAL_MAX_UPLOAD_BYTES,
@@ -75,23 +83,23 @@ from tempest_fastapi_sdk.storage.local_crypto import (
 from tempest_fastapi_sdk.storage.local_router import (
     make_local_storage_router as make_local_storage_router,
 )
-from tempest_fastapi_sdk.storage.minio_client import (
-    AsyncMinIOClient as AsyncMinIOClient,
-)
-from tempest_fastapi_sdk.storage.minio_client import (
-    ObjectDeleteError as ObjectDeleteError,
-)
-from tempest_fastapi_sdk.storage.minio_client import (
-    ObjectStat as ObjectStat,
-)
-from tempest_fastapi_sdk.storage.minio_client import (
-    PutObjectItem as PutObjectItem,
-)
 from tempest_fastapi_sdk.storage.presign import (
     POST_FILE_FIELD as POST_FILE_FIELD,
 )
 from tempest_fastapi_sdk.storage.presign import (
     PresignedPost as PresignedPost,
+)
+from tempest_fastapi_sdk.storage.s3_client import (
+    AsyncS3Client as AsyncS3Client,
+)
+from tempest_fastapi_sdk.storage.s3_client import (
+    ObjectDeleteError as ObjectDeleteError,
+)
+from tempest_fastapi_sdk.storage.s3_client import (
+    ObjectStat as ObjectStat,
+)
+from tempest_fastapi_sdk.storage.s3_client import (
+    PutObjectItem as PutObjectItem,
 )
 from tempest_fastapi_sdk.storage.tus import (
     TUS_CORS_ALLOW_HEADERS as TUS_CORS_ALLOW_HEADERS,
@@ -137,8 +145,8 @@ __all__: list[str] = [
     "POST_FILE_FIELD",
     "TUS_CORS_ALLOW_HEADERS",
     "TUS_CORS_EXPOSE_HEADERS",
-    "AsyncMinIOClient",
-    "BucketRoutedMinIOClient",
+    "AsyncS3Client",
+    "BucketRoutedS3Client",
     "DownloadableStore",
     "LocalObjectCipher",
     "LocalObjectNotFoundError",
@@ -158,3 +166,6 @@ __all__: list[str] = [
     "make_tus_router",
     "object_download_response",
 ]
+
+if not TYPE_CHECKING:
+    __getattr__ = deprecated_module_getattr(__name__, globals())

@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tempest_fastapi_sdk._root_exports import CORE_NAMES, LAZY_ATTRIBUTES
+from tempest_fastapi_sdk.core.deprecation import DEPRECATIONS
 
 if TYPE_CHECKING:
     from mkdocs.config.defaults import MkDocsConfig
@@ -53,6 +54,25 @@ ROOT_PACKAGE: str = "tempest_fastapi_sdk"
 
 _TITLE_RE: re.Pattern[str] = re.compile(r"^# (.+)$", re.MULTILINE)
 _MODULE_RE: re.Pattern[str] = re.compile(r"`(tempest_fastapi_sdk[\w.]*)`")
+
+
+def renamed_names() -> dict[tuple[str, str], str]:
+    """Map a renamed module attribute to its current name, per package.
+
+    1.0.0 renamed some former root names (``AsyncMinIOClient`` →
+    ``AsyncS3Client``); the old name still resolves, warning, but the
+    reference documents only the new one, so the index links there.
+
+    Returns:
+        dict[tuple[str, str], str]: ``(package, old)`` to ``new`` for every
+        ``DEPRECATIONS`` entry that renames a module attribute to another
+        attribute of the same module.
+    """
+    return {
+        (entry.module, entry.old): entry.new
+        for entry in DEPRECATIONS
+        if entry.owner is None and "." not in entry.old and "." not in entry.new
+    }
 
 
 def domain_names() -> dict[str, str]:
@@ -204,10 +224,14 @@ def render_index(
         module page, sorted by module, each linking that page, naming the
         subpackage to import from and listing its names as ``autorefs``
         links, sorted case-insensitively. An alias links to the name it
-        aliases (see :func:`alias_target`).
+        aliases (see :func:`alias_target`), and a name renamed in 1.0.0
+        links to its current name (see :func:`renamed_names`).
     """
+    renamed = renamed_names()
     exports: dict[str, object] = {
-        name: getattr(importlib.import_module(package), name)
+        name: getattr(
+            importlib.import_module(package), renamed.get((package, name), name)
+        )
         for name, package in lazy.items()
     }
     core_links: list[str] = []
@@ -215,8 +239,12 @@ def render_index(
     imports: dict[str, set[str]] = defaultdict(set)
     for name, value in exports.items():
         package = lazy[name]
-        target = alias_target(name, package, exports)
-        label = f"`{name}` (= `{target}`)" if target else f"`{name}`"
+        current = renamed.get((package, name))
+        target = current or alias_target(name, package, exports)
+        if current:
+            label = f"`{name}` (→ `{current}`, 1.0)"
+        else:
+            label = f"`{name}` (= `{target}`)" if target else f"`{name}`"
         link = f"[{label}][{identifier(package, target or name)}]"
         if name in core:
             core_links.append(link)

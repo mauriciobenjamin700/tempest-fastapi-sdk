@@ -1,4 +1,4 @@
-"""``AsyncMinIOClient(enabled=False)`` — the storage half of the kill-switch.
+"""``AsyncS3Client(enabled=False)`` — the storage half of the kill-switch.
 
 ``STORAGE_ENABLED=false`` makes ``storage_kwargs()`` carry
 ``enabled=False``. The client built from it must still construct (the app
@@ -19,17 +19,17 @@ import pytest
 
 from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
+from tempest_fastapi_sdk.storage import AsyncS3Client, PutObjectItem
 
-Operation = Callable[[AsyncMinIOClient], Awaitable[Any]]
+Operation = Callable[[AsyncS3Client], Awaitable[Any]]
 """One public call against the client under test."""
 
 
-async def call_stream(client: AsyncMinIOClient) -> Any:
+async def call_stream(client: AsyncS3Client) -> Any:
     """Open a stream, which is where the object is first requested.
 
     Args:
-        client (AsyncMinIOClient): The disabled client.
+        client (AsyncS3Client): The disabled client.
 
     Returns:
         Any: Never returns; the call raises.
@@ -64,16 +64,16 @@ OPERATIONS: dict[str, Operation] = {
     "put_objects": lambda c: c.put_objects([PutObjectItem(key="a.txt", data=b"x")]),
     "get_objects_bytes": lambda c: c.get_objects_bytes(["a.txt"]),
 }
-"""Every public operation of ``AsyncMinIOClient``."""
+"""Every public operation of ``AsyncS3Client``."""
 
 
-def disabled_client() -> AsyncMinIOClient:
+def disabled_client() -> AsyncS3Client:
     """Build the client the way ``storage_kwargs()`` does with the flag off.
 
     Returns:
-        AsyncMinIOClient: A client built with ``enabled=False``.
+        AsyncS3Client: A client built with ``enabled=False``.
     """
-    return AsyncMinIOClient(
+    return AsyncS3Client(
         endpoint="localhost:9000",
         access_key="minioadmin",
         secret_key="minioadmin",
@@ -85,10 +85,10 @@ def test_operations_cover_the_public_surface() -> None:
     """A new public coroutine must join ``OPERATIONS`` (or this fails)."""
     public = {
         name
-        for klass in AsyncMinIOClient.__mro__
+        for klass in AsyncS3Client.__mro__
         if klass is not object
         for name in vars(klass)
-        if not name.startswith("_") and callable(getattr(AsyncMinIOClient, name))
+        if not name.startswith("_") and callable(getattr(AsyncS3Client, name))
     }
     assert public == set(OPERATIONS)
 
@@ -109,17 +109,17 @@ def test_the_raw_client_attribute_refuses_too() -> None:
         _ = disabled_client().client
 
 
-def test_builds_without_the_minio_extra(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A deployment with storage off need not install ``[minio]``."""
+def test_builds_without_the_s3_extra(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A deployment with storage off need not install ``[s3]``."""
     monkeypatch.setitem(sys.modules, "minio", None)
     client = disabled_client()
     assert client.enabled is False
     with pytest.raises(ImportError):
-        AsyncMinIOClient(endpoint="h", access_key="a", secret_key="s")
+        AsyncS3Client(endpoint="h", access_key="a", secret_key="s")
 
 
 def test_enabled_client_keeps_its_minio() -> None:
-    client = AsyncMinIOClient(endpoint="h:9000", access_key="a", secret_key="s")
+    client = AsyncS3Client(endpoint="h:9000", access_key="a", secret_key="s")
     assert client.enabled is True
     assert client.client is client._presign_client
 

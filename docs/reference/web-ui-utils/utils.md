@@ -11,7 +11,7 @@ Utilitários: validação BR, senha, HTTP client, retry, upload, datas e formata
 ---
 
 ::: tempest_fastapi_sdk.utils.storage_backends.LocalUploadStorage
-::: tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage
+::: tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage
 ::: tempest_fastapi_sdk.utils.http_client.HTTPClient
 ::: tempest_fastapi_sdk.utils.http_client.HTTPFileContent
 ::: tempest_fastapi_sdk.utils.http_client.HTTPFilePart

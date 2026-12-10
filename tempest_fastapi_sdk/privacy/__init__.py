@@ -8,11 +8,11 @@ Two halves, one per place personal data lives:
   erasure (:func:`~tempest_fastapi_sdk.testing.assert_subject_graph_valid`
   turns that into a CI guard);
 - :class:`SubjectObjectStorage` keeps every object of a subject under one
-  prefix of an :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` and
+  prefix of an :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` and
   erases the prefix in S3 batch deletes.
 
 ``SubjectGraph`` needs only SQLAlchemy (base install).
-``SubjectObjectStorage`` needs a client, which needs the ``[minio]`` extra;
+``SubjectObjectStorage`` needs a client, which needs the ``[s3]`` extra;
 importing this package does not.
 """
 

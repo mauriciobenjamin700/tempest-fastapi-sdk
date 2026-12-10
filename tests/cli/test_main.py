@@ -156,7 +156,7 @@ class TestNew:
                 "--path",
                 str(tmp_path),
                 "--extras",
-                "auth,cache,minio,queue,email",
+                "auth,cache,s3,queue,email",
             ],
         )
         assert result.exit_code == 0, result.stdout + result.stderr
@@ -293,6 +293,23 @@ class TestNew:
         claude_md = (target / "CLAUDE.md").read_text()
         assert "`admin,auth,cache,tasks`" in claude_md
 
+    def test_the_minio_alias_pins_s3_with_a_notice(self, tmp_path: Path) -> None:
+        """``[minio]`` is ``[s3]`` since 1.0.0; a new project pins the new name."""
+        result = runner.invoke(
+            app,
+            ["new", "demo_svc", "--path", str(tmp_path), "--extras", "minio"],
+        )
+        assert result.exit_code == 0, result.stdout + result.stderr
+        assert "the [minio] extra is [s3] since 1.0.0" in result.stderr
+        target = tmp_path / "demo_svc"
+        pyproject = (target / "pyproject.toml").read_text()
+        assert "tempest-fastapi-sdk[s3]>=" in pyproject
+        assert "minio" not in pyproject
+        assert (
+            "AsyncS3Client"
+            in (target / "src" / "api" / "dependencies" / "resources.py").read_text()
+        )
+
     def test_extras_are_deduplicated_and_sorted(self, tmp_path: Path) -> None:
         result = runner.invoke(
             app,
@@ -387,6 +404,8 @@ class TestScaffoldHelpers:
         assert new._resolve_extras("admin") == "admin,auth"
         assert new._resolve_extras("auth,cache,auth") == "auth,cache"
         assert new._resolve_extras("tasks,cache") == new._resolve_extras("cache,tasks")
+        assert new._resolve_extras("minio,s3") == "s3"
+        assert "s3" in new.template_flags("minio")
 
     def test_render_replaces_placeholders(self) -> None:
         from tempest_fastapi_sdk.cli import new

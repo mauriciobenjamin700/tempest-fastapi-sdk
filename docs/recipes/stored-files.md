@@ -17,8 +17,8 @@ serviço que cuida disso reescreve a mesma dança na mão:
 O `StoredFileServiceMixin` faz esse fluxo **uma vez**, parametrizado pelo
 **nome do campo** — então um mesmo serviço cuida de vários campos de arquivo
 sem repetição. Ele monta por cima do [`UploadUtils`](uploads.md) (upload +
-validação) e do [`AsyncMinIOClient`](storage.md) (presigned URL); requer os
-extras `[upload]` e `[minio]`.
+validação) e do [`AsyncS3Client`](storage.md) (presigned URL); requer os
+extras `[upload]` e `[s3]`.
 
 !!! info "Escopo: o caso comum"
     Cobre **uma chave por campo → URL presigned**. Thumbnails, variantes
@@ -34,7 +34,7 @@ O mixin não constrói nada: ele lê dois colaboradores de `self` —
 ```python
 from tempest_fastapi_sdk import BaseService
 from tempest_fastapi_sdk.services import StoredFileServiceMixin
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.db.models import UserModel
@@ -49,7 +49,7 @@ class UserService(
     def __init__(
         self,
         repository: UserRepository,
-        storage: AsyncMinIOClient,
+        storage: AsyncS3Client,
         upload_utils: UploadUtils,
     ) -> None:
         super().__init__(repository)
@@ -96,8 +96,8 @@ class UserService(
     **lê os colaboradores de `self`** via *structural typing* (Protocols
     `SupportsUpload` e `SupportsPresign`): qualquer objeto com os métodos certos
     serve. Consequência prática: **importar o mixin não puxa os extras**
-    `[upload]`/`[minio]` — eles só entram quando você de fato instancia um
-    `UploadUtils` / `AsyncMinIOClient`.
+    `[upload]`/`[s3]` — eles só entram quando você de fato instancia um
+    `UploadUtils` / `AsyncS3Client`.
 
 !!! note "`repository: Any` no mixin — e o mypy"
     O mixin declara `repository: Any` só como anotação. Sem isso, o mypy
@@ -298,7 +298,7 @@ class EventService(
 - Misture `StoredFileServiceMixin[Model]` no serviço (**depois** de
   `BaseService[Repo, Response]` na MRO) e exponha `upload_utils` + `storage`.
   O mixin não tem estado próprio: lê os colaboradores de `self` via Protocol,
-  então importá-lo não puxa os extras `[upload]`/`[minio]`.
+  então importá-lo não puxa os extras `[upload]`/`[s3]`.
 - `set_file(ref, file, *, field, subdir=...)` → sobe, troca a antiga,
   persiste. Detach-safe.
 - `file_url(key, *, expires=...)` → URL presigned ou `None`.

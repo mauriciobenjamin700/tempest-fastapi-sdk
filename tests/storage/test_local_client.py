@@ -1,6 +1,6 @@
 """``LocalObjectStorageClient`` — the disk-backed ``SubjectStorageClient``.
 
-The client answers the same calls as ``AsyncMinIOClient`` from a directory,
+The client answers the same calls as ``AsyncS3Client`` from a directory,
 so these tests pin the S3-shaped behaviour (``NoSuchKey`` on a missing key,
 a no-op delete of a missing key, a ``/``-ended "directory" in a
 non-recursive listing) and what a disk adds: atomic replacement, keys that

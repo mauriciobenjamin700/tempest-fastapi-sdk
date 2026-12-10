@@ -1,4 +1,4 @@
-"""Tests for tempest_fastapi_sdk.storage.BucketRoutedMinIOClient.
+"""Tests for tempest_fastapi_sdk.storage.BucketRoutedS3Client.
 
 ``minio.Minio`` is replaced by a fake that remembers the access key it was
 built with and talks to one shared in-memory store that grants each key a
@@ -19,8 +19,8 @@ from pydantic import SecretStr
 
 from tempest_fastapi_sdk.exceptions import IntegrationDisabledException
 from tempest_fastapi_sdk.storage import (
-    AsyncMinIOClient,
-    BucketRoutedMinIOClient,
+    AsyncS3Client,
+    BucketRoutedS3Client,
     PutObjectItem,
     StorageBucketCredential,
 )
@@ -247,10 +247,10 @@ def _credential(access_key: str) -> StorageBucketCredential:
 
 
 @pytest.fixture
-def client(store: _Store) -> BucketRoutedMinIOClient:
+def client(store: _Store) -> BucketRoutedS3Client:
     """A router: ``images`` on the primary key, two buckets on their own."""
     del store
-    return BucketRoutedMinIOClient(
+    return BucketRoutedS3Client(
         "storage.local:9000",
         PRIMARY_KEY,
         "images-secret",
@@ -268,16 +268,16 @@ def _keys(store: _Store) -> set[str]:
 
 
 class TestConstruction:
-    def test_is_an_async_minio_client(self, client: BucketRoutedMinIOClient) -> None:
-        assert isinstance(client, AsyncMinIOClient)
+    def test_is_an_async_s3_client(self, client: BucketRoutedS3Client) -> None:
+        assert isinstance(client, AsyncS3Client)
 
-    def test_routed_buckets(self, client: BucketRoutedMinIOClient) -> None:
+    def test_routed_buckets(self, client: BucketRoutedS3Client) -> None:
         assert client.routed_buckets == frozenset({"documents", "archive"})
 
     def test_empty_bucket_name_refused(self, store: _Store) -> None:
         del store
         with pytest.raises(ValueError, match="empty bucket name"):
-            BucketRoutedMinIOClient(
+            BucketRoutedS3Client(
                 "s:9000",
                 PRIMARY_KEY,
                 "x",
@@ -285,7 +285,7 @@ class TestConstruction:
             )
 
     async def test_disabled_builds_no_route_and_refuses(self) -> None:
-        disabled = BucketRoutedMinIOClient(
+        disabled = BucketRoutedS3Client(
             "s:9000",
             PRIMARY_KEY,
             "x",
@@ -301,7 +301,7 @@ class TestDispatch:
     """Every bucket-scoped operation is signed with its bucket's key."""
 
     async def test_bucket_lifecycle(
-        self, client: BucketRoutedMinIOClient, store: _Store
+        self, client: BucketRoutedS3Client, store: _Store
     ) -> None:
         assert await client.bucket_exists("documents") is True
         assert await client.ensure_bucket("documents") is False
@@ -311,7 +311,7 @@ class TestDispatch:
         assert _keys(store) == {DOCUMENTS_KEY, ARCHIVE_KEY}
 
     async def test_object_io(
-        self, client: BucketRoutedMinIOClient, store: _Store, tmp_path: Path
+        self, client: BucketRoutedS3Client, store: _Store, tmp_path: Path
     ) -> None:
         await client.put_object("a.txt", b"doc", bucket="documents")
         source = tmp_path / "in.txt"
@@ -337,9 +337,7 @@ class TestDispatch:
         assert store.buckets["documents"] == {}
         assert _keys(store) == {DOCUMENTS_KEY}
 
-    async def test_presigned(
-        self, client: BucketRoutedMinIOClient, store: _Store
-    ) -> None:
+    async def test_presigned(self, client: BucketRoutedS3Client, store: _Store) -> None:
         get_url = await client.presigned_get_url("a.pdf", bucket="documents")
         put_url = await client.presigned_put_url("a.pdf", bucket="documents")
         post = await client.presigned_post_policy(
@@ -354,7 +352,7 @@ class TestDispatch:
     async def test_presigned_signed_against_public_endpoint(
         self, store: _Store
     ) -> None:
-        router = BucketRoutedMinIOClient(
+        router = BucketRoutedS3Client(
             "storage:9000",
             PRIMARY_KEY,
             "x",
@@ -366,9 +364,7 @@ class TestDispatch:
         assert f"X-Amz-Credential={DOCUMENTS_KEY}" in url
         assert _keys(store) == {DOCUMENTS_KEY}
 
-    async def test_delivery(
-        self, client: BucketRoutedMinIOClient, store: _Store
-    ) -> None:
+    async def test_delivery(self, client: BucketRoutedS3Client, store: _Store) -> None:
         await client.put_object(
             "a.txt", b"doc", bucket="documents", content_type="text/plain"
         )
@@ -380,9 +376,7 @@ class TestDispatch:
         assert DOCUMENTS_KEY in redirect.headers["x-accel-redirect"]
         assert _keys(store) == {DOCUMENTS_KEY}
 
-    async def test_batches(
-        self, client: BucketRoutedMinIOClient, store: _Store
-    ) -> None:
+    async def test_batches(self, client: BucketRoutedS3Client, store: _Store) -> None:
         await client.put_objects(
             [
                 PutObjectItem(key="a.txt", data=b"1"),
@@ -399,7 +393,7 @@ class TestDispatch:
 
 class TestFallback:
     async def test_unlisted_bucket_uses_primary(
-        self, client: BucketRoutedMinIOClient, store: _Store
+        self, client: BucketRoutedS3Client, store: _Store
     ) -> None:
         store.buckets["shared"] = {}
         await client.put_object("a.txt", b"x", bucket="shared")
@@ -408,7 +402,7 @@ class TestFallback:
         assert _keys(store) == {PRIMARY_KEY}
 
     async def test_no_bucket_uses_default_bucket_route(self, store: _Store) -> None:
-        router = BucketRoutedMinIOClient(
+        router = BucketRoutedS3Client(
             "s:9000",
             PRIMARY_KEY,
             "x",
@@ -419,14 +413,14 @@ class TestFallback:
         assert _keys(store) == {DOCUMENTS_KEY}
 
     async def test_list_buckets_and_client_stay_primary(
-        self, client: BucketRoutedMinIOClient, store: _Store
+        self, client: BucketRoutedS3Client, store: _Store
     ) -> None:
         assert await client.list_buckets() == ["images"]
         assert client.client.access_key == PRIMARY_KEY  # type: ignore[attr-defined]
         assert _keys(store) == {PRIMARY_KEY}
 
     async def test_wrong_key_is_what_the_fake_refuses(self, store: _Store) -> None:
-        plain = AsyncMinIOClient("s:9000", PRIMARY_KEY, "x", default_bucket="images")
+        plain = AsyncS3Client("s:9000", PRIMARY_KEY, "x", default_bucket="images")
         with pytest.raises(_AccessDeniedError):
             await plain.put_object("a.txt", b"x", bucket="documents")
         del store
@@ -434,7 +428,7 @@ class TestFallback:
 
 class TestCopy:
     async def test_same_credential_is_server_side(
-        self, client: BucketRoutedMinIOClient, store: _Store
+        self, client: BucketRoutedS3Client, store: _Store
     ) -> None:
         await client.put_object("a.txt", b"doc", bucket="documents")
         etag = await client.copy_object(
@@ -444,7 +438,7 @@ class TestCopy:
         assert ("documents-key", "copy_object", "documents") in store.calls
 
     async def test_cross_credential_reads_then_writes(
-        self, client: BucketRoutedMinIOClient, store: _Store
+        self, client: BucketRoutedS3Client, store: _Store
     ) -> None:
         await client.put_object(
             "a.txt",
@@ -474,7 +468,7 @@ class TestCopy:
         ]
 
     async def test_cross_credential_from_default_bucket(
-        self, client: BucketRoutedMinIOClient, store: _Store
+        self, client: BucketRoutedS3Client, store: _Store
     ) -> None:
         await client.put_object("a.png", b"img")
         await client.copy_object("a.png", "a.png", dest_bucket="documents")
