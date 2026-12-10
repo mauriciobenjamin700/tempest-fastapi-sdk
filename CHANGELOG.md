@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.392.1] — 2026-12-10
+
 ### Fixed
 
 - **O `tempest new` com `[minio]` ou `[email]` gerava um projeto que importava
