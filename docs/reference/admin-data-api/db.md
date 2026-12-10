@@ -30,6 +30,9 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
       inherited_members: true
 ::: tempest_fastapi_sdk.db.repository.RepositoryModelProtocol
 ::: tempest_fastapi_sdk.db.repository.UpsertSet
+::: tempest_fastapi_sdk.db.pages.OffsetPageDict
+::: tempest_fastapi_sdk.db.pages.CursorPageDict
+::: tempest_fastapi_sdk.db.pages.ChangesPageDict
 ::: tempest_fastapi_sdk.db.upsert.dialect_insert
 ::: tempest_fastapi_sdk.db.upsert.DialectInsert
 ::: tempest_fastapi_sdk.db.upsert.SessionOrBind

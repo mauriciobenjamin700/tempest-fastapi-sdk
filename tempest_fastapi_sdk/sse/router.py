@@ -19,7 +19,7 @@ opens the stream as many times as it is presented.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, Final
 
@@ -74,8 +74,8 @@ def make_sse_router(
     broker: SSEBroker | Callable[[Request], SSEBroker],
     *,
     tokens: JWTUtils | Callable[[Request], JWTUtils],
-    current_user: Callable[..., Coroutine[Any, Any, Any]],
-    fallback_user: Callable[..., Coroutine[Any, Any, Any]] | None = None,
+    current_user: Callable[..., Awaitable[Any]],
+    fallback_user: Callable[..., Awaitable[Any]] | None = None,
     channel_for: Callable[[Any], str] | None = None,
     prefix: str = "/sse",
     tag: str = "SSE",
@@ -111,10 +111,10 @@ def make_sse_router(
         tokens (JWTUtils | Callable[[Request], JWTUtils]): The helper that
             signs and verifies tickets — the same one that signs the
             access token, or a factory returning it.
-        current_user (Callable[..., Coroutine[Any, Any, Any]]): The
+        current_user (Callable[..., Awaitable[Any]]): The
             dependency that authenticates ``POST <prefix>/ticket`` and
             yields the user, raising on a missing or invalid session.
-        fallback_user (Callable[..., Coroutine[Any, Any, Any]] | None): A
+        fallback_user (Callable[..., Awaitable[Any]] | None): A
             **soft** user dependency the stream route asks when no ticket
             came — it returns ``None`` instead of raising. Lets a client
             that can send ``Authorization: Bearer`` skip the ticket, and,

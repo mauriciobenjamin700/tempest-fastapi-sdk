@@ -7,11 +7,11 @@ inherits them from :class:`_LocalLinksMixin`.
 from __future__ import annotations
 
 from collections.abc import (
+    Awaitable,
     Callable,
-    Coroutine,
 )
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 from urllib.parse import urlencode
 
 from tempest_fastapi_sdk.storage._local_base import (
@@ -311,7 +311,7 @@ class _LocalLinksMixin(_LocalClientSurface):
     def signature_dependency(
         self,
         purpose: str,
-    ) -> Callable[..., Coroutine[Any, Any, None]]:
+    ) -> Callable[..., Awaitable[None]]:
         """Build the FastAPI dependency that verifies this store's links.
 
         :func:`~tempest_fastapi_sdk.storage.make_local_storage_router` uses
@@ -323,7 +323,7 @@ class _LocalLinksMixin(_LocalClientSurface):
                 :data:`LOCAL_STORAGE_PUT_PURPOSE`.
 
         Returns:
-            Callable[..., Coroutine[Any, Any, None]]: The dependency from
+            Callable[..., Awaitable[None]]: The dependency from
             :func:`~tempest_fastapi_sdk.api.make_signed_path_dependency`,
             bound to this store's secret.
 

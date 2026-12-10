@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 TypedHandler = Callable[[Any, AgentContext], Awaitable[ToolReturn]]
 
 
-def schema_of(model: type[BaseModel]) -> dict[str, Any]:
+def schema_of(model: type[BaseModel]) -> dict[str, JsonValue]:
     """Return the JSON-schema a tool-calling model should see for ``model``.
 
     Pydantic emits ``$defs`` + ``$ref`` for nested models. Most local
@@ -64,7 +64,7 @@ def schema_of(model: type[BaseModel]) -> dict[str, Any]:
         model (type[BaseModel]): The arguments model.
 
     Returns:
-        dict[str, Any]: The inlined schema.
+        dict[str, JsonValue]: The inlined schema.
     """
     raw = model.model_json_schema()
     defs: dict[str, Any] = raw.pop("$defs", {})

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from types import SimpleNamespace
 from typing import Any
 
@@ -189,6 +190,47 @@ class TestSnapshot:
         assert "disks" in payload
         assert "gpus" in payload
         assert isinstance(payload["cpu"]["percent"], float)
+
+    def test_to_dict_is_the_asdict_of_0x(self) -> None:
+        """The 1.0 ``TypedDict`` return changes the annotation, not the value.
+
+        Through 0.x ``to_dict`` returned ``dataclasses.asdict``; the typed
+        version builds the dict by hand, and must keep the same keys and
+        values (``load_average`` stays a tuple).
+        """
+        snap = SystemMetrics(
+            cpu=CPUMetrics(
+                percent=12.5,
+                cores_logical=8,
+                cores_physical=4,
+                load_average=(0.5, 0.25, 0.125),
+            ),
+            memory=MemoryMetrics(
+                total_bytes=100, used_bytes=40, available_bytes=60, percent=40.0
+            ),
+            disks=[
+                DiskMetrics(
+                    path="/",
+                    total_bytes=10,
+                    used_bytes=4,
+                    free_bytes=6,
+                    percent=40.0,
+                )
+            ],
+            gpus=[
+                GPUMetrics(
+                    index=0,
+                    name="gpu",
+                    memory_total_bytes=8,
+                    memory_used_bytes=2,
+                    memory_free_bytes=6,
+                    utilization_percent=25.0,
+                    temperature_celsius=None,
+                )
+            ],
+        )
+        assert snap.to_dict() == dataclasses.asdict(snap)
+        assert snap.to_dict()["cpu"]["load_average"] == (0.5, 0.25, 0.125)
 
 
 def test_module_imports_psutil() -> None:

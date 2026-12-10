@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import Depends
@@ -20,7 +20,7 @@ def make_permission_checker(
     get_object: Callable[..., Any] | None = None,
     registry: PermissionRegistry | None = None,
     forbidden_message: str | None = None,
-) -> Callable[..., Coroutine[Any, Any, None]]:
+) -> Callable[..., Awaitable[None]]:
     """Build a FastAPI dependency enforcing an object-level permission.
 
     The returned dependency resolves the current user via ``get_user``
@@ -59,7 +59,7 @@ def make_permission_checker(
             message.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI
+        Callable[..., Awaitable[None]]: An async FastAPI
         dependency raising ``ForbiddenException`` on denial, ``None`` on
         success.
     """

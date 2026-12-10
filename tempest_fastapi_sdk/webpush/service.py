@@ -365,7 +365,7 @@ class WebPushSubscriptionService(Generic[SubscriptionModelT]):
         delivered: int = 0
         cursor: str | None = None
         while True:
-            page: dict[str, Any] = await self.repository.cursor_paginate(
+            page = await self.repository.cursor_paginate(
                 cursor=cursor,
                 limit=page_size,
             )

@@ -9,7 +9,7 @@ import hmac
 import json
 import time
 import uuid
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -192,7 +192,7 @@ class WebhookSignatureVerifier:
         error_message: str = "Invalid webhook signature",
         timestamp_header: str | None = None,
         max_age_seconds: int = 300,
-    ) -> Callable[..., Coroutine[Any, Any, bytes]]:
+    ) -> Callable[..., Awaitable[bytes]]:
         """Build a FastAPI dependency that validates the inbound webhook.
 
         The returned coroutine reads the raw body, verifies the header
@@ -227,7 +227,7 @@ class WebhookSignatureVerifier:
                 Ignored unless ``timestamp_header`` is set.
 
         Returns:
-            Callable[..., Coroutine[Any, Any, bytes]]: An async
+            Callable[..., Awaitable[bytes]]: An async
             FastAPI dependency that yields the raw body on success
             and raises :class:`UnauthorizedException` on mismatch.
         """
@@ -364,7 +364,7 @@ class RSAWebhookSignatureVerifier:
         self,
         *,
         error_message: str = "Invalid webhook signature",
-    ) -> Callable[..., Coroutine[Any, Any, bytes]]:
+    ) -> Callable[..., Awaitable[bytes]]:
         """Build a FastAPI dependency that validates the inbound webhook.
 
         Reads the raw body, verifies the RSA signature header, and
@@ -376,7 +376,7 @@ class RSAWebhookSignatureVerifier:
                 :class:`UnauthorizedException` when verification fails.
 
         Returns:
-            Callable[..., Coroutine[Any, Any, bytes]]: An async FastAPI
+            Callable[..., Awaitable[bytes]]: An async FastAPI
             dependency yielding the raw body on success and raising
             :class:`UnauthorizedException` on mismatch.
         """

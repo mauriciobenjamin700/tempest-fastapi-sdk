@@ -243,24 +243,17 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.media_types import (
         guess_media_type as guess_media_type,
     )
-    from tempest_fastapi_sdk.utils.metrics import (
-        CPUMetrics as CPUMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        DiskMetrics as DiskMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        GPUMetrics as GPUMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        MemoryMetrics as MemoryMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        MetricsUtils as MetricsUtils,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        SystemMetrics as SystemMetrics,
-    )
+    from tempest_fastapi_sdk.utils.metrics import CPUMetrics as CPUMetrics
+    from tempest_fastapi_sdk.utils.metrics import CPUMetricsDict as CPUMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import DiskMetrics as DiskMetrics
+    from tempest_fastapi_sdk.utils.metrics import DiskMetricsDict as DiskMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import GPUMetrics as GPUMetrics
+    from tempest_fastapi_sdk.utils.metrics import GPUMetricsDict as GPUMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import MemoryMetrics as MemoryMetrics
+    from tempest_fastapi_sdk.utils.metrics import MemoryMetricsDict as MemoryMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import MetricsUtils as MetricsUtils
+    from tempest_fastapi_sdk.utils.metrics import SystemMetrics as SystemMetrics
+    from tempest_fastapi_sdk.utils.metrics import SystemMetricsDict as SystemMetricsDict
     from tempest_fastapi_sdk.utils.opaque_token import (
         generate_opaque_token as generate_opaque_token,
     )
@@ -628,6 +621,11 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "MemoryMetrics": "tempest_fastapi_sdk.utils.metrics",
     "MetricsUtils": "tempest_fastapi_sdk.utils.metrics",
     "SystemMetrics": "tempest_fastapi_sdk.utils.metrics",
+    "CPUMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "DiskMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "GPUMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "MemoryMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "SystemMetricsDict": "tempest_fastapi_sdk.utils.metrics",
     "generate_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
     "hash_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
     "verify_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
@@ -822,6 +820,7 @@ __all__: list[str] = [
     "CPFField",
     "CPFOrCNPJField",
     "CPUMetrics",
+    "CPUMetricsDict",
     "CentsField",
     "ChoiceBR",
     "CircuitOpenError",
@@ -830,12 +829,14 @@ __all__: list[str] = [
     "DecimalPercentField",
     "DecimalRatioField",
     "DiskMetrics",
+    "DiskMetricsDict",
     "DownloadUtils",
     "EmailAttachment",
     "EmailUtils",
     "FailedRecipient",
     "FileStoreUtils",
     "GPUMetrics",
+    "GPUMetricsDict",
     "HTTPClient",
     "HTTPFileContent",
     "HTTPFilePart",
@@ -852,6 +853,7 @@ __all__: list[str] = [
     "LogUtils",
     "LongitudeField",
     "MemoryMetrics",
+    "MemoryMetricsDict",
     "MetricsUtils",
     "MinIOUploadStorage",
     "MobilePhoneBRField",
@@ -885,6 +887,7 @@ __all__: list[str] = [
     "StateBR",
     "SupportsWebViewLink",
     "SystemMetrics",
+    "SystemMetricsDict",
     "TOTPHelper",
     "ThrottleBackend",
     "ThrottleStatus",

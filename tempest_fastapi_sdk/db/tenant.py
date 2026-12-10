@@ -58,6 +58,7 @@ from sqlalchemy.sql.elements import ColumnElement
 from typing_extensions import TypeVar
 
 from tempest_fastapi_sdk.db.expressions import WhereClause
+from tempest_fastapi_sdk.db.pages import CursorPageDict, OffsetPageDict
 from tempest_fastapi_sdk.db.repository import (
     BaseRepository,
     RepositoryModelProtocol,
@@ -562,7 +563,7 @@ class TenantScopedRepository(
         ascending: bool = True,
         query: Any | None = None,
         where: WhereClause | None = None,
-    ) -> dict[str, Any]:
+    ) -> OffsetPageDict[TenantModelType]:
         """See :meth:`BaseRepository.paginate` — scoped to the tenant.
 
         When a pre-built ``query`` is passed, scope it yourself with
@@ -587,7 +588,7 @@ class TenantScopedRepository(
             where (WhereClause | None): Extra filter narrowing the tenant-scoped query.
 
         Returns:
-            dict[str, Any]: The pagination envelope.
+            OffsetPageDict[TenantModelType]: The pagination envelope.
         """
         return await super().paginate(
             self._with_tenant(filters),
@@ -607,7 +608,7 @@ class TenantScopedRepository(
         order_by: str = "created_at",
         ascending: bool = False,
         query: Any | None = None,
-    ) -> dict[str, Any]:
+    ) -> CursorPageDict[TenantModelType]:
         """See :meth:`BaseRepository.cursor_paginate` — scoped to the tenant.
 
         The tenant predicate is always appended via ``filters``, so it
@@ -632,7 +633,7 @@ class TenantScopedRepository(
                 fresh one.
 
         Returns:
-            dict[str, Any]: The pagination envelope.
+            CursorPageDict[TenantModelType]: The pagination envelope.
         """
         return await super().cursor_paginate(
             self._with_tenant(filters),

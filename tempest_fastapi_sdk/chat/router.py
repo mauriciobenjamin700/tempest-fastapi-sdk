@@ -764,13 +764,14 @@ def make_chat_router(
             ForbiddenException: When the caller is not a participant.
         """
         await _require_participant(service, conversation_id, user_id)
-        return await service.list_messages(
+        result = await service.list_messages(
             conversation_id,
             user_id=user_id,
             page=page,
             page_size=page_size,
             with_receipts=with_receipts,
         )
+        return {**result}
 
     @router.patch(
         "/messages/{message_id}",

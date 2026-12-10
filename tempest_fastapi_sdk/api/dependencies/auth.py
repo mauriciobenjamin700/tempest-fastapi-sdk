@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Coroutine, Iterable
-from typing import TYPE_CHECKING, Any, cast
+from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable
+from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
 from fastapi import Depends, Header, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -94,7 +94,7 @@ def make_token_dependency(
     header_name: str = "X-Token",
     error_message: str = "Invalid or missing token",
     allow_unauthenticated: bool = False,
-) -> Callable[..., Coroutine[Any, Any, None]]:
+) -> Callable[..., Awaitable[None]]:
     """Build a FastAPI dependency that validates a shared-secret header.
 
     The returned coroutine compares the inbound header value with
@@ -130,7 +130,7 @@ def make_token_dependency(
             every request through. For a local run nothing else reaches.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI
+        Callable[..., Awaitable[None]]: An async FastAPI
         dependency that raises :class:`UnauthorizedException` on
         mismatch and returns ``None`` on success.
 
@@ -386,9 +386,46 @@ def make_bearer_token_dependency(
     return _decode_bearer
 
 
-def make_jwt_user_dependency(
+@overload
+def make_jwt_user_dependency[UserT](
     tokens: JWTUtils | Callable[[Request], JWTUtils],
-    user_loader: Callable[..., Coroutine[Any, Any, Any]],
+    user_loader: Callable[..., Awaitable[UserT | None]],
+    *,
+    soft: Literal[False] = False,
+    bearer_scheme: HTTPBearer | None = None,
+    cookie_name: str | None = None,
+    query_param: str | None = None,
+    accepted_typ: Collection[str] = (ACCESS_TOKEN_TYPE,),
+    strict: bool = False,
+    legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
+    subject_claim: str = "sub",
+    error_message: str = MISSING_TOKEN_MESSAGE,
+    session_dependency: Callable[..., Any] | None = None,
+) -> Callable[..., Awaitable[UserT]]: ...
+
+
+@overload
+def make_jwt_user_dependency[UserT](
+    tokens: JWTUtils | Callable[[Request], JWTUtils],
+    user_loader: Callable[..., Awaitable[UserT | None]],
+    *,
+    soft: Literal[True],
+    bearer_scheme: HTTPBearer | None = None,
+    cookie_name: str | None = None,
+    query_param: str | None = None,
+    accepted_typ: Collection[str] = (ACCESS_TOKEN_TYPE,),
+    strict: bool = False,
+    legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
+    subject_claim: str = "sub",
+    error_message: str = MISSING_TOKEN_MESSAGE,
+    session_dependency: Callable[..., Any] | None = None,
+) -> Callable[..., Awaitable[UserT | None]]: ...
+
+
+@overload
+def make_jwt_user_dependency[UserT](
+    tokens: JWTUtils | Callable[[Request], JWTUtils],
+    user_loader: Callable[..., Awaitable[UserT | None]],
     *,
     soft: bool = False,
     bearer_scheme: HTTPBearer | None = None,
@@ -400,7 +437,24 @@ def make_jwt_user_dependency(
     subject_claim: str = "sub",
     error_message: str = MISSING_TOKEN_MESSAGE,
     session_dependency: Callable[..., Any] | None = None,
-) -> Callable[..., Coroutine[Any, Any, Any]]:
+) -> Callable[..., Awaitable[UserT | None]]: ...
+
+
+def make_jwt_user_dependency[UserT](
+    tokens: JWTUtils | Callable[[Request], JWTUtils],
+    user_loader: Callable[..., Awaitable[UserT | None]],
+    *,
+    soft: bool = False,
+    bearer_scheme: HTTPBearer | None = None,
+    cookie_name: str | None = None,
+    query_param: str | None = None,
+    accepted_typ: Collection[str] = (ACCESS_TOKEN_TYPE,),
+    strict: bool = False,
+    legacy_claims: Collection[str] = DEFAULT_LEGACY_TYPE_CLAIMS,
+    subject_claim: str = "sub",
+    error_message: str = MISSING_TOKEN_MESSAGE,
+    session_dependency: Callable[..., Any] | None = None,
+) -> Callable[..., Awaitable[UserT | None]]:
     """Build a FastAPI dependency that returns the authenticated user.
 
     The dependency:
@@ -439,7 +493,7 @@ def make_jwt_user_dependency(
         tokens (JWTUtils | Callable[[Request], JWTUtils]): The JWT helper used
             to verify the token, or a factory called with each request that
             returns it — for a helper built after import, in ``create_app``.
-        user_loader (Callable[..., Coroutine[Any, Any, Any]]): Async
+        user_loader (Callable[..., Awaitable[UserT | None]]): Async
             callable that receives the subject (typically the user id
             as a string) and returns the loaded user. When
             ``session_dependency`` is set it is called as
@@ -497,8 +551,13 @@ def make_jwt_user_dependency(
             session)``.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, Any]]: An async FastAPI
-        dependency yielding the user (or ``None`` in soft mode).
+        Callable[..., Awaitable[UserT | None]]: An async FastAPI
+        dependency yielding the user (or ``None`` in soft mode). The user
+        type is whatever ``user_loader`` returns, so a route reads the
+        consumer's own model, attributes of its subclass included; with
+        ``soft=False`` (the default, or ``Literal[False]``) the overloads
+        drop the ``None``, because the dependency raises instead of
+        yielding it.
     """
     decode_bearer = make_bearer_token_dependency(
         tokens,
@@ -512,14 +571,14 @@ def make_jwt_user_dependency(
         error_message=error_message,
     )
 
-    def _resolved(user: Any) -> Any:
+    def _resolved(user: UserT | None) -> UserT | None:
         """Apply the ``soft`` rule to whatever the loader returned.
 
         Args:
-            user (Any): The loader's return value.
+            user (UserT | None): The loader's return value.
 
         Returns:
-            Any: The user, or ``None`` in soft mode.
+            UserT | None: The user, or ``None`` in soft mode.
 
         Raises:
             UnauthorizedException: When the loader declined the subject
@@ -544,7 +603,7 @@ def make_jwt_user_dependency(
 
         async def _current_user_owns_session(
             payload: dict[str, Any] | None = Depends(decode_bearer),
-        ) -> Any:
+        ) -> UserT | None:
             if payload is None:
                 return None
             subject = payload.get(subject_claim)
@@ -564,7 +623,7 @@ def make_jwt_user_dependency(
         async def _current_user_shared_session(
             payload: dict[str, Any] | None = Depends(decode_bearer),
             session: Any = Depends(session_dependency),
-        ) -> Any:
+        ) -> UserT | None:
             if payload is None:
                 return None
             subject = payload.get(subject_claim)
@@ -687,7 +746,7 @@ def make_role_dependency(
     bearer_scheme: HTTPBearer | None = None,
     unauthorized_message: str = MISSING_TOKEN_MESSAGE,
     forbidden_message: str = "Insufficient role for this operation",
-) -> Callable[..., Coroutine[Any, Any, None]]:
+) -> Callable[..., Awaitable[None]]:
     """Build a FastAPI dependency that gates a route by JWT role claims.
 
     The dependency decodes the bearer JWT, reads the configured roles
@@ -714,7 +773,7 @@ def make_role_dependency(
             the role requirement is not satisfied.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI
+        Callable[..., Awaitable[None]]: An async FastAPI
         dependency raising :class:`UnauthorizedException` /
         :class:`ForbiddenException` as appropriate, ``None`` on
         success.
@@ -762,7 +821,7 @@ def make_permission_dependency(
     bearer_scheme: HTTPBearer | None = None,
     unauthorized_message: str = MISSING_TOKEN_MESSAGE,
     forbidden_message: str = "Insufficient permissions for this operation",
-) -> Callable[..., Coroutine[Any, Any, None]]:
+) -> Callable[..., Awaitable[None]]:
     """Build a FastAPI dependency that gates a route by permission claims.
 
     Same shape as :func:`make_role_dependency` but defaults to
@@ -787,7 +846,7 @@ def make_permission_dependency(
             :class:`ForbiddenException`.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, None]]: An async FastAPI
+        Callable[..., Awaitable[None]]: An async FastAPI
         dependency.
     """
     return make_role_dependency(
