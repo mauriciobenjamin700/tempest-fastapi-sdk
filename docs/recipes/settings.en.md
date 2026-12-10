@@ -277,7 +277,7 @@ configuration needs.
 | `WebSocketSettings` | `[websocket]` | `WS_HEARTBEAT_SECONDS`, `WS_MAX_CONNECTIONS_PER_USER` (4) | — |
 | `ZapSettings` | — | `ZAP_ENABLED`, `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (5) | `zap_http_kwargs()` → `ZapHttpKwargs` |
 
-They all import from `tempest_fastapi_sdk.settings` and from the root too
+They all import from `tempest_fastapi_sdk.settings`
 (`from tempest_fastapi_sdk.settings import JWTSettings`). The field name is the
 environment variable name, with no prefix. The full field list, with defaults
 and descriptions, is in the [reference](../reference/top.md).

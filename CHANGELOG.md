@@ -94,6 +94,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tests/test_deprecation_registry_guard.py::TestPostOneWindow`, e o guard
   roda as checagens na versão que o branch vai cortar
   (`RELEASE_UNDER_PREPARATION`).
+## [0.392.1] — 2026-12-10
+
+### Fixed
+
+- **O `tempest new` com `[minio]` ou `[email]` gerava um projeto que importava
+  `AsyncMinIOClient` e `EmailUtils` da raiz** (`src/api/dependencies/resources.py`),
+  e por isso avisava com `TempestDeprecationWarning` desde a 0.392.0. O
+  template agora importa de `tempest_fastapi_sdk.storage` e
+  `tempest_fastapi_sdk.utils`. O `tests/test_root_import_guard.py` não via esse
+  import porque lia o marcador `@@if extra@@` do template como nome e pulava o
+  seguinte; ele passa a remover os marcadores e ganha o teste com esse formato.
+  Projeto já gerado: troque as duas linhas à mão.
+
+## [0.392.0] — 2026-12-10
 
 ### Deprecated
 

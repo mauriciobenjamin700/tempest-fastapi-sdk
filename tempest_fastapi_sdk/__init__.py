@@ -57,7 +57,7 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.services import BaseService as BaseService
 
-__version__: str = "0.391.0"
+__version__: str = "0.392.1"
 
 
 if not TYPE_CHECKING:
