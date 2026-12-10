@@ -25,6 +25,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from tempest_fastapi_sdk._root_exports import LAZY_ATTRIBUTES
 from tempest_fastapi_sdk.core.deprecation import (
     DEPRECATIONS,
     TempestDeprecationWarning,
@@ -79,7 +80,7 @@ def owning_module(value: object, package: str, pages: dict[str, str]) -> str:
     Args:
         value (object): The exported object.
         package (str): Package the root loads it from
-            (``tempest_fastapi_sdk._LAZY_ATTRIBUTES``).
+            (``tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES``).
         pages (dict[str, str]): Output of :func:`module_pages`.
 
     Returns:
@@ -180,7 +181,7 @@ def render_index(
 
     Args:
         lazy (dict[str, str]): Root export name to the package it is loaded
-            from (``tempest_fastapi_sdk._LAZY_ATTRIBUTES``).
+            from (``tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES``).
         exported (list[str]): ``tempest_fastapi_sdk.__all__``.
         pages (dict[str, str]): Output of :func:`module_pages`.
 
@@ -238,7 +239,7 @@ def on_page_markdown(
         return markdown
     root = importlib.import_module(ROOT_PACKAGE)
     index = render_index(
-        dict(root._LAZY_ATTRIBUTES),
+        dict(LAZY_ATTRIBUTES),
         list(root.__all__),
         module_pages(Path(config["docs_dir"])),
     )
