@@ -647,7 +647,7 @@ class TestScaffold:
 
     @pytest.mark.parametrize(
         "extras",
-        ["", "admin,email,minio,cache,tasks-redis"],
+        ["", "admin,email,s3,cache,tasks-redis"],
         ids=["no-extras", "infra-extras"],
     )
     def test_scaffold_is_clean_under_other_extras(

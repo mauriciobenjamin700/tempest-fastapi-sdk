@@ -14,11 +14,11 @@ from starlette.datastructures import Headers
 
 from tempest_fastapi_sdk import NotFoundException
 from tempest_fastapi_sdk.exceptions import InvalidFileTypeException
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import (
     FileStoreUtils,
     LocalUploadStorage,
-    MinIOUploadStorage,
+    S3UploadStorage,
     UploadStorage,
     UploadUtils,
 )
@@ -131,10 +131,10 @@ class _FakeMinioInline:
 
 
 @pytest.fixture
-def minio_client(monkeypatch: pytest.MonkeyPatch) -> AsyncMinIOClient:
+def s3_client(monkeypatch: pytest.MonkeyPatch) -> AsyncS3Client:
     fake = _FakeMinioInline()
     monkeypatch.setattr("minio.Minio", lambda *a, **kw: fake)
-    return AsyncMinIOClient(
+    return AsyncS3Client(
         endpoint="x",
         access_key="ak",
         secret_key="sk",
@@ -209,47 +209,45 @@ class TestLocalBackend:
             store.resolve("../secret.txt")
 
 
-class TestMinIOBackend:
-    def test_selects_minio_backend(self, minio_client: AsyncMinIOClient) -> None:
-        store = FileStoreUtils(minio_client)
-        assert store.client is minio_client
-        assert isinstance(store.backend, MinIOUploadStorage)
+class TestS3Backend:
+    def test_selects_s3_backend(self, s3_client: AsyncS3Client) -> None:
+        store = FileStoreUtils(s3_client)
+        assert store.client is s3_client
+        assert isinstance(store.backend, S3UploadStorage)
 
-    def test_shares_client_across_halves(self, minio_client: AsyncMinIOClient) -> None:
-        store = FileStoreUtils(minio_client)
+    def test_shares_client_across_halves(self, s3_client: AsyncS3Client) -> None:
+        store = FileStoreUtils(s3_client)
         # Upload backend and download half reference the same client object,
         # so the connection pool is shared, not duplicated.
-        assert store.backend.client is minio_client
-        assert store.downloader._minio is minio_client
+        assert store.backend.client is s3_client
+        assert store.downloader._s3 is s3_client
 
-    async def test_save_then_exists_then_delete(
-        self, minio_client: AsyncMinIOClient
-    ) -> None:
-        store = FileStoreUtils(minio_client)
+    async def test_save_then_exists_then_delete(self, s3_client: AsyncS3Client) -> None:
+        store = FileStoreUtils(s3_client)
         key = await store.save(_make_upload(b"abc"), filename="k.png")
         assert await store.exists(key) is True
         await store.delete(key)
         assert await store.exists(key) is False
 
     async def test_download_returns_streaming_response(
-        self, minio_client: AsyncMinIOClient
+        self, s3_client: AsyncS3Client
     ) -> None:
-        store = FileStoreUtils(minio_client)
+        store = FileStoreUtils(s3_client)
         key = await store.save(_make_upload(b"abc"), filename="k.png")
         response = await store.download(str(key))
         assert isinstance(response, StreamingResponse)
 
-    async def test_presigned_get_and_put(self, minio_client: AsyncMinIOClient) -> None:
-        store = FileStoreUtils(minio_client)
+    async def test_presigned_get_and_put(self, s3_client: AsyncS3Client) -> None:
+        store = FileStoreUtils(s3_client)
         get_url = await store.presigned_get_url("k")
         put_url = await store.presigned_put_url("k")
         assert get_url and "get=" in get_url
         assert put_url and "put=" in put_url
 
     async def test_presigned_get_honours_expires(
-        self, minio_client: AsyncMinIOClient
+        self, s3_client: AsyncS3Client
     ) -> None:
-        store = FileStoreUtils(minio_client)
+        store = FileStoreUtils(s3_client)
         url = await store.presigned_get_url("k", expires=timedelta(minutes=5))
         assert url and "get=300" in url
 

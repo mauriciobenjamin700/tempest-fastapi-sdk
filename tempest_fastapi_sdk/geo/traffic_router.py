@@ -19,7 +19,7 @@ from :meth:`TrafficAggregator.flush`; the client re-reads its box on it.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine
+from collections.abc import Awaitable, Callable
 from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -76,7 +76,7 @@ class RoadGraphTileSchema(BaseSchema):
 def make_traffic_router(
     store: TrafficSnapshotStore | Callable[[Request], TrafficSnapshotStore],
     *,
-    authorize: Callable[..., Coroutine[Any, Any, Any]],
+    authorize: Callable[..., Awaitable[Any]],
     graph: RoadGraph | None = None,
     prefix: str = "/traffic",
     tag: str = "Traffic",
@@ -88,7 +88,7 @@ def make_traffic_router(
         store (TrafficSnapshotStore | Callable[[Request], TrafficSnapshotStore]):
             The store :meth:`TrafficAggregator.flush` saves to, or a factory
             called with each request.
-        authorize (Callable[..., Coroutine[Any, Any, Any]]): Dependency that
+        authorize (Callable[..., Awaitable[Any]]): Dependency that
             raises unless the caller may read traffic. Mandatory.
         graph (RoadGraph | None): When given, also mounts
             ``GET <prefix>/graph`` serving tiles of it.
@@ -206,7 +206,7 @@ def make_traffic_router(
 def make_match_quality_router(
     store: TrafficSnapshotStore | Callable[[Request], TrafficSnapshotStore],
     *,
-    authorize: Callable[..., Coroutine[Any, Any, Any]],
+    authorize: Callable[..., Awaitable[Any]],
     prefix: str = "/traffic/quality",
     tag: str = "Traffic",
     docs_locale: str | None = None,
@@ -223,7 +223,7 @@ def make_match_quality_router(
         store (TrafficSnapshotStore | Callable[[Request], TrafficSnapshotStore]):
             The store :meth:`TrafficAggregator.flush` saves to, or a factory
             called with each request.
-        authorize (Callable[..., Coroutine[Any, Any, Any]]): Dependency that
+        authorize (Callable[..., Awaitable[Any]]): Dependency that
             raises unless the caller may read the quality. Mandatory.
         prefix (str): URL prefix. Defaults to ``"/traffic/quality"``.
         tag (str): OpenAPI tag.

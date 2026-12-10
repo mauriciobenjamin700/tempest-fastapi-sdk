@@ -415,7 +415,7 @@ from tempest_fastapi_sdk.settings import (
     JWTSettings,
     StorageSettings,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import EmailUtils
 
 logger = logging.getLogger("app")
@@ -437,7 +437,7 @@ settings = Settings()
 print("disabled:", sorted(settings.disabled_integrations()))
 print("mobile push:", settings.firebase_enabled)
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 mailer = EmailUtils(**settings.email_kwargs())
 
 app = FastAPI()
@@ -477,7 +477,7 @@ What each integration does when switched off:
 
 | Integration | Construction | In use |
 | --- | --- | --- |
-| `storage` | `AsyncMinIOClient(**settings.storage_kwargs())` receives `enabled=False`; no `minio` client is created (or imported) | every operation — the `client` attribute included — raises `IntegrationDisabledException`; a `SubjectObjectStorage` on top inherits the refusal |
+| `storage` | `AsyncS3Client(**settings.storage_kwargs())` receives `enabled=False`; no `minio` client is created (or imported) | every operation — the `client` attribute included — raises `IntegrationDisabledException`; a `SubjectObjectStorage` on top inherits the refusal |
 | `email` | `EmailUtils(**settings.email_kwargs())` receives `enabled=False`; the `[email]` extra is not required | `send` and `send_many` raise `IntegrationDisabledException` before building the message; `render_template` keeps working |
 | `firebase` | `settings.firebase_enabled` (and `PushSettings.mobile_enabled`) becomes `False`; `firebase_kwargs()` returns only `{"enabled": False}` | `FirebaseAuth` initializes no app and answers `503` from `verify` and the dependencies; an `FCMTransport` on top claims no platform: mobile push is **discarded** (the `DeviceService` skips the device) and the transport logs one warning when built |
 | `revenuecat` | only the guard and `disabled_integrations()` change | the webhook keeps reading its own secrets: with both empty it keeps refusing every delivery with `401` |

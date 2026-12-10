@@ -30,9 +30,9 @@ from tempest_fastapi_sdk.utils.token_types import (
 
 if TYPE_CHECKING:
     from collections.abc import (
+        Awaitable,
         Callable,
         Collection,
-        Coroutine,
     )
     from typing import Any
 
@@ -61,7 +61,7 @@ class AuthDependencyFlows(AuthMFAFlows):
         require_active: bool = True,
         inactive_exception: GuardException | None = None,
         unauthorized_message: str = MISSING_TOKEN_MESSAGE,
-    ) -> Callable[..., Coroutine[Any, Any, Any]]:
+    ) -> Callable[..., Awaitable[Any]]:
         """Build a FastAPI dependency that returns the authenticated user.
 
         Wraps :func:`tempest_fastapi_sdk.api.make_jwt_user_dependency` with
@@ -156,8 +156,15 @@ class AuthDependencyFlows(AuthMFAFlows):
                 the English phrase reached the end user.
 
         Returns:
-            Callable[..., Coroutine[Any, Any, Any]]: An async FastAPI
-            dependency yielding the user (or ``None`` in soft mode).
+            Callable[..., Awaitable[Any]]: An async FastAPI dependency
+            yielding the user (or ``None`` in soft mode). The user is
+            typed ``Any`` on purpose: the service is not generic in the
+            user model, so the only static type it knows is
+            ``BaseUserModel``, and naming it would make every route cast
+            to read a column of the project's own subclass. A route that
+            wants the precise type builds its dependency with
+            :func:`~tempest_fastapi_sdk.api.make_jwt_user_dependency`, whose
+            return carries the loader's type.
 
         Raises:
             RuntimeError: When the service was created without ``db=``.

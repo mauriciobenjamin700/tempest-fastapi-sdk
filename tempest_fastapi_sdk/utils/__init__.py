@@ -243,24 +243,17 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.utils.media_types import (
         guess_media_type as guess_media_type,
     )
-    from tempest_fastapi_sdk.utils.metrics import (
-        CPUMetrics as CPUMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        DiskMetrics as DiskMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        GPUMetrics as GPUMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        MemoryMetrics as MemoryMetrics,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        MetricsUtils as MetricsUtils,
-    )
-    from tempest_fastapi_sdk.utils.metrics import (
-        SystemMetrics as SystemMetrics,
-    )
+    from tempest_fastapi_sdk.utils.metrics import CPUMetrics as CPUMetrics
+    from tempest_fastapi_sdk.utils.metrics import CPUMetricsDict as CPUMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import DiskMetrics as DiskMetrics
+    from tempest_fastapi_sdk.utils.metrics import DiskMetricsDict as DiskMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import GPUMetrics as GPUMetrics
+    from tempest_fastapi_sdk.utils.metrics import GPUMetricsDict as GPUMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import MemoryMetrics as MemoryMetrics
+    from tempest_fastapi_sdk.utils.metrics import MemoryMetricsDict as MemoryMetricsDict
+    from tempest_fastapi_sdk.utils.metrics import MetricsUtils as MetricsUtils
+    from tempest_fastapi_sdk.utils.metrics import SystemMetrics as SystemMetrics
+    from tempest_fastapi_sdk.utils.metrics import SystemMetricsDict as SystemMetricsDict
     from tempest_fastapi_sdk.utils.opaque_token import (
         generate_opaque_token as generate_opaque_token,
     )
@@ -291,19 +284,10 @@ if TYPE_CHECKING:
         generate_password as generate_password,
     )
     from tempest_fastapi_sdk.utils.regex import (
-        CEP as CEP,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
         CEP_PATTERN as CEP_PATTERN,
     )
     from tempest_fastapi_sdk.utils.regex import (
-        CNPJ as CNPJ,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
         CNPJ_PATTERN as CNPJ_PATTERN,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
-        CPF as CPF,
     )
     from tempest_fastapi_sdk.utils.regex import (
         CPF_CNPJ_PATTERN as CPF_CNPJ_PATTERN,
@@ -324,16 +308,10 @@ if TYPE_CHECKING:
         CPFField as CPFField,
     )
     from tempest_fastapi_sdk.utils.regex import (
-        CPFOrCNPJ as CPFOrCNPJ,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
         CPFOrCNPJField as CPFOrCNPJField,
     )
     from tempest_fastapi_sdk.utils.regex import (
         MobilePhoneBRField as MobilePhoneBRField,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
-        PhoneBR as PhoneBR,
     )
     from tempest_fastapi_sdk.utils.regex import (
         PhoneBRField as PhoneBRField,
@@ -419,7 +397,7 @@ if TYPE_CHECKING:
         LocalUploadStorage as LocalUploadStorage,
     )
     from tempest_fastapi_sdk.utils.storage_backends import (
-        MinIOUploadStorage as MinIOUploadStorage,
+        S3UploadStorage as S3UploadStorage,
     )
     from tempest_fastapi_sdk.utils.storage_backends import (
         SupportsWebViewLink as SupportsWebViewLink,
@@ -643,6 +621,11 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "MemoryMetrics": "tempest_fastapi_sdk.utils.metrics",
     "MetricsUtils": "tempest_fastapi_sdk.utils.metrics",
     "SystemMetrics": "tempest_fastapi_sdk.utils.metrics",
+    "CPUMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "DiskMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "GPUMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "MemoryMetricsDict": "tempest_fastapi_sdk.utils.metrics",
+    "SystemMetricsDict": "tempest_fastapi_sdk.utils.metrics",
     "generate_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
     "hash_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
     "verify_opaque_token": "tempest_fastapi_sdk.utils.opaque_token",
@@ -654,21 +637,16 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "PasswordViolationCodeEnum": "tempest_fastapi_sdk.utils.password",
     "check_password_policy": "tempest_fastapi_sdk.utils.password",
     "generate_password": "tempest_fastapi_sdk.utils.password",
-    "CEP": "tempest_fastapi_sdk.utils.regex",
     "CEP_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CNPJ": "tempest_fastapi_sdk.utils.regex",
     "CNPJ_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CPF": "tempest_fastapi_sdk.utils.regex",
     "CPF_CNPJ_PATTERN": "tempest_fastapi_sdk.utils.regex",
     "CPF_PATTERN": "tempest_fastapi_sdk.utils.regex",
     "PHONE_BR_PATTERN": "tempest_fastapi_sdk.utils.regex",
     "CEPField": "tempest_fastapi_sdk.utils.regex",
     "CNPJField": "tempest_fastapi_sdk.utils.regex",
     "CPFField": "tempest_fastapi_sdk.utils.regex",
-    "CPFOrCNPJ": "tempest_fastapi_sdk.utils.regex",
     "CPFOrCNPJField": "tempest_fastapi_sdk.utils.regex",
     "MobilePhoneBRField": "tempest_fastapi_sdk.utils.regex",
-    "PhoneBR": "tempest_fastapi_sdk.utils.regex",
     "PhoneBRField": "tempest_fastapi_sdk.utils.regex",
     "PhoneNumberBR": "tempest_fastapi_sdk.utils.regex",
     "PixKeyField": "tempest_fastapi_sdk.utils.regex",
@@ -701,7 +679,7 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "check_vapid_subject": "tempest_fastapi_sdk.utils.vapid",
     "is_valid_vapid_subject": "tempest_fastapi_sdk.utils.vapid",
     "LocalUploadStorage": "tempest_fastapi_sdk.utils.storage_backends",
-    "MinIOUploadStorage": "tempest_fastapi_sdk.utils.storage_backends",
+    "S3UploadStorage": "tempest_fastapi_sdk.utils.storage_backends",
     "SupportsWebViewLink": "tempest_fastapi_sdk.utils.storage_backends",
     "UploadResult": "tempest_fastapi_sdk.utils.storage_backends",
     "UploadStorage": "tempest_fastapi_sdk.utils.storage_backends",
@@ -745,7 +723,6 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "sniff_mime": "tempest_fastapi_sdk.utils.upload",
 }
 """Exported name → submodule that defines it, for :func:`__getattr__`."""
-
 
 if not TYPE_CHECKING:
 
@@ -842,6 +819,7 @@ __all__: list[str] = [
     "CPFField",
     "CPFOrCNPJField",
     "CPUMetrics",
+    "CPUMetricsDict",
     "CentsField",
     "ChoiceBR",
     "CircuitOpenError",
@@ -850,12 +828,14 @@ __all__: list[str] = [
     "DecimalPercentField",
     "DecimalRatioField",
     "DiskMetrics",
+    "DiskMetricsDict",
     "DownloadUtils",
     "EmailAttachment",
     "EmailUtils",
     "FailedRecipient",
     "FileStoreUtils",
     "GPUMetrics",
+    "GPUMetricsDict",
     "HTTPClient",
     "HTTPFileContent",
     "HTTPFilePart",
@@ -872,8 +852,8 @@ __all__: list[str] = [
     "LogUtils",
     "LongitudeField",
     "MemoryMetrics",
+    "MemoryMetricsDict",
     "MetricsUtils",
-    "MinIOUploadStorage",
     "MobilePhoneBRField",
     "NonEmptyStrField",
     "NonNegativeFloatField",
@@ -900,11 +880,13 @@ __all__: list[str] = [
     "RegionEnum",
     "RetryLogger",
     "RetryPolicy",
+    "S3UploadStorage",
     "SignedDecimalRatioField",
     "SlugField",
     "StateBR",
     "SupportsWebViewLink",
     "SystemMetrics",
+    "SystemMetricsDict",
     "TOTPHelper",
     "ThrottleBackend",
     "ThrottleStatus",

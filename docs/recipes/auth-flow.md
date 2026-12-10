@@ -73,6 +73,6 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 ## Próximos passos
 
 - **[Idempotência »](idempotency.md)** — proteja `POST /auth/signup` de retentativas que duplicariam linha.
-- **[Storage MinIO/S3 »](storage.md)** — anexar avatar / foto de perfil já no signup.
+- **[Storage S3 »](storage.md)** — anexar avatar / foto de perfil já no signup.
 - **[Logging »](logging.md)** — `request_id` já propaga automaticamente em cada log emitido durante o flow.
 - **[Métricas »](metrics.md)** — `PrometheusMiddleware` conta `/auth/*` separadamente sem config extra.

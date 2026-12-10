@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage import AsyncMinIOClient
+    from tempest_fastapi_sdk.storage import AsyncS3Client
 
 _CHUNK_SIZE: int = 1024 * 1024
 
@@ -64,18 +64,18 @@ async def file_digest(path: str | Path) -> tuple[str, int]:
 
 
 async def object_digest(
-    client: AsyncMinIOClient,
+    client: AsyncS3Client,
     bucket: str,
     key: str,
 ) -> tuple[str, int]:
     """Return the streamed ``(sha256, size)`` of a stored object, memoized.
 
-    Streams the object from MinIO/S3 chunk by chunk (never loading the
+    Streams the object from S3 chunk by chunk (never loading the
     whole payload into memory) and caches the result by ``(bucket,
     key)`` — safe because an object key is immutable for its content.
 
     Args:
-        client (AsyncMinIOClient): The object-storage client.
+        client (AsyncS3Client): The object-storage client.
         bucket (str): The bucket the object lives in.
         key (str): The object key.
 

@@ -1,10 +1,10 @@
-"""Attributes and methods the :class:`AsyncMinIOClient` mixins rely on.
+"""Attributes and methods the :class:`AsyncS3Client` mixins rely on.
 
-:class:`AsyncMinIOClient` lives in
-:mod:`tempest_fastapi_sdk.storage.minio_client` and inherits its serving and
+:class:`AsyncS3Client` lives in
+:mod:`tempest_fastapi_sdk.storage.s3_client` and inherits its serving and
 presigning methods from the internal mixins beside this module. Those
-methods read attributes ``AsyncMinIOClient.__init__`` sets and call helpers
-the class defines; :class:`_MinIOClientSurface` declares them for the type
+methods read attributes ``AsyncS3Client.__init__`` sets and call helpers
+the class defines; :class:`_S3ClientSurface` declares them for the type
 checker only, so at runtime the mixins add nothing but their own methods.
 """
 
@@ -15,11 +15,11 @@ from typing import TYPE_CHECKING, BinaryIO
 if TYPE_CHECKING:
     from minio import Minio
 
-    from tempest_fastapi_sdk.storage.minio_client import ObjectStat
+    from tempest_fastapi_sdk.storage.s3_client import ObjectStat
 
 
-class _MinIOClientSurface:
-    """Type-checking view of :class:`AsyncMinIOClient` shared by its mixins.
+class _S3ClientSurface:
+    """Type-checking view of :class:`AsyncS3Client` shared by its mixins.
 
     Attributes:
         accel_redirect (bool): Delivery mode of ``serve_object``.
@@ -93,7 +93,7 @@ class _MinIOClientSurface:
             length: int | None = None,
             part_size: int = 10 * 1024 * 1024,
         ) -> str:
-            """Upload one object, as ``AsyncMinIOClient.put_object`` does.
+            """Upload one object, as ``AsyncS3Client.put_object`` does.
 
             Args:
                 key (str): Object key.
@@ -115,7 +115,7 @@ class _MinIOClientSurface:
             *,
             bucket: str | None = None,
         ) -> ObjectStat:
-            """Fetch an object's metadata, as ``AsyncMinIOClient.stat_object`` does.
+            """Fetch an object's metadata, as ``AsyncS3Client.stat_object`` does.
 
             Args:
                 key (str): Object key.
@@ -132,7 +132,7 @@ class _MinIOClientSurface:
             *,
             bucket: str | None = None,
         ) -> bytes:
-            """Read one object, as ``AsyncMinIOClient.get_object_bytes`` does.
+            """Read one object, as ``AsyncS3Client.get_object_bytes`` does.
 
             Args:
                 key (str): Object key.

@@ -156,8 +156,8 @@ class TestFindDeprecation:
             find_deprecation("tempest_fastapi_sdk.testing", "nope")
 
     def test_registered_name_is_found(self) -> None:
-        entry = find_deprecation("tempest_fastapi_sdk.testing", "test_database")
-        assert entry.new == "make_test_database"
+        entry = find_deprecation(FAKE_MODULE, "OldThing", registry=MODULE_REGISTRY)
+        assert entry.new == "NewThing"
 
 
 class TestModuleGetattr:
@@ -250,13 +250,3 @@ class TestRenamedParameter:
         rename_target.__qualname__ = "rename_target"
         with pytest.raises(TypeError, match="no parameter 'total'"):
             renamed_parameter("count", registry=PARAMETER_REGISTRY)(rename_target)
-
-
-class TestRegisteredAliases:
-    def test_testing_alias_uses_the_category_and_the_removal(self) -> None:
-        from tempest_fastapi_sdk import testing as sdk_testing
-
-        with pytest.warns(TempestDeprecationWarning, match="removed in 1.0.0") as rec:
-            sdk_testing.test_database()
-        assert rec[0].filename == __file__
-        assert "make_test_database" in str(rec[0].message)

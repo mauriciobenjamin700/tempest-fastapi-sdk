@@ -28,7 +28,7 @@ from tempest_fastapi_sdk.storage.local_crypto import (
     EncryptedHeader,
     block_layout,
 )
-from tempest_fastapi_sdk.storage.minio_client import ObjectStat
+from tempest_fastapi_sdk.storage.s3_client import ObjectStat
 
 if TYPE_CHECKING:
     from starlette.requests import Request
@@ -352,8 +352,8 @@ class _LocalReadMixin(_LocalClientSurface):
         """Stream an object as a download response, ``Range`` included.
 
         Same behaviour as
-        :meth:`AsyncMinIOClient.download_response
-        <tempest_fastapi_sdk.storage.AsyncMinIOClient.download_response>`:
+        :meth:`AsyncS3Client.download_response
+        <tempest_fastapi_sdk.storage.AsyncS3Client.download_response>`:
         both delegate to the same function.
 
         Args:

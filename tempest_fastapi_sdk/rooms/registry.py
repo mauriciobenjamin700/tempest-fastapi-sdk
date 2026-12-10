@@ -24,7 +24,7 @@ import time
 import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal, Protocol
+from typing import Any, Final, Protocol
 
 from tempest_fastapi_sdk.rooms._delivery import (
     close_quietly,
@@ -45,6 +45,11 @@ from tempest_fastapi_sdk.rooms.errors import (
     RoomNotFoundError,
     ServerFullError,
     UnauthorizedError,
+)
+from tempest_fastapi_sdk.rooms.snapshots import (
+    RoomPlayerDict,
+    RoomSnapshotDict,
+    RoomState,
 )
 from tempest_fastapi_sdk.utils._constant_time import constant_time_equal
 
@@ -72,9 +77,6 @@ fine, the client fell behind. The player has left the room by then.
 
 DEFAULT_SEND_TIMEOUT_SECONDS: Final[float] = 5.0
 """Default bound on one write from a :class:`RoomRegistry` to one player."""
-
-RoomState = Literal["lobby", "playing"]
-"""``lobby`` takes new players; ``playing`` refuses them by default."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,11 +219,11 @@ class RoomMember:
         """
         return self.peer is not None
 
-    def public(self) -> dict[str, Any]:
+    def public(self) -> RoomPlayerDict:
         """Describe the player for the other players.
 
         Returns:
-            dict[str, Any]: ``player_id``, ``name``, ``slot``, ``connected``.
+            RoomPlayerDict: ``player_id``, ``name``, ``slot``, ``connected``.
         """
         return {
             "player_id": self.player_id,
@@ -249,11 +251,11 @@ class Room:
     host_id: str | None = None
     state: RoomState = "lobby"
 
-    def snapshot(self) -> dict[str, Any]:
+    def snapshot(self) -> RoomSnapshotDict:
         """Describe the room for its players.
 
         Returns:
-            dict[str, Any]: ``code``, ``host_id``, ``state``,
+            RoomSnapshotDict: ``code``, ``host_id``, ``state``,
             ``max_players`` and ``players`` by slot.
         """
         players = sorted(self.members.values(), key=lambda member: member.slot)

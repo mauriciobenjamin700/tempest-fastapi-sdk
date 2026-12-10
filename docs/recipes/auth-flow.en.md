@@ -74,6 +74,6 @@ Use this table to open only the subpage for the task at hand; they are listed in
 ## Next steps
 
 - **[Idempotency »](idempotency.en.md)** — protect `POST /auth/signup` from retries that would duplicate the row.
-- **[MinIO/S3 Storage »](storage.en.md)** — attach avatar / profile picture during signup.
+- **[S3 Storage »](storage.en.md)** — attach avatar / profile picture during signup.
 - **[Logging »](logging.en.md)** — `request_id` propagates automatically across every log line emitted during the flow.
 - **[Metrics »](metrics.en.md)** — `PrometheusMiddleware` counts `/auth/*` separately with no extra config.

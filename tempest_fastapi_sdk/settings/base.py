@@ -306,6 +306,12 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
       composing variables such as ``REDIS_HOST``/``REDIS_PORT`` into
       ``REDIS_URL``). Collected across the MRO with the same conflict
       check, warning, boot log and ``ENV_ALIASES_STRICT`` enforcement.
+    * :attr:`REMOVED_ENV_VARS` — old names the class no longer reads at
+      all, mapped to their replacement. Setting one, in the process
+      environment or ``.env``, refuses to build with a ``SettingsError``
+      naming the rename (never the value): once an alias is dropped, a
+      deploy still carrying only the old name would otherwise boot on the
+      field's default without a word.
 
     Attributes:
         model_config (SettingsConfigDict): The pydantic-settings
@@ -320,6 +326,10 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
             function receiving the merged raw environment mapping and
             returning the converted string value or ``None``. Declared
             per class and collected across the whole MRO.
+        REMOVED_ENV_VARS (ClassVar[Mapping[str, str]]): Environment
+            variable name the class stopped reading, mapped to the name
+            that replaced it. Declared per class and collected across the
+            whole MRO.
     """
 
     model_config = SettingsConfigDict(
@@ -334,6 +344,7 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
 
     DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {}
     DEPRECATED_ENV_CONVERTERS: ClassVar[Mapping[str, EnvAliasConverter]] = {}
+    REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {}
 
     @classmethod
     def settings_customise_sources(
@@ -382,8 +393,9 @@ class BaseAppSettings(BaseSettings, metaclass=AppSettingsMeta):
             priority order, including deprecated alias resolution.
 
         Raises:
-            SettingsError: When a deprecated environment variable or
-                converter conflicts with its canonical replacement, or
+            SettingsError: When a variable of :attr:`REMOVED_ENV_VARS` is
+                set, when a deprecated environment variable or converter
+                conflicts with its canonical replacement, or
                 when ``ENV_ALIASES_STRICT`` is truthy and any deprecated
                 variable or converter matched.
         """

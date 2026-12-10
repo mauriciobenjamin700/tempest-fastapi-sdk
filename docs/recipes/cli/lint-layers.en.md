@@ -205,7 +205,7 @@ src/db/repositories/orders/order.py:1: REPO002 (warning) imports `CustomerReposi
     `build_api_router` and tests with `Cenário:`/`Esperado:`:
     `tempest lint-layers` reports nothing, not even a warning (measured
     with no extras, with `auth,queue,tasks,ssr` and with
-    `admin,email,minio,cache,tasks-redis`; `tests/cli/test_layer_lint.py`
+    `admin,email,s3,cache,tasks-redis`; `tests/cli/test_layer_lint.py`
     pins all three).
 
 ## What services and controllers receive (warning)

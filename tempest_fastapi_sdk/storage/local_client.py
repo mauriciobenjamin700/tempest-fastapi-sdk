@@ -2,7 +2,7 @@
 
 :class:`LocalObjectStorageClient` speaks the same calls
 :class:`~tempest_fastapi_sdk.privacy.SubjectObjectStorage` makes on
-:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` — put, stat, stream,
+:class:`~tempest_fastapi_sdk.storage.AsyncS3Client` — put, stat, stream,
 list, remove, presign — but keeps every object in a directory of the server.
 A bucket is a subdirectory; a key is a path below it.
 
@@ -120,7 +120,7 @@ class LocalObjectStorageClient(
     """Object storage in a local directory, with signed links to the app.
 
     Satisfies :class:`~tempest_fastapi_sdk.privacy.SubjectStorageClient`, so
-    it drops in where :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`
+    it drops in where :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`
     goes under :class:`~tempest_fastapi_sdk.privacy.SubjectObjectStorage`.
 
     Example:

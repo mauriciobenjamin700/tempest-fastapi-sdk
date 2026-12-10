@@ -530,7 +530,7 @@ def get_product_controller(
 Every input of a provider is another `Depends` — `get_session`,
 `get_settings` (from `src.core`, as `get_service_info_controller` uses
 it), and `get_mailer` / `get_storage` from
-`src/api/dependencies/resources.py` when the `[email]` / `[minio]` extras
+`src/api/dependencies/resources.py` when the `[email]` / `[s3]` extras
 are pinned — never a module-level `settings` or singleton read in the
 body. That is what lets a test swap any of them with
 `app.dependency_overrides[get_settings] = lambda: Settings(...)` without

@@ -21,17 +21,26 @@ The checks, all against ``tempest_fastapi_sdk.__version__``:
   consumer imports; removals wait for the major. The first registry put
   the three 0.309.0 entries at ``removed_in="0.400.0"``, which would have
   turned a routine 0.400.0 release into a breaking one.
+- **Removal in a major:** every ``removed_in`` is ``X.0.0``. After 1.0 a
+  minor or patch release still never deletes a name; a deprecated name
+  leaves in the next major. The major itself breaks directly, with no alias
+  and no entry of its own (1.0.0 renamed the MinIO names to S3 that way),
+  so nothing here requires a removed name to have been registered.
 - **Resolvable:** the old and the new name both exist — for a module
-  attribute, ``getattr`` on the module (warning silenced); for a renamed
-  parameter, the owner exists and has the new parameter.
+  attribute (or a dotted method/attribute of a public class), the dotted
+  path resolves (warning silenced); for a renamed parameter, the owner
+  exists and has the new parameter.
 
-- **Root family (#1085):** the root names outside the core are one
-  derived family (``root_export_deprecations``): every name of the root's
-  map that is neither core nor a 0.390.0 alias has exactly one entry, no
-  core name has one, and each points at a public subpackage whose
-  ``__all__`` holds the name. Accessing a core name never warns; accessing
-  any other root name warns with its entry's message and returns the same
-  object as the canonical path.
+- **Root surface (#1085):** since 1.0.0 the root resolves only the core.
+  Accessing a core name never warns and returns the object of its
+  subpackage path; every other public name of the subpackages the 0.x root
+  re-exported (``tests/_root_names.py``) raises ``AttributeError`` pointing
+  at the migration guide,
+  so none of the ~890 names 1.0.0 removed resolves at the root again.
+- **Ready for the release:** the registry and the SDK's env aliases pass
+  the expiry checks against the version the branch is cut as
+  (:data:`RELEASE_UNDER_PREPARATION`), not only against ``__version__``,
+  which ``make release`` bumps last.
 
 Each check is a pure function over a registry and a version, and the
 ``TestGuardFires`` classes feed it the shapes that must fail.
@@ -46,8 +55,7 @@ from __future__ import annotations
 import importlib
 import inspect
 import warnings
-from collections.abc import Callable, Iterator, Mapping
-from typing import ClassVar
+from collections.abc import Callable, Iterable, Iterator, Mapping
 
 import pytest
 
@@ -55,18 +63,18 @@ import tempest_fastapi_sdk
 from tempest_fastapi_sdk._root_exports import (
     CORE_NAMES,
     LAZY_ATTRIBUTES,
-    SUBPACKAGE_ALIASES,
+    REMOVED_ROOT_NAME_HINT,
 )
 from tempest_fastapi_sdk.core.deprecation import (
     DEPRECATIONS,
     MIN_DEPRECATION_MINORS,
-    ROOT_PACKAGE,
     SDK_ENV_ALIASES_REMOVED_IN,
     Deprecation,
     TempestDeprecationWarning,
 )
 from tempest_fastapi_sdk.settings import StorageSettings
 from tempest_fastapi_sdk.settings.env_aliases import sdk_declared_env_aliases
+from tests._root_names import former_root_names
 
 Version = tuple[int, int, int]
 """A parsed ``X.Y.Z`` release number."""
@@ -199,8 +207,64 @@ def removed_in_zero_x(registry: tuple[Deprecation, ...], current: str) -> list[s
     ]
 
 
+def removed_outside_a_major(registry: tuple[Deprecation, ...]) -> list[str]:
+    """List the entries whose ``removed_in`` is not a major release.
+
+    Args:
+        registry (tuple[Deprecation, ...]): The entries to check.
+
+    Returns:
+        list[str]: One message per entry removed in a minor or patch.
+    """
+    return [
+        f"{label(entry)}: removed_in {entry.removed_in} is not a major (X.0.0); "
+        "a deprecated name leaves only in the next major"
+        for entry in registry
+        if parse_version(entry.removed_in)[1:] != (0, 0)
+    ]
+
+
+def _has_path(path: str) -> bool:
+    """Tell whether a dotted path names a module, attribute or declared field.
+
+    Imports the longest prefix that is a module, then walks the rest with
+    ``getattr``. A class counts as having an instance attribute it declares
+    in ``__annotations__`` (``ArtifactRegistry.s3``), which ``getattr`` on
+    the class cannot see. Warnings are silenced: resolving a deprecated
+    name must not raise under the suite's ``error`` filter.
+
+    Args:
+        path (str): The dotted path, e.g.
+            ``"tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs"``.
+
+    Returns:
+        bool: Whether every part resolves.
+    """
+    parts = path.split(".")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for cut in range(len(parts), 0, -1):
+            try:
+                current: object = importlib.import_module(".".join(parts[:cut]))
+            except ImportError:
+                continue
+            for part in parts[cut:]:
+                if hasattr(current, part):
+                    current = getattr(current, part)
+                    continue
+                if part in getattr(current, "__annotations__", {}):
+                    return part == parts[-1]
+                return False
+            return True
+    return False
+
+
 def unresolvable(registry: tuple[Deprecation, ...]) -> list[str]:
     """List the entries whose old or new name does not exist.
+
+    ``old`` may be dotted (``Class.method``, a method or attribute of a
+    public class) and ``new_path`` may cross into another
+    module or a class; both resolve through :func:`_has_path`.
 
     Args:
         registry (tuple[Deprecation, ...]): The entries to check.
@@ -210,17 +274,13 @@ def unresolvable(registry: tuple[Deprecation, ...]) -> list[str]:
     """
     problems: list[str] = []
     for entry in registry:
-        module = importlib.import_module(entry.module)
         if entry.owner is None:
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                if not hasattr(module, entry.old):
-                    problems.append(f"{label(entry)}: old name does not resolve")
-            target_module, _, target_name = entry.new_path.rpartition(".")
-            if not hasattr(importlib.import_module(target_module), target_name):
+            if not _has_path(f"{entry.module}.{entry.old}"):
+                problems.append(f"{label(entry)}: old name does not resolve")
+            if not _has_path(entry.new_path):
                 problems.append(f"{label(entry)}: {entry.new_path} does not exist")
             continue
-        owner: object = module
+        owner: object = importlib.import_module(entry.module)
         for part in entry.owner.split("."):
             owner = getattr(owner, part, None)
         if not callable(owner):
@@ -251,60 +311,11 @@ def expired_env_aliases(declared: frozenset[str], current: str) -> list[str]:
     ]
 
 
-def root_family_problems(
-    lazy: Mapping[str, str],
-    core: frozenset[str],
-    aliases: frozenset[str],
-    registry: tuple[Deprecation, ...],
-) -> list[str]:
-    """Compare the root's map with the root entries of the registry.
-
-    Args:
-        lazy (Mapping[str, str]): Root name to the subpackage it comes from.
-        core (frozenset[str]): The names the root keeps in 1.0.0.
-        aliases (frozenset[str]): Root names their subpackage already warns on.
-        registry (tuple[Deprecation, ...]): The entries to check.
-
-    Returns:
-        list[str]: One message per root name outside the core without an
-        entry, per entry for a core or unknown name, per entry pointing
-        somewhere other than the map, and per alias with no entry of its
-        own in a subpackage.
-    """
-    root = {e.old: e for e in registry if e.module == ROOT_PACKAGE and e.owner is None}
-    expected = {name for name in lazy if name not in core and name not in aliases}
-    problems = [
-        f"{ROOT_PACKAGE}.{name}: outside the core but not deprecated"
-        for name in sorted(expected - root.keys())
-    ]
-    problems += [
-        f"{ROOT_PACKAGE}.{name}: registered but "
-        + ("is core" if name in core else "is not a root name outside the core")
-        for name in sorted(root.keys() - expected)
-    ]
-    problems += [
-        f"{ROOT_PACKAGE}.{name}: points at {root[name].new_path}, the map says "
-        f"{lazy[name]}.{name}"
-        for name in sorted(expected & root.keys())
-        if root[name].new_path != f"{lazy[name]}.{name}"
-    ]
-    own = {e.old for e in registry if e.module != ROOT_PACKAGE and e.owner is None}
-    problems += [
-        f"{ROOT_PACKAGE}.{name}: alias with no entry in its subpackage"
-        for name in sorted(aliases - own)
-    ]
-    return problems
-
-
-def canonical_path_problems(
-    lazy: Mapping[str, str], aliases: frozenset[str]
-) -> list[str]:
+def canonical_path_problems(lazy: Mapping[str, str]) -> list[str]:
     """List root names whose canonical path is not a public re-export.
 
     Args:
         lazy (Mapping[str, str]): Root name to the subpackage it comes from.
-        aliases (frozenset[str]): Deprecated aliases, absent from ``__all__``
-            on purpose.
 
     Returns:
         list[str]: One message per name mapped to a private module, or to a
@@ -316,55 +327,74 @@ def canonical_path_problems(
             problems.append(f"{name}: {module_name} is private")
             continue
         exported = getattr(importlib.import_module(module_name), "__all__", ())
-        if name not in aliases and name not in exported:
+        if name not in exported:
             problems.append(f"{name}: not in {module_name}.__all__")
     return problems
 
 
-def access_problems(
-    hook: Callable[[str], object],
-    lazy: Mapping[str, str],
-    core: frozenset[str],
-    aliases: frozenset[str],
+def core_access_problems(
+    hook: Callable[[str], object], lazy: Mapping[str, str]
 ) -> list[str]:
-    """Call the root's ``__getattr__`` for every mapped name and check it.
+    """Call the root's ``__getattr__`` for every core name and check it.
 
     Args:
         hook (Callable[[str], object]): The root's module ``__getattr__``.
-        lazy (Mapping[str, str]): Root name to the subpackage it comes from.
-        core (frozenset[str]): The names that must not warn.
-        aliases (frozenset[str]): Names whose subpackage warns instead.
+        lazy (Mapping[str, str]): Core name to the subpackage it comes from.
 
     Returns:
-        list[str]: One message per core name that warns, per other name
-        that does not warn exactly once naming its import, and per name
-        that resolves to another object than its canonical path.
+        list[str]: One message per core name that warns, and per name that
+        resolves to another object than its canonical path.
     """
     problems: list[str] = []
     for name, module_name in sorted(lazy.items()):
-        if name in aliases:
-            continue
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             value = hook(name)
         messages = [
-            str(w.message)
-            for w in caught
-            if issubclass(w.category, TempestDeprecationWarning)
+            str(w.message) for w in caught if issubclass(w.category, DeprecationWarning)
         ]
-        if name in core:
-            if messages:
-                problems.append(f"{name}: core name warned {messages}")
-        elif not (
-            len(messages) == 1 and f"from {module_name} import {name}" in messages[0]
-        ):
-            problems.append(f"{name}: expected one warning naming its import")
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            canonical = getattr(importlib.import_module(module_name), name)
+        if messages:
+            problems.append(f"{name}: core name warned {messages}")
+        canonical = getattr(importlib.import_module(module_name), name)
         if value is not canonical:
             problems.append(f"{name}: not the object at {module_name}.{name}")
     return problems
+
+
+def leaked_root_names(
+    hook: Callable[[str], object], names: Iterable[str], core: frozenset[str]
+) -> list[str]:
+    """List names outside the core that the root's ``__getattr__`` resolves.
+
+    Args:
+        hook (Callable[[str], object]): The root's module ``__getattr__``.
+        names (Iterable[str]): Public names to look up at the root.
+        core (frozenset[str]): The names the root is allowed to resolve.
+
+    Returns:
+        list[str]: One message per name outside ``core`` that resolves, or
+        that raises without ``REMOVED_ROOT_NAME_HINT`` in the message.
+    """
+    problems: list[str] = []
+    for name in sorted(set(names) - core):
+        try:
+            hook(name)
+        except AttributeError as error:
+            if REMOVED_ROOT_NAME_HINT not in str(error):
+                problems.append(f"{name}: raised without the migration hint")
+            continue
+        problems.append(f"{name}: resolves at the root outside the core")
+    return problems
+
+
+RELEASE_UNDER_PREPARATION: str = "1.0.0"
+"""The version this branch is cut as, checked before ``make release`` bumps.
+
+``__version__`` moves only inside ``make release``, after the suite ran
+against the old number; this constant lets the expiry checks see the
+release while it is being prepared. Keep it at the release being prepared,
+never below ``__version__``.
+"""
 
 
 @pytest.fixture
@@ -385,22 +415,33 @@ def restored_root() -> Iterator[None]:
 
 
 @pytest.mark.usefixtures("restored_root")
-class TestRootFamily:
-    def test_every_root_name_outside_the_core_is_registered(self) -> None:
-        problems = root_family_problems(
-            LAZY_ATTRIBUTES, CORE_NAMES, SUBPACKAGE_ALIASES, DEPRECATIONS
-        )
-        assert problems == []
+class TestRootSurface:
+    def test_every_core_path_is_a_public_reexport(self) -> None:
+        assert canonical_path_problems(LAZY_ATTRIBUTES) == []
 
-    def test_every_canonical_path_is_a_public_reexport(self) -> None:
-        assert canonical_path_problems(LAZY_ATTRIBUTES, SUBPACKAGE_ALIASES) == []
-
-    def test_core_is_silent_and_the_rest_warns_with_the_same_object(self) -> None:
+    def test_the_core_is_silent_and_resolves_to_the_same_object(self) -> None:
         hook: Callable[[str], object] = getattr(tempest_fastapi_sdk, "__getattr__")  # noqa: B009
-        problems = access_problems(
-            hook, LAZY_ATTRIBUTES, CORE_NAMES, SUBPACKAGE_ALIASES
+        assert core_access_problems(hook, LAZY_ATTRIBUTES) == []
+
+    def test_no_other_public_name_resolves_at_the_root(self) -> None:
+        hook: Callable[[str], object] = getattr(tempest_fastapi_sdk, "__getattr__")  # noqa: B009
+        names = former_root_names()
+        assert len(names) > 800
+        assert leaked_root_names(hook, names, CORE_NAMES) == []
+
+
+class TestReadyForTheRelease:
+    def test_the_version_under_preparation_is_not_behind(self) -> None:
+        assert parse_version(RELEASE_UNDER_PREPARATION) >= parse_version(
+            tempest_fastapi_sdk.__version__
         )
-        assert problems == []
+
+    def test_no_entry_expires_in_it(self) -> None:
+        assert expired(DEPRECATIONS, RELEASE_UNDER_PREPARATION) == []
+
+    def test_no_sdk_env_alias_outlives_it(self) -> None:
+        declared = sdk_declared_env_aliases(StorageSettings)
+        assert expired_env_aliases(declared, RELEASE_UNDER_PREPARATION) == []
 
 
 class TestRegistry:
@@ -411,7 +452,15 @@ class TestRegistry:
         assert short_windows(DEPRECATIONS) == []
 
     def test_no_entry_starts_in_the_future(self) -> None:
-        assert future_since(DEPRECATIONS, tempest_fastapi_sdk.__version__) == []
+        """``since`` is measured against the release being prepared.
+
+        An entry added on a release branch carries the ``since`` of the
+        release it ships in while ``__version__`` is still the number
+        ``make release`` bumps last; :data:`RELEASE_UNDER_PREPARATION` is
+        never behind ``__version__`` (``TestReadyForTheRelease``), so this
+        is the stricter ceiling of the two once the bump lands.
+        """
+        assert future_since(DEPRECATIONS, RELEASE_UNDER_PREPARATION) == []
 
     def test_no_sdk_env_alias_outlives_its_removal(self) -> None:
         declared = sdk_declared_env_aliases(StorageSettings)
@@ -419,6 +468,9 @@ class TestRegistry:
 
     def test_nothing_is_removed_in_zero_x(self) -> None:
         assert removed_in_zero_x(DEPRECATIONS, tempest_fastapi_sdk.__version__) == []
+
+    def test_every_removal_is_a_major(self) -> None:
+        assert removed_outside_a_major(DEPRECATIONS) == []
 
     @pytest.mark.usefixtures("restored_root")
     def test_every_name_resolves(self) -> None:
@@ -482,7 +534,7 @@ class TestGuardFires:
         assert removed_in_zero_x((_entry(removed_in="1.0.0"),), "0.390.0") == []
 
     def test_rule_lifts_after_one_point_zero(self) -> None:
-        entry = _entry(since="1.0.0", removed_in="1.10.0")
+        entry = _entry(since="1.0.0", removed_in="2.0.0")
         assert removed_in_zero_x((entry,), "1.2.0") == []
 
     def test_next_minor_since_passes(self) -> None:
@@ -499,6 +551,39 @@ class TestGuardFires:
         assert unresolvable((entry,)) == [
             "tempest_fastapi_sdk.testing.never_existed: old name does not resolve"
         ]
+
+    def test_missing_dotted_old_name_fails(self) -> None:
+        entry = Deprecation(
+            module="tempest_fastapi_sdk.settings",
+            old="StorageSettings.never_existed",
+            new="tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs",
+            since="1.1.0",
+            removed_in="2.0.0",
+        )
+        assert unresolvable((entry,)) == [
+            "tempest_fastapi_sdk.settings.StorageSettings.never_existed: "
+            "old name does not resolve"
+        ]
+
+    def test_missing_dotted_new_path_fails(self) -> None:
+        entry = Deprecation(
+            module="tempest_fastapi_sdk.artifacts.registry",
+            old="ArtifactRegistry.current",
+            new="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.nope",
+            since="1.1.0",
+            removed_in="2.0.0",
+        )
+        assert len(unresolvable((entry,))) == 1
+
+    def test_declared_instance_attribute_resolves(self) -> None:
+        entry = Deprecation(
+            module="tempest_fastapi_sdk.artifacts.registry",
+            old="ArtifactRegistry.current",
+            new="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.s3",
+            since="1.1.0",
+            removed_in="2.0.0",
+        )
+        assert unresolvable((entry,)) == []
 
     def test_missing_new_parameter_fails(self) -> None:
         entry = Deprecation(
@@ -521,30 +606,11 @@ LAZY_REAL: dict[str, str] = {
     "BaseModel": "tempest_fastapi_sdk.db",
     "PasswordUtils": "tempest_fastapi_sdk.utils",
 }
-"""Two real root names, one core and one not, for the access firing tests."""
+"""Two real names, one core and one not, for the root firing tests."""
 
 
-def _root_entry(name: str, new: str) -> Deprecation:
-    """Build a root-family entry for the firing tests.
-
-    Args:
-        name (str): The root name.
-        new (str): The dotted replacement.
-
-    Returns:
-        Deprecation: The entry.
-    """
-    return Deprecation(
-        module=ROOT_PACKAGE,
-        old=name,
-        new=new,
-        since="0.392.0",
-        removed_in="1.0.0",
-    )
-
-
-def _inverted_hook(name: str) -> object:
-    """Warn for the core name only: the inverse of the root's contract.
+def _warning_hook(name: str) -> object:
+    """Warn for a core name: what 0.392.0 did for the names outside it.
 
     Args:
         name (str): The attribute.
@@ -552,8 +618,7 @@ def _inverted_hook(name: str) -> object:
     Returns:
         object: The canonical object.
     """
-    if name == "BaseModel":
-        warnings.warn("x", TempestDeprecationWarning, stacklevel=1)
+    warnings.warn("x", TempestDeprecationWarning, stacklevel=1)
     return getattr(importlib.import_module(LAZY_REAL[name]), name)
 
 
@@ -569,85 +634,86 @@ def _stand_in_hook(name: str) -> object:
     return object()
 
 
-class TestRootFamilyGuardFires:
-    LAZY: ClassVar[dict[str, str]] = {
-        "Core": "tempest_fastapi_sdk.db",
-        "Thing": "tempest_fastapi_sdk.auth",
-        "CPF": "tempest_fastapi_sdk.utils",
-    }
-    CORE: frozenset[str] = frozenset({"Core"})
-    ALIASES: frozenset[str] = frozenset({"CPF"})
-    ALIAS_ENTRY: Deprecation = Deprecation(
-        module="tempest_fastapi_sdk.utils.regex",
-        old="CPF",
-        new="CPFField",
-        since="0.390.0",
-        removed_in="1.0.0",
-    )
+def _zero_x_hook(name: str) -> object:
+    """Resolve every mapped name, the way the root did through 0.x.
 
-    def _check(self, *registry: Deprecation) -> list[str]:
-        """Run the family check over the synthetic map.
+    Args:
+        name (str): The attribute.
 
-        Args:
-            *registry (Deprecation): The entries.
+    Returns:
+        object: The canonical object.
+    """
+    return getattr(importlib.import_module(LAZY_REAL[name]), name)
 
-        Returns:
-            list[str]: The problems found.
-        """
-        return root_family_problems(self.LAZY, self.CORE, self.ALIASES, registry)
 
-    def test_a_correct_family_passes(self) -> None:
-        thing = _root_entry("Thing", "tempest_fastapi_sdk.auth.Thing")
-        assert self._check(thing, self.ALIAS_ENTRY) == []
+def _bare_error_hook(name: str) -> object:
+    """Raise the default message, without the migration hint.
 
-    def test_a_name_outside_the_core_without_entry_fails(self) -> None:
-        assert self._check(self.ALIAS_ENTRY) == [
-            "tempest_fastapi_sdk.Thing: outside the core but not deprecated"
-        ]
+    Args:
+        name (str): The attribute.
 
-    def test_a_registered_core_name_fails(self) -> None:
-        thing = _root_entry("Thing", "tempest_fastapi_sdk.auth.Thing")
-        core = _root_entry("Core", "tempest_fastapi_sdk.db.Core")
-        assert self._check(thing, core, self.ALIAS_ENTRY) == [
-            "tempest_fastapi_sdk.Core: registered but is core"
-        ]
+    Raises:
+        AttributeError: Always.
+    """
+    raise AttributeError(f"module 'tempest_fastapi_sdk' has no attribute {name!r}")
 
-    def test_an_entry_pointing_elsewhere_fails(self) -> None:
-        thing = _root_entry("Thing", "tempest_fastapi_sdk.storage.Thing")
-        problems = self._check(thing, self.ALIAS_ENTRY)
-        assert len(problems) == 1
-        assert "the map says tempest_fastapi_sdk.auth.Thing" in problems[0]
 
-    def test_an_alias_without_its_own_entry_fails(self) -> None:
-        thing = _root_entry("Thing", "tempest_fastapi_sdk.auth.Thing")
-        assert self._check(thing) == [
-            "tempest_fastapi_sdk.CPF: alias with no entry in its subpackage"
-        ]
-
+class TestRootSurfaceGuardFires:
     def test_a_private_or_unexported_path_fails(self) -> None:
         lazy = {
             "BaseModel": "tempest_fastapi_sdk.db._mixins",
             "NotThere": "tempest_fastapi_sdk.db",
         }
-        assert canonical_path_problems(lazy, frozenset()) == [
+        assert canonical_path_problems(lazy) == [
             "BaseModel: tempest_fastapi_sdk.db._mixins is private",
             "NotThere: not in tempest_fastapi_sdk.db.__all__",
         ]
 
-    def test_a_silent_name_and_a_warning_core_name_fail(self) -> None:
-        problems = access_problems(
-            _inverted_hook, LAZY_REAL, frozenset({"BaseModel"}), frozenset()
-        )
-        assert problems == [
-            "BaseModel: core name warned ['x']",
-            "PasswordUtils: expected one warning naming its import",
+    def test_a_warning_core_name_fails(self) -> None:
+        lazy = {"BaseModel": "tempest_fastapi_sdk.db"}
+        assert core_access_problems(_warning_hook, lazy) == [
+            "BaseModel: core name warned ['x']"
         ]
 
     def test_another_object_fails(self) -> None:
         lazy = {"BaseModel": "tempest_fastapi_sdk.db"}
-        problems = access_problems(
-            _stand_in_hook, lazy, frozenset({"BaseModel"}), frozenset()
-        )
-        assert problems == [
+        assert core_access_problems(_stand_in_hook, lazy) == [
             "BaseModel: not the object at tempest_fastapi_sdk.db.BaseModel"
         ]
+
+    def test_the_zero_x_root_fails(self) -> None:
+        problems = leaked_root_names(_zero_x_hook, LAZY_REAL, frozenset({"BaseModel"}))
+        assert problems == ["PasswordUtils: resolves at the root outside the core"]
+
+    def test_an_error_without_the_hint_fails(self) -> None:
+        problems = leaked_root_names(
+            _bare_error_hook, LAZY_REAL, frozenset({"BaseModel"})
+        )
+        assert problems == ["PasswordUtils: raised without the migration hint"]
+
+
+class TestPostOneWindow:
+    def test_a_short_window_after_one_point_zero_fails(self) -> None:
+        assert short_windows((_entry(since="1.2.0", removed_in="1.5.0"),)) != []
+
+    def test_ten_minors_after_one_point_zero_pass(self) -> None:
+        assert short_windows((_entry(since="1.2.0", removed_in="1.12.0"),)) == []
+
+    def test_a_removal_in_a_minor_after_one_point_zero_fails(self) -> None:
+        assert removed_outside_a_major((_entry(since="1.2.0", removed_in="1.12.0"),))
+
+    def test_a_removal_in_a_patch_fails(self) -> None:
+        assert removed_outside_a_major((_entry(since="1.2.0", removed_in="2.0.1"),))
+
+    def test_a_removal_in_the_next_major_passes(self) -> None:
+        entry = _entry(since="1.2.0", removed_in="2.0.0")
+        assert short_windows((entry,)) == []
+        assert removed_outside_a_major((entry,)) == []
+
+    def test_the_zero_x_removal_that_shipped_fails(self) -> None:
+        assert removed_outside_a_major((_entry(removed_in="0.400.0"),))
+
+    def test_the_release_under_preparation_catches_a_leftover(self) -> None:
+        assert expired((_entry(removed_in="1.0.0"),), RELEASE_UNDER_PREPARATION)
+        declared = frozenset({"MINIO_ENDPOINT"})
+        assert expired_env_aliases(declared, RELEASE_UNDER_PREPARATION) != []

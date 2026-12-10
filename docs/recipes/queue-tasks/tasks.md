@@ -196,7 +196,7 @@ from src.core.settings import settings
 tq = TaskQueue.rabbitmq(settings.TASKIQ_BROKER_URL, resources=[db, broker])
 ```
 
-`AsyncDatabaseManager`, `MessageBroker` e `AsyncMinIOClient` satisfazem o
+`AsyncDatabaseManager`, `MessageBroker` e `AsyncS3Client` satisfazem o
 protocolo `LifecycleResource`; qualquer objeto seu com os dois métodos
 também serve. São abertos da esquerda para a direita e fechados da
 direita para a esquerda, então quem depende de outro ainda o encontra

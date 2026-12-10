@@ -491,7 +491,7 @@ def _top_index(docs_dir: Path, site_dir: Path, site_url: str) -> str:
         hrefs.setdefault(name, f"{site_url}/{page}/#{anchor}")
     module = _load_reference_top()
     index: str = module.render_index(
-        dict(module.LAZY_ATTRIBUTES),
+        module.domain_names(),
         module.CORE_NAMES,
         module.module_pages(docs_dir),
     )

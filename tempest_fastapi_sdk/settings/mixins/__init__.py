@@ -180,7 +180,6 @@ from tempest_fastapi_sdk.settings.mixins._shared import (
 from tempest_fastapi_sdk.settings.mixins._shared import (
     is_reserved_domain as is_reserved_domain,
 )
-from tempest_fastapi_sdk.settings.mixins._storage import MinIOSettings as MinIOSettings
 from tempest_fastapi_sdk.settings.mixins._storage import (
     StorageSettings as StorageSettings,
 )
@@ -211,7 +210,6 @@ __all__: list[str] = [
     "KafkaSettings",
     "LogSettings",
     "MercadoPagoSettings",
-    "MinIOSettings",
     "OAuthSettings",
     "OpenPixSettings",
     "PushSettings",

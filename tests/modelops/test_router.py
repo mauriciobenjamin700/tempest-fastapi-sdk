@@ -102,7 +102,7 @@ class _Row:
         self.sha256 = sha256
 
 
-class _Minio:
+class _FakeS3:
     """Object storage that writes ``payload`` after yielding to the loop.
 
     Attributes:
@@ -155,21 +155,21 @@ class _Registry:
     """A registry whose current row is fixed.
 
     Attributes:
-        minio (_Minio): The storage client.
+        s3 (_FakeS3): The storage client.
         bucket (str): The bucket name.
         row (_Row): What :meth:`current` returns.
     """
 
     bucket = "artifacts"
 
-    def __init__(self, minio: _Minio, row: _Row) -> None:
+    def __init__(self, s3: _FakeS3, row: _Row) -> None:
         """Store the collaborators.
 
         Args:
-            minio (_Minio): The storage client.
+            s3 (_FakeS3): The storage client.
             row (_Row): The current row.
         """
-        self.minio = minio
+        self.s3 = s3
         self.row = row
 
     async def current(self, name: str) -> _Row:
@@ -238,7 +238,7 @@ class TestInferenceLeavesTheLoopFree:
     ) -> None:
         predictor = _SlowPredictor()
         source = RegistryModelSource(
-            _Registry(_Minio(b"model"), _Row()),
+            _Registry(_FakeS3(b"model"), _Row()),
             "m",
             tmp_path / "cache",
         )
@@ -302,7 +302,7 @@ def _require_token(x_token: str = Header(default="")) -> None:
 class TestOperationalEndpoints:
     def _client(self, tmp_path: Path, **options: Any) -> TestClient:
         source = RegistryModelSource(
-            _Registry(_Minio(b"model"), _Row()),
+            _Registry(_FakeS3(b"model"), _Row()),
             "m",
             tmp_path / "cache",
         )
@@ -364,9 +364,9 @@ class TestRegistrySync:
         self,
         tmp_path: Path,
     ) -> None:
-        minio = _Minio(b"model")
+        s3 = _FakeS3(b"model")
         source = RegistryModelSource(
-            _Registry(minio, _Row()),
+            _Registry(s3, _Row()),
             "m",
             tmp_path / "cache",
         )
@@ -377,20 +377,20 @@ class TestRegistrySync:
             source.sync(predictor),
         )
         assert results == ["v2", "v2", "v2"]
-        assert len(minio.downloads) == 1
+        assert len(s3.downloads) == 1
         assert len(predictor.reloads) == 1
 
     async def test_an_interrupted_download_is_not_mistaken_for_a_cached_one(
         self,
         tmp_path: Path,
     ) -> None:
-        broken = _Minio(b"0123456789", fail_after_partial=True)
+        broken = _FakeS3(b"0123456789", fail_after_partial=True)
         registry = _Registry(broken, _Row())
         source = RegistryModelSource(registry, "m", tmp_path / "cache")
         with pytest.raises(ConnectionError):
             await source.fetch()
 
-        registry.minio = _Minio(b"0123456789")
+        registry.s3 = _FakeS3(b"0123456789")
         found = await source.fetch()
         assert found is not None
         assert found[1].read_bytes() == b"0123456789"
@@ -399,7 +399,7 @@ class TestRegistrySync:
         payload = b"the real model"
         row = _Row(sha256=hashlib.sha256(payload).hexdigest())
         source = RegistryModelSource(
-            _Registry(_Minio(payload), row),
+            _Registry(_FakeS3(payload), row),
             "m",
             tmp_path / "cache",
         )
@@ -413,7 +413,7 @@ class TestRegistrySync:
     ) -> None:
         row = _Row(sha256=hashlib.sha256(b"what was published").hexdigest())
         source = RegistryModelSource(
-            _Registry(_Minio(b"what arrived"), row),
+            _Registry(_FakeS3(b"what arrived"), row),
             "m",
             tmp_path / "cache",
         )
@@ -426,7 +426,7 @@ class TestRegistrySync:
     def test_a_mismatched_digest_is_a_503_over_http(self, tmp_path: Path) -> None:
         row = _Row(sha256=hashlib.sha256(b"what was published").hexdigest())
         source = RegistryModelSource(
-            _Registry(_Minio(b"what arrived"), row),
+            _Registry(_FakeS3(b"what arrived"), row),
             "m",
             tmp_path / "cache",
         )
@@ -439,7 +439,7 @@ class TestRegistrySync:
     async def test_the_checksum_field_can_be_disabled(self, tmp_path: Path) -> None:
         row = _Row(sha256="0" * 64)
         source = RegistryModelSource(
-            _Registry(_Minio(b"model"), row),
+            _Registry(_FakeS3(b"model"), row),
             "m",
             tmp_path / "cache",
             checksum_field=None,

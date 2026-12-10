@@ -542,7 +542,7 @@ class TestFakeWebSearchBackend:
 
 
 class TestFakeObjectStorageClient:
-    """Stores bytes, reports refusals the way ``AsyncMinIOClient`` does."""
+    """Stores bytes, reports refusals the way ``AsyncS3Client`` does."""
 
     async def test_a_stream_is_read_and_the_etag_is_the_md5(self) -> None:
         client = FakeObjectStorageClient()

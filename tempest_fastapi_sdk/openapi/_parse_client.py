@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
-from typing import Any
+from collections.abc import Iterable, Mapping, Sequence
+from typing import Any, cast
 
 from tempest_fastapi_sdk.openapi._parse_schemas import _SchemaParser
 from tempest_fastapi_sdk.openapi._parse_support import (
@@ -428,7 +428,7 @@ class _ClientParser(_SchemaParser):
             return ()
         required = {
             str(name)
-            for name in (schema.get("required") or [])
+            for name in cast("Iterable[object]", schema.get("required") or [])
             if isinstance(name, str)
         }
         used = set(taken)

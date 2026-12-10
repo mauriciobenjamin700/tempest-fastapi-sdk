@@ -74,7 +74,7 @@ The full REST API of the marketplace in a single table, ready to paste into the 
 |--------|------|------|------|--------|-------------|
 | POST | `/products/{id}/images/presign` | org:ADMIN | — | 200 | Return a presigned PUT URL (15min). |
 | PATCH | `/products/{id}/images` | org:ADMIN | — | 200 | Attach a list of `image_keys` to the product (max 8). |
-| DELETE | `/products/{id}/images/{key}` | org:ADMIN | — | 204 | Remove the image from MinIO + the list. |
+| DELETE | `/products/{id}/images/{key}` | org:ADMIN | — | 204 | Remove the image from S3 + the list. |
 
 ### Variants
 

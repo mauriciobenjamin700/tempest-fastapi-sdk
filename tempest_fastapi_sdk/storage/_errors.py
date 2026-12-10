@@ -1,6 +1,6 @@
 """Translate the errors of ``minio`` and ``urllib3`` into the SDK's own.
 
-Every call :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` makes to
+Every call :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` makes to
 the blocking ``Minio`` client runs through :func:`run_s3` (in a thread) or,
 for the one call that must stay on the caller's thread, :func:`call_s3`.
 :func:`call_s3` is the one place an upstream error is translated, so no

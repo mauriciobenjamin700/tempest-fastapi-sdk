@@ -246,7 +246,7 @@ class TestRegistrySource:
         tmp_path: Path,
     ) -> None:
         class EmptyRegistry:
-            minio = None
+            s3 = None
             bucket = None
 
             async def current(self, name: str) -> None:
@@ -268,7 +268,7 @@ class TestRegistrySource:
             version = "v2"
             file_key = "models/m-v2.onnx"
 
-        class Minio:
+        class FakeS3:
             async def fget_object(
                 self,
                 key: str,
@@ -281,7 +281,7 @@ class TestRegistrySource:
                 return Path(file_path)
 
         class Registry:
-            minio = Minio()
+            s3 = FakeS3()
             bucket = "artifacts"
 
             async def current(self, name: str) -> Row:
@@ -305,7 +305,7 @@ class TestRegistrySource:
             file_key = "models/m.onnx"
 
         class Registry:
-            minio = None
+            s3 = None
             bucket = None
 
             async def current(self, name: str) -> Row:
@@ -326,7 +326,7 @@ class TestRegistrySource:
             version = "v3"
             file_key = "models/m-v3.onnx"
 
-        class Minio:
+        class FakeS3:
             async def fget_object(
                 self,
                 key: str,
@@ -338,7 +338,7 @@ class TestRegistrySource:
                 return Path(file_path)
 
         class Registry:
-            minio = Minio()
+            s3 = FakeS3()
             bucket = "artifacts"
 
             async def current(self, name: str) -> Row:

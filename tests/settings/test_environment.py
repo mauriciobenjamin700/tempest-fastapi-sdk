@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import os
-from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
 
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     CORSSettings,
@@ -202,29 +200,17 @@ class TestEnvironmentGuard:
             ({"STORAGE_SECRET_KEY": "minioadmin"}, "STORAGE_SECRET_KEY"),
             ({"STORAGE_SECURE": "false"}, "STORAGE_SECURE"),
             ({"STORAGE_PUBLIC_SECURE": "false"}, "STORAGE_PUBLIC_SECURE"),
-            ({"MINIO_SECRET_KEY": "minioadmin", "STORAGE_SECRET_KEY": ""}, None),
         ],
     )
     def test_each_development_value_is_refused_alone(
         self,
         monkeypatch: pytest.MonkeyPatch,
         override: dict[str, str],
-        field: str | None,
+        field: str,
     ) -> None:
-        """One development value on an otherwise production environment.
-
-        The last case reaches the storage default through the deprecated
-        name: ``STORAGE_SECRET_KEY`` is removed, so ``MINIO_SECRET_KEY``
-        is what the field reads.
-        """
-        environment = {**PRODUCTION_READY, **override}
-        deprecated_read: AbstractContextManager[object] = nullcontext()
-        if field is None:
-            del environment["STORAGE_SECRET_KEY"]
-            field = "STORAGE_SECRET_KEY"
-            deprecated_read = pytest.warns(TempestDeprecationWarning)
-        _set(monkeypatch, environment)
-        with pytest.raises(ValidationError) as caught, deprecated_read:
+        """One development value on an otherwise production environment."""
+        _set(monkeypatch, {**PRODUCTION_READY, **override})
+        with pytest.raises(ValidationError) as caught:
             Composed()
         lines = [
             line for line in str(caught.value).splitlines() if line.startswith("- ")

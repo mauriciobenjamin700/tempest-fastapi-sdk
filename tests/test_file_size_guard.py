@@ -41,21 +41,16 @@ MAX_LINES: int = 1000
 GENERATED_MARKER: str = "Do not edit by hand"
 """Phrase in the module docstring of every generated module."""
 
-OVERSIZED_FILES: dict[str, int] = {
-    "tempest_fastapi_sdk/__init__.py": 1094,
-}
+OVERSIZED_FILES: dict[str, int] = {}
 """Files above :data:`MAX_LINES`, keyed by path from the repository root.
 
 Value: the exact line count the file may have. Splitting a file removes its
 entry; shrinking one lowers its number; growing one is not an option.
 
-The root ``__init__`` went from 4630 to 1952 in #1085 (imports combined per
-submodule, name map moved to ``_root_exports.py``), then to 1094 when its
-``__all__`` became the 17-name core (#1085, phase 2). What is left is the
-``TYPE_CHECKING`` block: under ``ruff format`` its 912 ``Y as Y``
-re-exports take one line each, and they stay until 1.0.0 so a consumer's
-type checker keeps every root name on 0.x. It leaves this list when the
-1.0.0 shrinks the root to its core (#1073).
+Empty since 1.0.0. The list started with 47 files (2026-12-09); 46 were
+split in #1077-#1083, and the last one, the root ``__init__`` (4630 lines,
+then 1952 and 1094 through #1085), went to 143 when 1.0.0 shrank the root
+to its core and its ``TYPE_CHECKING`` block to the 16 core names (#1073).
 """
 
 

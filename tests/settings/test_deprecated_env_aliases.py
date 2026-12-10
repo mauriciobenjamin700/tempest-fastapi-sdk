@@ -74,6 +74,26 @@ def _redis_parts_to_url(env: Mapping[str, str]) -> str | None:
     return f"redis://{auth}{host}:{port}/{db}"
 
 
+class LegacyStorageSettings(StorageSettings):
+    """Stand-in for an SDK mixin that declares env aliases.
+
+    ``StorageSettings`` read the ``MINIO_*`` names as fallbacks through 0.x
+    and dropped them in 1.0.0, so no SDK mixin declares an alias today. The
+    machinery stays for the next rename; this class re-declares the old
+    pairs (an alias overrides the ``REMOVED_ENV_VARS`` entry that refuses
+    it since 1.0.0) and is moved into an SDK module below, which is how
+    :func:`sdk_declared_env_aliases` tells an SDK alias from a consumer's.
+    """
+
+    DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {
+        "MINIO_ENDPOINT": "STORAGE_ENDPOINT",
+        "MINIO_ACCESS_KEY": "STORAGE_ACCESS_KEY",
+    }
+
+
+LegacyStorageSettings.__module__ = "tempest_fastapi_sdk.settings.mixins._legacy"
+
+
 @pytest.fixture(autouse=True)
 def clean_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Run every test in an isolated directory with relevant env vars cleared.
@@ -304,8 +324,8 @@ class TestConsumerOneToOneAliases:
         self,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        class AppSettings(StorageSettings, BaseAppSettings):
-            """Composes ``StorageSettings`` and declares its own aliases."""
+        class AppSettings(LegacyStorageSettings, BaseAppSettings):
+            """Composes ``LegacyStorageSettings`` and declares its own aliases."""
 
             DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {
                 "LEGACY_NAME": "SERVICE_NAME",
@@ -327,8 +347,8 @@ class TestConsumerOneToOneAliases:
         clean_env: Path,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        class AppSettings(EnvironmentSettings, StorageSettings, BaseAppSettings):
-            """Service composing ``EnvironmentSettings`` and ``StorageSettings``."""
+        class AppSettings(EnvironmentSettings, LegacyStorageSettings, BaseAppSettings):
+            """Service composing ``EnvironmentSettings`` and storage aliases."""
 
             DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {
                 "LEGACY_NAME": "SERVICE_NAME",
@@ -686,7 +706,9 @@ class TestStrictMode:
         monkeypatch: pytest.MonkeyPatch,
         truthy: str,
     ) -> None:
-        class AppSettings(JWTSettings, RedisSettings, StorageSettings, BaseAppSettings):
+        class AppSettings(
+            JWTSettings, RedisSettings, LegacyStorageSettings, BaseAppSettings
+        ):
             """Combined 1:1 aliases and converters under strict mode."""
 
             DEPRECATED_ENV_CONVERTERS: ClassVar[Mapping[str, EnvAliasConverter]] = {
@@ -721,7 +743,7 @@ class TestStrictMode:
         monkeypatch.setenv("MINIO_ENDPOINT", "minio.internal:9000")
 
         with pytest.warns(DeprecationWarning):
-            settings = StorageSettings()
+            settings = LegacyStorageSettings()
 
         assert settings.STORAGE_ENDPOINT == "minio.internal:9000"
 
@@ -737,13 +759,15 @@ class TestStrictMode:
             SettingsError,
             match="MINIO_ENDPOINT -> STORAGE_ENDPOINT",
         ):
-            StorageSettings()
+            LegacyStorageSettings()
 
     def test_strict_mode_passes_when_only_canonical_vars_are_set(
         self,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        class AppSettings(JWTSettings, RedisSettings, StorageSettings, BaseAppSettings):
+        class AppSettings(
+            JWTSettings, RedisSettings, LegacyStorageSettings, BaseAppSettings
+        ):
             """Clean canonical deployment passes strict mode."""
 
             DEPRECATED_ENV_CONVERTERS: ClassVar[Mapping[str, EnvAliasConverter]] = {
@@ -774,11 +798,11 @@ class TestStrictMode:
             encoding="utf-8",
         )
         with pytest.raises(SettingsError, match="MINIO_ENDPOINT -> STORAGE_ENDPOINT"):
-            StorageSettings()
+            LegacyStorageSettings()
 
         monkeypatch.setenv(ENV_ALIASES_STRICT_VAR, "false")
         with pytest.warns(DeprecationWarning):
-            settings = StorageSettings()
+            settings = LegacyStorageSettings()
         assert settings.STORAGE_ENDPOINT == "minio:9000"
 
     def test_source_direct_get_field_value_returns_resolved_alias(
@@ -786,13 +810,13 @@ class TestStrictMode:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         monkeypatch.setenv("MINIO_ENDPOINT", "minio.internal:9000")
-        env_source = EnvSettingsSource(StorageSettings)
+        env_source = EnvSettingsSource(LegacyStorageSettings)
         alias_source = DeprecatedEnvAliasesSettingsSource(
-            StorageSettings,
+            LegacyStorageSettings,
             (env_source,),
         )
         value, key, is_complex = alias_source.get_field_value(
-            StorageSettings.model_fields["STORAGE_ENDPOINT"],
+            LegacyStorageSettings.model_fields["STORAGE_ENDPOINT"],
             "STORAGE_ENDPOINT",
         )
         assert value == "minio.internal:9000"
@@ -804,7 +828,7 @@ class TestWarningCategory:
     def test_sdk_alias_warns_with_the_sdk_category_and_the_removal(
         self, clean_env: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        class AppSettings(StorageSettings, BaseAppSettings):
+        class AppSettings(LegacyStorageSettings, BaseAppSettings):
             """Consumer settings inheriting the SDK's ``MINIO_*`` aliases."""
 
         monkeypatch.setenv("MINIO_ENDPOINT", "localhost:9000")
@@ -837,7 +861,7 @@ class TestWarningCategory:
         assert TempestDeprecationWarning not in categories
 
     def test_consumer_redeclaring_an_sdk_alias_takes_it_over(self) -> None:
-        class AppSettings(StorageSettings, BaseAppSettings):
+        class AppSettings(LegacyStorageSettings, BaseAppSettings):
             """Consumer settings redeclaring an SDK alias as its own."""
 
             DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {
@@ -847,3 +871,44 @@ class TestWarningCategory:
         owned = sdk_declared_env_aliases(AppSettings)
         assert "MINIO_ENDPOINT" not in owned
         assert "MINIO_ACCESS_KEY" in owned
+
+
+class TestRemovedEnvVars:
+    def test_storage_settings_refuses_a_minio_name(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """1.0.0 dropped the ``MINIO_*`` fallbacks; setting one refuses the boot."""
+        monkeypatch.setenv("MINIO_ENDPOINT", "minio.internal:9000")
+        monkeypatch.setenv("MINIO_SECRET_KEY", "old-secret-value")
+
+        with pytest.raises(SettingsError) as caught:
+            StorageSettings()
+
+        message = str(caught.value)
+        assert "MINIO_ENDPOINT -> STORAGE_ENDPOINT" in message
+        assert "MINIO_SECRET_KEY -> STORAGE_SECRET_KEY" in message
+        assert "minio.internal" not in message
+        assert "old-secret-value" not in message
+        assert sdk_declared_env_aliases(StorageSettings) == frozenset()
+
+    def test_a_removed_name_in_the_dotenv_file_is_refused(
+        self, clean_env: Path
+    ) -> None:
+        (clean_env / ".env").write_text("MINIO_REGION=sa-east-1\n", encoding="utf-8")
+
+        with pytest.raises(SettingsError, match="MINIO_REGION -> STORAGE_REGION"):
+            StorageSettings()
+
+    def test_a_consumer_declares_its_own(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        class AppSettings(BaseAppSettings):
+            """Consumer settings that stopped reading ``LEGACY_NAME``."""
+
+            REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {
+                "LEGACY_NAME": "SERVICE_NAME",
+            }
+            SERVICE_NAME: str = "default"
+
+        assert AppSettings().SERVICE_NAME == "default"
+        monkeypatch.setenv("LEGACY_NAME", "billing")
+        with pytest.raises(SettingsError, match="LEGACY_NAME -> SERVICE_NAME"):
+            AppSettings()

@@ -27,7 +27,7 @@ from tempest_fastapi_sdk.settings import (
     RevenueCatSettings,
     StorageSettings,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import EmailUtils
 
 REAL_SENDER: str = "noreply@mail.acme.com.br"
@@ -410,7 +410,7 @@ class TestSameConstructionLine:
     async def test_storage_client_refuses_with_its_name(self) -> None:
         settings = StorageSettings(STORAGE_ENABLED=False)
         assert settings.storage_kwargs()["enabled"] is False
-        client = AsyncMinIOClient(**settings.storage_kwargs())
+        client = AsyncS3Client(**settings.storage_kwargs())
         with pytest.raises(IntegrationDisabledException) as error:
             await client.put_object("a.txt", b"x")
         assert error.value.details == {"integration": "storage"}

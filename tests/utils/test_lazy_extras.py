@@ -87,7 +87,7 @@ def test_email_utils_raises_clear_error_without_extra(hide_module: Any) -> None:
     """EmailUtils() raises ImportError with the [email] hint."""
     hide_module("aiosmtplib")
     _drop_module("tempest_fastapi_sdk")
-    pkg = importlib.import_module("tempest_fastapi_sdk")
+    pkg = importlib.import_module("tempest_fastapi_sdk.utils")
     with pytest.raises(ImportError, match=r"\[email\] extra"):
         pkg.EmailUtils(host="x", port=25, from_addr="x@y.z")
 
@@ -96,7 +96,7 @@ def test_jwt_utils_raises_clear_error_without_extra(hide_module: Any) -> None:
     """JWTUtils() raises ImportError with the [auth] hint."""
     hide_module("jwt")
     _drop_module("tempest_fastapi_sdk")
-    pkg = importlib.import_module("tempest_fastapi_sdk")
+    pkg = importlib.import_module("tempest_fastapi_sdk.utils")
     with pytest.raises(ImportError, match=r"\[auth\] extra"):
         pkg.JWTUtils(secret="x" * 32)
 
@@ -105,7 +105,7 @@ def test_password_utils_raises_clear_error_without_extra(hide_module: Any) -> No
     """PasswordUtils() raises ImportError with the [auth] hint."""
     hide_module("bcrypt")
     _drop_module("tempest_fastapi_sdk")
-    pkg = importlib.import_module("tempest_fastapi_sdk")
+    pkg = importlib.import_module("tempest_fastapi_sdk.utils")
     with pytest.raises(ImportError, match=r"\[auth\] extra"):
         pkg.PasswordUtils()
 
@@ -117,7 +117,7 @@ def test_upload_utils_raises_clear_error_without_extra(
     """UploadUtils() raises ImportError with the [upload] hint."""
     hide_module("aiofiles")
     _drop_module("tempest_fastapi_sdk")
-    pkg = importlib.import_module("tempest_fastapi_sdk")
+    pkg = importlib.import_module("tempest_fastapi_sdk.utils")
     with pytest.raises(ImportError, match=r"\[upload\] extra"):
         pkg.UploadUtils(tmp_path)
 
@@ -126,7 +126,7 @@ def test_metrics_utils_raises_clear_error_without_extra(hide_module: Any) -> Non
     """MetricsUtils methods raise ImportError with the [metrics] hint."""
     hide_module("psutil")
     _drop_module("tempest_fastapi_sdk")
-    pkg = importlib.import_module("tempest_fastapi_sdk")
+    pkg = importlib.import_module("tempest_fastapi_sdk.utils")
     with pytest.raises(ImportError, match=r"\[metrics\] extra"):
         pkg.MetricsUtils.cpu(interval=0)
 
@@ -135,7 +135,7 @@ def test_unrelated_helpers_still_work_without_email_extra(hide_module: Any) -> N
     """PasswordUtils + JWTUtils still construct when only [email] is missing."""
     hide_module("aiosmtplib")
     _drop_module("tempest_fastapi_sdk")
-    pkg = importlib.import_module("tempest_fastapi_sdk")
+    pkg = importlib.import_module("tempest_fastapi_sdk.utils")
     pkg.PasswordUtils()
     pkg.JWTUtils(secret="x" * 32)
     assert pkg.is_valid_cpf("000.000.000-00") is False

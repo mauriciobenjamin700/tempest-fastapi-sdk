@@ -1,7 +1,7 @@
-"""Streaming and download-response methods of :class:`AsyncMinIOClient`.
+"""Streaming and download-response methods of :class:`AsyncS3Client`.
 
-:class:`AsyncMinIOClient` (in :mod:`tempest_fastapi_sdk.storage.minio_client`)
-inherits them from :class:`_MinIOServeMixin`.
+:class:`AsyncS3Client` (in :mod:`tempest_fastapi_sdk.storage.s3_client`)
+inherits them from :class:`_S3ServeMixin`.
 """
 
 from __future__ import annotations
@@ -17,10 +17,10 @@ if TYPE_CHECKING:
     from starlette.responses import Response, StreamingResponse
 
 
-from tempest_fastapi_sdk.storage._minio_surface import _MinIOClientSurface
+from tempest_fastapi_sdk.storage._s3_surface import _S3ClientSurface
 
 
-class _MinIOServeMixin(_MinIOClientSurface):
+class _S3ServeMixin(_S3ClientSurface):
     """Stream an object and answer a download with it, through the app or nginx."""
 
     async def stream_object(
@@ -115,9 +115,9 @@ class _MinIOServeMixin(_MinIOClientSurface):
         Reads the object's metadata (for the content type, length and
         validators) and streams its bytes **through the app** — the file
         never lands on the app's disk nor loads fully into memory. Reach for
-        this when the download must be auth-gated or the MinIO endpoint is
+        this when the download must be auth-gated or the S3 endpoint is
         not publicly reachable; prefer :meth:`presigned_get_url` to offload
-        the transfer to MinIO directly when the client can hit it.
+        the transfer to the S3 store directly when the client can hit it.
 
         Every response carries ``Accept-Ranges: bytes`` plus the object's
         ``ETag`` (quoted) and ``Last-Modified``, and the download security
@@ -337,7 +337,7 @@ class _MinIOServeMixin(_MinIOClientSurface):
         """Serve an object the way the constructor's ``accel_redirect`` says.
 
         One route, two delivery modes chosen by configuration
-        (``STORAGE_ACCEL_REDIRECT`` via :meth:`MinIOSettings.minio_kwargs`):
+        (``STORAGE_ACCEL_REDIRECT`` via :meth:`StorageSettings.storage_kwargs`):
         ``accel_redirect=False`` proxies the bytes through the app with
         :meth:`download_response`; ``True`` answers with
         :meth:`accel_redirect_response` into ``accel_prefix``. Both honour

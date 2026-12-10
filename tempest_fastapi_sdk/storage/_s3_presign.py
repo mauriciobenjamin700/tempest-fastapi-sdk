@@ -1,7 +1,7 @@
-"""Presigned-URL and bounded batch methods of :class:`AsyncMinIOClient`.
+"""Presigned-URL and bounded batch methods of :class:`AsyncS3Client`.
 
-:class:`AsyncMinIOClient` (in :mod:`tempest_fastapi_sdk.storage.minio_client`)
-inherits them from :class:`_MinIOPresignMixin`.
+:class:`AsyncS3Client` (in :mod:`tempest_fastapi_sdk.storage.s3_client`)
+inherits them from :class:`_S3PresignMixin`.
 """
 
 from __future__ import annotations
@@ -16,15 +16,15 @@ from typing import TYPE_CHECKING, TypeVar
 from tempest_fastapi_sdk.storage._errors import call_s3, run_s3
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage.minio_client import PutObjectItem
     from tempest_fastapi_sdk.storage.presign import PresignedPost
+    from tempest_fastapi_sdk.storage.s3_client import PutObjectItem
 
-from tempest_fastapi_sdk.storage._minio_surface import _MinIOClientSurface
+from tempest_fastapi_sdk.storage._s3_surface import _S3ClientSurface
 
 _T = TypeVar("_T")
 
 
-class _MinIOPresignMixin(_MinIOClientSurface):
+class _S3PresignMixin(_S3ClientSurface):
     """Presigned GET/PUT/POST URLs and the bounded batch helpers."""
 
     async def presigned_get_url(
@@ -101,7 +101,7 @@ class _MinIOPresignMixin(_MinIOClientSurface):
     ) -> str:
         """Generate a temporary upload URL.
 
-        Lets the browser ``PUT`` directly to MinIO/S3 without the
+        Lets the browser ``PUT`` directly to S3 without the
         bytes touching the FastAPI process — ideal for large
         files.
 

@@ -5,7 +5,6 @@ import sys
 import textwrap
 from pathlib import Path
 
-import pytest
 from sqlalchemy import String, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from sqlalchemy.orm import Mapped, mapped_column
@@ -64,30 +63,12 @@ async def test_make_test_database_yields_session_factory() -> None:
             assert {t.label for t in loaded} == {"one", "two"}
 
 
-class TestDeprecatedAliases:
-    """The old ``test_*`` names keep working, warn, and are not collected."""
+class TestRemovedAliases:
+    """The ``test_*`` names warned through 0.x and left in 1.0.0."""
 
-    async def test_session_alias_warns_and_works(self) -> None:
-        """The old name still yields a live session, with a DeprecationWarning."""
-        with pytest.warns(DeprecationWarning, match="make_test_session"):
-            manager = sdk_testing.test_session()
-        async with manager as session:
-            session.add(Tinker(label="legacy"))
-            await session.commit()
-            loaded = (await session.execute(select(Tinker))).scalars().all()
-            assert [t.label for t in loaded] == ["legacy"]
-
-    async def test_database_alias_warns_and_works(self) -> None:
-        """The old name still yields a session factory, with a DeprecationWarning."""
-        with pytest.warns(DeprecationWarning, match="make_test_database"):
-            manager = sdk_testing.test_database()
-        async with manager as factory:
-            assert isinstance(factory, async_sessionmaker)
-
-    def test_aliases_opt_out_of_collection(self) -> None:
-        """Both aliases carry ``__test__ = False``, the attribute pytest honours."""
-        assert getattr(sdk_testing.test_session, "__test__", True) is False
-        assert getattr(sdk_testing.test_database, "__test__", True) is False
+    def test_the_old_names_are_gone(self) -> None:
+        assert not hasattr(sdk_testing, "test_database")
+        assert not hasattr(sdk_testing, "test_session")
 
 
 def test_consumer_suite_collects_no_phantom_test(tmp_path: Path) -> None:
@@ -103,14 +84,11 @@ def test_consumer_suite_collects_no_phantom_test(tmp_path: Path) -> None:
             from tempest_fastapi_sdk.testing import (
                 make_test_database,
                 make_test_session,
-                test_database,
-                test_session,
             )
 
 
             def test_ok() -> None:
                 assert make_test_database and make_test_session
-                assert test_database and test_session
             """,
         ),
         encoding="utf-8",

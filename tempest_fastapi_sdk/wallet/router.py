@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.db.pages import OffsetPageDict
 from tempest_fastapi_sdk.integrations.payment.base import (
     PayoutProvider,
 )
@@ -125,7 +126,7 @@ def make_wallet_router(
         page_size: int = Query(default=20, ge=1, le=DEFAULT_MAX_PAGE_SIZE),
         user_id: UUID = Depends(current_user_id),
         service: WalletService = Depends(_service),
-    ) -> dict[str, Any]:
+    ) -> OffsetPageDict[WalletEntrySchema]:
         """Page the caller's ledger, newest first.
 
         Args:
@@ -137,7 +138,7 @@ def make_wallet_router(
             service (WalletService): Request-scoped service.
 
         Returns:
-            dict[str, Any]: The paginated ledger.
+            OffsetPageDict[WalletEntrySchema]: The paginated ledger.
         """
         return await service.statement(user_id, page=page, page_size=page_size)
 

@@ -77,7 +77,7 @@ def install_detail_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
     ) -> Response:
         """Download the file an upload field of one row points at.
 
-        A backend that mints a temporary URL (MinIO) answers a redirect to
+        A backend that mints a temporary URL (S3) answers a redirect to
         it. A backend with no presigned URL — ``presigned_url`` returned
         ``None`` or raised
         :class:`~tempest_fastapi_sdk.exceptions.PresignedUrlUnsupportedException`

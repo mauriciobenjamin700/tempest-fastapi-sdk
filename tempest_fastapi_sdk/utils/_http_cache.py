@@ -1,7 +1,7 @@
 """HTTP validators and byte ranges shared by the SDK's response builders.
 
 Private helpers behind the conditional-GET and ``Range`` handling of
-:meth:`tempest_fastapi_sdk.storage.AsyncMinIOClient.download_response` and the
+:meth:`tempest_fastapi_sdk.storage.AsyncS3Client.download_response` and the
 ``ETag`` check of the response-cache middleware. They implement the parts
 of RFC 9110 those callers need: ``If-None-Match`` (weak comparison),
 ``If-Modified-Since``, ``If-Range`` and a **single** ``bytes`` range. A

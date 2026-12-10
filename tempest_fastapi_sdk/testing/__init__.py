@@ -37,12 +37,6 @@ from tempest_fastapi_sdk.testing.database import (
 from tempest_fastapi_sdk.testing.database import (
     make_test_session as make_test_session,
 )
-from tempest_fastapi_sdk.testing.database import (
-    test_database as test_database,
-)
-from tempest_fastapi_sdk.testing.database import (
-    test_session as test_session,
-)
 from tempest_fastapi_sdk.testing.factories import (
     ModelFactory as ModelFactory,
 )
@@ -113,6 +107,4 @@ __all__: list[str] = [
     "schema_metadata_findings",
     "seq",
     "sign_zap_webhook",
-    "test_database",
-    "test_session",
 ]

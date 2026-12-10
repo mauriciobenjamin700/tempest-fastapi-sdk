@@ -13,15 +13,15 @@ builds, a ``TypeVar`` that carries the consumer's type through, an
 ``Awaitable[X]`` in place of ``Coroutine[Any, Any, X]``, or ``JsonValue`` for
 JSON that is genuinely free-form.
 
-Narrowing an annotation that already shipped is itself a break in 0.x: a
+Narrowing an annotation that already shipped breaks a consumer: a
 ``TypedDict`` is not assignable to ``dict[str, Any]``, ``Awaitable[X]`` is
 refused by ``asyncio.create_task`` and by a variable annotated
-``Coroutine``, and ``JsonValue`` makes every read need narrowing before
-arithmetic (``to_dict()["percent"] / 100``), even though
-``dict[str, JsonValue]`` is assignable to ``dict[str, Any]``. So no shipped
-annotation is narrowed in 0.x: each waits for 1.0 under ``_BREAKS_CONSUMER``, and
-:func:`test_old_consumer_annotations_still_type_check` runs the old consumer
-code through ``mypy`` to hold that line.
+``Coroutine``, and ``JsonValue`` makes every nested read need narrowing. So
+0.x narrowed nothing that had shipped; 1.0.0 narrowed all of it at once
+(#843, #1073), and the two mypy probes at the end of this module hold both
+sides of that line: the consumer migrated as the guide says type-checks,
+and the consumer written against the 0.x annotations is refused, one
+function per break.
 
 Read from source with ``ast`` so every module is scanned without importing
 optional extras; string forward references are parsed too. Generated modules
@@ -92,6 +92,11 @@ _GEOJSON: str = (
     "documento GeoJSON/serialização de grafo para JSON, consumido por mapa/cliente"
 )
 _HEADERS: str = "headers de mensagem do broker, valores heterogêneos por transporte"
+_CONSUMER_USER: str = (
+    "usuário do consumidor: o UserAuthService não é genérico no model, o único "
+    "tipo estático seria BaseUserModel e cada rota precisaria de cast para ler "
+    "coluna da subclasse; make_jwt_user_dependency carrega o tipo do loader"
+)
 _JWT_CLAIMS: str = (
     "claims de JWT/OIDC: conjunto aberto (claim registrada, pública e "
     "privada), o mesmo dict[str, Any] que jwt.decode declara (PyJWT); "
@@ -177,14 +182,6 @@ _UPSTREAM_TUS: str = (
     "declara Coroutine[Any, Any, Response] upstream (fastapi 0.165.0)"
 )
 _WALLET_REPO: str = "repositório do model de wallet configurado pelo consumidor"
-_BREAKS_CONSUMER: str = (
-    "estreitar quebra consumidor anotado com a forma antiga (TypedDict não é "
-    "atribuível a dict[str, Any]; Awaitable recusa create_task e variável "
-    "Coroutine; JsonValue exige narrowing; assinatura preservada recusa "
-    "chamada que passava; usuário tipado recusa atributo da subclasse do "
-    "consumidor e, no soft, de None); fica para a 1.0 (#843)"
-)
-
 ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/admin/_router_context.py::AdminRouterContextBase.map_admin"
@@ -233,9 +230,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/api/dependencies/auth.py::make_bearer_token_dependency"
     ): _JWT_CLAIMS,
     (
-        "tempest_fastapi_sdk/api/dependencies/auth.py::make_jwt_user_dependency"
-    ): _BREAKS_CONSUMER,
-    (
         "tempest_fastapi_sdk/api/dependencies/auth.py::make_mfa_required_dependency"
     ): _JWT_CLAIMS,
     (
@@ -263,14 +257,15 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/app_errors/schemas.py::AppErrorFilterSchema.as_filters"
     ): _FILTERS_DICT,
     (
+        "tempest_fastapi_sdk/auth/_service_dependencies.py::"
+        "AuthDependencyFlows.current_user_dependency"
+    ): _CONSUMER_USER,
+    (
         "tempest_fastapi_sdk/auth/introspection.py::IntrospectionAuth.fetch_userinfo"
     ): _JWT_CLAIMS,
     (
         "tempest_fastapi_sdk/auth/introspection.py::IntrospectionAuth.get_claims"
     ): _JWT_CLAIMS,
-    (
-        "tempest_fastapi_sdk/auth/_service_dependencies.py::AuthDependencyFlows.current_user_dependency"
-    ): _BREAKS_CONSUMER,
     (
         "tempest_fastapi_sdk/auth/webauthn.py::WebAuthnChallengeStore.pop"
     ): _PROTOCOL_WEBAUTHN,
@@ -493,118 +488,10 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
         "tempest_fastapi_sdk/utils/_settings_discovery.py::settings_instances"
     ): _CLI_CONFIG,
     "tempest_fastapi_sdk/utils/dict.py::modify_dict": _SCHEMA_DICT,
-    "tempest_fastapi_sdk/utils/metrics.py::CPUMetrics.to_dict": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/utils/metrics.py::DiskMetrics.to_dict": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/utils/metrics.py::GPUMetrics.to_dict": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/utils/metrics.py::MemoryMetrics.to_dict": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/utils/metrics.py::SystemMetrics.to_dict": _BREAKS_CONSUMER,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode": _JWT_CLAIMS,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode_or_none": _JWT_CLAIMS,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.balances": _WALLET_REPO,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.entries": _WALLET_REPO,
-    "tempest_fastapi_sdk/agents/typed.py::schema_of": _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/dependencies/auth.py::make_permission_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/dependencies/auth.py::make_role_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/dependencies/auth.py::make_token_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/dependencies/rate_limit.py::key_by_body_field"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/dependencies/rate_limit.py::make_rate_limit_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/dependencies/signed_url.py::"
-        "make_signed_path_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/webhooks.py::RSAWebhookSignatureVerifier.dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/api/webhooks.py::WebhookSignatureVerifier.dependency"
-    ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/asyncapi/loader.py::load_asyncapi_spec": _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/authz/dependencies.py::make_permission_checker"
-    ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/chat/service.py::ChatService.list_messages": _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/controllers/base.py::BaseController.paginate"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.changes_since"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.cursor_paginate"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/db/_repository_pagination.py::_RepositoryPagination.paginate"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.cursor_paginate"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.paginate"
-    ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/genai/hosted.py::strict_json_schema": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/genai/structured.py::extract_json_list": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/genai/structured.py::extract_json_object": _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/integrations/messaging/zap/webhooks.py::"
-        "make_zap_webhook_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/integrations/payment/adapters/mercado_pago.py::"
-        "make_mercado_pago_webhook_delivery_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/integrations/payment/mercado_pago/webhooks.py::"
-        "make_mercado_pago_webhook_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/integrations/payment/openpix/webhooks.py::"
-        "make_openpix_webhook_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/integrations/payment/stripe/webhooks.py::"
-        "make_stripe_webhook_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/integrations/subscriptions/revenuecat/webhooks.py::"
-        "make_revenuecat_webhook_dependency"
-    ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/openapi/loader.py::deref": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/openapi/loader.py::load_spec": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/openapi/loader.py::resolve_ref": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/push/schemas.py::PushFanoutResult.as_dict": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/queue/consumer.py::subscribe": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/queue/consumer.py::subscribe.mark": _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/reviews/service.py::ReviewService.list_comments"
-    ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/rooms/registry.py::Room.snapshot": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/rooms/registry.py::RoomMember.public": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/schemas/pagination.py::decode_cursor": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/services/base.py::BaseService.paginate": _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/storage/_local_links.py::"
-        "_LocalLinksMixin.signature_dependency"
-    ): _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/tasks/observability.py::RetryPolicy.as_labels"
-    ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/tasks/oop.py::task_method": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/tasks/oop.py::task_method.mark": _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/wallet/ledger.py::WalletLedger.statement": _BREAKS_CONSUMER,
-    (
-        "tempest_fastapi_sdk/wallet/router.py::make_wallet_router.get_statement"
-    ): _BREAKS_CONSUMER,
-    "tempest_fastapi_sdk/wallet/service.py::WalletService.statement": _BREAKS_CONSUMER,
 }
 """Remaining public returns with nested ``Any``, keyed by ``path::qualname``."""
 
@@ -867,33 +754,7 @@ def test_guard_fires_on_shapes_that_shipped() -> None:
     ]
 
 
-def test_old_consumer_annotations_still_type_check() -> None:
-    """Run mypy on consumer code written against the shipped annotations.
-
-    Every line of the snippet is a plausible consumer of a return that #1070
-    narrowed and this change restored: a route annotated ``-> dict[str, Any]``
-    returning a page or a snapshot, ``asyncio.create_task`` over a
-    dependency, a ``Coroutine`` variable, a nested read of ``schema_of`` /
-    ``decode_cursor``, a ``subscribe`` handler called with a payload its
-    signature does not name. With the narrowed annotations ``mypy --strict``
-    refused each of them; any narrowing that comes back before 1.0 makes
-    this test fail. That includes the metrics ``to_dict()``: even
-    ``dict[str, JsonValue]``, which a ``dict[str, Any]`` route accepts,
-    refuses arithmetic on a value read from it (``["percent"] / 100``).
-
-    The same run holds the measured outcome of the #843 review of the
-    remaining allowlist. The returns narrowed there (``session_provider_for``,
-    ``parse_arguments``, ``parse_text_tool_calls``, all in private modules)
-    must keep accepting what consumers wrote against ``Any``: a
-    ``Callable[..., Any]`` variable, ``Depends(...)``, ``async for`` over
-    the provider, a ``dict[str, Any]`` target, a ``**`` splat. The returns
-    kept are pinned too: ``UUID(decode(token)["sub"])`` and
-    ``["exp"] < time()`` fail under ``dict[str, JsonValue]``, and reading a
-    subclass attribute off ``current_user_dependency()`` /
-    ``make_jwt_user_dependency(..., soft=True)`` fails once the user is
-    typed.
-    """
-    snippet = """
+_PROBE_HEADER: str = """
 import asyncio
 import time
 from collections.abc import AsyncIterator, Callable, Coroutine
@@ -908,7 +769,6 @@ from tempest_fastapi_sdk.agents._tool_calls import (
     parse_arguments,
     parse_text_tool_calls,
 )
-
 from tempest_fastapi_sdk.agents.typed import schema_of
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
 from tempest_fastapi_sdk.api.dependencies.auth import (
@@ -916,12 +776,21 @@ from tempest_fastapi_sdk.api.dependencies.auth import (
     make_token_dependency,
 )
 from tempest_fastapi_sdk.auth import UserAuthService
-from tempest_fastapi_sdk.db import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import (
+    BaseModel,
+    BaseRepository,
+    CursorPageDict,
+    OffsetPageDict,
+)
+from tempest_fastapi_sdk.push import PushFanoutSummaryDict
 from tempest_fastapi_sdk.push.schemas import PushFanoutResult
 from tempest_fastapi_sdk.queue.consumer import subscribe
+from tempest_fastapi_sdk.rooms import RoomSnapshotDict
 from tempest_fastapi_sdk.rooms.registry import Room
 from tempest_fastapi_sdk.schemas.pagination import decode_cursor
+from tempest_fastapi_sdk.tasks import RetryLabelsDict
 from tempest_fastapi_sdk.tasks.observability import RetryPolicy
+from tempest_fastapi_sdk.utils import SystemMetricsDict
 from tempest_fastapi_sdk.utils.jwt import JWTUtils
 from tempest_fastapi_sdk.utils.metrics import CPUMetrics, SystemMetrics
 
@@ -933,6 +802,78 @@ class UserModel(BaseModel):
 class Args(Schema):
     city: str
 
+
+class Handlers:
+    @subscribe("orders")
+    async def on_order(self, message: Args) -> None:
+        del message
+
+
+async def load_user(subject: str) -> UserModel | None:
+    del subject
+    return None
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    yield AsyncSession()
+
+
+def run_tool(**kwargs: Any) -> None:
+    del kwargs
+"""
+"""Imports and fixtures shared by the consumer probes below."""
+
+_PROBE_UNCHANGED: str = """
+
+def cpu_fraction(cpu: CPUMetrics) -> float:
+    value: float = cpu.to_dict()["percent"] / 100
+    return value
+
+
+provider: Callable[..., Any] = session_provider_for(get_session)
+session_marker: Any = Depends(session_provider_for(get_session))
+
+
+async def use_provider() -> None:
+    async for session in session_provider_for(get_session)():
+        await session.commit()
+
+
+def dispatch(raw: str) -> list[dict[str, Any]]:
+    arguments, problem = parse_arguments(raw)
+    loose: dict[str, Any] = arguments
+    run_tool(**arguments)
+    calls: list[dict[str, Any]] = parse_text_tool_calls(raw, ["lookup"])
+    del loose, problem
+    return calls
+
+
+def token_subject(tokens: JWTUtils, token: str) -> UUID:
+    return UUID(tokens.decode(token)["sub"])
+
+
+def token_expired(tokens: JWTUtils, token: str) -> bool:
+    late: bool = tokens.decode(token)["exp"] < time.time()
+    return late
+
+
+async def user_plan(service: UserAuthService) -> str:
+    user = await service.current_user_dependency()()
+    plan: str = user.plan
+    return plan
+"""
+"""Consumer code that 0.x and 1.0 both accept.
+
+``to_dict()["percent"] / 100`` reads a ``float`` from the ``TypedDict``. The
+returns the #843 review narrowed in private modules (``session_provider_for``,
+``parse_arguments``, ``parse_text_tool_calls``) keep accepting what was
+written against ``Any``. The two returns kept loose on purpose stay loose:
+``JWTUtils.decode`` (``UUID(...["sub"])`` and ``["exp"] < time()`` fail under
+``dict[str, JsonValue]``) and ``current_user_dependency`` (a subclass
+attribute read off the user fails once the user is typed ``BaseUserModel``).
+"""
+
+_PROBE_0X: str = """
 
 async def page_route(repo: BaseRepository[UserModel]) -> dict[str, Any]:
     return await repo.paginate()
@@ -974,12 +915,6 @@ def cursor_id(cursor: str) -> int:
     return value
 
 
-class Handlers:
-    @subscribe("orders")
-    async def on_order(self, message: Args) -> None:
-        del message
-
-
 async def call_handler(handlers: Handlers) -> None:
     await handlers.on_order({"city": "x"})
 
@@ -988,62 +923,116 @@ def metrics_route(snapshot: SystemMetrics) -> dict[str, Any]:
     return snapshot.to_dict()
 
 
-def cpu_fraction(cpu: CPUMetrics) -> float:
-    value: float = cpu.to_dict()["percent"] / 100
+async def soft_user_id(tokens: JWTUtils) -> str:
+    dependency = make_jwt_user_dependency(tokens, load_user, soft=True)
+    user = await dependency()
+    return str(user.id)
+"""
+"""Consumer code written against the 0.x annotations of the narrowed returns.
+
+One function per shape the 1.0 narrowing breaks (#843, #1073).
+"""
+
+REFUSED_0X_FUNCTIONS: frozenset[str] = frozenset(
+    {
+        "call_handler",
+        "changes_route",
+        "cursor_id",
+        "cursor_route",
+        "fanout_log",
+        "labels",
+        "metrics_route",
+        "page_route",
+        "room_route",
+        "run_dependency",
+        "soft_user_id",
+        "tool_properties",
+    }
+)
+"""Every function of :data:`_PROBE_0X`, each refused by the 1.0 annotations."""
+
+_PROBE_1_0: str = """
+
+async def page_route(repo: BaseRepository[UserModel]) -> OffsetPageDict[UserModel]:
+    return await repo.paginate()
+
+
+async def cursor_route(repo: BaseRepository[UserModel]) -> CursorPageDict[UserModel]:
+    return await repo.cursor_paginate()
+
+
+async def changes_route(repo: BaseRepository[UserModel]) -> dict[str, Any]:
+    page = await repo.changes_since(None)
+    return dict(page)
+
+
+def room_route(room: Room) -> RoomSnapshotDict:
+    return room.snapshot()
+
+
+def fanout_log(result: PushFanoutResult) -> PushFanoutSummaryDict:
+    return result.as_dict()
+
+
+def labels(policy: RetryPolicy) -> RetryLabelsDict:
+    return policy.as_labels()
+
+
+async def run_dependency() -> None:
+    dep = make_token_dependency("s")
+    await asyncio.ensure_future(dep())
+
+
+def tool_properties() -> list[str]:
+    properties = schema_of(Args)["properties"]
+    return list(properties) if isinstance(properties, dict) else []
+
+
+def cursor_id(cursor: str) -> int:
+    value = decode_cursor(cursor)["id"]
+    if not isinstance(value, int):
+        raise ValueError(cursor)
     return value
 
 
-async def get_session() -> AsyncIterator[AsyncSession]:
-    yield AsyncSession()
+async def call_handler(handlers: Handlers) -> None:
+    await handlers.on_order(Args(city="x"))
 
 
-provider: Callable[..., Any] = session_provider_for(get_session)
-session_marker: Any = Depends(session_provider_for(get_session))
+def metrics_route(snapshot: SystemMetrics) -> SystemMetricsDict:
+    return snapshot.to_dict()
 
 
-async def use_provider() -> None:
-    async for session in session_provider_for(get_session)():
-        await session.commit()
-
-
-def run_tool(**kwargs: Any) -> None:
-    del kwargs
-
-
-def dispatch(raw: str) -> list[dict[str, Any]]:
-    arguments, problem = parse_arguments(raw)
-    loose: dict[str, Any] = arguments
-    run_tool(**arguments)
-    calls: list[dict[str, Any]] = parse_text_tool_calls(raw, ["lookup"])
-    del loose, problem
-    return calls
-
-
-def token_subject(tokens: JWTUtils, token: str) -> UUID:
-    return UUID(tokens.decode(token)["sub"])
-
-
-def token_expired(tokens: JWTUtils, token: str) -> bool:
-    late: bool = tokens.decode(token)["exp"] < time.time()
-    return late
-
-
-async def user_plan(service: UserAuthService) -> str:
-    user = await service.current_user_dependency()()
-    plan: str = user.plan
-    return plan
-
-
-async def soft_user_plan(tokens: JWTUtils) -> str:
-    async def load(subject: str) -> UserModel | None:
-        del subject
-        return None
-
-    dependency = make_jwt_user_dependency(tokens, load, soft=True)
+async def soft_user_id(tokens: JWTUtils) -> str | None:
+    dependency = make_jwt_user_dependency(tokens, load_user, soft=True)
     user = await dependency()
-    plan: str = user.plan
-    return plan
+    return None if user is None else str(user.id)
+
+
+async def strict_user_id(tokens: JWTUtils) -> str:
+    dependency = make_jwt_user_dependency(tokens, load_user)
+    user = await dependency()
+    return str(user.id)
 """
+"""The same consumer, migrated the way the 0.x to 1.0 guide says.
+
+Annotate with the ``TypedDict`` (or copy into a ``dict``), ``await`` or
+``asyncio.ensure_future`` the ``Awaitable``, narrow a ``JsonValue`` with
+``isinstance``, call a ``subscribe`` handler with its declared type, and
+check the soft user for ``None``. ``make_jwt_user_dependency`` carries the
+loader's type: without ``soft`` the user is ``UserModel``, never ``None``.
+"""
+
+
+def _run_mypy(snippet: str) -> str:
+    """Run ``mypy --strict`` with this repository's config over ``snippet``.
+
+    Args:
+        snippet (str): The module source to check.
+
+    Returns:
+        str: mypy's stdout and stderr together.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "consumer_probe.py"
         probe.write_text(snippet, encoding="utf-8")
@@ -1063,5 +1052,53 @@ async def soft_user_plan(tokens: JWTUtils) -> str:
             text=True,
             check=False,
         )
-    output = proc.stdout + proc.stderr
+    return proc.stdout + proc.stderr
+
+
+def _refused_functions(snippet: str, output: str) -> set[str]:
+    """Name the top-level functions of ``snippet`` that mypy reported on.
+
+    Args:
+        snippet (str): The module source mypy checked.
+        output (str): mypy's output for it.
+
+    Returns:
+        set[str]: The function enclosing each ``error:`` line.
+    """
+    spans = [
+        (node.lineno, node.end_lineno or node.lineno, node.name)
+        for node in ast.parse(snippet).body
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+    ]
+    refused: set[str] = set()
+    for line in output.splitlines():
+        if "error:" not in line:
+            continue
+        number = int(line.split(":")[1])
+        refused.update(name for start, end, name in spans if start <= number <= end)
+    return refused
+
+
+def test_the_1_0_consumer_type_checks() -> None:
+    """Run ``mypy --strict`` on consumer code written against the 1.0 returns.
+
+    The narrowed annotations are usable as published: every migration the
+    guide asks for type-checks, and the code that never needed one still
+    does.
+    """
+    output = _run_mypy(_PROBE_HEADER + _PROBE_UNCHANGED + _PROBE_1_0)
     assert "error:" not in output, f"Unexpected mypy error:\n{output}"
+
+
+def test_the_0x_consumer_is_refused_by_the_1_0_annotations() -> None:
+    """Prove each narrowing is real: the 0.x consumer fails where it should.
+
+    Until 1.0 this guard held the opposite line: the 0.x consumer had to
+    pass, so no shipped return was narrowed in a minor. 1.0 narrows them,
+    so every function of :data:`_PROBE_0X` must now be refused and the code
+    of :data:`_PROBE_UNCHANGED` must not be: a narrowing that silently
+    reverts, or one that spreads to a return kept loose on purpose, fails
+    here.
+    """
+    snippet = _PROBE_HEADER + _PROBE_UNCHANGED + _PROBE_0X
+    assert _refused_functions(snippet, _run_mypy(snippet)) == REFUSED_0X_FUNCTIONS

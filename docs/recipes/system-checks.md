@@ -414,7 +414,7 @@ from tempest_fastapi_sdk.settings import (
     JWTSettings,
     StorageSettings,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import EmailUtils
 
 logger = logging.getLogger("app")
@@ -436,7 +436,7 @@ settings = Settings()
 print("desligadas:", sorted(settings.disabled_integrations()))
 print("push mobile:", settings.firebase_enabled)
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 mailer = EmailUtils(**settings.email_kwargs())
 
 app = FastAPI()
@@ -476,7 +476,7 @@ O que cada integração faz quando desligada:
 
 | Integração | Construção | Em uso |
 | --- | --- | --- |
-| `storage` | `AsyncMinIOClient(**settings.storage_kwargs())` recebe `enabled=False`; não cria (nem importa) o cliente `minio` | toda operação — inclusive o atributo `client` — levanta `IntegrationDisabledException`; um `SubjectObjectStorage` por cima herda a recusa |
+| `storage` | `AsyncS3Client(**settings.storage_kwargs())` recebe `enabled=False`; não cria (nem importa) o cliente `minio` | toda operação — inclusive o atributo `client` — levanta `IntegrationDisabledException`; um `SubjectObjectStorage` por cima herda a recusa |
 | `email` | `EmailUtils(**settings.email_kwargs())` recebe `enabled=False`; não exige o extra `[email]` | `send` e `send_many` levantam `IntegrationDisabledException` antes de montar a mensagem; `render_template` continua funcionando |
 | `firebase` | `settings.firebase_enabled` (e `PushSettings.mobile_enabled`) vira `False`; `firebase_kwargs()` devolve só `{"enabled": False}` | `FirebaseAuth` não inicializa app e responde `503` em `verify` e nas dependências; um `FCMTransport` sobre ele não reivindica plataforma: o push mobile é **descartado** (o `DeviceService` pula o aparelho) e o transporte loga um aviso ao ser construído |
 | `revenuecat` | só o guard e o `disabled_integrations()` mudam | o webhook continua lendo os próprios segredos: com os dois vazios, segue recusando toda entrega com `401` |

@@ -94,7 +94,7 @@ def _discover_extras(pyproject_text: str) -> str:
         pyproject_text (str): The file contents.
 
     Returns:
-        str: Comma-separated extras (e.g. ``"auth,upload,minio"``).
+        str: Comma-separated extras (e.g. ``"auth,upload,s3"``).
         Empty string when the SDK is installed without extras, or
         when the requirement line cannot be located.
     """

@@ -12,6 +12,7 @@ One subpage per minor-version range, newest first.
 
 | Subpage | What it solves |
 | --- | --- |
+| [Migration 1.0](migration/1-0.md) | Use when upgrading from any 0.x to 1.0.0. |
 | [Migration 0.38x](migration/0-38x.md) | Use when upgrading from a version older than this release: 0.386.0. |
 | [Migration 0.37x](migration/0-37x.md) | Use when upgrading from a version older than these releases: 0.374.0, 0.373.0 and 0.372.0. |
 | [Migration 0.36x](migration/0-36x.md) | Use when upgrading from a version older than these releases: 0.366.0 and 0.361.0. |
@@ -30,6 +31,13 @@ One subpage per minor-version range, newest first.
 
 Use this list to find a change by name; each item opens the section on its range's subpage.
 
+- [1.0.0 — the root exports only the core](migration/1-0.md#the-root-exports-only-the-core)
+- [1.0.0 — Brazilian aliases without the `Field` suffix](migration/1-0.md#brazilian-aliases-without-the-field-suffix)
+- [1.0.0 — `AsyncBrokerManager`](migration/1-0.md#asyncbrokermanager)
+- [1.0.0 — `test_database` and `test_session`](migration/1-0.md#test_database-and-test_session)
+- [1.0.0 — `MinIOSettings` and the `MINIO_*` variables](migration/1-0.md#miniosettings-and-the-minio_-variables)
+- [1.0.0 — MinIO → S3 (renamed with no alias)](migration/1-0.md#minio-s3)
+- [1.0.0 — narrower public returns](migration/1-0.md#narrower-public-returns)
 - [0.386.0 — settings secrets become `SecretStr`](migration/0-38x.md#03860-settings-secrets-become-secretstr)
 - [0.386.0 — the 500 is no longer re-raised](migration/0-38x.md#03860-the-500-is-no-longer-re-raised)
 - [0.386.0 — authentication: legacy `type`, MFA and WebAuthn](migration/0-38x.md#03860-authentication-legacy-type-mfa-and-webauthn)

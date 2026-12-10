@@ -4,7 +4,7 @@
 ship: controller factories in ``src/api/dependencies/controllers.py``
 received by ``Depends``, a ``get_settings`` that ``dependency_overrides``
 can replace, and the ``get_mailer`` / ``get_storage`` providers for the
-``[email]`` / ``[minio]`` extras, which came commented out.
+``[email]`` / ``[s3]`` extras, which came commented out.
 
 Each generated app runs in a child interpreter rather than in-process:
 importing a scaffolded ``src`` package registers its models on the SDK's
@@ -138,9 +138,14 @@ def test_router_receives_its_controller_from_a_factory(tmp_path: Path) -> None:
         ("", "get_mailer=- listed=False", "get_storage=- listed=False"),
         ("email", "get_mailer=EmailUtils listed=True", "get_storage=- listed=False"),
         (
+            "s3",
+            "get_mailer=- listed=False",
+            "get_storage=AsyncS3Client listed=True",
+        ),
+        (
             "minio",
             "get_mailer=- listed=False",
-            "get_storage=AsyncMinIOClient listed=True",
+            "get_storage=- listed=False",
         ),
     ],
 )

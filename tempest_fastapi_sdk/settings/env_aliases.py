@@ -1,4 +1,4 @@
-"""Deprecated environment variable aliases, converters and strict-mode source."""
+"""Deprecated and removed environment variables, converters and strict mode."""
 
 from __future__ import annotations
 
@@ -515,6 +515,46 @@ def _resolve_deprecated_env(
     )
 
 
+def _removed_env_vars(settings_cls: type[BaseSettings]) -> dict[str, str]:
+    """Collect ``REMOVED_ENV_VARS`` from every class in the MRO.
+
+    A name some class of the MRO lists in ``DEPRECATED_ENV_ALIASES`` is
+    left out: that class reads it again, as a fallback.
+
+    Args:
+        settings_cls (type[BaseSettings]): The settings class being built.
+
+    Returns:
+        dict[str, str]: Removed name mapped to the variable that replaced
+        it, merged with the most derived declaration winning.
+    """
+    merged: dict[str, str] = {}
+    for klass in reversed(settings_cls.__mro__):
+        declared: object = klass.__dict__.get("REMOVED_ENV_VARS")
+        if isinstance(declared, Mapping):
+            merged.update({str(old): str(new) for old, new in declared.items()})
+    read_again = _deprecated_env_aliases(settings_cls)
+    return {old: new for old, new in merged.items() if old not in read_again}
+
+
+def _format_removed_error(found: Sequence[str]) -> str:
+    """Format the ``SettingsError`` for removed variables still set.
+
+    Args:
+        found (Sequence[str]): Sorted ``"OLD -> NEW"`` entries.
+
+    Returns:
+        str: Actionable startup error naming each variable, never a value.
+    """
+    table: str = "\n".join(f"  - {entry}" for entry in found)
+    return (
+        "Environment variables that are no longer read are set:\n"
+        f"{table}\n"
+        "Each one used to fill the setting on its right, which now falls back "
+        "to its default. Rename it in the environment and the .env file."
+    )
+
+
 def _format_clash_error(clashes: Sequence[str]) -> str:
     """Format the conflict ``SettingsError`` message without any values.
 
@@ -587,9 +627,10 @@ class DeprecatedEnvAliasesSettingsSource(PydanticBaseSettingsSource):
                 alias or converter matched.
 
         Raises:
-            SettingsError: When a deprecated alias or converter conflicts
-                with its canonical variable, fails to convert, or is matched
-                while ``ENV_ALIASES_STRICT`` is enabled.
+            SettingsError: When a variable of ``REMOVED_ENV_VARS`` is set,
+                when a deprecated alias or converter conflicts with its
+                canonical variable or fails to convert, or when one is
+                matched while ``ENV_ALIASES_STRICT`` is enabled.
         """
         init_state = sources[0]._init_state if sources else None
         super().__init__(settings_cls, _init_state=init_state)
@@ -597,6 +638,13 @@ class DeprecatedEnvAliasesSettingsSource(PydanticBaseSettingsSource):
         self._env_source: EnvSettingsSource | None = (
             env_sources[0] if env_sources else None
         )
+        removed: list[str] = sorted(
+            f"{old} -> {new}"
+            for old, new in _removed_env_vars(settings_cls).items()
+            if _lookup_env_var(env_sources, old) is not None
+        )
+        if removed:
+            raise SettingsError(_format_removed_error(removed))
         result: _ResolutionResult = _resolve_deprecated_env(settings_cls, sources)
         if result.clashes:
             raise SettingsError(_format_clash_error(result.clashes))
@@ -800,8 +848,9 @@ def reject_conflicting_env_aliases(
 ) -> None:
     """Refuse a deprecated env var or converter set next to its replacement.
 
-    Left alone, ``STORAGE_SECRET_KEY`` set by a new deploy script and a stale
-    ``MINIO_SECRET_KEY`` in ``.env`` would both look configured while only one
+    Left alone, a new name set by a deploy script and a stale deprecated
+    name in ``.env`` (``STORAGE_SECRET_KEY`` and ``MINIO_SECRET_KEY``, while
+    the SDK still declared that pair) would both look configured while only one
     of them reaches the client. Setting both names (or the canonical name and
     a converter's output) to the **same** value is accepted, so a deploy can
     carry both during a migration window.

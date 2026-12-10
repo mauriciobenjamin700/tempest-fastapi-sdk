@@ -22,7 +22,7 @@ error into :class:`~tempest_fastapi_sdk.exceptions.StorageException`
 caller.
 
 The ``minio`` import is **lazy**: the dependency only loads when
-:class:`AsyncMinIOClient` is instantiated, so projects that don't
+:class:`AsyncS3Client` is instantiated, so projects that don't
 use object storage are not forced to install the extra.
 """
 
@@ -41,18 +41,18 @@ from tempest_fastapi_sdk.storage._errors import run_s3
 
 if TYPE_CHECKING:
     from minio import Minio
-    from minio.datatypes import Object as _MinioObject
+    from minio.datatypes import Object as _S3Object
 
 
-from tempest_fastapi_sdk.storage._minio_presign import _MinIOPresignMixin
-from tempest_fastapi_sdk.storage._minio_serve import _MinIOServeMixin
+from tempest_fastapi_sdk.storage._s3_presign import _S3PresignMixin
+from tempest_fastapi_sdk.storage._s3_serve import _S3ServeMixin
 
 _T = TypeVar("_T")
 
 
 @dataclass(frozen=True, slots=True)
 class ObjectStat:
-    """Subset of object metadata returned by :meth:`AsyncMinIOClient.stat_object`.
+    """Subset of object metadata returned by :meth:`AsyncS3Client.stat_object`.
 
     The full ``minio.datatypes.Object`` instance is also reachable via
     the ``raw`` attribute when you need the long tail of fields
@@ -70,7 +70,7 @@ class ObjectStat:
             ``x-amz-meta-`` prefix.
         raw (minio.datatypes.Object | None): Underlying ``minio``
             ``Object`` for advanced use (versioning id, owner, restore
-            state, …). ``None`` when the stat did not come from MinIO:
+            state, …). ``None`` when the stat did not come from S3:
             ``LocalObjectStorageClient`` and ``FakeObjectStorageClient``
             have no ``minio`` object to hand back, so code that must run
             against every backend narrows it before reading.
@@ -83,14 +83,14 @@ class ObjectStat:
     content_type: str | None
     last_modified: datetime | None
     metadata: dict[str, str]
-    raw: _MinioObject | None
+    raw: _S3Object | None
 
 
 @dataclass(frozen=True, slots=True)
 class PutObjectItem:
-    """One object to upload in an :meth:`AsyncMinIOClient.put_objects` batch.
+    """One object to upload in an :meth:`AsyncS3Client.put_objects` batch.
 
-    Mirrors the per-object arguments of :meth:`AsyncMinIOClient.put_object`
+    Mirrors the per-object arguments of :meth:`AsyncS3Client.put_object`
     so a single batch can carry heterogeneous payloads — different content
     types, metadata, or unknown-length streams.
 
@@ -120,7 +120,7 @@ class PutObjectItem:
 
 @dataclass(frozen=True, slots=True)
 class ObjectDeleteError:
-    """One key that :meth:`AsyncMinIOClient.remove_objects` failed to delete.
+    """One key that :meth:`AsyncS3Client.remove_objects` failed to delete.
 
     Attributes:
         key (str): Object key the store refused to delete.
@@ -134,7 +134,7 @@ class ObjectDeleteError:
     message: str
 
 
-class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
+class AsyncS3Client(_S3ServeMixin, _S3PresignMixin):
     """Async-friendly facade over ``minio.Minio``.
 
     Use as an async context manager when you want explicit cleanup,
@@ -144,8 +144,8 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
 
     Example:
 
-        >>> from tempest_fastapi_sdk.storage import AsyncMinIOClient
-        >>> storage = AsyncMinIOClient(
+        >>> from tempest_fastapi_sdk.storage import AsyncS3Client
+        >>> storage = AsyncS3Client(
         ...     endpoint="localhost:9000",
         ...     access_key="minioadmin",
         ...     secret_key="minioadmin",
@@ -192,7 +192,7 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
                 presigned URLs (:meth:`presigned_get_url` /
                 :meth:`presigned_put_url`) are signed against this host
                 instead of ``endpoint`` — for deployments where the
-                backend reaches MinIO over a private network but the
+                backend reaches the S3 store over a private network but the
                 browser must hit a public, TLS-terminated host. A
                 ``scheme://`` prefix and any trailing path are stripped,
                 and ``https://`` implies ``public_secure=True``. ``None``
@@ -222,7 +222,7 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
             ValueError: When ``accel_prefix`` does not start with ``/``.
             ImportError: When the ``minio`` package is not
                 installed and ``enabled`` is ``True``. Install the
-                ``[minio]`` extra: ``pip install tempest-fastapi-sdk[minio]``.
+                ``[s3]`` extra: ``pip install tempest-fastapi-sdk[s3]``.
 
         Notes:
             In split-endpoint mode a second client is built with the
@@ -239,8 +239,8 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
         self.default_bucket: str = default_bucket
         self.region: str = region
         self.secure: bool = secure
-        self._minio: Minio | None = None
-        self._presign_minio: Minio | None = None
+        self._s3: Minio | None = None
+        self._presign_s3: Minio | None = None
         self.public_endpoint: str | None = None
         self.public_secure: bool = secure
         if not enabled:
@@ -250,11 +250,11 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
             from minio import Minio
         except ImportError as exc:  # pragma: no cover - exercised via extras
             raise ImportError(
-                "AsyncMinIOClient requires the 'minio' package. "
-                "Install with: pip install tempest-fastapi-sdk[minio]"
+                "AsyncS3Client requires the 'minio' package. "
+                "Install with: pip install tempest-fastapi-sdk[s3]"
             ) from exc
 
-        self._minio = Minio(
+        self._s3 = Minio(
             endpoint,
             access_key=access_key,
             secret_key=secret_key,
@@ -263,14 +263,14 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
             session_token=session_token,
         )
 
-        self._presign_minio = self._minio
+        self._presign_s3 = self._s3
         if public_endpoint:
             host, resolved_secure = self._split_public_endpoint(
                 public_endpoint, default_secure=secure, override=public_secure
             )
             self.public_endpoint = host
             self.public_secure = resolved_secure
-            self._presign_minio = Minio(
+            self._presign_s3 = Minio(
                 host,
                 access_key=access_key,
                 secret_key=secret_key,
@@ -294,9 +294,9 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
             IntegrationDisabledException: When the client was built with
                 ``enabled=False``.
         """
-        if self._minio is None:
+        if self._s3 is None:
             raise IntegrationDisabledException("storage")
-        return self._minio
+        return self._s3
 
     @property
     def _presign_client(self) -> Minio:
@@ -312,9 +312,9 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
             IntegrationDisabledException: When the client was built with
                 ``enabled=False``.
         """
-        if self._presign_minio is None:
+        if self._presign_s3 is None:
             raise IntegrationDisabledException("storage")
-        return self._presign_minio
+        return self._presign_s3
 
     @staticmethod
     def _check_accel_prefix(prefix: str) -> str:
@@ -375,11 +375,11 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
             secure = default_secure
         return host, secure
 
-    async def __aenter__(self) -> AsyncMinIOClient:
+    async def __aenter__(self) -> AsyncS3Client:
         """Enter the async context — no-op, returns self.
 
         Returns:
-            AsyncMinIOClient: This instance.
+            AsyncS3Client: This instance.
         """
         return self
 
@@ -402,7 +402,7 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
 
         Every bucket-scoped operation resolves its client here, so a
         subclass that holds one credential per bucket
-        (:class:`~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient`)
+        (:class:`~tempest_fastapi_sdk.storage.BucketRoutedS3Client`)
         only overrides this method and :meth:`_presign_client_for`. This
         class has a single credential and returns :attr:`client` for any
         bucket.
@@ -885,7 +885,7 @@ class AsyncMinIOClient(_MinIOServeMixin, _MinIOPresignMixin):
 
 
 __all__: list[str] = [
-    "AsyncMinIOClient",
+    "AsyncS3Client",
     "ObjectDeleteError",
     "ObjectStat",
     "PutObjectItem",

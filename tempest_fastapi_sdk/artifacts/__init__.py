@@ -8,8 +8,8 @@ manifest builder (:func:`build_manifest_entries` →
 :class:`ArtifactManifestEntry`) and an admin action factory
 (:func:`make_activate_artifact_action`).
 
-The MinIO helpers need the ``[minio]`` extra
-(``pip install tempest-fastapi-sdk[minio]``); everything else runs on the
+The S3 helpers need the ``[s3]`` extra
+(``pip install tempest-fastapi-sdk[s3]``); everything else runs on the
 core dependencies.
 """
 

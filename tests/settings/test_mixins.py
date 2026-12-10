@@ -198,7 +198,7 @@ class TestMixinDefaults:
 
     def test_storage_kwargs_splats_into_client(self) -> None:
         from tempest_fastapi_sdk.settings import StorageSettings
-        from tempest_fastapi_sdk.storage import AsyncMinIOClient
+        from tempest_fastapi_sdk.storage import AsyncS3Client
 
         kwargs = StorageSettings().storage_kwargs()
         assert set(kwargs) == {
@@ -213,16 +213,16 @@ class TestMixinDefaults:
             "accel_redirect",
             "accel_prefix",
         }
-        assert AsyncMinIOClient(**kwargs) is not None
+        assert AsyncS3Client(**kwargs) is not None
 
     def test_storage_accel_settings_reach_the_client(self) -> None:
         from tempest_fastapi_sdk.settings import StorageSettings
-        from tempest_fastapi_sdk.storage import AsyncMinIOClient
+        from tempest_fastapi_sdk.storage import AsyncS3Client
 
         settings = StorageSettings(
             STORAGE_ACCEL_REDIRECT=True, STORAGE_ACCEL_PREFIX="/_media/"
         )
-        client = AsyncMinIOClient(**settings.storage_kwargs())
+        client = AsyncS3Client(**settings.storage_kwargs())
         assert client.accel_redirect is True
         assert client.accel_prefix == "/_media/"
         assert StorageSettings().STORAGE_ACCEL_REDIRECT is False

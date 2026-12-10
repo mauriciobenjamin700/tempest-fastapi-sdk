@@ -19,7 +19,7 @@ from tempest_fastapi_sdk.settings import (
 @@endif@@
     LogSettings,
     ServerSettings,
-@@if minio@@
+@@if s3@@
     StorageSettings,
 @@endif@@
 @@if taskiq@@
@@ -51,7 +51,7 @@ class Settings(
 @@if email@@
     EmailSettings,
 @@endif@@
-@@if minio@@
+@@if s3@@
     StorageSettings,
 @@endif@@
 @@if taskiq@@

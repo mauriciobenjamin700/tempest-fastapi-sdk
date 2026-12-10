@@ -23,7 +23,7 @@ import pytest
 
 from tempest_fastapi_sdk.exceptions import StorageObjectNotFoundException
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
+from tempest_fastapi_sdk.storage import AsyncS3Client, PutObjectItem
 
 IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
 CONTAINER: str = "tempest-privacy-subject-storage-probe"
@@ -85,7 +85,7 @@ def minio_endpoint() -> Iterator[str]:
 
 async def test_delete_all_erases_only_the_subject(minio_endpoint: str) -> None:
     """Erase 1203 objects of subject 7; subjects 77 and 8 keep theirs."""
-    client = AsyncMinIOClient(
+    client = AsyncS3Client(
         endpoint=minio_endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",
@@ -153,7 +153,7 @@ async def test_direct_upload_is_verified_with_a_bounded_read(
     minio_endpoint: str,
 ) -> None:
     """A presigned PUT lands under the prefix; ``read`` caps what crosses."""
-    client = AsyncMinIOClient(
+    client = AsyncS3Client(
         endpoint=minio_endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",

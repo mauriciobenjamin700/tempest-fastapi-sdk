@@ -74,7 +74,7 @@ Toda a API REST do marketplace numa tabela só, pronta pra colar no contrato do 
 |--------|------|------|------|--------|-----------|
 | POST | `/products/{id}/images/presign` | org:ADMIN | — | 200 | Devolve URL presigned PUT (15min). |
 | PATCH | `/products/{id}/images` | org:ADMIN | — | 200 | Anexa lista de `image_keys` ao produto (max 8). |
-| DELETE | `/products/{id}/images/{key}` | org:ADMIN | — | 204 | Remove imagem do MinIO + da lista. |
+| DELETE | `/products/{id}/images/{key}` | org:ADMIN | — | 204 | Remove imagem do S3 + da lista. |
 
 ### Variantes
 

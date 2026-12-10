@@ -39,8 +39,8 @@ dependencies = [
 
 class TestDiscovery:
     def test_extras_with_brackets(self) -> None:
-        text = '"tempest-fastapi-sdk[auth,upload,minio]>=0.25.0",'
-        assert _discover_extras(text) == "auth,upload,minio"
+        text = '"tempest-fastapi-sdk[auth,upload,s3]>=0.25.0",'
+        assert _discover_extras(text) == "auth,upload,s3"
 
     def test_extras_without_brackets(self) -> None:
         text = '"tempest-fastapi-sdk>=0.25.0",'
@@ -58,7 +58,7 @@ class TestDiscovery:
 
 class TestGenerateDocker:
     def test_regenerates_from_pyproject(self, tmp_path: Path) -> None:
-        _seed_project(tmp_path, name="my_svc", extras="auth,cache,minio")
+        _seed_project(tmp_path, name="my_svc", extras="auth,cache,s3")
         result = runner.invoke(
             app,
             ["generate", "--docker", "--path", str(tmp_path)],
@@ -68,7 +68,7 @@ class TestGenerateDocker:
         assert "container_name: my_svc-postgres" in compose
         assert "redis:" in compose
         assert "minio:" in compose
-        assert "rabbitmq:" not in compose  # only [cache] + [minio]
+        assert "rabbitmq:" not in compose  # only [cache] + [s3]
         assert "image: postgres:18-alpine" in compose
         assert "image: redis:8-alpine" in compose
 
@@ -86,7 +86,7 @@ class TestGenerateDocker:
         assert "http://127.0.0.1:9090/health/readiness" in compose
 
     def test_minio_bumps_use_pinned_release_tags(self, tmp_path: Path) -> None:
-        _seed_project(tmp_path, name="svc", extras="minio")
+        _seed_project(tmp_path, name="svc", extras="s3")
         runner.invoke(app, ["generate", "--docker", "--path", str(tmp_path)])
         compose = (tmp_path / "docker-compose.yaml").read_text()
         assert "minio/minio:RELEASE" in compose
@@ -99,7 +99,7 @@ class TestGenerateDocker:
         revert to the Docker Hub name would still pass every other test
         here, which only look at the tag.
         """
-        _seed_project(tmp_path, name="svc", extras="minio")
+        _seed_project(tmp_path, name="svc", extras="s3")
         runner.invoke(app, ["generate", "--docker", "--path", str(tmp_path)])
         compose = (tmp_path / "docker-compose.yaml").read_text()
         images = [

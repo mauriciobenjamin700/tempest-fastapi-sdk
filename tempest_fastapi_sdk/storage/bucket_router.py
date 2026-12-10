@@ -2,8 +2,8 @@
 
 Some S3-compatible stores bind every access key to one bucket: the key made
 for the public images cannot read the private documents. A service with two
-buckets then needs two credentials, and :class:`BucketRoutedMinIOClient`
-keeps that out of its code — it is an :class:`AsyncMinIOClient` whose every
+buckets then needs two credentials, and :class:`BucketRoutedS3Client`
+keeps that out of its code — it is an :class:`AsyncS3Client` whose every
 bucket-scoped call is signed with the credential of the bucket it names,
 falling back on the primary credential for a bucket without one.
 
@@ -20,16 +20,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tempest_fastapi_sdk.settings.storage_credential import StorageBucketCredential
-from tempest_fastapi_sdk.storage.minio_client import AsyncMinIOClient
+from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
 
 if TYPE_CHECKING:
     from minio import Minio
 
 
-class BucketRoutedMinIOClient(AsyncMinIOClient):
-    """An :class:`AsyncMinIOClient` that signs each bucket with its own key.
+class BucketRoutedS3Client(AsyncS3Client):
+    """An :class:`AsyncS3Client` that signs each bucket with its own key.
 
-    Built like :class:`AsyncMinIOClient`, plus ``bucket_credentials``. The
+    Built like :class:`AsyncS3Client`, plus ``bucket_credentials``. The
     constructor arguments describe the **primary** credential, which answers
     every bucket missing from ``bucket_credentials``; each listed bucket
     gets a client of its own with the same endpoint, region, TLS and public
@@ -51,10 +51,10 @@ class BucketRoutedMinIOClient(AsyncMinIOClient):
 
         >>> from pydantic import SecretStr
         >>> from tempest_fastapi_sdk.storage import (
-        ...     BucketRoutedMinIOClient,
+        ...     BucketRoutedS3Client,
         ...     StorageBucketCredential,
         ... )
-        >>> storage = BucketRoutedMinIOClient(
+        >>> storage = BucketRoutedS3Client(
         ...     "storage.example.com",
         ...     "images-key",
         ...     "images-secret",
@@ -138,11 +138,11 @@ class BucketRoutedMinIOClient(AsyncMinIOClient):
         )
         if any(not bucket for bucket in bucket_credentials):
             raise ValueError("bucket_credentials has an empty bucket name")
-        self._routes: dict[str, AsyncMinIOClient] = {}
+        self._routes: dict[str, AsyncS3Client] = {}
         if not enabled:
             return
         for bucket, credential in bucket_credentials.items():
-            self._routes[bucket] = AsyncMinIOClient(
+            self._routes[bucket] = AsyncS3Client(
                 endpoint,
                 credential.access_key,
                 credential.secret_key.get_secret_value(),
@@ -214,7 +214,7 @@ class BucketRoutedMinIOClient(AsyncMinIOClient):
         """Copy an object, across credentials when the buckets need it.
 
         Both buckets on the same credential: the store's server-side copy
-        (:meth:`AsyncMinIOClient.copy_object`). On different credentials:
+        (:meth:`AsyncS3Client.copy_object`). On different credentials:
         the source is downloaded with its key into a temporary file
         (deleted afterwards) and uploaded with the destination key, carrying
         the source's ``Content-Type`` and user metadata. Other stored
@@ -261,4 +261,4 @@ class BucketRoutedMinIOClient(AsyncMinIOClient):
             )
 
 
-__all__: list[str] = ["BucketRoutedMinIOClient"]
+__all__: list[str] = ["BucketRoutedS3Client"]

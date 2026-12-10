@@ -1,12 +1,12 @@
 """``tempest storage`` — inspect and move objects in the project's bucket.
 
-Everything here goes through ``AsyncMinIOClient(**settings.storage_kwargs())``,
+Everything here goes through ``AsyncS3Client(**settings.storage_kwargs())``,
 so the endpoint, credentials, region and — importantly — the *public*
 endpoint used to sign URLs are the ones the service uses. A presigned URL
 produced with the internal endpoint is valid and useless: the browser it
 is handed to cannot resolve ``minio:9000``. With
 ``STORAGE_BUCKET_CREDENTIALS`` set the client is the
-``BucketRoutedMinIOClient`` the service builds, so ``--bucket documents``
+``BucketRoutedS3Client`` the service builds, so ``--bucket documents``
 is signed with the documents key.
 
 ``encrypt-local`` and ``reencrypt-local`` act on the local backend instead,
@@ -46,14 +46,13 @@ def _client_kwargs() -> dict[str, Any]:
     """Read the object-store kwargs off the project's settings.
 
     Returns:
-        dict[str, Any]: Arguments for ``AsyncMinIOClient``, plus
+        dict[str, Any]: Arguments for ``AsyncS3Client``, plus
         ``bucket_credentials`` when ``STORAGE_BUCKET_CREDENTIALS`` is set
-        (the arguments of ``BucketRoutedMinIOClient`` then).
+        (the arguments of ``BucketRoutedS3Client`` then).
 
     Raises:
         typer.Exit: Exit code 2 when the project composes no
-            ``StorageSettings`` (or its deprecated ``MinIOSettings``
-            name), or when ``STORAGE_ENABLED`` is off.
+            ``StorageSettings``, or when ``STORAGE_ENABLED`` is off.
     """
     settings = load_project_settings()
     if settings is None or not hasattr(settings, "storage_kwargs"):
@@ -88,7 +87,7 @@ def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
         Any: Whatever ``operation`` returned.
 
     Raises:
-        typer.Exit: Exit code 2 when the ``[minio]`` extra is missing;
+        typer.Exit: Exit code 2 when the ``[s3]`` extra is missing;
             code 1 when the store refuses the call, carrying its own
             message (``NoSuchBucket`` names the fix, "failed" does not):
             for a translated ``StorageException`` with an ``s3_code``,
@@ -99,14 +98,12 @@ def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
 
     async def _call() -> Any:
         from tempest_fastapi_sdk.storage import (
-            AsyncMinIOClient,
-            BucketRoutedMinIOClient,
+            AsyncS3Client,
+            BucketRoutedS3Client,
         )
 
-        client_class: type[AsyncMinIOClient] = (
-            BucketRoutedMinIOClient
-            if "bucket_credentials" in kwargs
-            else AsyncMinIOClient
+        client_class: type[AsyncS3Client] = (
+            BucketRoutedS3Client if "bucket_credentials" in kwargs else AsyncS3Client
         )
         async with client_class(**kwargs) as client:
             return await operation(client)
@@ -115,8 +112,8 @@ def _run(operation: Callable[[Any], Awaitable[Any]]) -> Any:
         return asyncio.run(_call())
     except ImportError as exc:
         typer.echo(
-            "error: the object store needs the [minio] extra. Install it: "
-            'uv add "tempest-fastapi-sdk[minio]".',
+            "error: the object store needs the [s3] extra. Install it: "
+            'uv add "tempest-fastapi-sdk[s3]".',
             err=True,
         )
         raise typer.Exit(2) from exc

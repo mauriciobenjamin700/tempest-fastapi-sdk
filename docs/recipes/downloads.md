@@ -1,14 +1,14 @@
 ---
-description: "Use para servir arquivos com `DownloadUtils` de disco local ou MinIO/S3; cobre path traversal, streaming de bytes, `Content-Type` e `Content-Disposition`."
+description: "Use para servir arquivos com `DownloadUtils` de disco local ou S3; cobre path traversal, streaming de bytes, `Content-Type` e `Content-Disposition`."
 ---
 
 # Downloads
 
 `DownloadUtils` serve arquivos para download/inline — de **disco local** ou
-direto de um **bucket MinIO/S3**. Escolha o backend **uma vez no
+direto de um **bucket S3**. Escolha o backend **uma vez no
 construtor** (igual ao [Uploads](uploads.md)): passe uma pasta, ou um
-`AsyncMinIOClient`. Depois chame `download(key)` — funciona igual nos dois.
-Faz parte do SDK base (sem extra; MinIO precisa do `[minio]`).
+`AsyncS3Client`. Depois chame `download(key)` — funciona igual nos dois.
+Faz parte do SDK base (sem extra; S3 precisa do `[s3]`).
 
 No modo local há **proteção contra path traversal**: qualquer caminho que
 escape do `base_dir` (`../`, absoluto, symlink) levanta `NotFoundException`
@@ -34,7 +34,7 @@ async def download(name: str) -> Response:
     return await downloads.download(name)
 ```
 
-## MinIO / S3
+## S3
 
 Mesmo código, só muda o construtor — `download(key)` faz proxy do objeto do
 bucket (sem cair em disco, sem carregar inteiro na memória):
@@ -42,7 +42,7 @@ bucket (sem cair em disco, sem carregar inteiro na memória):
 ```python
 from fastapi import APIRouter, Request, Response
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import DownloadUtils
 
 from src.core.settings import settings
@@ -50,8 +50,8 @@ from src.core.settings import settings
 router = APIRouter()
 
 
-minio = AsyncMinIOClient(**settings.storage_kwargs())
-downloads = DownloadUtils(minio)
+s3 = AsyncS3Client(**settings.storage_kwargs())
+downloads = DownloadUtils(s3)
 
 
 @router.get("/files/{name}")
@@ -64,20 +64,20 @@ Parâmetros do `download`: `subdir=` (pasta local / prefixo da key),
 `filename=` (nome mostrado ao cliente), `media_type=` (senão vem do
 content-type do objeto / extensão), `as_attachment=False` (pede
 **inline** — ex.: abrir um PDF no navegador; só vale para tipo seguro, veja
-[abaixo](#headers-de-seguranca-e-o-que-vai-inline)), `request=` (no modo MinIO,
+[abaixo](#headers-de-seguranca-e-o-que-vai-inline)), `request=` (no modo S3,
 responde `Range` com `206` e `If-None-Match`/`If-Modified-Since` com `304`
 — detalhe na [receita de storage](storage.md#streaming-de-download)),
 `cache_control=` (valor do `Cache-Control`), `headers=`.
 
-!!! warning "Sem `request=`, o MinIO responde sempre `200` inteiro"
+!!! warning "Sem `request=`, o S3 responde sempre `200` inteiro"
     O modo local não precisa dele: o `FileResponse` do Starlette lê o `Range`
-    direto do request. No modo MinIO, sem `request=` o `<video>` não avança e
+    direto do request. No modo S3, sem `request=` o `<video>` não avança e
     o download interrompido recomeça do zero.
 
 !!! tip "Proxy (app) vs presigned (direto)"
     `download()` faz o **proxy** pela app — ideal quando o download precisa
-    passar pelo auth ou o MinIO não é público. Quando o cliente pode falar
-    direto com o MinIO, prefira `presigned_get_url` (veja
+    passar pelo auth ou o S3 não é público. Quando o cliente pode falar
+    direto com o S3, prefira `presigned_get_url` (veja
     [Storage](storage.md)) e devolva um redirect — offload total do tráfego.
 
 ## Servir um arquivo do disco (controle fino)
@@ -102,7 +102,7 @@ async def show_invoice(name: str) -> FileResponse:
 ```
 
 Parâmetros: `subdir=`, `filename=`, `media_type=`, `as_attachment=`,
-`headers=`. (Só no modo local; num `DownloadUtils` MinIO levanta
+`headers=`. (Só no modo local; num `DownloadUtils` S3 levanta
 `RuntimeError` — use `download()`.)
 
 !!! danger "Path traversal é bloqueado por construção"
@@ -184,7 +184,7 @@ enviado por um usuário e servido `inline` seria uma página da sua API,
 rodando script com a sessão de quem abriu o link.
 
 Por isso toda resposta de download — `download`, `file_response`, `stream` e
-o `download_response` do MinIO — sai com os mesmos headers do
+o `download_response` do S3 — sai com os mesmos headers do
 `HardenedStaticFiles` (`DEFAULT_STATIC_SECURITY_HEADERS`):
 
 - `X-Content-Type-Options: nosniff`
@@ -247,7 +247,7 @@ evil.html -> attachment
     o default (a comparação ignora maiúscula/minúscula, então não sai
     duplicado). Os outros dois continuam.
 
-!!! info "No modo MinIO, o tipo conferido é o do objeto"
+!!! info "No modo S3, o tipo conferido é o do objeto"
     `download` / `download_response` leem o tipo guardado no bucket (o
     `stat`) quando você não passa `media_type=`. Passando, vale o seu. No
     modo `X-Accel-Redirect` o objeto não é consultado — veja
@@ -287,10 +287,10 @@ sai `attachment` — a mesma regra dos helpers de download.
 
 ## Recap
 
-- `DownloadUtils(pasta)` ou `DownloadUtils(minio_client)` — backend no construtor.
-- `await downloads.download(key, ...)` — unificado: `FileResponse` (local) ou streaming (MinIO).
+- `DownloadUtils(pasta)` ou `DownloadUtils(s3_client)` — backend no construtor.
+- `await downloads.download(key, ...)` — unificado: `FileResponse` (local) ou streaming (S3).
 - `stream(content, filename=...)` para bytes/geradores produzidos na hora (qualquer modo).
-- `file_response(...)` é local-only (controle fino); MinIO usa `download()`.
+- `file_response(...)` é local-only (controle fino); S3 usa `download()`.
 - `as_attachment=True` (default) força download; `as_attachment=False` só vira `inline` para tipo em `INLINE_SAFE_MEDIA_TYPES` — HTML e SVG saem como `attachment`.
 - Toda resposta de download sai com `nosniff`, a CSP `sandbox` e o CORP `same-site`; header com o mesmo nome passado em `headers=` vence.
 - Local: path traversal vira `NotFoundException` — seguro por construção.

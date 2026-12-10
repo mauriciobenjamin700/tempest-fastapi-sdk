@@ -260,8 +260,8 @@ Recipes: [HTTP layer](http.md), [Idempotency](idempotency.md),
 
 ### Files
 
-`UploadUtils` (local/MinIO), `DownloadUtils`, `FileStoreUtils` (facade),
-MinIO/S3 storage, presigned URLs.
+`UploadUtils` (local/S3), `DownloadUtils`, `FileStoreUtils` (facade),
+S3 storage, presigned URLs.
 
 ```python
 import asyncio
@@ -273,7 +273,7 @@ from tempest_fastapi_sdk.utils import FileStoreUtils
 upload_file: UploadFile = ...  # comes from the endpoint signature
 
 
-store = FileStoreUtils(source="./uploads")     # or an AsyncMinIOClient
+store = FileStoreUtils(source="./uploads")     # or an AsyncS3Client
 
 
 async def main() -> None:
@@ -595,8 +595,8 @@ come back here to plug in each capability as you need it.
 | **[Spreadsheets (.xlsx) »](spreadsheets.md)** | `SheetWriter` (row cursor), `Column` (width/mask/alignment), `SheetStyle` as plain data, `BR_*` formats pinned to pt-BR, `new_workbook` / `workbook_to_bytes`; reading `.xlsx` with typed cells (`read_xlsx_as`, `read_xlsx_sheets`) and a public Google Sheet validated into a schema (`read_google_sheet_as`, or the whole workbook with `read_google_sheet_xlsx`) |
 | **[SSR (typed pages) »](../ssr.md)** | `Page`, `html_response`, `make_htmx_router`, hosting a `tempestweb` build |
 | **[SSR actions (confirmation, flash, redirect back) »](ssr-actions.md)** | `form_for(..., confirm=...)` / `confirm()` without inline JS, `FlashMiddleware` + `flash` / `get_flashes` + `FlashMessages` (signed read-once cookie), `redirect_back` against open redirects, `register_html_error_handlers` (error page on GET, flash + 303 on POST, JSON for the API) |
-| **[Storage (MinIO/S3) »](storage.md)** | `AsyncMinIOClient`, `MinIOUploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
-| **[Storage on local disk »](local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncMinIOClient`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
+| **[Storage (S3) »](storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
+| **[Storage on local disk »](local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncS3Client`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
 | **[Stored file (service mixin) »](stored-files.md)** | `StoredFileServiceMixin` — `set_file` / `replace` / `clear_file` over `UploadUtils` |
 | **[Stripe (cards + subscriptions) »](stripe.md)** | `StripeClient`, `stripe_http_client`, `to_minor_units` / `from_minor_units`, `make_stripe_webhook_dependency`, `StripeEvent` — form-encoded writes, idempotency by default, zero-decimal currencies |
 | **[System checks (check-config) »](system-checks.md)** | `run_system_checks`, `@check`, `CheckMessage`, `tempest check-config` — validate settings before serving |
@@ -610,7 +610,7 @@ come back here to plug in each capability as you need it.
 | **[Typed CSS (stylesheet and tokens) »](ui-css.md)** | `StyleSheet` / `Rule` / `Media`, `ThemeTokens` (`tempest_core` tokens as CSS variables, light and dark), `make_css_router` with ETag/304 and a versioned URL (`sheet.url()`, `immutable` cache), the font family as a token, `app_stylesheet`, a `cls()` that rejects an unknown class |
 | **[Typing (static + runtime) »](typing.md)** | `strict_types` / `typed` / `require_annotations`, `[tool.tempest] typing_strictness` knob, ruff `ANN` |
 | **[UI layer (pages and components) »](ui.md)** | the `src/ui/` layer (pages, layout, components, styles), `Page` + inherited `shell()`, `Card` / `Alert` / `DataTable` (with `TableColumn` for a link/form in a cell) / `Pagination` / `EmptyState` / `NavBar`, `Shell` (including `width="full"`) / `Grid`, scaffolding with `tempest new --extras "ssr"` |
-| **[Uploads (backends) »](uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / MinIO backends |
+| **[Uploads (backends) »](uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / S3 backends |
 | **[Utilities »](utilities.md)** | `utcnow`/`to_utc`, `modify_dict`, `get_client_ip`, opaque tokens, `generate_password`, signed URLs (`sign_path`), `form_encode`, `is_light` |
 | **[Validated fields (ready-made types) »](fields.md)** | Annotated Pydantic types — `PositiveIntField` / `CentsField` / `PriceField` / `SlugField` / `HexColorField` / `CPFField` / `UFField` |
 | **[Versioned artifacts (models) »](artifact-registry.md)** | `ArtifactRegistry`, `ArtifactVersionMixin`, `build_manifest_entries`, `file_digest` — swap the active version without a redeploy |

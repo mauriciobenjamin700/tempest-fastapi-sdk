@@ -252,6 +252,48 @@ linger unnoticed.
     from the environment or constructor, `.env` stays excluded from aliases
     and converters as well.
 
+## After the cutover: `REMOVED_ENV_VARS`
+
+Use it when you delete a pair from `DEPRECATED_ENV_ALIASES`. Without the
+alias, the old name becomes one more variable nobody reads, and a deploy that
+still carries it boots on the field's default without a word. Move the pair to
+`REMOVED_ENV_VARS` and that deploy stops at boot:
+
+```python
+from collections.abc import Mapping
+from typing import ClassVar
+
+from tempest_fastapi_sdk.settings import BaseAppSettings
+
+
+class Settings(BaseAppSettings):
+    """Service settings, after retiring APP_PUBLIC_URL."""
+
+    REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {
+        "APP_PUBLIC_URL": "PUBLIC_BASE_URL",
+    }
+
+    PUBLIC_BASE_URL: str = "http://localhost:8000"
+
+
+settings = Settings()
+```
+
+With `APP_PUBLIC_URL` in the environment or the `.env`:
+
+```text
+pydantic_settings.exceptions.SettingsError: Environment variables that are no longer read are set:
+  - APP_PUBLIC_URL -> PUBLIC_BASE_URL
+Each one used to fill the setting on its right, which now falls back to its default. Rename it in the environment and the .env file.
+```
+
+The value never reaches the message. Like `DEPRECATED_ENV_ALIASES`, the map
+is merged across the whole MRO; a name some class still lists in
+`DEPRECATED_ENV_ALIASES` is read again and not refused. This is how
+`StorageSettings` treats the `MINIO_*` names since 1.0.0 (see the
+[1.0 migration guide](../migration/1-0.md)); the behaviour is in
+`tests/settings/test_deprecated_env_aliases.py`.
+
 ## Recap
 
 - **1:1 renames:** declare `DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]]`
@@ -263,7 +305,9 @@ linger unnoticed.
   errors, warnings or logs.
 - **Cutover:** enable `ENV_ALIASES_STRICT=true` to fail fast on any
   remaining legacy variable before deleting the migration map.
+- **After the cutover:** move the pair to `REMOVED_ENV_VARS`; the old name
+  still set refuses the boot instead of falling back to the default.
 
 See also: [Settings (mixins and composition order)](settings.md),
-[Storage (MinIO/S3)](storage.md),
+[Storage (S3)](storage.md),
 [`settings` reference](../../../reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.DeprecatedEnvAliasesSettingsSource).

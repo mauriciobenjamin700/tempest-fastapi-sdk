@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, ClassVar, Generic, TypeVar
 
 from annotated_types import Le
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 from tempest_fastapi_sdk.exceptions.validation import OrderByNotAllowedException
 from tempest_fastapi_sdk.schemas.base import BaseSchema
@@ -683,14 +683,14 @@ def encode_cursor(payload: dict[str, Any]) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
 
 
-def decode_cursor(cursor: str) -> dict[str, Any]:
+def decode_cursor(cursor: str) -> dict[str, JsonValue]:
     """Decode a cursor previously produced by :func:`encode_cursor`.
 
     Args:
         cursor (str): The opaque cursor string.
 
     Returns:
-        dict[str, Any]: The decoded payload.
+        dict[str, JsonValue]: The decoded payload.
 
     Raises:
         ValueError: When ``cursor`` is not valid base64 or doesn't

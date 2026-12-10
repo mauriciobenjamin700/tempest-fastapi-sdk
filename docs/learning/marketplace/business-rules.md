@@ -77,7 +77,7 @@ Esta página é o **contrato do domínio**. Toda decisão de modelagem, endpoint
 | **P-05** | Preço **MUST** ser versionado — alterar gera nova linha em `PriceHistory(variant_id, amount_cents, currency, valid_from)`. Histórico nunca é apagado. |
 | **P-06** | Preço de exibição **MUST** ser o registro mais recente com `valid_from <= now()`. |
 | **P-07** | Catálogo público (`GET /catalog`) **MUST** filtrar `is_active=True AND organization.is_active=True AND variant.stock > 0`. |
-| **P-08** | Cada produto **MAY** ter até **8 imagens** (`UploadUtils + MinIOUploadStorage`). |
+| **P-08** | Cada produto **MAY** ter até **8 imagens** (`UploadUtils + S3UploadStorage`). |
 | **P-09** | Imagens **MUST** ser servidas via URL presigned com TTL de 1h. |
 
 ## 6. Estoque

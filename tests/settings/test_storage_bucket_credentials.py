@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from tempest_fastapi_sdk.settings import EnvironmentSettings, StorageSettings
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, BucketRoutedMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client, BucketRoutedS3Client
 
 DOCUMENTS: dict[str, dict[str, str]] = {
     "documents": {"access_key": "DOCSKEY", "secret_key": "docs-very-secret"}
@@ -88,14 +88,14 @@ class TestParsing:
 class TestBuild:
     def test_without_credentials_builds_the_plain_client(self) -> None:
         client = StorageSettings().build_storage_client()
-        assert type(client) is AsyncMinIOClient
+        assert type(client) is AsyncS3Client
 
     def test_with_credentials_builds_the_router(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("STORAGE_BUCKET_CREDENTIALS", json.dumps(DOCUMENTS))
         client = StorageSettings().build_storage_client()
-        assert isinstance(client, BucketRoutedMinIOClient)
+        assert isinstance(client, BucketRoutedS3Client)
         assert client.routed_buckets == frozenset({"documents"})
 
     def test_storage_kwargs_unchanged(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,7 +108,7 @@ class TestBuild:
         monkeypatch.setenv("STORAGE_BUCKET_CREDENTIALS", json.dumps(DOCUMENTS))
         monkeypatch.setenv("STORAGE_ENABLED", "false")
         client = StorageSettings().build_storage_client()
-        assert isinstance(client, BucketRoutedMinIOClient)
+        assert isinstance(client, BucketRoutedS3Client)
         assert client.enabled is False
 
 

@@ -8,7 +8,7 @@ routes had inside the factory.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -100,7 +100,7 @@ class AuthRouterContext:
         default_locale (str): ``AUTH_DEFAULT_LOCALE``.
         authenticated_responses (dict[int | str, dict[str, Any]]):
             ``responses=`` of every route behind ``current_user_dep``.
-        current_user_dep (Callable[..., Coroutine[Any, Any, Any]]): The
+        current_user_dep (Callable[..., Awaitable[Any]]): The
             dependency resolving the bearer to a user.
         current_claims_dep (Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]):
             The dependency resolving the bearer to its claims.
@@ -144,7 +144,7 @@ class AuthRouterContext:
     min_length: int
     default_locale: str
     authenticated_responses: dict[int | str, dict[str, Any]]
-    current_user_dep: Callable[..., Coroutine[Any, Any, Any]]
+    current_user_dep: Callable[..., Awaitable[Any]]
     current_claims_dep: Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]
     webauthn: WebAuthnService | None
     oauth_clients: Mapping[str, OAuthClient] | None

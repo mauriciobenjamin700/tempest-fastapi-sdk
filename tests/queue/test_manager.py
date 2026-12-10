@@ -8,7 +8,6 @@ from unittest.mock import AsyncMock
 import pytest
 from faststream.rabbit import RabbitBroker, TestRabbitBroker
 
-from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 from tempest_fastapi_sdk.queue import AsyncQueueManager
 
 
@@ -134,19 +133,16 @@ class TestAsyncQueueManager:
             await agen.__anext__()
 
 
-class TestRename:
-    """AsyncBrokerManager was renamed to AsyncQueueManager (v0.94.0)."""
+class TestRemovedAlias:
+    """``AsyncBrokerManager`` (renamed in 0.94.0) left in 1.0.0."""
 
     @pytest.mark.parametrize(
         "module_name",
         ["tempest_fastapi_sdk.queue", "tempest_fastapi_sdk.queue.manager"],
     )
-    def test_alias_warns_and_points_to_renamed_class(self, module_name: str) -> None:
+    def test_the_old_name_is_gone(self, module_name: str) -> None:
         import importlib
 
         module = importlib.import_module(module_name)
-        module.__dict__.pop("AsyncBrokerManager", None)
-        with pytest.warns(TempestDeprecationWarning, match="removed in 1.0.0"):
-            alias = module.AsyncBrokerManager
-        assert alias is AsyncQueueManager
+        assert not hasattr(module, "AsyncBrokerManager")
         assert AsyncQueueManager.__name__ == "AsyncQueueManager"

@@ -354,7 +354,7 @@ class _SchemaParser(_ParserState):
             member for member in resolved if isinstance(member.get("properties"), dict)
         ]
         titled = any(
-            isinstance(member.get("title"), str) and member["title"].strip()
+            isinstance(title := member.get("title"), str) and title.strip()
             for member in resolved
         )
         tagged = isinstance(schema.get("discriminator"), dict)

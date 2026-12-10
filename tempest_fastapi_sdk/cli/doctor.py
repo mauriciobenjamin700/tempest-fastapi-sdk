@@ -131,7 +131,8 @@ def _is_untouched_default(settings: Any, field: str, *env_vars: str) -> bool:
         settings (Any): The project's settings instance.
         field (str): The field name to inspect.
         *env_vars (str): Every environment variable that would override
-            it — a renamed field still reads its deprecated name.
+            it — a renamed field that still reads a deprecated name lists
+            both.
 
     Returns:
         bool: True when the environment is silent and the value equals
@@ -333,7 +334,7 @@ def _secret_text(value: object) -> str:
     return str(value)
 
 
-def _minio_check(settings: Any) -> CheckOutcome:
+def _s3_check(settings: Any) -> CheckOutcome:
     """List the buckets, which is the cheapest authenticated call.
 
     Args:
@@ -341,20 +342,16 @@ def _minio_check(settings: Any) -> CheckOutcome:
 
     Returns:
         CheckOutcome: ``ok`` with the bucket count, ``fail`` with the
-        error, or ``skip`` when MinIO is not configured or switched off
+        error, or ``skip`` when S3 storage is not configured or switched off
         (``STORAGE_ENABLED=false``).
     """
     endpoint = getattr(settings, "STORAGE_ENDPOINT", "")
     if getattr(settings, "STORAGE_ENABLED", True) is False:
-        return CheckOutcome("minio", _SKIP, "STORAGE_ENABLED=false")
+        return CheckOutcome("s3", _SKIP, "STORAGE_ENABLED=false")
     if not endpoint:
-        return CheckOutcome("minio", _SKIP, "no STORAGE_ENDPOINT")
-    if _is_untouched_default(
-        settings, "STORAGE_ENDPOINT", "STORAGE_ENDPOINT", "MINIO_ENDPOINT"
-    ):
-        return CheckOutcome(
-            "minio", _SKIP, "STORAGE_ENDPOINT is still the mixin default"
-        )
+        return CheckOutcome("s3", _SKIP, "no STORAGE_ENDPOINT")
+    if _is_untouched_default(settings, "STORAGE_ENDPOINT", "STORAGE_ENDPOINT"):
+        return CheckOutcome("s3", _SKIP, "STORAGE_ENDPOINT is still the mixin default")
     try:
         from minio import Minio
 
@@ -366,10 +363,10 @@ def _minio_check(settings: Any) -> CheckOutcome:
         )
         buckets = client.list_buckets()
     except ImportError:
-        return CheckOutcome("minio", _SKIP, "the [minio] extra is not installed")
+        return CheckOutcome("s3", _SKIP, "the [s3] extra is not installed")
     except Exception as exc:
-        return CheckOutcome("minio", _FAIL, f"{endpoint} — {type(exc).__name__}: {exc}")
-    return CheckOutcome("minio", _OK, f"{endpoint} ({len(buckets)} bucket(s))")
+        return CheckOutcome("s3", _FAIL, f"{endpoint} — {type(exc).__name__}: {exc}")
+    return CheckOutcome("s3", _OK, f"{endpoint} ({len(buckets)} bucket(s))")
 
 
 def _config_checks(settings: Any) -> CheckOutcome:
@@ -444,7 +441,7 @@ def doctor_command(
         _redis_check(settings, timeout),
         _rabbitmq_check(settings),
         _smtp_check(settings, timeout),
-        _minio_check(settings),
+        _s3_check(settings),
         _config_checks(settings),
     ]
 

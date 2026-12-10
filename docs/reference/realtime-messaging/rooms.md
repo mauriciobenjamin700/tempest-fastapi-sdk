@@ -16,8 +16,10 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 ::: tempest_fastapi_sdk.rooms.registry.IdentityResolver
 ::: tempest_fastapi_sdk.rooms.registry.Room
 ::: tempest_fastapi_sdk.rooms.registry.RoomMember
-::: tempest_fastapi_sdk.rooms.registry.RoomState
+::: tempest_fastapi_sdk.rooms.snapshots.RoomState
 ::: tempest_fastapi_sdk.rooms.registry.RoomPeer
+::: tempest_fastapi_sdk.rooms.snapshots.RoomPlayerDict
+::: tempest_fastapi_sdk.rooms.snapshots.RoomSnapshotDict
 ::: tempest_fastapi_sdk.rooms.registry.BROADCAST_SLOT
 ::: tempest_fastapi_sdk.rooms.registry.REPLACED_CLOSE_CODE
 ::: tempest_fastapi_sdk.rooms.registry.ROOM_CODE_ALPHABET

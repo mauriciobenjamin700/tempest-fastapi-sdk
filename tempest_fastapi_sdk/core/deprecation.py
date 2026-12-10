@@ -1,9 +1,11 @@
 """Deprecation policy: the SDK's warning category, the registry and the helpers.
 
-A public name the SDK renames or removes keeps working for at least
-:data:`MIN_DEPRECATION_MINORS` minor releases, emitting
+A public name a minor or patch release renames or removes keeps working
+for at least :data:`MIN_DEPRECATION_MINORS` minor releases, emitting
 :class:`TempestDeprecationWarning` with the replacement and the version
-that removes it. Every such name is one :class:`Deprecation` entry in
+that removes it; it leaves only in a major release. A major release breaks
+directly, without an alias or a warning period of its own (1.0.0 renamed
+the MinIO names to S3 that way). Every such name is one :class:`Deprecation` entry in
 :data:`DEPRECATIONS`; the helpers look their entry up there and refuse a
 name that is not registered, so a deprecation cannot ship without the
 removal version that ``tests/test_deprecation_registry_guard.py`` checks
@@ -98,133 +100,19 @@ class Deprecation:
         )
 
 
-_DECLARED_DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
-    Deprecation(
-        module="tempest_fastapi_sdk.settings",
-        old="MinIOSettings",
-        new="StorageSettings",
-        since="0.309.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.testing",
-        old="test_database",
-        new="make_test_database",
-        since="0.309.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.testing",
-        old="test_session",
-        new="make_test_session",
-        since="0.309.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.utils.regex",
-        old="CPF",
-        new="CPFField",
-        since="0.390.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.utils.regex",
-        old="CNPJ",
-        new="CNPJField",
-        since="0.390.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.utils.regex",
-        old="CPFOrCNPJ",
-        new="CPFOrCNPJField",
-        since="0.390.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.utils.regex",
-        old="PhoneBR",
-        new="PhoneBRField",
-        since="0.390.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.utils.regex",
-        old="CEP",
-        new="CEPField",
-        since="0.390.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.queue.manager",
-        old="AsyncBrokerManager",
-        new="AsyncQueueManager",
-        since="0.390.0",
-        removed_in="1.0.0",
-    ),
-    Deprecation(
-        module="tempest_fastapi_sdk.queue",
-        old="AsyncBrokerManager",
-        new="AsyncQueueManager",
-        since="0.390.0",
-        removed_in="1.0.0",
-    ),
-)
-"""The deprecations written one by one: renames and removed aliases."""
-
-ROOT_PACKAGE: Final[str] = "tempest_fastapi_sdk"
-"""The package whose top-level names outside the core are deprecated (#1085)."""
-
-ROOT_EXPORTS_DEPRECATED_SINCE: Final[str] = "0.392.0"
-"""The release that started warning on a root name outside the core."""
-
-
-def root_export_deprecations() -> tuple[Deprecation, ...]:
-    """Derive one entry per root name that leaves the root in 1.0.0.
-
-    In 1.0.0 ``tempest_fastapi_sdk`` keeps only
-    :data:`~tempest_fastapi_sdk._root_exports.CORE_NAMES`; every other name
-    is imported from the subpackage of its domain, the module
-    :data:`~tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES` maps it to.
-    Writing ~890 entries by hand would be a second copy of that map, so the
-    family is derived from it: ``module`` is the root, ``new`` the dotted
-    canonical path. The 0.390.0 aliases in
-    :data:`~tempest_fastapi_sdk._root_exports.SUBPACKAGE_ALIASES` are left
-    out, because their subpackage already warns with its own entry.
-
-    Returns:
-        tuple[Deprecation, ...]: The entries, sorted by name.
-    """
-    from tempest_fastapi_sdk._root_exports import (
-        CORE_NAMES,
-        LAZY_ATTRIBUTES,
-        SUBPACKAGE_ALIASES,
-    )
-
-    return tuple(
-        Deprecation(
-            module=ROOT_PACKAGE,
-            old=name,
-            new=f"{module}.{name}",
-            since=ROOT_EXPORTS_DEPRECATED_SINCE,
-            removed_in="1.0.0",
-        )
-        for name, module in sorted(LAZY_ATTRIBUTES.items())
-        if name not in CORE_NAMES and name not in SUBPACKAGE_ALIASES
-    )
-
-
-DEPRECATIONS: Final[tuple[Deprecation, ...]] = (
-    _DECLARED_DEPRECATIONS + root_export_deprecations()
-)
+DEPRECATIONS: Final[tuple[Deprecation, ...]] = ()
 """Every deprecated public name the SDK still ships.
 
-Nothing public is removed before 1.0.0: every entry's ``removed_in`` is
-``1.0.0`` while the SDK is on 0.x, so a 0.x release never deletes a name a
-consumer imports. The entries deprecated before the policy existed
-(0.309.0), the silent pre-0.76 aliases registered in 0.390.0 and the root
-names outside the core (0.392.0, :func:`root_export_deprecations`) all
-leave together at 1.0.0.
+Empty since 1.0.0. A major release breaks without a warning period: 1.0.0
+removed every name the 0.x line deprecated (the 0.309.0 renames, the
+pre-0.76 aliases registered in 0.390.0, the root names outside the core
+deprecated in 0.392.0) together with its entry, and renamed the
+object-storage surface from MinIO to S3 with no alias. From 1.0.0 on, a
+minor release that renames or removes a public name keeps the old one
+working, warning, for at least :data:`MIN_DEPRECATION_MINORS` minor
+releases, and the name leaves only in the next major. ``old`` may be
+dotted (``Class.method``) for a method or attribute of a public class;
+``new`` then names the full dotted path of the replacement.
 """
 
 
@@ -232,10 +120,14 @@ SDK_ENV_ALIASES_REMOVED_IN: Final[str] = "1.0.0"
 """The release that drops every environment-variable alias the SDK declares.
 
 The aliases are the ``DEPRECATED_ENV_ALIASES`` of the SDK's own settings
-mixins (the ``MINIO_*`` names of :class:`StorageSettings`). They are not
-module attributes, so they live outside :data:`DEPRECATIONS`; reading one
-warns with :class:`TempestDeprecationWarning` naming this version, and the
-registry guard fails once the SDK reaches it with an alias still declared.
+mixins. They are not module attributes, so they live outside
+:data:`DEPRECATIONS`; reading one warns with
+:class:`TempestDeprecationWarning` naming this version, and the registry
+guard fails once the SDK reaches it with an alias still declared. 1.0.0
+removed the ``MINIO_*`` names of :class:`StorageSettings`, the only ones
+the SDK declared; a mixin that renames a variable after 1.0.0 moves this
+to the release that drops the new alias, at least
+:data:`MIN_DEPRECATION_MINORS` minors ahead.
 """
 
 

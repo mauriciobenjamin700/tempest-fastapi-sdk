@@ -11,7 +11,7 @@ Gerada automaticamente a partir das docstrings do SDK via [`mkdocstrings`](https
 
     **`tempest_fastapi_sdk.integrations.*` fica fora dessa lista**, e por isso fora da verificação: as integrações são código gerado de uma especificação de terceiro, com centenas de símbolos por provedor (686 só no OpenPix), e o que garante que elas não driftam é o drift test de cada uma, não esta página. Os módulos de integração documentados na referência estão porque alguém os escreveu à mão.
 
-    Três grupos ficam de fora **de propósito**, cada um com o motivo registrado no allowlist do teste: os aliases BR pré-0.76 sem sufixo `Field` (`CPF`, `CNPJ`, `CEP`, `CPFOrCNPJ`, `PhoneBR`) e `AsyncBrokerManager`, todos **deprecados** — documentá-los convidaria ao uso; e `Classifier` / `Detector` / `Segmenter` / `DetectClassify` / `DetectClassifyResults` / `fuse_detect_classify`, que são reexports do `ort-vision-sdk` e pertencem à documentação daquele projeto. Os schemas e mappers que o SDK escreve em volta deles — `DetectClassifySchema`, `to_detect_classify_schemas` — são nossos e estão documentados na referência.
+    Fica de fora **de propósito**, com o motivo registrado no allowlist do teste, `Classifier` / `Detector` / `Segmenter` / `DetectClassify` / `DetectClassifyResults` / `fuse_detect_classify`: são reexports do `ort-vision-sdk` e pertencem à documentação daquele projeto. Os schemas e mappers que o SDK escreve em volta deles — `DetectClassifySchema`, `to_detect_classify_schemas` — são nossos e estão documentados na referência.
 
 !!! tip "Buscando"
     Use a barra de busca no topo da página (ou pressione `/`) para pular para um símbolo pelo nome. O índice full-text inclui as docstrings, então buscas como "soft delete" ou "request id" caem na classe certa.

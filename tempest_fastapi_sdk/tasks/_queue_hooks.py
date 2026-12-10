@@ -243,7 +243,7 @@ class _TaskQueueHooksMixin:
         broker])``. Anything with ``connect`` / ``disconnect`` fits —
         :class:`~tempest_fastapi_sdk.db.AsyncDatabaseManager`,
         :class:`~tempest_fastapi_sdk.queue.MessageBroker`,
-        :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient`::
+        :class:`~tempest_fastapi_sdk.storage.AsyncS3Client`::
 
             queue = TaskQueue.rabbitmq(url, resources=[db, broker])
 

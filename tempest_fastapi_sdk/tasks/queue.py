@@ -98,7 +98,7 @@ class LifecycleResource(Protocol):
 
     :class:`~tempest_fastapi_sdk.db.AsyncDatabaseManager`,
     :class:`~tempest_fastapi_sdk.queue.MessageBroker` and
-    :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` all satisfy
+    :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` all satisfy
     it, which is what makes ``resources=[db, broker]`` work without the
     SDK naming any of them.
     """

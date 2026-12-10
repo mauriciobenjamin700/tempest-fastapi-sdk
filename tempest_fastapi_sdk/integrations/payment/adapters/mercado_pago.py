@@ -27,7 +27,7 @@ What the contracts hide, and is decided here:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Coroutine, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, overload
 
 import httpx
@@ -615,7 +615,7 @@ def make_mercado_pago_webhook_delivery_dependency(
     *,
     tolerance_seconds: float | None = DEFAULT_TOLERANCE_SECONDS,
     versions: Sequence[str] = DEFAULT_SIGNATURE_VERSIONS,
-) -> Callable[..., Coroutine[Any, Any, MercadoPagoOrderDelivery]]:
+) -> Callable[..., Awaitable[MercadoPagoOrderDelivery]]:
     """Build a FastAPI dependency yielding a verified, re-read delivery.
 
     Args:
@@ -630,7 +630,7 @@ def make_mercado_pago_webhook_delivery_dependency(
             order.
 
     Returns:
-        Callable[..., Coroutine[Any, Any, MercadoPagoOrderDelivery]]: The
+        Callable[..., Awaitable[MercadoPagoOrderDelivery]]: The
         dependency. It refuses an unsigned or badly signed delivery with 401
         before the route runs, and re-reads the order by the signed
         ``data.id``.

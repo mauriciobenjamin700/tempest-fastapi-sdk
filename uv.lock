@@ -6958,9 +6958,6 @@ mfa = [
     { name = "pyotp" },
     { name = "segno" },
 ]
-minio = [
-    { name = "minio" },
-]
 modelops = [
     { name = "numpy" },
     { name = "nvidia-ml-py" },
@@ -7019,6 +7016,9 @@ queue-nats = [
 ]
 queue-redis = [
     { name = "faststream", extra = ["redis"] },
+]
+s3 = [
+    { name = "minio" },
 ]
 slides = [
     { name = "jinja2" },
@@ -7211,7 +7211,7 @@ requires-dist = [
     { name = "markdown", marker = "extra == 'all'", specifier = ">=3.11.2" },
     { name = "markdown", marker = "extra == 'slides'", specifier = ">=3.11.2" },
     { name = "minio", marker = "extra == 'all'", specifier = ">=7.2.20" },
-    { name = "minio", marker = "extra == 'minio'", specifier = ">=7.2.20" },
+    { name = "minio", marker = "extra == 's3'", specifier = ">=7.2.20" },
     { name = "numpy", marker = "extra == 'faces'", specifier = ">=2.4.6" },
     { name = "numpy", marker = "extra == 'genai-diarization'", specifier = ">=2.4.6" },
     { name = "numpy", marker = "extra == 'modelops'", specifier = ">=2.4.6" },
@@ -7320,7 +7320,7 @@ requires-dist = [
     { name = "websockets", marker = "extra == 'all'", specifier = ">=17.1" },
     { name = "websockets", marker = "extra == 'websocket'", specifier = ">=17.1" },
 ]
-provides-extras = ["cli-ops", "cli", "auth", "email", "upload", "cache", "websocket", "webpush", "metrics", "queue", "queue-kafka", "queue-nats", "queue-redis", "tasks", "tasks-redis", "admin", "admin-sql", "minio", "storage-encryption", "http", "oidc", "openapi", "prometheus", "mfa", "webauthn", "firebase", "fastmcp", "pdf", "pdf-read", "pdf-layout", "slides", "slides-mermaid", "spreadsheet", "image", "vision", "genai", "genai-quant", "genai-rag", "genai-audio", "genai-tts-coqui", "genai-diarization", "faces", "genai-ollama", "genai-hosted", "genai-chroma", "genai-structured", "genai-onnx", "genai-vlm", "genai-hub", "genai-image", "genai-sound", "modelops", "modelops-compose", "modelops-onnx", "modelops-sklearn", "geo", "google-drive", "ssr", "sqlite", "postgres", "kurrentdb", "otel", "tests", "all"]
+provides-extras = ["cli-ops", "cli", "auth", "email", "upload", "cache", "websocket", "webpush", "metrics", "queue", "queue-kafka", "queue-nats", "queue-redis", "tasks", "tasks-redis", "admin", "admin-sql", "s3", "storage-encryption", "http", "oidc", "openapi", "prometheus", "mfa", "webauthn", "firebase", "fastmcp", "pdf", "pdf-read", "pdf-layout", "slides", "slides-mermaid", "spreadsheet", "image", "vision", "genai", "genai-quant", "genai-rag", "genai-audio", "genai-tts-coqui", "genai-diarization", "faces", "genai-ollama", "genai-hosted", "genai-chroma", "genai-structured", "genai-onnx", "genai-vlm", "genai-hub", "genai-image", "genai-sound", "modelops", "modelops-compose", "modelops-onnx", "modelops-sklearn", "geo", "google-drive", "ssr", "sqlite", "postgres", "kurrentdb", "otel", "tests", "all"]
 
 [package.metadata.requires-dev]
 dev = [

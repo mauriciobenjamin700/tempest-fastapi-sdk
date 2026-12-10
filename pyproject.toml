@@ -119,7 +119,10 @@ admin = [
 admin-sql = [
     "sqlglot>=30.17.0",
 ]
-minio = [
+# S3-compatible object storage (`AsyncS3Client`, `BucketRoutedS3Client`,
+# `S3TusStore`): the client library is MinIO's `minio`, which speaks the S3
+# API to AWS S3, MinIO, R2, B2 and the others.
+s3 = [
     "minio>=7.2.20",
 ]
 # Encryption at rest of the local object store (`encryption_keys` on

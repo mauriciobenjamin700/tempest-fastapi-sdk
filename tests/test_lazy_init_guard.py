@@ -165,7 +165,7 @@ class TestShape:
         importable by name (typed and lazy) but leaves ``__all__``, so
         ``import *`` neither brings it nor warns: a consumer under
         ``-W error`` who never used the old name keeps importing the
-        package. One that warns only when used (``MinIOSettings``) may stay.
+        package.
         """
         typed, lazy, exported, _hook = _shape(_read(path))
         deprecated = {entry.old for entry in DEPRECATIONS if entry.owner is None}

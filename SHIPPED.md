@@ -5995,10 +5995,62 @@ métodos herdados com `inherited_members`.
   (`tests/test_deprecation_registry_guard.py`: núcleo silencioso, resto
   avisa, mesmo objeto, caminho canônico público no `__all__`). Os apelidos
   da 0.390.0 (`CPF`...) mantêm a mensagem deles.
-- `TYPE_CHECKING` mantém todos os nomes: import antigo passa no
-  `mypy --strict` (`tests/core/test_root_deprecation.py`).
+- `TYPE_CHECKING` mantinha todos os nomes na 0.392.0: import antigo
+  passava no `mypy --strict`.
 - Repositório inteiro importa do subpacote (SDK, testes, templates do
   `tempest new`, `openapi fix`, geradores de cliente/schemas, docs, README);
   guard `tests/test_root_import_guard.py`.
-- Migração em `docs/deprecation.md` (seção "Raiz na 1.0"); a referência
-  `reference/top` mostra o núcleo e o subpacote de cada outro nome.
+- Os nomes saíram na 1.0.0 (entrada abaixo); a referência `reference/top`
+  mostra o núcleo e o subpacote de cada outro nome.
+
+## 1.0.0: remoções da 0.x e `REMOVED_ENV_VARS` (#1073)
+
+- Raiz = núcleo de 16 nomes + `__version__`; qualquer outro levanta
+  `ImportError` (`from ... import`) ou `AttributeError` com ponteiro para o
+  guia (`tempest_fastapi_sdk.X`); a raiz da 0.x não volta a resolver
+  (`tests/core/test_root_surface.py`, `TestRootSurface` em
+  `tests/test_deprecation_registry_guard.py`, lista refeita em
+  `tests/_root_names.py`). `_root_exports.py` guarda só o núcleo e a
+  mensagem; o mapa da 0.392.0 fica congelado em
+  `mkdocs_hooks/former_root_exports.json` (índice da `reference/top`); `__init__.py` raiz 1094 → 143 linhas,
+  `OVERSIZED_FILES` vazio.
+- Saem `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`,
+  `testing.test_database`/`test_session`, `settings.MinIOSettings` e a
+  leitura de `MINIO_*`; as entradas da 0.x saem de `DEPRECATIONS`.
+- `BaseAppSettings.REMOVED_ENV_VARS`: nome antigo ainda definido (ambiente ou
+  `.env`) recusa o boot com `SettingsError` `ANTIGO -> NOVO`, sem valor;
+  `StorageSettings` lista as oito `MINIO_*`
+  (`tests/settings/test_deprecated_env_aliases.py::TestRemovedEnvVars`).
+- Janela de 10 minors volta a valer depois da 1.0 (`TestPostOneWindow`);
+  `RELEASE_UNDER_PREPARATION` roda o registro na versão que o branch corta.
+- Guia `docs/migration/1-0.md` (+ `.en.md`): como achar os usos na 0.392.0,
+  núcleo, de-para de cada grupo, `MINIO_*` → `STORAGE_*`, retornos
+  estreitados.
+
+## 1.0.0: MinIO → S3 em toda a superfície, sem apelido
+
+- O cliente fala a API S3 com qualquer storage compatível; a superfície
+  passa a se chamar S3: `AsyncS3Client`, `BucketRoutedS3Client`,
+  `S3UploadStorage`, módulo `storage.s3_client` (os privados
+  `_s3_presign`/`_s3_serve`/`_s3_surface` também), `ArtifactRegistry(s3=)`
+  + `.s3`, `StorageSettings.storage_kwargs()`, extra `[s3]`,
+  `tempest new --extras s3` (flag `@@if s3@@` nos templates), linha `s3` do
+  `tempest doctor`, `S3_EXTRAS = {"s3"}` no `cli.docker_compose`.
+- A major quebra direto: nenhum nome MinIO resolve (`ImportError`,
+  `ModuleNotFoundError`, `AttributeError`, `TypeError`), o extra `[minio]`
+  saiu do `pyproject.toml` e `--extras minio` não é apelido de nada
+  (`tests/storage/test_minio_names_removed.py`). `DEPRECATIONS` fica vazio.
+- Política (`CLAUDE.md`, `docs/deprecation.md`): a major quebra sem
+  apelido; depois da 1.0 uma minor avisa por ≥ 10 minors e o `removed_in` é
+  sempre major — guard `removed_outside_a_major` em
+  `tests/test_deprecation_registry_guard.py`, que também aceita nome antigo
+  pontilhado e mede o `since` contra `RELEASE_UNDER_PREPARATION`. A
+  `reference/top` liga os três nomes antigos da raiz da 0.x ao novo
+  (`RENAMED_IN_1_0` em `mkdocs_hooks/reference_top.py`).
+- Guard `tests/test_s3_naming_guard.py`: nome com `minio` não volta à
+  superfície pública (exceções: `MINIO_IMAGE`/`MINIO_MC_IMAGE` do servidor
+  MinIO do compose).
+- Mantêm o nome do produto: dependência `minio>=7.2.20` e `from minio
+  import`, serviço `minio` do compose (servidor MinIO local), `minioadmin`,
+  `MINIO_ROOT_*`, `REMOVED_ENV_VARS` `MINIO_* -> STORAGE_*`.
+- Guia `docs/migration/1-0.md#minio-s3` (+ `.en.md`) com o de-para.

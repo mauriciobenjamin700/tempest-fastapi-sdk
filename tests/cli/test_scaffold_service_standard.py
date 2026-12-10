@@ -32,7 +32,7 @@ from tempest_fastapi_sdk.cli.main import app as cli_app
 
 runner = CliRunner()
 
-MOST_EXTRAS: str = "auth,queue,tasks,ssr,admin,email,minio,cache"
+MOST_EXTRAS: str = "auth,queue,tasks,ssr,admin,email,s3,cache"
 """The extras the other scaffold tests cover together."""
 
 EXCEPTION_MODULES: tuple[str, ...] = (

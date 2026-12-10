@@ -6,9 +6,9 @@ implementations:
 * :class:`LocalUploadStorage` — writes to disk under a base
   directory using ``aiofiles``. The default when no backend is
   provided to :class:`UploadUtils`.
-* :class:`MinIOUploadStorage` — persists to MinIO / S3 via
-  :class:`tempest_fastapi_sdk.storage.AsyncMinIOClient`. Requires the
-  ``[minio]`` extra.
+* :class:`S3UploadStorage` — persists to S3 via
+  :class:`tempest_fastapi_sdk.storage.AsyncS3Client`. Requires the
+  ``[s3]`` extra.
 
 Validation (extension, MIME, size, magic bytes) stays in
 :class:`UploadUtils` so the same checks run against every backend.
@@ -25,7 +25,7 @@ from types import ModuleType
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage.minio_client import AsyncMinIOClient
+    from tempest_fastapi_sdk.storage.s3_client import AsyncS3Client
 
 ContentValidator = Callable[[bytes], bool]
 """First-chunk predicate. Returning ``False`` aborts the upload."""
@@ -44,7 +44,7 @@ class UploadResult:
 
     The ``key`` is the canonical identifier for the persisted
     object — a path string for the local backend, an S3 key for
-    MinIO. ``path`` is set only when the backend wrote to a real
+    S3. ``path`` is set only when the backend wrote to a real
     filesystem location; ``url`` only when the backend can mint
     a download URL (presigned or static).
 
@@ -329,8 +329,8 @@ class LocalUploadStorage:
         return None
 
 
-class MinIOUploadStorage:
-    """:class:`UploadStorage` backed by :class:`AsyncMinIOClient`.
+class S3UploadStorage:
+    """:class:`UploadStorage` backed by :class:`AsyncS3Client`.
 
     Reuses an existing client instance — typically the one wired
     on the FastAPI app — so the connection pool is shared. The
@@ -339,18 +339,18 @@ class MinIOUploadStorage:
 
     def __init__(
         self,
-        client: AsyncMinIOClient,
+        client: AsyncS3Client,
         *,
         bucket: str | None = None,
     ) -> None:
         """Initialize.
 
         Args:
-            client (AsyncMinIOClient): A configured MinIO client.
+            client (AsyncS3Client): A configured S3 client.
             bucket (str | None): Target bucket. ``None`` uses the
                 client's ``default_bucket``.
         """
-        self.client: AsyncMinIOClient = client
+        self.client: AsyncS3Client = client
         self.bucket: str | None = bucket
 
     async def write_stream(
@@ -435,7 +435,7 @@ class MinIOUploadStorage:
 __all__: list[str] = [
     "ContentValidator",
     "LocalUploadStorage",
-    "MinIOUploadStorage",
+    "S3UploadStorage",
     "SupportsWebViewLink",
     "UploadResult",
     "UploadStorage",

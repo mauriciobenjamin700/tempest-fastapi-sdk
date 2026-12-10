@@ -24,7 +24,7 @@ from starlette.requests import Request
 from starlette.responses import StreamingResponse
 
 from tempest_fastapi_sdk.storage import (
-    AsyncMinIOClient,
+    AsyncS3Client,
     DownloadableStore,
     LocalObjectStorageClient,
     object_download_response,
@@ -45,7 +45,7 @@ CHUNK_SIZE: int = 10
 
 
 class _MinioObject:
-    """The ``minio.datatypes.Object`` fields ``AsyncMinIOClient.stat_object`` reads."""
+    """The ``minio.datatypes.Object`` fields ``AsyncS3Client.stat_object`` reads."""
 
     def __init__(self, payload: bytes) -> None:
         """Describe ``payload``.
@@ -61,7 +61,7 @@ class _MinioObject:
 
 
 class _MinioResponse:
-    """The urllib3 response surface ``AsyncMinIOClient.stream_object`` reads."""
+    """The urllib3 response surface ``AsyncS3Client.stream_object`` reads."""
 
     def __init__(self, payload: bytes) -> None:
         """Wrap the slice the store sends.
@@ -134,19 +134,19 @@ class _Minio:
 
 async def _minio_store(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> AsyncMinIOClient:
-    """Build an ``AsyncMinIOClient`` whose ``minio.Minio`` is :class:`_Minio`.
+) -> AsyncS3Client:
+    """Build an ``AsyncS3Client`` whose ``minio.Minio`` is :class:`_Minio`.
 
     Args:
         tmp_path (Path): Unused; keeps the builders interchangeable.
         monkeypatch (pytest.MonkeyPatch): Patches ``minio.Minio``.
 
     Returns:
-        AsyncMinIOClient: The client, with :data:`KEY` stored.
+        AsyncS3Client: The client, with :data:`KEY` stored.
     """
     del tmp_path
     monkeypatch.setattr("minio.Minio", _Minio)
-    return AsyncMinIOClient(
+    return AsyncS3Client(
         endpoint="fake:9000",
         access_key="ak",
         secret_key="sk",

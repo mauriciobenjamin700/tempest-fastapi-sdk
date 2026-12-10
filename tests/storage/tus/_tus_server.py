@@ -45,10 +45,10 @@ def build_store(spec: str) -> TusStore:
     kind, _, rest = spec.partition(":")
     if kind == "local":
         return LocalTusStore(rest)
-    from tempest_fastapi_sdk.storage import AsyncMinIOClient
+    from tempest_fastapi_sdk.storage import AsyncS3Client
 
     endpoint, _, bucket = rest.rpartition(":")
-    client = AsyncMinIOClient(
+    client = AsyncS3Client(
         endpoint=endpoint,
         access_key="minioadmin",
         secret_key="minioadmin",

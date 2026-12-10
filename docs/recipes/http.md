@@ -45,6 +45,6 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 Você agora conhece a superfície HTTP inteira: bootstrap do app, exception handlers com i18n, dependências de auth, rate limit, verificação de webhook, headers de paginação, tool-spec, o ponto de entrada do servidor e a composição de settings. As duas últimas subpáginas (autenticação; upload e e-mail) são um resumo — cada uma tem uma receita dedicada que vai mais fundo:
 
 - [Fluxo de autenticação »](auth-flow.md) — o flow bundled completo (`UserAuthService` + `make_auth_router`): signup, ativação, login, reset de senha, refresh tokens e `current_user`.
-- [Upload de arquivos »](uploads.md) — backends de storage plugáveis (`LocalUploadStorage` / `MinIOUploadStorage`), URLs pré-assinadas e validação de conteúdo.
+- [Upload de arquivos »](uploads.md) — backends de storage plugáveis (`LocalUploadStorage` / `S3UploadStorage`), URLs pré-assinadas e validação de conteúdo.
 - [E-mail transacional »](email.md) — `EmailUtils` com templates Jinja2, os defaults embutidos (`activation.html`, `password_reset.html`) e como sobrescrevê-los.
 - [Downloads privados »](downloads.md) — servir arquivos atrás de auth com `DownloadUtils` (`file_response` / `stream`), sem vazar links públicos.

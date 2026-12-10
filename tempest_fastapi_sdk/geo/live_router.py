@@ -19,7 +19,7 @@ error, sent to the caller after ``authorize`` passed.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Request
@@ -59,8 +59,8 @@ class LivePositionPublishResponseSchema(BaseSchema):
 def make_live_position_router(
     store: LivePositionStore | Callable[[Request], LivePositionStore],
     *,
-    authorize: Callable[..., Coroutine[Any, Any, Any]],
-    channel_active: Callable[..., Coroutine[Any, Any, bool]],
+    authorize: Callable[..., Awaitable[Any]],
+    channel_active: Callable[..., Awaitable[bool]],
     traffic: TrafficAggregator | None = None,
     traffic_dimensions: TrafficDimensionsResolver | None = None,
     prefix: str = "/live",
@@ -84,10 +84,10 @@ def make_live_position_router(
         store (LivePositionStore | Callable[[Request], LivePositionStore]):
             The store, or a factory called with each request that returns it
             (``lambda request: request.app.state.live_positions``).
-        authorize (Callable[..., Coroutine[Any, Any, Any]]): Dependency that
+        authorize (Callable[..., Awaitable[Any]]): Dependency that
             raises unless the caller may publish on ``channel_id``.
             Mandatory.
-        channel_active (Callable[..., Coroutine[Any, Any, bool]]): Dependency
+        channel_active (Callable[..., Awaitable[bool]]): Dependency
             answering whether ``channel_id`` accepts positions now.
             Mandatory.
         traffic (TrafficAggregator | None): Also hands every authorized

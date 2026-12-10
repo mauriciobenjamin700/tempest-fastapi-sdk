@@ -44,7 +44,7 @@ app.include_router(
 )
 ```
 
-MinIO/S3 is the same line: `StorageBrowserService(AsyncMinIOClient(...))`.
+S3 is the same line: `StorageBrowserService(AsyncS3Client(...))`.
 The service uses only five calls — `list_objects`, `stat_object`,
 `stream_object`, `put_object` and `remove_object` (the `AdminStorageClient`
 protocol) — which both SDK clients implement.

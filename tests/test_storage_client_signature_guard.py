@@ -39,7 +39,7 @@ import pytest
 from tempest_fastapi_sdk.admin.storage import AdminStorageClient
 from tempest_fastapi_sdk.privacy import SubjectStorageClient
 from tempest_fastapi_sdk.storage import (
-    AsyncMinIOClient,
+    AsyncS3Client,
     DownloadableStore,
     LocalObjectStorageClient,
 )
@@ -53,7 +53,7 @@ PROTOCOLS: list[type[Any]] = [
 """The storage protocols the package calls through."""
 
 CLIENTS: list[type[Any]] = [
-    AsyncMinIOClient,
+    AsyncS3Client,
     LocalObjectStorageClient,
     FakeObjectStorageClient,
 ]

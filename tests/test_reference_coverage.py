@@ -27,6 +27,9 @@ from pathlib import Path
 
 import pytest
 
+from mkdocs_hooks.reference_top import RENAMED_IN_1_0
+from tests._root_names import former_root_exports
+
 PUBLIC_MODULES: tuple[str, ...] = (
     "tempest_fastapi_sdk",
     "tempest_fastapi_sdk.admin",
@@ -53,12 +56,6 @@ PUBLIC_MODULES: tuple[str, ...] = (
 """Modules whose ``__all__`` the reference is expected to cover."""
 
 ALLOWED_ABSENT: dict[str, str] = {
-    "CEP": "deprecated pre-0.76 alias of CEPField; documenting it invites use",
-    "CNPJ": "deprecated pre-0.76 alias of CNPJField",
-    "CPF": "deprecated pre-0.76 alias of CPFField",
-    "CPFOrCNPJ": "deprecated pre-0.76 alias of CPFOrCNPJField",
-    "PhoneBR": "deprecated pre-0.76 alias of PhoneBRField",
-    "AsyncBrokerManager": "deprecated alias of AsyncQueueManager (v0.94.0 rename)",
     "Classifier": "re-export of an ort-vision-sdk class; documented by that project",
     "DetectClassify": (
         "re-export of an ort-vision-sdk class; documented by that project"
@@ -134,6 +131,34 @@ def test_public_symbols_are_in_the_reference(
         f"module page under docs/reference/<theme>/ (a bare `::: <module>` "
         f"covers a whole namespace), "
         f"or add the name to ALLOWED_ABSENT with the reason."
+    )
+
+
+@pytest.mark.docs
+def test_former_root_names_are_in_the_reference(
+    rendered_anchors: frozenset[str],
+) -> None:
+    """Every name the 0.x root exported keeps an anchor in the reference.
+
+    Until 1.0.0 the root was in ``PUBLIC_MODULES`` with ~900 names in its
+    ``__all__``, which kept each one documented. The root now exports only
+    the core, so the frozen 0.392.0 map takes that job: the migration guide
+    sends a reader to the reference's top-level page for each of them. A
+    name renamed in 1.0.0 (``AsyncMinIOClient``) counts by its current name,
+    which is the one the page links.
+
+    Args:
+        rendered_anchors (frozenset[str]): Symbols the reference renders.
+    """
+    renamed = {old: new for (_, old), new in RENAMED_IN_1_0.items()}
+    missing = sorted(
+        name
+        for name in former_root_exports()
+        if renamed.get(name, name) not in rendered_anchors
+        and name not in ALLOWED_ABSENT
+    )
+    assert not missing, (
+        f"names the 0.x root exported lost their reference anchor: {missing}"
     )
 
 

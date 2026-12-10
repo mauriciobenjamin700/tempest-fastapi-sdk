@@ -6,8 +6,8 @@ from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
-from tests.storage._minio_fakes import (
+from tempest_fastapi_sdk.storage import AsyncS3Client
+from tests.storage._s3_fakes import (
     PAYLOAD,
     _FakeMinio,
     _RecordingMinio,
@@ -28,10 +28,10 @@ def fake_minio(monkeypatch: pytest.MonkeyPatch) -> _FakeMinio:
 
 
 @pytest.fixture
-def client(fake_minio: _FakeMinio) -> AsyncMinIOClient:
-    """Build an ``AsyncMinIOClient`` backed by the fake."""
+def client(fake_minio: _FakeMinio) -> AsyncS3Client:
+    """Build an ``AsyncS3Client`` backed by the fake."""
     del fake_minio
-    return AsyncMinIOClient(
+    return AsyncS3Client(
         endpoint="fake:9000",
         access_key="ak",
         secret_key="sk",
@@ -40,7 +40,7 @@ def client(fake_minio: _FakeMinio) -> AsyncMinIOClient:
 
 
 @pytest.fixture
-async def stored(client: AsyncMinIOClient, fake_minio: _FakeMinio) -> _FakeMinio:
+async def stored(client: AsyncS3Client, fake_minio: _FakeMinio) -> _FakeMinio:
     """Store a 100-byte ``video.mp4`` and reset the recorded reads."""
     await client.ensure_bucket()
     await client.put_object("video.mp4", PAYLOAD, content_type="video/mp4")

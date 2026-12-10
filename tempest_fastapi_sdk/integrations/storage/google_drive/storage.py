@@ -16,7 +16,7 @@ segment of the key.
 
 **Writing a key that already exists replaces the content of that file** —
 same id, same link, new media (``files.update``) — instead of creating a
-second file, matching what the local and MinIO backends do with an existing
+second file, matching what the local and S3 backends do with an existing
 key. Two writes racing on a brand-new key can still both create a file:
 Drive has no conditional create. :meth:`GoogleDriveUploadStorage.exists`
 then answers ``True``, :meth:`GoogleDriveUploadStorage.delete` removes every

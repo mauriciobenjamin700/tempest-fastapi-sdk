@@ -20,7 +20,7 @@ compose :class:`UploadUtils` directly for those.
 The mixin is storage-agnostic by structural typing: it reads two
 collaborators off ``self`` — ``upload_utils`` and ``storage`` — described
 by the :class:`SupportsUpload` and :class:`SupportsPresign` protocols, so
-importing it never pulls the optional ``[upload]`` / ``[minio]`` extras.
+importing it never pulls the optional ``[upload]`` / ``[s3]`` extras.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 ModelType = TypeVar("ModelType", bound=RepositoryModelProtocol)
 PrimaryKeyT = TypeVar("PrimaryKeyT", default=UUID)
 
-# One hour matches AsyncMinIOClient.presigned_get_url's own default.
+# One hour matches AsyncS3Client.presigned_get_url's own default.
 _DEFAULT_URL_TTL = timedelta(hours=1)
 
 
@@ -92,7 +92,7 @@ class SupportsUpload(Protocol):
 class SupportsPresign(Protocol):
     """Structural type for the storage client the mixin needs.
 
-    Satisfied by :class:`tempest_fastapi_sdk.storage.AsyncMinIOClient`.
+    Satisfied by :class:`tempest_fastapi_sdk.storage.AsyncS3Client`.
     """
 
     async def presigned_get_url(

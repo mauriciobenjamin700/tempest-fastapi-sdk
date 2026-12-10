@@ -382,7 +382,7 @@ class UploadSettings(BaseAppSettings):
         """Map these settings onto :class:`UploadUtils` constructor kwargs.
 
         Uses ``UPLOAD_DIR`` as the local-disk ``source``; pass an
-        ``AsyncMinIOClient`` to ``UploadUtils`` directly when storing in a
+        ``AsyncS3Client`` to ``UploadUtils`` directly when storing in a
         bucket instead.
 
         Returns:

@@ -1,7 +1,7 @@
 """In-memory fake of the ``minio.Minio`` surface for the MinIO client tests.
 
-Shared by ``test_minio_client.py``, ``test_minio_download.py`` and
-``test_minio_accel.py``; the fixtures that patch it in live in
+Shared by ``test_s3_client.py``, ``test_s3_download.py`` and
+``test_s3_accel.py``; the fixtures that patch it in live in
 ``tests/storage/conftest.py``.
 """
 

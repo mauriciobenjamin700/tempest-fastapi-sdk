@@ -18,7 +18,7 @@ from tempest_fastapi_sdk.core.enums import BaseStrEnum
 from tempest_fastapi_sdk.utils.download import INLINE_SAFE_MEDIA_TYPES
 
 if TYPE_CHECKING:
-    from tempest_fastapi_sdk.storage.minio_client import ObjectStat
+    from tempest_fastapi_sdk.storage.s3_client import ObjectStat
 
 
 DEFAULT_STORAGE_PAGE_SIZE: Final[int] = 100
@@ -89,7 +89,7 @@ _MISSING_CODES: Final[frozenset[str]] = frozenset(
 Read off ``code`` (a raw ``S3Error`` from a client of the caller's own) and
 off ``s3_code`` (the
 :class:`~tempest_fastapi_sdk.exceptions.StorageException` that
-:class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` raises instead).
+:class:`~tempest_fastapi_sdk.storage.AsyncS3Client` raises instead).
 """
 
 
@@ -125,7 +125,7 @@ class StorageObjectMissingError(StorageBrowserError):
 class AdminStorageClient(Protocol):
     """The object-store calls :class:`StorageBrowserService` makes.
 
-    :class:`~tempest_fastapi_sdk.storage.AsyncMinIOClient` and
+    :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` and
     :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient` satisfy
     it; it is also a
     :class:`~tempest_fastapi_sdk.storage.DownloadableStore`, which is what

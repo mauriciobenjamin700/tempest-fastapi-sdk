@@ -312,7 +312,7 @@ plugins:
               - Spreadsheets (.xlsx): recipes/spreadsheets.md
               - SSR (typed pages): ssr.md
               - "SSR actions (confirmation, flash, redirect back)": recipes/ssr-actions.md
-              - Storage (MinIO/S3): recipes/storage.md
+              - Storage (S3): recipes/storage.md
               - Storage on local disk: recipes/local-storage.md
               - Stripe (cards + subscriptions): recipes/stripe.md
               - System checks (check-config): recipes/system-checks.md
@@ -449,6 +449,7 @@ plugins:
             - Deprecation policy: deprecation.md
             - Migration guide:
                 - "Index": migration.md
+                - "Migration 1.0": migration/1-0.md
                 - "Migration 0.38x": migration/0-38x.md
                 - "Migration 0.37x": migration/0-37x.md
                 - "Migration 0.36x": migration/0-36x.md
@@ -503,7 +504,7 @@ plugins:
             WebAuthn / passkeys: WebAuthn / passkeys
             Logging: Logging
             "Login social (OAuth2/OIDC)": "Social login (OAuth2/OIDC)"
-            Storage (MinIO/S3): Storage (MinIO/S3)
+            Storage (S3): Storage (S3)
             "Stripe (cartão + assinatura)": "Stripe (cards + subscriptions)"
             "OpenPix (assinaturas e planos)": "OpenPix (subscriptions and plans)"
             "Agentes de IA (conceitos)": "AI agents (concepts)"
@@ -874,7 +875,7 @@ nav:
       - "Slides, gabaritos e Markdown em PDF": recipes/slides.md
       - "SPA React no FastAPI": recipes/react-spa.md
       - "SSR (páginas tipadas)": ssr.md
-      - Storage (MinIO/S3): recipes/storage.md
+      - Storage (S3): recipes/storage.md
       - Storage em disco local: recipes/local-storage.md
       - "Stripe (cartão + assinatura)": recipes/stripe.md
       - Sync offline-first (delta): recipes/offline-sync.md
@@ -1005,6 +1006,7 @@ nav:
   - Política de depreciação: deprecation.md
   - Guia de migração:
       - "Índice": migration.md
+      - "Migração 1.0": migration/1-0.md
       - "Migração 0.38x": migration/0-38x.md
       - "Migração 0.37x": migration/0-37x.md
       - "Migração 0.36x": migration/0-36x.md
