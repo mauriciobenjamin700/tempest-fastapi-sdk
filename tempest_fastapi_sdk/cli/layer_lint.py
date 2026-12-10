@@ -141,7 +141,8 @@ The rules:
   only the router it is registered on does.
 * ``RTR006`` (warning) — a route decorator in ``routers/`` passing
   ``summary=`` or ``description=``. The OpenAPI text of a route lives in
-  an ``EndpointDoc`` constant of ``api/docs/<router>.py`` and is spread
+  an ``EndpointDoc`` constant (``tempest_fastapi_sdk.api.EndpointDoc``) of
+  ``api/docs/<router>.py`` and is spread
   into the decorator (``**docs.CREATE_PRODUCT``), so a literal and a
   ``SUMMARY_*`` constant declared in the router are both reported.
 

@@ -5968,3 +5968,17 @@ métodos herdados com `inherited_members`.
 - `max_concurrency`: só docs (receita `docs/recipes/lifespan-dependencies.md`);
   as dependencies que as factories do SDK constroem são baratas, e os
   motores pesados já têm `max_concurrent`. Piso: `fastapi>=0.166.0`.
+
+## `EndpointDoc` no SDK (#1063)
+
+- `tempest_fastapi_sdk.api.EndpointDoc` (`api/endpoint_doc.py`, fora da
+  raiz congelada): `summary` e `description` obrigatórias; `deprecated`,
+  `operation_id` e `response_description` opcionais. Mypy confere o
+  `**doc` no decorator — `tests/api/test_endpoint_doc.py` prova chave
+  desconhecida, tipo errado e chave faltando na constante, e chave fora dos
+  parâmetros da rota no decorator.
+- `tempest new` não gera mais `src/api/docs/base.py`; `service_info.py`
+  importa do SDK. Projeto com o `base.py` local antigo continua passando no
+  `tempest check` (`tests/cli/test_scaffold_service_standard.py`).
+- `RTR006` segue só com `summary=`/`description=`; a mensagem cita o import
+  do SDK.

@@ -689,7 +689,6 @@ def test_bundle_route_follows_the_recipe_domain_layer_by_layer(
     assert paths[0] == "src/api/routers/product.py"
     for expected in (
         "src/api/docs/product.py",
-        "src/api/docs/base.py",
         "src/api/dependencies/controllers.py",
         "src/controllers/products/product.py",
         "src/services/products/product.py",
@@ -702,7 +701,8 @@ def test_bundle_route_follows_the_recipe_domain_layer_by_layer(
     assert not any(path.startswith(".venv") or path == ".env" for path in paths)
     assert "src/api/app.py" in paths, paths
     assert "src/db/configs/migrations.py" in paths, paths
-    assert "19 file(s), 855 line(s)" in result.stderr
+    assert "src/api/docs/base.py" not in paths, paths
+    assert "18 file(s), 826 line(s)" in result.stderr
     ambiguous = runner.invoke(cli_app, ["bundle-route", "/api/products"])
     assert ambiguous.exit_code == 2
     assert (
