@@ -109,7 +109,7 @@ GENAI_HF_TOKEN=hf_xxx
 ```
 
 ```python title="settings.py"
-from tempest_fastapi_sdk import BaseAppSettings, GenAISettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, GenAISettings
 
 
 class Settings(GenAISettings, BaseAppSettings):

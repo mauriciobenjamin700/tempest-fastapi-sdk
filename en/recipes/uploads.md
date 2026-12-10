@@ -108,7 +108,8 @@ becomes the status and the `{"detail", "code", "details"}` envelope below.
     from fastapi import FastAPI, UploadFile
     from fastapi.testclient import TestClient
 
-    from tempest_fastapi_sdk import UploadUtils, register_exception_handlers
+    from tempest_fastapi_sdk import register_exception_handlers
+    from tempest_fastapi_sdk.utils import UploadUtils
 
     upload_dir: Path = Path(tempfile.mkdtemp())
     uploads: UploadUtils = UploadUtils(
@@ -180,7 +181,7 @@ Pass a directory to the constructor.
 ```python
 from fastapi import APIRouter, UploadFile
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 router = APIRouter()
 uploads = UploadUtils("var/uploads", max_size_bytes=10 * 1024 * 1024)
@@ -201,7 +202,7 @@ async def upload(file: UploadFile) -> dict[str, str]:
 
     ```python
     # src/api/dependencies/resources.py
-    from tempest_fastapi_sdk import UploadUtils
+    from tempest_fastapi_sdk.utils import UploadUtils
 
     uploads = UploadUtils("var/uploads", max_size_bytes=10 * 1024 * 1024)
 
@@ -218,7 +219,8 @@ Pass the `AsyncMinIOClient` instead of the directory; the route is the same.
 ```python
 from fastapi import APIRouter, UploadFile
 
-from tempest_fastapi_sdk import AsyncMinIOClient, UploadUtils
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
@@ -246,7 +248,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, UploadFile
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.api.dependencies import get_current_user, get_uploads
 from src.db import UserModel
@@ -299,7 +301,7 @@ Pass `allowed_extensions` with what you accept: anything else is `415`
 ```python
 from fastapi import APIRouter, UploadFile
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 router = APIRouter()
 uploads = UploadUtils(
@@ -354,7 +356,7 @@ receipt): lock both name **and** content, and an HTML file renamed to `.png` is
 `415`.
 
 ```python
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 uploads = UploadUtils(
     "uploads",
@@ -386,7 +388,7 @@ UPLOAD_MAX_SIZE_BYTES=209715200
 ```
 
 ```python
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
@@ -416,7 +418,7 @@ The members are the image types `sniff_mime` recognizes: `JPEG`, `PNG`,
 ```python
 from pydantic import BaseModel, ValidationError
 
-from tempest_fastapi_sdk import ImageMediaTypeEnum
+from tempest_fastapi_sdk.utils import ImageMediaTypeEnum
 
 
 class EvidencePhotoSchema(BaseModel):
@@ -462,7 +464,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ValidationError
 
-from tempest_fastapi_sdk import ImageMediaTypeEnum, image_media_type_field
+from tempest_fastapi_sdk.utils import ImageMediaTypeEnum, image_media_type_field
 
 
 class EvidencePhotoSchema(BaseModel):
@@ -525,10 +527,8 @@ value_error | Value error, image type must be one of: image/jpeg, image/png, ima
     ```python
     from fastapi import FastAPI
 
-    from tempest_fastapi_sdk import (
-        prune_orphan_enum_schemas,
-        register_exception_handlers,
-    )
+    from tempest_fastapi_sdk import register_exception_handlers
+    from tempest_fastapi_sdk.api import prune_orphan_enum_schemas
 
     app = FastAPI()
     register_exception_handlers(app)
@@ -550,12 +550,9 @@ from uuid import uuid4
 from fastapi import FastAPI, Form, UploadFile
 from pydantic import BaseModel
 
-from tempest_fastapi_sdk import (
-    ImageMediaTypeEnum,
-    InvalidFileTypeException,
-    read_upload_capped,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import InvalidFileTypeException
+from tempest_fastapi_sdk.utils import ImageMediaTypeEnum, read_upload_capped
 
 MAX_PHOTO_BYTES: int = 10 * 1024 * 1024
 
@@ -616,7 +613,8 @@ pluggable backend needed.
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk import AsyncMinIOClient, UploadUtils
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
@@ -637,7 +635,7 @@ risking being left with none.
 ```python
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 uploads = UploadUtils("./uploads")
 
@@ -676,7 +674,7 @@ job's output, a file generated on the fly): `write_stream` consumes an
 ```python
 from collections.abc import AsyncIterator
 
-from tempest_fastapi_sdk import LocalUploadStorage, UploadResult
+from tempest_fastapi_sdk.utils import LocalUploadStorage, UploadResult
 
 storage: LocalUploadStorage = LocalUploadStorage("./var/uploads")
 

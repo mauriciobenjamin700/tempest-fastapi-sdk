@@ -23,7 +23,7 @@ on local disk.
 from fastapi import APIRouter, UploadFile
 from starlette.responses import Response
 
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 router = APIRouter()
 store = FileStoreUtils("var/uploads", max_size_bytes=10 * 1024 * 1024)
@@ -56,7 +56,8 @@ import asyncio
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import AsyncMinIOClient, FileStoreUtils
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 file: UploadFile = ...  # comes from the endpoint signature
 
@@ -93,7 +94,8 @@ your API:
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk import AsyncMinIOClient, FileStoreUtils
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 key = "users/42/ana.png"
 
@@ -137,7 +139,7 @@ Validation (size, extension, MIME, magic bytes, `content_validator`) is
 byte reaches the backend:
 
 ```python
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 
 store = FileStoreUtils(
@@ -165,7 +167,7 @@ one intact), then deletes the old one — through the same backend:
 ```python
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 from src.db.models import UserModel
 
@@ -188,7 +190,7 @@ async def change_avatar(user: UserModel, file: UploadFile) -> None:
 The internal pieces stay reachable when you need finer control:
 
 ```python
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 store = FileStoreUtils(source="./uploads")
 

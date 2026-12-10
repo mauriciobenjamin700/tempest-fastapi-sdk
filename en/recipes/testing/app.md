@@ -142,7 +142,8 @@ generated), `AuthSettings` in `Settings`, the `UserAuthService` below and, in
 # src/api/dependencies/auth.py
 """Service auth: the ``UserAuthService`` and the logged-in user dependency."""
 
-from tempest_fastapi_sdk import UserAuthService, make_token_dependency
+from tempest_fastapi_sdk.api import make_token_dependency
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.core import settings
 from src.db.models import UserModel, UserTokenModel

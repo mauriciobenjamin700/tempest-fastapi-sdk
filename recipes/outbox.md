@@ -24,7 +24,7 @@ esperam, duráveis, na tabela.
 `BaseUserModel`):
 
 ```python
-from tempest_fastapi_sdk import BaseOutboxModel
+from tempest_fastapi_sdk.db import BaseOutboxModel
 
 
 class OutboxModel(BaseOutboxModel):
@@ -68,7 +68,8 @@ não importa nenhum broker específico — você passa a função:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, BaseOutboxModel, OutboxRelay
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import BaseOutboxModel, OutboxRelay
 from tempest_fastapi_sdk.queue import MessageBroker
 
 from src.db.models import OutboxModel
@@ -134,7 +135,7 @@ devolve quantos eventos foram publicados:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import BaseOutboxModel, OutboxRelay
+from tempest_fastapi_sdk.db import BaseOutboxModel, OutboxRelay
 
 from src.api.dependencies.resources import db
 from src.db.models import OutboxModel

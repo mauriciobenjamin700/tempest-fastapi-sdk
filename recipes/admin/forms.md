@@ -15,7 +15,7 @@ aplicação grava os próprios tipos ("SALE", "TIP") ao lado dos do SDK.
 `choices=` diz ao admin quais valores aceitar, sem mudar a coluna:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 from tempest_fastapi_sdk.wallet.models import make_wallet_entry_model
 from tempest_fastapi_sdk.wallet.schemas import WalletEntryKindEnum
 
@@ -66,7 +66,7 @@ passe um `upload_storage` (os backends que o SDK já tem —
 salvo no storage e a **chave retornada** é gravada na coluna.
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 from tempest_fastapi_sdk.utils import LocalUploadStorage
 
 from src.admin import site
@@ -116,7 +116,8 @@ recusado com erro no campo, e nada vai para o storage.
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminModel, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 from tempest_fastapi_sdk.utils import LocalUploadStorage
 
 
@@ -165,7 +166,8 @@ from collections.abc import Sequence
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AdminModel, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 
 class TicketModel(BaseModel):
@@ -214,7 +216,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.admin import AdminModel, manual_payout_admin
 from tempest_fastapi_sdk.utils import LocalUploadStorage
 from tempest_fastapi_sdk.wallet import (
@@ -321,7 +324,7 @@ busca** (HTMX) que consulta o alvo sob demanda:
 ```python
 # src/admin/site.py
 
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import Company, Employee
@@ -354,7 +357,7 @@ listar cada relação numa tabela, com link pro admin do filho e um botão
 ```python
 # src/admin/site.py
 
-from tempest_fastapi_sdk import AdminModel, Inline
+from tempest_fastapi_sdk.admin import AdminModel, Inline
 
 from src.admin import site
 from src.db.models import Member, Team
@@ -385,7 +388,7 @@ um formset: uma linha de inputs por filho existente + uma linha em branco
 pra adicionar mais uma.
 
 ```python
-from tempest_fastapi_sdk import AdminModel, Inline
+from tempest_fastapi_sdk.admin import AdminModel, Inline
 
 from src.admin import site
 from src.db.models import Member, Team
@@ -433,7 +436,8 @@ usuário — não é coluna, então o form não o mostrava. Declare em
 ```python
 from sqlalchemy import Column, ForeignKey, String, Table
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from tempest_fastapi_sdk import AdminModel, BaseModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 
@@ -521,7 +525,8 @@ grava o hash.
 
 ```python
 # src/admin.py
-from tempest_fastapi_sdk import AdminModel, AdminSite, PasswordPolicy
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
+from tempest_fastapi_sdk.utils import PasswordPolicy
 
 from src.db.models import LocalUserModel
 
@@ -576,7 +581,7 @@ admin.
 
 ```python
 # src/admin.py
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 from src.db.models import LocalUserModel, WebPushSubscriptionModel
 

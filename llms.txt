@@ -255,7 +255,7 @@ Every link below is the Markdown source of a page, in English; the Portuguese or
 ## Reference
 
 - [API Reference](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference.md): Use to look up a symbol's signature, parameters and exceptions; index of the reference generated from the docstrings, by theme and module.
-- [API Reference: Top-level surface](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/top.md): Use to find where a `from tempest_fastapi_sdk import X` name is documented; lists the root re-exports grouped by module, each linking its anchor.
+- [API Reference: Top-level surface](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/top.md): Use to see the core the root keeps in 1.0 and which subpackage every other root name is imported from, each linking its anchor.
 - [API Reference: Admin, data and API](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api.md): Index of the admin, data and API modules: admin panel, models, repository, session, migrations, FastAPI wiring, auth, authz, sessions, exceptions, base schemas and settings.
 - [API Reference: `tempest_fastapi_sdk.admin`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin.md): Django-admin-style management UI for FastAPI services.
 - [API Reference: `tempest_fastapi_sdk.admin.sql_shell`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/admin-sql-shell.md): A SQL console for the admin, with a policy in front of it.

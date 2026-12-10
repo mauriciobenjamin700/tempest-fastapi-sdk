@@ -13943,7 +13943,7 @@ or hold a long-lived instance on the FastAPI app — the
 underlying <code>Minio</code> client is thread-safe and reuses its
 connection pool.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk import AsyncMinIOClient
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.storage import AsyncMinIOClient
 &gt;&gt;&gt; storage = AsyncMinIOClient(
 ...     endpoint="localhost:9000",
 ...     access_key="minioadmin",

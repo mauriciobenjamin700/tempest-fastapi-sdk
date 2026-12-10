@@ -227,7 +227,7 @@ If the raise-site pattern is deliberate in your project, silence it by category:
 ```python
 import warnings
 
-from tempest_fastapi_sdk import InheritedErrorCodeWarning
+from tempest_fastapi_sdk.exceptions import InheritedErrorCodeWarning
 
 warnings.filterwarnings("ignore", category=InheritedErrorCodeWarning)
 ```
@@ -255,7 +255,7 @@ The factory returns a class that is right in both directions:
 
 ```python
 # src/core/exceptions.py
-from tempest_fastapi_sdk import not_found_exception
+from tempest_fastapi_sdk.exceptions import not_found_exception
 
 BudgetNotFoundException = not_found_exception(
     "BUDGET_NOT_FOUND",
@@ -296,7 +296,7 @@ slots instantiate their classes the same way:
 
 ```python
 # src/core/exceptions.py
-from tempest_fastapi_sdk import conflict_exception
+from tempest_fastapi_sdk.exceptions import conflict_exception
 
 EmailTakenException = conflict_exception(
     "EMAIL_TAKEN",
@@ -321,7 +321,7 @@ Now the core. Pass the classes, get the dict FastAPI's `responses=` expects:
 from uuid import UUID
 
 from fastapi import APIRouter
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import (
     CandidateAlreadyExistsException,
@@ -457,7 +457,8 @@ so the generated spec never picks a language implicitly. Pass a catalog when you
 want to:
 
 ```python
-from tempest_fastapi_sdk import default_message_catalog, error_responses
+from tempest_fastapi_sdk.api import error_responses
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 from src.core.exceptions import ServiceNotFoundException
 
@@ -482,7 +483,7 @@ example — the same fallback the runtime handler uses.
 ### Tweaking the description
 
 ```python
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import CandidateAlreadyExistsException, ServiceFullException
 
@@ -505,7 +506,8 @@ decorator's argument list:
 # src/api/routers/jobs.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import TempestAPIRouter, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import raises
 
 from src.core.exceptions import (
     CandidateAlreadyExistsException,
@@ -557,7 +559,7 @@ overrides the generated one:
 ```python
 from fastapi import APIRouter
 
-from tempest_fastapi_sdk import raises
+from tempest_fastapi_sdk.api import raises
 
 from src.core.exceptions import ServiceFullException, ServiceNotFoundException
 from src.schemas import CandidateResponseSchema
@@ -692,7 +694,8 @@ the OpenAPI:
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from tempest_fastapi_sdk import UnauthorizedException, error_responses
+from tempest_fastapi_sdk import UnauthorizedException
+from tempest_fastapi_sdk.api import error_responses
 
 from src.api.dependencies import require_token
 from src.api.dependencies.capabilities import require_items_enabled
@@ -841,7 +844,7 @@ tempest openapi-errors --fix             # write
 On a route that declares nothing yet it injects the parameter and the imports:
 
 ```diff
-+from tempest_fastapi_sdk import error_responses
++from tempest_fastapi_sdk.api import error_responses
 +
 +from src.core.exceptions import CandidateAlreadyExistsException, ServiceFullException
 

@@ -10,13 +10,13 @@ and passed to `AdminModel(actions=[...])`. Each becomes an option in the
 bulk-action dropdown, operating on the checked rows.
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminModel,
-    EmailUtils,
     admin_action,
 )
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.admin import site
 from src.core.settings import settings
@@ -64,7 +64,11 @@ So the action may change the row straight on the session, with no commit of
 its own:
 
 ```python
-from tempest_fastapi_sdk import AdminActionContext, AdminActionResult, admin_action
+from tempest_fastapi_sdk.admin import (
+    AdminActionContext,
+    AdminActionResult,
+    admin_action,
+)
 
 from src.db.models import UserModel
 
@@ -103,14 +107,14 @@ log and the next page's `Referer`.
 Return it in `AdminActionResult(secrets=[...])`, as an `AdminSecret`:
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminModel,
     AdminSecret,
     admin_action,
-    generate_opaque_token,
 )
+from tempest_fastapi_sdk.utils import generate_opaque_token
 
 from src.admin import site
 from src.db.models import ApiKeyModel, UserModel
@@ -169,7 +173,11 @@ handler receives `(data, ctx)`:
 ```python
 from pydantic import BaseModel, Field
 
-from tempest_fastapi_sdk import AdminActionContext, AdminActionResult, admin_action
+from tempest_fastapi_sdk.admin import (
+    AdminActionContext,
+    AdminActionResult,
+    admin_action,
+)
 
 from src.db.models import UserModel
 
@@ -225,15 +233,15 @@ finds no button at all, and the action has no fields for name and expiry.
 from uuid import UUID
 
 from pydantic import BaseModel, Field
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminCreateHandler,
     AdminModel,
     AdminSecret,
     AdminSite,
-    generate_opaque_token,
 )
+from tempest_fastapi_sdk.utils import generate_opaque_token
 
 from src.db.models import ApiKeyModel
 

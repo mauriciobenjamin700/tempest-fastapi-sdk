@@ -9,7 +9,7 @@ Every knob in the flow comes from settings mixins. Mix them into your `Settings`
 
 ```python
 # src/core/settings.py
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     AuthSettings,
     BaseAppSettings,
     DatabaseSettings,

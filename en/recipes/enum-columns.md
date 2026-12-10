@@ -8,7 +8,8 @@ however, cost safety in three ways — and the SDK changes all three.
 ```python
 from sqlalchemy.orm import Mapped
 
-from tempest_fastapi_sdk import BaseModel, BaseStrEnum
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
 
 
 class OrderStatusEnum(BaseStrEnum):
@@ -77,7 +78,9 @@ arguments:
 ```python
 from sqlalchemy.orm import Mapped
 
-from tempest_fastapi_sdk import BaseModel, BaseStrEnum, enum_column
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.core import BaseStrEnum
+from tempest_fastapi_sdk.db import enum_column
 
 
 class OrderStatusEnum(BaseStrEnum):
@@ -114,7 +117,7 @@ run autogenerate, and the migration comes out filled in:
 ```python
 from alembic import op
 
-from tempest_fastapi_sdk import EnumColumnRef
+from tempest_fastapi_sdk.db import EnumColumnRef
 
 
 def upgrade() -> None:
@@ -165,7 +168,7 @@ rows that still hold `wip`. State the mapping:
 ```python
 from alembic import op
 
-from tempest_fastapi_sdk import EnumColumnRef
+from tempest_fastapi_sdk.db import EnumColumnRef
 
 
 def upgrade() -> None:

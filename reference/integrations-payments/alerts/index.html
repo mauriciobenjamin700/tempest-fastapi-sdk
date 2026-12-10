@@ -13574,7 +13574,7 @@ in an admin's inbox.</p>
             <td>
               <div class="doc-md-description">
                 <p>Sends the message —
-:class:<code>~tempest_fastapi_sdk.EmailUtils</code> as is.</p>
+:class:<code>~tempest_fastapi_sdk.utils.EmailUtils</code> as is.</p>
               </div>
             </td>
             <td>
@@ -13877,7 +13877,7 @@ keep its own report from being e-mailed (<a class="magiclink magiclink-github ma
 
 
         <p>What an SDK component needs from a mailer to write to an admin.</p>
-<p>:class:<code>~tempest_fastapi_sdk.EmailUtils</code> satisfies it as is, and so does
+<p>:class:<code>~tempest_fastapi_sdk.utils.EmailUtils</code> satisfies it as is, and so does
 :class:<code>~tempest_fastapi_sdk.testing.fakes.FakeEmailUtils</code>. Parameters
 are positional-only so an implementation may name them anything.</p>
 
@@ -14675,7 +14675,7 @@ the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
             <td>
               <div class="doc-md-description">
                 <p>Replaces a database error's text before it is read. Defaults to
-:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>.</p>
+:func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code>.</p>
               </div>
             </td>
             <td>
@@ -14943,7 +14943,7 @@ the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
             <td>
               <div class="doc-md-description">
                 <p>Replaces a database error's text before it is read. Defaults to
-:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>.</p>
+:func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code>.</p>
               </div>
             </td>
             <td>

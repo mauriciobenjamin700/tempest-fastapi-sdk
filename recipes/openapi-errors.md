@@ -225,7 +225,7 @@ Se o padrão do raise site for deliberado no seu projeto, silencie por categoria
 ```python
 import warnings
 
-from tempest_fastapi_sdk import InheritedErrorCodeWarning
+from tempest_fastapi_sdk.exceptions import InheritedErrorCodeWarning
 
 warnings.filterwarnings("ignore", category=InheritedErrorCodeWarning)
 ```
@@ -253,7 +253,7 @@ A fábrica devolve uma classe correta nos dois sentidos:
 
 ```python
 # src/core/exceptions.py
-from tempest_fastapi_sdk import not_found_exception
+from tempest_fastapi_sdk.exceptions import not_found_exception
 
 BudgetNotFoundException = not_found_exception(
     "BUDGET_NOT_FOUND",
@@ -295,7 +295,7 @@ repositório instanciam do mesmo jeito:
 
 ```python
 # src/core/exceptions.py
-from tempest_fastapi_sdk import conflict_exception
+from tempest_fastapi_sdk.exceptions import conflict_exception
 
 EmailTakenException = conflict_exception(
     "EMAIL_TAKEN",
@@ -321,7 +321,7 @@ espera:
 from uuid import UUID
 
 from fastapi import APIRouter
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import (
     CandidateAlreadyExistsException,
@@ -456,7 +456,8 @@ Por padrão `error_responses` **não** localiza — usa o `message` da classe, p
 spec não escolher um idioma implicitamente. Passe um catálogo quando quiser:
 
 ```python
-from tempest_fastapi_sdk import default_message_catalog, error_responses
+from tempest_fastapi_sdk.api import error_responses
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 from src.core.exceptions import ServiceNotFoundException
 
@@ -481,7 +482,7 @@ exemplo — o mesmo fallback que o handler usa em runtime.
 ### Ajustando a descrição
 
 ```python
-from tempest_fastapi_sdk import error_responses
+from tempest_fastapi_sdk.api import error_responses
 
 from src.core.exceptions import CandidateAlreadyExistsException, ServiceFullException
 
@@ -504,7 +505,8 @@ argumentos do decorator de rota:
 # src/api/routers/jobs.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import TempestAPIRouter, raises
+from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import raises
 
 from src.core.exceptions import (
     CandidateAlreadyExistsException,
@@ -555,7 +557,7 @@ mão sempre sobrepõe a gerada:
 ```python
 from fastapi import APIRouter
 
-from tempest_fastapi_sdk import raises
+from tempest_fastapi_sdk.api import raises
 
 from src.core.exceptions import ServiceFullException, ServiceNotFoundException
 from src.schemas import CandidateResponseSchema
@@ -688,7 +690,8 @@ OpenAPI:
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from tempest_fastapi_sdk import UnauthorizedException, error_responses
+from tempest_fastapi_sdk import UnauthorizedException
+from tempest_fastapi_sdk.api import error_responses
 
 from src.api.dependencies import require_token
 from src.api.dependencies.capabilities import require_items_enabled
@@ -836,7 +839,7 @@ tempest openapi-errors --fix             # grave
 Numa rota que ainda não declara nada, ele injeta o parâmetro e o import:
 
 ```diff
-+from tempest_fastapi_sdk import error_responses
++from tempest_fastapi_sdk.api import error_responses
 +
 +from src.core.exceptions import CandidateAlreadyExistsException, ServiceFullException
 

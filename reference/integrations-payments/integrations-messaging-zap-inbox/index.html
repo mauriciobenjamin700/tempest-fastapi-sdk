@@ -13296,7 +13296,7 @@ ignored.</p>
 <p>Validates directly from an ORM model mixing in
 :class:<code>ZapInboundMessageMixin</code> and :class:<code>~tempest_fastapi_sdk.BaseModel</code>
 via <code>ZapInboundMessageResponseSchema.model_validate(row)</code>.</p>
-<p><code>text</code> uses :data:<code>~tempest_fastapi_sdk.RawTextField</code> so leading or
+<p><code>text</code> uses :data:<code>~tempest_fastapi_sdk.utils.RawTextField</code> so leading or
 trailing whitespace typed by the sender is preserved on serialization.</p>
 
 

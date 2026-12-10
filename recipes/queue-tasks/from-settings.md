@@ -155,7 +155,7 @@ Quando um handler **escreve uma linha E publica um evento**, fazer os dois separ
 
 ```python
 # src/tasks/__init__.py — relay do outbox
-from tempest_fastapi_sdk import OutboxRelay
+from tempest_fastapi_sdk.db import OutboxRelay
 
 from src.db.models import OutboxModel
 from src.queue import mq          # MessageBroker

@@ -161,7 +161,8 @@ that config, you get the member. It accepts case/separator variants
 a tag outside the enum becomes a `422`.
 
 ```python
-from tempest_fastapi_sdk import BaseSchema, LocaleEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import LocaleEnum
 from tempest_fastapi_sdk.utils import LocaleField
 
 
@@ -191,7 +192,8 @@ field and normalizes to a canonical form. An invalid key →
 | Random (EVP) | `123e4567-e89b-12d3-a456-426614174000` | same, lowercased (UUID) |
 
 ```python
-from tempest_fastapi_sdk import BaseSchema, CentsField
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.utils import CentsField
 from tempest_fastapi_sdk.utils import PixKeyField
 
 

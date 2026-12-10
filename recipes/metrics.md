@@ -19,12 +19,12 @@ uv add "tempest-fastapi-sdk[prometheus]>=0.151.1"
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import (
     PrometheusMiddleware,
     make_prometheus_registry,
     make_prometheus_router,
     make_token_dependency,
-    register_exception_handlers,
 )
 
 
@@ -164,11 +164,8 @@ então tudo sai no mesmo `GET /metrics`.
 import asyncio
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    BusinessMetrics,
-    make_prometheus_registry,
-)
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.api import BusinessMetrics, make_prometheus_registry
 
 from src.db.models import UserModel
 
@@ -224,7 +221,7 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from tempest_fastapi_sdk import MetricsUtils
+from tempest_fastapi_sdk.utils import MetricsUtils
 
 router = APIRouter()
 
@@ -247,7 +244,7 @@ async def system_metrics() -> dict[str, Any]:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import MetricsUtils
+from tempest_fastapi_sdk.utils import MetricsUtils
 
 
 async def main() -> None:
@@ -273,7 +270,7 @@ Os coletores individuais também estão disponíveis: `MetricsUtils.cpu(interval
     ```python
     import asyncio
 
-    from tempest_fastapi_sdk import DiskMetrics, MetricsUtils
+    from tempest_fastapi_sdk.utils import DiskMetrics, MetricsUtils
 
 
     async def main() -> None:

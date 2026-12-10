@@ -18,7 +18,7 @@ Abra o tema e depois o módulo: cada tema é um índice, e cada módulo tem a pr
 
 | Página | O que documenta |
 | --- | --- |
-| **[Superfície de topo »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/top.md)** | Os nomes que `tempest_fastapi_sdk` reexporta na raiz (`from tempest_fastapi_sdk import X`), agrupados pela página do módulo que os documenta, cada um com link para a âncora dele. |
+| **[Superfície de topo »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/top.md)** | O núcleo que fica na raiz na 1.0.0 (`from tempest_fastapi_sdk import X`) e, agrupados pela página do módulo que os documenta, os outros nomes da raiz com o subpacote de onde importá-los. |
 | **[Admin, dados e API »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api.md)** | O painel admin, a camada de dados (models, repository, sessão, migrations), a integração com o FastAPI, autenticação, autorização e sessões, as exceções, os schemas base e as settings. |
 | **[Documentos e arquivos »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files.md)** | PDF, planilhas, slides, object storage e upload, exportação e apagamento de dados (LGPD), registro de artefatos e a prévia de compartilhamento. |
 | **[Geração de cliente OpenAPI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/openapi.md)** | Os geradores de cliente tipado: HTTP a partir de um documento OpenAPI (`tempest openapi-client`) e WebSocket a partir de um documento AsyncAPI. |

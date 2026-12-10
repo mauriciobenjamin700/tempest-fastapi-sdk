@@ -13188,7 +13188,7 @@ modelo pedindo <code>days=500</code> é corrigido antes de você ver.</p>
 </span></code></pre></div>
 <h2 id="ferramentas-sobre-os-modelos-locais">Ferramentas sobre os modelos locais<a class="headerlink" href="#ferramentas-sobre-os-modelos-locais" title="Permanent link">&para;</a></h2>
 <p>Aqui é onde o módulo encosta no resto do SDK:</p>
-<div class="language-python highlight"><span class="filename">multimodal_setup.py</span><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPClient</span>
+<div class="language-python highlight"><span class="filename">multimodal_setup.py</span><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPClient</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.agents</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="n">Agent</span><span class="p">,</span>
 </span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="n">describe_image_tool</span><span class="p">,</span>
@@ -13926,7 +13926,7 @@ chamada levantava <code>ReadTimeout</code> depois de 31,53 s (uma execução), o
 mostrava três <code>POST /api/chat</code> de 10,0 s, e dentro de um agente a
 execução terminava em <code>error</code> com 33,73 s. Nessas versões, passe
 <code>retry_policy=RetryPolicy(max_attempts=1)</code> (com
-<code>from tempest_fastapi_sdk import RetryPolicy</code>): com ela, a execução do
+<code>from tempest_fastapi_sdk.utils import RetryPolicy</code>): com ela, a execução do
 agente terminou em <code>error</code> com 10,84 s — uma tentativa, que é o
 comportamento default a partir da v0.303.2.</p>
 </details>

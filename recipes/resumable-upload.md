@@ -18,12 +18,12 @@ from uuid import UUID
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.storage import (
     LocalTusStore,
     TusStore,
     TusUpload,
     make_tus_router,
-    register_exception_handlers,
 )
 
 
@@ -103,7 +103,7 @@ upload, dentro da requisição do último `PATCH`**, sob o lock do upload, antes
 import shutil
 from pathlib import Path
 
-from tempest_fastapi_sdk import LocalTusStore, TusStore, TusUpload
+from tempest_fastapi_sdk.storage import LocalTusStore, TusStore, TusUpload
 
 ARCHIVE = Path("var/photos")
 
@@ -178,7 +178,7 @@ digest das credenciais, e um token renovado entre a tentativa e a repetição j�
 ## MinIO / S3: `S3TusStore`
 
 ```python
-from tempest_fastapi_sdk import AsyncMinIOClient, S3TusStore, make_tus_router
+from tempest_fastapi_sdk.storage import AsyncMinIOClient, S3TusStore, make_tus_router
 
 client = AsyncMinIOClient(
     endpoint="localhost:9000",
@@ -242,7 +242,7 @@ os bytes já são do serviço.
 Quem apaga o que expirou é você, num agendamento:
 
 ```python
-from tempest_fastapi_sdk import LocalTusStore
+from tempest_fastapi_sdk.storage import LocalTusStore
 
 store = LocalTusStore("var/tus")
 
@@ -262,7 +262,7 @@ parâmetros do router fecham isso, contando os uploads **inacabados e não expir
 mesmo dono:
 
 ```python
-from tempest_fastapi_sdk import LocalTusStore, make_tus_router
+from tempest_fastapi_sdk.storage import LocalTusStore, make_tus_router
 
 router = make_tus_router(
     LocalTusStore("var/tus"),
@@ -328,7 +328,7 @@ criou:
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
-from tempest_fastapi_sdk import TUS_CORS_ALLOW_HEADERS, TUS_CORS_EXPOSE_HEADERS
+from tempest_fastapi_sdk.storage import TUS_CORS_ALLOW_HEADERS, TUS_CORS_EXPOSE_HEADERS
 
 app = FastAPI()
 app.add_middleware(

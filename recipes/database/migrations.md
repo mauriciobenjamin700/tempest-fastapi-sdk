@@ -12,7 +12,7 @@ Fluxo completo: bootstrap → revisão → aplicar → gate de CI.
 
 ```python
 # scripts/alembic_init.py
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -45,7 +45,7 @@ alembic/
 # scripts/make_migration.py
 import sys
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -83,7 +83,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
@@ -125,7 +125,7 @@ veja [Migrations »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/r
 # scripts/check_migrations.py
 import sys
 
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 from src.core.settings import settings
 
@@ -277,7 +277,8 @@ com o `RENAME` pronto. Rode uma vez, com todos os models importados:
 from sqlalchemy.dialects import postgresql
 
 import src.db.models
-from tempest_fastapi_sdk import BaseModel, legacy_constraint_renames
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import legacy_constraint_renames
 
 dialect = postgresql.dialect()
 renames = legacy_constraint_renames(BaseModel.metadata)

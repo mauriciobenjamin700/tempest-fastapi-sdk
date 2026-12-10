@@ -139,7 +139,8 @@ O app do exemplo é o do `tempest new --extras auth` com o auth montado como na
 # src/api/dependencies/auth.py
 """Auth do serviço: o ``UserAuthService`` e a dependência de usuário logado."""
 
-from tempest_fastapi_sdk import UserAuthService, make_token_dependency
+from tempest_fastapi_sdk.api import make_token_dependency
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.core import settings
 from src.db.models import UserModel, UserTokenModel

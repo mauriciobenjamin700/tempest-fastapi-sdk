@@ -18,7 +18,7 @@ faz isso **dentro do seu processo**: você injeta as peças que já viu
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.genai import (
     AIChatPipeline,
     OllamaEmbedder,

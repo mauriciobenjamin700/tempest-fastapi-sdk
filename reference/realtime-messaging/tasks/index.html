@@ -16263,7 +16263,7 @@ and anything else marks the row as not <code>requeueable</code>.</p>
 <p>What a row holds, by default:</p>
 <ul>
 <li><code>error</code> — the exception's message after
-  :func:<code>~tempest_fastapi_sdk.redact_database_errors</code> (a database
+  :func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code> (a database
   error's <code>DETAIL</code>, with the row's values, is replaced) and the
   :class:<code>~tempest_fastapi_sdk.core.redaction.RedactionPolicy</code> (e-mail,
   bearer, JWT and <code>key=value</code> secrets become <code>[REDACTED]</code>);</li>
@@ -17388,7 +17388,7 @@ written over it.</p>
 store runs in the worker as often as in a request, and a worker has
 no HTTP status to answer with. Map it at the boundary — a route that
 exposes job status can raise its own 404 from
-:func:<code>~tempest_fastapi_sdk.not_found_exception</code>.</p>
+:func:<code>~tempest_fastapi_sdk.exceptions.not_found_exception</code>.</p>
 
 
 

@@ -217,7 +217,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.sql.base import ReadOnlyColumnCollection
-from tempest_fastapi_sdk import BaseModel, BaseRepository, dialect_insert
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import dialect_insert
 
 
 class ErrorCountModel(BaseModel):

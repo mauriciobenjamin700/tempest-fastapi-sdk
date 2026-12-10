@@ -16518,7 +16518,7 @@ read <code>BaseModel</code>'s empty set before reaching the mixin's. Walking
 the MRO and merging each class's own declaration makes the answer
 independent of the base order.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk import BaseUserModel, MFAMixin
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.db import BaseUserModel, MFAMixin
 &gt;&gt;&gt; class AgentModel(BaseUserModel, MFAMixin):
 ...     pass
 &gt;&gt;&gt; sorted(AgentModel.get_secret_columns())
@@ -17181,7 +17181,7 @@ the current UTC time.</p>
 <li><code>email</code> (unique, indexed) — login identifier. Always stored
   lowercased; helpers handle the normalization.</li>
 <li><code>hashed_password</code> — bcrypt hash produced by
-  :class:<code>tempest_fastapi_sdk.PasswordUtils</code>. Use
+  :class:<code>tempest_fastapi_sdk.utils.PasswordUtils</code>. Use
   :meth:<code>set_password</code> to write and :meth:<code>check_password</code> to
   verify so the hashing strategy stays consistent across callers.</li>
 <li><code>is_admin</code> — gate enforced by the admin auth backend; only
@@ -17196,8 +17196,8 @@ the current UTC time.</p>
 to map it directly; concrete projects subclass it and either keep
 the auto-derived <code>__tablename__</code> (<code>user</code>) or override it.</p>
 <p>The TOTP columns (<code>totp_secret</code> / <code>totp_enabled_at</code> /
-<code>totp_last_step</code>) live on :class:<code>~tempest_fastapi_sdk.MFAMixin</code>
-and the display <code>name</code> on :class:<code>~tempest_fastapi_sdk.NameMixin</code>,
+<code>totp_last_step</code>) live on :class:<code>~tempest_fastapi_sdk.db.MFAMixin</code>
+and the display <code>name</code> on :class:<code>~tempest_fastapi_sdk.db.NameMixin</code>,
 not here: a project that never enables MFA or never stores a display
 name should not carry the columns, so the migration lands only when
 the mixin is adopted (<code>class UserModel(MFAMixin, NameMixin,
@@ -17272,7 +17272,7 @@ model without <code>NameMixin</code> is a type error, not an
               <div class="doc-md-description">
                 <p>When ownership of the
 current <code>email</code> was proven, or <code>None</code> when it never was.
-:class:<code>~tempest_fastapi_sdk.UserAuthService</code> sets it only
+:class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code> sets it only
 where the SDK itself saw the proof: confirming an activation
 or e-mail-verification link that was mailed to this very
 address, confirming an e-mail change whose link was mailed to
@@ -17609,7 +17609,7 @@ itself. Linking a social identity by e-mail
 by convention) and add an FK to the project's concrete
 <code>UserModel</code>. The SDK never stores the plaintext token — only
 its hash via
-:func:<code>tempest_fastapi_sdk.hash_opaque_token</code>. The plaintext
+:func:<code>tempest_fastapi_sdk.utils.hash_opaque_token</code>. The plaintext
 is returned exactly once (at creation) so it can be embedded
 in the activation / reset link.</p>
 
@@ -17978,7 +17978,7 @@ recovery code to log in (e.g. lost Authenticator).</p>
     <div class="doc doc-contents first">
 
         <p>Build a concrete recovery-code model bound to <code>user_table</code>.</p>
-<p>Mirrors :func:<code>tempest_fastapi_sdk.make_user_token_model</code> — a
+<p>Mirrors :func:<code>tempest_fastapi_sdk.db.make_user_token_model</code> — a
 one-call helper for projects that do not need to subclass the
 abstract base manually.</p>
 
@@ -18291,7 +18291,7 @@ assertion. <code>NULL</code> until the credential is first used.</p>
     <div class="doc doc-contents first">
 
         <p>Build a concrete credential model bound to <code>user_table</code>.</p>
-<p>Mirrors :func:<code>tempest_fastapi_sdk.make_user_recovery_code_model</code> — a
+<p>Mirrors :func:<code>tempest_fastapi_sdk.db.make_user_recovery_code_model</code> — a
 one-call helper for projects that do not need to subclass the
 abstract base manually.</p>
 
@@ -18464,7 +18464,7 @@ the links alongside the user.</p>
             <td>
               <div class="doc-md-description">
                 <p>Provider key as
-:attr:<code>~tempest_fastapi_sdk.OAuthUser.provider</code> reports it
+:attr:<code>~tempest_fastapi_sdk.api.OAuthUser.provider</code> reports it
 (<code>"google"</code>, <code>"github"</code>, <code>"oidc:auth0"</code> …).</p>
               </div>
             </td>
@@ -18593,7 +18593,7 @@ a callback. <code>NULL</code> until the second login through it.</p>
 
         <p>Build a concrete OAuth-account model bound to <code>user_table</code>.</p>
 <p>Mirrors
-:func:<code>~tempest_fastapi_sdk.make_user_refresh_token_model</code> — a
+:func:<code>~tempest_fastapi_sdk.db.make_user_refresh_token_model</code> — a
 one-call helper for projects that do not need to subclass the
 abstract base manually. Production projects should still ship a
 hand-written <code>src/db/models/user_oauth_account.py</code> so the FK
@@ -18798,7 +18798,7 @@ An empty mapping adds no condition.</p>
 <p>A key the model has no SQL-expressible attribute for — a typo such as
 <code>{"usr_id": 1234}</code>, or an unknown operator suffix such as
 <code>{"user_id__bogus": 1}</code> — raises
-:class:<code>~tempest_fastapi_sdk.UnknownFilterKeyException</code> (422,
+:class:<code>~tempest_fastapi_sdk.exceptions.UnknownFilterKeyException</code> (422,
 <code>code="UNKNOWN_FILTER_KEY"</code>, <code>details={"filter": &lt;key&gt;}</code>) before
 any statement runs, in every method that takes <code>filters</code> and in
 :class:<code>Q</code>. Until <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/465" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #465">#465</a> the key was dropped in silence: with only a
@@ -18830,7 +18830,7 @@ table.</p>
   <code>start_in</code> / <code>end_in</code> (whole-day); this is what delta-sync queries
   filter on. A <code>None</code> value on one of these suffixes has nothing to
   compare against, so the condition is dropped <strong>with a</strong>
-  :class:<code>~tempest_fastapi_sdk.DroppedFilterWarning</code>.</li>
+  :class:<code>~tempest_fastapi_sdk.db.DroppedFilterWarning</code>.</li>
 <li><code>None</code> on a bare column → <code>col IS NULL</code>
   (<code>{"deleted_at": None}</code> matches what was never deleted), and on
   <code>__ne</code> → <code>col IS NOT NULL</code>. It used to be dropped, which
@@ -19095,7 +19095,7 @@ subclass for richer 404 messages. It is instantiated as
 writes first, since the id is what the <em>caller</em> holds —
 turns every miss into a <code>TypeError</code>: a 500 where the
 404 belongs, with nothing naming the cause.
-:func:<code>~tempest_fastapi_sdk.not_found_exception</code> builds
+:func:<code>~tempest_fastapi_sdk.exceptions.not_found_exception</code> builds
 a class that accepts both call shapes.</p>
               </div>
             </td>
@@ -23670,7 +23670,7 @@ Rows changed inside the window therefore arrive twice: apply items
 idempotently (upsert by <code>id</code>). <code>timedelta(0)</code> restores the
 mark at "now", and the loss with it.</p>
 <p>When the model mixes in
-:class:<code>tempest_fastapi_sdk.SoftDeleteMixin</code>, keep
+:class:<code>tempest_fastapi_sdk.db.SoftDeleteMixin</code>, keep
 <code>include_deleted=True</code> (the default) so soft-deleted rows are
 returned as tombstones (<code>deleted_at</code> set) and the client can
 mirror the deletion locally. A pull that filtered them out would
@@ -27168,7 +27168,7 @@ passes a larger <code>watermark_lag</code>.</p>
         <p>Read a database integrity error into its constituent parts.</p>
 <p>Example:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from sqlalchemy.exc import IntegrityError
-&gt;&gt;&gt; from tempest_fastapi_sdk import parse_integrity_error
+&gt;&gt;&gt; from tempest_fastapi_sdk.db import parse_integrity_error
 &gt;&gt;&gt;
 &gt;&gt;&gt; def to_conflict(error: IntegrityError) -&gt; dict[str, object]:
 ...     failure = parse_integrity_error(error)
@@ -27293,7 +27293,7 @@ caller pass a driver exception directly.</p>
 
         <p>Summarize a database error without the server's text.</p>
 <p>What the SDK logs in place of <code>str(error)</code>: the 5xx handlers through
-:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>, and
+:func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code>, and
 :class:<code>~tempest_fastapi_sdk.BaseRepository</code> when it turns an
 <code>IntegrityError</code> into a <code>409</code>. Postgres's text quotes the row —
 <code>DETAIL:  Key (cpf)=(123.456.789-00) already exists.</code> — so the value
@@ -27732,7 +27732,8 @@ which half the user got wrong.</p>
         <p>List the constraints whose convention name changed since <code>legacy</code>.</p>
 <p>Example:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from sqlalchemy.dialects import postgresql
-&gt;&gt;&gt; from tempest_fastapi_sdk import BaseModel, legacy_constraint_renames
+&gt;&gt;&gt; from tempest_fastapi_sdk import BaseModel
+&gt;&gt;&gt; from tempest_fastapi_sdk.db import legacy_constraint_renames
 &gt;&gt;&gt; for rename in legacy_constraint_renames(BaseModel.metadata):
 ...     print(rename.statement(postgresql.dialect()))
 </code></pre></div>
@@ -29146,7 +29147,7 @@ result still looks plausible.</p>
 optional keys::</p>
 <div class="language-text highlight"><pre><span></span><code>import warnings
 
-from tempest_fastapi_sdk import DroppedFilterWarning
+from tempest_fastapi_sdk.db import DroppedFilterWarning
 
 warnings.filterwarnings("ignore", category=DroppedFilterWarning)
 </code></pre></div>
@@ -31541,7 +31542,7 @@ comparison runs.</p>
 <p>Binding normalizes too, so a naive value handed in is stored as UTC
 rather than as whatever the driver's session zone makes of it. Naive
 input is read as UTC, which is the contract
-:func:<code>~tempest_fastapi_sdk.to_utc</code> already documents.</p>
+:func:<code>~tempest_fastapi_sdk.utils.to_utc</code> already documents.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -32423,12 +32424,12 @@ the row. Nullable until the first update.</p>
 
 
         <p>Add TOTP (2FA) columns to a user model.</p>
-<p>Opt-in companion to :class:<code>tempest_fastapi_sdk.BaseUserModel</code>.
+<p>Opt-in companion to :class:<code>tempest_fastapi_sdk.db.BaseUserModel</code>.
 Mix it into the concrete user model when the project enables the
 bundled MFA flow (<code>AUTH_MFA_ENABLED=True</code>) so the secret, the
 activation timestamp and the last accepted TOTP step live on the
 user row:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUserModel</span><span class="p">,</span> <span class="n">MFAMixin</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUserModel</span><span class="p">,</span> <span class="n">MFAMixin</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserModel</span><span class="p">(</span><span class="n">MFAMixin</span><span class="p">,</span> <span class="n">BaseUserModel</span><span class="p">):</span>
@@ -32574,7 +32575,7 @@ reads as "nothing spent yet".</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>meth:<code>tempest_fastapi_sdk.UserAuthService.is_mfa_enrolled</code></p>
+                <p>meth:<code>tempest_fastapi_sdk.auth.UserAuthService.is_mfa_enrolled</code></p>
               </div>
             </td>
           </tr>
@@ -32622,20 +32623,20 @@ reads as "nothing spent yet".</p>
 
 
         <p>Add a display-name column to a user model.</p>
-<p>Opt-in companion to :class:<code>tempest_fastapi_sdk.BaseUserModel</code>,
+<p>Opt-in companion to :class:<code>tempest_fastapi_sdk.db.BaseUserModel</code>,
 which ships no <code>name</code> column — the admin login flow it was built
 for needs an email and a password, not a greeting. Mix it in when
 the project wants one on the user row:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUserModel</span><span class="p">,</span> <span class="n">NameMixin</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseUserModel</span><span class="p">,</span> <span class="n">NameMixin</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserModel</span><span class="p">(</span><span class="n">NameMixin</span><span class="p">,</span> <span class="n">BaseUserModel</span><span class="p">):</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"users"</span>
 </span></code></pre></div>
 <p>Two bundled flows write it when it exists:
-:meth:<code>~tempest_fastapi_sdk.UserAuthService.signup</code> passes the
+:meth:<code>~tempest_fastapi_sdk.auth.UserAuthService.signup</code> passes the
 <code>name</code> from the payload through, and
-:meth:<code>~tempest_fastapi_sdk.UserAuthService.login_with_oauth</code>
+:meth:<code>~tempest_fastapi_sdk.auth.UserAuthService.login_with_oauth</code>
 stores what the identity provider reported (falling back to a
 localized placeholder when the provider reports nothing). Enabling
 the OAuth router without this mixin is refused at construction
@@ -32717,10 +32718,10 @@ to concatenate.</p>
 <p>Injects a BCP-47 locale tag column (e.g. <code>"pt-BR"</code>, <code>"en-US"</code>) so a
 model — typically a user — can carry the language its notifications and
 localized text should render in, without every project re-declaring the
-same column. Store a :class:<code>tempest_fastapi_sdk.LocaleEnum</code> member (it binds
+same column. Store a :class:<code>tempest_fastapi_sdk.core.LocaleEnum</code> member (it binds
 as its string value) or any raw tag.</p>
 <p><code>NULL</code> means "no preference": resolve it to your app's default locale
-(e.g. via :class:<code>tempest_fastapi_sdk.MessageCatalog</code>) rather than
+(e.g. via :class:<code>tempest_fastapi_sdk.exceptions.MessageCatalog</code>) rather than
 treating it as an error.</p>
 
 
@@ -46638,9 +46639,9 @@ that path:</p>
   spelled out, which avoids the import <strong>and</strong> freezes the members
   as they were when the migration was written — what a migration is
   supposed to record.</li>
-<li>:class:<code>~tempest_fastapi_sdk.UtcDateTime</code> renders as
+<li>:class:<code>~tempest_fastapi_sdk.db.UtcDateTime</code> renders as
   <code>sa.TIMESTAMP(timezone=True)</code> and
-  :class:<code>~tempest_fastapi_sdk.NaiveUtcDateTime</code> renders as
+  :class:<code>~tempest_fastapi_sdk.db.NaiveUtcDateTime</code> renders as
   <code>sa.TIMESTAMP(timezone=False)</code>, the exact DDL they emit. The
   Python-side normalization they add is a runtime behaviour of the
   model, not of the schema, so a migration has no reason to carry
@@ -51204,7 +51205,7 @@ carry no <code>amr</code> and count as "no second factor".</p>
     <div class="doc doc-contents first">
 
         <p>Build a concrete refresh-token model bound to <code>user_table</code>.</p>
-<p>Mirrors :func:<code>tempest_fastapi_sdk.make_user_token_model</code> — a
+<p>Mirrors :func:<code>tempest_fastapi_sdk.db.make_user_token_model</code> — a
 one-call helper for projects that do not need to subclass the
 abstract base manually. Production projects should still ship a
 hand-written <code>src/db/models/user_refresh_token.py</code> so the FK

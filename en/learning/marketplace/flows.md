@@ -320,7 +320,8 @@ It takes that single call and unfolds it into two sends:
 # src/services/notification.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import SSEBroker, WebPushPayloadSchema, WebPushSubscriptionService
+from tempest_fastapi_sdk.sse import SSEBroker
+from tempest_fastapi_sdk.webpush import WebPushPayloadSchema, WebPushSubscriptionService
 
 
 class NotificationService:
@@ -370,7 +371,7 @@ receive the SSE half. The endpoint is one line: `broker.response(str(user.id))`.
 from fastapi import APIRouter, Depends
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.api.dependencies.auth import get_current_user
 from src.api.dependencies.resources import get_broker

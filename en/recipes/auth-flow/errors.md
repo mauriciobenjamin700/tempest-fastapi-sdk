@@ -16,7 +16,7 @@ point.
 ```python
 # src/services/auth.py
 
-from tempest_fastapi_sdk import AuthExceptions, UserAuthService
+from tempest_fastapi_sdk.auth import AuthExceptions, UserAuthService
 from tempest_fastapi_sdk.exceptions import (
     ConflictException,
     ForbiddenException,

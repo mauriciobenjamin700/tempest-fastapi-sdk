@@ -45,10 +45,7 @@ A tabela é abstrata no SDK (`BaseUserRefreshTokenModel`) — sua aplicação sh
 
 ```python
 # src/db/models/__init__.py
-from tempest_fastapi_sdk import (
-    make_user_refresh_token_model,
-    make_user_token_model,
-)
+from tempest_fastapi_sdk.db import make_user_refresh_token_model, make_user_token_model
 
 from src.db.models.user import UserModel
 
@@ -67,7 +64,7 @@ from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from uuid import UUID
 
-from tempest_fastapi_sdk import BaseUserRefreshTokenModel
+from tempest_fastapi_sdk.db import BaseUserRefreshTokenModel
 
 
 class UserRefreshTokenModel(BaseUserRefreshTokenModel):
@@ -101,7 +98,7 @@ Passe o model concreto pro `UserAuthService`. **Só isso** liga o modo DB-backed
 ```python
 # src/api/dependencies/services.py
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserRefreshTokenModel, UserTokenModel
@@ -204,7 +201,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import UserAuthService
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.db.models import UserModel
 

@@ -10,7 +10,7 @@ On the customer list, how many orders does each one have? Declare the
 **child's** foreign-key column on the **parent's** admin:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, RelatedCount
+from tempest_fastapi_sdk.admin import AdminModel, RelatedCount
 
 from src.admin import site
 from src.db.models import CustomerModel, OrderModel
@@ -56,7 +56,7 @@ The admin already exports the list (CSV/JSON). The counterpart: upload a
 CSV to bulk-**create** records. Enable it with `can_import=True`:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import Product
@@ -169,7 +169,7 @@ To create a record that resembles an existing one, `can_duplicate=True`
 puts **Duplicate** on the detail:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import ProductModel
@@ -198,7 +198,7 @@ form: with `can_create=False` or a `create_handler`, construction raises
 Archiving 40 orders at once without opening each one:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import OrderModel
@@ -248,7 +248,7 @@ list. Instead of the operator re-entering "status=open, priority>=3,
 oldest first" every time, they click the tab:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, Lens
+from tempest_fastapi_sdk.admin import AdminModel, Lens
 
 from src.admin import site
 from src.db.models import Ticket
@@ -287,7 +287,7 @@ Y". On a table with tens of millions of rows, that count is the expensive
 part of the page. `count_strategy=` changes it:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import EventModel, LedgerEntryModel

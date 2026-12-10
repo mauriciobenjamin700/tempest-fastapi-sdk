@@ -68,7 +68,7 @@ The two lifecycles do not line up. FastAPI wants middleware registered at module
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RateLimitMiddleware, RedisRateLimitStore
+from tempest_fastapi_sdk.api import RateLimitMiddleware, RedisRateLimitStore
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 
@@ -87,7 +87,7 @@ And building it earlier does not help: `disconnect()` drops the client, and the 
 
 ```python
 # src/api/set_middlewares.py -- runs at import time
-from tempest_fastapi_sdk import RateLimitMiddleware, RedisRateLimitStore
+from tempest_fastapi_sdk.api import RateLimitMiddleware, RedisRateLimitStore
 
 from src.api.app import app, cache
 

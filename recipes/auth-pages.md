@@ -31,17 +31,14 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseUserModel,
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_pages_router
+from tempest_fastapi_sdk.db import BaseUserModel, make_user_token_model
+from tempest_fastapi_sdk.sessions import (
     MemorySessionStore,
     SessionAuth,
-    UserAuthService,
-    make_auth_pages_router,
     make_session_user_dependency,
-    make_user_token_model,
     redirect_to_login,
-    register_exception_handlers,
 )
 from tempest_fastapi_sdk.settings import AuthSettings, JWTSettings, SessionSettings
 
@@ -151,12 +148,8 @@ Nenhuma rota de página aparece no OpenAPI (`include_in_schema=False`).
     ```python
     from fastapi import FastAPI
 
-    from tempest_fastapi_sdk import (
-        AttemptThrottle,
-        InMemoryThrottleBackend,
-        make_auth_pages_router,
-        make_auth_router,
-    )
+    from tempest_fastapi_sdk.auth import make_auth_pages_router, make_auth_router
+    from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
 
     from app import auth_service, db, session_auth
 
@@ -208,7 +201,8 @@ Quem clica fica ativado **e logado** (`amr=["email"]`). Uma conta com MFA vai pa
 Com `AUTH_MFA_ENABLED=true`, passe o modelo de códigos de recuperação:
 
 ```python
-from tempest_fastapi_sdk import make_auth_pages_router, make_user_recovery_code_model
+from tempest_fastapi_sdk.auth import make_auth_pages_router
+from tempest_fastapi_sdk.db import make_user_recovery_code_model
 
 from app import auth_service, db, session_auth
 
@@ -231,7 +225,7 @@ O formulário de `/signup` é gerado do `signup_schema`, o mesmo do `make_auth_r
 ```python
 from pydantic import Field
 
-from tempest_fastapi_sdk import SignupSchema, make_auth_pages_router
+from tempest_fastapi_sdk.auth import SignupSchema, make_auth_pages_router
 
 from app import auth_service, db, session_auth
 

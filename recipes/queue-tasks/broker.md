@@ -358,7 +358,7 @@ O exemplo acima escreve `"localhost:9092"` no código. Em produção o cluster p
 ```python
 # src/queue/broker.py
 
-from tempest_fastapi_sdk import BaseAppSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings
 from tempest_fastapi_sdk.queue import MessageBroker
 from tempest_fastapi_sdk.settings import KafkaSettings
 

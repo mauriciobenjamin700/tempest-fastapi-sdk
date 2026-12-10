@@ -18,7 +18,7 @@ keeps `20:00Z`, three hours ahead
 Declare the zone and the three views start agreeing:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import EventModel
@@ -83,7 +83,7 @@ gains, below its two boxes, the links **Today**, **7 days**, **30 days**,
 `AdminSite(locale="pt-BR")`):
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import OrderModel
@@ -115,7 +115,7 @@ over it without knowing. The edit form prevents that on its own, for
 every model with an `updated_at` column — and every `BaseModel` has one:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import CustomerModel
@@ -154,7 +154,7 @@ comes from a catalog with English and Brazilian Portuguese. Pick it on the
 site:
 
 ```python
-from tempest_fastapi_sdk import AdminSite
+from tempest_fastapi_sdk.admin import AdminSite
 
 site = AdminSite(
     title="Backoffice",

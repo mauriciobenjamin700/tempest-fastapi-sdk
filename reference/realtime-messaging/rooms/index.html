@@ -17325,7 +17325,7 @@ the handshake completes; without one, players are guests.</p>
     <div class="doc doc-contents first">
 
         <p>Build the identity resolver for access tokens signed by <code>tokens</code>.</p>
-<p>Built on :func:<code>~tempest_fastapi_sdk.make_jwt_bearer_resolver</code>, so it
+<p>Built on :func:<code>~tempest_fastapi_sdk.websockets.make_jwt_bearer_resolver</code>, so it
 refuses what that one refuses: an expired or forged token, and — the
 reason not to hand-write <code>decode</code> + <code>sub</code> — a refresh token or an
 MFA-pending token signed by the same secret, which carry <code>sub</code> too.</p>

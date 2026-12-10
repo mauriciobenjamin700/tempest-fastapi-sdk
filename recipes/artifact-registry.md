@@ -48,7 +48,8 @@ Pronto — você herda `id` / `is_active` / `created_at` / `updated_at` do `Base
 `ArtifactRegistry` recebe um `BaseRepository` ligado à sua tabela e, opcionalmente, o cliente MinIO + bucket.
 
 ```python
-from tempest_fastapi_sdk import AsyncMinIOClient, BaseRepository
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 from tempest_fastapi_sdk.artifacts import ArtifactRegistry
 
 from src.db.models import ModelVersion
@@ -67,7 +68,7 @@ import asyncio
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 from src.core.settings import settings
 
@@ -107,7 +108,7 @@ Os dois helpers devolvem `(sha256, size)` **sem carregar o arquivo inteiro na me
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import file_digest, object_digest
@@ -135,7 +136,7 @@ asyncio.run(main())
 import asyncio
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import (
@@ -177,7 +178,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import build_manifest_entries, object_digest
@@ -231,7 +232,7 @@ async def manifest() -> ModelManifest:
 `make_activate_artifact_action` devolve uma `AdminAction` cujo handler ativa a linha selecionada (limpando os irmãos de mesmo `name`). O handler carrega o marcador `@admin_action`, então você registra passando `action.handler`:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 from tempest_fastapi_sdk.artifacts import make_activate_artifact_action
 
 from src.admin import site
@@ -258,7 +259,7 @@ from fastapi.responses import FileResponse
 from starlette.responses import StreamingResponse
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 from src.core.settings import settings
 

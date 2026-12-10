@@ -18637,7 +18637,7 @@ branch on it (e.g. fall back to a cache or a queue).</p>
 when the budget runs out. Typing the parameter as
 <code>logging.Logger</code> named the <em>implementation</em> the SDK happens to
 use rather than that requirement — and excluded
-:class:<code>~tempest_fastapi_sdk.LogUtils</code>, which is the logger this
+:class:<code>~tempest_fastapi_sdk.utils.LogUtils</code>, which is the logger this
 same SDK hands the service. A module that opens with
 <code>logger: LogUtils = LogUtils(__name__)</code> could not pass that
 <code>logger</code> to a decorator shipped alongside it: the call worked at
@@ -18907,7 +18907,7 @@ attempt.</p>
                 <p>HTTP status codes worth
 retrying. Defaults to common 5xx; <code>429</code> is included
 because it usually means "back off and try again". Read by
-:class:<code>~tempest_fastapi_sdk.HTTPClient</code> only —
+:class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> only —
 :func:<code>async_retry</code> branches on exceptions instead.</p>
               </div>
             </td>
@@ -18920,7 +18920,7 @@ because it usually means "back off and try again". Read by
             <td>
               <div class="doc-md-description">
                 <p>Whether
-:class:<code>~tempest_fastapi_sdk.HTTPClient</code> retries a request
+:class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> retries a request
 whose response did not arrive within the read timeout.
 <code>True</code> (default) suits a call the server answers quickly,
 where a slow read means a stalled connection. Set it to
@@ -18931,7 +18931,7 @@ zero and times out again, and the failure arrives after
 <code>max_attempts</code> x the timeout instead of once. The
 generators in :mod:<code>tempest_fastapi_sdk.genai</code> default to
 <code>False</code>. <code>ConnectError</code> is retried either way, since no
-work started. Read by :class:<code>~tempest_fastapi_sdk.HTTPClient</code>
+work started. Read by :class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code>
 only.</p>
               </div>
             </td>
@@ -19067,7 +19067,7 @@ only.</p>
 
         <p>Retry an async callable with the bounded backoff of <code>policy</code>.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk import RetryPolicy, async_retry
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.utils import RetryPolicy, async_retry
 &gt;&gt;&gt;
 &gt;&gt;&gt; @async_retry(RetryPolicy(max_attempts=5), (ConnectionError,))
 ... async def connect(url: str) -&gt; None:
@@ -19149,7 +19149,7 @@ propagates immediately, without consuming an attempt.</p>
                 <p>Where the retry and give-up
 records go. Anything with <code>warning</code> and <code>error</code> fits —
 a <code>logging.Logger</code>, or the
-:class:<code>~tempest_fastapi_sdk.LogUtils</code> this SDK hands the
+:class:<code>~tempest_fastapi_sdk.utils.LogUtils</code> this SDK hands the
 service. <code>None</code> uses this module's logger.</p>
               </div>
             </td>
@@ -19496,10 +19496,10 @@ always refuses inputs over 72 bytes. Defaults to
 characters, so an emoji costs four and an accented Latin letter
 two. The length is checked here, before bcrypt sees the input,
 and a longer password raises
-:class:<code>~tempest_fastapi_sdk.PasswordTooLongException</code>: under
+:class:<code>~tempest_fastapi_sdk.exceptions.PasswordTooLongException</code>: under
 :func:<code>~tempest_fastapi_sdk.register_exception_handlers</code> that is
 the same <code>422</code> (catalog key <code>PASSWORD_TOO_LONG</code>) that
-:class:<code>~tempest_fastapi_sdk.UserAuthService</code> answers, not a
+:class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code> answers, not a
 <code>500</code>. The exception also subclasses :class:<code>ValueError</code>, the
 type bcrypt raised before, so an existing <code>except ValueError</code>
 keeps catching it. This method never truncates, even when
@@ -21469,7 +21469,7 @@ is missing/bad).</p>
         <p>Return whether a decoded token's type is one of <code>accepted</code>.</p>
 <p>Tokens minted by this version carry <code>typ</code>, so the check is a plain
 membership test. Tokens minted <strong>before</strong> <code>typ</code> existed — or by a
-project calling :meth:<code>~tempest_fastapi_sdk.JWTUtils.encode</code> itself —
+project calling :meth:<code>~tempest_fastapi_sdk.utils.JWTUtils.encode</code> itself —
 have no <code>typ</code>; those pass by default, because rejecting them would
 log every existing session out on upgrade. The two markers the SDK
 already stamped, <code>refresh: True</code> and <code>purpose: "mfa_pending"</code>, are
@@ -22214,7 +22214,7 @@ stays valid for the whole window, so the same 6 digits verify
 again until the window moves past it. A caller that needs
 single-use semantics compares :meth:<code>matching_step</code> against the
 last accepted step — which is what
-:meth:<code>~tempest_fastapi_sdk.UserAuthService.mfa_verify</code> does.</p>
+:meth:<code>~tempest_fastapi_sdk.auth.UserAuthService.mfa_verify</code> does.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -22592,7 +22592,7 @@ modules get drawn depends on the background: on a dark terminal the
 the symbol read dark-on-light to the camera; on a light terminal the
 dark modules are drawn.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk import TOTPHelper, provisioning_qr_terminal
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.utils import TOTPHelper, provisioning_qr_terminal
 &gt;&gt;&gt; totp = TOTPHelper(issuer="Tempest")
 &gt;&gt;&gt; uri = totp.provisioning_uri(totp.generate_secret(), "ana@example.com")
 &gt;&gt;&gt; print(provisioning_qr_terminal(uri))  # doctest: +SKIP
@@ -22786,7 +22786,7 @@ the app shows the QR code without a QR library of its own. With
 95-character URI measured 3 642 to 4 062 characters across 500
 random secrets — the path length follows the module pattern.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk import TOTPHelper, provisioning_qr_data_uri
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.utils import TOTPHelper, provisioning_qr_data_uri
 &gt;&gt;&gt; totp = TOTPHelper(issuer="Tempest")
 &gt;&gt;&gt; uri = totp.provisioning_uri(totp.generate_secret(), "ana@example.com")
 &gt;&gt;&gt; provisioning_qr_data_uri(uri).startswith("data:image/svg+xml;base64,")
@@ -24915,7 +24915,7 @@ ready-made <code>backend</code> is supplied.</p>
                 <p>A pre-built storage backend to
 use directly, bypassing the <code>source</code>-based selection.
 Lets a facade such as
-:class:<code>~tempest_fastapi_sdk.FileStoreUtils</code> construct one
+:class:<code>~tempest_fastapi_sdk.utils.FileStoreUtils</code> construct one
 backend and share it. When given, <code>source</code> is used only
 to expose :attr:<code>upload_dir</code> (set from a path, <code>None</code>
 otherwise) and no backend is built here.</p>
@@ -26335,7 +26335,7 @@ most <code>max_bytes</code> plus one chunk of memory before it is refused.</p>
 <ul>
 <li>pass a directory (<code>DownloadUtils("var/uploads")</code>) to serve files
   from local disk, or</li>
-<li>pass an :class:<code>~tempest_fastapi_sdk.AsyncMinIOClient</code>
+<li>pass an :class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code>
   (<code>DownloadUtils(minio_client)</code>) to stream objects straight from a
   bucket.</li>
 </ul>
@@ -31497,7 +31497,7 @@ so the wall-clock cost is bounded by the slowest sample
 
 
         <p>High-level logging facade used across SDK consumers.</p>
-<p>Wraps :func:<code>tempest_fastapi_sdk.configure_logging</code> so callers can
+<p>Wraps :func:<code>tempest_fastapi_sdk.core.configure_logging</code> so callers can
 obtain a fully configured JSON logger with one line, and exposes
 structured <code>info</code>/<code>warning</code>/<code>error</code>/<code>debug</code>/<code>exception</code>
 methods that forward <code>**fields</code> as top-level keys on the JSON
@@ -43573,7 +43573,7 @@ tuple to read other names.</p>
         <p><code>typ</code> of a short-lived SSE ticket: it opens one event stream and
 authorizes nothing else, so the URL it travels in can leak without
 leaking a session. Minted by the <code>POST &lt;prefix&gt;/ticket</code> route of
-:func:<code>~tempest_fastapi_sdk.make_sse_router</code>.</p>
+:func:<code>~tempest_fastapi_sdk.sse.make_sse_router</code>.</p>
 
     </div>
 

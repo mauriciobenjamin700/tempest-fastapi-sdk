@@ -11,7 +11,7 @@ Instale com `[tasks]` (puxa `taskiq` + `taskiq-aio-pika`).
 ```python
 # src/tasks/__init__.py
 
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 from tempest_fastapi_sdk.tasks import TaskQueue
 
 from src.core.settings import settings

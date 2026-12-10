@@ -36,7 +36,7 @@ the two methods as FastAPI dependencies:
 
 ```python
 # src/api/dependencies/auth.py
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -117,7 +117,7 @@ from typing import Any
 
 from fastapi.security import HTTPAuthorizationCredentials
 
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -150,7 +150,7 @@ from uuid import UUID
 
 from fastapi.security import HTTPAuthorizationCredentials
 
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -196,7 +196,7 @@ the response carries none of the three → **401**, and the refused response
 is not cached.
 
 ```python
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 auth = IntrospectionAuth(
     userinfo_url="https://id.example.com/users/me",
@@ -229,7 +229,7 @@ TTL, the second call does **not** hit the upstream. A `401`/`403`
 **evicts** the token immediately. `cache_ttl_seconds=0` disables caching.
 
 ```python
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -253,7 +253,7 @@ runtime (handy when the URL arrives late from the environment, or varies
 per tenant):
 
 ```python
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -268,7 +268,7 @@ auth = IntrospectionAuth(
 If your provider uses different names, tweak them:
 
 ```python
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -290,7 +290,7 @@ your own — handy in tests or to share a pool / limits:
 ```python
 import httpx
 
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 from src.core.settings import settings
 
@@ -316,7 +316,7 @@ import httpx
 import pytest
 from fastapi.security import HTTPAuthorizationCredentials
 
-from tempest_fastapi_sdk import IntrospectionAuth
+from tempest_fastapi_sdk.auth import IntrospectionAuth
 
 
 def _handler(request: httpx.Request) -> httpx.Response:

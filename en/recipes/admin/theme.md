@@ -8,7 +8,7 @@ The admin CSS is driven entirely by **CSS custom properties** on `:root`. Instea
 
 ```python
 # src/admin/site.py
-from tempest_fastapi_sdk import AdminSite, AdminTheme
+from tempest_fastapi_sdk.admin import AdminSite, AdminTheme
 
 theme: AdminTheme = AdminTheme(
     accent="#7c3aed",                       # primary color (links, buttons, active item)

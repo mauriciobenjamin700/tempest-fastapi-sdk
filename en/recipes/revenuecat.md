@@ -351,7 +351,7 @@ key:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
     RevenueCatClient,
 )

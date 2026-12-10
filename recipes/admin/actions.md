@@ -10,13 +10,13 @@ próprias** — uma função async decorada com `@admin_action` e passada em
 em massa, operando nas linhas marcadas.
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminModel,
-    EmailUtils,
     admin_action,
 )
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.admin import site
 from src.core.settings import settings
@@ -63,7 +63,11 @@ sem `secrets` no resultado, e faz rollback quando ele levanta. Então a ação
 pode mudar a linha direto na sessão, sem commit próprio:
 
 ```python
-from tempest_fastapi_sdk import AdminActionContext, AdminActionResult, admin_action
+from tempest_fastapi_sdk.admin import (
+    AdminActionContext,
+    AdminActionResult,
+    admin_action,
+)
 
 from src.db.models import UserModel
 
@@ -102,14 +106,14 @@ log e para o `Referer` da próxima página.
 Devolva o valor em `AdminActionResult(secrets=[...])`, como `AdminSecret`:
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminModel,
     AdminSecret,
     admin_action,
-    generate_opaque_token,
 )
+from tempest_fastapi_sdk.utils import generate_opaque_token
 
 from src.admin import site
 from src.db.models import ApiKeyModel, UserModel
@@ -166,7 +170,11 @@ handler passa a receber `(data, ctx)`:
 ```python
 from pydantic import BaseModel, Field
 
-from tempest_fastapi_sdk import AdminActionContext, AdminActionResult, admin_action
+from tempest_fastapi_sdk.admin import (
+    AdminActionContext,
+    AdminActionResult,
+    admin_action,
+)
 
 from src.db.models import UserModel
 
@@ -222,15 +230,15 @@ Pydantic** e um handler que recebe o schema validado:
 from uuid import UUID
 
 from pydantic import BaseModel, Field
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminActionContext,
     AdminActionResult,
     AdminCreateHandler,
     AdminModel,
     AdminSecret,
     AdminSite,
-    generate_opaque_token,
 )
+from tempest_fastapi_sdk.utils import generate_opaque_token
 
 from src.db.models import ApiKeyModel
 

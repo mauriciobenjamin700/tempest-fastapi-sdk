@@ -129,7 +129,7 @@ optional.
     retry back, pass the policy explicitly — it is used as given:
 
     ```python
-    from tempest_fastapi_sdk import RetryPolicy
+    from tempest_fastapi_sdk.utils import RetryPolicy
     from tempest_fastapi_sdk.genai import OllamaGenerator
 
     gen: OllamaGenerator = OllamaGenerator(

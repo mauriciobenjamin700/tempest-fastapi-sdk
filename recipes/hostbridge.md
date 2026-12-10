@@ -99,7 +99,8 @@ força a decisão de auth, em vez de um aviso na documentação:
 ```python
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import make_token_dependency, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_token_dependency
 from tempest_fastapi_sdk.hostbridge import (
     HostBridge,
     HostBridgeConfig,
@@ -138,7 +139,7 @@ aparece com `destructive=True`:
 ```python
 from fastapi import Depends
 
-from tempest_fastapi_sdk import make_token_dependency
+from tempest_fastapi_sdk.api import make_token_dependency
 from tempest_fastapi_sdk.hostbridge import (
     HostBridge,
     HostBridgeConfig,
@@ -352,7 +353,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import make_token_dependency, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_token_dependency
 from tempest_fastapi_sdk.hostbridge import (
     hostbridge_from_settings,
     make_hostbridge_router,

@@ -41,7 +41,8 @@ exist.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, UserModelAuthBackend
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import UserModelAuthBackend
 from tempest_fastapi_sdk.admin import (
     AdminSite,
     SqlCapabilityEnum,

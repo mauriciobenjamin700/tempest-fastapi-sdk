@@ -169,7 +169,7 @@ Diarization separates speaker 0 from speaker 1. Identification says speaker 0
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import make_voice_profile_model
+from tempest_fastapi_sdk.db import make_voice_profile_model
 from tempest_fastapi_sdk.genai.audio import VoiceProfileService
 
 from src.db.models import UserModel
@@ -183,7 +183,7 @@ Enrolment requires consent — not optional, not configurable:
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import make_voice_profile_model
+from tempest_fastapi_sdk.db import make_voice_profile_model
 from tempest_fastapi_sdk.genai.audio import (
     ConversationTranscriber,
     SpeechToText,
@@ -214,7 +214,7 @@ After that the transcript comes out named:
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import make_voice_profile_model
+from tempest_fastapi_sdk.db import make_voice_profile_model
 from tempest_fastapi_sdk.genai.audio import (
     ConversationTranscriber,
     SpeechToText,

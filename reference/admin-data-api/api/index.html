@@ -15299,7 +15299,7 @@
   the access line, leaving operators blind to real failures.</li>
 </ul>
 <p>The catch-all is also installed as
-:class:<code>~tempest_fastapi_sdk.ErrorEnvelopeMiddleware</code>, appended as the
+:class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware</code>, appended as the
 <strong>innermost</strong> user middleware. Starlette runs the <code>Exception</code>
 handler inside <code>ServerErrorMiddleware</code>, outside every middleware
 the app added, so on its own the 500 envelope never passes through
@@ -15307,7 +15307,7 @@ the app added, so on its own the 500 envelope never passes through
 and without <code>X-Request-ID</code>, the browser discards it, and <code>fetch</code>
 rejects with <code>TypeError: Failed to fetch</code>. From the innermost slot
 every middleware decorates the 500 as it decorates a 200, whatever
-order <code>add_middleware</code>, :func:<code>~tempest_fastapi_sdk.apply_cors</code> and
+order <code>add_middleware</code>, :func:<code>~tempest_fastapi_sdk.api.apply_cors</code> and
 this function are called in — <code>add_middleware</code> always inserts
 outside it. The handler stays registered for an exception raised by
 a middleware itself, which the innermost layer cannot see, and skips
@@ -15418,7 +15418,7 @@ Defaults to :data:<code>logging.ERROR</code>.</p>
                 <p>When set, the
 :class:<code>AppException</code> handler localizes <code>detail</code> against
 this catalog (see :func:<code>make_app_exception_handler</code>). Use
-:func:<code>tempest_fastapi_sdk.default_message_catalog</code> for the
+:func:<code>tempest_fastapi_sdk.exceptions.default_message_catalog</code> for the
 built-in PT-BR + EN strings, optionally
 :meth:<code>MessageCatalog.merge</code>-d with domain codes.</p>
               </div>
@@ -15586,7 +15586,7 @@ framework's own status phrase is localized. See
                 <p>Maps the caught
 exception to the one the 5xx log records of all three handlers carries in
 <code>exc_info</code>. Defaults to
-:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>, which
+:func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code>, which
 replaces a <code>sqlalchemy.exc.DBAPIError</code> anywhere in the chain
 with a summary: the Postgres <code>DETAIL</code> line quotes the value
 the client sent, and <code>hide_parameters=True</code> does not remove
@@ -15614,7 +15614,7 @@ it. <code>None</code> logs the exception as raised. The response and
               <div class="doc-md-description">
                 <p>Builds the body of
 every error response from an
-:class:<code>~tempest_fastapi_sdk.ErrorEnvelopeContext</code> — the
+:class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeContext</code> — the
 :class:<code>AppException</code>, every :class:<code>HTTPException</code> (4xx
 included, so an unknown route and a wrong method too, as if
 <code>envelope_client_errors</code> were on), the unhandled <code>500</code> and,
@@ -15647,7 +15647,7 @@ it on when a <code>TestClient</code> with the default
 <code>raise_server_exceptions=True</code> should raise the exception in
 a test. A stream that breaks after its response started is
 re-raised either way, so the server drops the connection. See
-:class:<code>~tempest_fastapi_sdk.ErrorEnvelopeMiddleware</code>.</p>
+:class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware</code>.</p>
               </div>
             </td>
             <td>
@@ -15887,7 +15887,7 @@ the records then reach neither <code>500.log</code> nor
 <code>error.log</code>. Pass <code>LogUtils(...).logger</code> to route them
 into the service's own configuration.</p>
 <p>Typed as <code>logging.Logger</code> and not as the
-:class:<code>~tempest_fastapi_sdk.RetryLogger</code> protocol on
+:class:<code>~tempest_fastapi_sdk.utils.RetryLogger</code> protocol on
 purpose. That protocol carries <code>warning</code> and <code>error</code>
 only, with no <code>extra=</code> and no <code>exc_info=</code>, and these
 handlers pass both plus the <code>500.log</code> marker. Measured, no
@@ -15944,7 +15944,7 @@ original exception in whatever the server logs.</p>
                 <p>Maps the caught
 exception to the one the 5xx log record carries in
 <code>exc_info</code>. Defaults to
-:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>, which
+:func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code>, which
 replaces a <code>sqlalchemy.exc.DBAPIError</code> anywhere in the chain
 with a summary: the Postgres <code>DETAIL</code> line quotes the value
 the client sent, and <code>hide_parameters=True</code> does not remove
@@ -15971,7 +15971,7 @@ it. <code>None</code> logs the exception as raised. The response and
             <td>
               <div class="doc-md-description">
                 <p>Builds the response
-body from an :class:<code>~tempest_fastapi_sdk.ErrorEnvelopeContext</code>
+body from an :class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeContext</code>
 in place of the SDK envelope. Status code and headers stay this
 handler's; a builder that raises is logged and the SDK envelope
 is answered instead. <code>None</code> keeps the SDK envelope.</p>
@@ -16021,7 +16021,7 @@ is answered instead. <code>None</code> keeps the SDK envelope.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <p>The request id is looked up in three places, in order: the
-contextvar, which :class:<code>~tempest_fastapi_sdk.RequestIDMiddleware</code>
+contextvar, which :class:<code>~tempest_fastapi_sdk.api.RequestIDMiddleware</code>
 binds; the inbound <code>X-Request-ID</code> header, for an app whose
 correlation id comes from a third-party <code>BaseHTTPMiddleware</code>,
 which spawns a child task whose contextvars do not always reach the
@@ -16255,7 +16255,7 @@ the records then reach neither <code>500.log</code> nor
 <code>error.log</code>. Pass <code>LogUtils(...).logger</code> to route them
 into the service's own configuration.</p>
 <p>Typed as <code>logging.Logger</code> and not as the
-:class:<code>~tempest_fastapi_sdk.RetryLogger</code> protocol on
+:class:<code>~tempest_fastapi_sdk.utils.RetryLogger</code> protocol on
 purpose. That protocol carries <code>warning</code> and <code>error</code>
 only, with no <code>extra=</code> and no <code>exc_info=</code>, and these
 handlers pass both plus the <code>500.log</code> marker. Measured, no
@@ -16312,7 +16312,7 @@ original exception in whatever the server logs.</p>
                 <p>Maps the caught
 exception to the one the 5xx log record carries in
 <code>exc_info</code>. Defaults to
-:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>, which
+:func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code>, which
 replaces a <code>sqlalchemy.exc.DBAPIError</code> anywhere in the chain
 with a summary: the Postgres <code>DETAIL</code> line quotes the value
 the client sent, and <code>hide_parameters=True</code> does not remove
@@ -16339,7 +16339,7 @@ it. <code>None</code> logs the exception as raised. The response and
             <td>
               <div class="doc-md-description">
                 <p>Builds the response
-body from an :class:<code>~tempest_fastapi_sdk.ErrorEnvelopeContext</code>
+body from an :class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeContext</code>
 in place of the SDK envelope. Status code and headers stay this
 handler's; a builder that raises is logged and the SDK envelope
 is answered instead. <code>None</code> keeps the SDK envelope.
@@ -16555,7 +16555,7 @@ the records then reach neither <code>500.log</code> nor
 <code>error.log</code>. Pass <code>LogUtils(...).logger</code> to route them
 into the service's own configuration.</p>
 <p>Typed as <code>logging.Logger</code> and not as the
-:class:<code>~tempest_fastapi_sdk.RetryLogger</code> protocol on
+:class:<code>~tempest_fastapi_sdk.utils.RetryLogger</code> protocol on
 purpose. That protocol carries <code>warning</code> and <code>error</code>
 only, with no <code>extra=</code> and no <code>exc_info=</code>, and these
 handlers pass both plus the <code>500.log</code> marker. Measured, no
@@ -16612,7 +16612,7 @@ original exception in whatever the server logs.</p>
                 <p>Maps the caught
 exception to the one the 5xx log record carries in
 <code>exc_info</code>. Defaults to
-:func:<code>~tempest_fastapi_sdk.redact_database_errors</code>, which
+:func:<code>~tempest_fastapi_sdk.api.redact_database_errors</code>, which
 replaces a <code>sqlalchemy.exc.DBAPIError</code> anywhere in the chain
 with a summary: the Postgres <code>DETAIL</code> line quotes the value
 the client sent, and <code>hide_parameters=True</code> does not remove
@@ -16639,7 +16639,7 @@ it. <code>None</code> logs the exception as raised. The response and
             <td>
               <div class="doc-md-description">
                 <p>Builds the response
-body from an :class:<code>~tempest_fastapi_sdk.ErrorEnvelopeContext</code>
+body from an :class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeContext</code>
 in place of the SDK envelope. Status code and headers stay this
 handler's; a builder that raises is logged and the SDK envelope
 is answered instead. <code>None</code> keeps the SDK envelope.</p>
@@ -16722,14 +16722,14 @@ the chain is rebuilt from :class:<code>RedactedError</code> links that keep
 every frame and replace the database error's text with a summary —
 for an <code>IntegrityError</code>, <code>unique violation; constraint=...;
 table=...; columns=...</code> — ending in
-:data:<code>~tempest_fastapi_sdk.WITHHELD_NOTICE</code>.</p>
+:data:<code>~tempest_fastapi_sdk.db.WITHHELD_NOTICE</code>.</p>
 <p>What is lost, on purpose: the driver's exception (asyncpg's
 <code>UniqueViolationError</code> and SQLAlchemy's adapter around it), whose
 text repeats the server sentence. Its type survives in the summary
 as <code>driver=...</code>.</p>
 <p>Example:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from sqlalchemy.exc import IntegrityError
-&gt;&gt;&gt; from tempest_fastapi_sdk import redact_database_errors
+&gt;&gt;&gt; from tempest_fastapi_sdk.api import redact_database_errors
 &gt;&gt;&gt;
 &gt;&gt;&gt; def logged(error: IntegrityError) -&gt; str:
 ...     return str(redact_database_errors(error))
@@ -16981,7 +16981,7 @@ off each <strong>class</strong> — no instantiation, so no knowledge of each
 <code>__init__</code> signature is needed. This is why the SDK documents
 declaring <code>code</code> in the class body: an exception that only receives
 its <code>code</code> at the raise site reports the inherited generic value
-here, and :class:<code>~tempest_fastapi_sdk.InheritedErrorCodeWarning</code>
+here, and :class:<code>~tempest_fastapi_sdk.exceptions.InheritedErrorCodeWarning</code>
 flags that at class creation.</p>
 <p>OpenAPI allows exactly <strong>one</strong> response object per status code, so
 exceptions are <strong>grouped by status</strong> and their codes distinguished
@@ -17000,7 +17000,7 @@ visible, which a plain <code>{404: {...}}</code> entry could never express::</p>
 }
 </code></pre></div>
 <p>Usage::</p>
-<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk import error_responses
+<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk.api import error_responses
 
 @router.post(
     "/{service_id}/candidates",
@@ -17059,7 +17059,7 @@ example's <code>detail</code>, keeping the text out of the route
 declaration. <code>None</code> (the default) uses the class-level
 <code>message</code> verbatim, so the generated spec never picks a
 language implicitly — pass
-:func:<code>tempest_fastapi_sdk.default_message_catalog</code> (merged
+:func:<code>tempest_fastapi_sdk.exceptions.default_message_catalog</code> (merged
 with the project's codes) to localize.</p>
               </div>
             </td>
@@ -17377,7 +17377,8 @@ method and behavior is inherited, and the only addition is that
 :meth:<code>add_api_route</code> expands a handler's :func:<code>raises</code> tag into the
 <code>responses</code> mapping :func:<code>error_responses</code> would have produced.</p>
 <p>::</p>
-<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk import TempestAPIRouter, raises
+<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk import TempestAPIRouter
+from tempest_fastapi_sdk.api import raises
 
 router: TempestAPIRouter = TempestAPIRouter(prefix="/api/jobs")
 
@@ -18173,7 +18174,7 @@ a missing setting fails the boot instead of every request.</p>
         <p>Build a FastAPI dependency that admits only sessions that passed MFA.</p>
 <p>Reads the access token the same way :func:<code>make_bearer_token_dependency</code>
 does and checks its <code>amr</code> claim (RFC 8176), which
-:class:<code>~tempest_fastapi_sdk.UserAuthService</code> stamps on every access
+:class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code> stamps on every access
 token: <code>["pwd"]</code> after a password login, <code>["pwd", "otp"]</code> after
 <code>/auth/mfa/verify</code> or <code>/auth/mfa/confirm</code>. The token passes when
 <code>amr</code> holds at least one of <code>methods</code>.</p>
@@ -18233,7 +18234,7 @@ returns it.</p>
             <td>
               <div class="doc-md-description">
                 <p><code>amr</code> values that count as a second
-factor. Defaults to :data:<code>~tempest_fastapi_sdk.MFA_AMR_METHODS</code>
+factor. Defaults to :data:<code>~tempest_fastapi_sdk.utils.MFA_AMR_METHODS</code>
 (<code>{"otp"}</code>, which covers TOTP and recovery codes). Add
 <code>"hwk"</code> when your WebAuthn ceremony requires user
 verification and a passkey login should satisfy the gate.</p>
@@ -18275,7 +18276,7 @@ verification and a passkey login should satisfy the gate.</p>
               <div class="doc-md-description">
                 <p>When set, fall back to this cookie for the
 access token if the <code>Authorization</code> header is absent — the
-cookie delivery mode of :func:<code>~tempest_fastapi_sdk.make_auth_router</code>.</p>
+cookie delivery mode of :func:<code>~tempest_fastapi_sdk.auth.make_auth_router</code>.</p>
               </div>
             </td>
             <td>
@@ -18348,7 +18349,7 @@ or invalid.</p>
             <td>
               <div class="doc-md-description">
                 <p>Message of the
-:class:<code>~tempest_fastapi_sdk.MFARequiredException</code> (<code>403</code>,
+:class:<code>~tempest_fastapi_sdk.exceptions.MFARequiredException</code> (<code>403</code>,
 code <code>MFA_REQUIRED</code>) raised when the token is valid but no
 second factor is recorded on it.</p>
               </div>
@@ -19026,7 +19027,7 @@ end-to-end across services.</p>
 <p>Pure ASGI: the id stays bound in the same task for the whole
 downstream call, streamed body included, and is stamped onto the
 <code>http.response.start</code> message as it passes through <code>send</code> — so a
-500 that :class:<code>~tempest_fastapi_sdk.ErrorEnvelopeMiddleware</code> sends
+500 that :class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware</code> sends
 carries it too, and an outer middleware's <code>send</code> wrapper sees the
 context variable while the response goes out. Lifespan and websocket
 scopes pass through untouched.</p>
@@ -19453,7 +19454,7 @@ the instrumentor's own middleware never sees it (<a class="magiclink magiclink-g
 response already started: that exception is re-raised and reaches the
 instrumentor, which records it itself.</p>
 <p>A <code>ClientDisconnect</code> raised after
-:class:<code>~tempest_fastapi_sdk.BodySizeLimitMiddleware</code> already answered
+:class:<code>~tempest_fastapi_sdk.api.BodySizeLimitMiddleware</code> already answered
 <code>413</code> is passed through untouched — no handler, no log, no
 <code>on_server_error</code> — for that middleware to drop: the request was
 answered, and the disconnect is how the middleware ended the body
@@ -19502,7 +19503,7 @@ calls around it.</p>
               <div class="doc-md-description">
                 <p>Renders the envelope for the
 exception; normally the callable built by
-:func:<code>~tempest_fastapi_sdk.make_unhandled_exception_handler</code>.</p>
+:func:<code>~tempest_fastapi_sdk.api.make_unhandled_exception_handler</code>.</p>
               </div>
             </td>
             <td>
@@ -19663,7 +19664,7 @@ replays only when the method, path, query and body match the request
 that created the entry (<code>422</code> otherwise). Requests without
 credentials are not cached unless <code>allow_anonymous=True</code>.</p>
 <p>Add to FastAPI like any other ASGI middleware:</p>
-<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk import (
+<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk.api import (
     IdempotencyMiddleware,
     MemoryIdempotencyStore,
 )
@@ -23390,11 +23391,11 @@ birthday-bound on the cookie set.</p>
 
         <p>Put the headers SDK dependencies wrote on the response actually sent.</p>
 <p>Install it once and the headers written by
-:func:<code>~tempest_fastapi_sdk.make_token_dependency</code>
+:func:<code>~tempest_fastapi_sdk.api.make_token_dependency</code>
 (<code>Cache-Control: no-store</code>),
-:func:<code>~tempest_fastapi_sdk.make_rate_limit_dependency</code>
+:func:<code>~tempest_fastapi_sdk.api.make_rate_limit_dependency</code>
 (<code>RateLimit-*</code>) and
-:func:<code>~tempest_fastapi_sdk.make_csrf_token_dependency</code>
+:func:<code>~tempest_fastapi_sdk.api.make_csrf_token_dependency</code>
 (<code>Set-Cookie</code>) reach the client whatever the endpoint returns,
 including a <code>JSONResponse</code> or <code>StreamingResponse</code> it built itself,
 and an error response raised after the dependency ran.</p>
@@ -23947,7 +23948,7 @@ for humans -- clients branch on <code>code</code>.</p>
               <div class="doc-md-description">
                 <p><code>code</code> of the 429 envelope, the stable
 identifier a client branches on. Defaults to
-:class:<code>~tempest_fastapi_sdk.TooManyRequestsException</code>'s
+:class:<code>~tempest_fastapi_sdk.exceptions.TooManyRequestsException</code>'s
 own <code>TOO_MANY_REQUESTS</code>, so a route documented with
 <code>error_responses(TooManyRequestsException)</code> matches
 what the middleware actually sends.</p>
@@ -25781,10 +25782,10 @@ functions produce; the first key over <code>max_requests</code> inside
 <code>window_seconds</code> refuses the request with <code>429</code>. Keys are checked
 in order and the check stops at the first refusal, so a refused
 request does not spend the budget of the keys after it.</p>
-<p>The refusal raises :class:<code>~tempest_fastapi_sdk.TooManyRequestsException</code>
+<p>The refusal raises :class:<code>~tempest_fastapi_sdk.exceptions.TooManyRequestsException</code>
 carrying the same <code>details</code> (<code>retry_after_seconds</code>, <code>limit</code>) and
 headers (<code>Retry-After</code>, <code>RateLimit-*</code>) that
-:class:<code>~tempest_fastapi_sdk.RateLimitMiddleware</code> writes, built by the
+:class:<code>~tempest_fastapi_sdk.api.RateLimitMiddleware</code> writes, built by the
 same helpers; the app's
 :func:<code>~tempest_fastapi_sdk.register_exception_handlers</code> turns it into
 the envelope. With a <code>MessageCatalog</code> registered there, <code>detail</code> is
@@ -25795,7 +25796,7 @@ outside the exception handlers.</p>
 <code>Response</code> FastAPI injects into dependencies. FastAPI copies those
 only onto a response it serializes from returned data; a handler that
 returns its own <code>Response</code> object keeps them when
-:class:<code>~tempest_fastapi_sdk.DependencyHeadersMiddleware</code> is installed,
+:class:<code>~tempest_fastapi_sdk.api.DependencyHeadersMiddleware</code> is installed,
 and loses them otherwise.</p>
 <p>Buckets are prefixed with <code>scope</code> — by default the method and path
 template of the route (<code>"POST /api/invites"</code>), so the same
@@ -25826,8 +25827,8 @@ routes to make them share a budget.</p>
             <td>
               <div class="doc-md-description">
                 <p>Counter
-backend — :class:<code>~tempest_fastapi_sdk.MemoryRateLimitStore</code> for
-one process, :class:<code>~tempest_fastapi_sdk.RedisRateLimitStore</code>
+backend — :class:<code>~tempest_fastapi_sdk.api.MemoryRateLimitStore</code> for
+one process, :class:<code>~tempest_fastapi_sdk.api.RedisRateLimitStore</code>
 to share counters across replicas — or a factory called with each
 request that returns it, for a store built after import.</p>
               </div>
@@ -25914,7 +25915,7 @@ real client IP (e.g. <code>"x-real-ip"</code>) for the default key.
 <code>None</code> uses the transport peer, which is the proxy once one
 fronts the app — every client then shares one bucket. Only
 valid without <code>key</code>; pass it to
-:func:<code>~tempest_fastapi_sdk.key_by_ip</code> inside <code>key</code> instead.</p>
+:func:<code>~tempest_fastapi_sdk.api.key_by_ip</code> inside <code>key</code> instead.</p>
               </div>
             </td>
             <td>
@@ -25996,7 +25997,7 @@ route's <code>"&lt;METHOD&gt; &lt;path template&gt;"</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p><code>code</code> of the 429 envelope. Defaults to
-:class:<code>~tempest_fastapi_sdk.TooManyRequestsException</code>'s
+:class:<code>~tempest_fastapi_sdk.exceptions.TooManyRequestsException</code>'s
 <code>TOO_MANY_REQUESTS</code>, matching the middleware.</p>
               </div>
             </td>
@@ -28306,7 +28307,7 @@ resolver your edge controls.</p>
             <td>
               <div class="doc-md-description">
                 <p>Principal key function
-(e.g. :func:<code>~tempest_fastapi_sdk.key_by_jwt_subject</code>).</p>
+(e.g. :func:<code>~tempest_fastapi_sdk.api.key_by_jwt_subject</code>).</p>
               </div>
             </td>
             <td>
@@ -31956,7 +31957,7 @@ whose default is <code>"en-US"</code>.</p>
 
         <p>Build a router that serves the on-disk JSON logs, paginated.</p>
 <p>Mounts <code>GET &lt;prefix&gt;</code> which reads the files produced by
-:func:<code>tempest_fastapi_sdk.configure_logging</code> (called with
+:func:<code>tempest_fastapi_sdk.core.configure_logging</code> (called with
 <code>log_dir=...</code>) through :func:<code>read_log_entries</code> and returns a
 :class:<code>BasePaginationSchema</code> of :class:<code>LogEntrySchema</code>, newest
 records first. <code>DELETE &lt;prefix&gt;</code> empties the same files through
@@ -32699,7 +32700,7 @@ from each level file, its rotated backups included. Defaults to
         <p>Empty the log files a <code>source</code> selector points at.</p>
 <p>The truncate behind <code>DELETE /logs</code>, public for the same reason as
 :func:<code>read_log_entries</code>. Files are <strong>truncated in place</strong>, not unlinked:
-the handlers :func:<code>tempest_fastapi_sdk.configure_logging</code> attached hold
+the handlers :func:<code>tempest_fastapi_sdk.core.configure_logging</code> attached hold
 an open descriptor on each path, and deleting the file would leave them
 writing to an inode nothing can read back. A missing file is created
 empty, so the post-condition is the same either way.</p>
@@ -33566,7 +33567,7 @@ whose parameters FastAPI would read from the query string.</p>
 
 
 <p><span class="doc-section-title">Examples:</span></p>
-    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <div class="language-pycon highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="gp">... </span>    <span class="n">make_prometheus_registry</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="gp">... </span>    <span class="n">make_prometheus_router</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="gp">... </span>    <span class="n">make_token_dependency</span><span class="p">,</span>
@@ -34992,7 +34993,7 @@ on every response. Defaults to
 catch-all <code>GET /{path:path}</code> route. FastAPI matches in registration
 order, so anything mounted afterwards becomes unreachable::</p>
 <div class="language-text highlight"><pre><span></span><code>from fastapi import FastAPI
-from tempest_fastapi_sdk import make_spa_router
+from tempest_fastapi_sdk.api import make_spa_router
 
 app = FastAPI()
 app.include_router(users_router, prefix="/api/users")
@@ -36704,7 +36705,7 @@ a valid query-string ticket. No token in any source answers <code>401</code>
 with code <code>UNAUTHORIZED</code>.</p>
 <p>The header/cookie seam is what lets the same dependency serve both
 bearer clients and the cookie delivery mode of
-:func:<code>tempest_fastapi_sdk.make_auth_router</code>.</p>
+:func:<code>tempest_fastapi_sdk.auth.make_auth_router</code>.</p>
 <p>Every <code>401</code> carries the RFC 6750 §3 challenge: <code>WWW-Authenticate:
 Bearer</code> when no token was found, <code>Bearer error="invalid_token"</code>
 when one was found and refused (malformed, badly signed, expired, or
@@ -36888,12 +36889,12 @@ such a service wants <code>strict=True</code> plus <code>legacy_claims</code>.</
               <div class="doc-md-description">
                 <p>Claim names to read the token
 type from when <code>typ</code> is absent, in order. Defaults to
-:data:<code>~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS</code>
+:data:<code>~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS</code>
 (<code>type</code>, then <code>token_type</code>); an explicit value replaces
 it, and <code>()</code> reads none. Pair a custom name with
 <code>strict=True</code>: the claims classify the old tokens, and
 strict refuses whatever stays unclassified. See
-:func:<code>~tempest_fastapi_sdk.token_type_allowed</code>.</p>
+:func:<code>~tempest_fastapi_sdk.utils.token_type_allowed</code>.</p>
               </div>
             </td>
             <td>
@@ -37242,12 +37243,12 @@ such a service wants <code>strict=True</code> plus <code>legacy_claims</code>.</
               <div class="doc-md-description">
                 <p>Claim names to read the token
 type from when <code>typ</code> is absent, in order. Defaults to
-:data:<code>~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS</code>
+:data:<code>~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS</code>
 (<code>type</code>, then <code>token_type</code>); an explicit value replaces
 it, and <code>()</code> reads none. Pair a custom name with
 <code>strict=True</code>: the claims classify the old tokens, and
 strict refuses whatever stays unclassified. See
-:func:<code>~tempest_fastapi_sdk.token_type_allowed</code>.</p>
+:func:<code>~tempest_fastapi_sdk.utils.token_type_allowed</code>.</p>
               </div>
             </td>
             <td>
@@ -37813,7 +37814,7 @@ of every such cache, whatever header <code>header_name</code> names. FastAPI
 copies a dependency's headers only onto a response it serializes from
 returned data; for a route that returns a <code>Response</code> of its own
 (<code>JSONResponse</code>, <code>StreamingResponse</code>…), install
-:class:<code>~tempest_fastapi_sdk.DependencyHeadersMiddleware</code>, which puts
+:class:<code>~tempest_fastapi_sdk.api.DependencyHeadersMiddleware</code>, which puts
 the header on the response actually sent, and on the <code>401</code> too (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/978" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #978">#978</a>).</p>
 
 
@@ -38136,7 +38137,7 @@ time.</p>
 <p>FastAPI documents the <code>422</code> it generates itself as
 <code>HTTPValidationError</code> with <code>detail</code> as an <em>array</em>, and every route
 with a body or a parameter references that one component. Registering
-:func:<code>~tempest_fastapi_sdk.make_validation_exception_handler</code> changes
+:func:<code>~tempest_fastapi_sdk.api.make_validation_exception_handler</code> changes
 the runtime shape to the SDK envelope, so leaving the schema alone
 would ship the documented-versus-real divergence this SDK exists to
 avoid — in the one response a generated client is most likely to
@@ -38495,7 +38496,7 @@ back to <code>Accept-Language</code> negotiation). See
             <td>
               <div class="doc-md-description">
                 <p>Builds the response
-body from an :class:<code>~tempest_fastapi_sdk.ErrorEnvelopeContext</code>
+body from an :class:<code>~tempest_fastapi_sdk.api.ErrorEnvelopeContext</code>
 whose <code>details</code> carries the <code>errors</code> list. A builder that
 raises is logged and the SDK envelope is answered instead.
 <code>None</code> keeps the SDK envelope.</p>
@@ -38669,7 +38670,7 @@ response the client receives.</p>
 <p>When passed to :func:<code>~tempest_fastapi_sdk.register_exception_handlers</code> (or
 to the individual <code>make_*_exception_handler</code> factories), a non-empty tag
 it returns wins over the request's <code>Accept-Language</code> header whenever the
-configured :class:<code>~tempest_fastapi_sdk.MessageCatalog</code> supports it.
+configured :class:<code>~tempest_fastapi_sdk.exceptions.MessageCatalog</code> supports it.
 Returning <code>None</code> (or a blank tag, or one the catalog does not carry)
 falls back to header negotiation and then to <code>default_locale</code>.</p>
 
@@ -38703,10 +38704,10 @@ falls back to header negotiation and then to <code>default_locale</code>.</p>
     <div class="doc doc-contents first">
 
         <p>Build a :data:<code>LocaleResolver</code> reading request signals in order.</p>
-<p>Follows the precedence of :func:<code>~tempest_fastapi_sdk.resolve_locale</code>
+<p>Follows the precedence of :func:<code>~tempest_fastapi_sdk.auth.resolve_locale</code>
 (query parameter, then the stored preference) without being locked to
 the two locales the auth templates ship, so a locale merged into a
-:class:<code>~tempest_fastapi_sdk.MessageCatalog</code> works unchanged. First
+:class:<code>~tempest_fastapi_sdk.exceptions.MessageCatalog</code> works unchanged. First
 match wins:</p>
 <ol>
 <li><code>query_param</code> — the query string (<code>?lang=en-US</code> by default;
@@ -38715,7 +38716,7 @@ match wins:</p>
    or dependency (<code>request.state.locale</code> by default; <code>None</code> skips).</li>
 <li><code>request.state.&lt;user_attr&gt;.&lt;user_locale_attr&gt;</code> — the preference
    stored on the authenticated user (<code>request.state.user.locale</code> by
-   default, the column :class:<code>~tempest_fastapi_sdk.LocaleColumnMixin</code>
+   default, the column :class:<code>~tempest_fastapi_sdk.db.LocaleColumnMixin</code>
    adds; <code>user_attr=None</code> skips).</li>
 <li><code>None</code> — the handler then negotiates <code>Accept-Language</code> and
    falls back to its <code>default_locale</code>.</li>
@@ -40963,7 +40964,7 @@ duplicating <code>error.log</code> rows); the rest map to a single file.</p>
     <div class="doc doc-contents first">
 
         <p>List the rotated backups of one log file, newest first.</p>
-<p>:func:<code>~tempest_fastapi_sdk.configure_logging</code> rotates either by size
+<p>:func:<code>~tempest_fastapi_sdk.core.configure_logging</code> rotates either by size
 (<code>info.log.1</code> is the newest backup, higher numbers are older) or by
 time (<code>info.log.2026-10-20</code>, <code>info.log.2026-10-20_13</code> for hourly
 rotation; later dates are newer). Both shapes are listed, so a reader

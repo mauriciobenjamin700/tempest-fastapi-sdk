@@ -7,7 +7,7 @@ Ligue e desligue funcionalidades **sem redeploy**: rollouts graduais, kill-switc
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import FeatureFlags, MemoryFeatureFlagBackend
+from tempest_fastapi_sdk.flags import FeatureFlags, MemoryFeatureFlagBackend
 
 flags = FeatureFlags(MemoryFeatureFlagBackend({"new_checkout": True}))
 
@@ -42,7 +42,7 @@ O padrão recomendado usa o env como default estático (versionado no deploy) e 
 ```python
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.flags import (
     CompositeFeatureFlagBackend,
     EnvFeatureFlagBackend,
     FeatureFlags,
@@ -75,7 +75,7 @@ def build_flags(redis: Redis) -> FeatureFlags:
 ```python
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import make_flag_dependency
+from tempest_fastapi_sdk.flags import make_flag_dependency
 
 from src.api.dependencies.resources import get_flags
 
@@ -97,7 +97,7 @@ Para um **kill-switch** de algo legado, inverta o gate com `enabled=False` (a ro
 ```python
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.flags import (
     EnvFeatureFlagBackend,
     FeatureFlags,
     make_flag_dependency,

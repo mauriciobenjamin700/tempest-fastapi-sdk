@@ -287,7 +287,7 @@ conexão fecha com `4401` antes do handshake. Para os tokens do
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import JWTUtils
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.rooms import (
     RoomPolicy,
     RoomRegistry,

@@ -158,7 +158,8 @@ Num `pydantic.BaseModel` puro, sem essa config, você recebe o membro. Aceita va
 tag fora do enum vira `422`.
 
 ```python
-from tempest_fastapi_sdk import BaseSchema, LocaleEnum
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.core import LocaleEnum
 from tempest_fastapi_sdk.utils import LocaleField
 
 
@@ -187,7 +188,8 @@ e normaliza pra forma canônica. Chave inválida → `ValidationError` → 422.
 | Aleatória (EVP) | `123e4567-e89b-12d3-a456-426614174000` | mesmo, minúsculo (UUID) |
 
 ```python
-from tempest_fastapi_sdk import BaseSchema, CentsField
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.utils import CentsField
 from tempest_fastapi_sdk.utils import PixKeyField
 
 

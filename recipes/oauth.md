@@ -56,7 +56,7 @@ uma credencial OAuth e cadastre o **redirect URI exato** que o serviço expõe �
 
 ```python
 # src/core/settings.py
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     AuthSettings,
     DatabaseSettings,
     JWTSettings,
@@ -93,7 +93,7 @@ O redirect URI não é declarado — ele é **derivado** da base, do prefixo do
 router e da chave do provedor:
 
 ```python
-from tempest_fastapi_sdk import OAuthSettings
+from tempest_fastapi_sdk.settings import OAuthSettings
 
 settings: OAuthSettings = OAuthSettings(
     OAUTH_REDIRECT_BASE_URL="https://api.exemplo.com",
@@ -118,7 +118,7 @@ nome) e uma tabela nova, de identidades ligadas.
 
 ```python
 # src/db/models.py
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
     NameMixin,
     make_user_oauth_account_model,
@@ -166,11 +166,9 @@ router.
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    GoogleOAuthClient,
-    UserAuthService,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.api import GoogleOAuthClient
+from tempest_fastapi_sdk.auth import UserAuthService
 
 from src.core.settings import settings
 from src.db.models import (
@@ -198,7 +196,7 @@ auth_service: UserAuthService = UserAuthService(
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import make_auth_router
+from tempest_fastapi_sdk.auth import make_auth_router
 
 from src.api.dependencies.resources import auth_service, db, google
 
@@ -357,7 +355,7 @@ Quem responde a pergunta é o client registrado, por
 ```python
 # src/api/dependencies/resources.py
 
-from tempest_fastapi_sdk import OIDCProvider
+from tempest_fastapi_sdk.api import OIDCProvider
 
 from src.core.settings import settings
 
@@ -547,7 +545,7 @@ redirect: o cliente chama o callback, recebe o par e segue.
 E o par é o par de sempre. Vale a pena ver o que isso significa:
 
 ```python
-from tempest_fastapi_sdk import ACCESS_TOKEN_TYPE, JWTUtils, token_type_allowed
+from tempest_fastapi_sdk.utils import ACCESS_TOKEN_TYPE, JWTUtils, token_type_allowed
 
 jwt: JWTUtils = JWTUtils(secret="a-32-character-secret-for-tests!")
 access_token: str = "<o access_token que o callback devolveu>"
@@ -661,7 +659,8 @@ resto do fluxo de auth usa (o `?lang=` do link → `Accept-Language` →
 Mesma superfície, dois detalhes diferentes:
 
 ```python
-from tempest_fastapi_sdk import GitHubOAuthClient, OAuthSettings
+from tempest_fastapi_sdk.api import GitHubOAuthClient
+from tempest_fastapi_sdk.settings import OAuthSettings
 
 settings: OAuthSettings = OAuthSettings()
 github: GitHubOAuthClient = GitHubOAuthClient(**settings.github_kwargs())
@@ -671,7 +670,7 @@ Registre junto do Google e as duas rotas passam a existir:
 
 ```python
 from fastapi import FastAPI
-from tempest_fastapi_sdk import make_auth_router
+from tempest_fastapi_sdk.auth import make_auth_router
 
 from src.api.dependencies.resources import auth_service, db, github, google
 
@@ -705,7 +704,8 @@ três endpoints do *discovery document*
 (`${issuer}/.well-known/openid-configuration`):
 
 ```python
-from tempest_fastapi_sdk import OAuthSettings, OIDCProvider
+from tempest_fastapi_sdk.api import OIDCProvider
+from tempest_fastapi_sdk.settings import OAuthSettings
 
 settings: OAuthSettings = OAuthSettings(
     OAUTH_REDIRECT_BASE_URL="https://api.exemplo.com",
@@ -747,7 +747,8 @@ passa `token_verifier=`:
 ```python
 # src/api/dependencies/resources.py
 
-from tempest_fastapi_sdk import HTTPClient, OIDCProvider, OIDCTokenVerifier
+from tempest_fastapi_sdk.api import OIDCProvider, OIDCTokenVerifier
+from tempest_fastapi_sdk.utils import HTTPClient
 
 ISSUER: str = "https://id.exemplo.com/realms/app"
 
@@ -843,12 +844,9 @@ conexões só, e o retry/breaker/`X-Request-ID` que você já ajustou valem para
 provedor também.
 
 ```python
-from tempest_fastapi_sdk import (
-    GoogleOAuthClient,
-    HTTPClient,
-    OAuthSettings,
-    RetryPolicy,
-)
+from tempest_fastapi_sdk.api import GoogleOAuthClient
+from tempest_fastapi_sdk.settings import OAuthSettings
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
 
 settings: OAuthSettings = OAuthSettings()
 http: HTTPClient = HTTPClient(
@@ -916,7 +914,7 @@ de um passo próprio no meio (aprovação, convite, tenant), usa os três métod
 direto:
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.api import (
     GoogleOAuthClient,
     OAuthTokens,
     OAuthUser,

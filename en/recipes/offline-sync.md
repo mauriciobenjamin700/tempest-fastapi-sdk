@@ -29,7 +29,8 @@ from uuid import UUID
 
 from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import BaseModel, SoftDeleteMixin
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import SoftDeleteMixin
 
 
 class AnalysisModel(BaseModel, SoftDeleteMixin):
@@ -171,7 +172,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from tempest_fastapi_sdk import SyncFilterSchema, SyncPaginationSchema
+from tempest_fastapi_sdk.schemas import SyncFilterSchema, SyncPaginationSchema
 
 from src.api.dependencies.auth import get_current_user_id
 from src.api.dependencies.repositories import get_analysis_repository

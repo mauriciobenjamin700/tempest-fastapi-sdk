@@ -33,7 +33,8 @@ from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from uuid import UUID
 
-from tempest_fastapi_sdk import BaseModel, BaseUserModel
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.chat import (
     BaseConversationModel,
     BaseConversationParticipantModel,
@@ -350,7 +351,7 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseWebPushSubscriptionModel
+from tempest_fastapi_sdk.db import BaseWebPushSubscriptionModel
 
 
 class WebPushSubscriptionModel(BaseWebPushSubscriptionModel):
@@ -372,11 +373,8 @@ actually does the fan-out.
 # src/services/notification.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    SSEBroker,
-    WebPushPayloadSchema,
-    WebPushSubscriptionService,
-)
+from tempest_fastapi_sdk.sse import SSEBroker
+from tempest_fastapi_sdk.webpush import WebPushPayloadSchema, WebPushSubscriptionService
 
 
 class NotificationService:
@@ -515,8 +513,8 @@ from fastapi import Depends, FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.webpush import (
     WebPushDispatcher,
     WebPushSubscriptionService,
     make_web_push_router,

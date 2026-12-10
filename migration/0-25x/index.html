@@ -12939,7 +12939,7 @@ e disco cheio derruba o serviço e o que mais dividir a partição.</p>
 <h3 id="se-voce-quer-o-comportamento-antigo">Se você quer o comportamento antigo<a class="headerlink" href="#se-voce-quer-o-comportamento-antigo" title="Permanent link">&para;</a></h3>
 <p><code>max_bytes=0</code> volta ao <code>FileHandler</code> puro — para host onde <code>logrotate</code> ou um
 sidecar já é o dono da retenção:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_logging</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_logging</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">configure_logging</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">,</span> <span class="n">max_bytes</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </span></code></pre></div>

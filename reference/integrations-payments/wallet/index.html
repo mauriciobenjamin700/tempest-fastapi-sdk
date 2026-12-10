@@ -14556,7 +14556,7 @@ defaults to the current UTC time.</p>
 
 
         <p>What an SDK component needs from a mailer to write to an admin.</p>
-<p>:class:<code>~tempest_fastapi_sdk.EmailUtils</code> satisfies it as is, and so does
+<p>:class:<code>~tempest_fastapi_sdk.utils.EmailUtils</code> satisfies it as is, and so does
 :class:<code>~tempest_fastapi_sdk.testing.fakes.FakeEmailUtils</code>. Parameters
 are positional-only so an implementation may name them anything.</p>
 
@@ -14829,7 +14829,7 @@ Settling the row afterwards is
             <td>
               <div class="doc-md-description">
                 <p>Sends the order —
-:class:<code>~tempest_fastapi_sdk.EmailUtils</code> built from
+:class:<code>~tempest_fastapi_sdk.utils.EmailUtils</code> built from
 <code>EmailSettings</code>, or a fake in development.</p>
               </div>
             </td>

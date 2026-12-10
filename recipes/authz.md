@@ -18,7 +18,8 @@ por token:
 
 from fastapi import Depends
 
-from tempest_fastapi_sdk import JWTUtils, make_permission_dependency
+from tempest_fastapi_sdk.api import make_permission_dependency
+from tempest_fastapi_sdk.utils import JWTUtils
 
 from src.core.settings import settings
 
@@ -166,7 +167,7 @@ O predicado pode ser `async` — útil quando a decisão precisa do banco:
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import permission
+from tempest_fastapi_sdk.authz import permission
 
 from src.db.models import ProjectModel, UserModel
 from src.db.repositories import MembershipRepository
@@ -189,7 +190,7 @@ Por padrão o superusuário é `user.is_admin` e o conjunto estático vem de
 
 ```python
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk import has_perm, permission
+from tempest_fastapi_sdk.authz import has_perm, permission
 from tempest_fastapi_sdk.authz import PermissionRegistry
 
 from src.db.models import OrderModel, UserModel
@@ -229,7 +230,7 @@ Herde `PermissionMixin` no seu modelo de usuário para o atalho:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.authz import PermissionMixin
 
 from src.db.models import OrderModel, UserModel

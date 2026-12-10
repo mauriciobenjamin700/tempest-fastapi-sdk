@@ -13236,7 +13236,7 @@ always be terminated.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>class:<code>~tempest_fastapi_sdk.SSEBroker</code> drops the stream for</p>
+                <p>class:<code>~tempest_fastapi_sdk.sse.SSEBroker</code> drops the stream for</p>
               </div>
             </td>
           </tr>
@@ -14048,7 +14048,7 @@ fan-out indefinitely. Ignored by the drop policies.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>func:<code>tempest_fastapi_sdk.sse_response</code>.</p>
+                <p>func:<code>tempest_fastapi_sdk.sse.sse_response</code>.</p>
               </div>
             </td>
           </tr>
@@ -14101,7 +14101,7 @@ which :meth:<code>broadcast</code> reserves.</p>
 
         <p>Subscribe to <code>channel</code> and return the SSE response in one call.</p>
 <p>Bundles the whole per-connection lifecycle: :meth:<code>register</code> opens
-a local stream, :func:<code>tempest_fastapi_sdk.sse_response</code> wraps it,
+a local stream, :func:<code>tempest_fastapi_sdk.sse.sse_response</code> wraps it,
 and an <code>on_disconnect</code> hook calls :meth:<code>unregister</code> when the
 client goes away. This removes the hand-rolled <code>try/finally</code>
 wrapper — forgetting which used to leak a stream per disconnect.</p>
@@ -15271,8 +15271,8 @@ ends or the client disconnects. <code>None</code> skips it.</p>
 opens no database session and the client cannot pick a channel of
 its own. A deactivated account stops getting tickets at once (that is
 <code>current_user</code>'s check) and loses the stream on its next reconnect.</p>
-<p>With :class:<code>~tempest_fastapi_sdk.UserAuthService</code>, prefer
-:meth:<code>~tempest_fastapi_sdk.UserAuthService.sse_router</code>, which builds
+<p>With :class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code>, prefer
+:meth:<code>~tempest_fastapi_sdk.auth.UserAuthService.sse_router</code>, which builds
 <code>tokens</code>, <code>current_user</code> and <code>fallback_user</code> from the service.</p>
 
 
@@ -15617,7 +15617,7 @@ credential.</p>
 <p>The ticket goes in the stream URL (<code>?ticket=...</code>) because the browser
 <code>EventSource</code> cannot send a header. It is a JWT with
 <code>typ="stream"</code>: every guard built on
-:func:<code>~tempest_fastapi_sdk.token_type_allowed</code> refuses it, so a ticket
+:func:<code>~tempest_fastapi_sdk.utils.token_type_allowed</code> refuses it, so a ticket
 copied out of an access log opens that one stream until it expires and
 calls nothing else. It is not single-use: until it expires it opens the
 stream every time it is presented.</p>

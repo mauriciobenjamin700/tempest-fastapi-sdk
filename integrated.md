@@ -165,7 +165,7 @@ lock). O `publish` do relay encaixa direto:
 
 ```python
 # src/tasks/relay.py
-from tempest_fastapi_sdk import OutboxRelay
+from tempest_fastapi_sdk.db import OutboxRelay
 
 from src.core.resources import db, mq
 from src.db.models import OutboxModel
@@ -218,11 +218,8 @@ numa única função `notify` — quem chama não precisa saber que são dois ca
 # src/services/notification.py
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    SSEBroker,
-    WebPushPayloadSchema,
-    WebPushSubscriptionService,
-)
+from tempest_fastapi_sdk.sse import SSEBroker
+from tempest_fastapi_sdk.webpush import WebPushPayloadSchema, WebPushSubscriptionService
 
 
 class NotificationService:

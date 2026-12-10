@@ -11,7 +11,7 @@ Avatar endpoint with validation + cleanup. Requires the `[upload]` extra.
 
 ```python
 # src/core/storage.py
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
@@ -66,7 +66,7 @@ Add `set_avatar` to both the service and the controller (the controller stays a 
 
 from uuid import UUID
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.schemas import UserResponseSchema
 
@@ -140,7 +140,7 @@ When a file must stay **behind auth** — invoices, contracts, medical scans —
 
 ```python
 # src/core/storage.py
-from tempest_fastapi_sdk import DownloadUtils
+from tempest_fastapi_sdk.utils import DownloadUtils
 
 from src.core.settings import settings
 
@@ -229,7 +229,7 @@ Password reset flow using `EmailUtils` + a short-lived JWT. Requires the `[email
 
 ```python
 # src/core/mailer.py
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.core.settings import settings
 
@@ -253,12 +253,8 @@ mailer = EmailUtils(
 from datetime import timedelta
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    EmailUtils,
-    InvalidTokenException,
-    JWTUtils,
-    PasswordUtils,
-)
+from tempest_fastapi_sdk.exceptions import InvalidTokenException
+from tempest_fastapi_sdk.utils import EmailUtils, JWTUtils, PasswordUtils
 
 from src.db.repositories import UserRepository
 

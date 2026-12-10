@@ -200,17 +200,14 @@ O frontend ramifica no `code` (estável, legível por máquina), nunca no `detai
 
 Uma exceção que nenhum handler trata vira `500` com `code: "INTERNAL_SERVER_ERROR"`. O Starlette executa o handler de `Exception` no `ServerErrorMiddleware`, a camada **mais externa** da pilha, então sozinho esse envelope sairia sem passar pelo `CORSMiddleware`: sem `Access-Control-Allow-Origin`, o navegador descarta a resposta e o `fetch` rejeita com `TypeError: Failed to fetch`, sem status, sem `code` e sem `X-Request-ID`.
 
-Por isso o `register_exception_handlers` instala também o [`ErrorEnvelopeMiddleware`][tempest_fastapi_sdk.ErrorEnvelopeMiddleware] como o middleware **mais interno**. Dali o 500 passa por todo middleware que você adicionou, e a ordem das chamadas deixa de importar:
+Por isso o `register_exception_handlers` instala também o [`ErrorEnvelopeMiddleware`][tempest_fastapi_sdk.api.ErrorEnvelopeMiddleware] como o middleware **mais interno**. Dali o 500 passa por todo middleware que você adicionou, e a ordem das chamadas deixa de importar:
 
 ```python
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    RequestIDMiddleware,
-    apply_cors,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import RequestIDMiddleware, apply_cors
 
 app: FastAPI = FastAPI()
 app.add_middleware(RequestIDMiddleware)
@@ -500,7 +497,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
-    BaseAppSettings,
     BaseController,
     BaseModel,
     BaseRepository,
@@ -509,10 +505,11 @@ from tempest_fastapi_sdk import (
     BaseService,
     NotFoundException,
     TempestAPIRouter,
-    ValidationException,
-    raises,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.api import raises
+from tempest_fastapi_sdk.exceptions import ValidationException
+from tempest_fastapi_sdk.settings import BaseAppSettings
 
 
 class Settings(BaseAppSettings):
@@ -889,7 +886,7 @@ vale para o mailer:
 from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.api.dependencies.resources import get_mailer, get_session
 from src.controllers import InviteController
@@ -976,9 +973,9 @@ from tempest_fastapi_sdk import (
     BaseRepository,
     BaseResponseSchema,
     BaseService,
-    BaseUserModel,
-    requires,
 )
+from tempest_fastapi_sdk.authz import requires
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.auth import require_admin
 
 

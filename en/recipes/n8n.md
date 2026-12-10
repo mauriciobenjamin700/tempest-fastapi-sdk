@@ -77,16 +77,18 @@ from sqlalchemy.orm import Mapped, mapped_column
 from tempest_fastapi_sdk import (
     AsyncDatabaseManager,
     BaseModel,
-    BaseOutboxModel,
     BaseRepository,
     BaseSchema,
-    BaseWebhookEventModel,
-    HTTPClient,
-    OutboxRelay,
-    WebhookInbox,
-    make_token_dependency,
     register_exception_handlers,
 )
+from tempest_fastapi_sdk.api import make_token_dependency
+from tempest_fastapi_sdk.db import (
+    BaseOutboxModel,
+    BaseWebhookEventModel,
+    OutboxRelay,
+    WebhookInbox,
+)
+from tempest_fastapi_sdk.utils import HTTPClient
 
 TOKEN_SECRET: str = os.environ.get("TOKEN_SECRET", "tool-secret-123")
 N8N_URL: str = os.environ.get("N8N_URL", "http://127.0.0.1:15678")
@@ -486,7 +488,7 @@ After the restart, the log ends with
 import asyncio
 from typing import Any
 
-from tempest_fastapi_sdk import HTTPClient, RetryPolicy
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
 
 PRODUCTION_PREFIX: str = "/webhook"
 TEST_PREFIX: str = "/webhook-test"

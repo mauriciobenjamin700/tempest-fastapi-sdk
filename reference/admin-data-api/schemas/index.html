@@ -12967,7 +12967,7 @@ S(kind=Plain.GROUP).kind == Plain.GROUP  # False
 <p>Both failures type-check, run without error and simply never
 enter the branch, which is the worst shape a comparison can
 take. So: annotate schema fields with
-:class:<code>~tempest_fastapi_sdk.BaseStrEnum</code> (or another
+:class:<code>~tempest_fastapi_sdk.core.BaseStrEnum</code> (or another
 <code>str</code>-based enum) and compare with <code>==</code> / <code>in</code>, never
 <code>is</code>. <code>tests/test_enum_schema_guard.py</code> fails when a schema
 in this package annotates a field with a non-<code>str</code> enum.</p>
@@ -12978,7 +12978,7 @@ in this package annotates a field with a non-<code>str</code> enum.</p>
   <p><code>str_strip_whitespace=True</code> trims every <code>str</code> field, which is
 right for names and e-mails and corrupts content: a streaming delta
 <code>" mundo"</code> arrives as <code>"mundo"</code>. Annotate a content field with
-:data:<code>~tempest_fastapi_sdk.RawTextField</code> to keep it exactly as
+:data:<code>~tempest_fastapi_sdk.utils.RawTextField</code> to keep it exactly as
 sent; it overrides the setting for that field only.</p>
 </details>
 
@@ -14763,7 +14763,7 @@ next <code>since</code>.</p>
 
 
         <p>A single structured log record parsed from a JSON log file.</p>
-<p>The SDK's :class:<code>tempest_fastapi_sdk.JSONFormatter</code> writes one JSON
+<p>The SDK's :class:<code>tempest_fastapi_sdk.core.JSONFormatter</code> writes one JSON
 object per line. This schema mirrors its core fields and accepts any
 additional <code>extra={...}</code> keys (e.g. <code>path</code>, <code>request_id</code>,
 <code>http_500</code>) via <code>extra="allow"</code> so nothing is silently dropped
@@ -14987,7 +14987,7 @@ every failure mode.</p>
 <p>Its reason to exist is the OpenAPI schema: without a declared model
 a route can only document <em>that</em> it returns a 409, never <em>what</em> the
 body looks like. Point <code>responses=</code> at this class (or let
-:func:<code>tempest_fastapi_sdk.error_responses</code> do it) and the generated
+:func:<code>tempest_fastapi_sdk.api.error_responses</code> do it) and the generated
 client gets the envelope for free.</p>
 <p>Branch on <code>code</code>, never on <code>detail</code>. <code>detail</code> is
 human-readable prose that changes with the request's negotiated
@@ -15333,7 +15333,7 @@ nothing else.</p>
 <p>.. code-block:: python</p>
 <div class="language-text highlight"><pre><span></span><code>from fastapi import Depends
 
-from tempest_fastapi_sdk import CompactPaginationFilterSchema
+from tempest_fastapi_sdk.schemas import CompactPaginationFilterSchema
 
 # GET /users?size=50
 filters = CompactPaginationFilterSchema.model_validate({"size": 50})
@@ -15421,7 +15421,7 @@ declaring this as <code>response_model</code> is all it takes. A direct
 <code>model_dump()</code> still answers <code>page_size</code> — pass
 <code>by_alias=True</code> to see the wire name.</p>
 <p>.. code-block:: python</p>
-<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk import CompactPaginationSchema
+<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk.schemas import CompactPaginationSchema
 
 page = CompactPaginationSchema[int](
     items=[1], total=1, page=1, page_size=20, pages=1

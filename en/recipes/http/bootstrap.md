@@ -13,15 +13,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
+from tempest_fastapi_sdk import AsyncDatabaseManager, register_exception_handlers
+from tempest_fastapi_sdk.api import (
     RequestIDMiddleware,
     apply_cors,
-    configure_logging,
     make_health_router,
     make_token_dependency,
-    register_exception_handlers,
 )
+from tempest_fastapi_sdk.core import configure_logging
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 from src.core.settings import settings
@@ -125,7 +124,7 @@ import asyncio
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from tempest_fastapi_sdk import make_health_router
+from tempest_fastapi_sdk.api import make_health_router
 
 
 async def redis_check() -> bool:
@@ -217,7 +216,8 @@ even in a service with a configured `MessageCatalog`:
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 
 def create_app() -> FastAPI:
@@ -282,7 +282,8 @@ outside the SDK's error model — no `code`, and never through the
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 
 def create_app() -> FastAPI:
@@ -413,7 +414,8 @@ import logging
 
 from fastapi import FastAPI, Request
 
-from tempest_fastapi_sdk import EmailUtils, LogUtils, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.utils import EmailUtils, LogUtils
 
 from src.core.settings import settings
 
@@ -492,7 +494,8 @@ By default the envelope `detail` is the exception's literal message (English for
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 
 def create_app() -> FastAPI:
@@ -517,7 +520,7 @@ For domain codes (and messages with parameters), extend the catalog with `merge`
 
 ```python
 # src/core/i18n.py
-from tempest_fastapi_sdk import MessageCatalog, default_message_catalog
+from tempest_fastapi_sdk.exceptions import MessageCatalog, default_message_catalog
 
 CATALOG: MessageCatalog = default_message_catalog().merge(
     {
@@ -561,12 +564,9 @@ def require_user(email: str) -> None:
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    MessageCatalog,
-    default_message_catalog,
-    make_locale_resolver,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.api import make_locale_resolver
+from tempest_fastapi_sdk.exceptions import MessageCatalog, default_message_catalog
 
 CATALOG: MessageCatalog = default_message_catalog()
 
@@ -607,7 +607,7 @@ The default body is `{"detail", "code", "details"}` (plus `field` when the excep
 
 from pydantic import JsonValue
 
-from tempest_fastapi_sdk import ErrorEnvelopeContext
+from tempest_fastapi_sdk.api import ErrorEnvelopeContext
 
 
 def build_error_envelope(context: ErrorEnvelopeContext) -> dict[str, JsonValue]:
@@ -633,7 +633,8 @@ def build_error_envelope(context: ErrorEnvelopeContext) -> dict[str, JsonValue]:
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import default_message_catalog, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.exceptions import default_message_catalog
 
 from src.api.errors import build_error_envelope
 

@@ -14,7 +14,8 @@ never write the pagination query by hand.
 
 from typing import Any
 
-from tempest_fastapi_sdk import BasePaginationSchema, BaseRepository
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
 
 from src.db.models import UserModel
 from src.schemas import UserResponse
@@ -105,7 +106,8 @@ Declare both on the listing's filter:
 from typing import Annotated
 
 from fastapi import FastAPI, Query
-from tempest_fastapi_sdk import BasePaginationFilterSchema, register_exception_handlers
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.schemas import BasePaginationFilterSchema
 
 
 class ProducerFilterSchema(BasePaginationFilterSchema):
@@ -171,9 +173,8 @@ from typing import ClassVar
 from sqlalchemy import Integer, String
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import (
     OrderByNotAllowedException,
     PageSizeTooLargeException,
 )
@@ -271,7 +272,8 @@ access. It's **already built in** as `cursor_paginate` — it orders by
 
 from typing import Any
 
-from tempest_fastapi_sdk import BaseRepository, CursorPaginationSchema
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.schemas import CursorPaginationSchema
 
 from src.db.models import UserModel
 from src.schemas import UserResponse
@@ -323,7 +325,7 @@ Router, with the filter coming from a schema via `Depends()`:
 # src/api/routers/user.py
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import CursorPaginationFilterSchema
+from tempest_fastapi_sdk.schemas import CursorPaginationFilterSchema
 
 from src.api.dependencies.resources import SessionDep
 from src.db.repositories import UserCursorPage, UserRepository

@@ -54,7 +54,7 @@ import asyncio
 from fastapi import APIRouter
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import EventStream
+from tempest_fastapi_sdk.sse import EventStream
 
 router = APIRouter()
 
@@ -117,7 +117,7 @@ sozinho.
 
     ```python
     from collections.abc import AsyncIterator
-    from tempest_fastapi_sdk import sse_response
+    from tempest_fastapi_sdk.sse import sse_response
 
     async def lifecycle_aware() -> AsyncIterator[bytes]:
         try:
@@ -136,7 +136,7 @@ sozinho.
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import EventStream
+from tempest_fastapi_sdk.sse import EventStream
 
 stream = EventStream()
 
@@ -193,7 +193,7 @@ de status, armar watchdog) não tem o que escutar. `heartbeat_event` troca o
 frame:
 
 ```python
-from tempest_fastapi_sdk import EventStream, ServerSentEvent
+from tempest_fastapi_sdk.sse import EventStream, ServerSentEvent
 
 stream: EventStream = EventStream(
     heartbeat_seconds=15.0,
@@ -213,7 +213,7 @@ de fila? Passe um callable, resolvido **por batimento**:
 ```python
 from datetime import UTC, datetime
 
-from tempest_fastapi_sdk import EventStream, ServerSentEvent
+from tempest_fastapi_sdk.sse import EventStream, ServerSentEvent
 
 
 def ping() -> ServerSentEvent:
@@ -252,7 +252,7 @@ sempre — vazamento de memória clássico. Por isso a fila é **limitada**:
 fazer quando enche.
 
 ```python
-from tempest_fastapi_sdk import EventStream
+from tempest_fastapi_sdk.sse import EventStream
 
 # Ticker ao vivo: frame velho não vale nada -> descarta o mais antigo.
 stream = EventStream(max_queue=500, overflow="drop_oldest")
@@ -276,7 +276,7 @@ overflow, pra você jogar em métrica/log:
 ```python
 import logging
 
-from tempest_fastapi_sdk import EventStream
+from tempest_fastapi_sdk.sse import EventStream
 
 logger = logging.getLogger(__name__)
 
@@ -313,7 +313,7 @@ alcançaria os streams presos em outro.
 # src/api/dependencies/resources.py
 from fastapi import FastAPI, Request
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 broker = SSEBroker()
 
@@ -351,7 +351,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 from starlette.responses import StreamingResponse
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.api.dependencies.auth import get_current_user_id
 from src.api.dependencies.resources import get_broker
@@ -395,7 +395,7 @@ Passo a passo do que acontece a cada `GET /feed`:
 **um evento para N canais** — é `broadcast()`:
 
 ```python
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 
 async def avisar_manutencao(broker: SSEBroker) -> None:
@@ -430,7 +430,7 @@ os canais com pelo menos um stream aberto **neste** worker — a contraparte do
 `local_subscribers(canal)`, sem precisar tocar em `_channels`:
 
 ```python
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 
 def conectados(broker: SSEBroker) -> dict[str, int]:
@@ -466,7 +466,7 @@ id do usuário que deve ser avisado.
 
 ```python
 # src/controllers/order.py
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.schemas import OrderCreateSchema, OrderResponseSchema
 from src.services import OrderService
@@ -527,7 +527,7 @@ O provider monta o controller com o service e o broker injetados — o mesmo
 # src/api/dependencies/controllers.py
 from fastapi import Depends
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.api.dependencies.resources import get_broker
 from src.api.dependencies.services import get_order_service
@@ -602,7 +602,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 from src.core.settings import settings
@@ -687,7 +687,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from faststream.rabbit import ExchangeType, RabbitExchange, RabbitQueue
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 from tempest_fastapi_sdk.queue import MessageBroker
 
 from src.core.settings import settings
@@ -785,7 +785,7 @@ um **ticket de stream**.
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.services import auth_service   # sua instância de UserAuthService
 
@@ -877,7 +877,7 @@ Se você já tem um front em produção abrindo
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.services import auth_service   # sua instância de UserAuthService
 
@@ -916,7 +916,7 @@ from datetime import timedelta
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import SSEBroker
+from tempest_fastapi_sdk.sse import SSEBroker
 
 from src.db.models import UserModel
 from src.services import auth_service   # sua instância de UserAuthService
@@ -965,7 +965,7 @@ Com outra auth, passe as peças você mesmo:
 # src/api/app.py
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import SSEBroker, make_sse_router
+from tempest_fastapi_sdk.sse import SSEBroker, make_sse_router
 
 from src.api.dependencies.auth import get_current_user, jwt
 

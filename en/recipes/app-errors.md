@@ -268,7 +268,7 @@ in this module:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk.api.middlewares.rate_limit import (
+from tempest_fastapi_sdk.api.middlewares import (
     FailOpenRateLimitStore,
     MemoryRateLimitStore,
     RateLimitMiddleware,

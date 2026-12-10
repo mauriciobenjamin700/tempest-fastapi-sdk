@@ -13655,7 +13655,7 @@ both halves in constant time.</p>
         <p>Validate credentials and return the matching user row.</p>
 <p>Every refusal pays one bcrypt verification: an unknown address
 is checked against a throwaway hash
-(:meth:<code>~tempest_fastapi_sdk.PasswordUtils.dummy_verify</code>) and an
+(:meth:<code>~tempest_fastapi_sdk.utils.PasswordUtils.dummy_verify</code>) and an
 inactive account's password is verified before the
 <code>is_active</code> check, so neither branch answers faster than a
 wrong password.</p>
@@ -14182,7 +14182,7 @@ issued — closes the session-fixation attack window.</p>
             <td>
               <div class="doc-md-description">
                 <p>Client IP (resolve via
-:func:<code>tempest_fastapi_sdk.get_client_ip</code>).</p>
+:func:<code>tempest_fastapi_sdk.utils.get_client_ip</code>).</p>
               </div>
             </td>
             <td>
@@ -15992,7 +15992,7 @@ method was.</p>
         <p>Build an <code>on_missing</code> handler that sends the browser to the login.</p>
 <p>Unlike :func:<code>redirect_to</code>, it carries the requested path and query
 along as <code>?next=</code>, so the login page can bring the user back. The
-login pages of :func:<code>~tempest_fastapi_sdk.make_auth_pages_router</code>
+login pages of :func:<code>~tempest_fastapi_sdk.auth.make_auth_pages_router</code>
 only follow a <code>next</code> that is a path on the same site.</p>
 
 

@@ -12,7 +12,10 @@ Part of the [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-s
 ```python
 from fastapi import APIRouter, Depends, Request, Response
 
-from tempest_fastapi_sdk import BasePaginationSchema, build_pagination_link_header
+from tempest_fastapi_sdk.schemas import (
+    BasePaginationSchema,
+    build_pagination_link_header,
+)
 
 from src.api.dependencies.controllers import get_user_controller
 from src.controllers import UserController
@@ -59,7 +62,7 @@ Tweak `page_param=` / `size_param=` when your service uses non-standard query pa
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import make_health_router, make_tool_spec_router
+from tempest_fastapi_sdk.api import make_health_router, make_tool_spec_router
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
@@ -132,7 +135,7 @@ Resolution order for each kwarg is `explicit argument → settings.SERVER_* → 
 # src/core/settings.py
 from pydantic import Field
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.settings import (
     BaseAppSettings,
     CORSSettings,
     DatabaseSettings,

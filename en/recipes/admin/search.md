@@ -15,7 +15,7 @@ list already filtered with `?q=`. The cap is adjustable:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import UserModelAuthBackend, make_admin_router
+from tempest_fastapi_sdk.admin import UserModelAuthBackend, make_admin_router
 
 from src.admin import site
 from src.api.dependencies.resources import db

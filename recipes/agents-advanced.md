@@ -659,7 +659,7 @@ import asyncio
 
 from advanced_setup import build_generator
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.agents import Agent, agent_tool, web_search_tool
 from tempest_fastapi_sdk.genai.rag import SearxngBackend, WebSearch
 

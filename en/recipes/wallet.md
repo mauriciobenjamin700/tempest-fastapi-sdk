@@ -29,7 +29,7 @@ from uuid import UUID
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseUserModel
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.wallet import BaseWalletEntryModel, WalletBalanceMixin
 
 
@@ -70,7 +70,8 @@ from sqlalchemy import ForeignKey
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, BaseRepository, BaseUserModel
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.wallet import (
     BaseWalletEntryModel,
     WalletBalanceMixin,
@@ -167,13 +168,10 @@ from sqlalchemy import ForeignKey
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseRepository,
-    BaseUserModel,
-    PayoutRejectedException,
-)
-from tempest_fastapi_sdk import PixKeyType
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.exceptions.wallet import PayoutRejectedException
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.testing.fakes import FakePayoutProvider
 from tempest_fastapi_sdk.wallet import (
     BaseWalletEntryModel,
@@ -283,7 +281,7 @@ What happens on each outcome:
 In production, swap the fake for `OpenPixPayoutProvider`:
 
 ```python
-from tempest_fastapi_sdk import HTTPClient, RetryPolicy
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
 from tempest_fastapi_sdk.integrations.payment.adapters import OpenPixPayoutProvider
 from tempest_fastapi_sdk.integrations.payment.openpix import OpenPixEnvironmentEnum
 
@@ -373,13 +371,9 @@ from sqlalchemy import String, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseRepository,
-    BaseUserModel,
-    PixKeyType,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.exceptions import ManualPayoutNotPendingException
 from tempest_fastapi_sdk.testing.fakes import FakeEmailUtils
 from tempest_fastapi_sdk.wallet import (
@@ -694,14 +688,10 @@ from sqlalchemy import ForeignKey
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseRepository,
-    BaseUserModel,
-    HTTPClient,
-    RetryPolicy,
-)
-from tempest_fastapi_sdk import PixKeyType
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseRepository
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.utils import HTTPClient, RetryPolicy
+from tempest_fastapi_sdk.utils import PixKeyType
 from tempest_fastapi_sdk.integrations.payment.adapters import OpenPixPayoutProvider
 from tempest_fastapi_sdk.integrations.payment.openpix import OpenPixEnvironmentEnum
 from tempest_fastapi_sdk.wallet import (

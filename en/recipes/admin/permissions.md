@@ -15,7 +15,7 @@ orders but can't delete, an "editor" that only touches content — pass an
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminPermissionEnum,
     UserModelAuthBackend,
@@ -92,7 +92,7 @@ approval, not `EDIT`:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminAction,
     AdminModel,
     AdminPermissionEnum,
@@ -153,7 +153,7 @@ decides instead, asked `(principal, AdminSurfaceEnum)`:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminPermissionEnum,
     AdminSurfaceEnum,
@@ -217,7 +217,7 @@ from typing import Any
 
 from sqlalchemy import ColumnElement, false, true
 
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import TicketModel, UserModel
@@ -370,13 +370,13 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.admin import (
     AdminModel,
     AdminPermissionEnum,
-    JWTUtils,
     UserModelAuthBackend,
     make_admin_router,
 )
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.admin import make_jwt_impersonation_handler
 
 from src.admin import site
@@ -440,7 +440,8 @@ from typing import Any
 
 from fastapi import Depends
 
-from tempest_fastapi_sdk import ForbiddenException, token_actor
+from tempest_fastapi_sdk import ForbiddenException
+from tempest_fastapi_sdk.utils import token_actor
 
 from src.api.dependencies.auth import bearer
 
@@ -466,7 +467,8 @@ inside `AsyncSession.run_sync`, so it may read a lazy relationship
 `AsyncAttrs.awaitable_attrs`):
 
 ```python
-from tempest_fastapi_sdk import AdminModel, JWTUtils
+from tempest_fastapi_sdk.admin import AdminModel
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.admin import make_jwt_impersonation_handler
 
 from src.admin import site
@@ -490,7 +492,7 @@ function of the same shape — `handler(operator, account) -> str`, sync or
 `async`:
 
 ```python
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import UserModel

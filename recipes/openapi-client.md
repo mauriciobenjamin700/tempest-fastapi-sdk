@@ -162,7 +162,7 @@ Seis coisas acontecendo aí:
 ### `client.py`
 
 ```python
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from .schemas import Customer, CustomerStatus
 
@@ -206,7 +206,7 @@ credenciais continuam sendo seus:
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from src.core.settings import settings
 from src.integrations.terceiro import DEFAULT_BASE_URL, TerceiroClient
@@ -224,7 +224,7 @@ E usando:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from src.integrations.terceiro import TerceiroClient
 from src.integrations.terceiro.schemas import CustomerStatus
@@ -251,7 +251,7 @@ asyncio.run(main())
 
     ```python
     import httpx
-    from tempest_fastapi_sdk import HTTPClient
+    from tempest_fastapi_sdk.utils import HTTPClient
 
     from src.integrations.terceiro import DEFAULT_BASE_URL, TerceiroClient
 

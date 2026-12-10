@@ -455,7 +455,7 @@ reivindicável por qualquer remetente.
 ```python
 from uuid import UUID
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 from tempest_fastapi_sdk.chat import ChatService
 
 

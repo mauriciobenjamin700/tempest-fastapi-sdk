@@ -12941,7 +12941,7 @@ service along with whatever else shares the partition.</p>
 <h3 id="if-you-want-the-old-behavior">If you want the old behavior<a class="headerlink" href="#if-you-want-the-old-behavior" title="Permanent link">&para;</a></h3>
 <p><code>max_bytes=0</code> restores the plain <code>FileHandler</code> — for a host where <code>logrotate</code>
 or a sidecar already owns retention:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_logging</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_logging</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">configure_logging</span><span class="p">(</span><span class="n">level</span><span class="o">=</span><span class="s2">"INFO"</span><span class="p">,</span> <span class="n">max_bytes</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
 </span></code></pre></div>

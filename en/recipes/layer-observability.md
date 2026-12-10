@@ -27,7 +27,7 @@ emit a structured log record carrying `layer`, `op`, `duration_ms`, and
 import asyncio
 import logging
 
-from tempest_fastapi_sdk import configure_logging, timed
+from tempest_fastapi_sdk.core import configure_logging, timed
 
 configure_logging(level="INFO", file_output=False)
 
@@ -74,7 +74,7 @@ silently dropped.
 ```python
 import logging
 
-from tempest_fastapi_sdk import timed
+from tempest_fastapi_sdk.core import timed
 
 
 @timed(
@@ -105,13 +105,8 @@ decorating each one by hand.
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import (
-    AccessLogMiddleware,
-    RequestIDMiddleware,
-    configure_logging,
-    instrument_layer,
-    timed,
-)
+from tempest_fastapi_sdk.api import AccessLogMiddleware, RequestIDMiddleware
+from tempest_fastapi_sdk.core import configure_logging, instrument_layer, timed
 
 configure_logging(level="INFO", file_output=False)
 
@@ -242,7 +237,7 @@ outside `AccessLogMiddleware`:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.core import (
     clear_layer_timings,
     get_layer_timings,
     start_layer_timings,

@@ -12,7 +12,7 @@ End-to-end signup + login + protected route using `PasswordUtils` and `JWTUtils`
 # src/core/security.py
 from datetime import timedelta
 
-from tempest_fastapi_sdk import JWTUtils, PasswordUtils
+from tempest_fastapi_sdk.utils import JWTUtils, PasswordUtils
 
 from src.core.settings import settings
 
@@ -64,7 +64,8 @@ class TokenResponseSchema(BaseSchema):
 # src/services/auth.py
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import JWTUtils, PasswordUtils, UnauthorizedException
+from tempest_fastapi_sdk import UnauthorizedException
+from tempest_fastapi_sdk.utils import JWTUtils, PasswordUtils
 
 from src.db.repositories import UserRepository
 from src.schemas.auth import LoginSchema, TokenResponseSchema
@@ -146,7 +147,7 @@ The token is looked up in **header → cookie → query string**, first hit wins
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from tempest_fastapi_sdk import make_jwt_user_dependency
+from tempest_fastapi_sdk.api import make_jwt_user_dependency
 
 from src.api.app import db
 from src.core.security import tokens

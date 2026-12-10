@@ -206,7 +206,7 @@ tempest user set-password --email ana@example.com
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
-    from tempest_fastapi_sdk import UserAuthService
+    from tempest_fastapi_sdk.auth import UserAuthService
 
 
     async def force_logout(

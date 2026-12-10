@@ -34,10 +34,10 @@ from uuid import uuid4
 from fastapi import FastAPI, Form, UploadFile
 from pydantic import BaseModel
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.utils import (
     ImageMediaTypeEnum,
     read_upload_capped,
-    register_exception_handlers,
     strip_image_metadata,
 )
 
@@ -235,7 +235,7 @@ width and height from the header and checks them against `max_pixels`
 **before** decoding any pixel:
 
 ```python
-from tempest_fastapi_sdk import DEFAULT_MAX_IMAGE_PIXELS, strip_image_metadata
+from tempest_fastapi_sdk.utils import DEFAULT_MAX_IMAGE_PIXELS, strip_image_metadata
 
 
 def clean_avatar(data: bytes) -> bytes:

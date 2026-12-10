@@ -10,12 +10,8 @@ Part of the [Admin site](https://mauriciobenjamin700.github.io/tempest-fastapi-s
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AdminSite,
-    AsyncDatabaseManager,
-    UserModelAuthBackend,
-    make_admin_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import AdminSite, UserModelAuthBackend, make_admin_router
 from tempest_fastapi_sdk.admin import TaskPanelService
 from tempest_fastapi_sdk.tasks import JobStore, TaskQueue
 
@@ -101,7 +97,7 @@ For the paginated, filterable, exportable list the admin already knows how to
 render, register the job model too — symmetric to the dead-letter panel:
 
 ```python
-from tempest_fastapi_sdk import AdminSite
+from tempest_fastapi_sdk.admin import AdminSite
 from tempest_fastapi_sdk.tasks import make_job_admin_model
 
 from src.db.models import JobModel

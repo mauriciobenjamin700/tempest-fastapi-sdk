@@ -412,7 +412,7 @@ built: AgentTool = typed_tool(
 This is where the module meets the rest of the SDK:
 
 ```python title="multimodal_setup.py" hl_lines="40"
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.agents import (
     Agent,
     describe_image_tool,
@@ -1068,7 +1068,7 @@ are still retried.
     10.0 s `POST /api/chat`, and inside an agent the run ended in `error`
     after 33.73 s. On those versions, pass
     `retry_policy=RetryPolicy(max_attempts=1)` (with
-    `from tempest_fastapi_sdk import RetryPolicy`): with it, the agent run
+    `from tempest_fastapi_sdk.utils import RetryPolicy`): with it, the agent run
     ended in `error` after 10.84 s — one attempt, which is the default
     behaviour from v0.303.2 on.
 

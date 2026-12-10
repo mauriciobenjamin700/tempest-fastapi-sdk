@@ -14272,7 +14272,7 @@ redacted; lists, tuples and sets are redacted item by item (and
 come back as lists); strings go through :meth:<code>redact_text</code>;
 <code>bool</code>/<code>int</code>/<code>float</code>/<code>None</code> are kept. Anything else is
 rendered with <code>str</code> first — which is what
-:class:<code>~tempest_fastapi_sdk.JSONFormatter</code> would write for it
+:class:<code>~tempest_fastapi_sdk.core.JSONFormatter</code> would write for it
 anyway — so an object whose <code>repr</code> quotes an e-mail does not slip
 past.</p>
 
@@ -14517,7 +14517,7 @@ sensitive too).</p>
         <p>Redact a log record in place before any formatter renders it.</p>
 <p>Attach it to a <strong>handler</strong>, not a logger: a logger's filters do not run
 for records propagated from its children, a handler's do.
-:func:<code>tempest_fastapi_sdk.configure_logging</code> does that for every
+:func:<code>tempest_fastapi_sdk.core.configure_logging</code> does that for every
 handler it installs when <code>redact</code> is set; attach it yourself to any
 handler you add on top (Sentry, a syslog sink).</p>
 <p>What it rewrites:</p>
@@ -14528,14 +14528,14 @@ handler you add on top (Sentry, a syslog sink).</p>
   replaced before rendering.</li>
 <li><code>exc_text</code> — the traceback is rendered from <code>exc_info</code> (unless a
   previous step already did) and redacted. Both the stdlib formatter
-  and :class:<code>~tempest_fastapi_sdk.JSONFormatter</code> prefer <code>exc_text</code>
+  and :class:<code>~tempest_fastapi_sdk.core.JSONFormatter</code> prefer <code>exc_text</code>
   over re-rendering <code>exc_info</code>.</li>
 <li><code>stack_info</code> — redacted as text.</li>
 <li>every <code>extra=</code> field — sensitive keys replaced whole, other values
   through :meth:<code>RedactionPolicy.redact_value</code>.</li>
 </ul>
 <p>The record is marked once redacted by a given policy, so the several
-handlers :func:<code>~tempest_fastapi_sdk.configure_logging</code> installs pay for
+handlers :func:<code>~tempest_fastapi_sdk.core.configure_logging</code> installs pay for
 it once per record. The filter never drops a record.</p>
 
 
@@ -15038,7 +15038,7 @@ and the <code>?token=</code> the default activation and reset link templates car
 <p>Replaces the token segment of every :data:<code>CAPABILITY_PATH_SEGMENTS</code>
 route and the value of every <code>signature=</code> / <code>*token=</code> query
 parameter. Apply it separately to a path and to a query string, which
-is what :class:<code>~tempest_fastapi_sdk.AccessLogMiddleware</code> does by
+is what :class:<code>~tempest_fastapi_sdk.api.AccessLogMiddleware</code> does by
 default.</p>
 
 
@@ -15154,7 +15154,7 @@ default.</p>
 <p>Covers the RevenueCat secret key (<code>sk_</code> and eight or more alphanumerics)
 and the Stripe secret and restricted keys (<code>sk_live_</code>, <code>sk_test_</code>,
 <code>rk_live_</code>, <code>rk_test_</code>). Not part of :data:<code>DEFAULT_REDACT_PATTERNS</code>;
-:func:<code>~tempest_fastapi_sdk.make_sentry_before_send</code> adds it to its default
+:func:<code>~tempest_fastapi_sdk.core.make_sentry_before_send</code> adds it to its default
 policy, and a log policy opts in with <code>extra_patterns</code>.</p>
 
     </div>
@@ -15683,7 +15683,8 @@ line carries the originating request ID.</p>
 <p>Subclasses :class:<code>DeprecationWarning</code>, so every filter that already
 matches deprecations (<code>-W error::DeprecationWarning</code>, pytest's
 summary) keeps matching, and a consumer can target the SDK's
-deprecations alone with <code>error::tempest_fastapi_sdk.TempestDeprecationWarning</code>.
+deprecations alone with
+<code>error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning</code>.
 The message always names the replacement and the version that removes
 the old name.</p>
 
@@ -15842,9 +15843,9 @@ the bare value (<code>"paid"</code>), never <code>"OrderStatus.PAID"</code> — 
 so a service never hard-codes a bare <code>"pt-BR"</code> string again. Each
 member's value is the BCP-47 tag itself, so members compare equal to and
 bind to a <code>String</code> column as that tag (e.g. <code>LocaleEnum.PT_BR == "pt-BR"</code>).</p>
-<p>Pair it with :class:<code>tempest_fastapi_sdk.LocaleColumnMixin</code> to add a
+<p>Pair it with :class:<code>tempest_fastapi_sdk.db.LocaleColumnMixin</code> to add a
 <code>locale</code> column to a model, and with
-:class:<code>tempest_fastapi_sdk.MessageCatalog</code> to resolve localized text.</p>
+:class:<code>tempest_fastapi_sdk.exceptions.MessageCatalog</code> to resolve localized text.</p>
 
 
 <details class="note" open>
@@ -15901,7 +15902,7 @@ add the member upstream when it becomes common.</p>
 <code>"pt-br"</code> all resolve to :attr:<code>LocaleEnum.PT_BR</code> — and the bare primary
 subtag (<code>"pt"</code> -&gt; <code>PT_BR</code>, <code>"en"</code> -&gt; <code>EN_US</code>; the first member
 declared for that subtag wins). This is the normalizer behind
-:data:<code>tempest_fastapi_sdk.LocaleField</code>, mirroring <code>normalize_uf</code> for
+:data:<code>tempest_fastapi_sdk.utils.LocaleField</code>, mirroring <code>normalize_uf</code> for
 <code>UFField</code>.</p>
 
 
@@ -16260,7 +16261,7 @@ level plus a dedicated <code>500.log</code>:</p>
   <code>500.log</code>.</li>
 </ul>
 <p>File handlers always emit JSON regardless of <code>json_output</code> so the
-:func:<code>tempest_fastapi_sdk.make_logs_router</code> endpoint can parse them.</p>
+:func:<code>tempest_fastapi_sdk.api.make_logs_router</code> endpoint can parse them.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -16456,7 +16457,7 @@ never cut by size, so a burst of logging inside one period
 grows that period's file. Rotated files are named with the
 period's UTC start (<code>info.log.2026-10-20</code>, or
 <code>info.log.2026-10-20_13</code> for <code>"H"</code>) and are read by
-:func:<code>~tempest_fastapi_sdk.read_log_entries</code> like
+:func:<code>~tempest_fastapi_sdk.api.read_log_entries</code> like
 <code>info.log.1</code> is. <code>None</code> or <code>""</code> (default) keeps
 size-based rotation.</p>
               </div>
@@ -16497,11 +16498,11 @@ period (default <code>1</code>). Must be at least <code>1</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When truthy, attach a
-:class:<code>~tempest_fastapi_sdk.RedactionFilter</code> to <strong>every</strong>
+:class:<code>~tempest_fastapi_sdk.core.RedactionFilter</code> to <strong>every</strong>
 handler installed here — on the handler and not on the logger,
 because a logger's filters do not run for records propagated
 from its children. <code>True</code> uses <code>RedactionPolicy()</code>; pass a
-:class:<code>~tempest_fastapi_sdk.RedactionPolicy</code> to add domain keys
+:class:<code>~tempest_fastapi_sdk.core.RedactionPolicy</code> to add domain keys
 or patterns. <code>False</code> (default) installs no filter and leaves
 records untouched. Redaction rewrites the record in place
 (<code>msg</code> becomes the rendered, redacted message and <code>args</code> is
@@ -16703,7 +16704,7 @@ overhead. Any additional keyword passed to the logger via
 step already rendered it — the same precedence the stdlib
 :class:<code>logging.Formatter</code> uses — and from <code>exc_info</code> only
 otherwise. That is what lets a handler filter such as
-:class:<code>~tempest_fastapi_sdk.RedactionFilter</code> redact the traceback:
+:class:<code>~tempest_fastapi_sdk.core.RedactionFilter</code> redact the traceback:
 rendering <code>exc_info</code> again would write the original text back over
 the redacted one.</p>
 

@@ -238,7 +238,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, UploadFile
 
-from tempest_fastapi_sdk import UploadUtils
+from tempest_fastapi_sdk.utils import UploadUtils
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
     GoogleDriveUploadStorage,
 )

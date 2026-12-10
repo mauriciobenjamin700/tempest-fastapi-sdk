@@ -10,7 +10,8 @@ in the application says *how long* it took; the database's plan says
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, explain_queries
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import explain_queries
 
 
 async def profile_page(
@@ -47,7 +48,8 @@ The repository exposes the same block as sugar:
 
 ```python
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, ExplainReport
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import ExplainReport
 
 
 async def profile_list(orders: BaseRepository[OrderModel]) -> ExplainReport:
@@ -88,7 +90,8 @@ planner without touching the data.
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, explain_queries
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import explain_queries
 
 
 async def insert_once(
@@ -120,7 +123,8 @@ If even the estimated plan is too expensive, turn the analysis off:
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import OrderModel
-from tempest_fastapi_sdk import BaseRepository, ExplainReport, explain_queries
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import ExplainReport, explain_queries
 
 
 async def estimate_only(
@@ -144,7 +148,7 @@ async def estimate_only(
 ## Reading the report
 
 ```python
-from tempest_fastapi_sdk import ExplainReport, QueryPlan
+from tempest_fastapi_sdk.db import ExplainReport, QueryPlan
 
 
 def worst(report: ExplainReport) -> QueryPlan | None:

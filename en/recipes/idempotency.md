@@ -33,11 +33,8 @@ The entry stores a digest of the method, path, query and body. Reusing the key f
 ```python
 from fastapi import FastAPI, Request
 
-from tempest_fastapi_sdk import (
-    IdempotencyMiddleware,
-    JWTUtils,
-    MemoryIdempotencyStore,
-)
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, MemoryIdempotencyStore
+from tempest_fastapi_sdk.utils import JWTUtils
 
 app = FastAPI()
 tokens = JWTUtils("change-me")
@@ -73,10 +70,7 @@ Use `principal_resolver=` when identity lives elsewhere, and derive it from some
 
 ```python
 from fastapi import FastAPI
-from tempest_fastapi_sdk import (
-    IdempotencyMiddleware,
-    MemoryIdempotencyStore,
-)
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, MemoryIdempotencyStore
 
 
 app = FastAPI()
@@ -105,10 +99,7 @@ app.add_middleware(
 ```python
 from fastapi import FastAPI
 from redis.asyncio import Redis
-from tempest_fastapi_sdk import (
-    IdempotencyMiddleware,
-    RedisIdempotencyStore,
-)
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, RedisIdempotencyStore
 
 from src.core.settings import settings
 
@@ -177,7 +168,7 @@ Whichever of the 3 attempts reaches the server, the end state is the same resour
 Implement the `IdempotencyStore` protocol:
 
 ```python
-from tempest_fastapi_sdk import CachedResponse, IdempotencyStore
+from tempest_fastapi_sdk.api import CachedResponse, IdempotencyStore
 
 
 class DynamoIdempotencyStore:

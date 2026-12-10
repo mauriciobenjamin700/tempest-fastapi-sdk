@@ -37,7 +37,7 @@ from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from uuid import UUID
 
-from tempest_fastapi_sdk import BaseDeviceTokenModel
+from tempest_fastapi_sdk.db import BaseDeviceTokenModel
 
 
 class DeviceModel(BaseDeviceTokenModel):
@@ -60,12 +60,9 @@ registro do FCM em `token`.
 
 ```python
 # src/api/dependencies/push.py
-from tempest_fastapi_sdk import (
-    FCMTransport,
-    FirebaseAuth,
-    WebPushDispatcher,
-    WebPushTransport,
-)
+from tempest_fastapi_sdk.auth import FirebaseAuth
+from tempest_fastapi_sdk.push import FCMTransport, WebPushTransport
+from tempest_fastapi_sdk.webpush import WebPushDispatcher
 
 from src.core.settings import settings
 
@@ -88,7 +85,8 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tempest_fastapi_sdk import BaseRepository, DeviceService
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.push import DeviceService
 
 from src.api.dependencies.push import transports
 from src.db.models import DeviceModel
@@ -102,7 +100,7 @@ def device_service(session: AsyncSession) -> DeviceService[Any]:
 
 ```python
 # src/api/routers/push.py
-from tempest_fastapi_sdk import make_push_router
+from tempest_fastapi_sdk.push import make_push_router
 
 from src.api.dependencies.auth import current_user_id
 from src.api.dependencies.services import device_service
@@ -144,7 +142,8 @@ import asyncio
 from typing import Any
 from uuid import UUID
 
-from tempest_fastapi_sdk import BaseRepository, DeviceService, PushPayloadSchema
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.push import DeviceService, PushPayloadSchema
 
 from src.api.dependencies.push import transports
 from src.db.models import DeviceModel
@@ -184,7 +183,7 @@ Saída típica com três aparelhos, um deles morto:
 ```python
 from typing import Protocol
 
-from tempest_fastapi_sdk import PushDevice, PushPayloadSchema
+from tempest_fastapi_sdk.push import PushDevice, PushPayloadSchema
 
 
 class PushDispatcher(Protocol):
@@ -258,12 +257,8 @@ import asyncio
 from typing import Any
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    DeviceService,
-    PushFanoutResult,
-    PushPayloadSchema,
-)
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.push import DeviceService, PushFanoutResult, PushPayloadSchema
 
 from src.api.dependencies.push import transports
 from src.db.models import DeviceModel
@@ -308,12 +303,8 @@ import asyncio
 from typing import Any
 from uuid import UUID
 
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    DeviceService,
-    PushPayloadSchema,
-    PushPlatformEnum,
-)
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.push import DeviceService, PushPayloadSchema, PushPlatformEnum
 
 from src.api.dependencies.push import transports
 from src.db.models import DeviceModel
@@ -360,7 +351,7 @@ explicitamente: `DeviceService.register(..., transfer_ownership=True)`, ou
 ### Configuração
 
 ```python
-from tempest_fastapi_sdk import BaseAppSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings
 from tempest_fastapi_sdk.settings import PushSettings
 
 
@@ -385,7 +376,7 @@ O contrato é um `Protocol`, então um transporte falso é uma classe com um
 método:
 
 ```python
-from tempest_fastapi_sdk import PushDevice, PushDeviceGoneError, PushPayloadSchema
+from tempest_fastapi_sdk.push import PushDevice, PushDeviceGoneError, PushPayloadSchema
 
 
 class FakeTransport:

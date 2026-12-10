@@ -19693,7 +19693,7 @@ entity is the model; <code>None</code> starts from
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A :class:<code>~tempest_fastapi_sdk.Q</code>
+                <p>A :class:<code>~tempest_fastapi_sdk.db.Q</code>
 condition tree ANDed with the rest.</p>
               </div>
             </td>
@@ -21736,7 +21736,7 @@ published. <code>None</code> keeps the store silent (Redis only).</p>
                 <p>Called with the channel id
 on every delivery; answers the broker channels (usually user
 ids, the default channel of
-:func:<code>~tempest_fastapi_sdk.make_sse_router</code>) allowed to see
+:func:<code>~tempest_fastapi_sdk.sse.make_sse_router</code>) allowed to see
 it. Required with <code>broker</code>; an empty answer delivers to
 nobody.</p>
               </div>
@@ -26316,7 +26316,7 @@ for a single element (:meth:<code>fetch_tags</code>).</p>
 <p>When <code>client</code> is omitted, the backend creates and owns an
 :class:<code>httpx.AsyncClient</code> — use <code>async with backend:</code> or call
 :meth:<code>aclose</code> when finished. When <code>client</code> is supplied by the caller
-(either :class:<code>~tempest_fastapi_sdk.HTTPClient</code> or
+(either :class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> or
 :class:<code>httpx.AsyncClient</code>), ownership stays with the caller and
 :meth:<code>aclose</code> is a no-op.</p>
 
@@ -26453,7 +26453,7 @@ Overpass rejects them with HTTP 406.</p>
                 <p>Optional pre-built
 client owned by the caller. When <code>None</code>, the backend creates
 and owns an :class:<code>httpx.AsyncClient</code>. When an
-:class:<code>~tempest_fastapi_sdk.HTTPClient</code> is passed, retries and
+:class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> is passed, retries and
 circuit breaking are handled by that client.</p>
               </div>
             </td>
@@ -35393,7 +35393,7 @@ answers:</p>
 <code>geocoder.geocode</code> is logged at <code>WARNING</code> (with the traceback) and
 the chain moves to the next step, so the worst outcome is the state
 centroid. Retrying belongs <strong>on the geocoder you inject</strong> — wrap its
-<code>geocode</code> with :func:<code>~tempest_fastapi_sdk.async_retry</code> — because this
+<code>geocode</code> with :func:<code>~tempest_fastapi_sdk.utils.async_retry</code> — because this
 function only sees the failure after your retries are spent.</p>
 
 

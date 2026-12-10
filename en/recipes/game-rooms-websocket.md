@@ -287,7 +287,7 @@ invalid, the connection closes with `4401` before the handshake. For the
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import JWTUtils
+from tempest_fastapi_sdk.utils import JWTUtils
 from tempest_fastapi_sdk.rooms import (
     RoomPolicy,
     RoomRegistry,

@@ -34,7 +34,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, setup_tracing
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.api import setup_tracing
 from tempest_fastapi_sdk.api import instrument_sqlalchemy_engine
 
 db: AsyncDatabaseManager = AsyncDatabaseManager("postgresql+asyncpg://...")
@@ -113,7 +114,7 @@ stdout, no collector required:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import setup_tracing
+from tempest_fastapi_sdk.api import setup_tracing
 
 app: FastAPI = FastAPI()
 setup_tracing(app, service_name="orders-api", otlp_endpoint=None)
@@ -128,7 +129,7 @@ child spans):
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import setup_tracing
+from tempest_fastapi_sdk.api import setup_tracing
 
 app: FastAPI = FastAPI()
 setup_tracing(
@@ -179,7 +180,8 @@ needed** — it uses only SQLAlchemy.
 ```python
 import logging
 
-from tempest_fastapi_sdk import AsyncDatabaseManager, SlowQueryLogger
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.db import SlowQueryLogger
 
 db: AsyncDatabaseManager = AsyncDatabaseManager("postgresql+asyncpg://...")
 
@@ -210,7 +212,7 @@ PII/secrets). In development, turn on `log_parameters=True` and/or
 ```python
 import logging
 
-from tempest_fastapi_sdk import SlowQueryLogger
+from tempest_fastapi_sdk.db import SlowQueryLogger
 
 from src.api.dependencies.resources import db
 

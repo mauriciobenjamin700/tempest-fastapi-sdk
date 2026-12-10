@@ -82,7 +82,8 @@ import asyncio
 from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import BaseModel, BaseRepository, UnknownFilterKeyException
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import UnknownFilterKeyException
 
 
 class TicketModel(BaseModel):
@@ -165,11 +166,8 @@ import asyncio
 from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    InvalidFilterValueException,
-)
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import InvalidFilterValueException
 
 
 class TicketModel(BaseModel):
@@ -236,12 +234,8 @@ import asyncio
 
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseRepository,
-    InvalidFilterValueException,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import InvalidFilterValueException
 
 
 class ProductModel(BaseModel):
@@ -313,7 +307,7 @@ operators for free: just declare a field named `<column>__<op>`. No extra
 inheritance, no mixin — the field name *is* the operator.
 
 ```python
-from tempest_fastapi_sdk import BasePaginationFilterSchema
+from tempest_fastapi_sdk.schemas import BasePaginationFilterSchema
 from pydantic import Field
 
 
@@ -394,7 +388,7 @@ already in a store does not update in lockstep with its backend.
 As of v0.261.0 there is a ready-made variant:
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.schemas import (
     CompactPaginationFilterSchema,
     CompactPaginationSchema,
 )
@@ -425,7 +419,7 @@ If your wire name is neither `page_size` nor `size`, both base classes turn
 ```python
 from pydantic import Field
 
-from tempest_fastapi_sdk import BasePaginationSchema
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
 
 
 class MyPage(BasePaginationSchema[int]):

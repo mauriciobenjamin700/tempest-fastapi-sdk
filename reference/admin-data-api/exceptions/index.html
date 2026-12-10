@@ -13661,7 +13661,7 @@ consumer: <code>CategoryInUseException.code</code> would answer the inherited
 answer <code>"CATEGORY_IN_USE"</code>. Since reading it would then require
 instantiating — which means knowing each <code>__init__</code> signature —
 tooling that documents the errors a route can raise
-(:func:<code>tempest_fastapi_sdk.error_responses</code>) cannot work at all.
+(:func:<code>tempest_fastapi_sdk.api.error_responses</code>) cannot work at all.
 A subclass that declares no <code>code</code> of its own warns with
 :class:<code>InheritedErrorCodeWarning</code>.</p>
 <p>The matching exception handler (see
@@ -13712,10 +13712,10 @@ message is generic.</p>
         that: the record is logged at it, without a traceback, without
         the marker, and <code>on_server_error</code> is not called. The status
         code and the envelope do not change.
-        :class:<code>~tempest_fastapi_sdk.IntegrationDisabledException</code>
+        :class:<code>~tempest_fastapi_sdk.exceptions.IntegrationDisabledException</code>
         declares <code>logging.WARNING</code> (an integration switched off by
         configuration answers <code>503</code> by design), and so does
-        :class:<code>~tempest_fastapi_sdk.EmailDeliveryException</code>, whose SMTP
+        :class:<code>~tempest_fastapi_sdk.exceptions.EmailDeliveryException</code>, whose SMTP
         failure the mailer already logged at <code>ERROR</code>.</p>
 
 
@@ -13958,11 +13958,11 @@ neither <code>code</code> nor <code>message_key</code> and therefore answers wit
 of the SDK's generic identifiers (<code>"CONFLICT"</code>, <code>"NOT_FOUND"</code>,
 …). Clients cannot tell such a failure apart from any other with the
 same status, and OpenAPI tooling cannot document it — see
-:func:<code>tempest_fastapi_sdk.error_responses</code>.</p>
+:func:<code>tempest_fastapi_sdk.api.error_responses</code>.</p>
 <p>Silence it per-project when the pattern is deliberate::</p>
 <div class="language-text highlight"><pre><span></span><code>import warnings
 
-from tempest_fastapi_sdk import InheritedErrorCodeWarning
+from tempest_fastapi_sdk.exceptions import InheritedErrorCodeWarning
 
 warnings.filterwarnings("ignore", category=InheritedErrorCodeWarning)
 </code></pre></div>
@@ -14126,8 +14126,8 @@ for collection endpoints — those should return <code>[]</code> instead.</p>
 <p>The returned class is a real
 :class:<code>~tempest_fastapi_sdk.exceptions.NotFoundException</code> subclass —
 it declares <code>code</code> in its body, so
-:func:<code>~tempest_fastapi_sdk.error_responses</code> documents it and no
-:class:<code>~tempest_fastapi_sdk.InheritedErrorCodeWarning</code> is raised —
+:func:<code>~tempest_fastapi_sdk.api.error_responses</code> documents it and no
+:class:<code>~tempest_fastapi_sdk.exceptions.InheritedErrorCodeWarning</code> is raised —
 and it accepts both call shapes::</p>
 <div class="language-text highlight"><pre><span></span><code>BudgetNotFoundException = not_found_exception(
     "BUDGET_NOT_FOUND",
@@ -15034,13 +15034,13 @@ line for callers that reach the repository without one.</p>
 
 
         <p>Raised when a password is above bcrypt's 72-byte input limit.</p>
-<p>:meth:<code>~tempest_fastapi_sdk.PasswordUtils.hash</code> raises it instead of
+<p>:meth:<code>~tempest_fastapi_sdk.utils.PasswordUtils.hash</code> raises it instead of
 letting bcrypt's own <code>ValueError</code> escape, which reached the client
 as a <code>500</code> whenever a caller hashed a password without running
-:func:<code>~tempest_fastapi_sdk.check_password_policy</code> first (a seed
+:func:<code>~tempest_fastapi_sdk.utils.check_password_policy</code> first (a seed
 script, an admin action, a hand-written signup). The limit is in
 UTF-8 <strong>bytes</strong>, so an accented letter costs two and an emoji four.</p>
-<p>The response is the one :class:<code>~tempest_fastapi_sdk.UserAuthService</code>
+<p>The response is the one :class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code>
 already gives for the same violation: status <code>422</code>, code
 <code>VALIDATION_ERROR</code>, catalog key <code>PASSWORD_TOO_LONG</code> and
 <code>details={"max_bytes": 72, "length_bytes": &lt;n&gt;}</code>.</p>
@@ -15996,7 +15996,7 @@ environment"</code>.</p>
 
 
         <p>Raised when the SMTP server could not take a message.</p>
-<p>:meth:<code>~tempest_fastapi_sdk.EmailUtils.send</code> raises it for every
+<p>:meth:<code>~tempest_fastapi_sdk.utils.EmailUtils.send</code> raises it for every
 transport failure: the host does not resolve, the connection is
 refused or times out, the TLS handshake fails (<code>SMTP_USE_SSL=true</code>
 against the STARTTLS port <code>587</code> answers <code>[SSL:
@@ -22116,7 +22116,7 @@ endpoint would accept a token minted for any other application (see
 cannot perform it disables the token-in-hand route rather than
 weakening it.</p>
 <p>It is a wiring fault, not a caller mistake — hence 501 and not 4xx.
-Fix it by giving :class:<code>~tempest_fastapi_sdk.OIDCProvider</code> a
+Fix it by giving :class:<code>~tempest_fastapi_sdk.api.OIDCProvider</code> a
 <code>token_verifier</code> or an RFC 7662 <code>introspection_url</code>, pointing a
 client at a Google-shaped <code>tokeninfo_url</code>, or by overriding
 <code>verify_token_audience</code> with whatever the provider does offer.</p>

@@ -12459,6 +12459,34 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#03920-2026-12-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.392.0] — 2026-12-10
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.392.0] — 2026-12-10">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#deprecated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deprecated
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#03910-2026-12-10" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -16194,7 +16222,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deprecated" class="md-nav__link">
+  <a href="#deprecated_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Deprecated
@@ -17729,6 +17757,45 @@
 <p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <h2 id="unreleased">[Unreleased]<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="03920-2026-12-10">[0.392.0] — 2026-12-10<a class="headerlink" href="#03920-2026-12-10" title="Permanent link">&para;</a></h2>
+<h3 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>A raiz <code>tempest_fastapi_sdk</code> da 1.0 é só o núcleo (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1085" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1085">#1085</a>).</strong> Como o
+  <code>from fastapi import FastAPI, APIRouter, Depends</code>, a raiz fica na 1.0.0
+  com 16 nomes: <code>TempestAPIRouter</code>, <code>register_exception_handlers</code>,
+  <code>run_server</code>, <code>BaseModel</code>, <code>BaseRepository</code>, <code>BaseService</code>,
+  <code>BaseController</code>, <code>Controller</code>, <code>BaseSchema</code>, <code>BaseResponseSchema</code>,
+  <code>AsyncDatabaseManager</code>, <code>AppException</code>, <code>NotFoundException</code>,
+  <code>ConflictException</code>, <code>ForbiddenException</code> e <code>UnauthorizedException</code>. Os
+  outros 891 nomes da raiz continuam importando e resolvem para o mesmo
+  objeto do subpacote, mas agora emitem <code>TempestDeprecationWarning</code>
+  (<code>removed_in="1.0.0"</code>) com o import novo, por exemplo
+  <code>from tempest_fastapi_sdk.auth import UserAuthService</code>; os apelidos
+  <code>CPF</code>/<code>CNPJ</code>/<code>CPFOrCNPJ</code>/<code>PhoneBR</code>/<code>CEP</code> seguem com a mensagem da 0.390.0.
+  O <code>__all__</code> raiz passou a ter só o núcleo e <code>__version__</code>, então
+  <code>from tempest_fastapi_sdk import *</code> não avisa; o bloco <code>TYPE_CHECKING</code>
+  mantém todos os nomes, e um import antigo da raiz continua passando no
+  <code>mypy --strict</code> do consumidor (<code>tests/core/test_root_deprecation.py</code>).
+  As 891 entradas do registro saem do mapa da raiz
+  (<code>root_export_deprecations()</code>), conferidas por
+  <code>tests/test_deprecation_registry_guard.py</code>, e o
+  <code>tests/test_root_import_guard.py</code> falha quando código, teste, template ou
+  doc do repositório importa da raiz um nome fora do núcleo. Código que o
+  SDK escreve no seu projeto também mudou: o <code>tempest new</code> importa dos
+  subpacotes, o <code>tempest openapi fix</code> insere
+  <code>from tempest_fastapi_sdk.api import error_responses</code>, o cliente gerado
+  importa <code>HTTPClient</code>/<code>form_encode</code> de <code>tempest_fastapi_sdk.utils</code> e os
+  schemas gerados importam <code>BaseStrEnum</code>/<code>BaseIntEnum</code> de
+  <code>tempest_fastapi_sdk.core</code>. Docs, README e exemplos de docstring passam a
+  ensinar o import do subpacote; a política está em <code>docs/deprecation.md</code>
+  (seção "Raiz na 1.0").
+  <strong>Migração:</strong> rode a suíte com
+  <code>-W error::tempest_fastapi_sdk.core.TempestDeprecationWarning</code> e troque
+  cada import que ela acusar pelo que a mensagem diz
+  (<code>from tempest_fastapi_sdk import PasswordUtils</code> →
+  <code>from tempest_fastapi_sdk.utils import PasswordUtils</code>); deixe na raiz só
+  os 16 nomes do núcleo.</li>
+</ul>
 <h2 id="03910-2026-12-10">[0.391.0] — 2026-12-10<a class="headerlink" href="#03910-2026-12-10" title="Permanent link">&para;</a></h2>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
@@ -25755,7 +25822,7 @@ seções 0.309.0.</p>
   o import.</p>
 </li>
 </ul>
-<h3 id="deprecated">Deprecated<a class="headerlink" href="#deprecated" title="Permanent link">&para;</a></h3>
+<h3 id="deprecated_1">Deprecated<a class="headerlink" href="#deprecated_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>MinIOSettings</code> → <code>StorageSettings</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/457" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #457">#457</a>).</strong> Continua importável como
   subclasse de <code>StorageSettings</code>; listar como base direta (ou instanciar)
@@ -40809,7 +40876,7 @@ that is not this repository. Three things only that setting can show.</p>
   outbox primitive was corrected (it ships <code>BaseOutboxModel</code> /
   <code>OutboxRelay</code> / <code>save_with_outbox</code>).</li>
 </ul>
-<h3 id="deprecated_1">Deprecated<a class="headerlink" href="#deprecated_1" title="Permanent link">&para;</a></h3>
+<h3 id="deprecated_2">Deprecated<a class="headerlink" href="#deprecated_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>AsyncBrokerManager</code>, <code>AsyncTaskBrokerManager</code> and <code>AsyncTaskScheduler</code>
   remain fully functional but are superseded by <code>MessageBroker</code> /

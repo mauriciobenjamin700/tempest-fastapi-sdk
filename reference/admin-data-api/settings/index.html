@@ -16012,7 +16012,7 @@ giving mypy and basedpyright full checking on every <code>**</code> unpack.</p>
 
 
 
-        <p>Keyword arguments for :func:<code>~tempest_fastapi_sdk.configure_logging</code>.</p>
+        <p>Keyword arguments for :func:<code>~tempest_fastapi_sdk.core.configure_logging</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.LogSettings.logging_kwargs</code>.</p>
 
 
@@ -16408,7 +16408,7 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.JWTUtils</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.utils.JWTUtils</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.JWTSettings.jwt_kwargs</code>.</p>
 
 
@@ -16516,7 +16516,7 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.EmailUtils</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.utils.EmailUtils</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.EmailSettings.email_kwargs</code>.</p>
 
 
@@ -16692,7 +16692,7 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.UploadUtils</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.utils.UploadUtils</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.UploadSettings.upload_kwargs</code>.</p>
 
 
@@ -16802,7 +16802,7 @@ size-based rotation (<code>LOG_ROTATE_WHEN</code>).</p>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.WebPushDispatcher</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.webpush.WebPushDispatcher</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.WebPushSettings.webpush_kwargs</code>.</p>
 
 
@@ -17100,7 +17100,7 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.GoogleOAuthClient</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.api.GoogleOAuthClient</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.OAuthSettings.google_kwargs</code>.</p>
 
 
@@ -17209,7 +17209,7 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.GitHubOAuthClient</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.api.GitHubOAuthClient</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.OAuthSettings.github_kwargs</code>.</p>
 
 
@@ -17306,7 +17306,8 @@ the chosen protocol/mechanism, or <code>None</code> under <code>PLAINTEXT</code>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.LocalObjectStorageClient</code>.</p>
+        <p>Keyword arguments for the local object storage client.</p>
+<p>The client is :class:<code>~tempest_fastapi_sdk.storage.LocalObjectStorageClient</code>.</p>
 <p>Returned by
 :meth:<code>~tempest_fastapi_sdk.settings.StorageSettings.local_storage_kwargs</code>.</p>
 
@@ -17478,7 +17479,7 @@ may be read alongside encrypted ones, present only when
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.AsyncMinIOClient</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs</code>
 and its pre-rename alias
 :meth:<code>~tempest_fastapi_sdk.settings.StorageSettings.minio_kwargs</code>.</p>
@@ -18399,7 +18400,7 @@ Gemini <code>reasoning_effort</code> values.</p>
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.HTTPClient</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.OpenPixSettings.openpix_kwargs</code>,
 :meth:<code>~tempest_fastapi_sdk.settings.MercadoPagoSettings.mercado_pago_kwargs</code>,
 and :meth:<code>~tempest_fastapi_sdk.settings.RevenueCatSettings.revenuecat_kwargs</code>.</p>
@@ -18968,7 +18969,7 @@ leftmost content is whatever the client sent.</p>
 
         <p>Configuration for the bundled signup / activation / reset flows.</p>
 <p>Consumed by :class:<code>tempest_fastapi_sdk.auth.UserAuthService</code>
-and :func:<code>tempest_fastapi_sdk.make_auth_router</code>. Each flag
+and :func:<code>tempest_fastapi_sdk.auth.make_auth_router</code>. Each flag
 has a sensible production default; flip <code>AUTH_AUTO_ACTIVATE</code>
 or <code>AUTH_RETURN_TOKEN_IN_RESPONSE</code> only in dev / CI.</p>
 <p>Without :class:<code>EnvironmentSettings</code> composed, the service reads the
@@ -20255,7 +20256,7 @@ if you changed it.</p>
     <div class="doc doc-contents ">
 
         <p>Map these settings onto <code>GoogleOAuthClient</code>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">GoogleOAuthClient</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">GoogleOAuthClient</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">client</span><span class="p">:</span> <span class="n">GoogleOAuthClient</span> <span class="o">=</span> <span class="n">GoogleOAuthClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">google_kwargs</span><span class="p">())</span>
 </span></code></pre></div>
@@ -20925,7 +20926,7 @@ period. Default: <code>1</code>.</p>
               <div class="doc-md-description">
                 <p>Redact e-mails, credentials and sensitive
 <code>extra=</code> keys from every record with the default
-:class:<code>~tempest_fastapi_sdk.RedactionPolicy</code>. Default:
+:class:<code>~tempest_fastapi_sdk.core.RedactionPolicy</code>. Default:
 <code>False</code>.</p>
               </div>
             </td>
@@ -22205,7 +22206,7 @@ Default: <code>True</code>.</p>
 
         <p>SMTP / transactional email configuration.</p>
 <p>Mirrors the constructor arguments of
-:class:<code>tempest_fastapi_sdk.EmailUtils</code> so a service can wire it up
+:class:<code>tempest_fastapi_sdk.utils.EmailUtils</code> so a service can wire it up
 with <code>EmailUtils(**settings.email_kwargs())</code>.</p>
 <p>Each attribute below is also the name of the environment variable
 that sets it (matched case-sensitively, no prefix).</p>
@@ -22418,7 +22419,7 @@ produces no violation.</p>
 
         <p>Map these settings onto :class:<code>EmailUtils</code> constructor kwargs.</p>
 <p>The setting names follow SMTP conventions while
-:class:<code>tempest_fastapi_sdk.EmailUtils</code> uses transport-oriented
+:class:<code>tempest_fastapi_sdk.utils.EmailUtils</code> uses transport-oriented
 names, so this method bridges the two:</p>
 <ul>
 <li><code>SMTP_USE_TLS</code> (STARTTLS after connect, port 587) maps to
@@ -22467,7 +22468,7 @@ deployment that never touches the flag is unchanged.</p>
       </tbody>
     </table>
         <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk import EmailUtils
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.utils import EmailUtils
 &gt;&gt;&gt; mailer = EmailUtils(**settings.email_kwargs())
 </code></pre></div>
 
@@ -22596,7 +22597,7 @@ the class docstring.</p>
 
 
         <p>Shared-secret <code>X-Token</code> configuration.</p>
-<p>Used by :func:<code>tempest_fastapi_sdk.make_token_dependency</code> for
+<p>Used by :func:<code>tempest_fastapi_sdk.api.make_token_dependency</code> for
 internal service-to-service authentication. Validation is performed
 with :func:<code>hmac.compare_digest</code>.</p>
 <p>Each attribute below is also the name of the environment variable
@@ -22621,7 +22622,7 @@ that sets it (matched case-sensitively, no prefix).</p>
             <td>
               <div class="doc-md-description">
                 <p>Expected <code>X-Token</code> header value. Empty
-makes :func:<code>~tempest_fastapi_sdk.make_token_dependency</code> raise
+makes :func:<code>~tempest_fastapi_sdk.api.make_token_dependency</code> raise
 unless the caller passes <code>allow_unauthenticated=True</code>.
 Default: <code>""</code>.</p>
               </div>
@@ -22667,7 +22668,7 @@ Default: <code>""</code>.</p>
         <p>Refuse an empty shared secret in production.</p>
 <p>An empty <code>TOKEN_SECRET</code> passed with
 <code>allow_unauthenticated=True</code> turns
-:func:<code>~tempest_fastapi_sdk.make_token_dependency</code> into a gate
+:func:<code>~tempest_fastapi_sdk.api.make_token_dependency</code> into a gate
 that lets every request through; production refuses that pair.</p>
 
 
@@ -22735,7 +22736,7 @@ that lets every request through; production refuses that pair.</p>
 
         <p>File upload constraints.</p>
 <p>Mirrors the constructor arguments of
-:class:<code>tempest_fastapi_sdk.UploadUtils</code>.</p>
+:class:<code>tempest_fastapi_sdk.utils.UploadUtils</code>.</p>
 <p>Each attribute below is also the name of the environment variable
 that sets it (matched case-sensitively, no prefix).</p>
 
@@ -22908,7 +22909,7 @@ bucket instead.</p>
 argument passed to a loader always wins, so a service pins the cache
 and the offline switch once — compose, chart, systemd unit — and a
 call that needs something different still says so per model.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">GenAISettings</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">GenAISettings</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">GenAISettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
@@ -26414,7 +26415,7 @@ was not handed one explicitly.</p>
 
         <p>Web Push / VAPID configuration.</p>
 <p>Mirrors the constructor arguments of
-:class:<code>tempest_fastapi_sdk.WebPushDispatcher</code>.</p>
+:class:<code>tempest_fastapi_sdk.webpush.WebPushDispatcher</code>.</p>
 <p>Each attribute below is also the name of the environment variable
 that sets it (matched case-sensitively, no prefix).</p>
 
@@ -26848,9 +26849,9 @@ of :class:<code>SessionCookieDeleteKwargs</code> plus the lifetime.</p>
 
 
         <p>Server-side session cookie + storage configuration.</p>
-<p>Consumed by :class:<code>tempest_fastapi_sdk.SessionAuth</code>,
-:class:<code>tempest_fastapi_sdk.SessionMiddleware</code>, and
-:func:<code>tempest_fastapi_sdk.make_session_router</code>. Defaults assume
+<p>Consumed by :class:<code>tempest_fastapi_sdk.sessions.SessionAuth</code>,
+:class:<code>tempest_fastapi_sdk.sessions.SessionMiddleware</code>, and
+:func:<code>tempest_fastapi_sdk.sessions.make_session_router</code>. Defaults assume
 HTTPS in production (<code>SESSION_COOKIE_SECURE=True</code>) and a
 same-site SaaS topology (<code>SESSION_COOKIE_SAMESITE="lax"</code>) —
 relax both only for local HTTP development.</p>
@@ -27221,8 +27222,8 @@ attributes::</p>
 
 
         <p>WebSocket router configuration.</p>
-<p>Consumed by :func:<code>tempest_fastapi_sdk.make_websocket_router</code> and
-:class:<code>tempest_fastapi_sdk.WebSocketHub</code>. Defaults are tuned for
+<p>Consumed by :func:<code>tempest_fastapi_sdk.websockets.make_websocket_router</code> and
+:class:<code>tempest_fastapi_sdk.websockets.WebSocketHub</code>. Defaults are tuned for
 typical browser ↔ FastAPI deployments — heartbeats every 30s,
 drop after 60s without pong, five concurrent connections per
 user.</p>
@@ -27821,7 +27822,7 @@ reads <code>settings.MINIO_ENDPOINT</code> working until it moves to the
 
 
         <p>S3-compatible object storage configuration.</p>
-<p>Consumed by :class:<code>tempest_fastapi_sdk.AsyncMinIOClient</code>, which
+<p>Consumed by :class:<code>tempest_fastapi_sdk.storage.AsyncMinIOClient</code>, which
 speaks the S3 API to any compatible target (AWS S3, MinIO, Backblaze
 B2, Cloudflare R2, Wasabi, DigitalOcean Spaces) — the <code>MinIO</code> in
 the client's name is the library it uses, not a requirement on the
@@ -29323,7 +29324,7 @@ rejects values under 180 seconds. Default: <code>180</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>class:<code>~tempest_fastapi_sdk.HTTPClient</code>.</p>
+                <p>class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code>.</p>
               </div>
             </td>
           </tr>
@@ -29364,7 +29365,7 @@ rejects values under 180 seconds. Default: <code>180</code>.</p>
 <p>Returned by :meth:<code>GmapsScraperSettings.gmaps_scraper_http_kwargs</code>, typed
 so the splat is statically checked against both
 :func:<code>~tempest_fastapi_sdk.integrations.places.gmaps_scraper.gmaps_scraper_http_client</code>
-and :class:<code>~tempest_fastapi_sdk.HTTPClient</code>.</p>
+and :class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code>.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>

@@ -13,7 +13,7 @@ anexos, e renderização de templates Jinja2. Requer o extra `[email]`
 
 ```python
 # src/core/mailer.py
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.core.settings import settings
 
@@ -116,7 +116,7 @@ seu `Settings` e leia tudo do ambiente:
 ```python
 # src/core/settings.py
 from pydantic import Field
-from tempest_fastapi_sdk import BaseAppSettings, EmailSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings, EmailSettings
 
 
 class Settings(EmailSettings, BaseAppSettings):
@@ -172,7 +172,7 @@ alternativa multipart quando presente.
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.core.settings import settings
 
@@ -236,7 +236,7 @@ import asyncio
 import csv
 import io
 
-from tempest_fastapi_sdk import EmailAttachment, EmailUtils
+from tempest_fastapi_sdk.utils import EmailAttachment, EmailUtils
 
 mailer = EmailUtils(host="localhost", port=1025, from_addr="no-reply@example.com")
 
@@ -300,7 +300,7 @@ custa caro:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import BulkEmailReport, EmailUtils
+from tempest_fastapi_sdk.utils import BulkEmailReport, EmailUtils
 
 from src.core.settings import settings
 
@@ -367,7 +367,7 @@ Autoescape liga para `.html` / `.htm` / `.xml`.
 
 import asyncio
 
-from tempest_fastapi_sdk import EmailUtils
+from tempest_fastapi_sdk.utils import EmailUtils
 
 from src.core.settings import settings
 
@@ -417,7 +417,8 @@ enumeração de contas. Pelo mesmo motivo ele engole a falha de envio: um
 import logging
 from datetime import timedelta
 
-from tempest_fastapi_sdk import EmailDeliveryException, EmailUtils, JWTUtils
+from tempest_fastapi_sdk.exceptions import EmailDeliveryException
+from tempest_fastapi_sdk.utils import EmailUtils, JWTUtils
 
 from src.db.repositories import UserRepository
 

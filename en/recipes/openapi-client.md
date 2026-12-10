@@ -164,7 +164,7 @@ Six things happening there:
 ### `client.py`
 
 ```python
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from .schemas import Customer, CustomerStatus
 
@@ -208,7 +208,7 @@ credentials all stay yours:
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from src.core.settings import settings
 from src.integrations.vendor import DEFAULT_BASE_URL, VendorClient
@@ -226,7 +226,7 @@ And using it:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 
 from src.integrations.terceiro import TerceiroClient
 from src.integrations.terceiro.schemas import CustomerStatus
@@ -253,7 +253,7 @@ asyncio.run(main())
 
     ```python
     import httpx
-    from tempest_fastapi_sdk import HTTPClient
+    from tempest_fastapi_sdk.utils import HTTPClient
 
     from src.integrations.vendor import DEFAULT_BASE_URL, VendorClient
 

@@ -13,7 +13,7 @@ First, the audit table and a repository that feeds it:
 
 ```python
 # src/db/models/audit.py
-from tempest_fastapi_sdk import BaseAuditLogModel
+from tempest_fastapi_sdk.db import BaseAuditLogModel
 
 
 class AuditLog(BaseAuditLogModel):
@@ -56,7 +56,7 @@ Then wire the same `audit_model` into the admin:
 ```python
 # src/admin/site.py
 
-from tempest_fastapi_sdk import AdminModel
+from tempest_fastapi_sdk.admin import AdminModel
 
 from src.admin import site
 from src.db.models import AuditLog, OrderModel
@@ -84,7 +84,7 @@ without opening record after record, turn the dashboard feed on in the
 `AdminSite`:
 
 ```python
-from tempest_fastapi_sdk import AdminModel, AdminSite
+from tempest_fastapi_sdk.admin import AdminModel, AdminSite
 
 from src.db.models import AuditLog, OrderModel, TicketModel
 

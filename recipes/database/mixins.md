@@ -14,7 +14,8 @@ adiciona `created_by` / `updated_by` (+ `stamp_created_by` /
 # src/db/models/user.py
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import AuditMixin, BaseModel, SoftDeleteMixin
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import AuditMixin, SoftDeleteMixin
 
 
 class UserModel(BaseModel, SoftDeleteMixin, AuditMixin):
@@ -98,7 +99,8 @@ coluna. Misture-o como qualquer outro mixin:
 # src/db/models/user.py
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import BaseModel, LocaleColumnMixin
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.db import LocaleColumnMixin
 
 
 class UserModel(BaseModel, LocaleColumnMixin):
@@ -113,7 +115,7 @@ vez de digitar a string na mão — cada membro **é** a própria tag, então
 compara e grava como ela:
 
 ```python
-from tempest_fastapi_sdk import LocaleEnum
+from tempest_fastapi_sdk.core import LocaleEnum
 
 from src.db.models import UserModel
 

@@ -33,11 +33,8 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, UploadFile
 
-from tempest_fastapi_sdk import (
-    BaseAppSettings,
-    HostedGenAISettings,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.settings import BaseAppSettings, HostedGenAISettings
 from tempest_fastapi_sdk.genai import OpenAICompatSpeech
 from tempest_fastapi_sdk.genai.audio import Transcription
 

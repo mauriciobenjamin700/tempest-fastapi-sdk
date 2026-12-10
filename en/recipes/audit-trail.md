@@ -17,7 +17,7 @@ Subclass `BaseAuditLogModel` and pick a `__tablename__` (`audit_log` by
 convention), like `BaseOutboxModel`:
 
 ```python
-from tempest_fastapi_sdk import BaseAuditLogModel
+from tempest_fastapi_sdk.db import BaseAuditLogModel
 
 
 class AuditLogModel(BaseAuditLogModel):
@@ -185,13 +185,11 @@ from sqlalchemy import ForeignKey, String, delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import (
     AuditRequestContext,
     AuditRequestMixin,
     BaseAuditLogModel,
-    BaseModel,
-    BaseRepository,
 )
 
 
@@ -378,12 +376,8 @@ from uuid import UUID
 from sqlalchemy import ForeignKey, String, delete, select
 from sqlalchemy.orm import Mapped, mapped_column
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseAuditLogModel,
-    BaseModel,
-    BaseRepository,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.db import BaseAuditLogModel
 
 
 class TeenModel(BaseModel):

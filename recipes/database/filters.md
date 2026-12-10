@@ -81,7 +81,8 @@ import asyncio
 from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import BaseModel, BaseRepository, UnknownFilterKeyException
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import UnknownFilterKeyException
 
 
 class TicketModel(BaseModel):
@@ -163,11 +164,8 @@ import asyncio
 from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import (
-    BaseModel,
-    BaseRepository,
-    InvalidFilterValueException,
-)
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import InvalidFilterValueException
 
 
 class TicketModel(BaseModel):
@@ -233,12 +231,8 @@ import asyncio
 
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    BaseModel,
-    BaseRepository,
-    InvalidFilterValueException,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+from tempest_fastapi_sdk.exceptions import InvalidFilterValueException
 
 
 class ProductModel(BaseModel):
@@ -309,7 +303,7 @@ operadores de graça: basta declarar um campo com o nome `<coluna>__<op>`.
 Sem herança extra, sem mixin — o nome do campo é o operador.
 
 ```python
-from tempest_fastapi_sdk import BasePaginationFilterSchema
+from tempest_fastapi_sdk.schemas import BasePaginationFilterSchema
 from pydantic import Field
 
 
@@ -388,7 +382,7 @@ lockstep com o backend.
 Desde a v0.261.0 existe a variante pronta:
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.schemas import (
     CompactPaginationFilterSchema,
     CompactPaginationSchema,
 )
@@ -419,7 +413,7 @@ ligam `populate_by_name`, então dá para sobrescrever só o campo:
 ```python
 from pydantic import Field
 
-from tempest_fastapi_sdk import BasePaginationSchema
+from tempest_fastapi_sdk.schemas import BasePaginationSchema
 
 
 class MyPage(BasePaginationSchema[int]):

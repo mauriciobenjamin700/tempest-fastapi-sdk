@@ -15023,7 +15023,7 @@ with that id exists.</p>
 
         <p>Resolve a JWT subject to a user, opening the service's own session.</p>
 <p>This is the single-argument async callable that
-:func:<code>tempest_fastapi_sdk.make_jwt_user_dependency</code> expects, so
+:func:<code>tempest_fastapi_sdk.api.make_jwt_user_dependency</code> expects, so
 a project can wire the authenticated-user dependency without
 hand-writing a loader:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; get_current_user = auth_service.current_user_dependency()
@@ -15208,7 +15208,7 @@ account it has already identified — <code>login</code> under
 
         <p>Assert the user is authenticated; return it narrowed to non-<code>None</code>.</p>
 <p>Thin static mirror of
-:func:<code>tempest_fastapi_sdk.require_authenticated</code> so a service
+:func:<code>tempest_fastapi_sdk.auth.require_authenticated</code> so a service
 already in scope can guard without an extra import:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; user = auth_service.require_authenticated(current)
 </code></pre></div>
@@ -16086,7 +16086,7 @@ which mints an opaque DB-backed refresh token instead.</p>
                 <p>RFC 8176 methods the session was
 authenticated with, stamped as <code>amr</code> on both tokens so a
 refresh repeats them. Defaults to
-:data:<code>~tempest_fastapi_sdk.PASSWORD_AMR</code>. <code>None</code> omits
+:data:<code>~tempest_fastapi_sdk.utils.PASSWORD_AMR</code>. <code>None</code> omits
 the claim (an origin nobody recorded).</p>
               </div>
             </td>
@@ -16258,9 +16258,9 @@ attach the new token to. <code>None</code> starts a new family.</p>
                 <p>RFC 8176 methods the session was
 authenticated with. Stamped as <code>amr</code> on the access token
 and stored with the refresh token, so every rotation repeats
-it. Defaults to :data:<code>~tempest_fastapi_sdk.PASSWORD_AMR</code>;
+it. Defaults to :data:<code>~tempest_fastapi_sdk.utils.PASSWORD_AMR</code>;
 the bundled router passes
-:data:<code>~tempest_fastapi_sdk.MFA_AMR</code> after the second
+:data:<code>~tempest_fastapi_sdk.utils.MFA_AMR</code> after the second
 factor. <code>None</code> omits the claim.</p>
               </div>
             </td>
@@ -17058,7 +17058,7 @@ entirely.</p>
             <td>
               <div class="doc-md-description">
                 <p>RFC 8176 methods the first step
-proved — :data:<code>~tempest_fastapi_sdk.PASSWORD_AMR</code> after
+proved — :data:<code>~tempest_fastapi_sdk.utils.PASSWORD_AMR</code> after
 <code>/auth/login</code>, <code>["ext"]</code> after a social login,
 <code>["email"]</code> after an activation or reset link. Stored as
 the token's <code>amr</code> claim, which :meth:<code>second_factor_amr</code>
@@ -17121,7 +17121,7 @@ reads back at <code>/auth/mfa/verify</code>. <code>None</code> omits it.</p>
         <p>Return the <code>amr</code> of the session <code>/auth/mfa/verify</code> opens.</p>
 <p>The first-step methods recorded in <code>mfa_token</code> by
 :meth:<code>issue_mfa_token</code>, followed by <code>otp</code> — so a password login
-becomes :data:<code>~tempest_fastapi_sdk.MFA_AMR</code> (<code>["pwd", "otp"]</code>), a
+becomes :data:<code>~tempest_fastapi_sdk.utils.MFA_AMR</code> (<code>["pwd", "otp"]</code>), a
 social login <code>["ext", "otp"]</code> and an emailed link
 <code>["email", "otp"]</code>. Each value names a method that actually ran,
 which is what RFC 8176 asks of the claim. A token minted without
@@ -17374,7 +17374,7 @@ project's concrete subclass of
             <td>
               <div class="doc-md-description">
                 <p>When <code>user</code> does not compose
-:class:<code>~tempest_fastapi_sdk.MFAMixin</code>, so there is no
+:class:<code>~tempest_fastapi_sdk.db.MFAMixin</code>, so there is no
 column to stage the secret in. Raised before any write.</p>
               </div>
             </td>
@@ -17435,10 +17435,10 @@ revoked in the same transaction (:meth:<code>revoke_user_sessions</code>): a
 session opened with the password alone, before the factor existed,
 does not get to keep refreshing past it. Access tokens already
 issued live until their short TTL ends, and carry <code>amr ==
-["pwd"]</code>, so :func:<code>~tempest_fastapi_sdk.make_mfa_required_dependency</code>
+["pwd"]</code>, so :func:<code>~tempest_fastapi_sdk.api.make_mfa_required_dependency</code>
 refuses them meanwhile. The bundled <code>/auth/mfa/confirm</code> route then
 issues the caller a fresh pair with
-:data:<code>~tempest_fastapi_sdk.MFA_AMR</code>, so the device that confirmed
+:data:<code>~tempest_fastapi_sdk.utils.MFA_AMR</code>, so the device that confirmed
 stays signed in.</p>
 <p>Stateless refresh tokens (no <code>refresh_token_model</code>) have no row to
 revoke and keep working until they expire — but they carry the
@@ -18771,7 +18771,7 @@ TOTP step nor an unused recovery code.</p>
     <div class="doc doc-contents ">
 
         <p>Build a FastAPI dependency that returns the authenticated user.</p>
-<p>Wraps :func:<code>tempest_fastapi_sdk.make_jwt_user_dependency</code> with
+<p>Wraps :func:<code>tempest_fastapi_sdk.api.make_jwt_user_dependency</code> with
 this service's own :class:<code>JWTUtils</code> and :meth:<code>get_user</code>, so
 the bearer token is verified with the <strong>same</strong> secret the
 service signs with — there is no second <code>JWTUtils</code> to keep in
@@ -18927,9 +18927,9 @@ TTL — that service wants <code>strict=True</code> plus
               <div class="doc-md-description">
                 <p>Claim names to read the token
 type from when <code>typ</code> is absent, in order. Defaults to
-:data:<code>~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS</code>
+:data:<code>~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS</code>
 (<code>type</code>, <code>token_type</code>); <code>()</code> reads none. See
-:func:<code>~tempest_fastapi_sdk.token_type_allowed</code>.</p>
+:func:<code>~tempest_fastapi_sdk.utils.token_type_allowed</code>.</p>
               </div>
             </td>
             <td>
@@ -18955,7 +18955,7 @@ longer active (default <code>True</code>). <code>login</code> already
 refuses an inactive account, but a token issued before the
 deactivation stays valid until it expires — up to the
 whole access TTL — so without this check every route had
-to remember :func:<code>~tempest_fastapi_sdk.require_active</code>.
+to remember :func:<code>~tempest_fastapi_sdk.auth.require_active</code>.
 <code>False</code> restores the pre-0.305.0 behavior, for the one
 route that must serve an inactive account (reactivation).</p>
               </div>
@@ -19007,7 +19007,7 @@ exists. Defaults to
 in English. Before this parameter a service answering in
 another language could not reword it: the dependency built
 here forwarded no message to
-:func:<code>~tempest_fastapi_sdk.make_jwt_user_dependency</code>, and
+:func:<code>~tempest_fastapi_sdk.api.make_jwt_user_dependency</code>, and
 the English phrase reached the end user.</p>
               </div>
             </td>
@@ -19111,7 +19111,7 @@ the English phrase reached the end user.</p>
     <div class="doc doc-contents ">
 
         <p>Build the authenticated SSE router for this service's users.</p>
-<p>Wires :func:<code>~tempest_fastapi_sdk.make_sse_router</code> to the service:
+<p>Wires :func:<code>~tempest_fastapi_sdk.sse.make_sse_router</code> to the service:
 <code>POST &lt;prefix&gt;/ticket</code> is guarded by
 :meth:<code>current_user_dependency</code> (header or the login cookie, active
 account), the ticket is signed with this service's <code>jwt</code>, and
@@ -19310,7 +19310,7 @@ broker channel. <code>None</code> (default) uses <code>str(user.id)</code>.</p>
               <div class="doc-md-description">
                 <p>Ticket lifetime. <code>None</code>
 (default) uses
-:data:<code>~tempest_fastapi_sdk.DEFAULT_SSE_TICKET_TTL</code>.</p>
+:data:<code>~tempest_fastapi_sdk.sse.DEFAULT_SSE_TICKET_TTL</code>.</p>
               </div>
             </td>
             <td>
@@ -20545,7 +20545,7 @@ switched off — see :meth:<code>require_mail_delivery</code>.</p>
         <p>Validate credentials and return the matching user row.</p>
 <p>Every refusal pays one bcrypt verification: an unknown address
 is checked against a throwaway hash
-(:meth:<code>~tempest_fastapi_sdk.PasswordUtils.dummy_verify</code>) and an
+(:meth:<code>~tempest_fastapi_sdk.utils.PasswordUtils.dummy_verify</code>) and an
 inactive account's password is verified before the
 <code>is_active</code> check, so neither the body nor the response time
 separates the three refusals.</p>
@@ -20717,7 +20717,7 @@ and the right password opens a deactivated account
 
         <p>Resolve a third-party identity to a local user and log them in.</p>
 <p>The half of social login the OAuth clients deliberately leave
-out: they end at a :class:<code>~tempest_fastapi_sdk.OAuthUser</code>, and
+out: they end at a :class:<code>~tempest_fastapi_sdk.api.OAuthUser</code>, and
 this turns it into a session. Feeding the result through
 :meth:<code>issue_token_pair</code> — rather than signing a token by hand
 at the call site — is what makes a Google login the <em>same</em>
@@ -20833,7 +20833,7 @@ normalized by the client.</p>
             <td>
               <div class="doc-md-description">
                 <p>Canonical locale for this request, as
-:func:<code>~tempest_fastapi_sdk.resolve_locale</code> resolved it.
+:func:<code>~tempest_fastapi_sdk.auth.resolve_locale</code> resolved it.
 Required rather than defaulted because it is what picks
 the placeholder display name — a silent default would
 answer a Portuguese user in English.</p>
@@ -22384,7 +22384,7 @@ proof the account had belonged to the previous address. The column
 is flagged as written even when the new stamp equals the old one
 (a frozen clock, two proofs in the same instant): an equal value
 records no attribute history, and the <code>before_update</code> hook of
-:class:<code>~tempest_fastapi_sdk.BaseUserModel</code> would read the moved
+:class:<code>~tempest_fastapi_sdk.db.BaseUserModel</code> would read the moved
 <code>email</code> as a change without proof and reset it to <code>None</code>
 (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1009" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1009">#1009</a>).</p>
 <p>The address is where the password reset goes, so moving it is a
@@ -23358,15 +23358,15 @@ project's concrete refresh-token table.</p>
 <p>The service owns each of them: <code>email</code> is normalized and checked for
 duplicates, <code>hashed_password</code> comes from the policy-checked password,
 <code>is_active</code> from <code>AUTH_AUTO_ACTIVATE</code>, <code>email_verified_at</code> from a
-confirmed mailed link, and the :class:<code>~tempest_fastapi_sdk.MFAMixin</code>
+confirmed mailed link, and the :class:<code>~tempest_fastapi_sdk.db.MFAMixin</code>
 columns (<code>totp_secret</code>, <code>totp_enabled_at</code>, <code>totp_last_step</code>) from the
 enrollment flow, which proves the authenticator holds the secret before the
 factor turns on. <code>is_admin</code> and <code>id</code> are never something a sign-up form
 decides, and neither are the bookkeeping columns the SDK models keep:
 <code>last_login_at</code> (written by login), <code>created_at</code> / <code>updated_at</code> (the
-database clock), <code>deleted_at</code> (:class:<code>~tempest_fastapi_sdk.SoftDeleteMixin</code>
+database clock), <code>deleted_at</code> (:class:<code>~tempest_fastapi_sdk.db.SoftDeleteMixin</code>
 -- a row born deleted hides itself from every query) and <code>created_by</code> /
-<code>updated_by</code> (:class:<code>~tempest_fastapi_sdk.AuditMixin</code>, which would let a
+<code>updated_by</code> (:class:<code>~tempest_fastapi_sdk.db.AuditMixin</code>, which would let a
 sign-up claim another principal authored it). On top of this set, every
 column the user model declares in
 <code>__secret_columns__</code> (:meth:<code>~tempest_fastapi_sdk.BaseModel.get_secret_columns</code>)
@@ -26248,7 +26248,7 @@ so enrolling again over it is allowed and rotates the staged secret.</p>
 
 
         <p>Raised when a flow that proves the second factor meets an account without one.</p>
-<p>:meth:<code>~tempest_fastapi_sdk.UserAuthService.change_password_with_mfa</code>
+<p>:meth:<code>~tempest_fastapi_sdk.auth.UserAuthService.change_password_with_mfa</code>
 rotates the password on the strength of a TOTP or recovery code; an
 account with no active factor has nothing to prove, so it is refused
 rather than silently downgraded to a password change with no proof.
@@ -26320,7 +26320,7 @@ proved the password enumerates nothing — that caller already owns
 the account — and spares them a password reset that would not let
 them in either.</p>
 <p>The social-login counterpart is
-:class:<code>~tempest_fastapi_sdk.OAuthAccountInactiveException</code>, which
+:class:<code>~tempest_fastapi_sdk.exceptions.OAuthAccountInactiveException</code>, which
 keeps its own <code>OAUTH_ACCOUNT_INACTIVE</code> code and <code>401</code>.</p>
 
 
@@ -27200,7 +27200,7 @@ clients keyed by the provider name the URLs will carry —
 <code>AUTH_OAUTH_ENABLED</code> is on. The key is stored on every
 linked-identity row, so renaming one after accounts exist
 orphans them. Anything satisfying
-:class:<code>~tempest_fastapi_sdk.OAuthClient</code> is accepted, so a
+:class:<code>~tempest_fastapi_sdk.api.OAuthClient</code> is accepted, so a
 provider the SDK does not ship is wired the same way Google
 is.</p>
               </div>
@@ -27246,11 +27246,11 @@ the length of its TTL.</p>
               <div class="doc-md-description">
                 <p>Claim names to read the
 token type from when <code>typ</code> is absent, in order. Defaults to
-:data:<code>~tempest_fastapi_sdk.DEFAULT_LEGACY_TYPE_CLAIMS</code>
+:data:<code>~tempest_fastapi_sdk.utils.DEFAULT_LEGACY_TYPE_CLAIMS</code>
 (<code>type</code>, <code>token_type</code>); <code>()</code> reads none. Pair a custom
 name with <code>token_strict=True</code>: the claims classify the old
 tokens, strict refuses whatever stays unclassified. See
-:func:<code>~tempest_fastapi_sdk.token_type_allowed</code>.</p>
+:func:<code>~tempest_fastapi_sdk.utils.token_type_allowed</code>.</p>
               </div>
             </td>
             <td>
@@ -27281,11 +27281,11 @@ Once the budget is spent the endpoint answers <code>429</code> with
 <code>Retry-After</code> before the code is checked; a successful
 verification clears the key.
 <code>None</code> (default) builds one over an
-:class:<code>~tempest_fastapi_sdk.InMemoryThrottleBackend</code> with
+:class:<code>~tempest_fastapi_sdk.utils.InMemoryThrottleBackend</code> with
 <code>MFA_THROTTLE_MAX_ATTEMPTS</code> (5) wrong codes per
 <code>MFA_THROTTLE_WINDOW_SECONDS</code> (900). That counter lives in
 the process: with more than one worker or replica, pass an
-:class:<code>~tempest_fastapi_sdk.AttemptThrottle</code> over the shared
+:class:<code>~tempest_fastapi_sdk.utils.AttemptThrottle</code> over the shared
 Redis client instead.</p>
               </div>
             </td>
@@ -27313,7 +27313,7 @@ passwords accumulate; the attempt past <code>max_attempts</code> answers
 spent the same way for an e-mail that has no account, so the
 <code>429</code> does not tell which addresses exist. <code>None</code>
 (default) builds one over an
-:class:<code>~tempest_fastapi_sdk.InMemoryThrottleBackend</code> with
+:class:<code>~tempest_fastapi_sdk.utils.InMemoryThrottleBackend</code> with
 <code>LOGIN_THROTTLE_MAX_ATTEMPTS</code> (5) per
 <code>LOGIN_THROTTLE_WINDOW_SECONDS</code> (900) — per process, so pass
 one over Redis with more than one worker. <code>False</code> turns the
@@ -27386,7 +27386,7 @@ attempt past <code>max_attempts</code> answers <code>429</code> with
                 <p>Single edge-set header holding the
 real client IP (e.g. <code>"x-real-ip"</code>) for the IP-keyed
 throttles. <code>None</code> uses the transport peer. See
-:func:<code>~tempest_fastapi_sdk.get_client_ip</code>.</p>
+:func:<code>~tempest_fastapi_sdk.utils.get_client_ip</code>.</p>
               </div>
             </td>
             <td>
@@ -29083,7 +29083,7 @@ to the flags the SDK does not model — <code>is_producer</code>, <code>is_staff
 <code>is_verified</code> — which a project was writing by hand anyway, and
 with its own exception, which is the part that could not be reused
 before.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_flag_guard</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_flag_guard</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserIsNotProducerError</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
@@ -29249,24 +29249,25 @@ a tier — the checks a project was writing by hand anyway, and with
 its own exception, which is the part that could not be reused before.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">enum</span><span class="w"> </span><span class="kn">import</span> <span class="n">StrEnum</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">ForbiddenException</span><span class="p">,</span> <span class="n">make_value_guard</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">ForbiddenException</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_value_guard</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">class</span><span class="w"> </span><span class="nc">Role</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">MEMBER</span> <span class="o">=</span> <span class="s2">"member"</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">STAFF</span> <span class="o">=</span> <span class="s2">"staff"</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="k">class</span><span class="w"> </span><span class="nc">Role</span><span class="p">(</span><span class="n">StrEnum</span><span class="p">):</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">MEMBER</span> <span class="o">=</span> <span class="s2">"member"</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">STAFF</span> <span class="o">=</span> <span class="s2">"staff"</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserIsNotStaffError</span><span class="p">(</span><span class="n">ForbiddenException</span><span class="p">):</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Only staff can access this resource"</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"USER_IS_NOT_STAFF"</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">class</span><span class="w"> </span><span class="nc">UserIsNotStaffError</span><span class="p">(</span><span class="n">ForbiddenException</span><span class="p">):</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"Only staff can access this resource"</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">code</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"USER_IS_NOT_STAFF"</span>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="n">require_staff</span> <span class="o">=</span> <span class="n">make_value_guard</span><span class="p">(</span>
-</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="s2">"role"</span><span class="p">,</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="p">{</span><span class="n">Role</span><span class="o">.</span><span class="n">STAFF</span><span class="p">},</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">exception</span><span class="o">=</span><span class="n">UserIsNotStaffError</span><span class="p">,</span>
-</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="p">)</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="n">require_staff</span> <span class="o">=</span> <span class="n">make_value_guard</span><span class="p">(</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="s2">"role"</span><span class="p">,</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="p">{</span><span class="n">Role</span><span class="o">.</span><span class="n">STAFF</span><span class="p">},</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">exception</span><span class="o">=</span><span class="n">UserIsNotStaffError</span><span class="p">,</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>The comparison is by value, not by identity: enum members are
 reduced to their <code>.value</code> on both sides, so a column holding the
@@ -29484,7 +29485,7 @@ rather than degrading to the base class.</p>
 account starts with. The email is normalized to lowercase
 before insert (matches the unique-index convention every SDK
 user table follows); the password is hashed with bcrypt by
-:class:<code>tempest_fastapi_sdk.PasswordUtils</code> and never stored
+:class:<code>tempest_fastapi_sdk.utils.PasswordUtils</code> and never stored
 in plaintext.</p>
 
 
@@ -31107,7 +31108,7 @@ code so a hijacked session cannot silently disable MFA.</p>
 
         <p>One linked social identity, as returned by the listing endpoint.</p>
 <p>Deliberately omits the raw provider payload
-(:attr:<code>~tempest_fastapi_sdk.OAuthUser.raw</code>): it is whatever the
+(:attr:<code>~tempest_fastapi_sdk.api.OAuthUser.raw</code>): it is whatever the
 IdP felt like sending, it is not part of any contract, and it is
 the field most likely to carry something the account owner did not
 expect to see echoed back.</p>
@@ -33769,7 +33770,7 @@ back when deleting this credential.</p>
 traceback once raised and a module-level singleton would accumulate one
 across requests. <code>exception=MyError</code> works directly whenever the class
 takes no required arguments, which is the shape
-:func:<code>~tempest_fastapi_sdk.not_found_exception</code> and its siblings
+:func:<code>~tempest_fastapi_sdk.exceptions.not_found_exception</code> and its siblings
 produce.</p>
 
     </div>
@@ -34293,9 +34294,9 @@ cannot disagree. Precedence, first match wins:</p>
 <li><code>user.locale</code> — the preference the consumer persisted, and what
    the email side resolves from (there is no link yet when the email
    is built). Read with <code>getattr</code> because
-   :class:<code>~tempest_fastapi_sdk.BaseUserModel</code> declares no such
+   :class:<code>~tempest_fastapi_sdk.db.BaseUserModel</code> declares no such
    column; mix in
-   :class:<code>~tempest_fastapi_sdk.LocaleColumnMixin</code> to have one.</li>
+   :class:<code>~tempest_fastapi_sdk.db.LocaleColumnMixin</code> to have one.</li>
 <li><code>accept_language</code> — the browser's own negotiation.</li>
 <li><code>default</code> — usually <code>AUTH_DEFAULT_LOCALE</code>.</li>
 </ol>
@@ -34651,7 +34652,7 @@ ORM instance.</p>
 <p>A project whose user table carries extra fields (a display name, an
 avatar, a tenant id) subclasses this and passes the subclass as
 <code>me_response_model</code> to
-:func:<code>tempest_fastapi_sdk.make_auth_router</code>::</p>
+:func:<code>tempest_fastapi_sdk.auth.make_auth_router</code>::</p>
 <div class="language-text highlight"><pre><span></span><code>class UserResponseSchema(AuthUserSchema):
     name: str | None = None
 </code></pre></div>

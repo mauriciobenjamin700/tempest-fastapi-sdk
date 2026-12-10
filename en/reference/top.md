@@ -1,7 +1,8 @@
 # API Reference: Top-level surface
 
-The names `tempest_fastapi_sdk` re-exports at its root, grouped by the module
-page that documents them, each linking to its anchor.
+The core `tempest_fastapi_sdk` keeps at its root in 1.0.0 and, grouped by the
+module page that documents them, the other root names with the subpackage to
+import them from, each linking to its anchor.
 
 The API reference is generated from the SDK's English docstrings via
 [`mkdocstrings`](https://mkdocstrings.github.io/), so it reads the same in every

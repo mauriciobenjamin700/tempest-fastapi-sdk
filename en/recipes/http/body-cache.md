@@ -13,7 +13,7 @@ at the door:
 ```python
 # src/api/app.py
 from fastapi import FastAPI
-from tempest_fastapi_sdk import BodySizeLimitMiddleware
+from tempest_fastapi_sdk.api import BodySizeLimitMiddleware
 
 app: FastAPI = FastAPI()
 
@@ -65,7 +65,7 @@ surfaces as before.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import ResponseCacheMiddleware
+from tempest_fastapi_sdk.api import ResponseCacheMiddleware
 
 
 def create_app() -> FastAPI:
@@ -81,7 +81,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RedisResponseCacheStore, ResponseCacheMiddleware
+from tempest_fastapi_sdk.api import RedisResponseCacheStore, ResponseCacheMiddleware
 
 
 def create_app(redis: Any) -> FastAPI:
@@ -135,7 +135,7 @@ name of its own:
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import AccessLogMiddleware, ResponseCacheMiddleware
+from tempest_fastapi_sdk.api import AccessLogMiddleware, ResponseCacheMiddleware
 
 
 def create_app() -> FastAPI:
@@ -178,7 +178,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RedisResponseCacheStore, ResponseCacheMiddleware
+from tempest_fastapi_sdk.api import RedisResponseCacheStore, ResponseCacheMiddleware
 
 
 def create_app(redis: Any) -> FastAPI:
@@ -208,7 +208,7 @@ Use it when a route behind `make_token_dependency`, `make_rate_limit_dependency`
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 
-from tempest_fastapi_sdk import DependencyHeadersMiddleware, make_token_dependency
+from tempest_fastapi_sdk.api import DependencyHeadersMiddleware, make_token_dependency
 
 app: FastAPI = FastAPI()
 app.add_middleware(DependencyHeadersMiddleware)

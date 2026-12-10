@@ -59,7 +59,7 @@ get_current_user_or_none = auth_service.current_user_dependency(soft=True)
     frase — é ela que o app mostra ao usuário:
 
     ```python
-    from tempest_fastapi_sdk import UserAuthService
+    from tempest_fastapi_sdk.auth import UserAuthService
 
     def build_current_user(auth_service: UserAuthService):
         return auth_service.current_user_dependency(
@@ -97,7 +97,8 @@ get_current_user_or_none = auth_service.current_user_dependency(soft=True)
     ```python
     from uuid import UUID
 
-    from tempest_fastapi_sdk import JWTUtils, make_jwt_user_dependency
+    from tempest_fastapi_sdk.api import make_jwt_user_dependency
+    from tempest_fastapi_sdk.utils import JWTUtils
 
     from src.api.dependencies.resources import db
     from src.core.settings import settings
@@ -153,7 +154,7 @@ async def profile(current: UserModel = Depends(get_current_user)) -> UserRespons
     schema em vez de reescrever a rota:
 
     ```python
-    from tempest_fastapi_sdk import AuthUserSchema, make_auth_router
+    from tempest_fastapi_sdk.auth import AuthUserSchema, make_auth_router
 
 
     class UserResponseSchema(AuthUserSchema):
@@ -214,7 +215,7 @@ async def feed(
 As deps acima gateiam a **rota** (antes do handler rodar). Mas e quando você já tem o user em mãos, mais fundo na pilha (service, controller), e quer só **assertar** uma condição antes de continuar? Desde a v0.50.0 o SDK traz três guards prontos — sem reescrever `if user is None: raise ...` em todo serviço:
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.auth import (
     require_active,
     require_admin,
     require_authenticated,
@@ -230,7 +231,7 @@ from tempest_fastapi_sdk import (
 O detalhe que importa: cada um **devolve o user já estreitado** — sem `None` e com o tipo concreto preservado — então o resto da função para de ver `| None`:
 
 ```python
-from tempest_fastapi_sdk import require_admin
+from tempest_fastapi_sdk.auth import require_admin
 
 from src.db.models import UserModel
 

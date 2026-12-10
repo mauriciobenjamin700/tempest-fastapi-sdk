@@ -29,7 +29,7 @@ AUTH_COOKIE_SAMESITE=lax         # "none" (+Secure) if the SPA is cross-site
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
@@ -99,7 +99,7 @@ POST /auth/cookie/logout
     `AuthCookieConfig` to `make_auth_router`; it wins over the settings:
 
     ```python
-    from tempest_fastapi_sdk import AuthCookieConfig, make_auth_router
+    from tempest_fastapi_sdk.auth import AuthCookieConfig, make_auth_router
 
     app.include_router(
         make_auth_router(

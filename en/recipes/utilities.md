@@ -20,7 +20,7 @@ instant with `tzinfo=UTC` already set. `to_utc(value)` converts any
 ```python
 from datetime import datetime, timedelta, timezone
 
-from tempest_fastapi_sdk import to_utc, utcnow
+from tempest_fastapi_sdk.utils import to_utc, utcnow
 
 created_at: datetime = utcnow()
 naive: datetime = to_utc(datetime(2026, 8, 2, 10, 30))
@@ -49,7 +49,7 @@ Removes keys and adds others in one step, returning a **new** dict:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import modify_dict
+from tempest_fastapi_sdk.utils import modify_dict
 
 payload: dict[str, Any] = {"id": 1, "password": "x", "name": "Ana"}
 safe: dict[str, Any] = modify_dict(payload, exclude=["password"], include={"role": "user"})
@@ -79,7 +79,7 @@ a header. The problem is that the client can send that header too.
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from tempest_fastapi_sdk import get_client_ip
+from tempest_fastapi_sdk.utils import get_client_ip
 
 app: FastAPI = FastAPI()
 
@@ -119,7 +119,7 @@ Pure ASGI middleware has no `Request`, it has the `scope`. Same rule:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import get_client_ip_from_scope
+from tempest_fastapi_sdk.utils import get_client_ip_from_scope
 
 scope: dict[str, Any] = {
     "type": "http",
@@ -142,7 +142,7 @@ This is the piece both functions above use to decide whether the header
 counts. It returns the IP in canonical form, or `None`:
 
 ```python
-from tempest_fastapi_sdk import parse_client_ip
+from tempest_fastapi_sdk.utils import parse_client_ip
 
 for value in ["203.0.113.7", " 203.0.113.7 ", "203.0.113.7, 10.0.0.1", "::ffff:1.2.3.4", "nao-e-ip"]:
     print(repr(value), parse_client_ip(value))
@@ -169,7 +169,7 @@ For an API key, an invite link, a reset token: generate the
 hash (SHA-256). Verification runs in constant time.
 
 ```python
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.utils import (
     generate_opaque_token,
     hash_opaque_token,
     verify_opaque_token,
@@ -206,7 +206,7 @@ typed password, but the column is usually `NOT NULL`. The generated password
 has to be unguessable **and** accepted by the service's password policy.
 
 ```python
-from tempest_fastapi_sdk import generate_password
+from tempest_fastapi_sdk.utils import generate_password
 
 password: str = generate_password()
 longer: str = generate_password(min_length=30)
@@ -237,7 +237,7 @@ as your `Settings`.
 An impossible policy fails right away, not at signup:
 
 ```python
-from tempest_fastapi_sdk import generate_password
+from tempest_fastapi_sdk.utils import generate_password
 
 try:
     generate_password(min_length=12, max_bytes=6)
@@ -259,7 +259,7 @@ route.
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 
-from tempest_fastapi_sdk import sign_path, verify_path
+from tempest_fastapi_sdk.utils import sign_path, verify_path
 from tempest_fastapi_sdk.exceptions import AppException
 
 now: datetime = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
@@ -319,7 +319,7 @@ with nested objects in bracket notation. `form_encode` flattens the dict:
 ```python
 from typing import Any
 
-from tempest_fastapi_sdk import form_encode
+from tempest_fastapi_sdk.utils import form_encode
 
 payload: dict[str, Any] = {
     "amount": 1000,

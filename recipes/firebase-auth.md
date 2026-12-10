@@ -41,7 +41,7 @@ Construa uma vez, na camada de dependências:
 
 ```python
 # src/api/dependencies/auth.py
-from tempest_fastapi_sdk import FirebaseAuth
+from tempest_fastapi_sdk.auth import FirebaseAuth
 
 from src.core.settings import settings
 
@@ -57,7 +57,7 @@ E use os métodos direto como dependências:
 # src/api/routers/profile.py
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import FirebaseAuth, FirebaseIdentity
+from tempest_fastapi_sdk.auth import FirebaseAuth, FirebaseIdentity
 
 from src.core.settings import settings
 
@@ -103,7 +103,7 @@ chamada**. É por isso que todo serviço acaba com o mesmo bloco
 `app_name` reaproveita o app existente:
 
 ```python
-from tempest_fastapi_sdk import FirebaseAuth
+from tempest_fastapi_sdk.auth import FirebaseAuth
 
 from src.core.settings import settings
 
@@ -118,7 +118,7 @@ Precisa falar com **dois projetos Firebase** no mesmo processo? Dê nomes
 diferentes:
 
 ```python
-from tempest_fastapi_sdk import FirebaseAuth
+from tempest_fastapi_sdk.auth import FirebaseAuth
 
 from src.core.settings import settings
 
@@ -146,7 +146,7 @@ Três canais, nesta ordem de precedência:
 ```python
 import os
 
-from tempest_fastapi_sdk import FirebaseAuth
+from tempest_fastapi_sdk.auth import FirebaseAuth
 
 firebase = FirebaseAuth(
     credentials_json=os.environ["FIREBASE_CREDENTIALS_JSON"],
@@ -167,7 +167,7 @@ cru:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import FirebaseAuth, FirebaseIdentity
+from tempest_fastapi_sdk.auth import FirebaseAuth, FirebaseIdentity
 
 from src.core.settings import settings
 
@@ -222,7 +222,7 @@ você setou com `set_custom_user_claims`. Os campos nomeados são o que
 ```python
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import FirebaseAuth, FirebaseIdentity
+from tempest_fastapi_sdk.auth import FirebaseAuth, FirebaseIdentity
 
 from src.core.settings import settings
 
@@ -248,7 +248,7 @@ Precisa estreitar o tipo dentro do handler? Use o guard do SDK:
 ```python
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import FirebaseAuth, FirebaseIdentity
+from tempest_fastapi_sdk.auth import FirebaseAuth, FirebaseIdentity
 from tempest_fastapi_sdk.auth import require_authenticated
 
 from src.core.settings import settings
@@ -276,7 +276,7 @@ chamada a outro serviço). `FirebaseUserResolver` é a costura:
 ```python
 from fastapi import APIRouter, Depends
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.auth import (
     FirebaseAuth,
     FirebaseIdentity,
     FirebaseUserResolver,
@@ -326,7 +326,7 @@ Firebase se o token foi revogado e se o usuário está desabilitado —
 **uma ida à rede por requisição**:
 
 ```python
-from tempest_fastapi_sdk import FirebaseAuth
+from tempest_fastapi_sdk.auth import FirebaseAuth
 
 from src.core.settings import settings
 
@@ -346,7 +346,8 @@ O mixin `FirebaseSettings` já traz as três variáveis, com título e
 descrição no padrão dos outros:
 
 ```python
-from tempest_fastapi_sdk import BaseAppSettings, FirebaseAuth
+from tempest_fastapi_sdk.auth import FirebaseAuth
+from tempest_fastapi_sdk.settings import BaseAppSettings
 from tempest_fastapi_sdk.settings import FirebaseSettings
 
 
@@ -382,7 +383,7 @@ from typing import Any
 import pytest
 from firebase_admin import auth as firebase_auth
 
-from tempest_fastapi_sdk import FirebaseAuth, FirebaseTokenExpiredError
+from tempest_fastapi_sdk.auth import FirebaseAuth, FirebaseTokenExpiredError
 
 CLAIMS: dict[str, Any] = {"uid": "uid-123", "email": "person@example.com"}
 

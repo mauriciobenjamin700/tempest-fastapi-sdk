@@ -18,7 +18,7 @@ maintaining) an entire inference microservice. `AIChatPipeline` does it
 ```python
 import asyncio
 
-from tempest_fastapi_sdk import HTTPClient
+from tempest_fastapi_sdk.utils import HTTPClient
 from tempest_fastapi_sdk.genai import (
     AIChatPipeline,
     OllamaEmbedder,

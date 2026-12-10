@@ -42,7 +42,7 @@ table authenticates nobody.
 ```python
 # src/db/models.py
 
-from tempest_fastapi_sdk import (
+from tempest_fastapi_sdk.db import (
     BaseUserModel,
     make_user_token_model,
     make_web_authn_credential_model,
@@ -68,7 +68,7 @@ Generate the migration as usual — `tempest db revision -m "webauthn credential
 
 from pydantic import SecretStr
 
-from tempest_fastapi_sdk import BaseAppSettings
+from tempest_fastapi_sdk.settings import BaseAppSettings
 from tempest_fastapi_sdk.settings.mixins import (
     AuthSettings,
     DatabaseSettings,
@@ -135,12 +135,8 @@ the `REDIS_URL` of the shared challenge store; without them,
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
-    UserAuthService,
-    WebAuthnService,
-    make_auth_router,
-)
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.auth import UserAuthService, WebAuthnService, make_auth_router
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserTokenModel, UserWebAuthnCredentialModel
@@ -273,7 +269,7 @@ that starts on A and finishes on B finds no state at all:
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
-from tempest_fastapi_sdk import RedisWebAuthnChallengeStore, WebAuthnService
+from tempest_fastapi_sdk.auth import RedisWebAuthnChallengeStore, WebAuthnService
 
 from src.core.settings import settings
 from src.db.models import UserModel, UserWebAuthnCredentialModel

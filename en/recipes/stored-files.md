@@ -28,12 +28,10 @@ The mixin builds nothing: it reads two collaborators off `self` —
 (size, allowed types, bucket):
 
 ```python
-from tempest_fastapi_sdk import (
-    AsyncMinIOClient,
-    BaseService,
-    StoredFileServiceMixin,
-    UploadUtils,
-)
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -64,7 +62,8 @@ The service inherits from **two** generic bases at once — this is composition
 by multiple inheritance, and each piece has a role:
 
 ```python
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -146,7 +145,8 @@ from datetime import timedelta
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -172,7 +172,8 @@ from datetime import timedelta
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -200,7 +201,8 @@ runs in `asyncio.to_thread`). `file_urls` is the batch counterpart of
 key.
 
 ```python
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import CandidateModel
 from src.db.repositories import CandidateRepository
@@ -242,7 +244,8 @@ from datetime import timedelta
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import UserModel
 from src.db.repositories import UserRepository
@@ -269,7 +272,8 @@ touching storage.
 ```python
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import BaseService, StoredFileServiceMixin
+from tempest_fastapi_sdk import BaseService
+from tempest_fastapi_sdk.services import StoredFileServiceMixin
 
 from src.db.models import EventModel
 from src.db.repositories import EventRepository

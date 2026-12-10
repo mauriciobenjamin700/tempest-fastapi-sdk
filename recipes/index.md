@@ -18,7 +18,8 @@ Um passeio por **tudo** que o `tempest-fastapi-sdk` oferece: cada bloco tem o co
 `BaseAppSettings` e `AsyncDatabaseManager` vêm do SDK. A factory `create_app()` e o `run()` são do **seu** serviço, não do pacote: o `tempest new` escreve os dois (`src/api/app.py` e `src/server.py`, cujo `run()` delega a `run_server`).
 
 ```python
-from tempest_fastapi_sdk import AsyncDatabaseManager, BaseAppSettings
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.settings import BaseAppSettings
 
 
 class Settings(BaseAppSettings):
@@ -79,7 +80,10 @@ Receitas: [Tutorial](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/t
 Offset e cursor, com header `Link`.
 
 ```python
-from tempest_fastapi_sdk import BasePaginationFilterSchema, CursorPaginationFilterSchema
+from tempest_fastapi_sdk.schemas import (
+    BasePaginationFilterSchema,
+    CursorPaginationFilterSchema,
+)
 ```
 
 ### Exceções padronizadas
@@ -106,7 +110,7 @@ e-mail**/MFA + deps JWT (header/cookie/query).
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import UserAuthService, make_auth_router
+from tempest_fastapi_sdk.auth import UserAuthService, make_auth_router
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
@@ -179,7 +183,7 @@ import asyncio
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 
-from tempest_fastapi_sdk import EventStream
+from tempest_fastapi_sdk.sse import EventStream
 
 app = FastAPI()
 
@@ -215,7 +219,7 @@ request-id, tracing OTel, health + tool-spec.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import RequestIDMiddleware, make_health_router
+from tempest_fastapi_sdk.api import RequestIDMiddleware, make_health_router
 
 from src.api.dependencies.resources import db
 
@@ -237,7 +241,7 @@ static seguro.
 ```python
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import IdempotencyMiddleware, RateLimitMiddleware
+from tempest_fastapi_sdk.api import IdempotencyMiddleware, RateLimitMiddleware
 
 app = FastAPI()
 
@@ -259,7 +263,7 @@ import asyncio
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk import FileStoreUtils
+from tempest_fastapi_sdk.utils import FileStoreUtils
 
 upload_file: UploadFile = ...  # comes from the endpoint signature
 
@@ -286,7 +290,7 @@ Feature flags, audit trail, multi-tenant, sync offline-first, sessões
 server-side, HTTP client tipado, i18n de erros.
 
 ```python
-from tempest_fastapi_sdk import FeatureFlags, make_flag_dependency
+from tempest_fastapi_sdk.flags import FeatureFlags, make_flag_dependency
 ```
 
 Receitas: [Feature flags](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/feature-flags.md), [Audit trail](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/audit-trail.md),

@@ -16429,7 +16429,7 @@ Required when <code>upload_fields</code> is non-empty.</p>
 an upload field takes (<code>{"receipt_key": ["application/pdf"]}</code>).
 The input gets <code>accept=</code>, and a submission is refused with a
 field error unless the declared type is listed <strong>and</strong>, when the
-list holds any type :func:<code>~tempest_fastapi_sdk.sniff_mime</code>
+list holds any type :func:<code>~tempest_fastapi_sdk.utils.sniff_mime</code>
 recognises (:data:<code>~tempest_fastapi_sdk.utils.SNIFFABLE_MIMETYPES</code>),
 the leading bytes sniff as a listed type — a PNG renamed <code>.pdf</code>
 is refused. The check is per list, not per type: mixing
@@ -18364,14 +18364,14 @@ outside the <code>row_scope</code> of its own registered admin answers <code>404
         <p>Build an impersonation handler that signs a short access token.</p>
 <p>The token carries <code>sub</code> (the <code>id</code> of the account the admin resolved
 and checked — see <code>AdminModel(impersonate_account=...)</code>), <code>typ</code> set to
-:data:<code>~tempest_fastapi_sdk.ACCESS_TOKEN_TYPE</code> — so
-:func:<code>~tempest_fastapi_sdk.make_bearer_token_dependency</code> and
-:func:<code>~tempest_fastapi_sdk.make_jwt_user_dependency</code> accept it like any
+:data:<code>~tempest_fastapi_sdk.utils.ACCESS_TOKEN_TYPE</code> — so
+:func:<code>~tempest_fastapi_sdk.api.make_bearer_token_dependency</code> and
+:func:<code>~tempest_fastapi_sdk.api.make_jwt_user_dependency</code> accept it like any
 access token signed with the same secret — the target's <code>email</code> when
 it has one, and <code>act = {"sub": &lt;operator id&gt;}</code>, the RFC 8693 actor
 claim, so the app can tell an impersonated session from the user's own
 and log the operator behind each request
-(:func:<code>~tempest_fastapi_sdk.token_actor</code> reads it back, so a sensitive
+(:func:<code>~tempest_fastapi_sdk.utils.token_actor</code> reads it back, so a sensitive
 route can refuse an impersonated session). <code>iat</code> / <code>exp</code> come from
 :meth:<code>JWTUtils.encode</code> with <code>ttl</code>. The token is otherwise an ordinary
 access token: every route that accepts the user's own token accepts it.</p>
@@ -25393,7 +25393,7 @@ when missing); override for richer labels.</p>
 such a target: entering as another operator would turn one admin's
 grant into another's, and the audit trail would credit the wrong
 person. The default reads a truthy <code>is_admin</code> attribute, which is
-what :class:<code>~tempest_fastapi_sdk.BaseUserModel</code> carries; override
+what :class:<code>~tempest_fastapi_sdk.db.BaseUserModel</code> carries; override
 it when admin access is decided by something else (a role column,
 a group).</p>
 
@@ -26072,7 +26072,7 @@ executed but not committed; the caller commits.</p>
         <p>Default backend backed by :class:<code>BaseUserModel</code>.</p>
 <p>Authenticates by selecting the row whose <code>email</code> matches the
 inbound identifier (case-insensitive), verifying the password via
-:class:<code>tempest_fastapi_sdk.PasswordUtils</code> and enforcing both
+:class:<code>tempest_fastapi_sdk.utils.PasswordUtils</code> and enforcing both
 <code>is_admin=True</code> and <code>is_active=True</code>. The
 :attr:<code>last_login_at</code> column is stamped on every successful login.</p>
 <p>Who counts as an admin is :meth:<code>is_authorized</code> — <code>is_admin</code> by
@@ -26194,7 +26194,7 @@ the session of an account whose MFA was turned off after
 it signed in. The admin has <strong>no</strong> enrollment screen:
 enrollment happens out of band, through the
 <code>/auth/mfa/enroll</code> + <code>/auth/mfa/confirm</code> routes of
-:func:<code>~tempest_fastapi_sdk.make_auth_router</code> or
+:func:<code>~tempest_fastapi_sdk.auth.make_auth_router</code> or
 <code>tempest user create --require-mfa</code> on the CLI. Default
 <code>False</code>: MFA is asked for only from accounts that
 enrolled.</p>
@@ -26950,7 +26950,7 @@ as-is: the router stores only an HMAC of it keyed with the admin
         <p>Whether the user has completed MFA enrollment.</p>
 <p>True when the user carries a populated <code>totp_secret</code> and a
 non-null <code>totp_enabled_at</code> (from
-:class:<code>tempest_fastapi_sdk.MFAMixin</code>). Users without the mixin
+:class:<code>tempest_fastapi_sdk.db.MFAMixin</code>). Users without the mixin
 simply never enable MFA.</p>
 
 
@@ -27147,7 +27147,7 @@ installed but a user has MFA enabled.</p>
 <p>Resolves the 30-second step <code>code</code> belongs to and stores it with
 one conditional <code>UPDATE</code> that only matches while the stored step
 is <code>NULL</code> or older, the same claim
-:class:<code>~tempest_fastapi_sdk.UserAuthService</code> uses for
+:class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code> uses for
 <code>/auth/mfa/verify</code>. The row count is the verdict, so a replayed
 code, or a stale copy of the row in another session, cannot be
 accepted twice.</p>
@@ -27760,9 +27760,9 @@ challenge answers <code>429</code> with <code>Retry-After</code> before the code
 is checked; a correct code resets the key. <code>None</code> (default)
 allows <code>ADMIN_MFA_THROTTLE_MAX_ATTEMPTS</code> (5) wrong codes per
 <code>ADMIN_MFA_THROTTLE_WINDOW_SECONDS</code> (900) on an
-:class:<code>~tempest_fastapi_sdk.InMemoryThrottleBackend</code>, which
+:class:<code>~tempest_fastapi_sdk.utils.InMemoryThrottleBackend</code>, which
 counts per process: behind more than one worker, pass an
-:class:<code>~tempest_fastapi_sdk.AttemptThrottle</code> on Redis.</p>
+:class:<code>~tempest_fastapi_sdk.utils.AttemptThrottle</code> on Redis.</p>
               </div>
             </td>
             <td>
@@ -27781,7 +27781,7 @@ counts per process: behind more than one worker, pass an
                 <p>Failure
 budget for <code>POST {prefix}/login</code> per identifier, keyed
 <code>"login:&lt;sha256 of the normalized identifier&gt;"</code>
-(:func:<code>~tempest_fastapi_sdk.login_throttle_key</code>, the key
+(:func:<code>~tempest_fastapi_sdk.utils.login_throttle_key</code>, the key
 <code>make_auth_router</code> uses). Each attempt reserves one unit
 <strong>before</strong> the password is checked and a successful login
 clears the key, so only failures accumulate; the attempt past
@@ -27790,7 +27790,7 @@ clears the key, so only failures accumulate; the attempt past
 oracle. Spent the same way for an identifier with no account.
 <code>None</code> (default) allows <code>ADMIN_LOGIN_THROTTLE_MAX_ATTEMPTS</code>
 (5) per <code>ADMIN_LOGIN_THROTTLE_WINDOW_SECONDS</code> (900) on an
-:class:<code>~tempest_fastapi_sdk.InMemoryThrottleBackend</code> — per
+:class:<code>~tempest_fastapi_sdk.utils.InMemoryThrottleBackend</code> — per
 process, so pass one on Redis behind more than one worker.
 <code>False</code> turns it off.</p>
               </div>
@@ -27838,7 +27838,7 @@ passed explicitly always applies. <code>False</code> turns it off.</p>
                 <p>Single edge-set header holding the
 real client IP (e.g. <code>"x-real-ip"</code>) for <code>login_ip_throttle</code>.
 <code>None</code> uses the transport peer. See
-:func:<code>~tempest_fastapi_sdk.get_client_ip</code>.</p>
+:func:<code>~tempest_fastapi_sdk.utils.get_client_ip</code>.</p>
               </div>
             </td>
             <td>
@@ -27859,7 +27859,7 @@ real client IP (e.g. <code>"x-real-ip"</code>) for <code>login_ip_throttle</code
 request refuses a marked session, so a copy of the cookie
 stops working at logout instead of at <code>max_age</code>. <code>None</code>
 (default) keeps the marks on an
-:class:<code>~tempest_fastapi_sdk.InMemoryThrottleBackend</code> for the
+:class:<code>~tempest_fastapi_sdk.utils.InMemoryThrottleBackend</code> for the
 store's <code>max_age_seconds</code> — per process, so behind more than
 one worker pass <code>AdminSessionRevocations(redis_client)</code>.
 Independently of this, the session is bound to

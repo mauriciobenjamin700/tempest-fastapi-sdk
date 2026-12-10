@@ -156,11 +156,8 @@ from typing import ClassVar
 from fastapi import APIRouter, FastAPI
 
 from src.db.models import ArticleModel
-from tempest_fastapi_sdk import (
-    BaseRepository,
-    BaseSearchSchema,
-    register_exception_handlers,
-)
+from tempest_fastapi_sdk import BaseRepository, register_exception_handlers
+from tempest_fastapi_sdk.schemas import BaseSearchSchema
 
 
 class ArticleRepository(BaseRepository[ArticleModel]):
@@ -287,7 +284,8 @@ mão precisa pular o `.where(...)` sozinho.
 
 ```python
 from src.db.models import ArticleModel
-from tempest_fastapi_sdk import BaseRepository, TextSearchLanguageEnum
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import TextSearchLanguageEnum
 
 
 async def ranked(articles: BaseRepository[ArticleModel]) -> list[ArticleModel]:
@@ -326,7 +324,8 @@ Um termo no título deve valer mais que o mesmo termo no corpo:
 
 ```python
 from src.db.models import ArticleModel
-from tempest_fastapi_sdk import BaseRepository, TextSearchWeightEnum
+from tempest_fastapi_sdk import BaseRepository
+from tempest_fastapi_sdk.db import TextSearchWeightEnum
 
 
 async def title_first(articles: BaseRepository[ArticleModel]) -> list[ArticleModel]:

@@ -12827,7 +12827,7 @@
 
         <p>In-process registry of live WebSocket connections.</p>
 <p>Tracks every connection accepted by
-:func:<code>tempest_fastapi_sdk.make_websocket_router</code> and offers three
+:func:<code>tempest_fastapi_sdk.websockets.make_websocket_router</code> and offers three
 delivery patterns:</p>
 <ul>
 <li><code>send_to(user_id, envelope)</code> — every socket the user has
@@ -14175,7 +14175,7 @@ refresh and MFA-pending tokens signed by the same secret.</p>
 <p>The handshake is the WebSocket's only authentication step, and the
 resolver is all of it. Checking the signature and the expiry is not
 enough when one secret signs several kinds of token:
-:class:<code>~tempest_fastapi_sdk.UserAuthService</code> signs the access token,
+:class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code> signs the access token,
 the refresh token and the MFA-pending token with the same
 <code>JWTUtils</code>, and all three carry <code>sub</code>. A resolver that returns
 <code>sub</code> after <code>decode</code> opens a full session for the token handed
@@ -14185,9 +14185,9 @@ a refresh token. This one refuses every token whose type is not in
 :func:<code>~tempest_fastapi_sdk.utils.token_types.token_type_allowed</code>
 the HTTP guards use.</p>
 <p><code>strict</code> defaults to <code>True</code>, unlike
-:func:<code>~tempest_fastapi_sdk.make_bearer_token_dependency</code>: a token
+:func:<code>~tempest_fastapi_sdk.api.make_bearer_token_dependency</code>: a token
 with no type marker at all is refused. Every token
-:class:<code>~tempest_fastapi_sdk.UserAuthService</code> issues carries one;
+:class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code> issues carries one;
 pass <code>strict=False</code> only while access tokens a project signed
 itself, without <code>typ</code>, are still in circulation.</p>
 

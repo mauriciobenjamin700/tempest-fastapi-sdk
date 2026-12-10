@@ -12723,7 +12723,7 @@
 
 
         <p>Async client for <code>gosom/google-maps-scraper</code> satisfying <code>PlacesBackend</code>.</p>
-<p>Wraps a caller-owned :class:<code>~tempest_fastapi_sdk.HTTPClient</code> pointed at
+<p>Wraps a caller-owned :class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> pointed at
 the sidecar. Supports direct scraping with explicit keywords via
 :meth:<code>scrape</code> as well as provider-agnostic discovery through
 :meth:<code>search_nearby</code> (implementing
@@ -13725,7 +13725,7 @@ this call; falls back to :attr:<code>default_keywords</code> when
 
     <div class="doc doc-contents first">
 
-        <p>Build an :class:<code>~tempest_fastapi_sdk.HTTPClient</code> for the scraper sidecar.</p>
+        <p>Build an :class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> for the scraper sidecar.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -13788,7 +13788,7 @@ positive. Defaults to <code>30.0</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>Optional retry policy forwarded to
-:class:<code>~tempest_fastapi_sdk.HTTPClient</code>.</p>
+:class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code>.</p>
               </div>
             </td>
             <td>

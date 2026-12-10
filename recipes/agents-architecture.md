@@ -114,7 +114,8 @@ razoável em erro de validação.
 
 ```python title="src/ai/schemas/service.py"
 from pydantic import Field
-from tempest_fastapi_sdk import BaseSchema, CityNameField, UFField
+from tempest_fastapi_sdk import BaseSchema
+from tempest_fastapi_sdk.utils import CityNameField, UFField
 
 
 class ServiceSearchArgsSchema(BaseSchema):

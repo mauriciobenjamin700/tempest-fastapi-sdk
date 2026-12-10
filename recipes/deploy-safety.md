@@ -16,7 +16,7 @@ tabela da aplicação), onde não há dado a perder e a árvore inteira roda —
 [Migrações](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/migrations.md#os-tres-estados-que-ele-distingue).
 
 ```python
-from tempest_fastapi_sdk import AlembicHelper, DestructiveMigrationError
+from tempest_fastapi_sdk.db import AlembicHelper, DestructiveMigrationError
 
 
 def deploy_migrations() -> None:
@@ -41,7 +41,7 @@ Quando o DROP é proposital (você já fez backup, já validou), passe
 `force=True` — as operações destrutivas são logadas e o upgrade roda:
 
 ```python
-from tempest_fastapi_sdk import AlembicHelper
+from tempest_fastapi_sdk.db import AlembicHelper
 
 helper: AlembicHelper = AlembicHelper(db_url="postgresql+asyncpg://...")
 helper.safe_upgrade("head", force=True)  # eu sei o que estou fazendo
@@ -66,7 +66,7 @@ faz o dump a partir da mesma `DATABASE_URL` do serviço:
 # scripts/deploy.py
 from pathlib import Path
 
-from tempest_fastapi_sdk import DatabaseBackup
+from tempest_fastapi_sdk.db import DatabaseBackup
 
 from src.core.settings import settings
 
@@ -95,7 +95,7 @@ Restaurar é o espelho — o formato sai da extensão:
 ```python
 from pathlib import Path
 
-from tempest_fastapi_sdk import DatabaseBackup
+from tempest_fastapi_sdk.db import DatabaseBackup
 
 from src.core.settings import settings
 
@@ -119,7 +119,7 @@ só pro job noturno. A imagem do banco já tem o `pg_dump` exato da versão dela
 ```python
 from pathlib import Path
 
-from tempest_fastapi_sdk import DatabaseBackup
+from tempest_fastapi_sdk.db import DatabaseBackup
 
 from src.core.settings import settings
 
@@ -208,7 +208,7 @@ import signal
 
 from fastapi import FastAPI
 
-from tempest_fastapi_sdk import GracefulShutdownMiddleware
+from tempest_fastapi_sdk.api import GracefulShutdownMiddleware
 
 shutdown: GracefulShutdownMiddleware = GracefulShutdownMiddleware(drain_timeout=25.0)
 
