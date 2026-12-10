@@ -30,8 +30,9 @@ Blind spot: ``import tempest_fastapi_sdk as sdk`` followed by
 ``sdk.UserAuthService`` (the alias is not resolved), ``getattr`` with a
 computed name, ``monkeypatch.setattr(tempest_fastapi_sdk, "X", ...)`` with
 the name as a separate argument (two scaffold tests patched
-``configure_logging`` that way; the suite's error filter caught them), and the root's own ``__init__.py`` / ``_root_exports.py``,
-which define the names.
+``configure_logging`` that way; the suite's error filter caught them),
+and the root's own ``__init__.py`` / ``_root_exports.py``, which define
+the names.
 """
 
 from __future__ import annotations
