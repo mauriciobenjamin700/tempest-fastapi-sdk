@@ -54,14 +54,18 @@ MIN_WHEEL_PY_FILES: int = 20
 
 SMOKE_CHECK: str = (
     f"import {PACKAGE} as m; "
+    f"from {PACKAGE}.db import AlembicHelper, NAMING_CONVENTION; "
+    f"from {PACKAGE}.utils import PasswordUtils, JWTUtils, EmailUtils, UploadUtils, "
+    "is_valid_cpf, is_valid_cnpj, is_valid_phone_br; "
     "assert m.__version__, 'no __version__'; "
     "assert m.BaseModel and m.BaseRepository and m.AsyncDatabaseManager, "
     "'core primitives missing'; "
-    "assert m.AlembicHelper and m.NAMING_CONVENTION, 'alembic helpers missing'; "
-    "assert m.PasswordUtils and m.JWTUtils and m.EmailUtils and m.UploadUtils, "
+    "assert AlembicHelper and NAMING_CONVENTION, 'alembic helpers missing'; "
+    "assert PasswordUtils and JWTUtils and EmailUtils and UploadUtils, "
     "'utils missing'; "
-    "assert m.is_valid_cpf and m.is_valid_cnpj and m.is_valid_phone_br, "
+    "assert is_valid_cpf and is_valid_cnpj and is_valid_phone_br, "
     "'BR regex helpers missing'; "
+    "assert not hasattr(m, 'PasswordUtils'), 'root still exports non-core names'; "
     "print('Smoke OK - version =', m.__version__)"
 )
 """Base-install smoke: every extra is lazy-loaded, so the top level imports bare."""

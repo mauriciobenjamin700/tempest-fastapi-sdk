@@ -184,11 +184,14 @@ smoke: build ## Install the freshly built wheel in a clean venv and import the t
 	uv venv --python $(PYTHON_VERSION) /tmp/$(PACKAGE)-smoke
 	uv pip install --python /tmp/$(PACKAGE)-smoke/bin/python --quiet "$$(ls dist/*.whl)[all]"
 	/tmp/$(PACKAGE)-smoke/bin/python -c "import $(PACKAGE) as m; \
+		from $(PACKAGE).db import AlembicHelper, NAMING_CONVENTION; \
+		from $(PACKAGE).utils import PasswordUtils, JWTUtils, EmailUtils, UploadUtils, is_valid_cpf, is_valid_cnpj, is_valid_phone_br; \
 		assert m.__version__, 'no __version__'; \
 		assert m.BaseModel and m.BaseRepository and m.AsyncDatabaseManager, 'core primitives missing'; \
-		assert m.AlembicHelper and m.NAMING_CONVENTION, 'alembic helpers missing'; \
-		assert m.PasswordUtils and m.JWTUtils and m.EmailUtils and m.UploadUtils, 'utils missing'; \
-		assert m.is_valid_cpf and m.is_valid_cnpj and m.is_valid_phone_br, 'BR regex helpers missing'; \
+		assert AlembicHelper and NAMING_CONVENTION, 'alembic helpers missing'; \
+		assert PasswordUtils and JWTUtils and EmailUtils and UploadUtils, 'utils missing'; \
+		assert is_valid_cpf and is_valid_cnpj and is_valid_phone_br, 'BR regex helpers missing'; \
+		assert not hasattr(m, 'PasswordUtils'), 'root still exports non-core names'; \
 		print('Smoke OK · version =', m.__version__)"
 	/tmp/$(PACKAGE)-smoke/bin/python -c "from $(PACKAGE).ssr import Page, html_response, make_htmx_router, make_web_app_router, build_web_app, detect_build_mode, htmx, aria, data; \
 		assert htmx(post='/x') == {'hx-post': '/x'}, 'htmx builder broken'; \
