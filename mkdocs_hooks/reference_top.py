@@ -8,13 +8,11 @@ page was a second copy of the reference: 22 819 038 bytes of HTML in the
 
 This hook replaces the :data:`MARKER` comment on that page with the core
 the root exports (``tempest_fastapi_sdk._root_exports.CORE_NAMES``,
-#1085), then one list per module page with every other public name of the
-domain subpackages (``tempest_fastapi_sdk._root_exports.DOMAIN_SUBPACKAGES``,
-the ones the 0.x root re-exported from) and the subpackage to import it
-from: each name is an ``autorefs`` link to the anchor where that page
-documents it. The lists are derived from the subpackages' ``__all__`` at
-build time, so a new export shows up here without editing the page; a name
-whose anchor no page renders makes ``autorefs`` warn, which fails
+#1085), then one list per module page with every other name the 0.x root
+exported and the subpackage to import it from (:data:`FORMER_ROOT_EXPORTS`,
+the 0.392.0 map frozen when 1.0.0 removed the names from the root): each
+name is an ``autorefs`` link to the anchor where that page documents it. A
+name whose anchor no page renders makes ``autorefs`` warn, which fails
 ``mkdocs build --strict``.
 """
 
@@ -22,16 +20,13 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import json
 import re
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from tempest_fastapi_sdk._root_exports import (
-    CORE_NAMES,
-    DOMAIN_SUBPACKAGES,
-    LAZY_ATTRIBUTES,
-)
+from tempest_fastapi_sdk._root_exports import CORE_NAMES, LAZY_ATTRIBUTES
 
 if TYPE_CHECKING:
     from mkdocs.config.defaults import MkDocsConfig
@@ -43,6 +38,15 @@ PAGE: str = "reference/top.md"
 
 MARKER: str = "<!-- reference-top-index -->"
 """Comment on :data:`PAGE` that the generated index replaces."""
+
+FORMER_ROOT_EXPORTS: Path = Path(__file__).with_name("former_root_exports.json")
+"""Every name the 0.392.0 root exported besides the core, to its subpackage.
+
+Frozen when 1.0.0 removed those names from the root (#1073): the package no
+longer keeps the table at runtime, so the migration index lives here, next
+to the page that renders it. It never grows: a name added since is imported
+from its subpackage from day one. ``tests/_root_names.py`` reads it too.
+"""
 
 ROOT_PACKAGE: str = "tempest_fastapi_sdk"
 """Package whose public names the page lists."""
@@ -57,16 +61,10 @@ def domain_names() -> dict[str, str]:
     Returns:
         dict[str, str]: The core names to their subpackage
         (``tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES``), then every
-        name of each domain subpackage's ``__all__`` to that subpackage,
-        the first subpackage in
-        ``tempest_fastapi_sdk._root_exports.DOMAIN_SUBPACKAGES`` winning
-        when two export the same name.
+        other name of :data:`FORMER_ROOT_EXPORTS` to its subpackage.
     """
-    names: dict[str, str] = dict(LAZY_ATTRIBUTES)
-    for package in DOMAIN_SUBPACKAGES:
-        for name in importlib.import_module(package).__all__:
-            names.setdefault(name, package)
-    return names
+    former: dict[str, str] = json.loads(FORMER_ROOT_EXPORTS.read_text(encoding="utf-8"))
+    return {**former, **LAZY_ATTRIBUTES}
 
 
 def module_pages(docs_dir: Path) -> dict[str, str]:

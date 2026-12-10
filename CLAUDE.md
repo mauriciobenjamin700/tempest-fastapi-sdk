@@ -231,8 +231,8 @@ camada (`BaseModel`, `BaseRepository`, `BaseService`, `BaseController`,
 só isso mais `__version__`. Qualquer outro nome levanta `ImportError` no
 `from tempest_fastapi_sdk import X` e `AttributeError` apontando o guia de
 migração no `tempest_fastapi_sdk.X`; o runtime não guarda a tabela dos ~890
-nomes antigos — a `reference/top` a renderiza a partir de
-`DOMAIN_SUBPACKAGES`. Pôr nome novo no núcleo é decisão de major.
+nomes antigos — a `reference/top` a renderiza a partir do mapa da
+0.392.0 congelado em `mkdocs_hooks/former_root_exports.json`. Pôr nome novo no núcleo é decisão de major.
 
 Na prática: **nada neste repositório importa da raiz um nome fora do
 núcleo** — código do SDK (docstring e string que o CLI escreve no projeto do

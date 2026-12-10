@@ -49,37 +49,6 @@ bases, the database manager and the base exception with its four most
 common HTTP subclasses.
 """
 
-DOMAIN_SUBPACKAGES: tuple[str, ...] = (
-    "tempest_fastapi_sdk.admin",
-    "tempest_fastapi_sdk.api",
-    "tempest_fastapi_sdk.artifacts",
-    "tempest_fastapi_sdk.auth",
-    "tempest_fastapi_sdk.authz",
-    "tempest_fastapi_sdk.checks",
-    "tempest_fastapi_sdk.controllers",
-    "tempest_fastapi_sdk.core",
-    "tempest_fastapi_sdk.db",
-    "tempest_fastapi_sdk.exceptions",
-    "tempest_fastapi_sdk.flags",
-    "tempest_fastapi_sdk.geo",
-    "tempest_fastapi_sdk.push",
-    "tempest_fastapi_sdk.schemas",
-    "tempest_fastapi_sdk.services",
-    "tempest_fastapi_sdk.sessions",
-    "tempest_fastapi_sdk.settings",
-    "tempest_fastapi_sdk.sse",
-    "tempest_fastapi_sdk.storage",
-    "tempest_fastapi_sdk.utils",
-    "tempest_fastapi_sdk.webpush",
-    "tempest_fastapi_sdk.websockets",
-)
-"""The subpackages the 0.x root re-exported names from (the 0.392.0 map).
-
-Never imported at runtime. The reference's top-level page lists their
-``__all__`` (``mkdocs_hooks/reference_top.py``), and the guards rebuild the
-set of names 1.0.0 removed from the root from it.
-"""
-
 MIGRATION_GUIDE_URL: str = (
     "https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0/"
 )

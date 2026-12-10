@@ -6010,8 +6010,9 @@ métodos herdados com `inherited_members`.
   guia (`tempest_fastapi_sdk.X`); a raiz da 0.x não volta a resolver
   (`tests/core/test_root_surface.py`, `TestRootSurface` em
   `tests/test_deprecation_registry_guard.py`, lista refeita em
-  `tests/_root_names.py`). `_root_exports.py` guarda só o núcleo,
-  `DOMAIN_SUBPACKAGES` e a mensagem; `__init__.py` raiz 1094 → 143 linhas,
+  `tests/_root_names.py`). `_root_exports.py` guarda só o núcleo e a
+  mensagem; o mapa da 0.392.0 fica congelado em
+  `mkdocs_hooks/former_root_exports.json` (índice da `reference/top`); `__init__.py` raiz 1094 → 143 linhas,
   `OVERSIZED_FILES` vazio.
 - Saem `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`,
   `testing.test_database`/`test_session`, `settings.MinIOSettings` e a

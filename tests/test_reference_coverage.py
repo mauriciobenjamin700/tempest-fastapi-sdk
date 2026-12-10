@@ -27,6 +27,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._root_names import former_root_exports
+
 PUBLIC_MODULES: tuple[str, ...] = (
     "tempest_fastapi_sdk",
     "tempest_fastapi_sdk.admin",
@@ -128,6 +130,30 @@ def test_public_symbols_are_in_the_reference(
         f"module page under docs/reference/<theme>/ (a bare `::: <module>` "
         f"covers a whole namespace), "
         f"or add the name to ALLOWED_ABSENT with the reason."
+    )
+
+
+@pytest.mark.docs
+def test_former_root_names_are_in_the_reference(
+    rendered_anchors: frozenset[str],
+) -> None:
+    """Every name the 0.x root exported keeps an anchor in the reference.
+
+    Until 1.0.0 the root was in ``PUBLIC_MODULES`` with ~900 names in its
+    ``__all__``, which kept each one documented. The root now exports only
+    the core, so the frozen 0.392.0 map takes that job: the migration guide
+    sends a reader to the reference's top-level page for each of them.
+
+    Args:
+        rendered_anchors (frozenset[str]): Symbols the reference renders.
+    """
+    missing = sorted(
+        name
+        for name in former_root_exports()
+        if name not in rendered_anchors and name not in ALLOWED_ABSENT
+    )
+    assert not missing, (
+        f"names the 0.x root exported lost their reference anchor: {missing}"
     )
 
 

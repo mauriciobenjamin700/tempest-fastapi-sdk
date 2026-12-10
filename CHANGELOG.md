@@ -20,6 +20,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   corte"); o `StorageSettings` o usa para as `MINIO_*`
   (`tests/settings/test_deprecated_env_aliases.py::TestRemovedEnvVars`).
 
+### Changed
+
+- **Quebra (tipagem): 51 retornos públicos que a 0.x publicou com `Any` aninhado saem estreitados (#843, #1073).** Nada muda em runtime — o valor devolvido é o mesmo da 0.392.0 (`tests/utils/test_metrics.py::TestMetricsUtils::test_to_dict_is_the_asdict_of_0x` fixa o `to_dict()` das métricas contra o `dataclasses.asdict` da 0.x, com `load_average` ainda tupla) —, mas o type-checker do consumidor passa a ver o tipo. Medido com `uv run pytest tests/test_public_nested_any_return_guard.py`: o `mypy --strict` recusa, função por função, o consumidor escrito contra as anotações da 0.x (`REFUSED_0X_FUNCTIONS`, 12 formas) e aceita o mesmo consumidor migrado como abaixo.
+  - **Paginação → `TypedDict` genérico** (`tempest_fastapi_sdk.db`: `OffsetPageDict`, `CursorPageDict`, `ChangesPageDict`): `BaseRepository.paginate`/`cursor_paginate`/`changes_since`, `TenantScopedRepository.paginate`/`cursor_paginate`, `BaseService.paginate`, `BaseController.paginate`, `ChatService.list_messages`, `ReviewService.list_comments`, `WalletLedger.statement`, `WalletService.statement` e a rota `get_statement` do `make_wallet_router`. `changes_since` devolve um dict novo (`{**page, "server_time": ...}`) em vez de mutar o da página.
+  - **Snapshots → `TypedDict`**: `RoomMember.public` → `RoomPlayerDict`, `Room.snapshot` → `RoomSnapshotDict` (`tempest_fastapi_sdk.rooms`, definidos em `rooms.snapshots`, que também passa a definir `RoomState`), `PushFanoutResult.as_dict` → `PushFanoutSummaryDict` (`.push`), `RetryPolicy.as_labels` → `RetryLabelsDict` (`.tasks`), `CPUMetrics`/`MemoryMetrics`/`DiskMetrics`/`GPUMetrics`/`SystemMetrics.to_dict` → `*MetricsDict` (`.utils`).
+  - **Factories de dependency `Coroutine[Any, Any, X]` → `Awaitable[X]`**: `make_token_dependency`, `make_role_dependency`, `make_permission_dependency`, `make_rate_limit_dependency`, `key_by_body_field`, `make_signed_path_dependency`, `WebhookSignatureVerifier.dependency`, `RSAWebhookSignatureVerifier.dependency`, `make_permission_checker`, `LocalObjectStorageClient.signature_dependency`, e as de webhook de provedor (`make_zap_webhook_dependency`, `make_mercado_pago_webhook_dependency`, `make_mercado_pago_webhook_delivery_dependency`, `make_openpix_webhook_dependency`, `make_stripe_webhook_dependency`, `make_revenuecat_webhook_dependency`). `UserAuthService.current_user_dependency` passa de `Coroutine[Any, Any, Any]` a `Awaitable[Any]` (o usuário segue `Any`: o serviço não é genérico no model, e tipá-lo `BaseUserModel` obrigaria `cast` em toda rota que lê coluna da subclasse).
+  - **`make_jwt_user_dependency` carrega o tipo do loader**: `Callable[..., Awaitable[UserT]]` sem `soft` (o default) e `Callable[..., Awaitable[UserT | None]]` com `soft=True`, por overload; `user_loader` aceita `Callable[..., Awaitable[UserT | None]]`.
+  - **JSON livre → `JsonValue`**: `schema_of`, `strict_json_schema`, `extract_json_object`, `extract_json_list`, `load_spec`, `resolve_ref`, `deref`, `load_asyncapi_spec`, `decode_cursor`.
+  - **`subscribe` e `task_method` preservam a assinatura do método decorado** (e os `mark` internos deles): chamar o handler com um tipo que ele não declara passa a ser erro de tipo.
+  - Alargados, sem quebra (aceitam mais do que antes): `make_sse_router(current_user=, fallback_user=)`, o `authorize=` (e `channel_active=`) dos routers de `geo`, para receberem as dependencies `Awaitable` acima.
+
+  **Migração:** rota ou variável anotada `dict[str, Any]` que recebe um desses retornos passa a anotar o `TypedDict` (`-> OffsetPageDict[UserModel]`, `-> RoomSnapshotDict`, `-> SystemMetricsDict`) ou copia (`dict(page)`); quem passava a dependency para `asyncio.create_task` ou a guardava numa variável `Coroutine` usa `await dep()` ou `asyncio.ensure_future(dep())` e anota `Callable[..., Awaitable[X]]`; leitura aninhada de `JsonValue` (`schema_of(M)["properties"].keys()`, `decode_cursor(c)["id"]`) estreita com `isinstance` antes de usar; handler de `subscribe`/`task_method` é chamado com o tipo que declara (`Args(city="x")`, não `{"city": "x"}`); o usuário de `make_jwt_user_dependency(..., soft=True)` é checado contra `None` antes de ler atributo.
+
 ### Removed
 
 - **Quebra: a raiz `tempest_fastapi_sdk` exporta só o núcleo (#1085,
@@ -36,8 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   carregando um módulo só (#611, `tests/test_lazy_init_guard.py`), e o
   `__init__.py` raiz caiu de 1094 para 143 linhas, saindo do
   `OVERSIZED_FILES`. O runtime não guarda a tabela "nome → subpacote": a
-  `reference/top` do site a renderiza a partir do `__all__` dos subpacotes
-  (`DOMAIN_SUBPACKAGES`).
+  `reference/top` do site a renderiza a partir do mapa da 0.392.0, congelado
+  em `mkdocs_hooks/former_root_exports.json`.
   **Migração:** antes de subir, rode a suíte na 0.392.0 com
   `-W error::tempest_fastapi_sdk.core.TempestDeprecationWarning` e troque
   cada import que ela acusar pelo da mensagem
