@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.392.0] — 2026-12-10
+
 ### Deprecated
 
 - **A raiz `tempest_fastapi_sdk` da 1.0 é só o núcleo (#1085).** Como o

@@ -276,7 +276,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `WebSocketSettings` | `[websocket]` | `WS_HEARTBEAT_SECONDS`, `WS_MAX_CONNECTIONS_PER_USER` (4) | — |
 | `ZapSettings` | — | `ZAP_ENABLED`, `ZAP_BASE_URL`, `ZAP_API_KEY`, `ZAP_WEBHOOK_SECRET`, `ZAP_TIMEOUT` (5) | `zap_http_kwargs()` → `ZapHttpKwargs` |
 
-Todos importam de `tempest_fastapi_sdk.settings` e também da raiz
+Todos importam de `tempest_fastapi_sdk.settings`
 (`from tempest_fastapi_sdk.settings import JWTSettings`). O nome do campo é o
 nome da variável de ambiente, sem prefixo. A lista completa de campos, com
 default e descrição, está na [referência](../reference/top.md).
