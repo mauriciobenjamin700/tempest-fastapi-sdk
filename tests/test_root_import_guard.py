@@ -125,13 +125,18 @@ def _imported_names(body: str) -> list[str]:
 
     Args:
         body (str): What follows ``import``: one line, or a parenthesized
-            group that may span lines, doctest prompts or string literals.
+            group that may span lines, doctest prompts, string literals or
+            the ``@@if extra@@`` / ``@@endif@@`` markers of a ``tempest new``
+            template (read as a name, ``if`` hid the next one, and the
+            ``resources.py`` template shipped importing ``EmailUtils`` and
+            ``AsyncMinIOClient`` from the root up to 0.392.0).
 
     Returns:
         list[str]: The imported names, aliases (``as x``) dropped.
     """
     if not body.startswith("("):
         body = re.split(r"[\"'`#]|\\n", body, maxsplit=1)[0]
+    body = re.sub(r"@@[^@\n]*@@", " ", body)
     cleaned = re.sub(r"\\n|\.\.\.|>>>|#[^\n]*|[\"'()]", " ", body)
     names: list[str] = []
     for chunk in cleaned.split(","):
@@ -222,6 +227,17 @@ class TestGuardFires:
             ")\n"
         )
         assert root_import_hits(text, SAMPLE_NAMES) == ["2: PasswordUtils"]
+
+    def test_a_templated_import_is_caught(self) -> None:
+        text = (
+            "from tempest_fastapi_sdk import (\n"
+            "    BaseModel,\n"
+            "@@if email@@\n"
+            "    PasswordUtils,\n"
+            "@@endif@@\n"
+            ")\n"
+        )
+        assert root_import_hits(text, SAMPLE_NAMES) == ["1: PasswordUtils"]
 
     def test_a_doc_prose_mention_is_caught(self) -> None:
         text = "Use it (`from tempest_fastapi_sdk import PasswordUtils`).\n"
