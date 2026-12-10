@@ -19,9 +19,14 @@ from sqlalchemy import text
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.genai.rag import PgChatMemory
 from tests.genai.test_chat_memory import _FakeEmbedder
-from tests.genai.test_vectorstore_pg_live import db, postgres_url
+from tests.genai.test_vectorstore_pg_live import (
+    _iterative_scan,
+    db,
+    db_without_iterative_scan,
+    postgres_url,
+)
 
-__all__: list[str] = ["db", "postgres_url"]
+__all__: list[str] = ["db", "db_without_iterative_scan", "postgres_url"]
 
 NOW: datetime = datetime.now(UTC)
 
@@ -440,7 +445,7 @@ class _ConstantEmbedder:
 
 @pytest.mark.docker
 async def test_hnsw_search_keeps_scanning_until_the_users_rows_are_found(
-    db: AsyncDatabaseManager,
+    db_without_iterative_scan: AsyncDatabaseManager,
 ) -> None:
     """A user owning 1% of the rows still gets hits through the HNSW index.
 
@@ -448,7 +453,15 @@ async def test_hnsw_search_keeps_scanning_until_the_users_rows_are_found(
     any user and the ``user_id`` filter runs on those; the second half
     switches them off to show the planner really used the index and the
     failure the setting prevents.
+
+    The sessions start with ``hnsw.iterative_scan = off``: pgvector 1.0.0
+    turned it on by default, which would make the second half pass on the
+    server default rather than fail without the setting ``search`` applies.
+    With it pinned off, the first half shows ``search`` turning it on for
+    its own transaction, whatever the server default is.
     """
+    db = db_without_iterative_scan
+    assert await _iterative_scan(db) == "off"
     memory = PgChatMemory(
         _ConstantEmbedder(8),
         db,

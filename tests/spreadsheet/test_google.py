@@ -6,13 +6,20 @@ what ``docs.google.com`` answered when measured with ``curl`` on
 host, the CSV comes back as ``text/csv; charset=utf-8`` with CRLF line
 endings and no trailing newline, a non-existent ID answers ``404``
 ``text/html`` and a ``gid`` that names no tab answers ``400``
-``text/html``. :data:`SAMPLE_CSV` is the body of the public sample sheet,
-byte for byte. The ``.xlsx`` export (measured 2026-10-04) takes the same
-``307`` hop, answers with the ``.xlsx`` media type, and narrows to one tab
-when the URL carries a ``gid`` — which is why the reader drops it.
+``text/html``. :data:`SAMPLE_CSV` is the body the public sample sheet
+had on that date, byte for byte. The ``.xlsx`` export (measured
+2026-10-04) takes the same ``307`` hop, answers with the ``.xlsx`` media
+type, and narrows to one tab when the URL carries a ``gid`` — which is why
+the reader drops it.
 
-The one test that reaches the real endpoint is marked ``network`` and
-stays out of the default run (``make test-network``).
+The tests that reach the real endpoint are marked ``network`` and stay
+out of the default run (``make test-network``). The sheet belongs to
+someone else and its values move: on 2026-12-10 (``curl`` of the CSV
+export) ``Macacao forza`` read ``vendido`` instead of ``X`` and a second
+table sat in columns F:H. So the live tests assert what the endpoint
+must keep doing (the redirect, the decode, the typed cells, the columns
+:class:`Product` reads), and the specific values stay pinned by
+:data:`SAMPLE_CSV` and :func:`_sample_xlsx`, which every unit test uses.
 """
 
 from __future__ import annotations
@@ -445,11 +452,20 @@ def test_importable_without_openpyxl() -> None:
 
 @pytest.mark.network
 async def test_live_public_sheet() -> None:
-    """The public sample sheet reads and validates against the real endpoint."""
-    products = await read_google_sheet_as(f"{SHARE_LINK}#gid=0", Product)
-    assert products[0] == Product(item="Bota forza", valor=500, tamanho="41")
-    assert products[-1].valor is None
-    assert {product.tamanho for product in products} >= {"41", "X", "uni"}
+    """The public sample sheet reads and validates against the real endpoint.
+
+    Asserts shape, not the owner's values: the raw rows carry the three
+    columns, every row validates, and ``valor`` comes back as ``int``
+    parsed from CSV text.
+    """
+    link = f"{SHARE_LINK}#gid=0"
+    rows = await read_google_sheet(link)
+    assert rows
+    assert {"item", "valor", "tamanho"} <= set(rows[0])
+    assert all(isinstance(value, str) for row in rows for value in row.values())
+    products = await read_google_sheet_as(link, Product)
+    assert [product.item for product in products] == [row["item"] for row in rows]
+    assert any(isinstance(product.valor, int) for product in products)
 
 
 @pytest.mark.network
@@ -665,12 +681,18 @@ class TestReadGoogleSheetXlsx:
 
 @pytest.mark.network
 async def test_live_public_sheet_xlsx() -> None:
-    """The ``.xlsx`` export of the sample sheet reads with typed cells."""
+    """The ``.xlsx`` export of the sample sheet reads with typed cells.
+
+    Asserts shape, not the owner's values: the first tab carries the three
+    columns and a numeric ``valor`` comes back as a number, not as the
+    text the CSV export gives.
+    """
     sheets = await read_google_sheet_xlsx(f"{SHARE_LINK}#gid=0")
-    assert list(sheets) == ["Página1"]
-    rows = sheets["Página1"]
-    assert rows[0] == {"item": "Bota forza", "valor": 500.0, "tamanho": 41.0}
-    assert rows[-1]["valor"] is None
+    assert sheets
+    rows = next(iter(sheets.values()))
+    assert rows
+    assert {"item", "valor", "tamanho"} <= set(rows[0])
+    assert any(isinstance(row["valor"], float) for row in rows)
 
 
 @pytest.mark.network

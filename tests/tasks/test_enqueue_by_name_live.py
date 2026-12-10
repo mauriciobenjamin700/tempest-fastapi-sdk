@@ -213,11 +213,31 @@ class TestAcrossProcesses:
         attempts, _, _ = run_once(tmp_path, redis_url, drop_labels=True)
         assert attempts == 1
 
-    def test_an_unknown_name_is_logged_and_dropped_by_the_worker(
+    def test_an_unknown_name_is_logged_and_left_pending_by_the_worker(
         self, tmp_path: Path, redis_url: str
     ) -> None:
+        """The worker never runs a name it lacks, says so, and keeps the message.
+
+        Since #1035 the ``TaskQueue`` guard on ``listen`` sees the unknown
+        name before TaskIQ's receiver does. With no dead-letter sink it logs
+        its own warning and leaves the stream entry unacknowledged, for a
+        newer worker in a rolling deploy; the receiver's
+        ``task "..." is not found`` line no longer prints, since the message
+        never reaches it.
+        """
         attempts, _, output = run_once(
             tmp_path, redis_url, drop_labels=False, task_name="probe:missing"
         )
         assert attempts == 0
-        assert 'task "probe:missing" is not found' in output
+        assert (
+            "Task 'probe:missing' is not registered on this worker and no "
+            "dead-letter sink is set" in output
+        )
+        assert 'task "probe:missing" is not found' not in output
+        pending = subprocess.run(
+            ["docker", "exec", CONTAINER, "redis-cli", "XPENDING", "taskiq", "taskiq"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert int(pending.stdout.split()[0]) >= 1
