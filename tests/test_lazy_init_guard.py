@@ -36,6 +36,15 @@ LAZY_INITS: tuple[str, ...] = (
 )
 """Package ``__init__`` files that re-export lazily."""
 
+ROOT_INIT: str = "tempest_fastapi_sdk/__init__.py"
+"""The root package ``__init__``, whose name map lives in another module."""
+
+ROOT_MAP: str = "tempest_fastapi_sdk/_root_exports.py"
+"""Where the root keeps ``LAZY_ATTRIBUTES``, read only by its ``__getattr__``."""
+
+MAP_FILES: dict[str, str] = {ROOT_INIT: ROOT_MAP}
+"""Lazy ``__init__`` whose name map sits outside it → the file holding it."""
+
 HEAVY_MODULES: tuple[str, ...] = (
     "sqlalchemy",
     "fastapi",
@@ -89,6 +98,26 @@ class TestStartup:
         assert "sqlalchemy" in heavy
 
 
+_MAP_NAMES: frozenset[str] = frozenset({"_LAZY_ATTRIBUTES", "LAZY_ATTRIBUTES"})
+"""Names a lazy ``__init__`` (or the module holding its map) gives the map."""
+
+
+def _read(path: str) -> str:
+    """Return the source of a lazy ``__init__`` plus its out-of-file map.
+
+    Args:
+        path (str): Repository-relative path of the ``__init__``.
+
+    Returns:
+        str: The ``__init__`` source, followed by the source of the module
+        in :data:`MAP_FILES` that holds its name map, when there is one.
+    """
+    source = (ROOT / path).read_text(encoding="utf-8")
+    if path in MAP_FILES:
+        source += "\n" + (ROOT / MAP_FILES[path]).read_text(encoding="utf-8")
+    return source
+
+
 def _shape(source: str) -> tuple[set[str], set[str], set[str], bool]:
     """Read the three name lists of a lazy ``__init__`` and where its hook is.
 
@@ -97,7 +126,8 @@ def _shape(source: str) -> tuple[set[str], set[str], set[str], bool]:
 
     Returns:
         tuple[set[str], set[str], set[str], bool]: Names imported under
-        ``TYPE_CHECKING``, keys of ``_LAZY_ATTRIBUTES``, ``__all__`` minus
+        ``TYPE_CHECKING``, keys of the name map (``_LAZY_ATTRIBUTES`` or
+        ``LAZY_ATTRIBUTES``), ``__all__`` minus
         names defined in the module itself, and whether a ``__getattr__``
         sits at module level where a type checker sees it.
     """
@@ -117,7 +147,7 @@ def _shape(source: str) -> tuple[set[str], set[str], set[str], bool]:
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             name = node.target.id
             local.add(name)
-            if name == "_LAZY_ATTRIBUTES" and isinstance(node.value, ast.Dict):
+            if name in _MAP_NAMES and isinstance(node.value, ast.Dict):
                 lazy = {k.value for k in node.value.keys if isinstance(k, ast.Constant)}
             elif name == "__all__" and isinstance(node.value, ast.List):
                 exported = {
@@ -137,14 +167,14 @@ class TestShape:
         ``-W error`` who never used the old name keeps importing the
         package. One that warns only when used (``MinIOSettings``) may stay.
         """
-        typed, lazy, exported, _hook = _shape((ROOT / path).read_text(encoding="utf-8"))
+        typed, lazy, exported, _hook = _shape(_read(path))
         deprecated = {entry.old for entry in DEPRECATIONS if entry.owner is None}
         assert typed == lazy
         assert exported <= lazy
         assert lazy - exported <= deprecated
 
     def test_the_hook_is_hidden_from_type_checkers(self, path: str) -> None:
-        *_names, visible_hook = _shape((ROOT / path).read_text(encoding="utf-8"))
+        *_names, visible_hook = _shape(_read(path))
         assert not visible_hook
 
     def test_every_exported_name_resolves(self, path: str) -> None:
@@ -268,3 +298,100 @@ __all__: list[str] = ["A", "B"]
         source = self.LAZY.replace(', "B": "pkg.b"', "")
         typed, lazy, exported, _hook = _shape(source)
         assert not typed == lazy == exported
+
+
+def _typed_modules(source: str) -> dict[str, str]:
+    """Map each name imported under ``TYPE_CHECKING`` to its source module.
+
+    Args:
+        source (str): The module source.
+
+    Returns:
+        dict[str, str]: Imported name → module of its ``from x import``.
+    """
+    typed: dict[str, str] = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.If) and ast.unparse(node.test) == "TYPE_CHECKING":
+            for inner in node.body:
+                if isinstance(inner, ast.ImportFrom) and inner.module:
+                    typed |= {alias.name: inner.module for alias in inner.names}
+    return typed
+
+
+ROOT_ISORT: tuple[str, ...] = (
+    "check",
+    "--select",
+    "I001",
+    "--config",
+    "lint.isort.combine-as-imports = true",
+    "--config",
+    "lint.per-file-ignores = {}",
+)
+"""Ruff's import check with as-imports combined, for the root ``__init__`` only.
+
+``pyproject.toml`` exempts the root ``__init__`` from ``I001``: the
+project-wide isort keeps one ``Y as Y`` per statement, which tripled the
+``TYPE_CHECKING`` block (#1085), and turning ``combine-as-imports`` on for
+the whole project rewrites about 200 files. This runs the same check with
+it on, so the root block stays sorted and combined.
+"""
+
+
+def _ruff_isort(source: str) -> subprocess.CompletedProcess[str]:
+    """Run :data:`ROOT_ISORT` over ``source`` as if it were the root ``__init__``.
+
+    Args:
+        source (str): The module source.
+
+    Returns:
+        subprocess.CompletedProcess[str]: Ruff's result; ``returncode`` 0
+        when the imports are sorted and combined.
+    """
+    return subprocess.run(
+        [sys.executable, "-m", "ruff", *ROOT_ISORT, "--stdin-filename", ROOT_INIT, "-"],
+        input=source,
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=ROOT,
+    )
+
+
+class TestRootLayout:
+    """The root ``__init__`` stays short without changing what it exports (#1085).
+
+    Its names were written three times in the file: one ``from x import
+    (Y as Y)`` statement each under ``TYPE_CHECKING``, the name map and
+    ``__all__``. The imports are now combined per submodule and the map sits
+    in :data:`ROOT_MAP`, which only the runtime ``__getattr__`` reads.
+    """
+
+    def test_the_map_points_each_name_at_the_module_it_is_typed_from(self) -> None:
+        from tempest_fastapi_sdk._root_exports import LAZY_ATTRIBUTES
+
+        typed = _typed_modules((ROOT / ROOT_INIT).read_text(encoding="utf-8"))
+        assert typed == LAZY_ATTRIBUTES
+
+    def test_the_root_imports_are_sorted_and_combined(self) -> None:
+        completed = _ruff_isort((ROOT / ROOT_INIT).read_text(encoding="utf-8"))
+        assert completed.returncode == 0, completed.stdout
+
+    def test_split_imports_are_caught(self) -> None:
+        """The one-statement-per-name form the file shipped with until #1085."""
+        source = (
+            "from tempest_fastapi_sdk.admin import (\n"
+            "    AdminModel as AdminModel,\n"
+            ")\n"
+            "from tempest_fastapi_sdk.admin import (\n"
+            "    AdminSite as AdminSite,\n"
+            ")\n"
+        )
+        assert _ruff_isort(source).returncode == 1
+
+    def test_a_map_pointing_at_another_module_is_caught(self) -> None:
+        """Same keys, different module: the key-only shape check misses it."""
+        source = "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n"
+        source += "    from pkg.a import A as A\n"
+        drifted = {"A": "pkg.b"}
+        assert _typed_modules(source).keys() == drifted.keys()
+        assert _typed_modules(source) != drifted

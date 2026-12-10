@@ -492,7 +492,7 @@ def _top_index(docs_dir: Path, site_dir: Path, site_url: str) -> str:
     module = _load_reference_top()
     root = importlib.import_module(module.ROOT_PACKAGE)
     index: str = module.render_index(
-        dict(root._LAZY_ATTRIBUTES),
+        dict(module.LAZY_ATTRIBUTES),
         list(root.__all__),
         module.module_pages(docs_dir),
     )
