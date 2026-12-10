@@ -5911,8 +5911,8 @@ produção monta só as colunas que tem:
   803 linhas. As 45 rotas saem na mesma ordem, com o mesmo path, método e
   nome (comparado contra o router da `86f84e57`).
 - Os outros 46 foram partidos nos PRs #1077–#1083 (abaixo). Fica só o
-  `__init__.py` raiz (4630 linhas), que encolhe quando a raiz for esvaziada
-  no plano da 1.0 (#1073).
+  `__init__.py` raiz: 4630 linhas, 1952 depois do #1086 (#1085 fase 1).
+  Abaixo de 1000 só quando a raiz for esvaziada no plano da 1.0 (#1073).
 
 ## Arquivos grandes partidos (#1064, PRs #1077–#1083)
 
@@ -5935,8 +5935,9 @@ métodos herdados com `inherited_members`.
   `api/handlers.py`, `api/routers/logs.py`, `utils/email.py`,
   `spreadsheet/reader.py`.
 - `cli/layer_lint.py` (3081), `cli/user.py`, `cli/openapi_errors.py`,
-  `cli/main.py`, `openapi/parse.py`: o `--help` dos 110 comandos saiu
-  idêntico byte a byte.
+  `cli/main.py`, `openapi/parse.py`: o `--help` saiu idêntico byte a byte
+  antes e depois, em 110 telas (a raiz mais cada grupo e subcomando,
+  percorridos recursivamente pela árvore do Typer).
 - `genai/text.py`, `genai/openai_compat.py`, `genai/anthropic.py`,
   `genai/hardware.py`, `genai/pipeline.py`, `modelops/monitoring.py`,
   `modelops/quantize.py`, o adapter e o fake do Mercado Pago.

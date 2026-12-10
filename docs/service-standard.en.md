@@ -622,7 +622,7 @@ async def create_product(
 ```
 
 That route's `409` comes out like this in `app.openapi()["paths"]["/api/products"]["post"]["responses"]`
-(measured with `fastapi` 0.165.0, the SDK's floor, and both exceptions
+(measured with `fastapi` 0.166.0, the SDK's floor, and both exceptions
 declaring `code`, `message` and a docstring in the class body):
 
 ```json

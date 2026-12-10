@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.391.0] — 2026-12-10
+
 ### Added
 
 - **Dependencies de lifespan nos managers de recurso** (FastAPI 0.166.0,
