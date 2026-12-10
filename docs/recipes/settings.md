@@ -259,7 +259,6 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `LinkedInSettings` | — | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
 | `LogSettings` | — | `LOG_LEVEL`, `LOG_JSON`, `LOG_DIR`, `LOG_REDACT` (8) | `logging_kwargs()` → `LoggingKwargs` |
 | `MercadoPagoSettings` | — | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` (3) | `mercado_pago_kwargs()` → `HTTPClientKwargs` |
-| `MinIOSettings` | `[minio]` | nome antigo de `StorageSettings`; compor emite `DeprecationWarning` (20) | — |
 | `OAuthSettings` | — | `OAUTH_REDIRECT_BASE_URL`, `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_ID` (6) | `google_kwargs()` → `GoogleOAuthKwargs`, `github_kwargs()` → `GitHubOAuthKwargs` |
 | `OpenPixSettings` | — | `OPENPIX_APP_ID`, `OPENPIX_ENVIRONMENT` (2) | `openpix_kwargs()` → `HTTPClientKwargs` |
 | `PushSettings` | `[webpush]` + `[firebase]` | `WebPushSettings` + `FirebaseSettings` juntos (8) | — |

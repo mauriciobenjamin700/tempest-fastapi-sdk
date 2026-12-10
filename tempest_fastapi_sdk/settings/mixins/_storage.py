@@ -1,24 +1,21 @@
-"""Object storage settings mixin and its deprecated MinIO alias."""
+"""Object storage settings mixin."""
 
 from __future__ import annotations
 
 import base64
 import binascii
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar, Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
 
-from tempest_fastapi_sdk.core.deprecation import find_deprecation, warn_deprecated
 from tempest_fastapi_sdk.settings.base import BaseAppSettings
 from tempest_fastapi_sdk.settings.kwargs import (
     LocalStorageKwargs,
     StorageKwargs,
 )
 from tempest_fastapi_sdk.settings.mixins._shared import (
-    _MINIO_INSTANCE_STACKLEVEL,
-    _MINIO_SUBCLASS_STACKLEVEL,
     _PRIVATE_STORAGE_NETWORKS,
     DEFAULT_LOCAL_MAX_UPLOAD_BYTES,
     DEFAULT_LOCAL_STORAGE_ROUTE_PREFIX,
@@ -45,14 +42,12 @@ class StorageSettings(BaseAppSettings):
     server.
 
     Each attribute below is also the name of the environment variable
-    that sets it (matched case-sensitively, no prefix). Every field that
-    used to be ``MINIO_*`` (when this mixin was ``MinIOSettings``) still
-    reads the old name as a fallback through :attr:`DEPRECATED_ENV_ALIASES`
-    and :class:`~tempest_fastapi_sdk.settings.DeprecatedEnvAliasesSettingsSource`.
-    Setting both names of a pair to different values refuses to build — see
-    :func:`~tempest_fastapi_sdk.settings.reject_conflicting_env_aliases` —
-    and reading from a ``MINIO_*`` variable emits a ``DeprecationWarning``
-    and a structured boot log naming the replacement.
+    that sets it (matched case-sensitively, no prefix). The ``MINIO_*``
+    names this mixin read as fallbacks before 1.0.0 (when it was also
+    published as ``MinIOSettings``) are no longer read; setting one refuses
+    to build with a ``SettingsError`` naming the ``STORAGE_*`` variable to
+    use (:attr:`REMOVED_ENV_VARS`), so a deploy that never renamed them does
+    not boot on the local MinIO defaults.
 
     The defaults are a local MinIO's (``minioadmin``/``minioadmin`` over
     plain HTTP). In ``ENV=production`` (see :class:`EnvironmentSettings`)
@@ -63,27 +58,23 @@ class StorageSettings(BaseAppSettings):
     behind an HTTPS public endpoint).
 
     Attributes:
-        STORAGE_ENDPOINT (str): ``host[:port]`` without scheme. Old name
-            ``MINIO_ENDPOINT``. Default: ``"localhost:9000"``.
-        STORAGE_ACCESS_KEY (str): S3 access key / IAM user. Old name
-            ``MINIO_ACCESS_KEY``. Default: ``"minioadmin"``.
-        STORAGE_SECRET_KEY (SecretStr): S3 secret key. Old name
-            ``MINIO_SECRET_KEY``. Default: ``"minioadmin"``.
-        STORAGE_SECURE (bool): Use HTTPS when ``True``. Old name
-            ``MINIO_SECURE``. Default: ``False``.
-        STORAGE_REGION (str): S3 region. Old name ``MINIO_REGION``.
-            Default: ``"us-east-1"``.
+        STORAGE_ENDPOINT (str): ``host[:port]`` without scheme.
+            Default: ``"localhost:9000"``.
+        STORAGE_ACCESS_KEY (str): S3 access key / IAM user.
+            Default: ``"minioadmin"``.
+        STORAGE_SECRET_KEY (SecretStr): S3 secret key.
+            Default: ``"minioadmin"``.
+        STORAGE_SECURE (bool): Use HTTPS when ``True``. Default: ``False``.
+        STORAGE_REGION (str): S3 region. Default: ``"us-east-1"``.
         STORAGE_DEFAULT_BUCKET (str): Bucket ensured and used as the
-            implicit target. Old name ``MINIO_DEFAULT_BUCKET``.
-            Default: ``"uploads"``.
+            implicit target. Default: ``"uploads"``.
         STORAGE_PUBLIC_ENDPOINT (str | None): Public host presigned URLs
             are signed against, when the browser can't reach
             ``STORAGE_ENDPOINT`` directly. ``None`` reuses
-            ``STORAGE_ENDPOINT``. Old name ``MINIO_PUBLIC_ENDPOINT``.
-            Default: ``None``.
+            ``STORAGE_ENDPOINT``. Default: ``None``.
         STORAGE_PUBLIC_SECURE (bool | None): HTTPS for the public
-            endpoint; ``None`` falls back to ``STORAGE_SECURE``. Old name
-            ``MINIO_PUBLIC_SECURE``. Default: ``None``.
+            endpoint; ``None`` falls back to ``STORAGE_SECURE``.
+            Default: ``None``.
         STORAGE_ACCEL_REDIRECT (bool): ``True`` makes
             ``AsyncMinIOClient.serve_object`` answer with
             ``X-Accel-Redirect`` for nginx instead of proxying the bytes.
@@ -135,7 +126,7 @@ class StorageSettings(BaseAppSettings):
             ``SecretStr``. Default: ``{}``.
     """
 
-    DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]] = {
+    REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {
         "MINIO_ENDPOINT": "STORAGE_ENDPOINT",
         "MINIO_ACCESS_KEY": "STORAGE_ACCESS_KEY",
         "MINIO_SECRET_KEY": "STORAGE_SECRET_KEY",
@@ -537,9 +528,8 @@ class StorageSettings(BaseAppSettings):
     def minio_kwargs(self) -> StorageKwargs:
         """Return :meth:`storage_kwargs` under its pre-rename name.
 
-        Kept so code written against ``MinIOSettings`` keeps working
-        after composing :class:`StorageSettings`; the output is the same
-        dictionary.
+        Kept from the ``MinIOSettings`` era (the class left in 1.0.0; this
+        method was never deprecated); the output is the same dictionary.
 
         Returns:
             StorageKwargs: Same as :meth:`storage_kwargs`.
@@ -709,124 +699,3 @@ class StorageSettings(BaseAppSettings):
         if not self.STORAGE_ENABLED:
             disabled.append("storage")
         return disabled
-
-
-class MinIOSettings(StorageSettings):
-    """Deprecated name of :class:`StorageSettings`.
-
-    Composing it (or instantiating it directly) emits a
-    :class:`~tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`
-    naming the release that removes it; switch the base to
-    :class:`StorageSettings`.
-    The environment variables need no change — ``MINIO_*`` keeps working
-    on both classes — and the ``MINIO_*`` attributes below keep code that
-    reads ``settings.MINIO_ENDPOINT`` working until it moves to the
-    ``STORAGE_*`` attributes.
-    """
-
-    def __init_subclass__(cls, **kwargs: Any) -> None:
-        """Warn when a class lists ``MinIOSettings`` as a direct base.
-
-        Only direct bases warn, so a subclass of an already-composed
-        ``Settings`` does not repeat the warning.
-
-        Args:
-            **kwargs (Any): Class-creation keyword arguments, forwarded
-                to the parent hook.
-        """
-        super().__init_subclass__(**kwargs)
-        if MinIOSettings in cls.__bases__:
-            warn_deprecated(
-                find_deprecation("tempest_fastapi_sdk.settings", "MinIOSettings"),
-                stacklevel=_MINIO_SUBCLASS_STACKLEVEL,
-                detail=(
-                    f"{cls.__name__}: compose StorageSettings instead. "
-                    f"MINIO_* environment variables keep working."
-                ),
-            )
-
-    def model_post_init(self, context: object, /) -> None:
-        """Warn when ``MinIOSettings`` itself is instantiated.
-
-        Args:
-            context (object): Pydantic's post-init context, forwarded.
-        """
-        super().model_post_init(context)
-        if type(self) is MinIOSettings:
-            warn_deprecated(
-                find_deprecation("tempest_fastapi_sdk.settings", "MinIOSettings"),
-                stacklevel=_MINIO_INSTANCE_STACKLEVEL,
-                detail="MINIO_* environment variables keep working.",
-            )
-
-    @property
-    def MINIO_ENDPOINT(self) -> str:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_ENDPOINT`.
-
-        Returns:
-            str: The storage endpoint.
-        """
-        return self.STORAGE_ENDPOINT
-
-    @property
-    def MINIO_ACCESS_KEY(self) -> str:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_ACCESS_KEY`.
-
-        Returns:
-            str: The access key.
-        """
-        return self.STORAGE_ACCESS_KEY
-
-    @property
-    def MINIO_SECRET_KEY(self) -> SecretStr:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_SECRET_KEY`.
-
-        Returns:
-            SecretStr: The secret key, masked like the field it reads.
-        """
-        return self.STORAGE_SECRET_KEY
-
-    @property
-    def MINIO_SECURE(self) -> bool:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_SECURE`.
-
-        Returns:
-            bool: Whether the endpoint uses HTTPS.
-        """
-        return self.STORAGE_SECURE
-
-    @property
-    def MINIO_REGION(self) -> str:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_REGION`.
-
-        Returns:
-            str: The S3 region.
-        """
-        return self.STORAGE_REGION
-
-    @property
-    def MINIO_DEFAULT_BUCKET(self) -> str:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_DEFAULT_BUCKET`.
-
-        Returns:
-            str: The default bucket.
-        """
-        return self.STORAGE_DEFAULT_BUCKET
-
-    @property
-    def MINIO_PUBLIC_ENDPOINT(self) -> str | None:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_PUBLIC_ENDPOINT`.
-
-        Returns:
-            str | None: The public endpoint, or ``None``.
-        """
-        return self.STORAGE_PUBLIC_ENDPOINT
-
-    @property
-    def MINIO_PUBLIC_SECURE(self) -> bool | None:  # noqa: N802
-        """Deprecated read of :attr:`StorageSettings.STORAGE_PUBLIC_SECURE`.
-
-        Returns:
-            bool | None: HTTPS for the public endpoint, or ``None``.
-        """
-        return self.STORAGE_PUBLIC_SECURE

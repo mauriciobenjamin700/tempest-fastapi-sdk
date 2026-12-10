@@ -291,19 +291,10 @@ if TYPE_CHECKING:
         generate_password as generate_password,
     )
     from tempest_fastapi_sdk.utils.regex import (
-        CEP as CEP,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
         CEP_PATTERN as CEP_PATTERN,
     )
     from tempest_fastapi_sdk.utils.regex import (
-        CNPJ as CNPJ,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
         CNPJ_PATTERN as CNPJ_PATTERN,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
-        CPF as CPF,
     )
     from tempest_fastapi_sdk.utils.regex import (
         CPF_CNPJ_PATTERN as CPF_CNPJ_PATTERN,
@@ -324,16 +315,10 @@ if TYPE_CHECKING:
         CPFField as CPFField,
     )
     from tempest_fastapi_sdk.utils.regex import (
-        CPFOrCNPJ as CPFOrCNPJ,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
         CPFOrCNPJField as CPFOrCNPJField,
     )
     from tempest_fastapi_sdk.utils.regex import (
         MobilePhoneBRField as MobilePhoneBRField,
-    )
-    from tempest_fastapi_sdk.utils.regex import (
-        PhoneBR as PhoneBR,
     )
     from tempest_fastapi_sdk.utils.regex import (
         PhoneBRField as PhoneBRField,
@@ -654,21 +639,16 @@ _LAZY_ATTRIBUTES: dict[str, str] = {
     "PasswordViolationCodeEnum": "tempest_fastapi_sdk.utils.password",
     "check_password_policy": "tempest_fastapi_sdk.utils.password",
     "generate_password": "tempest_fastapi_sdk.utils.password",
-    "CEP": "tempest_fastapi_sdk.utils.regex",
     "CEP_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CNPJ": "tempest_fastapi_sdk.utils.regex",
     "CNPJ_PATTERN": "tempest_fastapi_sdk.utils.regex",
-    "CPF": "tempest_fastapi_sdk.utils.regex",
     "CPF_CNPJ_PATTERN": "tempest_fastapi_sdk.utils.regex",
     "CPF_PATTERN": "tempest_fastapi_sdk.utils.regex",
     "PHONE_BR_PATTERN": "tempest_fastapi_sdk.utils.regex",
     "CEPField": "tempest_fastapi_sdk.utils.regex",
     "CNPJField": "tempest_fastapi_sdk.utils.regex",
     "CPFField": "tempest_fastapi_sdk.utils.regex",
-    "CPFOrCNPJ": "tempest_fastapi_sdk.utils.regex",
     "CPFOrCNPJField": "tempest_fastapi_sdk.utils.regex",
     "MobilePhoneBRField": "tempest_fastapi_sdk.utils.regex",
-    "PhoneBR": "tempest_fastapi_sdk.utils.regex",
     "PhoneBRField": "tempest_fastapi_sdk.utils.regex",
     "PhoneNumberBR": "tempest_fastapi_sdk.utils.regex",
     "PixKeyField": "tempest_fastapi_sdk.utils.regex",

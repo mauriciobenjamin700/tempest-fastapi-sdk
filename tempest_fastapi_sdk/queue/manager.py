@@ -7,7 +7,6 @@ from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.core.lifespan import LifespanDependencyMixin
 
 if TYPE_CHECKING:
@@ -194,12 +193,6 @@ class AsyncQueueManager(LifespanDependencyMixin["BrokerUsecase[Any, Any]"]):
         if not self._started:
             return False
         return bool(await self.broker.ping(timeout=timeout))
-
-
-if TYPE_CHECKING:
-    AsyncBrokerManager = AsyncQueueManager
-else:
-    __getattr__ = deprecated_module_getattr(__name__, globals())
 
 
 __all__: list[str] = [

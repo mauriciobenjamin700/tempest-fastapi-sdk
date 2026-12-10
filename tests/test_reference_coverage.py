@@ -53,12 +53,6 @@ PUBLIC_MODULES: tuple[str, ...] = (
 """Modules whose ``__all__`` the reference is expected to cover."""
 
 ALLOWED_ABSENT: dict[str, str] = {
-    "CEP": "deprecated pre-0.76 alias of CEPField; documenting it invites use",
-    "CNPJ": "deprecated pre-0.76 alias of CNPJField",
-    "CPF": "deprecated pre-0.76 alias of CPFField",
-    "CPFOrCNPJ": "deprecated pre-0.76 alias of CPFOrCNPJField",
-    "PhoneBR": "deprecated pre-0.76 alias of PhoneBRField",
-    "AsyncBrokerManager": "deprecated alias of AsyncQueueManager (v0.94.0 rename)",
     "Classifier": "re-export of an ort-vision-sdk class; documented by that project",
     "DetectClassify": (
         "re-export of an ort-vision-sdk class; documented by that project"

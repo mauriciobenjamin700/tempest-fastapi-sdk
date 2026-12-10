@@ -7,6 +7,81 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`REMOVED_ENV_VARS` no `BaseAppSettings`.** `ClassVar` (nome antigo →
+  nome novo) para variável de ambiente que o settings deixou de ler: com o
+  nome antigo ainda definido no ambiente ou no `.env`, construir o settings
+  levanta `SettingsError` listando `ANTIGO -> NOVO`, sem imprimir valor, em
+  vez de cair em silêncio no default do campo. Juntado pela MRO como
+  `DEPRECATED_ENV_ALIASES`; um nome que alguma classe ainda lista como alias
+  volta a ser lido e não é recusado. É o passo depois de aposentar um par de
+  `DEPRECATED_ENV_ALIASES` (`docs/recipes/env-migration.md`, seção "Depois do
+  corte"); o `StorageSettings` o usa para as `MINIO_*`
+  (`tests/settings/test_deprecated_env_aliases.py::TestRemovedEnvVars`).
+
+### Removed
+
+- **Quebra: a raiz `tempest_fastapi_sdk` exporta só o núcleo (#1085,
+  #1073).** Os ~890 nomes fora dos 16 do núcleo, depreciados na 0.392.0,
+  saem da raiz: o bloco `TYPE_CHECKING`, o mapa do `__getattr__` e as 891
+  entradas de `DEPRECATIONS` derivadas dele (`root_export_deprecations()`,
+  `ROOT_EXPORTS_DEPRECATED_SINCE`, `SUBPACKAGE_ALIASES`). O nome continua
+  igual no subpacote do domínio. `from tempest_fastapi_sdk import X` levanta
+  `ImportError: cannot import name 'X' from 'tempest_fastapi_sdk'`;
+  `tempest_fastapi_sdk.X` levanta `AttributeError` com a mensagem que aponta
+  o guia de migração; o `mypy --strict` do consumidor acusa
+  `Module "tempest_fastapi_sdk" has no attribute "X"`
+  (`tests/core/test_root_surface.py`). `import tempest_fastapi_sdk` segue
+  carregando um módulo só (#611, `tests/test_lazy_init_guard.py`), e o
+  `__init__.py` raiz caiu de 1094 para 143 linhas, saindo do
+  `OVERSIZED_FILES`. O runtime não guarda a tabela "nome → subpacote": a
+  `reference/top` do site a renderiza a partir do `__all__` dos subpacotes
+  (`DOMAIN_SUBPACKAGES`).
+  **Migração:** antes de subir, rode a suíte na 0.392.0 com
+  `-W error::tempest_fastapi_sdk.core.TempestDeprecationWarning` e troque
+  cada import que ela acusar pelo da mensagem
+  (`from tempest_fastapi_sdk import PasswordUtils` →
+  `from tempest_fastapi_sdk.utils import PasswordUtils`); da raiz, importe só
+  o núcleo. Tabela e passo a passo em `docs/migration/1-0.md`.
+- **Quebra: apelidos BR sem sufixo `Field` saem.** `CPF`, `CNPJ`,
+  `CPFOrCNPJ`, `PhoneBR` e `CEP`, depreciados na 0.390.0, saem de
+  `tempest_fastapi_sdk.utils` (e de `utils.regex`) e da raiz.
+  **Migração:** `CPF` → `CPFField`, `CNPJ` → `CNPJField`,
+  `CPFOrCNPJ` → `CPFOrCNPJField`, `PhoneBR` → `PhoneBRField`,
+  `CEP` → `CEPField`, importados de `tempest_fastapi_sdk.utils`.
+- **Quebra: `AsyncBrokerManager` sai.** O nome de antes da 0.94.0,
+  depreciado na 0.390.0, sai de `tempest_fastapi_sdk.queue` e de
+  `queue.manager`.
+  **Migração:** `from tempest_fastapi_sdk.queue import AsyncQueueManager`;
+  é a mesma classe.
+- **Quebra: `testing.test_database` e `testing.test_session` saem.**
+  Depreciados na 0.309.0 (o pytest os coletava como teste fantasma).
+  **Migração:** `make_test_database` e `make_test_session`, com os mesmos
+  parâmetros, de `tempest_fastapi_sdk.testing`.
+- **Quebra: `MinIOSettings` sai.** A subclasse depreciada de
+  `StorageSettings` (0.309.0) sai de `tempest_fastapi_sdk.settings`, com as
+  propriedades `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY` e as outras `MINIO_*`
+  que só ela tinha. `minio_kwargs()` continua no `StorageSettings`.
+  **Migração:** componha `StorageSettings` e leia os campos `STORAGE_*`.
+- **Quebra: as variáveis `MINIO_*` do storage não são mais lidas.** O
+  `StorageSettings` deixa de declará-las em `DEPRECATED_ENV_ALIASES`
+  (`SDK_ENV_ALIASES_REMOVED_IN = "1.0.0"`) e as lista em `REMOVED_ENV_VARS`:
+  um deploy que ainda define `MINIO_ENDPOINT` (ou qualquer das oito) não sobe
+  com o default do MinIO local, levanta `SettingsError` com
+  `MINIO_ENDPOINT -> STORAGE_ENDPOINT`
+  (`tests/settings/test_storage_settings.py`). `MINIO_ROOT_USER` e
+  `MINIO_ROOT_PASSWORD`, do container do MinIO, não são do SDK e não entram.
+  **Migração:** renomeie cada `MINIO_X` para `STORAGE_X` no ambiente e no
+  `.env` e apague a antiga (`ENDPOINT`, `ACCESS_KEY`, `SECRET_KEY`,
+  `SECURE`, `REGION`, `DEFAULT_BUCKET`, `PUBLIC_ENDPOINT`,
+  `PUBLIC_SECURE`).
+- `DEPRECATIONS` fica vazio. Depois da 1.0 a janela de depreciação volta a
+  ser de pelo menos `MIN_DEPRECATION_MINORS` (10) minors, coberta por
+  `tests/test_deprecation_registry_guard.py::TestPostOneWindow`, e o guard
+  roda as checagens na versão que o branch vai cortar
+  (`RELEASE_UNDER_PREPARATION`).
+
 ### Deprecated
 
 - **A raiz `tempest_fastapi_sdk` da 1.0 é só o núcleo (#1085).** Como o

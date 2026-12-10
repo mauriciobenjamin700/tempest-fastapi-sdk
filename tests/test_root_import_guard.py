@@ -1,14 +1,14 @@
 """Guard: nothing in the repository imports a non-core name from the root.
 
-In 1.0.0 ``tempest_fastapi_sdk`` keeps only the core
+Since 1.0.0 ``tempest_fastapi_sdk`` resolves only the core
 (``tempest_fastapi_sdk._root_exports.CORE_NAMES``); every other name comes
-from the subpackage of its domain, and from 0.392.0 a root import of one
-warns with ``TempestDeprecationWarning`` (#1085). A doc example, a README
-snippet or a ``tempest new`` template that still writes
-``from tempest_fastapi_sdk import UserAuthService`` teaches the path that
-warns, and an SDK module or test that does it either fails under the
-suite's ``error::...TempestDeprecationWarning`` filter or, inside a
-generated project, warns at the consumer.
+from the subpackage of its domain (#1085). From 0.392.0 a root import of
+one warned with ``TempestDeprecationWarning``; since 1.0.0 it raises
+``ImportError``. A doc example, a README snippet or a ``tempest new``
+template that still writes ``from tempest_fastapi_sdk import
+UserAuthService`` teaches an import that fails, and an SDK module or test
+that does it fails at import time. The names are the ones the 0.x root
+resolved (``tests/_root_names.py``).
 
 Scanned: every ``.py`` of ``tempest_fastapi_sdk/`` (docstrings and code
 strings included, since the CLI writes code from them), the CLI templates
@@ -22,7 +22,7 @@ and the package's ``.md`` files, ``tests/``, ``docs/**/*.md``,
   docstring cross-reference, a ``monkeypatch.setattr`` target, an
   ``autorefs`` link).
 
-A file that uses a deprecated root name on purpose is listed in
+A file that uses a removed root name on purpose is listed in
 :data:`ALLOWED_FILES` with the reason; an entry whose file no longer has a
 hit fails as stale.
 
@@ -41,21 +41,13 @@ import re
 from collections.abc import Iterable
 from pathlib import Path
 
-from tempest_fastapi_sdk._root_exports import (
-    CORE_NAMES,
-    LAZY_ATTRIBUTES,
-    SUBPACKAGE_ALIASES,
-)
+from tests._root_names import former_root_names
 
 ROOT: Path = Path(__file__).resolve().parent.parent
 """Repository root."""
 
-DEPRECATED_ROOT_NAMES: frozenset[str] = frozenset(
-    name
-    for name in LAZY_ATTRIBUTES
-    if name not in CORE_NAMES and name not in SUBPACKAGE_ALIASES
-)
-"""Root names that warn: everything mapped except the core and the aliases."""
+DEPRECATED_ROOT_NAMES: frozenset[str] = former_root_names()
+"""Names the 0.x root resolved besides the core; 1.0.0 removed them."""
 
 SKIPPED_FILES: frozenset[str] = frozenset(
     {
@@ -66,25 +58,31 @@ SKIPPED_FILES: frozenset[str] = frozenset(
 """The files that define the root names, not import them."""
 
 ALLOWED_FILES: dict[str, str] = {
-    "tests/core/test_root_deprecation.py": (
+    "tests/core/test_root_surface.py": (
         "imports UserAuthService and PasswordUtils from the root on purpose, "
-        "to check the warning and that the type checker still accepts it"
+        "to check the error and that the type checker refuses it"
     ),
     "tests/test_root_import_guard.py": "the firing samples of this guard",
     "docs/deprecation.md": (
-        "the migration section shows the old root import, the warning it "
-        "prints and the diff that replaces it"
+        "quotes the warning 0.392.0 printed for a root import 1.0.0 removed"
     ),
     "docs/deprecation.en.md": (
-        "the migration section shows the old root import, the warning it "
-        "prints and the diff that replaces it"
+        "quotes the warning 0.392.0 printed for a root import 1.0.0 removed"
+    ),
+    "docs/migration/1-0.md": (
+        "the 1.0 migration guide shows the old root import, the warning and "
+        "the error it gives and the diff that replaces it"
+    ),
+    "docs/migration/1-0.en.md": (
+        "the 1.0 migration guide shows the old root import, the warning and "
+        "the error it gives and the diff that replaces it"
     ),
     "tempest_fastapi_sdk/mypy.py": (
         "METADATA_KEY 'tempest_fastapi_sdk.enum_values' is a mypy metadata "
         "key, not a reference to the enum_values function"
     ),
 }
-"""File → why it may name a deprecated root name."""
+"""File → why it may name a removed root name."""
 
 _IMPORT_RE: re.Pattern[str] = re.compile(
     r"from tempest_fastapi_sdk import (\((?:[^)]*)\)|[^\n]*)"
@@ -191,7 +189,7 @@ class TestRepository:
         }
         assert offending == {}, (
             "import these names from their subpackage "
-            "(tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES): "
+            "(docs/migration/1-0.md lists each one): "
             f"{offending}"
         )
 
@@ -205,7 +203,7 @@ class TestRepository:
 
 
 SAMPLE_NAMES: frozenset[str] = frozenset({"UserAuthService", "PasswordUtils"})
-"""Two deprecated root names for the firing tests."""
+"""Two removed root names for the firing tests."""
 
 
 class TestGuardFires:

@@ -30,16 +30,6 @@ Public on purpose: the production guard refuses it, so a deployment that
 forgot to set the secret fails to boot instead of signing forgeable links.
 """
 
-_MINIO_SUBCLASS_STACKLEVEL: int = 5
-"""``stacklevel`` (as :func:`warn_deprecated` counts it) pointing
-:class:`MinIOSettings`' subclass warning at the ``class`` statement that
-composes it."""
-
-_MINIO_INSTANCE_STACKLEVEL: int = 4
-"""``stacklevel`` (as :func:`warn_deprecated` counts it) pointing
-:class:`MinIOSettings`' instance warning at the line that calls
-``MinIOSettings(...)``."""
-
 SPOOFABLE_IP_HEADERS: frozenset[str] = frozenset({"x-forwarded-for", "forwarded"})
 """Header names :class:`ServerSettings` refuses as ``TRUSTED_IP_HEADER``.
 

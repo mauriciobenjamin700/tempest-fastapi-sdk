@@ -163,26 +163,28 @@ O roster dos guards, o que cada um cobre e o ponto cego de cada um estão em
 [`tests/CLAUDE.md`](tests/CLAUDE.md) — junto do código que você edita ao
 mexer neles. Todos rodam dentro do `make check`.
 
-## Nada quebra o consumidor antes da 1.0
+## Quebra só em major, e com janela
 
-Na 0.x, release nenhuma quebra código de consumidor — nem em runtime, nem
-no type-checker dele. Remoção de nome, estreitamento de anotação pública
+Desde a 1.0.0, nenhuma minor quebra código de consumidor — nem em runtime,
+nem no type-checker dele. Remoção de nome, estreitamento de anotação pública
 (`dict[str, Any]` → `TypedDict`, `Coroutine` → `Awaitable`) e troca de
-categoria de exceção esperam a 1.0.0, e entram no plano dela. A primeira
-versão do registro de depreciação marcou remoções para a 0.400.0 e o #1070
-estreitou retornos públicos para `TypedDict`: as duas eram bombas para uma
-release minor qualquer. Medir antes de estreitar: o snippet do consumidor
-com a anotação antiga roda no `mypy --strict`; se quebra, não entra na 0.x.
+categoria de exceção passam pela depreciação abaixo e só saem na versão que
+ela anuncia. Na 0.x a regra era "nada quebra antes da 1.0": a primeira versão
+do registro marcou remoções para a 0.400.0 e o #1070 estreitou retornos
+públicos para `TypedDict` numa minor qualquer — as duas foram revertidas e
+entraram na 1.0.0. Medir antes de estreitar: o snippet do consumidor com a
+anotação antiga roda no `mypy --strict`; se quebra, é quebra.
 
 ## Quebrar superfície pública passa por depreciação
 
 Renomear ou remover nome público (classe, função, constante, parâmetro)
-**deixa o nome antigo funcionando** até a 1.0.0 (e, depois dela, por pelo
-menos 10 minors), com
+**deixa o nome antigo funcionando** por pelo menos **10 minors**
+(`MIN_DEPRECATION_MINORS`; uma major conta como janela inteira), com
 `TempestDeprecationWarning` (subclasse de `DeprecationWarning`) dizendo o
 nome novo e a versão de remoção. A v0.343.0 renomeou 80 enums de uma vez e a
 v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
-(#1065).
+(#1065). A 1.0.0 removeu tudo que a 0.x depreciou e deixou `DEPRECATIONS`
+vazio.
 
 - **Registre antes de avisar.** Toda depreciação é uma entrada de
   `DEPRECATIONS` em `tempest_fastapi_sdk/core/deprecation.py` (módulo, nome
@@ -192,20 +194,24 @@ v0.389.0 trocou `S3Error` por `StorageException`, as duas sem transição
   `warn_deprecated(find_deprecation(...))` para nome que continua definido.
   `warnings.warn(..., DeprecationWarning)` à mão para nome público é defeito.
 - **Remova na versão anunciada.** A release que alcança o `removed_in`
-  apaga o nome e a entrada juntos. Na 0.x todo `removed_in` é `1.0.0`. Alias
-  de variável de ambiente do SDK (`MINIO_*`) não é nome de módulo: avisa com
-  `TempestDeprecationWarning` e sai em `SDK_ENV_ALIASES_REMOVED_IN`. Guard:
+  apaga o nome e a entrada juntos. Variável de ambiente renomeada do SDK
+  avisa por `DEPRECATED_ENV_ALIASES` até `SDK_ENV_ALIASES_REMOVED_IN`; ao
+  sair, o par vai para `REMOVED_ENV_VARS`, que recusa o boot com o nome
+  antigo ainda definido (foi o que a 1.0.0 fez com as `MINIO_*`) — o deploy
+  esquecido não cai em silêncio no default. Guard:
   `tests/test_deprecation_registry_guard.py` (versão atual × `removed_in`,
-  remoção numa 0.x, alias de env vencido, janela mínima, `since` no futuro,
-  nomes que não resolvem). A suíte roda
-  com `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`,
+  alias de env vencido, janela mínima, `since` no futuro, nomes que não
+  resolvem; `RELEASE_UNDER_PREPARATION` simula a versão que o branch vai
+  cortar). A suíte roda com
+  `error::tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning`,
   então o SDK usar o próprio nome depreciado também falha.
 - **Quebra no CHANGELOG traz migração.** Entrada de `[Unreleased]` (e de
   release depois da 0.389.0) com `**Quebra` tem uma linha que começa com
   `**Migração:**` dizendo o que trocar. Guard:
   `tests/test_changelog_migration_guard.py`. Quebra sem o marcador
   `**Quebra` passa — é julgamento de redação, fica na revisão.
-- Política para o consumidor: `docs/deprecation.md` (+ `.en.md`).
+- Política para o consumidor: `docs/deprecation.md` (+ `.en.md`); o que a
+  1.0.0 removeu, em `docs/migration/1-0.md` (+ `.en.md`).
 
 ## A raiz do pacote é só o núcleo
 
@@ -215,28 +221,27 @@ linhas) — que a catraca de tamanho obrigava a subir à mão. Desde a 0.390.0
 **nome público novo sai do `__all__` do subpacote do domínio**
 (`tempest_fastapi_sdk.storage`, `.queue`...).
 
-Desde a 0.392.0 (#1085) a raiz da 1.0 é o **núcleo** de 16 nomes, no modelo
-do `from fastapi import FastAPI`: `TempestAPIRouter`,
-`register_exception_handlers`, `run_server`, as bases de camada
-(`BaseModel`, `BaseRepository`, `BaseService`, `BaseController`,
-`Controller`), `BaseSchema`, `BaseResponseSchema`, `AsyncDatabaseManager`
-e `AppException` com `NotFound`/`Conflict`/`Forbidden`/`UnauthorizedException`
+Desde a 1.0.0 (#1085, depreciado na 0.392.0) a raiz exporta só o
+**núcleo** de 16 nomes, no modelo do `from fastapi import FastAPI`:
+`TempestAPIRouter`, `register_exception_handlers`, `run_server`, as bases de
+camada (`BaseModel`, `BaseRepository`, `BaseService`, `BaseController`,
+`Controller`), `BaseSchema`, `BaseResponseSchema`, `AsyncDatabaseManager` e
+`AppException` com `NotFound`/`Conflict`/`Forbidden`/`UnauthorizedException`
 (`CORE_NAMES` em `tempest_fastapi_sdk/_root_exports.py`). O `__all__` raiz é
-só isso mais `__version__`. Todo outro nome da raiz continua resolvendo para
-o mesmo objeto até a 1.0.0, mas avisa com `TempestDeprecationWarning` dizendo
-`from tempest_fastapi_sdk.<sub> import X`; o bloco `TYPE_CHECKING` mantém
-todos até lá, para o type-checker do consumidor não quebrar na 0.x. As
-entradas de depreciação dessa família são derivadas do `LAZY_ATTRIBUTES`
-(`root_export_deprecations()`), não escritas à mão.
+só isso mais `__version__`. Qualquer outro nome levanta `ImportError` no
+`from tempest_fastapi_sdk import X` e `AttributeError` apontando o guia de
+migração no `tempest_fastapi_sdk.X`; o runtime não guarda a tabela dos ~890
+nomes antigos — a `reference/top` a renderiza a partir de
+`DOMAIN_SUBPACKAGES`. Pôr nome novo no núcleo é decisão de major.
 
 Na prática: **nada neste repositório importa da raiz um nome fora do
 núcleo** — código do SDK (docstring e string que o CLI escreve no projeto do
 usuário inclusive), testes, templates do `tempest new`, docs e README.
 Guards: `tests/test_root_import_guard.py` (import e `tempest_fastapi_sdk.X`
 fora do núcleo), `tests/test_root_exports_frozen_guard.py` (`__all__` raiz =
-núcleo, catraca em 17) e a família da raiz em
-`tests/test_deprecation_registry_guard.py` (núcleo nunca avisa, o resto
-avisa e resolve para o mesmo objeto). Esvaziar a raiz é a 1.0 (#1073).
+núcleo, catraca em 17) e `TestRootSurface` em
+`tests/test_deprecation_registry_guard.py` (núcleo resolve sem aviso; nenhum
+nome que a raiz da 0.x exportava volta a resolver).
 
 ## Convenções deste repo
 

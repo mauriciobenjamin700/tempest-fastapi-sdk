@@ -337,7 +337,7 @@ class _MinIOServeMixin(_MinIOClientSurface):
         """Serve an object the way the constructor's ``accel_redirect`` says.
 
         One route, two delivery modes chosen by configuration
-        (``STORAGE_ACCEL_REDIRECT`` via :meth:`MinIOSettings.minio_kwargs`):
+        (``STORAGE_ACCEL_REDIRECT`` via :meth:`StorageSettings.storage_kwargs`):
         ``accel_redirect=False`` proxies the bytes through the app with
         :meth:`download_response`; ``True`` answers with
         :meth:`accel_redirect_response` into ``accel_prefix``. Both honour

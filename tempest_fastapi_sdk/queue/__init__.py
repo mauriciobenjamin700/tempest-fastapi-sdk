@@ -6,12 +6,9 @@ SDK remains importable when the ``[queue]`` extra is not installed.
 ``MessageBroker`` is the recommended typed, transport-agnostic facade
 (constructors, ``@on`` / class-based consumers, channel-first publish).
 ``AsyncQueueManager`` is a minimal lifecycle wrapper around an injected
-broker (renamed from ``AsyncBrokerManager``, kept as a deprecated alias).
+broker (``AsyncBrokerManager`` before 0.94.0; the old name left in 1.0.0).
 """
 
-from typing import TYPE_CHECKING
-
-from tempest_fastapi_sdk.core.deprecation import deprecated_module_getattr
 from tempest_fastapi_sdk.queue.broker import MessageBroker as MessageBroker
 from tempest_fastapi_sdk.queue.broker import PublishResult as PublishResult
 from tempest_fastapi_sdk.queue.broker import QueuePublisher as QueuePublisher
@@ -83,10 +80,3 @@ __all__: list[str] = [
     "retry_queues",
     "subscribe",
 ]
-
-if TYPE_CHECKING:
-    from tempest_fastapi_sdk.queue.manager import (
-        AsyncBrokerManager as AsyncBrokerManager,
-    )
-else:
-    __getattr__ = deprecated_module_getattr(__name__, globals())

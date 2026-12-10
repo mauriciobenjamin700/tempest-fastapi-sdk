@@ -1,18 +1,19 @@
-"""MkDocs hook: render ``reference/top.md`` as an index of the root re-exports.
+"""MkDocs hook: render ``reference/top.md`` as an index of the public names.
 
 The top-level page used to run ``::: tempest_fastapi_sdk`` and render every
-one of the 800+ names the package root re-exports, each with its full
+one of the 800+ names the package root re-exported, each with its full
 docstring. Every one of them is also documented on a module page, so the
 page was a second copy of the reference: 22 819 038 bytes of HTML in the
 0.374.0 build, the largest page of the site (#878).
 
 This hook replaces the :data:`MARKER` comment on that page with the core
-the root keeps in 1.0.0 (``tempest_fastapi_sdk._root_exports.CORE_NAMES``,
-#1085), then one list per module page with every other root name and the
-subpackage to import it from: each name is an ``autorefs`` link to the
-anchor where that page documents it, and a deprecated alias links to the
-name it aliases. The lists are derived from the root's name map at build
-time, so a new root export shows up here without editing the page; a name
+the root exports (``tempest_fastapi_sdk._root_exports.CORE_NAMES``,
+#1085), then one list per module page with every other public name of the
+domain subpackages (``tempest_fastapi_sdk._root_exports.DOMAIN_SUBPACKAGES``,
+the ones the 0.x root re-exported from) and the subpackage to import it
+from: each name is an ``autorefs`` link to the anchor where that page
+documents it. The lists are derived from the subpackages' ``__all__`` at
+build time, so a new export shows up here without editing the page; a name
 whose anchor no page renders makes ``autorefs`` warn, which fails
 ``mkdocs build --strict``.
 """
@@ -22,19 +23,14 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import re
-import warnings
 from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from tempest_fastapi_sdk._root_exports import (
     CORE_NAMES,
+    DOMAIN_SUBPACKAGES,
     LAZY_ATTRIBUTES,
-    SUBPACKAGE_ALIASES,
-)
-from tempest_fastapi_sdk.core.deprecation import (
-    DEPRECATIONS,
-    TempestDeprecationWarning,
 )
 
 if TYPE_CHECKING:
@@ -49,10 +45,28 @@ MARKER: str = "<!-- reference-top-index -->"
 """Comment on :data:`PAGE` that the generated index replaces."""
 
 ROOT_PACKAGE: str = "tempest_fastapi_sdk"
-"""Package whose root re-exports the page lists."""
+"""Package whose public names the page lists."""
 
 _TITLE_RE: re.Pattern[str] = re.compile(r"^# (.+)$", re.MULTILINE)
 _MODULE_RE: re.Pattern[str] = re.compile(r"`(tempest_fastapi_sdk[\w.]*)`")
+
+
+def domain_names() -> dict[str, str]:
+    """Map every name the page lists to the package it is imported from.
+
+    Returns:
+        dict[str, str]: The core names to their subpackage
+        (``tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES``), then every
+        name of each domain subpackage's ``__all__`` to that subpackage,
+        the first subpackage in
+        ``tempest_fastapi_sdk._root_exports.DOMAIN_SUBPACKAGES`` winning
+        when two export the same name.
+    """
+    names: dict[str, str] = dict(LAZY_ATTRIBUTES)
+    for package in DOMAIN_SUBPACKAGES:
+        for name in importlib.import_module(package).__all__:
+            names.setdefault(name, package)
+    return names
 
 
 def module_pages(docs_dir: Path) -> dict[str, str]:
@@ -85,8 +99,8 @@ def owning_module(value: object, package: str, pages: dict[str, str]) -> str:
 
     Args:
         value (object): The exported object.
-        package (str): Package the root loads it from
-            (``tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES``).
+        package (str): Package it is imported from
+            (see :func:`domain_names`).
         pages (dict[str, str]): Output of :func:`module_pages`.
 
     Returns:
@@ -106,32 +120,23 @@ def owning_module(value: object, package: str, pages: dict[str, str]) -> str:
 
 
 def alias_target(name: str, package: str, exports: dict[str, object]) -> str | None:
-    """Return the root export ``name`` is a second name for, if any.
+    """Return the listed name ``name`` is a second name for, if any.
 
-    The deprecated pre-0.76 aliases (``CPF = CPFField``) are left out of the
-    reference on purpose, so their link points at the name they alias. They
-    are ``Annotated`` types, which carry no ``__name__``, and identity does
-    not tell them apart either: ``typing`` caches ``Annotated[int, Ge(0)]``,
-    so two separately written fields can be the same object. What marks an
-    alias is its entry in the deprecation registry (``DEPRECATIONS``), or
-    else the source line ``NAME = OTHER``, read from the package's files.
+    An alias carries no anchor of its own when the reference documents only
+    the name it aliases, so its link points at that name. Typing caches
+    ``Annotated[...]`` objects, so identity alone does not tell two names
+    apart: what marks an alias is the source line ``NAME = OTHER``, read
+    from the package's files.
 
     Args:
         name (str): The exported name.
-        package (str): Package the root loads it from.
-        exports (dict[str, object]): Every root export, name to object.
+        package (str): Package it is imported from.
+        exports (dict[str, object]): Every listed name, name to object.
 
     Returns:
         str | None: ``OTHER`` when a module of ``package`` binds ``name`` to
-        another root export bound to the same object; ``None`` otherwise.
+        another listed name bound to the same object; ``None`` otherwise.
     """
-    registered = {
-        entry.old: entry.new
-        for entry in DEPRECATIONS
-        if entry.owner is None and entry.module != ROOT_PACKAGE
-    }
-    if registered.get(name) in exports:
-        return registered[name]
     spec = importlib.util.find_spec(package)
     if spec is None or spec.origin is None:
         return None
@@ -190,9 +195,9 @@ def render_index(
     """Build the Markdown that replaces :data:`MARKER`.
 
     Args:
-        lazy (dict[str, str]): Root export name to the package it is loaded
-            from (``tempest_fastapi_sdk._root_exports.LAZY_ATTRIBUTES``).
-        core (frozenset[str]): The names the root keeps in 1.0.0
+        lazy (dict[str, str]): Listed name to the package it is imported
+            from (:func:`domain_names`).
+        core (frozenset[str]): The names the root exports
             (``tempest_fastapi_sdk._root_exports.CORE_NAMES``).
         pages (dict[str, str]): Output of :func:`module_pages`.
 
@@ -201,18 +206,12 @@ def render_index(
         module page, sorted by module, each linking that page, naming the
         subpackage to import from and listing its names as ``autorefs``
         links, sorted case-insensitively. An alias links to the name it
-        aliases (see :func:`alias_target`). The 0.390.0 aliases that warn
-        in their own subpackage
-        (``tempest_fastapi_sdk._root_exports.SUBPACKAGE_ALIASES``) are left
-        out, as they were when the list came from ``__all__``.
+        aliases (see :func:`alias_target`).
     """
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", TempestDeprecationWarning)
-        exports: dict[str, object] = {
-            name: getattr(importlib.import_module(package), name)
-            for name, package in lazy.items()
-            if name not in SUBPACKAGE_ALIASES
-        }
+    exports: dict[str, object] = {
+        name: getattr(importlib.import_module(package), name)
+        for name, package in lazy.items()
+    }
     core_links: list[str] = []
     groups: dict[str, list[str]] = defaultdict(list)
     imports: dict[str, set[str]] = defaultdict(set)
@@ -228,7 +227,7 @@ def render_index(
         groups[module].append(link)
         imports[module].add(package)
     parts: list[str] = [
-        f"## Núcleo\n\n{len(core_links)} nomes que ficam na raiz na 1.0.0: "
+        f"## Núcleo\n\n{len(core_links)} nomes que a raiz exporta: "
         f"`from {ROOT_PACKAGE} import X`.\n\n"
         f"{' · '.join(sorted(core_links, key=str.lower))}\n"
     ]
@@ -243,8 +242,7 @@ def render_index(
         links = " · ".join(entries)
         parts.append(
             f"## `{short}`\n\n{len(entries)} nomes, documentados em {where}. "
-            f"Importe com {sources}; da raiz, avisam desde a 0.392.0 e saem "
-            f"na 1.0.0.\n\n{links}\n"
+            f"Importe com {sources}.\n\n{links}\n"
         )
     return "\n".join(parts)
 
@@ -267,7 +265,7 @@ def on_page_markdown(
     if page.file.src_uri != PAGE or MARKER not in markdown:
         return markdown
     index = render_index(
-        dict(LAZY_ATTRIBUTES),
+        domain_names(),
         CORE_NAMES,
         module_pages(Path(config["docs_dir"])),
     )

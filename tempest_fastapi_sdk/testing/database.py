@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
-from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from contextlib import asynccontextmanager
 
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import (
@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.sql.schema import MetaData
 
-from tempest_fastapi_sdk.core.deprecation import find_deprecation, warn_deprecated
 from tempest_fastapi_sdk.db.connection import _configure_sqlite_engine
 from tempest_fastapi_sdk.db.model import BaseModel
 
@@ -180,75 +179,6 @@ async def make_test_session(
         yield session
 
 
-_RENAME_REASON: str = (
-    "pytest collects any imported callable whose name starts with 'test' "
-    "as a phantom test"
-)
-"""Why the ``test_*`` helpers were renamed, quoted by both deprecation warnings."""
-
-
-def test_database(
-    database_url: str = "sqlite+aiosqlite:///:memory:",
-    *,
-    metadata: MetaData | None = None,
-) -> AbstractAsyncContextManager[async_sessionmaker[AsyncSession]]:
-    """Deprecated alias of :func:`make_test_database`.
-
-    Kept so existing imports keep working. Marked ``__test__ = False``,
-    so pytest does not collect it even while a test module imports it.
-
-    Args:
-        database_url (str): SQLAlchemy URL.
-        metadata (MetaData | None): The metadata to apply.
-
-    Returns:
-        AbstractAsyncContextManager[async_sessionmaker[AsyncSession]]:
-        The context manager :func:`make_test_database` returns.
-
-    Warns:
-        TempestDeprecationWarning: On every call; use :func:`make_test_database`.
-            The message names the release that removes this alias.
-    """
-    warn_deprecated(
-        find_deprecation("tempest_fastapi_sdk.testing", "test_database"),
-        detail=f"It was renamed because {_RENAME_REASON}.",
-    )
-    return make_test_database(database_url, metadata=metadata)
-
-
-def test_session(
-    database_url: str = "sqlite+aiosqlite:///:memory:",
-    *,
-    metadata: MetaData | None = None,
-) -> AbstractAsyncContextManager[AsyncSession]:
-    """Deprecated alias of :func:`make_test_session`.
-
-    Kept so existing imports keep working. Marked ``__test__ = False``,
-    so pytest does not collect it even while a test module imports it.
-
-    Args:
-        database_url (str): SQLAlchemy URL.
-        metadata (MetaData | None): The metadata to apply.
-
-    Returns:
-        AbstractAsyncContextManager[AsyncSession]: The context manager
-        :func:`make_test_session` returns.
-
-    Warns:
-        TempestDeprecationWarning: On every call; use :func:`make_test_session`.
-            The message names the release that removes this alias.
-    """
-    warn_deprecated(
-        find_deprecation("tempest_fastapi_sdk.testing", "test_session"),
-        detail=f"It was renamed because {_RENAME_REASON}.",
-    )
-    return make_test_session(database_url, metadata=metadata)
-
-
-test_database.__test__ = False  # type: ignore[attr-defined]
-test_session.__test__ = False  # type: ignore[attr-defined]
-
-
 __all__: list[str] = [
     "create_test_engine",
     "create_test_session_factory",
@@ -256,6 +186,4 @@ __all__: list[str] = [
     "init_test_metadata",
     "make_test_database",
     "make_test_session",
-    "test_database",
-    "test_session",
 ]

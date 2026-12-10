@@ -52,8 +52,7 @@ def _client_kwargs() -> dict[str, Any]:
 
     Raises:
         typer.Exit: Exit code 2 when the project composes no
-            ``StorageSettings`` (or its deprecated ``MinIOSettings``
-            name), or when ``STORAGE_ENABLED`` is off.
+            ``StorageSettings``, or when ``STORAGE_ENABLED`` is off.
     """
     settings = load_project_settings()
     if settings is None or not hasattr(settings, "storage_kwargs"):

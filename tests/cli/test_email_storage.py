@@ -15,7 +15,6 @@ import pytest
 from typer.testing import CliRunner
 
 from tempest_fastapi_sdk.cli.main import app
-from tempest_fastapi_sdk.core.deprecation import TempestDeprecationWarning
 from tempest_fastapi_sdk.exceptions import EmailDeliveryException
 
 runner = CliRunner()
@@ -36,17 +35,6 @@ from tempest_fastapi_sdk.settings import ServerSettings, StorageSettings
 
 
 class Settings(ServerSettings, StorageSettings):
-    pass
-
-
-settings = Settings()
-"""
-
-_LEGACY_MINIO_SETTINGS = """
-from tempest_fastapi_sdk.settings import MinIOSettings, ServerSettings
-
-
-class Settings(ServerSettings, MinIOSettings):
     pass
 
 
@@ -424,30 +412,6 @@ class TestStorage:
         result = runner.invoke(app, ["storage", "ls"])
         assert result.exit_code == 2
         assert "StorageSettings" in result.stderr
-
-    def test_project_on_the_deprecated_minio_settings_still_works(
-        self,
-        tmp_path: Path,
-        monkeypatch: pytest.MonkeyPatch,
-        forget_project: None,
-        store: type[_FakeStore],
-    ) -> None:
-        """A project still composing ``MinIOSettings`` keeps the CLI.
-
-        The command looks for ``storage_kwargs``, which the deprecated
-        class inherits, so the rename does not strand older projects.
-        """
-        _write_project(tmp_path, _LEGACY_MINIO_SETTINGS)
-        monkeypatch.chdir(tmp_path)
-        monkeypatch.setenv("MINIO_DEFAULT_BUCKET", "legacy")
-        _FakeStore.buckets = ["legacy"]
-        with (
-            pytest.warns(DeprecationWarning, match="MinIOSettings is deprecated"),
-            pytest.warns(TempestDeprecationWarning, match="MINIO_DEFAULT_BUCKET"),
-        ):
-            result = runner.invoke(app, ["storage", "check"])
-        assert result.exit_code == 0, result.stdout + result.stderr
-        assert "legacy exists" in result.stdout
 
     def test_bucket_credentials_build_the_routed_client(
         self,

@@ -5995,10 +5995,33 @@ métodos herdados com `inherited_members`.
   (`tests/test_deprecation_registry_guard.py`: núcleo silencioso, resto
   avisa, mesmo objeto, caminho canônico público no `__all__`). Os apelidos
   da 0.390.0 (`CPF`...) mantêm a mensagem deles.
-- `TYPE_CHECKING` mantém todos os nomes: import antigo passa no
-  `mypy --strict` (`tests/core/test_root_deprecation.py`).
+- `TYPE_CHECKING` mantinha todos os nomes na 0.392.0: import antigo
+  passava no `mypy --strict`.
 - Repositório inteiro importa do subpacote (SDK, testes, templates do
   `tempest new`, `openapi fix`, geradores de cliente/schemas, docs, README);
   guard `tests/test_root_import_guard.py`.
-- Migração em `docs/deprecation.md` (seção "Raiz na 1.0"); a referência
-  `reference/top` mostra o núcleo e o subpacote de cada outro nome.
+- Os nomes saíram na 1.0.0 (entrada abaixo); a referência `reference/top`
+  mostra o núcleo e o subpacote de cada outro nome.
+
+## 1.0.0: remoções da 0.x e `REMOVED_ENV_VARS` (#1073)
+
+- Raiz = núcleo de 16 nomes + `__version__`; qualquer outro levanta
+  `ImportError` (`from ... import`) ou `AttributeError` com ponteiro para o
+  guia (`tempest_fastapi_sdk.X`); a raiz da 0.x não volta a resolver
+  (`tests/core/test_root_surface.py`, `TestRootSurface` em
+  `tests/test_deprecation_registry_guard.py`, lista refeita em
+  `tests/_root_names.py`). `_root_exports.py` guarda só o núcleo,
+  `DOMAIN_SUBPACKAGES` e a mensagem; `__init__.py` raiz 1094 → 143 linhas,
+  `OVERSIZED_FILES` vazio.
+- Saem `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP`, `AsyncBrokerManager`,
+  `testing.test_database`/`test_session`, `settings.MinIOSettings` e a
+  leitura de `MINIO_*`; `DEPRECATIONS` vazio.
+- `BaseAppSettings.REMOVED_ENV_VARS`: nome antigo ainda definido (ambiente ou
+  `.env`) recusa o boot com `SettingsError` `ANTIGO -> NOVO`, sem valor;
+  `StorageSettings` lista as oito `MINIO_*`
+  (`tests/settings/test_deprecated_env_aliases.py::TestRemovedEnvVars`).
+- Janela de 10 minors volta a valer depois da 1.0 (`TestPostOneWindow`);
+  `RELEASE_UNDER_PREPARATION` roda o registro na versão que o branch corta.
+- Guia `docs/migration/1-0.md` (+ `.en.md`): como achar os usos na 0.392.0,
+  núcleo, de-para de cada grupo, `MINIO_*` → `STORAGE_*`, retornos
+  estreitados.

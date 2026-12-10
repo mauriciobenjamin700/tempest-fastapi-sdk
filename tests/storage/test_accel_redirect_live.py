@@ -34,7 +34,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from starlette.responses import Response
 
-from tempest_fastapi_sdk.settings import MinIOSettings
+from tempest_fastapi_sdk.settings import StorageSettings
 from tempest_fastapi_sdk.storage import AsyncMinIOClient
 
 MINIO_IMAGE: str = "minio/minio:RELEASE.2025-04-22T22-12-26Z"
@@ -135,14 +135,14 @@ def _build_app() -> FastAPI:
         FastAPI: The application under test.
     """
     base = {
-        "MINIO_ENDPOINT": INTERNAL,
-        "MINIO_DEFAULT_BUCKET": "media",
-        "MINIO_PUBLIC_ENDPOINT": "https://storage.example.com",
+        "STORAGE_ENDPOINT": INTERNAL,
+        "STORAGE_DEFAULT_BUCKET": "media",
+        "STORAGE_PUBLIC_ENDPOINT": "https://storage.example.com",
     }
     redirecting = AsyncMinIOClient(
-        **MinIOSettings(**base, STORAGE_ACCEL_REDIRECT=True).minio_kwargs()
+        **StorageSettings(**base, STORAGE_ACCEL_REDIRECT=True).minio_kwargs()
     )
-    proxying = AsyncMinIOClient(**MinIOSettings(**base).minio_kwargs())
+    proxying = AsyncMinIOClient(**StorageSettings(**base).minio_kwargs())
     app = FastAPI()
 
     @app.get("/files/{key:path}")

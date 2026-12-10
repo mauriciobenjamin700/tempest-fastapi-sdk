@@ -55,15 +55,15 @@ cliente usa, não exigência sobre o servidor. Por isso as variáveis se chamam
 
 ### Vindo de `MinIOSettings`
 
-Até aqui o mixin se chamava `MinIOSettings` e as variáveis eram `MINIO_*`.
-Nada quebra na troca:
+Até a 0.x o mixin também se chamava `MinIOSettings` e lia as variáveis
+`MINIO_*` como fallback, com aviso. A 1.0.0 tirou os dois:
 
-- **As variáveis antigas continuam valendo.** Cada campo lê `STORAGE_X`
-  primeiro e cai para `MINIO_X` quando o novo não está definido — no ambiente
-  e no `.env`.
-- **`MinIOSettings` continua importável**, como subclasse deprecada de
-  `StorageSettings`: compor ou instanciar emite `DeprecationWarning`, e os
-  atributos `settings.MINIO_*` continuam respondendo.
+- **Componha `StorageSettings`.** `MinIOSettings` e os atributos
+  `settings.MINIO_*` saíram; leia os campos `STORAGE_*`.
+- **Renomeie as variáveis** no ambiente e no `.env`. Uma `MINIO_*` ainda
+  definida derruba o boot com `SettingsError` nomeando a `STORAGE_*` que a
+  substitui, sem imprimir valor — o deploy esquecido não sobe no default do
+  MinIO local.
 - **`minio_kwargs()` continua existindo** e devolve o mesmo dicionário que
   `storage_kwargs()`.
 
@@ -78,19 +78,9 @@ Nada quebra na troca:
 | `MINIO_PUBLIC_ENDPOINT` | `STORAGE_PUBLIC_ENDPOINT` |
 | `MINIO_PUBLIC_SECURE` | `STORAGE_PUBLIC_SECURE` |
 
-!!! warning "Os dois nomes com valores diferentes derrubam o boot"
-    Com `STORAGE_ENDPOINT=minio:9000` no ambiente e um `MINIO_ENDPOINT=localhost:9000`
-    esquecido no `.env`, a construção do settings levanta `SettingsError`
-    nomeando o par (`STORAGE_ENDPOINT and MINIO_ENDPOINT`), sem imprimir valor.
-    Sem essa checagem, o nome novo venceria em silêncio e o antigo pareceria
-    configurado. Os dois nomes com o **mesmo** valor são aceitos, para a
-    janela de migração. Remova o nome antigo para resolver. Veja a receita
-    [Renomear variáveis de ambiente sem quebrar o deploy](env-migration.md)
-    para usar o mesmo mecanismo (e conversores) nos seus próprios campos.
-
-    Isso vale também para quem regenerar só o `docker-compose.yaml` com o
-    `tempest`: o bloco gerado agora escreve `STORAGE_ENDPOINT`, e um
-    `MINIO_ENDPOINT` diferente no `.env` lido pelo container é recusado.
+O passo a passo está no [Guia de migração 1.0](../migration/1-0.md#miniosettings-e-as-variaveis-minio_).
+As variáveis do container do MinIO (`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`)
+não são do SDK e não entram na recusa.
 
 !!! tip "Em produção"
     Com [`EnvironmentSettings`](system-checks.md#guard-de-producao-environmentsettings)

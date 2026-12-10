@@ -131,7 +131,8 @@ def _is_untouched_default(settings: Any, field: str, *env_vars: str) -> bool:
         settings (Any): The project's settings instance.
         field (str): The field name to inspect.
         *env_vars (str): Every environment variable that would override
-            it — a renamed field still reads its deprecated name.
+            it — a renamed field that still reads a deprecated name lists
+            both.
 
     Returns:
         bool: True when the environment is silent and the value equals
@@ -349,9 +350,7 @@ def _minio_check(settings: Any) -> CheckOutcome:
         return CheckOutcome("minio", _SKIP, "STORAGE_ENABLED=false")
     if not endpoint:
         return CheckOutcome("minio", _SKIP, "no STORAGE_ENDPOINT")
-    if _is_untouched_default(
-        settings, "STORAGE_ENDPOINT", "STORAGE_ENDPOINT", "MINIO_ENDPOINT"
-    ):
+    if _is_untouched_default(settings, "STORAGE_ENDPOINT", "STORAGE_ENDPOINT"):
         return CheckOutcome(
             "minio", _SKIP, "STORAGE_ENDPOINT is still the mixin default"
         )
