@@ -130,7 +130,7 @@ my_service/
 │   ├── api/
 │   │   ├── app.py           # create_app() wires middleware, handlers and build_api_router()
 │   │   ├── routers/         # api.py (build_api_router, the only /api) + service_info.py (GET /api/)
-│   │   ├── docs/            # base.py (EndpointDoc) + service_info.py — OpenAPI text out of the router
+│   │   ├── docs/            # service_info.py (EndpointDoc from the SDK) — OpenAPI text out of the router
 │   │   └── dependencies/    # auth.py + resources.py (db, get_session, get_mailer/get_storage per extra) + controllers.py (providers)
 │   ├── controllers/system/  # ServiceInfoController — one package per context, one class per module
 │   ├── services/            # business logic, in services/<context>/

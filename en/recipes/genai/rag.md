@@ -268,13 +268,18 @@ asyncio.run(main())
 At search time, `ef_search` (HNSW) and `probes` (IVFFlat) tune the trade-off
 per call. `search` applies both with `set_config(..., true)`, the function
 form of `SET LOCAL`: it lasts for the search's transaction only, and the next
-session on the same pool reads the server value again (`40` and `1`,
-checked in the docker test).
+session on the same pool reads the server value again (`40` and `1` on
+pgvector 0.8.1, `40` and `-1` on 1.0.0; checked in
+`tests/genai/test_vectorstore_pg_live.py`).
 
-!!! warning "`ef_search` also caps how many results come back"
-    An HNSW scan returns at most `ef_search` rows: measured on pgvector
-    0.8.6, `search(top_k=20, ef_search=5)` returns **5** chunks. Keep
-    `ef_search >= top_k`.
+!!! warning "`ef_search` can cap how many results come back"
+    With `hnsw.iterative_scan = off`, an HNSW scan returns at most
+    `ef_search` rows: measured on pgvector 0.8.6,
+    `search(top_k=20, ef_search=5)` returns **5** chunks. pgvector 1.0.0
+    changed the server default to `strict_order`, and the same search
+    returns **20** (`tests/genai/test_vectorstore_pg_live.py` pins `off` on
+    the connection to see the cap). Keep `ef_search >= top_k` so you do not
+    depend on the server default.
 
 #### What it buys
 

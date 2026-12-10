@@ -72,7 +72,6 @@ my-service/
         ├── app.py                # create_app() — middleware, CORS, exception handlers, build_api_router()
         ├── docs/                 # texto do OpenAPI, um módulo por router
         │   ├── __init__.py
-        │   ├── base.py           # EndpointDoc — TypedDict de summary + description
         │   └── users.py          # um EndpointDoc por handler de routers/users.py
         ├── routers/
         │   ├── __init__.py
@@ -168,10 +167,7 @@ def get_db() -> AsyncDatabaseManager:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from tempest_fastapi_sdk import (
     RequestIDMiddleware,
@@ -185,20 +181,25 @@ from src.core.settings import settings
 from src.db.configs import run_migrations
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    """Migrate the schema and connect on startup, dispose on shutdown."""
+async def migrate_on_startup() -> None:
+    """Bring the schema to the Alembic head before the engine opens."""
     await run_migrations(settings.DATABASE_URL)
-    await db.connect()
-    try:
-        yield
-    finally:
-        await db.disconnect()
 
 
 def create_app() -> FastAPI:
-    """Build and configure the FastAPI app."""
-    app = FastAPI(title="my-service", version="0.1.0", lifespan=lifespan)
+    """Build and configure the FastAPI app.
+
+    The lifespan dependencies run once at startup, in list order (migrate,
+    then open the engine), and the engine is disposed at shutdown.
+    """
+    app = FastAPI(
+        title="my-service",
+        version="0.1.0",
+        dependencies=[
+            Depends(migrate_on_startup, scope="lifespan"),
+            db.lifespan_dependency,
+        ],
+    )
 
     app.add_middleware(RequestIDMiddleware)
     register_exception_handlers(app)
@@ -892,13 +893,13 @@ Routers recebem controllers via `Depends` do FastAPI — sem construção inline
 O texto que o Swagger mostra não fica no router. Ele mora em
 `src/api/docs/users.py`, um `EndpointDoc` por handler, e o router o espalha
 no decorator (`**user_docs.CREATE_USER`). O `EndpointDoc` é o `TypedDict`
-de `summary` + `description` que o `tempest new` já escreve em
-`src/api/docs/base.py` — o porquê está em
+de `summary` + `description` que vem do SDK
+(`tempest_fastapi_sdk.api`) — o porquê está em
 [Padrão de serviço › Texto do OpenAPI fora do router](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/service-standard.md#texto-do-openapi-fora-do-router):
 
 ```python
 # src/api/docs/users.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 CREATE_USER: EndpointDoc = {
     "summary": "Cadastra um usuário",

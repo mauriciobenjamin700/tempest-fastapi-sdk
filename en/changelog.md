@@ -7,6 +7,93 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.391.0] — 2026-12-10
+
+### Added
+
+- **Dependencies de lifespan nos managers de recurso** (FastAPI 0.166.0,
+  `Depends(dep, scope="lifespan")`). `AsyncDatabaseManager`,
+  `AsyncRedisManager`, `MessageBroker`, `AsyncQueueManager`, `TaskQueue`,
+  `AsyncTaskBrokerManager` e `AsyncTaskScheduler` ganharam a propriedade
+  `lifespan_dependency`, que devolve `Depends(<lifespan()>,
+  scope="lifespan")`: em `FastAPI(dependencies=[db.lifespan_dependency])`
+  o recurso abre uma vez no startup e fecha no shutdown, sem `lifespan=`
+  escrito à mão; num `Annotated[AsyncDatabaseManager, db.lifespan_dependency]`
+  a rota também recebe o recurso. Declarar a mesma propriedade em várias
+  rotas abre o recurso uma vez só (o FastAPI deduplica pelo método ligado).
+  `AsyncDatabaseManager.lifespan()` e `AsyncRedisManager.lifespan()` são
+  novos (os outros cinco já tinham `lifespan()`). A propriedade vem do mixin
+  público `tempest_fastapi_sdk.core.LifespanDependencyMixin`, que um recurso
+  seu herda implementando `lifespan()`. Ordem, falha no startup, convivência
+  com `lifespan=`, sub-app montada e `TestClient` sem `with` estão fixados em
+  `tests/core/test_lifespan.py`; por manager, em
+  `tests/db/test_lifespan_dependency.py`,
+  `tests/cache/test_redis_lifespan_dependency.py`,
+  `tests/queue/test_lifespan_dependency.py` e
+  `tests/tasks/test_lifespan_dependency.py`. Receita nova:
+  `docs/recipes/lifespan-dependencies.md` (+ `.en.md`), que também mostra
+  `Depends(..., max_concurrency=N)` (FastAPI 0.163.0) limitando uma rota
+  cara — e por que nenhuma factory `make_*_dependency` ganhou o parâmetro.
+- **`EndpointDoc` sai no SDK (#1063).** O `TypedDict` que guarda o texto
+  OpenAPI de uma rota, espalhado no decorator
+  (`@router.get("/", **docs.INDEX)`), deixa de existir só como template e
+  passa a ser importado de `tempest_fastapi_sdk.api` (não da raiz, que está
+  congelada). `summary` e `description` continuam obrigatórias; ganhou as
+  opcionais `deprecated`, `operation_id` e `response_description`
+  (`NotRequired`), com os nomes e tipos dos parâmetros de
+  `APIRouter.get`/`post`/`put`/`patch`/`delete` no `fastapi` 0.166.0 (o piso
+  e o lock). `tests/api/test_endpoint_doc.py` roda o mypy sobre um consumidor:
+  o espalhamento válido passa; chave desconhecida, valor de tipo errado e
+  `description` faltando falham na constante; e uma chave fora dos
+  parâmetros da rota falha no próprio decorator. O `tempest new` não gera
+  mais `src/api/docs/base.py`: `api/docs/service_info.py` importa do SDK e o
+  `api/docs/__init__.py` não re-exporta mais o tipo. `CLAUDE.md` do projeto
+  gerado, `service-standard`, `tutorial`, `recommended-architecture`,
+  `new-service`, README e a mensagem da `RTR006` apontam para o import do
+  SDK. A `RTR006` continua reportando só `summary=`/`description=` no
+  decorator.
+
+  Migração opcional: projeto com `src/api/docs/base.py` continua passando no
+  `tempest check` (`tests/cli/test_scaffold_service_standard.py`). Para
+  migrar, apague o arquivo e troque `from .base import EndpointDoc` por
+  `from tempest_fastapi_sdk.api import EndpointDoc` nos módulos de
+  `src/api/docs/` (e tire o re-export do `src/api/docs/__init__.py`).
+
+### Changed
+
+- **Arquivos grandes partidos (#1064).** Os 46 módulos e testes acima de
+  1000 linhas, fora o `__init__.py` raiz, viraram módulos internos `_*`
+  (entre eles `settings/mixins.py`, `auth/service.py`, `db/repository.py`,
+  `cli/layer_lint.py`, `queue/broker.py` e `tasks/queue.py`). Nenhum caminho
+  de import público mudou: todo nome continua re-exportado do módulo de
+  sempre, e as classes públicas grandes continuam definidas lá, herdando
+  mixins internos. Muda o `__module__` de algumas classes e exceções movidas
+  (por exemplo `GenerationStoppedError`, `JobStatusEnum`,
+  `LocalObjectNotFoundError`). Código que faz `patch` em nome privado
+  precisa mirar o módulo novo.
+
+- **Piso do FastAPI sobe para `fastapi>=0.166.0`** (era `>=0.165.0`). É a
+  versão que trouxe `Depends(..., scope="lifespan")`, de que
+  `lifespan_dependency` depende. O que fazer: se o seu projeto fixa
+  `fastapi` abaixo de 0.166.0, suba o pin (`uv lock --upgrade-package
+  fastapi`); o Starlette não muda (a 0.166.0 pede `starlette>=1.6.0`, o
+  mesmo da 0.165.0, e o lock segue na 1.10.0; os testes novos passam numa
+  venv limpa com `fastapi==0.166.0` e `starlette==1.6.0`). Nada mais muda para quem não
+  usa a propriedade nova: `connect()`/`disconnect()`, `lifespan()` e os
+  `*_dependency()` por requisição continuam iguais.
+- **O `tempest new` abre o banco por dependencies de lifespan.** O
+  `src/api/app.py` gerado não compõe mais `lifespan=`: a migração vira
+  `migrate_on_startup`, registrada como
+  `Depends(migrate_on_startup, scope="lifespan")` antes de
+  `db.lifespan_dependency` em `FastAPI(dependencies=[...])`, na mesma ordem
+  de antes (migra, conecta; no shutdown, desconecta). Como dependency de app
+  aparece na árvore de toda rota, o `tempest bundle-route` passa a incluir
+  `src/api/app.py` e `src/db/configs/migrations.py` no pacote de uma rota.
+  Projeto já gerado não muda.
+- `TaskQueue.lifespan`, `MessageBroker.lifespan` e os docstrings dos outros
+  managers apontam para `lifespan_dependency`; o exemplo de
+  `tq.lifespan(scheduler=True)` virou uma dependency de lifespan.
+
 ## [0.390.0] — 2026-12-09
 
 ### Added

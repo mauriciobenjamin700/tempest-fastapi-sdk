@@ -154,7 +154,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/installatio
 pip install tempest-fastapi-sdk
 ```
 
-Requires **Python 3.12+** (3.12, 3.13 and 3.14).
+Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the release that added lifespan dependencies ([recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)).
 
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
@@ -2854,7 +2854,7 @@ async def get_order(
 
 ```python
 # src/api/docs/orders.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 GET_ORDER: EndpointDoc = {
     "summary": "Get an order",
@@ -3617,7 +3617,7 @@ SQLAlchemy exception. Without it, a logged `IntegrityError` writes
 `[parameters: (...)]` with the row's e-mail, document number or password
 hash — the same defect #718 found in `tempest user create`.
 
-`db/configs/migrations.py` holds `run_migrations`, which the lifespan
+`db/configs/migrations.py` holds `run_migrations`, which the `migrate_on_startup` lifespan dependency of `api/app.py`
 calls while `DATABASE_MIGRATE_ON_STARTUP` is on (the default). It uses
 `AlembicHelper.sync_schema_async`, which covers an empty database, one
 created before Alembic and one already migrated, and refuses a pending
@@ -3636,23 +3636,13 @@ several replicas start together and a job runs `tempest db upgrade`.
 **Why:** the router is wiring — method, path, `Depends`, `responses=`. The
 prose Swagger shows changes for other reasons, and mixed into the
 decorator it gets lost in the wiring's diff. `api/docs/<router>.py` holds
-one `EndpointDoc` per handler, in `UPPER_SNAKE`:
-
-```python
-# src/api/docs/base.py
-from typing import TypedDict
-
-
-class EndpointDoc(TypedDict):
-    """Summary and description of one endpoint in the OpenAPI document."""
-
-    summary: str
-    description: str
-```
+one `EndpointDoc` per handler, in `UPPER_SNAKE`. `EndpointDoc` comes from
+the SDK (`tempest_fastapi_sdk.api`) — the service does not declare the
+type:
 
 ```python
 # src/api/docs/service_info.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 INDEX: EndpointDoc = {
     "summary": "Describe the service",
@@ -3693,8 +3683,19 @@ async def index(
     return await controller.describe()
 ```
 
-Both keys are the `summary` and `description` parameters of
-`APIRouter.get`/`post`, so mypy checks the spread.
+`summary` and `description` are required; `deprecated`, `operation_id`
+and `response_description` are optional. Each key is the parameter of the
+same name of `APIRouter.get`/`post`/`put`/`patch`/`delete`, so mypy checks
+the spread: an unknown key or a wrongly typed value is a type error
+(`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+
+!!! tip "A project with `src/api/docs/base.py`"
+    A service generated before `EndpointDoc` shipped in the SDK has a local
+    copy of the type in `src/api/docs/base.py`. It stays valid — `RTR006`
+    reads the decorator, not where the type comes from. To migrate, delete
+    the file and replace `from .base import EndpointDoc` with
+    `from tempest_fastapi_sdk.api import EndpointDoc` (including in
+    `src/api/docs/__init__.py`, which re-exported the name).
 
 The wrong shape is what shows up when the text stays in the router: loose
 `SUMMARY_*` constants at the top of the module, or `summary="..."` written
@@ -3733,23 +3734,13 @@ async def index(
 ```text
 $ tempest lint-layers . --rule RTR005 --rule RTR006
 src/api/routers/service_info.py:10: RTR005 (warning) APIRouter(...) builds this router (`router`); build it with `TempestAPIRouter` from tempest_fastapi_sdk, which turns each handler's `@raises(...)` into its `responses=` (a plain APIRouter ignores the tag).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
 3 layer finding(s): 0 error(s), 3 warning(s).
 ```
 
 Same text, another place: move each pair into an `EndpointDoc` in
 `api/docs/service_info.py` and spread it into the decorator, as above.
-
-??? info "Why `EndpointDoc` lives in the template and not in the SDK"
-    The SDK already has `RouteDoc` (in `tempest_fastapi_sdk.api.route_docs`),
-    but it is the bilingual catalog of the **SDK's own** routes: it
-    accepts `None` to fall back to the function name, and is read by key.
-    The service's `EndpointDoc` is a two-field `TypedDict` with both keys
-    required, spread straight into the decorator. Publishing it from the
-    SDK would be public surface for a two-line type each service reads
-    from its own `api/docs` — the kind of wrapper we prefer not to depend
-    on.
 
 ## Route errors: `TempestAPIRouter` + `@raises`
 
@@ -3792,7 +3783,7 @@ async def create_product(
 ```
 
 That route's `409` comes out like this in `app.openapi()["paths"]["/api/products"]["post"]["responses"]`
-(measured with `fastapi` 0.165.0, the SDK's floor, and both exceptions
+(measured with `fastapi` 0.166.0, the SDK's floor, and both exceptions
 declaring `code`, `message` and a docstring in the class body):
 
 ```json
@@ -4059,7 +4050,6 @@ my-service/
         ├── app.py                # create_app() — middleware, CORS, exception handlers, build_api_router()
         ├── docs/                 # OpenAPI text, one module per router
         │   ├── __init__.py
-        │   ├── base.py           # EndpointDoc — summary + description TypedDict
         │   └── users.py          # one EndpointDoc per handler of routers/users.py
         ├── routers/
         │   ├── __init__.py
@@ -4155,10 +4145,7 @@ def get_db() -> AsyncDatabaseManager:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from tempest_fastapi_sdk import (
     RequestIDMiddleware,
@@ -4172,20 +4159,25 @@ from src.core.settings import settings
 from src.db.configs import run_migrations
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    """Migrate the schema and connect on startup, dispose on shutdown."""
+async def migrate_on_startup() -> None:
+    """Bring the schema to the Alembic head before the engine opens."""
     await run_migrations(settings.DATABASE_URL)
-    await db.connect()
-    try:
-        yield
-    finally:
-        await db.disconnect()
 
 
 def create_app() -> FastAPI:
-    """Build and configure the FastAPI app."""
-    app = FastAPI(title="my-service", version="0.1.0", lifespan=lifespan)
+    """Build and configure the FastAPI app.
+
+    The lifespan dependencies run once at startup, in list order (migrate,
+    then open the engine), and the engine is disposed at shutdown.
+    """
+    app = FastAPI(
+        title="my-service",
+        version="0.1.0",
+        dependencies=[
+            Depends(migrate_on_startup, scope="lifespan"),
+            db.lifespan_dependency,
+        ],
+    )
 
     app.add_middleware(RequestIDMiddleware)
     register_exception_handlers(app)
@@ -4880,13 +4872,13 @@ Routers receive controllers via FastAPI `Depends` — no inline construction, no
 The text Swagger shows does not stay in the router. It lives in
 `src/api/docs/users.py`, one `EndpointDoc` per handler, and the router
 spreads it into the decorator (`**user_docs.CREATE_USER`). `EndpointDoc` is
-the `summary` + `description` `TypedDict` that `tempest new` already writes
-in `src/api/docs/base.py` — the why is in
+the `summary` + `description` `TypedDict` that ships in the SDK
+(`tempest_fastapi_sdk.api`) — the why is in
 [Service standard › OpenAPI text out of the router](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/service-standard.md#openapi-text-out-of-the-router):
 
 ```python
 # src/api/docs/users.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 CREATE_USER: EndpointDoc = {
     "summary": "Create a user",
@@ -5651,6 +5643,7 @@ come back here to plug in each capability as you need it.
 | **[Jobs (long work with status) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/jobs.md)** | `BaseJobModel` + `JobStore` — one row per unit of work, `claim`/`succeed`/`fail`, `watch` for the screen, `reclaim_stale`; cooperative cancellation (`cancel` + `run_cancellable`); `StageMap` for several stages on the record itself |
 | **[Kestra (workflow orchestrator) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/kestra.md)** | trigger a flow from the service (`HTTPClient` + webhook trigger or execution API, tenant path measured), a flow calling a route protected by `make_token_dependency`, and outbox (`OutboxRelay`) + `WebhookInbox` for guaranteed delivery; run against Kestra 2.0.6 |
 | **[Layer observability »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md)** | `@timed` (sync/async, `threshold_ms`, optional OTel spans), `@instrument_layer` (`BaseController`/`BaseService`/`BaseRepository` classes without double-wrapping), `trace_id`/`span_id` in `JSONFormatter`, `layers` summary in `AccessLogMiddleware` (opt-in: `include_layer_timings=True`) |
+| **[Lifespan dependencies »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)** | `lifespan_dependency` on `AsyncDatabaseManager`, `AsyncRedisManager`, `MessageBroker`, `AsyncQueueManager`, `TaskQueue`, `AsyncTaskBrokerManager` and `AsyncTaskScheduler` (`Depends(scope="lifespan")`, FastAPI 0.166), `LifespanDependencyMixin`, open order, startup failure, `TestClient` tests, and `max_concurrency` to bound an expensive route |
 | **[LinkedIn (OAuth and Posts API) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/linkedin.md)** | `LinkedInOAuthClient` (separate personal vs organization scopes, `exchange_code`, `get_userinfo` with `person_urn`), `linkedin_http_client` (`LinkedIn-Version` + `X-Restli-Protocol-Version: 2.0.0`), `LinkedInClient` (`publish_post` text/article/image reading `x-restli-id`, 2-step `upload_image`, percent-encoded `delete_post`), `LinkedInSettings`, `LinkedInApiException` hierarchy and `FakeLinkedInClient` |
 | **[Live location »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/live-location.md)** | `LivePositionSchema`, `LivePositionStore` (latest position in Redis with throttle, least movement, TTL and `clear`; SSE delivery to the `audience` only; per-recipient ETA) and `make_live_position_router` (mandatory `authorize` and `channel_active`) |
 | **[Logging »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md)** | `LogUtils`, structured JSON logging, request-ID propagation |
@@ -22792,7 +22785,7 @@ my_service/
 │   ├── api/
 │   │   ├── app.py           # create_app() wires middleware, handlers and build_api_router()
 │   │   ├── routers/         # api.py (build_api_router, the only /api) + service_info.py (GET /api/)
-│   │   ├── docs/            # base.py (EndpointDoc) + service_info.py — OpenAPI text out of the router
+│   │   ├── docs/            # service_info.py (EndpointDoc from the SDK) — OpenAPI text out of the router
 │   │   └── dependencies/    # auth.py + resources.py (db, get_session, get_mailer/get_storage per extra) + controllers.py (providers)
 │   ├── controllers/system/  # ServiceInfoController — one package per context, one class per module
 │   ├── services/            # business logic, in services/<context>/
@@ -23663,8 +23656,8 @@ async def index(
 
 ```text
 src/api/routers/service_info.py:10: RTR005 (warning) APIRouter(...) builds this router (`router`); build it with `TempestAPIRouter` from tempest_fastapi_sdk, which turns each handler's `@raises(...)` into its `responses=` (a plain APIRouter ignores the tag).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
 3 layer finding(s): 0 error(s), 3 warning(s).
 ```
 
@@ -30581,28 +30574,38 @@ manager.
 ## Lifecycle in the lifespan
 
 Open and close the engine alongside the application, and bring the schema
-to the migration head **before** the first request is served:
+to the migration head **before** the first request is served. Since
+FastAPI 0.166.0 that is a list of lifespan dependencies — which is what
+`tempest new` generates:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
 from src.db.configs import run_migrations
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Migrate the schema, open the database, dispose it on shutdown."""
+async def migrate_on_startup() -> None:
+    """Bring the schema to the Alembic head before the engine opens."""
     await run_migrations(settings.DATABASE_URL)
-    await db.connect()
-    yield
-    await db.disconnect()
+
+
+app = FastAPI(
+    dependencies=[
+        Depends(migrate_on_startup, scope="lifespan"),
+        db.lifespan_dependency,
+    ],
+)
 ```
+
+FastAPI runs both once at startup, in list order, and closes the database
+at shutdown (`db.lifespan_dependency` is
+`Depends(<db.lifespan()>, scope="lifespan")`). A `lifespan=` calling
+`await db.connect()` / `await db.disconnect()` keeps working; the list
+spares you the `try/finally` it needs. Order, startup failure and tests are
+in [Lifespan dependencies](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md).
 
 `run_migrations` is the one `tempest new` generates in
 `src/db/configs/migrations.py`: a single call to
@@ -50220,6 +50223,392 @@ reference.
   `False` — emits `layers: {"<layer>_ms": ...}` whenever at least
   one layer was timed during the request (both on 200s and on 500s), and omits
   the key when none ran.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md
+
+# Lifespan dependencies
+
+Every service opens process-wide resources — database engine, Redis
+client, broker, task queue — at startup and closes them at shutdown. Up to
+FastAPI 0.165 that meant a hand-written `lifespan=`: one nested
+`async with` per resource, `connect()`/`disconnect()` in the right order,
+and a `try/finally` someone forgets. FastAPI 0.166.0 added
+`Depends(dep, scope="lifespan")`: the dependency runs **once** at startup,
+every request receives the same value, and the code after `yield` runs at
+shutdown.
+
+This recipe turns the SDK managers into lifespan dependencies with one
+property, `lifespan_dependency`, and uses `max_concurrency` (FastAPI
+0.163.0) to cap how many requests enter an expensive route at once.
+
+!!! info "Installation"
+    Base package, which requires `fastapi>=0.166.0` from this SDK version
+    on. The example uses the `[tasks]` extra for the queue and `[sqlite]`
+    for the database: `uv add "tempest-fastapi-sdk[tasks,sqlite]"`.
+
+## The whole app
+
+```python
+from typing import Annotated
+
+from fastapi import Depends, FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+from taskiq import InMemoryBroker
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+from tempest_fastapi_sdk.tasks import TaskQueue
+
+db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+tq = TaskQueue(InMemoryBroker())
+
+Queue = Annotated[TaskQueue, tq.lifespan_dependency]
+Session = Annotated[AsyncSession, Depends(db.session_dependency)]
+
+
+async def migrate_on_startup() -> None:
+    """Stand-in for ``run_migrations``: runs once, before the engine opens."""
+    print("startup: migrate")
+
+
+app = FastAPI(
+    dependencies=[
+        Depends(migrate_on_startup, scope="lifespan"),
+        db.lifespan_dependency,
+        tq.lifespan_dependency,
+    ],
+)
+
+
+@app.get("/status")
+async def status(session: Session, queue: Queue) -> dict[str, bool | int]:
+    """Read from the database and report the queue state."""
+    one = (await session.execute(text("SELECT 1"))).scalar_one()
+    return {"db": int(one), "queue_connected": queue.is_connected}
+
+
+if __name__ == "__main__":
+    print("before startup:", db.is_connected, tq.is_connected)
+    with TestClient(app) as client:
+        print("after startup:", db.is_connected, tq.is_connected)
+        print(client.get("/status").json())
+        print(client.get("/status").json())
+    print("after shutdown:", db.is_connected, tq.is_connected)
+```
+
+Running it with `uv run python app.py`:
+
+```text
+before startup: False False
+startup: migrate
+after startup: True True
+{'db': 1, 'queue_connected': True}
+{'db': 1, 'queue_connected': True}
+after shutdown: False False
+```
+
+No `lifespan=`, no hand-written `connect()`. The same flow is pinned in
+`tests/core/test_lifespan_recipe.py`.
+
+## Piece by piece
+
+### `lifespan_dependency` is a ready-made `Depends`
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.db import AsyncDatabaseManager
+
+db = AsyncDatabaseManager("sqlite+aiosqlite:///:memory:")
+app = FastAPI(dependencies=[db.lifespan_dependency])
+```
+
+The property returns `Depends(<the manager's lifespan>, scope="lifespan")`.
+FastAPI enters the manager's `lifespan()` at startup and leaves it at
+shutdown. In `FastAPI(dependencies=[...])` it only opens and closes the
+resource; inside an `Annotated` alias it also hands the resource to the
+route (`queue: Queue` above).
+
+You don't write `scope="lifespan"`, on purpose: without it, the same
+generator would become a **per-request** dependency, opening and closing
+the engine on every call.
+
+### Declaring it in several places opens it once
+
+Each read of the property builds a new `Depends`, but over the same bound
+method, and two bound methods of the same object compare equal (`==`).
+FastAPI keys the lifespan cache on the callable, so declaring
+`db.lifespan_dependency` on the app and in an `Annotated` alias on three
+routes opens the engine **once** — pinned in `tests/core/test_lifespan.py`
+(`test_two_routes_share_one_open`,
+`test_app_dependency_and_route_alias_share_one_open`).
+
+### Order: declaration order to open, reverse to close
+
+Lifespan dependencies open in the order they appear and close in reverse —
+the same as nested `async with` blocks. In the example the migration runs
+before the engine opens, and the engine closes after the queue. The test
+`test_several_open_in_order_and_close_in_reverse` records
+`["open db", "open redis", "close redis", "close db"]`.
+
+### What each manager hands over
+
+| Manager | `lifespan()` yields | Typical use |
+| --- | --- | --- |
+| `AsyncDatabaseManager` | the manager itself | `FastAPI(dependencies=[db.lifespan_dependency])`; sessions stay per request through `db.session_dependency` |
+| `AsyncRedisManager` | the live `Redis` client | `Cache = Annotated[Redis, cache.lifespan_dependency]` |
+| `MessageBroker` | the facade itself | `Annotated[MessageBroker, mq.lifespan_dependency]` |
+| `AsyncQueueManager` | the FastStream broker | `Annotated[RabbitBroker, queue.lifespan_dependency]` |
+| `TaskQueue` | the queue itself, **without** the scheduler | `Annotated[TaskQueue, tq.lifespan_dependency]` |
+| `AsyncTaskBrokerManager` | the TaskIQ `AsyncBroker` | `Annotated[AsyncBroker, manager.lifespan_dependency]` |
+| `AsyncTaskScheduler` | the `TaskiqScheduler` | `FastAPI(dependencies=[scheduler.lifespan_dependency])` |
+
+`AsyncDatabaseManager.lifespan()` and `AsyncRedisManager.lifespan()` are new
+in this version; the other five already had `lifespan()`, and the property
+is built on it. `connect()`/`disconnect()`, `lifespan()` and the
+per-request `*_dependency()` methods keep working the same way.
+
+## The queue with the scheduler in-process
+
+The property calls `tq.lifespan()` with its defaults, which do not start
+the scheduler. To run periodic tasks in the same process, wrap
+`tq.lifespan(scheduler=True)` in a lifespan dependency of your own:
+
+```python
+from collections.abc import AsyncIterator
+
+from fastapi import Depends, FastAPI
+from taskiq import InMemoryBroker
+
+from tempest_fastapi_sdk.tasks import TaskQueue
+
+tq = TaskQueue(InMemoryBroker())
+
+
+async def task_queue() -> AsyncIterator[TaskQueue]:
+    """Open the queue and run periodic tasks in-process."""
+    async with tq.lifespan(scheduler=True) as queue:
+        yield queue
+
+
+app = FastAPI(dependencies=[Depends(task_queue, scope="lifespan")])
+```
+
+Keep the function under one name and reuse it: two different functions are
+two dependencies, and would open the queue twice.
+`tests/tasks/test_lifespan_dependency.py` checks that the scheduler starts
+at startup and stops at shutdown.
+
+## Your own resource with `LifespanDependencyMixin`
+
+The property comes from `tempest_fastapi_sdk.core.LifespanDependencyMixin`.
+Inherit from it and implement `lifespan()`:
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.core import LifespanDependencyMixin
+
+
+class ModelRegistry(LifespanDependencyMixin[dict[str, str]]):
+    """Load the model table at startup, release it at shutdown."""
+
+    @asynccontextmanager
+    async def lifespan(self) -> AsyncIterator[dict[str, str]]:
+        """Yield the loaded table.
+
+        Yields:
+            dict[str, str]: Model name to path.
+        """
+        table = {"default": "/models/default.onnx"}
+        try:
+            yield table
+        finally:
+            table.clear()
+
+
+registry = ModelRegistry()
+app = FastAPI(dependencies=[registry.lifespan_dependency])
+```
+
+Put the cleanup in `finally`. When a later lifespan dependency fails to
+open, FastAPI throws the exception into the `yield` of the ones already
+open; without `finally`, the code after `yield` does not run.
+
+## When startup fails
+
+If a resource does not open, the app does not start, and the resources
+already open are closed. In `tests/core/test_lifespan.py`
+(`TestStartupFailure`), with the database opening and Redis failing, the
+log reads `["open db", "fail redis", "close db"]`. What you see:
+
+- **`TestClient`** re-raises the original exception at `with TestClient(app)`.
+- **uvicorn** logs the traceback and exits. With a dependency that raises
+  `Bad("cannot connect to postgres")` while opening:
+
+```text
+INFO:     Waiting for application startup.
+ERROR:    Traceback (most recent call last):
+...
+Bad: cannot connect to postgres
+
+ERROR:    Application startup failed. Exiting.
+```
+
+## Living alongside `lifespan=`
+
+You can keep a `lifespan=` for things that are not resources (warming a
+cache, logging the boot). It runs **inside** the lifespan dependencies:
+they open before it and close after it —
+`test_app_lifespan_runs_inside_lifespan_dependencies` records
+`open db → app lifespan enter → serving → app lifespan exit → close db`.
+So your `lifespan=` already finds the database connected.
+
+## Tests
+
+Always use `with TestClient(app) as client:`. Without `with`, the lifespan
+never runs, and the request fails with
+`fastapi.exceptions.DependencyScopeError: Lifespan dependency ... was not
+initialized. Register it before startup and run the application's lifespan.
+In tests, use TestClient as a context manager.`
+
+To swap the resource in a test, point the manager at another target
+(in-memory SQLite, `InMemoryBroker`, `fakeredis`), as
+`tests/cache/test_redis_lifespan_dependency.py` does. The manager stays the
+same; only what it opens changes.
+
+!!! warning "A mounted sub-app does not run its lifespan"
+    `app.mount("/sub", sub_app)` does not run `sub_app`'s lifespan — that
+    is Starlette, not the SDK. A sub-app route that declares
+    `lifespan_dependency` fails with `DependencyScopeError`, even when the
+    parent app declares the same dependency
+    (`test_mounted_sub_app_route_is_not_initialized`). Use
+    `app.include_router(...)`, which works.
+
+!!! warning "`from __future__ import annotations` and a local `Annotated`"
+    Under `from __future__ import annotations`, an
+    `Annotated[X, manager.lifespan_dependency]` that references a
+    function-**local** variable is not resolved by FastAPI, and the
+    parameter becomes a required query parameter (`422 Field required`).
+    Define the manager and the alias at module level, as in the example.
+
+## Bounding an expensive route with `max_concurrency`
+
+A route that calls a model, renders a PDF or converts a video should not
+run ten times at once just because ten requests arrived.
+`Depends(dep, max_concurrency=N)` lets at most `N` calls of the dependency
+run at a time; the next one waits its turn.
+
+```python
+import asyncio
+from collections.abc import AsyncIterator
+from typing import Annotated
+
+import httpx
+from fastapi import APIRouter, Depends, FastAPI
+
+in_flight: dict[str, int] = {"now": 0, "peak": 0}
+
+
+async def inference_slot() -> AsyncIterator[None]:
+    """Hold one of the inference slots until the endpoint returns."""
+    yield None
+
+
+InferenceSlot = Annotated[None, Depends(inference_slot, max_concurrency=2)]
+
+router = APIRouter(prefix="/api/ai")
+
+
+@router.post("/predict")
+async def predict(_: InferenceSlot) -> dict[str, int]:
+    """Stand-in for a model call that should not run more than twice at once."""
+    in_flight["now"] += 1
+    in_flight["peak"] = max(in_flight["peak"], in_flight["now"])
+    await asyncio.sleep(0.05)
+    in_flight["now"] -= 1
+    return {"peak": in_flight["peak"]}
+
+
+app = FastAPI()
+app.include_router(router)
+
+
+async def main() -> None:
+    """Fire ten requests at once and report the peak concurrency."""
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        responses = await asyncio.gather(
+            *(client.post("/api/ai/predict") for _ in range(10)),
+        )
+    print("status:", sorted({response.status_code for response in responses}))
+    print("peak in flight:", in_flight["peak"])
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+```text
+status: [200]
+peak in flight: 2
+```
+
+Three details decide whether the limit covers the whole route:
+
+- **The dependency needs `yield`.** A `yield` dependency holds its slot
+  until the code after `yield` finishes, which comes after the route body.
+  The same `inference_slot` with `return None` instead of `yield` releases
+  the slot before the body runs, and the peak goes to **10**
+  (`test_plain_slot_does_not_bound_the_endpoint_body` in
+  `tests/core/test_lifespan_recipe.py`).
+- **The limit belongs to the `Depends` object.** Two
+  `Depends(inference_slot, max_concurrency=2)` written on two routes are two
+  limits of 2. To share one limit across routes, reuse the same object —
+  the `InferenceSlot` alias above.
+- **The limit is per process and per event loop**, according to
+  `Depends`'s own documentation: with four uvicorn workers there are four
+  limits.
+
+`max_concurrency=0` is refused when the `Depends` is built:
+`ValueError: max_concurrency must be a positive integer or None`.
+
+!!! tip "What about the SDK's generators?"
+    The SDK's heavy engines already bound their own work with
+    `max_concurrent` in the constructor (`PdfRenderer`, `SlideRenderer`,
+    `ImageGenerator`, `TextToSpeech`, `SpeechToText`), and that limit holds
+    for every caller — route, TaskIQ task or script. The dependencies the
+    SDK factories build (`make_*_dependency`, `make_agent_router`'s
+    `agent_of`) resolve a token, a user or an instance, and are cheap; the
+    heavy work runs in the route body. That is why no factory gained a
+    `max_concurrency` parameter: to bound a whole SDK router, pass the slot
+    when including it,
+    `app.include_router(router, dependencies=[Depends(inference_slot, max_concurrency=2)])`
+    — with ten concurrent requests the peak inside the routes stays at 2
+    (`test_include_router_slot_bounds_every_route` in
+    `tests/core/test_lifespan_recipe.py`).
+
+## Recap
+
+- `manager.lifespan_dependency` is `Depends(..., scope="lifespan")` over the
+  manager's `lifespan()`; it exists on `AsyncDatabaseManager`,
+  `AsyncRedisManager`, `MessageBroker`, `AsyncQueueManager`, `TaskQueue`,
+  `AsyncTaskBrokerManager` and `AsyncTaskScheduler`.
+- Put it in `FastAPI(dependencies=[...])` to open/close, or in an
+  `Annotated` alias to also receive the resource; declaring it many times
+  opens it once.
+- They open in declaration order and close in reverse; a startup failure
+  closes what opened and stops the boot.
+- Test with `with TestClient(app)`; a mounted sub-app runs no lifespan.
+- `max_concurrency` bounds the whole route only with a `yield` dependency,
+  and the limit belongs to the `Depends` object, per process.
 
 
 ---
@@ -76941,7 +77330,11 @@ the same one `PgVectorStore` builds.
     and the same search returns its 5 hits. That is why
     `ensure_schema(ann_index=...)` refuses an older pgvector with
     `RuntimeError` — without an approximate index, the exact search works on
-    any version.
+    any version. pgvector 1.0.0 already turns `hnsw.iterative_scan` on by
+    default on the server; since `search` turns it on in its own transaction
+    anyway, the result does not depend on that default
+    (`tests/genai/test_pg_chat_memory_live.py` runs with it off on the
+    connection).
 
 
 ---
@@ -78367,13 +78760,18 @@ asyncio.run(main())
 At search time, `ef_search` (HNSW) and `probes` (IVFFlat) tune the trade-off
 per call. `search` applies both with `set_config(..., true)`, the function
 form of `SET LOCAL`: it lasts for the search's transaction only, and the next
-session on the same pool reads the server value again (`40` and `1`,
-checked in the docker test).
+session on the same pool reads the server value again (`40` and `1` on
+pgvector 0.8.1, `40` and `-1` on 1.0.0; checked in
+`tests/genai/test_vectorstore_pg_live.py`).
 
-!!! warning "`ef_search` also caps how many results come back"
-    An HNSW scan returns at most `ef_search` rows: measured on pgvector
-    0.8.6, `search(top_k=20, ef_search=5)` returns **5** chunks. Keep
-    `ef_search >= top_k`.
+!!! warning "`ef_search` can cap how many results come back"
+    With `hnsw.iterative_scan = off`, an HNSW scan returns at most
+    `ef_search` rows: measured on pgvector 0.8.6,
+    `search(top_k=20, ef_search=5)` returns **5** chunks. pgvector 1.0.0
+    changed the server default to `strict_order`, and the same search
+    returns **20** (`tests/genai/test_vectorstore_pg_live.py` pins `off` on
+    the connection to see the cap). Keep `ef_search >= top_k` so you do not
+    depend on the server default.
 
 #### What it buys
 
@@ -87487,7 +87885,7 @@ both sides sign the same string:
 - `/api/files/a%2Fb.pdf` and `/api/files/a/b.pdf` reach the route as the same
   path, with the same key `a/b.pdf`, and verify with the same signature.
 
-Measured on Starlette 0.46.0 and on 1.6.0 — the floor `fastapi>=0.165.0`
+Measured on Starlette 0.46.0 and on 1.6.0 — the floor `fastapi>=0.166.0`
 requires today; the suite runs on 1.10.0.
 
 !!! warning "Pass the decoded path, never an encoded one"
@@ -89524,7 +89922,7 @@ rules in its `production_violations()` method:
 | `ServerSettings` | `SERVER_DEBUG=true`, `SERVER_RELOAD=true` |
 | `DatabaseSettings` | a `DATABASE_URL` with a `sqlite` dialect |
 | `JWTSettings` | `JWT_SECRET` equal to the default the mixin declares |
-| `CORSSettings` | `"*"` in `CORS_ORIGINS`; with `CORS_ALLOW_CREDENTIALS=true`, also `"null"` in `CORS_ORIGINS` and a `CORS_ORIGIN_REGEX` that accepts a probe origin: a reserved `.invalid` one, `https://evil.com` and a subdomain of it, and, for each listed origin, a look-alike with a suffix appended (`https://app.example.com.evil.net`), a prefix glued to the domain (`https://evilexample.com`) or the TLD swapped (`https://app.example.evil`). They catch `.*`, `https://.*\.com`, `https://app\.example\.com.*` and `https://.*example\.com`; the message names the probe that got through. No end anchor (`$`) is required: Starlette applies the regex with `fullmatch` (from 1.6.0, the floor of `fastapi>=0.165.0`, to 1.10.0), so `https://([a-z]+\.)?example\.com` already rejects the look-alikes. A shared-hosting suffix (`https://.*\.vercel\.app`) passes — Starlette echoes the caller's own `Origin` with `Access-Control-Allow-Credentials: true` |
+| `CORSSettings` | `"*"` in `CORS_ORIGINS`; with `CORS_ALLOW_CREDENTIALS=true`, also `"null"` in `CORS_ORIGINS` and a `CORS_ORIGIN_REGEX` that accepts a probe origin: a reserved `.invalid` one, `https://evil.com` and a subdomain of it, and, for each listed origin, a look-alike with a suffix appended (`https://app.example.com.evil.net`), a prefix glued to the domain (`https://evilexample.com`) or the TLD swapped (`https://app.example.evil`). They catch `.*`, `https://.*\.com`, `https://app\.example\.com.*` and `https://.*example\.com`; the message names the probe that got through. No end anchor (`$`) is required: Starlette applies the regex with `fullmatch` (from 1.6.0, the floor of `fastapi>=0.166.0`, to 1.10.0), so `https://([a-z]+\.)?example\.com` already rejects the look-alikes. A shared-hosting suffix (`https://.*\.vercel\.app`) passes — Starlette echoes the caller's own `Origin` with `Access-Control-Allow-Credentials: true` |
 | `TokenSettings` | an empty `TOKEN_SECRET` (the `X-Token` gate would only pass with `allow_unauthenticated=True`) |
 | `TaskIQSettings` | an empty `TASKIQ_BROKER_URL` (falls back to the in-memory broker) |
 | `KafkaSettings` | `KAFKA_SECURITY_PROTOCOL=SASL_PLAINTEXT` with the `PLAIN` mechanism (the password crosses the network unencrypted); an empty `KAFKA_SASL_PASSWORD` under a `SASL_*` protocol |
@@ -105473,6 +105871,93 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.391.0] — 2026-12-10
+
+### Added
+
+- **Dependencies de lifespan nos managers de recurso** (FastAPI 0.166.0,
+  `Depends(dep, scope="lifespan")`). `AsyncDatabaseManager`,
+  `AsyncRedisManager`, `MessageBroker`, `AsyncQueueManager`, `TaskQueue`,
+  `AsyncTaskBrokerManager` e `AsyncTaskScheduler` ganharam a propriedade
+  `lifespan_dependency`, que devolve `Depends(<lifespan()>,
+  scope="lifespan")`: em `FastAPI(dependencies=[db.lifespan_dependency])`
+  o recurso abre uma vez no startup e fecha no shutdown, sem `lifespan=`
+  escrito à mão; num `Annotated[AsyncDatabaseManager, db.lifespan_dependency]`
+  a rota também recebe o recurso. Declarar a mesma propriedade em várias
+  rotas abre o recurso uma vez só (o FastAPI deduplica pelo método ligado).
+  `AsyncDatabaseManager.lifespan()` e `AsyncRedisManager.lifespan()` são
+  novos (os outros cinco já tinham `lifespan()`). A propriedade vem do mixin
+  público `tempest_fastapi_sdk.core.LifespanDependencyMixin`, que um recurso
+  seu herda implementando `lifespan()`. Ordem, falha no startup, convivência
+  com `lifespan=`, sub-app montada e `TestClient` sem `with` estão fixados em
+  `tests/core/test_lifespan.py`; por manager, em
+  `tests/db/test_lifespan_dependency.py`,
+  `tests/cache/test_redis_lifespan_dependency.py`,
+  `tests/queue/test_lifespan_dependency.py` e
+  `tests/tasks/test_lifespan_dependency.py`. Receita nova:
+  `docs/recipes/lifespan-dependencies.md` (+ `.en.md`), que também mostra
+  `Depends(..., max_concurrency=N)` (FastAPI 0.163.0) limitando uma rota
+  cara — e por que nenhuma factory `make_*_dependency` ganhou o parâmetro.
+- **`EndpointDoc` sai no SDK (#1063).** O `TypedDict` que guarda o texto
+  OpenAPI de uma rota, espalhado no decorator
+  (`@router.get("/", **docs.INDEX)`), deixa de existir só como template e
+  passa a ser importado de `tempest_fastapi_sdk.api` (não da raiz, que está
+  congelada). `summary` e `description` continuam obrigatórias; ganhou as
+  opcionais `deprecated`, `operation_id` e `response_description`
+  (`NotRequired`), com os nomes e tipos dos parâmetros de
+  `APIRouter.get`/`post`/`put`/`patch`/`delete` no `fastapi` 0.166.0 (o piso
+  e o lock). `tests/api/test_endpoint_doc.py` roda o mypy sobre um consumidor:
+  o espalhamento válido passa; chave desconhecida, valor de tipo errado e
+  `description` faltando falham na constante; e uma chave fora dos
+  parâmetros da rota falha no próprio decorator. O `tempest new` não gera
+  mais `src/api/docs/base.py`: `api/docs/service_info.py` importa do SDK e o
+  `api/docs/__init__.py` não re-exporta mais o tipo. `CLAUDE.md` do projeto
+  gerado, `service-standard`, `tutorial`, `recommended-architecture`,
+  `new-service`, README e a mensagem da `RTR006` apontam para o import do
+  SDK. A `RTR006` continua reportando só `summary=`/`description=` no
+  decorator.
+
+  Migração opcional: projeto com `src/api/docs/base.py` continua passando no
+  `tempest check` (`tests/cli/test_scaffold_service_standard.py`). Para
+  migrar, apague o arquivo e troque `from .base import EndpointDoc` por
+  `from tempest_fastapi_sdk.api import EndpointDoc` nos módulos de
+  `src/api/docs/` (e tire o re-export do `src/api/docs/__init__.py`).
+
+### Changed
+
+- **Arquivos grandes partidos (#1064).** Os 46 módulos e testes acima de
+  1000 linhas, fora o `__init__.py` raiz, viraram módulos internos `_*`
+  (entre eles `settings/mixins.py`, `auth/service.py`, `db/repository.py`,
+  `cli/layer_lint.py`, `queue/broker.py` e `tasks/queue.py`). Nenhum caminho
+  de import público mudou: todo nome continua re-exportado do módulo de
+  sempre, e as classes públicas grandes continuam definidas lá, herdando
+  mixins internos. Muda o `__module__` de algumas classes e exceções movidas
+  (por exemplo `GenerationStoppedError`, `JobStatusEnum`,
+  `LocalObjectNotFoundError`). Código que faz `patch` em nome privado
+  precisa mirar o módulo novo.
+
+- **Piso do FastAPI sobe para `fastapi>=0.166.0`** (era `>=0.165.0`). É a
+  versão que trouxe `Depends(..., scope="lifespan")`, de que
+  `lifespan_dependency` depende. O que fazer: se o seu projeto fixa
+  `fastapi` abaixo de 0.166.0, suba o pin (`uv lock --upgrade-package
+  fastapi`); o Starlette não muda (a 0.166.0 pede `starlette>=1.6.0`, o
+  mesmo da 0.165.0, e o lock segue na 1.10.0; os testes novos passam numa
+  venv limpa com `fastapi==0.166.0` e `starlette==1.6.0`). Nada mais muda para quem não
+  usa a propriedade nova: `connect()`/`disconnect()`, `lifespan()` e os
+  `*_dependency()` por requisição continuam iguais.
+- **O `tempest new` abre o banco por dependencies de lifespan.** O
+  `src/api/app.py` gerado não compõe mais `lifespan=`: a migração vira
+  `migrate_on_startup`, registrada como
+  `Depends(migrate_on_startup, scope="lifespan")` antes de
+  `db.lifespan_dependency` em `FastAPI(dependencies=[...])`, na mesma ordem
+  de antes (migra, conecta; no shutdown, desconecta). Como dependency de app
+  aparece na árvore de toda rota, o `tempest bundle-route` passa a incluir
+  `src/api/app.py` e `src/db/configs/migrations.py` no pacote de uma rota.
+  Projeto já gerado não muda.
+- `TaskQueue.lifespan`, `MessageBroker.lifespan` e os docstrings dos outros
+  managers apontam para `lifespan_dependency`; o exemplo de
+  `tq.lifespan(scheduler=True)` virou uma dependency de lifespan.
 
 ## [0.390.0] — 2026-12-09
 

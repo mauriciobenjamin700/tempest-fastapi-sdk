@@ -17,6 +17,7 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 - [`tempest_fastapi_sdk.api.error_docs.raises`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/api/#tempest_fastapi_sdk.api.error_docs.raises)
 - [`tempest_fastapi_sdk.api.error_docs.TempestAPIRouter`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/api/#tempest_fastapi_sdk.api.error_docs.TempestAPIRouter)
 - [`tempest_fastapi_sdk.api.error_docs.TempestAPIRouter.add_api_route`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/api/#tempest_fastapi_sdk.api.error_docs.TempestAPIRouter.add_api_route)
+- [`tempest_fastapi_sdk.api.endpoint_doc.EndpointDoc`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/api/#tempest_fastapi_sdk.api.endpoint_doc.EndpointDoc)
 - [`tempest_fastapi_sdk.api.error_docs.RaisesSpec`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/api/#tempest_fastapi_sdk.api.error_docs.RaisesSpec)
 - [`tempest_fastapi_sdk.api.error_docs.declared_raises`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/api/#tempest_fastapi_sdk.api.error_docs.declared_raises)
 - [`tempest_fastapi_sdk.api.openapi_pruning.prune_orphan_enum_schemas`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/api/#tempest_fastapi_sdk.api.openapi_pruning.prune_orphan_enum_schemas)

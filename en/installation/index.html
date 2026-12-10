@@ -1421,6 +1421,8 @@
       
         
       
+        
+      
     
     
     
@@ -5102,6 +5104,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../recipes/lifespan-dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lifespan dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../recipes/linkedin/" class="md-nav__link">
         
   
@@ -5473,10 +5503,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_68" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_69" >
         
           
-          <label class="md-nav__link" for="__nav_5_68" id="__nav_5_68_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_69" id="__nav_5_69_label" tabindex="0">
             
   
   
@@ -5494,8 +5524,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_68_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_68">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_69_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_69">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6283,10 +6313,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_86" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_87" >
         
           
-          <label class="md-nav__link" for="__nav_5_86" id="__nav_5_86_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_87" id="__nav_5_87_label" tabindex="0">
             
   
   
@@ -6304,8 +6334,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_86_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_86">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_87_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_87">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6881,10 +6911,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_96" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_97" >
         
           
-          <label class="md-nav__link" for="__nav_5_96" id="__nav_5_96_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_97" id="__nav_5_97_label" tabindex="0">
             
   
   
@@ -6902,8 +6932,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_96_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_96">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_97_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_97">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -7821,10 +7851,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_113" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_114" >
         
           
-          <label class="md-nav__link" for="__nav_5_113" id="__nav_5_113_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_114" id="__nav_5_114_label" tabindex="0">
             
   
   
@@ -7842,8 +7872,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_113_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_113">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_114_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_114">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -12628,7 +12658,7 @@
 <h2 id="tldr">TL;DR<a class="headerlink" href="#tldr" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>tempest-fastapi-sdk
 </span></code></pre></div>
-<p>Requires <strong>Python 3.12+</strong> (3.12, 3.13 and 3.14).</p>
+<p>Requires <strong>Python 3.12+</strong> (3.12, 3.13 and 3.14) and <strong>FastAPI 0.166.0+</strong>, the release that added lifespan dependencies (<a href="../recipes/lifespan-dependencies/">recipe</a>).</p>
 <div class="admonition tip">
 <p class="admonition-title">Use <code>uv</code> instead</p>
 <p><code>uv add tempest-fastapi-sdk</code> is faster and writes to <code>pyproject.toml</code> for you.</p>

@@ -1262,6 +1262,8 @@
       
         
       
+        
+      
     
     
     
@@ -4962,6 +4964,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../lifespan-dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lifespan dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../linkedin/" class="md-nav__link">
         
   
@@ -5336,10 +5366,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_68" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_69" >
         
           
-          <label class="md-nav__link" for="__nav_5_68" id="__nav_5_68_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_69" id="__nav_5_69_label" tabindex="">
             
   
   
@@ -5357,8 +5387,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_68_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_68">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_69_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_69">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6149,10 +6179,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_86" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_87" >
         
           
-          <label class="md-nav__link" for="__nav_5_86" id="__nav_5_86_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_87" id="__nav_5_87_label" tabindex="">
             
   
   
@@ -6170,8 +6200,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_86_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_86">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_87_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_87">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6750,10 +6780,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_96" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_97" checked>
         
           
-          <label class="md-nav__link" for="__nav_5_96" id="__nav_5_96_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_97" id="__nav_5_97_label" tabindex="">
             
   
   
@@ -6771,8 +6801,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_96_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_5_96">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_97_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5_97">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -7818,10 +7848,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_113" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_114" >
         
           
-          <label class="md-nav__link" for="__nav_5_113" id="__nav_5_113_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_114" id="__nav_5_114_label" tabindex="">
             
   
   
@@ -7839,8 +7869,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_113_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_113">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_114_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_114">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -12878,13 +12908,18 @@ neighbors that comes back) for latency. Ask for one in <code>ensure_schema</code
 <p>At search time, <code>ef_search</code> (HNSW) and <code>probes</code> (IVFFlat) tune the trade-off
 per call. <code>search</code> applies both with <code>set_config(..., true)</code>, the function
 form of <code>SET LOCAL</code>: it lasts for the search's transaction only, and the next
-session on the same pool reads the server value again (<code>40</code> and <code>1</code>,
-checked in the docker test).</p>
+session on the same pool reads the server value again (<code>40</code> and <code>1</code> on
+pgvector 0.8.1, <code>40</code> and <code>-1</code> on 1.0.0; checked in
+<code>tests/genai/test_vectorstore_pg_live.py</code>).</p>
 <div class="admonition warning">
-<p class="admonition-title"><code>ef_search</code> also caps how many results come back</p>
-<p>An HNSW scan returns at most <code>ef_search</code> rows: measured on pgvector
-0.8.6, <code>search(top_k=20, ef_search=5)</code> returns <strong>5</strong> chunks. Keep
-<code>ef_search &gt;= top_k</code>.</p>
+<p class="admonition-title"><code>ef_search</code> can cap how many results come back</p>
+<p>With <code>hnsw.iterative_scan = off</code>, an HNSW scan returns at most
+<code>ef_search</code> rows: measured on pgvector 0.8.6,
+<code>search(top_k=20, ef_search=5)</code> returns <strong>5</strong> chunks. pgvector 1.0.0
+changed the server default to <code>strict_order</code>, and the same search
+returns <strong>20</strong> (<code>tests/genai/test_vectorstore_pg_live.py</code> pins <code>off</code> on
+the connection to see the cap). Keep <code>ef_search &gt;= top_k</code> so you do not
+depend on the server default.</p>
 </div>
 <h4 id="what-it-buys">What it buys<a class="headerlink" href="#what-it-buys" title="Permanent link">&para;</a></h4>
 <p>Measured through <code>PgVectorStore.search</code> end to end (Python + asyncpg +

@@ -111,28 +111,38 @@ manager.
 ## Lifecycle in the lifespan
 
 Open and close the engine alongside the application, and bring the schema
-to the migration head **before** the first request is served:
+to the migration head **before** the first request is served. Since
+FastAPI 0.166.0 that is a list of lifespan dependencies — which is what
+`tempest new` generates:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from src.api.dependencies.resources import db
 from src.core.settings import settings
 from src.db.configs import run_migrations
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Migrate the schema, open the database, dispose it on shutdown."""
+async def migrate_on_startup() -> None:
+    """Bring the schema to the Alembic head before the engine opens."""
     await run_migrations(settings.DATABASE_URL)
-    await db.connect()
-    yield
-    await db.disconnect()
+
+
+app = FastAPI(
+    dependencies=[
+        Depends(migrate_on_startup, scope="lifespan"),
+        db.lifespan_dependency,
+    ],
+)
 ```
+
+FastAPI runs both once at startup, in list order, and closes the database
+at shutdown (`db.lifespan_dependency` is
+`Depends(<db.lifespan()>, scope="lifespan")`). A `lifespan=` calling
+`await db.connect()` / `await db.disconnect()` keeps working; the list
+spares you the `try/finally` it needs. Order, startup failure and tests are
+in [Lifespan dependencies](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md).
 
 `run_migrations` is the one `tempest new` generates in
 `src/db/configs/migrations.py`: a single call to

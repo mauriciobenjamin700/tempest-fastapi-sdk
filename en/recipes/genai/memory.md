@@ -312,4 +312,8 @@ the same one `PgVectorStore` builds.
     and the same search returns its 5 hits. That is why
     `ensure_schema(ann_index=...)` refuses an older pgvector with
     `RuntimeError` — without an approximate index, the exact search works on
-    any version.
+    any version. pgvector 1.0.0 already turns `hnsw.iterative_scan` on by
+    default on the server; since `search` turns it on in its own transaction
+    anyway, the result does not depend on that default
+    (`tests/genai/test_pg_chat_memory_live.py` runs with it off on the
+    connection).

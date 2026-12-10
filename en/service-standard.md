@@ -449,7 +449,7 @@ SQLAlchemy exception. Without it, a logged `IntegrityError` writes
 `[parameters: (...)]` with the row's e-mail, document number or password
 hash — the same defect #718 found in `tempest user create`.
 
-`db/configs/migrations.py` holds `run_migrations`, which the lifespan
+`db/configs/migrations.py` holds `run_migrations`, which the `migrate_on_startup` lifespan dependency of `api/app.py`
 calls while `DATABASE_MIGRATE_ON_STARTUP` is on (the default). It uses
 `AlembicHelper.sync_schema_async`, which covers an empty database, one
 created before Alembic and one already migrated, and refuses a pending
@@ -468,23 +468,13 @@ several replicas start together and a job runs `tempest db upgrade`.
 **Why:** the router is wiring — method, path, `Depends`, `responses=`. The
 prose Swagger shows changes for other reasons, and mixed into the
 decorator it gets lost in the wiring's diff. `api/docs/<router>.py` holds
-one `EndpointDoc` per handler, in `UPPER_SNAKE`:
-
-```python
-# src/api/docs/base.py
-from typing import TypedDict
-
-
-class EndpointDoc(TypedDict):
-    """Summary and description of one endpoint in the OpenAPI document."""
-
-    summary: str
-    description: str
-```
+one `EndpointDoc` per handler, in `UPPER_SNAKE`. `EndpointDoc` comes from
+the SDK (`tempest_fastapi_sdk.api`) — the service does not declare the
+type:
 
 ```python
 # src/api/docs/service_info.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 INDEX: EndpointDoc = {
     "summary": "Describe the service",
@@ -525,8 +515,19 @@ async def index(
     return await controller.describe()
 ```
 
-Both keys are the `summary` and `description` parameters of
-`APIRouter.get`/`post`, so mypy checks the spread.
+`summary` and `description` are required; `deprecated`, `operation_id`
+and `response_description` are optional. Each key is the parameter of the
+same name of `APIRouter.get`/`post`/`put`/`patch`/`delete`, so mypy checks
+the spread: an unknown key or a wrongly typed value is a type error
+(`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+
+!!! tip "A project with `src/api/docs/base.py`"
+    A service generated before `EndpointDoc` shipped in the SDK has a local
+    copy of the type in `src/api/docs/base.py`. It stays valid — `RTR006`
+    reads the decorator, not where the type comes from. To migrate, delete
+    the file and replace `from .base import EndpointDoc` with
+    `from tempest_fastapi_sdk.api import EndpointDoc` (including in
+    `src/api/docs/__init__.py`, which re-exported the name).
 
 The wrong shape is what shows up when the text stays in the router: loose
 `SUMMARY_*` constants at the top of the module, or `summary="..."` written
@@ -565,23 +566,13 @@ async def index(
 ```text
 $ tempest lint-layers . --rule RTR005 --rule RTR006
 src/api/routers/service_info.py:10: RTR005 (warning) APIRouter(...) builds this router (`router`); build it with `TempestAPIRouter` from tempest_fastapi_sdk, which turns each handler's `@raises(...)` into its `responses=` (a plain APIRouter ignores the tag).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
 3 layer finding(s): 0 error(s), 3 warning(s).
 ```
 
 Same text, another place: move each pair into an `EndpointDoc` in
 `api/docs/service_info.py` and spread it into the decorator, as above.
-
-??? info "Why `EndpointDoc` lives in the template and not in the SDK"
-    The SDK already has `RouteDoc` (in `tempest_fastapi_sdk.api.route_docs`),
-    but it is the bilingual catalog of the **SDK's own** routes: it
-    accepts `None` to fall back to the function name, and is read by key.
-    The service's `EndpointDoc` is a two-field `TypedDict` with both keys
-    required, spread straight into the decorator. Publishing it from the
-    SDK would be public surface for a two-line type each service reads
-    from its own `api/docs` — the kind of wrapper we prefer not to depend
-    on.
 
 ## Route errors: `TempestAPIRouter` + `@raises`
 
@@ -624,7 +615,7 @@ async def create_product(
 ```
 
 That route's `409` comes out like this in `app.openapi()["paths"]["/api/products"]["post"]["responses"]`
-(measured with `fastapi` 0.165.0, the SDK's floor, and both exceptions
+(measured with `fastapi` 0.166.0, the SDK's floor, and both exceptions
 declaring `code`, `message` and a docstring in the class body):
 
 ```json

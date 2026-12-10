@@ -154,7 +154,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/installatio
 pip install tempest-fastapi-sdk
 ```
 
-Requires **Python 3.12+** (3.12, 3.13 and 3.14).
+Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the release that added lifespan dependencies ([recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)).
 
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
@@ -2112,7 +2112,7 @@ async def get_order(
 
 ```python
 # src/api/docs/orders.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 GET_ORDER: EndpointDoc = {
     "summary": "Get an order",
@@ -2875,7 +2875,7 @@ SQLAlchemy exception. Without it, a logged `IntegrityError` writes
 `[parameters: (...)]` with the row's e-mail, document number or password
 hash — the same defect #718 found in `tempest user create`.
 
-`db/configs/migrations.py` holds `run_migrations`, which the lifespan
+`db/configs/migrations.py` holds `run_migrations`, which the `migrate_on_startup` lifespan dependency of `api/app.py`
 calls while `DATABASE_MIGRATE_ON_STARTUP` is on (the default). It uses
 `AlembicHelper.sync_schema_async`, which covers an empty database, one
 created before Alembic and one already migrated, and refuses a pending
@@ -2894,23 +2894,13 @@ several replicas start together and a job runs `tempest db upgrade`.
 **Why:** the router is wiring — method, path, `Depends`, `responses=`. The
 prose Swagger shows changes for other reasons, and mixed into the
 decorator it gets lost in the wiring's diff. `api/docs/<router>.py` holds
-one `EndpointDoc` per handler, in `UPPER_SNAKE`:
-
-```python
-# src/api/docs/base.py
-from typing import TypedDict
-
-
-class EndpointDoc(TypedDict):
-    """Summary and description of one endpoint in the OpenAPI document."""
-
-    summary: str
-    description: str
-```
+one `EndpointDoc` per handler, in `UPPER_SNAKE`. `EndpointDoc` comes from
+the SDK (`tempest_fastapi_sdk.api`) — the service does not declare the
+type:
 
 ```python
 # src/api/docs/service_info.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 INDEX: EndpointDoc = {
     "summary": "Describe the service",
@@ -2951,8 +2941,19 @@ async def index(
     return await controller.describe()
 ```
 
-Both keys are the `summary` and `description` parameters of
-`APIRouter.get`/`post`, so mypy checks the spread.
+`summary` and `description` are required; `deprecated`, `operation_id`
+and `response_description` are optional. Each key is the parameter of the
+same name of `APIRouter.get`/`post`/`put`/`patch`/`delete`, so mypy checks
+the spread: an unknown key or a wrongly typed value is a type error
+(`tests/api/test_endpoint_doc.py` runs mypy over both cases).
+
+!!! tip "A project with `src/api/docs/base.py`"
+    A service generated before `EndpointDoc` shipped in the SDK has a local
+    copy of the type in `src/api/docs/base.py`. It stays valid — `RTR006`
+    reads the decorator, not where the type comes from. To migrate, delete
+    the file and replace `from .base import EndpointDoc` with
+    `from tempest_fastapi_sdk.api import EndpointDoc` (including in
+    `src/api/docs/__init__.py`, which re-exported the name).
 
 The wrong shape is what shows up when the text stays in the router: loose
 `SUMMARY_*` constants at the top of the module, or `summary="..."` written
@@ -2991,23 +2992,13 @@ async def index(
 ```text
 $ tempest lint-layers . --rule RTR005 --rule RTR006
 src/api/routers/service_info.py:10: RTR005 (warning) APIRouter(...) builds this router (`router`); build it with `TempestAPIRouter` from tempest_fastapi_sdk, which turns each handler's `@raises(...)` into its `responses=` (a plain APIRouter ignores the tag).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
-src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `summary=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
+src/api/routers/service_info.py:13: RTR006 (warning) route `index` passes `description=` in its decorator; keep the OpenAPI text in an `EndpointDoc` constant of api/docs/<router>.py (`from tempest_fastapi_sdk.api import EndpointDoc`) and spread it into the decorator (`**docs.INDEX`).
 3 layer finding(s): 0 error(s), 3 warning(s).
 ```
 
 Same text, another place: move each pair into an `EndpointDoc` in
 `api/docs/service_info.py` and spread it into the decorator, as above.
-
-??? info "Why `EndpointDoc` lives in the template and not in the SDK"
-    The SDK already has `RouteDoc` (in `tempest_fastapi_sdk.api.route_docs`),
-    but it is the bilingual catalog of the **SDK's own** routes: it
-    accepts `None` to fall back to the function name, and is read by key.
-    The service's `EndpointDoc` is a two-field `TypedDict` with both keys
-    required, spread straight into the decorator. Publishing it from the
-    SDK would be public surface for a two-line type each service reads
-    from its own `api/docs` — the kind of wrapper we prefer not to depend
-    on.
 
 ## Route errors: `TempestAPIRouter` + `@raises`
 
@@ -3050,7 +3041,7 @@ async def create_product(
 ```
 
 That route's `409` comes out like this in `app.openapi()["paths"]["/api/products"]["post"]["responses"]`
-(measured with `fastapi` 0.165.0, the SDK's floor, and both exceptions
+(measured with `fastapi` 0.166.0, the SDK's floor, and both exceptions
 declaring `code`, `message` and a docstring in the class body):
 
 ```json
@@ -3317,7 +3308,6 @@ my-service/
         ├── app.py                # create_app() — middleware, CORS, exception handlers, build_api_router()
         ├── docs/                 # OpenAPI text, one module per router
         │   ├── __init__.py
-        │   ├── base.py           # EndpointDoc — summary + description TypedDict
         │   └── users.py          # one EndpointDoc per handler of routers/users.py
         ├── routers/
         │   ├── __init__.py
@@ -3413,10 +3403,7 @@ def get_db() -> AsyncDatabaseManager:
 
 ```python
 # src/api/app.py
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
-
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
 from tempest_fastapi_sdk import (
     RequestIDMiddleware,
@@ -3430,20 +3417,25 @@ from src.core.settings import settings
 from src.db.configs import run_migrations
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncGenerator[None, None]:
-    """Migrate the schema and connect on startup, dispose on shutdown."""
+async def migrate_on_startup() -> None:
+    """Bring the schema to the Alembic head before the engine opens."""
     await run_migrations(settings.DATABASE_URL)
-    await db.connect()
-    try:
-        yield
-    finally:
-        await db.disconnect()
 
 
 def create_app() -> FastAPI:
-    """Build and configure the FastAPI app."""
-    app = FastAPI(title="my-service", version="0.1.0", lifespan=lifespan)
+    """Build and configure the FastAPI app.
+
+    The lifespan dependencies run once at startup, in list order (migrate,
+    then open the engine), and the engine is disposed at shutdown.
+    """
+    app = FastAPI(
+        title="my-service",
+        version="0.1.0",
+        dependencies=[
+            Depends(migrate_on_startup, scope="lifespan"),
+            db.lifespan_dependency,
+        ],
+    )
 
     app.add_middleware(RequestIDMiddleware)
     register_exception_handlers(app)
@@ -4138,13 +4130,13 @@ Routers receive controllers via FastAPI `Depends` — no inline construction, no
 The text Swagger shows does not stay in the router. It lives in
 `src/api/docs/users.py`, one `EndpointDoc` per handler, and the router
 spreads it into the decorator (`**user_docs.CREATE_USER`). `EndpointDoc` is
-the `summary` + `description` `TypedDict` that `tempest new` already writes
-in `src/api/docs/base.py` — the why is in
+the `summary` + `description` `TypedDict` that ships in the SDK
+(`tempest_fastapi_sdk.api`) — the why is in
 [Service standard › OpenAPI text out of the router](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/service-standard.md#openapi-text-out-of-the-router):
 
 ```python
 # src/api/docs/users.py
-from .base import EndpointDoc
+from tempest_fastapi_sdk.api import EndpointDoc
 
 CREATE_USER: EndpointDoc = {
     "summary": "Create a user",
@@ -4909,6 +4901,7 @@ come back here to plug in each capability as you need it.
 | **[Jobs (long work with status) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/jobs.md)** | `BaseJobModel` + `JobStore` — one row per unit of work, `claim`/`succeed`/`fail`, `watch` for the screen, `reclaim_stale`; cooperative cancellation (`cancel` + `run_cancellable`); `StageMap` for several stages on the record itself |
 | **[Kestra (workflow orchestrator) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/kestra.md)** | trigger a flow from the service (`HTTPClient` + webhook trigger or execution API, tenant path measured), a flow calling a route protected by `make_token_dependency`, and outbox (`OutboxRelay`) + `WebhookInbox` for guaranteed delivery; run against Kestra 2.0.6 |
 | **[Layer observability »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md)** | `@timed` (sync/async, `threshold_ms`, optional OTel spans), `@instrument_layer` (`BaseController`/`BaseService`/`BaseRepository` classes without double-wrapping), `trace_id`/`span_id` in `JSONFormatter`, `layers` summary in `AccessLogMiddleware` (opt-in: `include_layer_timings=True`) |
+| **[Lifespan dependencies »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)** | `lifespan_dependency` on `AsyncDatabaseManager`, `AsyncRedisManager`, `MessageBroker`, `AsyncQueueManager`, `TaskQueue`, `AsyncTaskBrokerManager` and `AsyncTaskScheduler` (`Depends(scope="lifespan")`, FastAPI 0.166), `LifespanDependencyMixin`, open order, startup failure, `TestClient` tests, and `max_concurrency` to bound an expensive route |
 | **[LinkedIn (OAuth and Posts API) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/linkedin.md)** | `LinkedInOAuthClient` (separate personal vs organization scopes, `exchange_code`, `get_userinfo` with `person_urn`), `linkedin_http_client` (`LinkedIn-Version` + `X-Restli-Protocol-Version: 2.0.0`), `LinkedInClient` (`publish_post` text/article/image reading `x-restli-id`, 2-step `upload_image`, percent-encoded `delete_post`), `LinkedInSettings`, `LinkedInApiException` hierarchy and `FakeLinkedInClient` |
 | **[Live location »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/live-location.md)** | `LivePositionSchema`, `LivePositionStore` (latest position in Redis with throttle, least movement, TTL and `clear`; SSE delivery to the `audience` only; per-recipient ETA) and `make_live_position_router` (mandatory `authorize` and `channel_active`) |
 | **[Logging »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md)** | `LogUtils`, structured JSON logging, request-ID propagation |
@@ -5127,6 +5120,7 @@ If you spot a recipe that doesn't follow this shape, [open an issue](https://git
 - [Jobs — long work with a status](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/jobs.md): Use to give queued long-running work a visible status; covers the job table, worker, polling, recovering jobs from dead workers, listing, cancelling, progress and stages.
 - [Kestra (workflow orchestrator)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/kestra.md): Use to integrate a service with Kestra in both directions; covers running Kestra, service routes, YAML flows, triggering via `HTTPClient` and guaranteed delivery with outbox and inbox.
 - [Layer observability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md): Use to measure time per layer (controller, service, repository); covers @timed, @instrument_layer, trace_id/span_id in JSONFormatter, and the opt-in layers summary in AccessLogMiddleware.
+- [Lifespan dependencies](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md): Use to open the database, Redis, brokers and queues once per app with Depends(scope="lifespan") and bound a heavy route with max_concurrency; covers order, startup failure, tests.
 - [LinkedIn (OAuth and Posts API)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/linkedin.md): Use to automate LinkedIn publishing: OAuth 2.0 with separate personal vs organization scopes, Posts API, image uploads, typed exceptions and FakeLinkedInClient.
 - [Live location](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/live-location.md): Use for live driver or courier positions; covers a ride-sharing example, `LivePositionSchema`, `LivePositionStore`, `audience`, ETA and `make_live_position_router`.
 - [Logging](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md): Use to set up JSON logs carrying the request ID; covers `configure_logging`, per-level files, rotation, data redaction, `make_logs_router` and `AccessLogMiddleware`.
