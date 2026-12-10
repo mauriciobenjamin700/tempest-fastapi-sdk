@@ -935,7 +935,7 @@ três classes, e cada endpoint que usa o controller repete a montagem.
     `settings` de módulo continua lá, é a mesma instância, para o que roda
     fora de requisição (recursos, logging, lifespan, `server.py`, Alembic).
     `src/api/dependencies/resources.py` traz `db`, `get_db` e `get_session`
-    sempre, `get_mailer` só com `[email]` e `get_storage` só com `[minio]`
+    sempre, `get_mailer` só com `[email]` e `get_storage` só com `[s3]`
     — e, com eles, o `EmailSettings` / `StorageSettings` no `Settings`. O
     `tests/integration/system/test_service_info.py` gerado troca o `TITLE` por
     `dependency_overrides[get_settings]` e confere que o `GET /api/`

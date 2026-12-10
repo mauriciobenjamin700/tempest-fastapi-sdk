@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -13376,6 +13376,8 @@
       
         
       
+        
+      
     
     
     
@@ -13438,6 +13440,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -13999,7 +14029,7 @@ SDK remains importable when the <code>[queue]</code> extra is not installed.</p>
 <p><code>MessageBroker</code> is the recommended typed, transport-agnostic facade
 (constructors, <code>@on</code> / class-based consumers, channel-first publish).
 <code>AsyncQueueManager</code> is a minimal lifecycle wrapper around an injected
-broker (renamed from <code>AsyncBrokerManager</code>, kept as a deprecated alias).</p>
+broker (<code>AsyncBrokerManager</code> before 0.94.0; the old name left in 1.0.0).</p>
 
 
 
@@ -21465,7 +21495,7 @@ the trace context and the request id.</p>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">group_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">auto_offset_reset</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetResetEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.topology.OffsetResetEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.topology.OffsetResetEnum">OffsetResetEnum</a></span> <span class="o">|</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="o">**</span><span class="n">options</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]]],</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]]]</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_fastapi_sdk.queue.consumer.HandlerT">HandlerT</span></span><span class="p">],</span> <span class="n"><span title="tempest_fastapi_sdk.queue.consumer.HandlerT">HandlerT</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21614,18 +21644,28 @@ forwarded to FastStream (e.g. <code>exchange=</code> on RabbitMQ).</p>
     <table>
       <thead>
         <tr>
-<th>Name</th>          <th>Type</th>
+          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-<td><code>Callable</code></td>            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]], <span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]]</code>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.queue.consumer.HandlerT">HandlerT</span>], <span title="tempest_fastapi_sdk.queue.consumer.HandlerT">HandlerT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The same method, tagged so <code>register</code> can find it.</p>
+                <p>Callable[[HandlerT], HandlerT]: A decorator returning the same</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.queue.consumer.HandlerT">HandlerT</span>], <span title="tempest_fastapi_sdk.queue.consumer.HandlerT">HandlerT</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>method, signature intact, tagged so <code>register</code> can find it.</p>
               </div>
             </td>
           </tr>

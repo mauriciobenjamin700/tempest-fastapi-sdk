@@ -18,16 +18,16 @@ The `tempest_fastapi_sdk.privacy` module takes the list out of your hands:
   CASCADE`. That set is what it exports, and any foreign key pointing into it
   **without** a cascade becomes a violation a test catches.
 - **`SubjectObjectStorage`** keeps every file of the subject under its own
-  prefix in MinIO/S3 and deletes the whole prefix in batch.
+  prefix in S3 and deletes the whole prefix in batch.
 
 ## Install
 
 `SubjectGraph` needs only SQLAlchemy, which ships with the base package.
-`SubjectObjectStorage` uses `AsyncMinIOClient`, which needs the `[minio]`
+`SubjectObjectStorage` uses `AsyncS3Client`, which needs the `[s3]`
 extra:
 
 ```bash
-uv add "tempest-fastapi-sdk[minio]"
+uv add "tempest-fastapi-sdk[s3]"
 ```
 
 Importing `tempest_fastapi_sdk.privacy` does not require the extra; building
@@ -401,10 +401,10 @@ to find "all of Ana's files" is for the **key** to say so:
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 
-client = AsyncMinIOClient(
+client = AsyncS3Client(
     endpoint="localhost:9000",
     access_key="minioadmin",
     secret_key="minioadmin",
@@ -441,7 +441,7 @@ http://localhost:9000/uploads/users/42/docs/rg.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA
   hold a `/`.
 - **The prefix ends in `/`.** Subject `7` never matches the files of `77`.
 - **`delete_all` lists the prefix and deletes in batch**, with
-  `AsyncMinIOClient.remove_objects` (new in this version), which sends one
+  `AsyncS3Client.remove_objects` (new in this version), which sends one
   `DeleteObjects` per 1000 keys instead of one `DELETE` per file. It returns
   how many objects it deleted; running it again returns `0`.
 - If the store refuses some key, `delete_all` raises `SubjectErasureError`
@@ -455,10 +455,10 @@ http://localhost:9000/uploads/users/42/docs/rg.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA
     requests (1000 + 203), nothing left under `7`'s prefix, `77` and `8`
     untouched.
 
-### Testing without MinIO
+### Testing without S3
 
 `FakeObjectStorageClient` (in `tempest_fastapi_sdk.testing.fakes`) stands in
-for `AsyncMinIOClient` — `SubjectObjectStorage` accepts any
+for `AsyncS3Client` — `SubjectObjectStorage` accepts any
 `SubjectStorageClient`, the protocol both satisfy — and keeps everything in a
 dict. `fail_delete(key)` makes the store refuse the deletion, which is the
 `SubjectErasureError` branch a real MinIO does not hand you on demand:
@@ -471,7 +471,7 @@ from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
 
 
 async def main() -> None:
-    """Export, erase and a refused key, with no MinIO."""
+    """Export, erase and a refused key, with no S3."""
     client = FakeObjectStorageClient()
     storage = SubjectObjectStorage(client, prefix="users")
 
@@ -510,7 +510,7 @@ prefix — so the uploaded file also shows up in `names` and in `delete_all`:
 
 - **`presign_put(subject_id, name, expires=...)`** returns the `PUT` URL of
   `key(subject_id, name)`. Defaults to 15 minutes, the same as
-  `AsyncMinIOClient.presigned_put_url`.
+  `AsyncS3Client.presigned_put_url`.
 - **`stat(subject_id, name)`** returns the `ObjectStat` (size, content type,
   ETag, metadata) without downloading the object.
 - **`read(subject_id, name, max_bytes=...)`** reads the object. With
@@ -553,7 +553,7 @@ async def accept_upload(user_id: int, name: str) -> str | None:
 
 
 async def main() -> None:
-    """Direct upload, verification and acceptance, with no MinIO."""
+    """Direct upload, verification and acceptance, with no S3."""
     name, url = await start_upload(42)
     print(storage.key(42, name) in url, "method=PUT" in url)
     await client.put_object(
@@ -593,14 +593,14 @@ None
   upload goes away with `delete`.
 - **A missing object** (the app asked for the URL and never uploaded) makes
   `stat` and `read` raise the client's error, untranslated: `S3Error` (code
-  `NoSuchKey`) from `AsyncMinIOClient`, `FileNotFoundError` from
+  `NoSuchKey`) from `AsyncS3Client`, `FileNotFoundError` from
   `FakeObjectStorageClient`.
 - **Storage disabled** (`STORAGE_ENABLED=false`): all three raise
   `IntegrationDisabledException` (`503`), like `put` and `delete_all`.
 
 !!! warning "`SubjectStorageClient` change"
     The protocol gained `presigned_put_url`, `stat_object` and
-    `stream_object`. `AsyncMinIOClient` and `FakeObjectStorageClient` already
+    `stream_object`. `AsyncS3Client` and `FakeObjectStorageClient` already
     satisfy it; your own client implementing the protocol must add all three
     to keep passing the type-checker.
 
@@ -663,7 +663,7 @@ signs the checked type into the link.
 
 !!! warning "`SubjectStorageClient` change"
     The protocol gained `presigned_post_policy`, and `presigned_get_url`
-    gained `filename`, `media_type` and `as_attachment`. `AsyncMinIOClient`,
+    gained `filename`, `media_type` and `as_attachment`. `AsyncS3Client`,
     `LocalObjectStorageClient` and `FakeObjectStorageClient` already comply;
     a client of yours implementing the protocol needs both to keep passing
     the type-checker.

@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11664,19 +11664,19 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage" class="md-nav__link">
+  <a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage" class="md-nav__link">
     <span class="md-ellipsis">
       
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;MinIOUploadStorage
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;S3UploadStorage
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label=" MinIOUploadStorage">
+    <nav class="md-nav" aria-label=" S3UploadStorage">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.write_stream" class="md-nav__link">
+  <a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.write_stream" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;write_stream
@@ -11687,7 +11687,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.delete" class="md-nav__link">
+  <a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.delete" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;delete
@@ -11698,7 +11698,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.exists" class="md-nav__link">
+  <a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.exists" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;exists
@@ -11709,7 +11709,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.presigned_url" class="md-nav__link">
+  <a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.presigned_url" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;presigned_url
@@ -14333,6 +14333,61 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.utils.metrics.CPUMetricsDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CPUMetricsDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.utils.metrics.DiskMetricsDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;DiskMetricsDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.utils.metrics.GPUMetricsDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;GPUMetricsDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;MemoryMetricsDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.utils.metrics.SystemMetricsDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;SystemMetricsDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.utils.opaque_token.generate_opaque_token" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -15444,6 +15499,8 @@
       
         
       
+        
+      
     
     
     
@@ -15506,6 +15563,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -16232,7 +16317,7 @@ cannot mint a URL (:meth:<code>presigned_url</code> is always <code>None</code>)
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidFileTypeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidFileTypeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.InvalidFileTypeException">InvalidFileTypeException</a></code>
+                  <code><span title="InvalidFileTypeException">InvalidFileTypeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16303,7 +16388,7 @@ has nowhere to store them.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidFileTypeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidFileTypeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.InvalidFileTypeException">InvalidFileTypeException</a></code>
+                  <code><span title="InvalidFileTypeException">InvalidFileTypeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16314,7 +16399,7 @@ in the allowed set.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FileTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.FileTooLargeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.FileTooLargeException">FileTooLargeException</a></code>
+                  <code><span title="FileTooLargeException">FileTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16415,19 +16500,19 @@ maximum size.</p>
 
 
 
-<h2 id="tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">MinIOUploadStorage</span>
+<h2 id="tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">S3UploadStorage</span>
 
 
-<a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MinIOUploadStorage</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
+<a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">S3UploadStorage</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
 
 
-        <p>:class:<code>UploadStorage</code> backed by :class:<code>AsyncMinIOClient</code>.</p>
+        <p>:class:<code>UploadStorage</code> backed by :class:<code>AsyncS3Client</code>.</p>
 <p>Reuses an existing client instance — typically the one wired
 on the FastAPI app — so the connection pool is shared. The
 bucket falls back to the client's <code>default_bucket</code>.</p>
@@ -16451,11 +16536,11 @@ bucket falls back to the client's <code>default_bucket</code>.</p>
                 <code>client</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>A configured MinIO client.</p>
+                <p>A configured S3 client.</p>
               </div>
             </td>
             <td>
@@ -16506,7 +16591,7 @@ client's <code>default_bucket</code>.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.write_stream" class="doc doc-heading">
+<h3 id="tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.write_stream" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">write_stream</span>
 
 
@@ -16514,7 +16599,7 @@ client's <code>default_bucket</code>.</p>
       <small class="doc doc-label doc-label-async"><code>async</code></small>
   </span>
 
-<a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.write_stream" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.write_stream" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">write_stream</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">chunks</span><span class="p">:</span> <span class="n"><span title="collections.abc.AsyncIterator">AsyncIterator</span></span><span class="p">[</span><span class="n"><span title="bytes">bytes</span></span><span class="p">],</span>
@@ -16547,7 +16632,7 @@ the client upload directly.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.delete" class="doc doc-heading">
+<h3 id="tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.delete" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">delete</span>
 
 
@@ -16555,7 +16640,7 @@ the client upload directly.</p>
       <small class="doc doc-label doc-label-async"><code>async</code></small>
   </span>
 
-<a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.delete" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.delete" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">delete</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
@@ -16571,7 +16656,7 @@ the client upload directly.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.exists" class="doc doc-heading">
+<h3 id="tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.exists" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">exists</span>
 
 
@@ -16579,7 +16664,7 @@ the client upload directly.</p>
       <small class="doc doc-label doc-label-async"><code>async</code></small>
   </span>
 
-<a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.exists" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.exists" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">exists</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
@@ -16595,7 +16680,7 @@ the client upload directly.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.presigned_url" class="doc doc-heading">
+<h3 id="tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.presigned_url" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">presigned_url</span>
 
 
@@ -16603,7 +16688,7 @@ the client upload directly.</p>
       <small class="doc doc-label doc-label-async"><code>async</code></small>
   </span>
 
-<a href="#tempest_fastapi_sdk.utils.storage_backends.MinIOUploadStorage.presigned_url" class="headerlink" title="Permanent link">&para;</a></h3>
+<a href="#tempest_fastapi_sdk.utils.storage_backends.S3UploadStorage.presigned_url" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">presigned_url</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">expires</span><span class="p">:</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span> <span class="o">=</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span><span class="p">(</span><span class="n"><span title="datetime.timedelta(hours)">hours</span></span><span class="o">=</span><span class="mi">1</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span>
 </span></code></pre></div>
 
@@ -24743,7 +24828,7 @@ attachment filename and drives the content-type guess.</p>
 
 <a href="#tempest_fastapi_sdk.utils.upload.UploadUtils" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">UploadUtils</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">source</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">source</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">backend</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UploadStorage&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.storage_backends.UploadStorage&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.storage_backends.UploadStorage">UploadStorage</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">max_size_bytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -24788,7 +24873,7 @@ bounded regardless of the upload size.</p>
             <td>
               <div class="doc-md-description">
                 <p>Local base directory when constructed
-with a path; <code>None</code> in MinIO mode.</p>
+with a path; <code>None</code> in S3 mode.</p>
               </div>
             </td>
           </tr>
@@ -24868,7 +24953,7 @@ legitimate but unsniffable upload is rejected.</p>
       </tbody>
     </table>
 
-        <p>Initialize with a local directory, a MinIO client, or a backend.</p>
+        <p>Initialize with a local directory, an S3 client, or a backend.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -24887,13 +24972,13 @@ legitimate but unsniffable upload is rejected.</p>
                 <code>source</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a> | None</code>
+                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Where uploads
 are persisted. A directory path stores files on local disk
-(created if missing); an <code>AsyncMinIOClient</code> stores them
+(created if missing); an <code>AsyncS3Client</code> stores them
 in its bucket. The backend is fixed here, so callers never
 pass it per :meth:<code>save</code>. May be <code>None</code> only when a
 ready-made <code>backend</code> is supplied.</p>
@@ -25212,7 +25297,7 @@ is not in the configured whitelist.</p>
     <div class="doc doc-contents ">
 
         <p>Validate and persist <code>file</code> to the configured backend.</p>
-<p>The backend (local disk or MinIO) is the one chosen at
+<p>The backend (local disk or S3) is the one chosen at
 construction — the validation pipeline (extension / MIME / size /
 magic bytes / <code>content_validator</code>) is identical for either.</p>
 
@@ -25255,7 +25340,7 @@ magic bytes / <code>content_validator</code>) is identical for either.</p>
               <div class="doc-md-description">
                 <p>Optional sub-directory / key prefix
 (e.g. <code>"avatars"</code>). Created on demand for local; used as
-a key prefix for MinIO.</p>
+a key prefix for S3.</p>
               </div>
             </td>
             <td>
@@ -25417,7 +25502,7 @@ or <code>verify_magic_bytes</code> detects a content mismatch.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FileTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.FileTooLargeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.FileTooLargeException">FileTooLargeException</a></code>
+                  <code><span title="FileTooLargeException">FileTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -25455,7 +25540,7 @@ removed before raising.</p>
         <p>Delete a previously saved object via the configured backend.</p>
 <p>For the local backend the key resolves under the base directory
 (path-traversal attempts raise <code>InvalidFileTypeException</code>); for
-MinIO it is the object key.</p>
+S3 it is the object key.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -25746,7 +25831,7 @@ predicate run on the first chunk; see :meth:<code>save</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FileTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.FileTooLargeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.FileTooLargeException">FileTooLargeException</a></code>
+                  <code><span title="FileTooLargeException">FileTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26323,20 +26408,20 @@ most <code>max_bytes</code> plus one chunk of memory before it is refused.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.download.DownloadUtils" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">DownloadUtils</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">DownloadUtils</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
 
 
-        <p>Serve files for download — from a local directory <strong>or</strong> MinIO.</p>
+        <p>Serve files for download — from a local directory <strong>or</strong> S3.</p>
 <p>Pick the backend <strong>once at construction</strong>:</p>
 <ul>
 <li>pass a directory (<code>DownloadUtils("var/uploads")</code>) to serve files
   from local disk, or</li>
-<li>pass an :class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code>
-  (<code>DownloadUtils(minio_client)</code>) to stream objects straight from a
+<li>pass an :class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code>
+  (<code>DownloadUtils(s3_client)</code>) to stream objects straight from a
   bucket.</li>
 </ul>
 <p>Then call :meth:<code>download</code> with the file's path/key for either backend.
@@ -26363,7 +26448,7 @@ arbitrary files — the same 404 as a missing file.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Resolved local root, or <code>None</code> in MinIO
+                <p>Resolved local root, or <code>None</code> in S3
 mode.</p>
               </div>
             </td>
@@ -26371,7 +26456,7 @@ mode.</p>
       </tbody>
     </table>
 
-        <p>Initialize with a local directory or a MinIO client.</p>
+        <p>Initialize with a local directory or an S3 client.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -26390,12 +26475,12 @@ mode.</p>
                 <code>source</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></code>
+                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>A directory path to
-serve files from local disk, or an <code>AsyncMinIOClient</code> to
+serve files from local disk, or an <code>AsyncS3Client</code> to
 stream objects from a bucket. The local directory is
 resolved to an absolute path; it need not exist yet.</p>
               </div>
@@ -26457,7 +26542,7 @@ resolved to an absolute path; it need not exist yet.</p>
 
         <p>Build a download response for <code>key</code> from the configured backend.</p>
 <p>Works the same for both backends: local disk returns a streamed
-<code>FileResponse</code> (range-aware), MinIO returns a <code>StreamingResponse</code>
+<code>FileResponse</code> (range-aware), S3 returns a <code>StreamingResponse</code>
 proxied from the bucket — range- and validator-aware when
 <code>request</code> is passed.</p>
 
@@ -26483,7 +26568,7 @@ proxied from the bucket — range- and validator-aware when
             <td>
               <div class="doc-md-description">
                 <p>File path (local, relative to <code>base_dir</code>) or object
-key (MinIO).</p>
+key (S3).</p>
               </div>
             </td>
             <td>
@@ -26566,9 +26651,9 @@ for <code>inline</code>, granted only to a type in
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The incoming request. MinIO mode needs
+                <p>The incoming request. S3 mode needs
 it to answer <code>Range</code> with <code>206</code> and validators with
-<code>304</code> (see :meth:<code>AsyncMinIOClient.download_response</code>);
+<code>304</code> (see :meth:<code>AsyncS3Client.download_response</code>);
 local mode ignores it, because <code>FileResponse</code> already reads
 <code>Range</code> from the ASGI scope.</p>
               </div>
@@ -26642,7 +26727,7 @@ replaces that default.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>(MinIO) ready to return from a router.</p>
+                <p>(S3) ready to return from a router.</p>
               </div>
             </td>
           </tr>
@@ -26672,11 +26757,11 @@ or the file is missing.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
+                  <code><span title="StorageObjectNotFoundException">StorageObjectNotFoundException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>MinIO mode, when the object is
+                <p>S3 mode, when the object is
 missing (a :class:<code>FileNotFoundError</code>).</p>
               </div>
             </td>
@@ -26804,7 +26889,7 @@ exist, or is not a regular file.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When this <code>DownloadUtils</code> was built with a MinIO
+                <p>When this <code>DownloadUtils</code> was built with an S3
 client (no local <code>base_dir</code>) — use :meth:<code>download</code>.</p>
               </div>
             </td>
@@ -28318,7 +28403,7 @@ Raise the ceiling only with that cost in mind.</p>
 
 <a href="#tempest_fastapi_sdk.utils.file_store.FileStoreUtils" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FileStoreUtils</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">source</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">source</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="pathlib.Path">Path</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">max_size_bytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">allowed_extensions</span><span class="p">:</span> <span class="n"><span title="set">set</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -28335,7 +28420,7 @@ Raise the ceiling only with that cost in mind.</p>
         <p>Single entry point for storing, serving and signing files.</p>
 <p>Composes an :class:<code>~tempest_fastapi_sdk.utils.upload.UploadUtils</code> and a
 :class:<code>~tempest_fastapi_sdk.utils.download.DownloadUtils</code> over one
-storage backend, plus presign shortcuts for the MinIO backend. Use it
+storage backend, plus presign shortcuts for the S3 backend. Use it
 when a service both persists and serves the same files and you want one
 configured object instead of three.</p>
 <p>The individual pieces stay reachable for escape hatches:
@@ -28383,19 +28468,19 @@ configured object instead of three.</p>
             <td>
               <div class="doc-md-description">
                 <p>The shared storage backend
-(<code>LocalUploadStorage</code> or <code>MinIOUploadStorage</code>).</p>
+(<code>LocalUploadStorage</code> or <code>S3UploadStorage</code>).</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.utils.file_store.FileStoreUtils.client">client</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The MinIO client when
-MinIO-backed, otherwise <code>None</code> (local disk).</p>
+                <p>The S3 client when
+S3-backed, otherwise <code>None</code> (local disk).</p>
               </div>
             </td>
           </tr>
@@ -28421,12 +28506,12 @@ MinIO-backed, otherwise <code>None</code> (local disk).</p>
                 <code>source</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></code>
+                  <code><span title="str">str</span> | <span title="pathlib.Path">Path</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>A directory path for
-local disk, or an <code>AsyncMinIOClient</code> for MinIO / S3. To
+local disk, or an <code>AsyncS3Client</code> for S3. To
 target a non-default bucket, set the client's
 <code>default_bucket</code> — both halves read it.</p>
               </div>
@@ -28540,7 +28625,7 @@ allow-list. Default <code>False</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the required extra (<code>[upload]</code> for local,
-<code>[minio]</code> for MinIO) is not installed.</p>
+<code>[s3]</code> for S3) is not installed.</p>
               </div>
             </td>
           </tr>
@@ -28626,7 +28711,7 @@ allow-list. Default <code>False</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidFileTypeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidFileTypeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.InvalidFileTypeException">InvalidFileTypeException</a></code>
+                  <code><span title="InvalidFileTypeException">InvalidFileTypeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -28812,7 +28897,7 @@ predicate run on the first chunk; <code>False</code> aborts the save.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidFileTypeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidFileTypeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.InvalidFileTypeException">InvalidFileTypeException</a></code>
+                  <code><span title="InvalidFileTypeException">InvalidFileTypeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -28822,7 +28907,7 @@ predicate run on the first chunk; <code>False</code> aborts the save.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FileTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.FileTooLargeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.FileTooLargeException">FileTooLargeException</a></code>
+                  <code><span title="FileTooLargeException">FileTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -29015,7 +29100,7 @@ first-chunk predicate; see :meth:<code>save</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidFileTypeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidFileTypeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.InvalidFileTypeException">InvalidFileTypeException</a></code>
+                  <code><span title="InvalidFileTypeException">InvalidFileTypeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -29026,7 +29111,7 @@ first-chunk predicate; see :meth:<code>save</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FileTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.FileTooLargeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.FileTooLargeException">FileTooLargeException</a></code>
+                  <code><span title="FileTooLargeException">FileTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -29138,7 +29223,7 @@ first-chunk predicate; see :meth:<code>save</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidFileTypeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidFileTypeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.InvalidFileTypeException">InvalidFileTypeException</a></code>
+                  <code><span title="InvalidFileTypeException">InvalidFileTypeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -29284,7 +29369,7 @@ outside the base directory (path traversal attempt).</p>
             <td>
               <div class="doc-md-description">
                 <p>File path (local, relative to the base dir) or object
-key (MinIO).</p>
+key (S3).</p>
               </div>
             </td>
             <td>
@@ -29367,9 +29452,9 @@ for <code>inline</code>, granted only to a type in
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The incoming request. MinIO mode needs
+                <p>The incoming request. S3 mode needs
 it to answer <code>Range</code> with <code>206</code> and validators with
-<code>304</code> (see :meth:<code>AsyncMinIOClient.download_response</code>);
+<code>304</code> (see :meth:<code>AsyncS3Client.download_response</code>);
 local mode ignores it, because <code>FileResponse</code> already reads
 <code>Range</code> from the ASGI scope.</p>
               </div>
@@ -29441,7 +29526,7 @@ named like a download security default replaces that default.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>(MinIO) ready to return from a router.</p>
+                <p>(S3) ready to return from a router.</p>
               </div>
             </td>
           </tr>
@@ -29471,11 +29556,11 @@ directory or the file is missing.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageObjectNotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageObjectNotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageObjectNotFoundException">StorageObjectNotFoundException</a></code>
+                  <code><span title="StorageObjectNotFoundException">StorageObjectNotFoundException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>MinIO mode, when the object is
+                <p>S3 mode, when the object is
 missing (a :class:<code>FileNotFoundError</code>).</p>
               </div>
             </td>
@@ -29678,7 +29763,7 @@ named like a download security default replaces that default.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When this store is MinIO-backed — use
+                <p>When this store is S3-backed — use
 :meth:<code>download</code> instead.</p>
               </div>
             </td>
@@ -29959,7 +30044,7 @@ not exist, or is not a regular file.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When this store is MinIO-backed — use
+                <p>When this store is S3-backed — use
 :meth:<code>download</code> instead.</p>
               </div>
             </td>
@@ -30115,7 +30200,7 @@ not exist, or is not a regular file.</p>
     <div class="doc doc-contents ">
 
         <p>Return a presigned PUT URL, or <code>None</code> for the local backend.</p>
-<p>Lets the client upload directly to MinIO / S3 without streaming the
+<p>Lets the client upload directly to S3 without streaming the
 bytes through the API.</p>
 
 
@@ -38766,7 +38851,7 @@ load averages on POSIX; <code>None</code> on Windows.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.metrics.CPUMetrics.to_dict" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CPUMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.CPUMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.CPUMetricsDict">CPUMetricsDict</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -38778,18 +38863,18 @@ load averages on POSIX; <code>None</code> on Windows.</p>
     <table>
       <thead>
         <tr>
-          <th>Type</th>
+<th>Name</th>          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+<td><code>CPUMetricsDict</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CPUMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.CPUMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.CPUMetricsDict">CPUMetricsDict</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: The dataclass fields.</p>
+                <p>The dataclass fields.</p>
               </div>
             </td>
           </tr>
@@ -38931,7 +39016,7 @@ load averages on POSIX; <code>None</code> on Windows.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.metrics.DiskMetrics.to_dict" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DiskMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.DiskMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.DiskMetricsDict">DiskMetricsDict</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -38943,18 +39028,18 @@ load averages on POSIX; <code>None</code> on Windows.</p>
     <table>
       <thead>
         <tr>
-          <th>Type</th>
+<th>Name</th>          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+<td><code>DiskMetricsDict</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DiskMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.DiskMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.DiskMetricsDict">DiskMetricsDict</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: The dataclass fields.</p>
+                <p>The dataclass fields.</p>
               </div>
             </td>
           </tr>
@@ -39127,7 +39212,7 @@ reported by the driver.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.metrics.GPUMetrics.to_dict" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GPUMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.GPUMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.GPUMetricsDict">GPUMetricsDict</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -39139,18 +39224,18 @@ reported by the driver.</p>
     <table>
       <thead>
         <tr>
-          <th>Type</th>
+<th>Name</th>          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+<td><code>GPUMetricsDict</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GPUMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.GPUMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.GPUMetricsDict">GPUMetricsDict</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: The dataclass fields.</p>
+                <p>The dataclass fields.</p>
               </div>
             </td>
           </tr>
@@ -39279,7 +39364,7 @@ reported by the driver.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.metrics.MemoryMetrics.to_dict" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MemoryMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict">MemoryMetricsDict</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -39291,18 +39376,18 @@ reported by the driver.</p>
     <table>
       <thead>
         <tr>
-          <th>Type</th>
+<th>Name</th>          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+<td><code>MemoryMetricsDict</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MemoryMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict">MemoryMetricsDict</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: The dataclass fields.</p>
+                <p>The dataclass fields.</p>
               </div>
             </td>
           </tr>
@@ -39476,7 +39561,7 @@ reported by the driver.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.metrics.SystemMetrics.to_dict" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">to_dict</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SystemMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.SystemMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.SystemMetricsDict">SystemMetricsDict</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -39488,18 +39573,18 @@ reported by the driver.</p>
     <table>
       <thead>
         <tr>
-          <th>Type</th>
+<th>Name</th>          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+<td><code>SystemMetricsDict</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SystemMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.SystemMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.SystemMetricsDict">SystemMetricsDict</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: <code>cpu</code>/<code>memory</code>/<code>disks</code>/<code>gpus</code> keys.</p>
+                <p><code>cpu</code>/<code>memory</code>/<code>disks</code>/<code>gpus</code> keys.</p>
               </div>
             </td>
           </tr>
@@ -39510,6 +39595,582 @@ reported by the driver.</p>
     </div>
 
 </div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.utils.metrics.CPUMetricsDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">CPUMetricsDict</span>
+
+
+<a href="#tempest_fastapi_sdk.utils.metrics.CPUMetricsDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Plain-dict form of :class:<code>CPUMetrics</code>, from :meth:<code>CPUMetrics.to_dict</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.CPUMetricsDict.percent">percent</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Aggregate CPU utilization (0-100).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.CPUMetricsDict.cores_logical">cores_logical</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Logical core count (including SMT).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.CPUMetricsDict.cores_physical">cores_physical</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Physical core count.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.CPUMetricsDict.load_average">load_average</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="float">float</span>, <span title="float">float</span>, <span title="float">float</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>&#8533;/15-minute
+load averages on POSIX; <code>None</code> on Windows.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.utils.metrics.DiskMetricsDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">DiskMetricsDict</span>
+
+
+<a href="#tempest_fastapi_sdk.utils.metrics.DiskMetricsDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Plain-dict form of :class:<code>DiskMetrics</code>, from :meth:<code>DiskMetrics.to_dict</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.DiskMetricsDict.path">path</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The mount point inspected.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.DiskMetricsDict.total_bytes">total_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Filesystem total capacity.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.DiskMetricsDict.used_bytes">used_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Used bytes.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.DiskMetricsDict.free_bytes">free_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Free bytes.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.DiskMetricsDict.percent">percent</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Used percentage (0-100).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">GPUMetricsDict</span>
+
+
+<a href="#tempest_fastapi_sdk.utils.metrics.GPUMetricsDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Plain-dict form of :class:<code>GPUMetrics</code>, from :meth:<code>GPUMetrics.to_dict</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict.index">index</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Device index (0-based).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict.name">name</span></code></td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Device model name.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict.memory_total_bytes">memory_total_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>VRAM capacity.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict.memory_used_bytes">memory_used_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>VRAM in use.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict.memory_free_bytes">memory_free_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>VRAM free.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict.utilization_percent">utilization_percent</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>GPU utilization (0-100).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.GPUMetricsDict.temperature_celsius">temperature_celsius</span></code></td>
+            <td>
+                  <code><span title="float">float</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Core temperature, when
+reported by the driver.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">MemoryMetricsDict</span>
+
+
+<a href="#tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Plain-dict form of :class:<code>MemoryMetrics</code>, from its <code>to_dict</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict.total_bytes">total_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Total physical memory.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict.used_bytes">used_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Memory actively in use.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict.available_bytes">available_bytes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Memory available for new allocations.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict.percent">percent</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Used percentage (0-100).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.utils.metrics.SystemMetricsDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">SystemMetricsDict</span>
+
+
+<a href="#tempest_fastapi_sdk.utils.metrics.SystemMetricsDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>Nested-dict form of :class:<code>SystemMetrics</code>, from its <code>to_dict</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.SystemMetricsDict.cpu">cpu</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CPUMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.CPUMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.CPUMetricsDict">CPUMetricsDict</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>CPU usage block.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.SystemMetricsDict.memory">memory</span></code></td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MemoryMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.MemoryMetricsDict">MemoryMetricsDict</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>RAM usage block.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.SystemMetricsDict.disks">disks</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DiskMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.DiskMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.DiskMetricsDict">DiskMetricsDict</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One entry per inspected path.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.utils.metrics.SystemMetricsDict.gpus">gpus</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GPUMetricsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.metrics.GPUMetricsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.metrics.GPUMetricsDict">GPUMetricsDict</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>One entry per detected NVIDIA GPU.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
 
 
 
@@ -41917,7 +42578,7 @@ nothing to offer.</p>
         <p>Outcome of an :meth:<code>UploadStorage.write_stream</code> call.</p>
 <p>The <code>key</code> is the canonical identifier for the persisted
 object — a path string for the local backend, an S3 key for
-MinIO. <code>path</code> is set only when the backend wrote to a real
+S3. <code>path</code> is set only when the backend wrote to a real
 filesystem location; <code>url</code> only when the backend can mint
 a download URL (presigned or static).</p>
 
@@ -42239,7 +42900,7 @@ before further bytes are persisted.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FileTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.FileTooLargeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.FileTooLargeException">FileTooLargeException</a></code>
+                  <code><span title="FileTooLargeException">FileTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -42250,7 +42911,7 @@ exceeded mid-write.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidFileTypeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidFileTypeException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.upload.InvalidFileTypeException">InvalidFileTypeException</a></code>
+                  <code><span title="InvalidFileTypeException">InvalidFileTypeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -42550,7 +43211,7 @@ handles both forms the same way.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PresignedUrlUnsupportedException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.PresignedUrlUnsupportedException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.PresignedUrlUnsupportedException">PresignedUrlUnsupportedException</a></code>
+                  <code><span title="PresignedUrlUnsupportedException">PresignedUrlUnsupportedException</span></code>
             </td>
             <td>
               <div class="doc-md-description">

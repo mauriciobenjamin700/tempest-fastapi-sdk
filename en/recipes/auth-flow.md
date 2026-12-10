@@ -70,6 +70,6 @@ Use this table to open only the subpage for the task at hand; they are listed in
 ## Next steps
 
 - **[Idempotency »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/idempotency.md)** — protect `POST /auth/signup` from retries that would duplicate the row.
-- **[MinIO/S3 Storage »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** — attach avatar / profile picture during signup.
+- **[S3 Storage »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** — attach avatar / profile picture during signup.
 - **[Logging »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md)** — `request_id` propagates automatically across every log line emitted during the flow.
 - **[Metrics »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md)** — `PrometheusMiddleware` counts `/auth/*` separately with no extra config.

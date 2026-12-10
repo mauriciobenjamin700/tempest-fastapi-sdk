@@ -7797,7 +7797,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12012,6 +12012,8 @@
       
         
       
+        
+      
     
     
     
@@ -12074,6 +12076,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12676,7 +12706,7 @@
 <li><strong>Cron sem sintaxe</strong> — <code>CronEnum</code> / <code>CronOffsetEnum</code> / <code>WeekdayEnum</code> + helpers (<code>daily</code>, <code>weekdays</code>, <code>every_n_minutes</code>, …) pra agendar por nome; <code>CronOffsetEnum.BRASILIA</code> no lugar de <code>"-03:00"</code>.</li>
 <li><strong>Estilos</strong> — decorators (<code>@mq.on</code>, <code>@tq.task</code>, <code>@tq.cron</code>) <strong>ou</strong> classes (<code>Consumer</code> + <code>mq.register</code>, <code>TaskDef</code> + <code>tq.register</code>); as duas formas coexistem.</li>
 <li><strong>Outbox</strong> — <code>BaseOutboxModel</code> + <code>OutboxRelay</code> + <code>save_with_outbox</code>, com o <code>publish</code> do relay apontando pro <code>MessageBroker</code>. Veja <a href="../outbox/">Outbox</a>.</li>
-<li><strong>Renome (v0.94.0)</strong> — <code>AsyncBrokerManager</code> → <strong><code>AsyncQueueManager</code></strong> (wrapper fino; o nome antigo avisa com <code>TempestDeprecationWarning</code> e sai na 1.0.0). Os facades <code>MessageBroker</code> / <code>TaskQueue</code> seguem recomendados; <code>AsyncTaskBrokerManager</code> / <code>AsyncTaskScheduler</code> continuam como legado funcional.</li>
+<li><strong>Renome (v0.94.0)</strong> — <code>AsyncBrokerManager</code> → <strong><code>AsyncQueueManager</code></strong> (wrapper fino; o nome antigo saiu na 1.0.0). Os facades <code>MessageBroker</code> / <code>TaskQueue</code> seguem recomendados; <code>AsyncTaskBrokerManager</code> / <code>AsyncTaskScheduler</code> continuam como legado funcional.</li>
 </ul>
 
 

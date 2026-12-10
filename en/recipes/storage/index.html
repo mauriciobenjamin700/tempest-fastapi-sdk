@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use to store objects in MinIO/S3 with `AsyncMinIOClient`; covers settings, upload, streaming, `X-Accel-Redirect`, signed and presigned URLs, batch operations and a private bucket over HTTPS.">
+        <meta name="description" content="Use to store objects in S3 with `AsyncS3Client`; covers settings, upload, streaming, `X-Accel-Redirect`, signed and presigned URLs, batch operations and a private bucket over HTTPS.">
       
       
       
@@ -31,7 +31,7 @@
     
     
       
-        <title>Storage (MinIO/S3) - tempest-fastapi-sdk</title>
+        <title>Storage (S3) - tempest-fastapi-sdk</title>
       
     
     
@@ -86,7 +86,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#object-storage-minio-s3" class="md-skip">
+        <a href="#object-storage-s3" class="md-skip">
           Skip to content
         </a>
       
@@ -122,7 +122,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Storage (MinIO/S3)
+              Storage (S3)
             
           </span>
         </div>
@@ -7571,7 +7571,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -7589,7 +7589,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -7909,10 +7909,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#when-not-to-use-asyncminioclient" class="md-nav__link">
+  <a href="#when-not-to-use-asyncs3client" class="md-nav__link">
     <span class="md-ellipsis">
       
-        When NOT to use AsyncMinIOClient
+        When NOT to use AsyncS3Client
       
     </span>
   </a>
@@ -12363,6 +12363,8 @@
       
         
       
+        
+      
     
     
     
@@ -12425,6 +12427,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12944,18 +12974,18 @@
   
 
 
-<h1 id="object-storage-minio-s3">Object storage — MinIO / S3<a class="headerlink" href="#object-storage-minio-s3" title="Permanent link">&para;</a></h1>
-<p><code>AsyncMinIOClient</code> is an async facade over the official <code>minio</code> package. It covers what a typical FastAPI service actually needs: buckets (ensure / exists / list / remove), object I/O (put / get / stream / stat / list / remove / copy) and presigned URLs (GET / PUT). Advanced operations (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) are reachable via the underlying <code>.client</code> attribute.</p>
+<h1 id="object-storage-s3">Object storage — S3<a class="headerlink" href="#object-storage-s3" title="Permanent link">&para;</a></h1>
+<p><code>AsyncS3Client</code> is an async facade over the official <code>minio</code> package. It covers what a typical FastAPI service actually needs: buckets (ensure / exists / list / remove), object I/O (put / get / stream / stat / list / remove / copy) and presigned URLs (GET / PUT). Advanced operations (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) are reachable via the underlying <code>.client</code> attribute.</p>
 <div class="admonition tip">
 <p class="admonition-title">Why the wrapper exists</p>
 <p><code>minio-py</code> is <strong>synchronous</strong>. Calling <code>client.put_object(...)</code> directly inside a FastAPI route blocks the event loop for the whole upload. The wrapper hands every call to <code>asyncio.to_thread</code>, so the loop stays responsive while the operation runs in the executor.</p>
 </div>
 <h2 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[minio]"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[s3]"</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># or:</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[minio]"</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[s3]"</span>
 </span></code></pre></div>
-<p>The <code>minio</code> package is lazy-loaded — it only imports when <code>AsyncMinIOClient</code> is instantiated. Projects without storage don't need the extra.</p>
+<p>The <code>minio</code> package is lazy-loaded — it only imports when <code>AsyncS3Client</code> is instantiated. Projects without storage don't need the extra.</p>
 <h2 id="configuration-via-settings-mixin">Configuration via settings mixin<a class="headerlink" href="#configuration-via-settings-mixin" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="n">BaseAppSettings</span><span class="p">,</span>
@@ -12980,21 +13010,21 @@
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nv">STORAGE_DEFAULT_BUCKET</span><span class="o">=</span>uploads
 </span></code></pre></div>
 <p>The mixin talks to <strong>any</strong> S3-compatible storage (AWS S3, MinIO, R2, B2,
-Wasabi, Spaces) — the <code>MinIO</code> in <code>AsyncMinIOClient</code> is the library the client
-uses, not a requirement on the server. That is why the variables are named
-<code>STORAGE_*</code>.</p>
+Wasabi, Spaces). Under <code>AsyncS3Client</code> sits the <code>minio</code> package, MinIO's S3
+client — a library, not a requirement on the server. That is why the
+variables are named <code>STORAGE_*</code>.</p>
 <h3 id="coming-from-miniosettings">Coming from <code>MinIOSettings</code><a class="headerlink" href="#coming-from-miniosettings" title="Permanent link">&para;</a></h3>
-<p>Until now the mixin was called <code>MinIOSettings</code> and the variables were
-<code>MINIO_*</code>. Nothing breaks on the switch:</p>
+<p>Through 0.x the mixin was also called <code>MinIOSettings</code> and read the <code>MINIO_*</code>
+variables as a fallback, with a warning. 1.0.0 removed both:</p>
 <ul>
-<li><strong>The old variables keep working.</strong> Each field reads <code>STORAGE_X</code> first and
-  falls back to <code>MINIO_X</code> when the new one is not set — in the environment and
-  in the <code>.env</code>.</li>
-<li><strong><code>MinIOSettings</code> stays importable</strong>, as a deprecated subclass of
-  <code>StorageSettings</code>: composing or instantiating it emits <code>DeprecationWarning</code>,
-  and the <code>settings.MINIO_*</code> attributes keep answering.</li>
-<li><strong><code>minio_kwargs()</code> still exists</strong> and returns the same dict as
-  <code>storage_kwargs()</code>.</li>
+<li><strong>Compose <code>StorageSettings</code>.</strong> <code>MinIOSettings</code> and the <code>settings.MINIO_*</code>
+  attributes left; read the <code>STORAGE_*</code> fields.</li>
+<li><strong>Rename the variables</strong> in the environment and the <code>.env</code>. A <code>MINIO_*</code>
+  still set stops the boot with <code>SettingsError</code> naming the <code>STORAGE_*</code> that
+  replaces it, without printing a value — the forgotten deploy does not boot
+  on the local MinIO defaults.</li>
+<li><strong><code>minio_kwargs()</code> left</strong> in 1.0.0, with no alias: call
+  <code>storage_kwargs()</code>, which returns the same dict.</li>
 </ul>
 <table>
 <thead>
@@ -13038,21 +13068,9 @@ uses, not a requirement on the server. That is why the variables are named
 </tr>
 </tbody>
 </table>
-<div class="admonition warning">
-<p class="admonition-title">Both names with different values stop the boot</p>
-<p>With <code>STORAGE_ENDPOINT=minio:9000</code> in the environment and a forgotten
-<code>MINIO_ENDPOINT=localhost:9000</code> in the <code>.env</code>, building the settings raises
-<code>SettingsError</code> naming the pair (<code>STORAGE_ENDPOINT and MINIO_ENDPOINT</code>),
-without printing any value. Without this check, the new name would
-silently win and the old one would look configured. Both names
-with the <strong>same</strong> value are accepted, for the migration window. Remove the
-old name to fix it. See
-<a href="../env-migration/">Rename environment variables without breaking deploys</a>
-to use the same mechanism (and converters) on your own fields.</p>
-<p>This also applies if you regenerate only the <code>docker-compose.yaml</code> with
-<code>tempest</code>: the generated block now writes <code>STORAGE_ENDPOINT</code>, and a
-different <code>MINIO_ENDPOINT</code> in the <code>.env</code> the container reads is refused.</p>
-</div>
+<p>The step-by-step is in the <a href="../../migration/1-0/#miniosettings-and-the-minio_-variables">1.0 migration guide</a>.
+The MinIO container variables (<code>MINIO_ROOT_USER</code>, <code>MINIO_ROOT_PASSWORD</code>) are
+not the SDK's and are not refused.</p>
 <div class="admonition tip">
 <p class="admonition-title">In production</p>
 <p>With <a href="../system-checks/#production-guard-environmentsettings"><code>EnvironmentSettings</code></a>
@@ -13064,7 +13082,7 @@ and <code>ENV=production</code>, the boot refuses the default <code>minioadmin</
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncGenerator</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
 </span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
 </span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>
@@ -13072,7 +13090,7 @@ and <code>ENV=production</code>, the boot refuses the default <code>minioadmin</
 </span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="c1"># settings.storage_kwargs() maps the STORAGE_* fields -&gt; endpoint,</span>
 </span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="c1"># access_key, secret_key, default_bucket, secure, region, public_endpoint,</span>
 </span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="c1"># public_secure, accel_redirect and accel_prefix: nothing to repeat by hand.</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
 </span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>
 </span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>
 </span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="nd">@asynccontextmanager</span>
@@ -13111,7 +13129,7 @@ and <code>ENV=production</code>, the boot refuses the default <code>minioadmin</
 <p>When the download has to go through the backend — an authorised file, or a
 bucket the browser cannot reach — <code>download_response</code> does stat + stream in
 one call, chunk by chunk, without loading the object into memory.
-<a href="../downloads/"><code>DownloadUtils(minio)</code></a> wraps the same call.</p>
+<a href="../downloads/"><code>DownloadUtils(s3)</code></a> wraps the same call.</p>
 <p>Pass the <code>request</code>. It is what lets a <code>&lt;video&gt;</code> seek, a download resume and
 an image be revalidated instead of downloaded again:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Request</span>
@@ -13263,13 +13281,13 @@ variables:</p>
 </span></code></pre></div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Request</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">starlette.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">Response</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">guess_media_type</span>
 </span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
 </span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
 </span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">()</span>
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
 </span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
 </span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
 </span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/files/{key:path}"</span><span class="p">)</span>
@@ -13457,13 +13475,13 @@ streaming:</p>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">starlette.responses</span><span class="w"> </span><span class="kn">import</span> <span class="n">Response</span>
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSchema</span><span class="p">,</span> <span class="n">register_exception_handlers</span>
 </span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_signed_path_dependency</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">sign_path</span>
 </span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
 </span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">FILES_SECRET</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"replace-with-settings.JWT_SECRET"</span>
 </span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="n">FILES_PURPOSE</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"files"</span>
 </span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span>
 </span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    <span class="n">endpoint</span><span class="o">=</span><span class="s2">"minio.internal:9000"</span><span class="p">,</span>
 </span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>    <span class="n">access_key</span><span class="o">=</span><span class="s2">"minioadmin"</span><span class="p">,</span>
 </span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>    <span class="n">secret_key</span><span class="o">=</span><span class="s2">"minioadmin"</span><span class="p">,</span>
@@ -13626,7 +13644,7 @@ proxy strips before forwarding) does <strong>not</strong> show up in
 URL the browser gets.</p>
 </div>
 <h3 id="presigned-url-direct-browser-upload">Presigned URL — direct browser upload<a class="headerlink" href="#presigned-url-direct-browser-upload" title="Permanent link">&para;</a></h3>
-<p>Recommended pattern for large files: the client <code>PUT</code>s directly to MinIO/S3 and bytes don't pass through FastAPI.</p>
+<p>Recommended pattern for large files: the client <code>PUT</code>s directly to S3 and bytes don't pass through FastAPI.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
 </span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">uuid</span><span class="w"> </span><span class="kn">import</span> <span class="n">uuid4</span>
 </span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
@@ -13785,8 +13803,8 @@ server checked, not the one the client declared on upload:</p>
 <code>attachment</code>. <code>media_type</code> takes a bare <code>type/subtype</code>, no parameters. With
 none of the three, the link answers with what was stored, as before.</p>
 <h3 id="separate-public-endpoint-for-presigned-urls-v0880">Separate public endpoint for presigned URLs <em>(v0.88.0+)</em><a class="headerlink" href="#separate-public-endpoint-for-presigned-urls-v0880" title="Permanent link">&para;</a></h3>
-<p>Common production shape: the backend talks to MinIO over a <strong>fast private network</strong> (<code>servus-storage:9000</code>, no TLS), but the <strong>browser</strong> can't reach that host — it needs a <strong>public HTTPS</strong> host. If you sign the presigned URL with the internal endpoint, the link carries <code>servus-storage:9000</code> and the browser can't open it.</p>
-<p>Fix: <code>STORAGE_PUBLIC_ENDPOINT</code>. Presigned URLs (<code>presigned_get_url</code> / <code>presigned_put_url</code>) are then <strong>signed against the public host</strong>, while <strong>every server→MinIO operation keeps using the internal endpoint</strong>.</p>
+<p>Common production shape: the backend talks to the S3 store over a <strong>fast private network</strong> (<code>servus-storage:9000</code>, no TLS), but the <strong>browser</strong> can't reach that host — it needs a <strong>public HTTPS</strong> host. If you sign the presigned URL with the internal endpoint, the link carries <code>servus-storage:9000</code> and the browser can't open it.</p>
+<p>Fix: <code>STORAGE_PUBLIC_ENDPOINT</code>. Presigned URLs (<code>presigned_get_url</code> / <code>presigned_put_url</code>) are then <strong>signed against the public host</strong>, while <strong>every server→S3 operation keeps using the internal endpoint</strong>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># .env</span>
 </span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="nv">STORAGE_ENDPOINT</span><span class="o">=</span>servus-storage:9000<span class="w">            </span><span class="c1"># internal Docker network (ops)</span>
 </span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="nv">STORAGE_SECURE</span><span class="o">=</span><span class="nb">false</span>
@@ -13795,13 +13813,13 @@ none of the three, the link answers with what was stored, as before.</p>
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Why two clients, not a host replace</p>
-<p>A presigned URL is SigV4-signed including the <code>Host</code> header. Rewriting the host <strong>after</strong> signing invalidates the signature. So the SDK keeps a second <code>minio.Minio</code> (same credentials) whose only job is to <strong>sign</strong> against the public host — the internal <code>AsyncMinIOClient.client</code> still does put/get/stat/ensure_bucket over the private network.</p>
+<p>A presigned URL is SigV4-signed including the <code>Host</code> header. Rewriting the host <strong>after</strong> signing invalidates the signature. So the SDK keeps a second <code>minio.Minio</code> (same credentials) whose only job is to <strong>sign</strong> against the public host — the internal <code>AsyncS3Client.client</code> still does put/get/stat/ensure_bucket over the private network.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Without <code>STORAGE_PUBLIC_ENDPOINT</code></p>
 <p>Unchanged behaviour: presigned URLs are signed with <code>STORAGE_ENDPOINT</code> (single-endpoint mode). The split is fully opt-in.</p>
 </div>
-<p>The public host's proxy must route to the <strong>MinIO S3 API (port 9000)</strong> over TLS and forward the correct <code>Host</code> (the signature validates it).</p>
+<p>The public host's proxy must route to the <strong>S3 API of the store (port 9000 on MinIO)</strong> over TLS and forward the correct <code>Host</code> (the signature validates it).</p>
 <h3 id="batch-operations-presign-upload-download-v01330">Batch operations — presign / upload / download <em>(v0.133.0+)</em><a class="headerlink" href="#batch-operations-presign-upload-download-v01330" title="Permanent link">&para;</a></h3>
 <p><strong>List</strong> endpoints usually resolve <strong>one key per row</strong> — a page of profiles, each with its picture. Doing that in a <code>for</code> loop with <code>await presigned_get_url(...)</code> <strong>serializes</strong> the N thread hops (every <code>minio</code> call runs in <code>asyncio.to_thread</code>). The three batch methods fan the work out at once, under a concurrency ceiling:</p>
 <ul>
@@ -13842,11 +13860,11 @@ none of the three, the link answers with what was stored, as before.</p>
 <p>Batch upload uses <code>PutObjectItem</code>, which mirrors the per-object arguments of <code>put_object</code> (content type, metadata, length for streams):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>
-</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span><span class="p">,</span> <span class="n">PutObjectItem</span>
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span><span class="p">,</span> <span class="n">PutObjectItem</span>
 </span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>
 </span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
 </span><span id="__span-24-6"><a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>
-</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
+</span><span id="__span-24-7"><a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
 </span><span id="__span-24-8"><a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>
 </span><span id="__span-24-9"><a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a><span class="c1"># In your code these come off disk (`Path(...).read_bytes()`) or from the upload.</span>
 </span><span id="__span-24-10"><a id="__codelineno-24-10" name="__codelineno-24-10" href="#__codelineno-24-10"></a><span class="n">thumb_a</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"</span><span class="se">\xff\xd8\xff\xdb</span><span class="s2"> bytes of the first JPEG"</span>
@@ -13889,9 +13907,9 @@ per 1000 keys instead of one <code>DELETE</code> per object — and returns only
 store refused:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-26-1"><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-26-2"><a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>
-</span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-26-3"><a id="__codelineno-26-3" name="__codelineno-26-3" href="#__codelineno-26-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-26-4"><a id="__codelineno-26-4" name="__codelineno-26-4" href="#__codelineno-26-4"></a>
-</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span>
+</span><span id="__span-26-5"><a id="__codelineno-26-5" name="__codelineno-26-5" href="#__codelineno-26-5"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span>
 </span><span id="__span-26-6"><a id="__codelineno-26-6" name="__codelineno-26-6" href="#__codelineno-26-6"></a>    <span class="n">endpoint</span><span class="o">=</span><span class="s2">"localhost:9000"</span><span class="p">,</span>
 </span><span id="__span-26-7"><a id="__codelineno-26-7" name="__codelineno-26-7" href="#__codelineno-26-7"></a>    <span class="n">access_key</span><span class="o">=</span><span class="s2">"minioadmin"</span><span class="p">,</span>
 </span><span id="__span-26-8"><a id="__codelineno-26-8" name="__codelineno-26-8" href="#__codelineno-26-8"></a>    <span class="n">secret_key</span><span class="o">=</span><span class="s2">"minioadmin"</span><span class="p">,</span>
@@ -13915,11 +13933,11 @@ store refused:</p>
 <h3 id="copy-move">Copy / move<a class="headerlink" href="#copy-move" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-27-1"><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-27-2"><a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>
-</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-27-3"><a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-27-4"><a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>
 </span><span id="__span-27-5"><a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
 </span><span id="__span-27-6"><a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>
-</span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
+</span><span id="__span-27-7"><a id="__codelineno-27-7" name="__codelineno-27-7" href="#__codelineno-27-7"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
 </span><span id="__span-27-8"><a id="__codelineno-27-8" name="__codelineno-27-8" href="#__codelineno-27-8"></a>
 </span><span id="__span-27-9"><a id="__codelineno-27-9" name="__codelineno-27-9" href="#__codelineno-27-9"></a>
 </span><span id="__span-27-10"><a id="__codelineno-27-10" name="__codelineno-27-10" href="#__codelineno-27-10"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -13930,10 +13948,10 @@ store refused:</p>
 </span><span id="__span-27-15"><a id="__codelineno-27-15" name="__codelineno-27-15" href="#__codelineno-27-15"></a>
 </span><span id="__span-27-16"><a id="__codelineno-27-16" name="__codelineno-27-16" href="#__codelineno-27-16"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></code></pre></div>
-<h2 id="when-not-to-use-asyncminioclient">When NOT to use <code>AsyncMinIOClient</code><a class="headerlink" href="#when-not-to-use-asyncminioclient" title="Permanent link">&para;</a></h2>
+<h2 id="when-not-to-use-asyncs3client">When NOT to use <code>AsyncS3Client</code><a class="headerlink" href="#when-not-to-use-asyncs3client" title="Permanent link">&para;</a></h2>
 <ul>
 <li>When you need operations <strong>outside</strong> the listed surface (SSE-KMS, S3 v2 ACLs, bucket replication). Use <code>storage.client.&lt;method&gt;</code> directly — <code>minio-py</code> stays accessible.</li>
-<li>For resumable uploads from the browser — <code>minio-py</code> does multipart automatically but does not resume an interrupted upload. Use the SDK's tus server: <a href="../resumable-upload/">Resumable uploads (tus)</a>, with <code>S3TusStore</code> over this same <code>AsyncMinIOClient</code>.</li>
+<li>For resumable uploads from the browser — <code>minio-py</code> does multipart automatically but does not resume an interrupted upload. Use the SDK's tus server: <a href="../resumable-upload/">Resumable uploads (tus)</a>, with <code>S3TusStore</code> over this same <code>AsyncS3Client</code>.</li>
 </ul>
 <h2 id="private-bucket-behind-https">Private bucket behind HTTPS<a class="headerlink" href="#private-bucket-behind-https" title="Permanent link">&para;</a></h2>
 <p>In production the guard refuses <code>STORAGE_SECURE=false</code> — with one
@@ -13967,7 +13985,7 @@ private hop, and the guard accepts it when <strong>all three</strong> hold:</p>
 </span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>    <span class="n">EnvironmentSettings</span><span class="p">,</span>
 </span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>    <span class="n">StorageSettings</span><span class="p">,</span>
 </span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="p">)</span>
-</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>
 </span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>
 </span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">EnvironmentSettings</span><span class="p">,</span> <span class="n">StorageSettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
@@ -13976,7 +13994,7 @@ private hop, and the guard accepts it when <strong>all three</strong> hold:</p>
 </span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>
 </span><span id="__span-30-13"><a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a><span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
 </span><span id="__span-30-14"><a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a><span class="nb">print</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">production_violations</span><span class="p">())</span>
-</span><span id="__span-30-15"><a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
+</span><span id="__span-30-15"><a id="__codelineno-30-15" name="__codelineno-30-15" href="#__codelineno-30-15"></a><span class="n">storage</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
 </span><span id="__span-30-16"><a id="__codelineno-30-16" name="__codelineno-30-16" href="#__codelineno-30-16"></a><span class="nb">print</span><span class="p">(</span><span class="n">storage</span><span class="o">.</span><span class="n">endpoint</span><span class="p">,</span> <span class="n">storage</span><span class="o">.</span><span class="n">secure</span><span class="p">,</span> <span class="n">storage</span><span class="o">.</span><span class="n">public_endpoint</span><span class="p">,</span> <span class="n">storage</span><span class="o">.</span><span class="n">public_secure</span><span class="p">)</span>
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>[]
@@ -14045,15 +14063,15 @@ and cleanup on the second bucket answers <code>AccessDenied</code>.</p>
 </span><span id="__span-34-5"><a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a><span class="nv">STORAGE_SECRET_KEY</span><span class="o">=</span>images-secret
 </span><span id="__span-34-6"><a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a><span class="nv">STORAGE_BUCKET_CREDENTIALS</span><span class="o">=</span><span class="s1">'{"documents": {"access_key": "documents-key", "secret_key": "documents-secret"}}'</span>
 </span></code></pre></div>
-<p>With it set, <code>build_storage_client()</code> returns a <code>BucketRoutedMinIOClient</code> —
-a subclass of <code>AsyncMinIOClient</code>, so the service's annotation and calls do
+<p>With it set, <code>build_storage_client()</code> returns a <code>BucketRoutedS3Client</code> —
+a subclass of <code>AsyncS3Client</code>, so the service's annotation and calls do
 not change. Every operation that takes <code>bucket</code> is signed with that
 bucket's key, presigned URLs included:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_qs</span><span class="p">,</span> <span class="n">urlsplit</span>
 </span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>
 </span><span id="__span-35-4"><a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">StorageSettings</span>
-</span><span id="__span-35-5"><a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">BucketRoutedMinIOClient</span>
+</span><span id="__span-35-5"><a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">BucketRoutedS3Client</span>
 </span><span id="__span-35-6"><a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>
 </span><span id="__span-35-7"><a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a>
 </span><span id="__span-35-8"><a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">StorageSettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
@@ -14065,7 +14083,7 @@ bucket's key, presigned URLs included:</p>
 </span><span id="__span-35-14"><a id="__codelineno-35-14" name="__codelineno-35-14" href="#__codelineno-35-14"></a>    <span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
 </span><span id="__span-35-15"><a id="__codelineno-35-15" name="__codelineno-35-15" href="#__codelineno-35-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">STORAGE_BUCKET_CREDENTIALS</span><span class="p">)</span>
 </span><span id="__span-35-16"><a id="__codelineno-35-16" name="__codelineno-35-16" href="#__codelineno-35-16"></a>    <span class="n">storage</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">build_storage_client</span><span class="p">()</span>
-</span><span id="__span-35-17"><a id="__codelineno-35-17" name="__codelineno-35-17" href="#__codelineno-35-17"></a>    <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">storage</span><span class="p">,</span> <span class="n">BucketRoutedMinIOClient</span><span class="p">)</span>
+</span><span id="__span-35-17"><a id="__codelineno-35-17" name="__codelineno-35-17" href="#__codelineno-35-17"></a>    <span class="k">assert</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">storage</span><span class="p">,</span> <span class="n">BucketRoutedS3Client</span><span class="p">)</span>
 </span><span id="__span-35-18"><a id="__codelineno-35-18" name="__codelineno-35-18" href="#__codelineno-35-18"></a>    <span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">storage</span><span class="o">.</span><span class="n">routed_buckets</span><span class="p">))</span>
 </span><span id="__span-35-19"><a id="__codelineno-35-19" name="__codelineno-35-19" href="#__codelineno-35-19"></a>    <span class="k">for</span> <span class="n">bucket</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"images"</span><span class="p">,</span> <span class="s2">"documents"</span><span class="p">):</span>
 </span><span id="__span-35-20"><a id="__codelineno-35-20" name="__codelineno-35-20" href="#__codelineno-35-20"></a>        <span class="n">url</span> <span class="o">=</span> <span class="k">await</span> <span class="n">storage</span><span class="o">.</span><span class="n">presigned_get_url</span><span class="p">(</span><span class="s2">"contract.pdf"</span><span class="p">,</span> <span class="n">bucket</span><span class="o">=</span><span class="n">bucket</span><span class="p">)</span>
@@ -14113,28 +14131,28 @@ still the local MinIO's <code>minioadmin</code>, and a non-empty
 reads it.</p>
 <div class="admonition tip">
 <p class="admonition-title">Building the client by hand</p>
-<p><code>storage_kwargs()</code> does not change: <code>AsyncMinIOClient(**settings.storage_kwargs())</code>
+<p><code>storage_kwargs()</code> does not change: <code>AsyncS3Client(**settings.storage_kwargs())</code>
 keeps a single credential. For routing, use
 <code>settings.build_storage_client()</code> or pass
 <code>bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS</code> to
-<code>BucketRoutedMinIOClient</code>.</p>
+<code>BucketRoutedS3Client</code>.</p>
 </div>
 <h2 id="store-errors-become-storageexception">Store errors become <code>StorageException</code><a class="headerlink" href="#store-errors-become-storageexception" title="Permanent link">&para;</a></h2>
-<p>Use this to answer a MinIO failure without importing <code>minio</code>: every <code>AsyncMinIOClient</code> method raises <code>StorageException</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/852" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #852">#852</a>) in place of <code>S3Error</code> and <code>urllib3</code> transport errors, <code>from</code> the original (the log keeps code, bucket and request id; the envelope has none of them, <code>details={}</code>). <code>NoSuchKey</code> → <code>StorageObjectNotFoundException</code>, <code>404 STORAGE_OBJECT_NOT_FOUND</code>, which is also a <code>FileNotFoundError</code>; <code>ServiceUnavailable</code>, <code>SlowDown</code>, <code>InternalError</code>, <code>RequestTimeout</code> or an endpoint that does not answer (<code>MaxRetryError</code>) → <code>StorageUnavailableException</code>, <code>503 STORAGE_UNAVAILABLE</code>; anything else (<code>InvalidAccessKeyId</code>, <code>SignatureDoesNotMatch</code>, <code>AccessDenied</code>, <code>NoSuchBucket</code> — the bucket comes from your settings, so it is not a <code>404</code>) → <code>502 STORAGE_ERROR</code>. The S3 code is in <code>exc.s3_code</code>. Measured against a MinIO server (the whole table is in <code>tests/storage/test_minio_errors.py</code>); <code>storage.client.&lt;method&gt;</code> called directly is not translated.</p>
+<p>Use this to answer an S3 storage failure without importing <code>minio</code>: every <code>AsyncS3Client</code> method raises <code>StorageException</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/852" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #852">#852</a>) in place of <code>S3Error</code> and <code>urllib3</code> transport errors, <code>from</code> the original (the log keeps code, bucket and request id; the envelope has none of them, <code>details={}</code>). <code>NoSuchKey</code> → <code>StorageObjectNotFoundException</code>, <code>404 STORAGE_OBJECT_NOT_FOUND</code>, which is also a <code>FileNotFoundError</code>; <code>ServiceUnavailable</code>, <code>SlowDown</code>, <code>InternalError</code>, <code>RequestTimeout</code> or an endpoint that does not answer (<code>MaxRetryError</code>) → <code>StorageUnavailableException</code>, <code>503 STORAGE_UNAVAILABLE</code>; anything else (<code>InvalidAccessKeyId</code>, <code>SignatureDoesNotMatch</code>, <code>AccessDenied</code>, <code>NoSuchBucket</code> — the bucket comes from your settings, so it is not a <code>404</code>) → <code>502 STORAGE_ERROR</code>. The S3 code is in <code>exc.s3_code</code>. Measured against a MinIO server (the whole table is in <code>tests/storage/test_s3_errors.py</code>); <code>storage.client.&lt;method&gt;</code> called directly is not translated.</p>
 <h2 id="storage-switched-off-storage_enabledfalse">Storage switched off (<code>STORAGE_ENABLED=false</code>)<a class="headerlink" href="#storage-switched-off-storage_enabledfalse" title="Permanent link">&para;</a></h2>
 <p>Going to production before the bucket exists? <code>STORAGE_ENABLED=false</code>
 makes the production guard skip the <code>STORAGE_*</code> rules, and the same
-<code>AsyncMinIOClient(**settings.storage_kwargs())</code> then refuses <strong>every</strong>
+<code>AsyncS3Client(**settings.storage_kwargs())</code> then refuses <strong>every</strong>
 operation — the <code>client</code> attribute included — with
 <code>IntegrationDisabledException</code> (<code>503</code>, <code>code="INTEGRATION_DISABLED"</code>,
 <code>details={"integration": "storage"}</code>). A <code>SubjectObjectStorage</code> on top
-inherits the refusal. No <code>if</code> in your code, and no <code>[minio]</code> extra needed
+inherits the refusal. No <code>if</code> in your code, and no <code>[s3]</code> extra needed
 while the integration is off. The complete example is in
 <a href="../system-checks/#switching-integrations-on-and-off-phased-deploys">Switching integrations on and off</a>.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>AsyncMinIOClient</code> is an async facade over the official <code>minio</code> package,
-  behind the <code>[minio]</code> extra: buckets, objects and presigned URLs — what a
+<li><code>AsyncS3Client</code> is an async facade over the official <code>minio</code> package,
+  behind the <code>[s3]</code> extra: buckets, objects and presigned URLs — what a
   FastAPI service usually needs.</li>
 <li>Configuration comes from the settings mixin, and the client is built in
   <code>create_app()</code>'s <code>lifespan</code> — one instance per process, not one per request.</li>
@@ -14154,17 +14172,17 @@ while the integration is off. The complete example is in
   <code>purpose</code>, and a rejection is <code>403</code> (<code>SIGNED_URL_INVALID</code> or
   <code>SIGNED_URL_EXPIRED</code>).</li>
 <li>A store that binds each key to one bucket: <code>STORAGE_BUCKET_CREDENTIALS</code>
-  makes <code>build_storage_client()</code> return the <code>BucketRoutedMinIOClient</code>, which
+  makes <code>build_storage_client()</code> return the <code>BucketRoutedS3Client</code>, which
   signs each call with its bucket's key and falls back on the primary one.</li>
 <li>A store failure answers <code>502</code>/<code>503</code>/<code>404</code> with a clean envelope (<code>StorageException</code>, <code>exc.s3_code</code>), no <code>except S3Error</code> in your route.</li>
 <li>Anything outside the facade is not blocked: call <code>storage.client.&lt;method&gt;</code> and
   use <code>minio-py</code> directly, instead of waiting for the facade to grow.</li>
-<li>To switch between local disk and MinIO by configuration, the pluggable upload
-  backend is the road — this facade is for a service that already chose MinIO.</li>
+<li>To switch between local disk and S3 by configuration, the pluggable upload
+  backend is the road — this facade is for a service that already chose S3.</li>
 </ul>
 <h2 id="whats-next">What's next<a class="headerlink" href="#whats-next" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The pluggable upload backend <code>MinIOUploadStorage</code> shipped in v0.24.0 — for the upload pipeline that switches between local disk and MinIO/S3 via a settings flag, see the <a href="../uploads/">uploads recipe</a>.</li>
+<li>The pluggable upload backend <code>S3UploadStorage</code> shipped in v0.24.0 — for the upload pipeline that switches between local disk and S3 via a settings flag, see the <a href="../uploads/">uploads recipe</a>.</li>
 </ul>
 
 

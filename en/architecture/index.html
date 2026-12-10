@@ -7798,7 +7798,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12178,6 +12178,8 @@
       
         
       
+        
+      
     
     
     
@@ -12240,6 +12242,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -13833,7 +13863,7 @@ module-level <code>settings</code> stays, as the same instance, for what runs
 outside a request (resources, logging, the lifespan, <code>server.py</code>,
 Alembic). <code>src/api/dependencies/resources.py</code> always holds <code>db</code>,
 <code>get_db</code> and <code>get_session</code>, <code>get_mailer</code> only with <code>[email]</code> and
-<code>get_storage</code> only with <code>[minio]</code> — along with <code>EmailSettings</code> /
+<code>get_storage</code> only with <code>[s3]</code> — along with <code>EmailSettings</code> /
 <code>StorageSettings</code> on <code>Settings</code>. The generated
 <code>tests/integration/system/test_service_info.py</code> swaps <code>TITLE</code> through <code>dependency_overrides[get_settings]</code> and checks
 that <code>GET /api/</code> answers the new value.</p>

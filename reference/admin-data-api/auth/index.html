@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -13922,6 +13922,8 @@
       
         
       
+        
+      
     
     
     
@@ -13984,6 +13986,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -15882,7 +15912,7 @@ password-reset form) before the user actually submits.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></code>
+                  <code><span title="InvalidTokenException">InvalidTokenException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16471,7 +16501,7 @@ old one.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ExpiredTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ExpiredTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.ExpiredTokenException">ExpiredTokenException</a></code>
+                  <code><span title="ExpiredTokenException">ExpiredTokenException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18765,7 +18795,7 @@ TOTP step nor an unused recovery code.</p>
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.auth.guards.GuardException&lt;/code&gt;)" href="#tempest_fastapi_sdk.auth.guards.GuardException">GuardException</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">unauthorized_message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.exceptions.MISSING_TOKEN_MESSAGE">MISSING_TOKEN_MESSAGE</span></span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="collections.abc.Coroutine">Coroutine</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]]</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -19030,21 +19060,91 @@ the English phrase reached the end user.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Coroutine">Coroutine</span>[<span title="typing.Any">Any</span>, <span title="typing.Any">Any</span>, <span title="typing.Any">Any</span>]]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Callable[..., Coroutine[Any, Any, Any]]: An async FastAPI</p>
+                <p>Callable[..., Awaitable[Any]]: An async FastAPI dependency</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Coroutine">Coroutine</span>[<span title="typing.Any">Any</span>, <span title="typing.Any">Any</span>, <span title="typing.Any">Any</span>]]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dependency yielding the user (or <code>None</code> in soft mode).</p>
+                <p>yielding the user (or <code>None</code> in soft mode). The user is</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>typed <code>Any</code> on purpose: the service is not generic in the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>user model, so the only static type it knows is</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>BaseUserModel</code>, and naming it would make every route cast</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>to read a column of the project's own subclass. A route that</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>wants the precise type builds its dependency with</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>func:<code>~tempest_fastapi_sdk.api.make_jwt_user_dependency</code>, whose</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>return carries the loader's type.</p>
               </div>
             </td>
           </tr>
@@ -19614,7 +19714,7 @@ extra.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19627,7 +19727,7 @@ written.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EmailDeliveryException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.EmailDeliveryException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.EmailDeliveryException">EmailDeliveryException</a></code>
+                  <code><span title="EmailDeliveryException">EmailDeliveryException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19657,7 +19757,7 @@ instead of surfacing a bare <code>IntegrityError</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><span title="ValidationException">ValidationException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19890,7 +19990,7 @@ that is not a column, or a <code>NOT NULL</code> column got no value.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><span title="ValidationException">ValidationException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20089,7 +20189,7 @@ user (default). <code>False</code> is the explicit opt-out. Without a
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><span title="ValidationException">ValidationException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20317,7 +20417,7 @@ leaves the column alone.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></code>
+                  <code><span title="InvalidTokenException">InvalidTokenException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20508,7 +20608,7 @@ the enumeration this flow avoids. See
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21671,7 +21771,7 @@ oracle. See :meth:<code>_issue_token_after_mail</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21877,7 +21977,7 @@ user (default). <code>False</code> is the explicit opt-out. Without a
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></code>
+                  <code><span title="InvalidTokenException">InvalidTokenException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22290,7 +22390,7 @@ lowercase.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22331,7 +22431,7 @@ switched off — see :meth:<code>require_mail_delivery</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EmailDeliveryException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.EmailDeliveryException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.EmailDeliveryException">EmailDeliveryException</a></code>
+                  <code><span title="EmailDeliveryException">EmailDeliveryException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22492,7 +22592,7 @@ that ends the sessions some other way.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></code>
+                  <code><span title="InvalidTokenException">InvalidTokenException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22513,7 +22613,7 @@ missing payload, or a missing user.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22527,7 +22627,7 @@ consumed, so the link keeps working once e-mail is back.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EmailDeliveryException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.EmailDeliveryException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.EmailDeliveryException">EmailDeliveryException</a></code>
+                  <code><span title="EmailDeliveryException">EmailDeliveryException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22676,7 +22776,7 @@ existing email — no address change. Confirming it via
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22687,7 +22787,7 @@ switched off — see :meth:<code>require_mail_delivery</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EmailDeliveryException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.EmailDeliveryException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.EmailDeliveryException">EmailDeliveryException</a></code>
+                  <code><span title="EmailDeliveryException">EmailDeliveryException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22809,7 +22909,7 @@ mailbox of the current address — see :meth:<code>_record_email_proof</code>.</
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.InvalidTokenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></code>
+                  <code><span title="InvalidTokenException">InvalidTokenException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23144,7 +23244,7 @@ current one.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23156,7 +23256,7 @@ before the lookup, so it reveals nothing about the account.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;EmailDeliveryException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.EmailDeliveryException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.integration.EmailDeliveryException">EmailDeliveryException</a></code>
+                  <code><span title="EmailDeliveryException">EmailDeliveryException</span></code>
             </td>
             <td>
               <div class="doc-md-description">

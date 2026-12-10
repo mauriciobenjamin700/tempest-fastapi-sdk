@@ -7947,7 +7947,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12162,6 +12162,8 @@
       
         
       
+        
+      
     
     
     
@@ -12224,6 +12226,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12819,7 +12849,7 @@ seis opções, cada uma com o próprio valor como rótulo.</p>
 <p>Uma coluna <code>String</code> que guarda o caminho/chave de um arquivo pode virar um
 <strong>input de upload</strong> no formulário. Liste a coluna em <code>upload_fields</code> e
 passe um <code>upload_storage</code> (os backends que o SDK já tem —
-<code>LocalUploadStorage</code> / <code>MinIOUploadStorage</code>). No submit, o arquivo é
+<code>LocalUploadStorage</code> / <code>S3UploadStorage</code>). No submit, o arquivo é
 salvo no storage e a <strong>chave retornada</strong> é gravada na coluna.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminModel</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">LocalUploadStorage</span>
@@ -12831,15 +12861,15 @@ salvo no storage e a <strong>chave retornada</strong> é gravada na coluna.</p>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">site</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">AdminModel</span><span class="p">(</span>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>    <span class="n">model</span><span class="o">=</span><span class="n">DocumentModel</span><span class="p">,</span>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">upload_fields</span><span class="o">=</span><span class="p">[</span><span class="n">DocumentModel</span><span class="o">.</span><span class="n">attachment</span><span class="p">],</span>   <span class="c1"># coluna String que guarda a chave</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">upload_storage</span><span class="o">=</span><span class="n">LocalUploadStorage</span><span class="p">(</span><span class="s2">"media/"</span><span class="p">),</span>  <span class="c1"># ou MinIOUploadStorage(...)</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>    <span class="n">upload_storage</span><span class="o">=</span><span class="n">LocalUploadStorage</span><span class="p">(</span><span class="s2">"media/"</span><span class="p">),</span>  <span class="c1"># ou S3UploadStorage(...)</span>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="p">))</span>
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Instalação</p>
 <p>Os backends de upload não vêm com o <code>[admin]</code>. <code>LocalUploadStorage</code>
 depende do extra <code>[upload]</code> — <code>uv add "tempest-fastapi-sdk[upload]"</code>
-(traz <code>aiofiles</code>); <code>MinIOUploadStorage</code> depende do <code>[minio]</code> —
-<code>uv add "tempest-fastapi-sdk[minio]"</code> (traz <code>minio</code>).</p>
+(traz <code>aiofiles</code>); <code>S3UploadStorage</code> depende do <code>[s3]</code> —
+<code>uv add "tempest-fastapi-sdk[s3]"</code> (traz <code>minio</code>).</p>
 </div>
 <ul>
 <li>O form vira <code>multipart/form-data</code> automaticamente quando há <code>upload_fields</code>.</li>
@@ -12892,7 +12922,7 @@ em <code>["text/plain"]</code> sozinho.</p>
 </span><span id="__span-2-22"><a id="__codelineno-2-22" name="__codelineno-2-22" href="#__codelineno-2-22"></a><span class="p">)</span>
 </span></code></pre></div>
 <p>Na página do registro, cada campo de upload preenchido mostra o link
-<strong>Download</strong>: o storage que gera URL temporária (<code>MinIOUploadStorage</code>)
+<strong>Download</strong>: o storage que gera URL temporária (<code>S3UploadStorage</code>)
 redireciona para ela; o <code>LocalUploadStorage</code> entrega o arquivo como anexo,
 com <code>X-Content-Type-Options: nosniff</code>.</p>
 <h3 id="regra-que-depende-da-linha-validate_edit">Regra que depende da linha (<code>validate_edit=</code>)<a class="headerlink" href="#regra-que-depende-da-linha-validate_edit" title="Permanent link">&para;</a></h3>

@@ -13,7 +13,7 @@ Since v0.25.0 the scaffold generates a `docker-compose.yaml` carrying **only** t
 | (always) | `postgres:18-alpine` | 5432 |
 | `[cache]` / `[tasks-redis]` | `redis:8-alpine` | 6379 |
 | `[queue]` / `[tasks]` | `rabbitmq:4-management-alpine` | 5672 (AMQP) + 15672 (UI) |
-| `[minio]` | `quay.io/minio/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
+| `[s3]` | `quay.io/minio/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
 | `[email]` | `mailhog/mailhog` | 1025 (SMTP) + 8025 (UI) |
 
 Every infra port is published on **loopback only** (`"127.0.0.1:5432:5432"`):
@@ -25,7 +25,7 @@ inside the compose it talks to the infra by service name (see the
 Example — service using cache + S3 uploads + emails:
 
 ```bash
-tempest new my_service --extras auth,cache,minio,email
+tempest new my_service --extras auth,cache,s3,email
 ```
 
 Generates:
@@ -145,7 +145,7 @@ Piece by piece:
     | `REDIS_URL` | `redis://redis:6379/0` | `[cache]` |
     | `RABBITMQ_URL` / `TASKIQ_BROKER_URL` | `amqp://…@rabbitmq:5672/` | `[queue]` / `[tasks]` |
     | `TASKIQ_BROKER_URL` | `redis://redis:6379/0` | `[tasks-redis]` (wins over the `amqp://` of `[tasks]`) |
-    | `STORAGE_ENDPOINT` | `minio:9000` | `[minio]` |
+    | `STORAGE_ENDPOINT` | `minio:9000` | `[s3]` |
 
     Without that rewrite the API does not crash — it boots **against the
     wrong thing**. The same image run with only `--env-file .env` answered
@@ -162,7 +162,7 @@ Piece by piece:
   on the host; inside the container the bind must accept the compose
   network.
 - **`depends_on` with `condition: service_healthy`**, one per extra service
-  (all of them have a `healthcheck`). With `[minio]`, the API also waits for
+  (all of them have a `healthcheck`). With `[s3]`, the API also waits for
   `minio-bootstrap` to finish (`service_completed_successfully`), so the
   `uploads` bucket exists before the first request.
 - **`healthcheck` on `/health/readiness`, via `urllib`.**
@@ -171,7 +171,7 @@ Piece by piece:
   `/health/readiness` — **`/health` alone answers `404`**. Readiness answers
   `503` while the database is unreachable, and `urlopen` raises on it, so
   `healthy` means the app reached Postgres. It checks **only the
-  database**: Redis, RabbitMQ and MinIO are not in the scaffold's payload.
+  database**: Redis, RabbitMQ and S3 are not in the scaffold's payload.
 - **`env_file: .env` is required under the profile.** Without `.env`,
   `docker compose --profile prod config` fails with
   `env file .../.env not found`; the dev `docker compose up -d` keeps
@@ -226,11 +226,11 @@ Image tags are pinned by the SDK — bump them through `pyproject.toml` of the S
 
 ## Regenerating `docker-compose.yaml` in an existing project
 
-When you change installed extras (`uv add "tempest-fastapi-sdk[minio]"`) or the SDK bumps image versions, regenerate with:
+When you change installed extras (`uv add "tempest-fastapi-sdk[s3]"`) or the SDK bumps image versions, regenerate with:
 
 ```bash
 tempest generate --docker                        # read extras from local pyproject.toml
-tempest generate --docker --extras cache,minio   # force explicit extras
+tempest generate --docker --extras cache,s3   # force explicit extras
 tempest generate --docker --name my-svc          # override container-name prefix
 tempest generate --docker --force                # overwrite an existing compose file
 ```

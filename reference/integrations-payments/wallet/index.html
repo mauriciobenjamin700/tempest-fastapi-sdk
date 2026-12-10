@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12611,6 +12611,8 @@
       
         
       
+        
+      
     
     
     
@@ -12673,6 +12675,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -14422,7 +14452,9 @@ defaults to the current UTC time.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.wallet.WalletLedger.statement" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">statement</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="n"><span title="uuid.UUID">UUID</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">page</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">page_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">statement</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">user_id</span><span class="p">:</span> <span class="n"><span title="uuid.UUID">UUID</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">page</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">page_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">20</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WalletEntrySchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.wallet.schemas.WalletEntrySchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.wallet.WalletEntrySchema">WalletEntrySchema</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14504,17 +14536,17 @@ defaults to the current UTC time.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WalletEntrySchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.wallet.schemas.WalletEntrySchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.wallet.WalletEntrySchema">WalletEntrySchema</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: <code>items</code> (:class:<code>WalletEntrySchema</code>),</p>
+                <p>OffsetPageDict[WalletEntrySchema]: <code>items</code> (:class:<code>WalletEntrySchema</code>),</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WalletEntrySchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.wallet.schemas.WalletEntrySchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.wallet.WalletEntrySchema">WalletEntrySchema</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18629,7 +18661,9 @@ was kept.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.wallet.WalletService.statement" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">statement</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="n"><span title="uuid.UUID">UUID</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">page</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">page_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">20</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">statement</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">user_id</span><span class="p">:</span> <span class="n"><span title="uuid.UUID">UUID</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">page</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">page_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">20</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WalletEntrySchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.wallet.schemas.WalletEntrySchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.wallet.WalletEntrySchema">WalletEntrySchema</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -18711,11 +18745,21 @@ was kept.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WalletEntrySchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.wallet.schemas.WalletEntrySchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.wallet.WalletEntrySchema">WalletEntrySchema</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: A page of :class:<code>WalletEntrySchema</code> lines.</p>
+                <p>OffsetPageDict[WalletEntrySchema]: A page of</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WalletEntrySchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.wallet.schemas.WalletEntrySchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.wallet.WalletEntrySchema">WalletEntrySchema</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>class:<code>WalletEntrySchema</code> lines.</p>
               </div>
             </td>
           </tr>

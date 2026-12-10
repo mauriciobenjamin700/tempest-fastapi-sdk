@@ -7808,7 +7808,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12023,6 +12023,8 @@
       
         
       
+        
+      
     
     
     
@@ -12085,6 +12087,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12792,7 +12822,7 @@ mesma coisa cabe numa linha:</p>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">tq</span> <span class="o">=</span> <span class="n">TaskQueue</span><span class="o">.</span><span class="n">rabbitmq</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">TASKIQ_BROKER_URL</span><span class="p">,</span> <span class="n">resources</span><span class="o">=</span><span class="p">[</span><span class="n">db</span><span class="p">,</span> <span class="n">broker</span><span class="p">])</span>
 </span></code></pre></div>
-<p><code>AsyncDatabaseManager</code>, <code>MessageBroker</code> e <code>AsyncMinIOClient</code> satisfazem o
+<p><code>AsyncDatabaseManager</code>, <code>MessageBroker</code> e <code>AsyncS3Client</code> satisfazem o
 protocolo <code>LifecycleResource</code>; qualquer objeto seu com os dois métodos
 também serve. São abertos da esquerda para a direita e fechados da
 direita para a esquerda, então quem depende de outro ainda o encontra

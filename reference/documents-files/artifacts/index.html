@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12097,6 +12097,8 @@
       
         
       
+        
+      
     
     
     
@@ -12159,6 +12161,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12830,7 +12860,7 @@ action, not a DB constraint).</p>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ArtifactRegistry</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">repository</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseRepository&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.repository.BaseRepository&lt;/code&gt;)" href="../../admin-data-api/db/#tempest_fastapi_sdk.db.repository.BaseRepository">BaseRepository</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.artifacts.registry.TModel">TModel</span></span><span class="p">],</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">minio</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">s3</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">bucket</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
 </span></code></pre></div>
@@ -12844,7 +12874,7 @@ action, not a DB constraint).</p>
         <p>Resolve, list and activate versions of a binary artifact.</p>
 <p>Generic over the concrete
 :class:<code>~tempest_fastapi_sdk.artifacts.ArtifactVersionMixin</code> table so
-every method returns the project's own rows. The optional <code>minio</code> /
+every method returns the project's own rows. The optional <code>s3</code> /
 <code>bucket</code> pair is not used by the registry itself — it is held so
 callers (and the manifest <code>digest_source</code>) can reach object storage
 without threading a second dependency through.</p>
@@ -12878,9 +12908,9 @@ artifact-version table.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.minio">minio</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.artifacts.registry.ArtifactRegistry.s3">s3</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12904,6 +12934,8 @@ for digesting / serving the stored bytes.</p>
     </table>
 
         <p>Initialize the registry.</p>
+<p>The keyword was <code>minio</code> until 0.392.x; 1.0.0 renamed it to <code>s3</code>
+with no alias, so <code>minio=</code> raises <code>TypeError</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -12936,10 +12968,10 @@ concrete artifact-version model.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                <code>minio</code>
+                <code>s3</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13395,7 +13427,7 @@ caching hints and the enclosing envelope to the application.</p>
 every artifact and asks <code>digest_source</code> for each row's <code>(sha256,
 size)</code>. The caller's <code>digest_source</code> decides where the bytes come
 from — typically
-:func:<code>~tempest_fastapi_sdk.artifacts.object_digest</code> against MinIO,
+:func:<code>~tempest_fastapi_sdk.artifacts.object_digest</code> against S3,
 with a :func:<code>~tempest_fastapi_sdk.artifacts.file_digest</code> fallback to
 a bundled on-disk file.</p>
 
@@ -13579,13 +13611,13 @@ path string, so repeat calls never re-read the file.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.artifacts.digest.object_digest" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">object_digest</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="int">int</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">object_digest</span><span class="p">(</span><span class="n">client</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="int">int</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Return the streamed <code>(sha256, size)</code> of a stored object, memoized.</p>
-<p>Streams the object from MinIO/S3 chunk by chunk (never loading the
+<p>Streams the object from S3 chunk by chunk (never loading the
 whole payload into memory) and caches the result by <code>(bucket,
 key)</code> — safe because an object key is immutable for its content.</p>
 
@@ -13606,7 +13638,7 @@ key)</code> — safe because an object key is immutable for its content.</p>
                 <code>client</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></code>
             </td>
             <td>
               <div class="doc-md-description">

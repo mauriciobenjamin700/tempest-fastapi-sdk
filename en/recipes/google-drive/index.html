@@ -7864,7 +7864,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12247,6 +12247,8 @@
       
         
       
+        
+      
     
     
     
@@ -12309,6 +12311,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12834,7 +12864,7 @@ wants to see them in a Google Drive folder, not in an S3 bucket. This recipe
 wires <code>UploadUtils</code> to a company folder (or Shared Drive) through a
 <strong>service account</strong>: no user login, no consent screen.</p>
 <p>The backend is <code>GoogleDriveUploadStorage</code>. It implements the same
-<code>UploadStorage</code> protocol as the local disk and MinIO, so your upload route
+<code>UploadStorage</code> protocol as the local disk and S3, so your upload route
 does not change at all: only the object passed as <code>backend=</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[upload,google-drive]&gt;=0.373.0"</span>
 </span></code></pre></div>
@@ -13127,7 +13157,7 @@ checks the splat against the signature.</p>
 <li><strong><code>UploadUtils(backend=storage, ...)</code></strong> still validates extension, MIME,
   size and magic bytes before any byte leaves the service.</li>
 <li><strong><code>uploads.save(...)</code></strong> returns the <em>key</em> (<code>contracts/&lt;uuid&gt;.pdf</code>). That is
-  what you store in the database, as with the local disk and MinIO.</li>
+  what you store in the database, as with the local disk and S3.</li>
 </ul>
 <h2 id="how-a-key-becomes-a-file">How a key becomes a file<a class="headerlink" href="#how-a-key-becomes-a-file" title="Permanent link">&para;</a></h2>
 <p>Drive identifies files by <strong>id</strong>, not by path, and accepts two files with the
@@ -13161,7 +13191,7 @@ generates (uuid + extension) fits easily; mind
 <p>Writing a key that already exists <strong>replaces the content of that same
 file</strong>: same id, same link, new media (resumable <code>files.update</code>). No new file
 is created, and <code>exists</code> keeps finding exactly one — the same behaviour as
-overwriting on the local disk or MinIO.</p>
+overwriting on the local disk or S3.</p>
 <div class="admonition warning">
 <p class="admonition-title">Two simultaneous writes of a new key</p>
 <p>As far as the Drive documentation shows, there is no conditional create

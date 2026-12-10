@@ -7693,7 +7693,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12076,6 +12076,8 @@
       
         
       
+        
+      
     
     
     
@@ -12138,6 +12140,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12705,7 +12735,7 @@
 <td>5672 (AMQP) + 15672 (UI)</td>
 </tr>
 <tr>
-<td><code>[minio]</code></td>
+<td><code>[s3]</code></td>
 <td><code>quay.io/minio/minio</code> + bootstrap mc</td>
 <td>9000 (API) + 9001 (Console)</td>
 </tr>
@@ -12722,7 +12752,7 @@ and nothing outside the machine does. The API does not need those ports —
 inside the compose it talks to the infra by service name (see the
 <a href="#the-prod-profile-the-api-inside-the-compose"><code>prod</code> profile</a>).</p>
 <p>Example — service using cache + S3 uploads + emails:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>tempest<span class="w"> </span>new<span class="w"> </span>my_service<span class="w"> </span>--extras<span class="w"> </span>auth,cache,minio,email
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>tempest<span class="w"> </span>new<span class="w"> </span>my_service<span class="w"> </span>--extras<span class="w"> </span>auth,cache,s3,email
 </span></code></pre></div>
 <p>Generates:</p>
 <ul>
@@ -12851,7 +12881,7 @@ compose network</strong>, next to the infra:</p>
 <tr>
 <td><code>STORAGE_ENDPOINT</code></td>
 <td><code>minio:9000</code></td>
-<td><code>[minio]</code></td>
+<td><code>[s3]</code></td>
 </tr>
 </tbody>
 </table>
@@ -12872,7 +12902,7 @@ SQLite, and Postgres was never touched.</p>
   network.</p>
 </li>
 <li><strong><code>depends_on</code> with <code>condition: service_healthy</code></strong>, one per extra service
-  (all of them have a <code>healthcheck</code>). With <code>[minio]</code>, the API also waits for
+  (all of them have a <code>healthcheck</code>). With <code>[s3]</code>, the API also waits for
   <code>minio-bootstrap</code> to finish (<code>service_completed_successfully</code>), so the
   <code>uploads</code> bucket exists before the first request.</li>
 <li><strong><code>healthcheck</code> on <code>/health/readiness</code>, via <code>urllib</code>.</strong>
@@ -12881,7 +12911,7 @@ SQLite, and Postgres was never touched.</p>
   <code>/health/readiness</code> — <strong><code>/health</code> alone answers <code>404</code></strong>. Readiness answers
   <code>503</code> while the database is unreachable, and <code>urlopen</code> raises on it, so
   <code>healthy</code> means the app reached Postgres. It checks <strong>only the
-  database</strong>: Redis, RabbitMQ and MinIO are not in the scaffold's payload.</li>
+  database</strong>: Redis, RabbitMQ and S3 are not in the scaffold's payload.</li>
 <li><strong><code>env_file: .env</code> is required under the profile.</strong> Without <code>.env</code>,
   <code>docker compose --profile prod config</code> fails with
   <code>env file .../.env not found</code>; the dev <code>docker compose up -d</code> keeps
@@ -12931,9 +12961,9 @@ with <code>DATABASE_MIGRATE_ON_STARTUP=false</code> and run
 start applies it.</p>
 <p>Image tags are pinned by the SDK — bump them through <code>pyproject.toml</code> of the SDK, not on a per-project basis. Current versions (v0.26.0+): <code>postgres:18-alpine</code>, <code>redis:8-alpine</code>, <code>rabbitmq:4-management-alpine</code>.</p>
 <h2 id="regenerating-docker-composeyaml-in-an-existing-project">Regenerating <code>docker-compose.yaml</code> in an existing project<a class="headerlink" href="#regenerating-docker-composeyaml-in-an-existing-project" title="Permanent link">&para;</a></h2>
-<p>When you change installed extras (<code>uv add "tempest-fastapi-sdk[minio]"</code>) or the SDK bumps image versions, regenerate with:</p>
+<p>When you change installed extras (<code>uv add "tempest-fastapi-sdk[s3]"</code>) or the SDK bumps image versions, regenerate with:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tempest<span class="w"> </span>generate<span class="w"> </span>--docker<span class="w">                        </span><span class="c1"># read extras from local pyproject.toml</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>tempest<span class="w"> </span>generate<span class="w"> </span>--docker<span class="w"> </span>--extras<span class="w"> </span>cache,minio<span class="w">   </span><span class="c1"># force explicit extras</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>tempest<span class="w"> </span>generate<span class="w"> </span>--docker<span class="w"> </span>--extras<span class="w"> </span>cache,s3<span class="w">   </span><span class="c1"># force explicit extras</span>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>tempest<span class="w"> </span>generate<span class="w"> </span>--docker<span class="w"> </span>--name<span class="w"> </span>my-svc<span class="w">          </span><span class="c1"># override container-name prefix</span>
 </span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>tempest<span class="w"> </span>generate<span class="w"> </span>--docker<span class="w"> </span>--force<span class="w">                </span><span class="c1"># overwrite an existing compose file</span>
 </span></code></pre></div>

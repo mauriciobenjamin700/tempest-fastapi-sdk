@@ -7869,7 +7869,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12084,6 +12084,8 @@
       
         
       
+        
+      
     
     
     
@@ -12146,6 +12148,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -13039,12 +13069,6 @@ a coluna "Extra" é o que o <strong>cliente</strong> que consome a configuraçã
 <td><code>mercado_pago_kwargs()</code> → <code>HTTPClientKwargs</code></td>
 </tr>
 <tr>
-<td><code>MinIOSettings</code></td>
-<td><code>[minio]</code></td>
-<td>nome antigo de <code>StorageSettings</code>; compor emite <code>DeprecationWarning</code> (20)</td>
-<td>—</td>
-</tr>
-<tr>
 <td><code>OAuthSettings</code></td>
 <td>—</td>
 <td><code>OAUTH_REDIRECT_BASE_URL</code>, <code>OAUTH_GOOGLE_CLIENT_ID</code>, <code>OAUTH_GITHUB_CLIENT_ID</code> (6)</td>
@@ -13094,9 +13118,9 @@ a coluna "Extra" é o que o <strong>cliente</strong> que consome a configuraçã
 </tr>
 <tr>
 <td><code>StorageSettings</code></td>
-<td><code>[minio]</code> para <code>s3</code>; <code>local</code> sem extra</td>
+<td><code>[s3]</code> para <code>s3</code>; <code>local</code> sem extra</td>
 <td><code>STORAGE_BACKEND</code>, <code>STORAGE_ENDPOINT</code>, <code>STORAGE_DEFAULT_BUCKET</code>, <code>STORAGE_LOCAL_DIR</code> (20)</td>
-<td><code>storage_kwargs()</code> → <code>StorageKwargs</code>, <code>minio_kwargs()</code> → <code>StorageKwargs</code>, <code>local_storage_kwargs()</code> → <code>LocalStorageKwargs</code></td>
+<td><code>storage_kwargs()</code> → <code>StorageKwargs</code>, <code>local_storage_kwargs()</code> → <code>LocalStorageKwargs</code></td>
 </tr>
 <tr>
 <td><code>TaskIQSettings</code></td>

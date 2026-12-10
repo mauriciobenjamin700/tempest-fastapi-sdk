@@ -15,10 +15,10 @@ O módulo `tempest_fastapi_sdk.artifacts` entrega o **núcleo genérico** desse 
 
 ## Instalação
 
-O digest de objetos e servir bytes usa o cliente MinIO, que vem no extra `[minio]`:
+O digest de objetos e servir bytes usa o cliente S3, que vem no extra `[s3]`:
 
 ```bash
-uv add "tempest-fastapi-sdk[minio]"
+uv add "tempest-fastapi-sdk[s3]"
 ```
 
 O resto (mixin, registry, digest de arquivo, ação admin) roda só com o core.
@@ -45,20 +45,20 @@ Pronto — você herda `id` / `is_active` / `created_at` / `updated_at` do `Base
 
 ## 2. O registry
 
-`ArtifactRegistry` recebe um `BaseRepository` ligado à sua tabela e, opcionalmente, o cliente MinIO + bucket.
+`ArtifactRegistry` recebe um `BaseRepository` ligado à sua tabela e, opcionalmente, o cliente S3 + bucket.
 
 ```python
 from tempest_fastapi_sdk import BaseRepository
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.artifacts import ArtifactRegistry
 
 from src.db.models import ModelVersion
 
 
-def build_registry(session, storage: AsyncMinIOClient) -> ArtifactRegistry[ModelVersion]:
+def build_registry(session, storage: AsyncS3Client) -> ArtifactRegistry[ModelVersion]:
     """Monta o registry para a tabela de versões de modelo."""
     repository: BaseRepository[ModelVersion] = BaseRepository(session, model=ModelVersion)
-    return ArtifactRegistry(repository, minio=storage, bucket="models")
+    return ArtifactRegistry(repository, s3=storage, bucket="models")
 ```
 
 As três operações:
@@ -68,7 +68,7 @@ import asyncio
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
@@ -77,7 +77,7 @@ from src.db.repositories import build_registry
 # Num serviço, a sessão real vem de `db.get_session_context()`; aqui, do SQLite.
 session = AsyncSession(create_async_engine("sqlite+aiosqlite:///:memory:"))
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
 version_id = UUID("6f1c3d84-2a55-4d0b-9d7e-0c1a2b3c4d5e")
 
@@ -108,12 +108,12 @@ Os dois helpers devolvem `(sha256, size)` **sem carregar o arquivo inteiro na me
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import file_digest, object_digest
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 async def main() -> None:
@@ -121,7 +121,7 @@ async def main() -> None:
     # Arquivo em disco (o fallback empacotado), cacheado pelo caminho:
     sha256, size = await file_digest("/opt/models/detect.onnx")
 
-    # Objeto no MinIO, cacheado por (bucket, key):
+    # Objeto no S3, cacheado por (bucket, key):
     sha256, size = await object_digest(storage, "models", "detect/1.2.0.onnx")
 
 
@@ -130,13 +130,13 @@ asyncio.run(main())
 
 ## 4. O manifesto
 
-`build_manifest_entries` percorre as versões atuais e pede o `(sha256, size)` de cada uma a um **`digest_source` que você fornece** — é aí que você decide de onde vêm os bytes (MinIO para versões ativas, disco para o fallback empacotado).
+`build_manifest_entries` percorre as versões atuais e pede o `(sha256, size)` de cada uma a um **`digest_source` que você fornece** — é aí que você decide de onde vêm os bytes (S3 para versões ativas, disco para o fallback empacotado).
 
 ```python
 import asyncio
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import (
@@ -151,16 +151,16 @@ from src.db.repositories import build_registry
 # Num serviço, a sessão real vem de `db.get_session_context()`; aqui, do SQLite.
 session = AsyncSession(create_async_engine("sqlite+aiosqlite:///:memory:"))
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 async def main() -> None:
     """Run this example."""
 
     async def model_digest(row: ModelVersion) -> tuple[str, int]:
-        """Digest da versão atual a partir do objeto no MinIO."""
+        """Digest da versão atual a partir do objeto no S3."""
         return await object_digest(storage, "models", row.file_key)
 
     entries: list[ArtifactManifestEntry] = await build_manifest_entries(
@@ -178,7 +178,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import build_manifest_entries, object_digest
@@ -196,9 +196,9 @@ async def model_digest(row: ModelVersion) -> tuple[str, int]:
     return await object_digest(storage, "models", row.file_key)
 
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 router = APIRouter(prefix="/models", tags=["models"])
@@ -251,7 +251,7 @@ Selecione **uma** versão na lista, escolha "Ativar versão" — o painel liga `
 
 ## 6. Servir os bytes (com fallback)
 
-Resolva a versão ativa; se existir, faça streaming do MinIO; senão, sirva o arquivo empacotado em disco.
+Resolva a versão ativa; se existir, faça streaming do S3; senão, sirva o arquivo empacotado em disco.
 
 ```python
 from fastapi import APIRouter
@@ -259,7 +259,7 @@ from fastapi.responses import FileResponse
 from starlette.responses import StreamingResponse
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
@@ -268,9 +268,9 @@ from src.db.repositories import build_registry
 # Num serviço, a sessão real vem de `db.get_session_context()`; aqui, do SQLite.
 session = AsyncSession(create_async_engine("sqlite+aiosqlite:///:memory:"))
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 router = APIRouter()
@@ -278,7 +278,7 @@ router = APIRouter()
 
 @router.get("/{name}.onnx", response_model=None)
 async def download(name: str) -> StreamingResponse | FileResponse:
-    """Serve a versão ativa do MinIO, ou o arquivo empacotado."""
+    """Serve a versão ativa do S3, ou o arquivo empacotado."""
     active = await registry.current(name)
     if active is not None:
         return await storage.download_response(

@@ -6,7 +6,7 @@ on one machine, that server is one more piece to start, upgrade and watch.
 
 `LocalObjectStorageClient` keeps the objects **in a directory of the server
 itself** and answers the same calls as
-[`AsyncMinIOClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) — `put_object`, `stat_object`,
+[`AsyncS3Client`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) — `put_object`, `stat_object`,
 `stream_object`, `list_objects`, `remove_object`, `remove_objects`,
 `presigned_get_url`, `presigned_put_url`. The rest of the service does not
 change.
@@ -242,7 +242,7 @@ purpose and fails. A link signed with none of them still works as before.
 
 ```python
 from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, LocalObjectStorageClient
+from tempest_fastapi_sdk.storage import AsyncS3Client, LocalObjectStorageClient
 
 
 class Settings(StorageSettings, BaseAppSettings):
@@ -250,7 +250,7 @@ class Settings(StorageSettings, BaseAppSettings):
 
 
 settings = Settings()
-client: AsyncMinIOClient | LocalObjectStorageClient = settings.build_storage_client()
+client: AsyncS3Client | LocalObjectStorageClient = settings.build_storage_client()
 ```
 
 ```env
@@ -626,7 +626,7 @@ It does not protect:
 ## Recap
 
 * `LocalObjectStorageClient` keeps objects in a directory and speaks the same
-  language as `AsyncMinIOClient`.
+  language as `AsyncS3Client`.
 * The "presigned" links point at the API; `make_local_storage_router` serves
   them, at the app root.
 * `STORAGE_BACKEND=local` + `build_storage_client()` swap the backend without

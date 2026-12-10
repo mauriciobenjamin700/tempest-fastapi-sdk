@@ -7738,7 +7738,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11953,6 +11953,8 @@
       
         
       
+        
+      
     
     
     
@@ -12015,6 +12017,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12588,7 +12618,7 @@ lugar, renomeação e exclusão.</p>
 </span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>    <span class="p">)</span>
 </span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="p">)</span>
 </span></code></pre></div>
-<p>Com MinIO/S3 é a mesma linha: <code>StorageBrowserService(AsyncMinIOClient(...))</code>.
+<p>Com S3 é a mesma linha: <code>StorageBrowserService(AsyncS3Client(...))</code>.
 O serviço usa só cinco chamadas — <code>list_objects</code>, <code>stat_object</code>,
 <code>stream_object</code>, <code>put_object</code> e <code>remove_object</code> (o protocolo
 <code>AdminStorageClient</code>) —, que os dois clientes do SDK implementam.</p>

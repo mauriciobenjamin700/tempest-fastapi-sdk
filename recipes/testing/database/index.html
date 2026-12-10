@@ -7728,7 +7728,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12079,6 +12079,8 @@
       
         
       
+        
+      
     
     
     
@@ -12141,6 +12143,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12837,15 +12867,13 @@ conexão, não uma migração.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>test_session</code> e <code>test_database</code> viraram <code>make_test_session</code> e <code>make_test_database</code></p>
 <p>O pytest coleta como teste <strong>toda função importada</strong> num módulo de teste
-cujo nome comece com <code>test</code>. Com os nomes antigos, um
+cujo nome comece com <code>test</code>. Com os nomes da 0.x, um
 <code>from tempest_fastapi_sdk.testing import test_session</code> fazia a suíte
 ganhar um item fantasma, <code>test_x.py::test_session</code>, que "passava" sem
 testar nada e emitia <code>PytestReturnNotNoneWarning</code> — falha de verdade em
 quem roda com <code>-W error</code> ou <code>filterwarnings = ["error"]</code>.</p>
-<p>Os nomes antigos continuam importáveis como alias deprecado: cada
-chamada emite <code>DeprecationWarning</code>, e os dois carregam <code>__test__ = False</code>,
-então o pytest não os coleta mais. Troque o import pelo nome novo; o
-alias sai numa versão futura.</p>
+<p>Os nomes antigos saíram na 1.0.0; troque o import pelo nome novo
+(<a href="../../../migration/1-0/#test_database-e-test_session">Guia de migração 1.0</a>).</p>
 </div>
 <h3 id="o-engine-de-teste-confere-chave-estrangeira">O engine de teste confere chave estrangeira<a class="headerlink" href="#o-engine-de-teste-confere-chave-estrangeira" title="Permanent link">&para;</a></h3>
 <p><code>create_test_engine</code> — e com ele <code>make_test_database</code> e <code>make_test_session</code> — monta o

@@ -25,7 +25,7 @@ A Mercado Livre / Shopee–style platform where:
 - Orders run a state machine (`PENDING → PAID → SHIPPED → DELIVERED` + cancellation).
 - Stock is an append-only ledger (auditable).
 
-Covers JWT auth, multi-tenant via memberships, cursor pagination, checkout idempotency, uploads (product images via MinIO), transactional emails (invitations / confirmations), SSE (real-time order status), Prometheus metrics.
+Covers JWT auth, multi-tenant via memberships, cursor pagination, checkout idempotency, uploads (product images via S3), transactional emails (invitations / confirmations), SSE (real-time order status), Prometheus metrics.
 
 ## How to use this section
 

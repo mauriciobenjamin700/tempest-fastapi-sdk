@@ -62,7 +62,7 @@ site.register(
 A `String` column that stores a file's path/key can render as a **file
 input** on the form. List the column in `upload_fields` and pass an
 `upload_storage` (the SDK's existing backends — `LocalUploadStorage` /
-`MinIOUploadStorage`). On submit the file is saved to storage and the
+`S3UploadStorage`). On submit the file is saved to storage and the
 **returned key** is written to the column.
 
 ```python
@@ -76,15 +76,15 @@ from src.db.models import DocumentModel
 site.register(AdminModel(
     model=DocumentModel,
     upload_fields=[DocumentModel.attachment],   # String column holding the key
-    upload_storage=LocalUploadStorage("media/"),  # or MinIOUploadStorage(...)
+    upload_storage=LocalUploadStorage("media/"),  # or S3UploadStorage(...)
 ))
 ```
 
 !!! info "Installation"
     The upload backends do not ship with `[admin]`. `LocalUploadStorage`
     needs the `[upload]` extra — `uv add "tempest-fastapi-sdk[upload]"`
-    (pulls in `aiofiles`); `MinIOUploadStorage` needs `[minio]` —
-    `uv add "tempest-fastapi-sdk[minio]"` (pulls in `minio`).
+    (pulls in `aiofiles`); `S3UploadStorage` needs `[s3]` —
+    `uv add "tempest-fastapi-sdk[s3]"` (pulls in `minio`).
 
 - The form becomes `multipart/form-data` automatically when `upload_fields` is set.
 - **Create**: a file is required only when the column is `NOT NULL` with no default.
@@ -139,7 +139,7 @@ invoices: AdminModel[InvoiceModel] = AdminModel(
 ```
 
 On the record's page, each filled upload field shows a **Download** link: a
-storage that mints temporary URLs (`MinIOUploadStorage`) redirects to one;
+storage that mints temporary URLs (`S3UploadStorage`) redirects to one;
 `LocalUploadStorage` serves the file as an attachment, with
 `X-Content-Type-Options: nosniff`.
 

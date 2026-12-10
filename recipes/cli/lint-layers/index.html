@@ -7885,7 +7885,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12100,6 +12100,8 @@
       
         
       
+        
+      
     
     
     
@@ -12162,6 +12164,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12934,7 +12964,7 @@ saem assim (saída real, exit code <code>0</code>, porque são só avisos):</p>
 <code>db/models/users/</code>), com <code>__init__</code> relativo, <code>/api</code> só no
 <code>build_api_router</code> e testes com <code>Cenário:</code>/<code>Esperado:</code>: o
 <code>tempest lint-layers</code> não acusa nada, nem aviso (medido sem extras, com
-<code>auth,queue,tasks,ssr</code> e com <code>admin,email,minio,cache,tasks-redis</code>; o
+<code>auth,queue,tasks,ssr</code> e com <code>admin,email,s3,cache,tasks-redis</code>; o
 <code>tests/cli/test_layer_lint.py</code> fixa os três).</p>
 </div>
 <h2 id="o-que-service-e-controller-recebem-aviso">O que service e controller recebem (aviso)<a class="headerlink" href="#o-que-service-e-controller-recebem-aviso" title="Permanent link">&para;</a></h2>

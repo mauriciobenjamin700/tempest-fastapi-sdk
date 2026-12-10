@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -10578,122 +10578,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;MinIOSettings
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label=" MinIOSettings">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_ENDPOINT" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_ENDPOINT
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_ACCESS_KEY" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_ACCESS_KEY
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_SECRET_KEY" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_SECRET_KEY
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_SECURE" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_SECURE
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_REGION" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_REGION
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_DEFAULT_BUCKET" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_DEFAULT_BUCKET
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_PUBLIC_ENDPOINT" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_PUBLIC_ENDPOINT
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_PUBLIC_SECURE" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;MINIO_PUBLIC_SECURE
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.model_post_init" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;model_post_init
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10743,17 +10627,6 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;storage_kwargs
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.minio_kwargs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;minio_kwargs
       
     </span>
   </a>
@@ -14199,6 +14072,8 @@
       
         
       
+        
+      
     
     
     
@@ -14261,6 +14136,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -14878,6 +14781,12 @@ with the actionable message raised by :class:<code>AppSettingsMeta</code>.</p>
   composing variables such as <code>REDIS_HOST</code>/<code>REDIS_PORT</code> into
   <code>REDIS_URL</code>). Collected across the MRO with the same conflict
   check, warning, boot log and <code>ENV_ALIASES_STRICT</code> enforcement.</li>
+<li>:attr:<code>REMOVED_ENV_VARS</code> — old names the class no longer reads at
+  all, mapped to their replacement. Setting one, in the process
+  environment or <code>.env</code>, refuses to build with a <code>SettingsError</code>
+  naming the rename (never the value): once an alias is dropped, a
+  deploy still carrying only the old name would otherwise boot on the
+  field's default without a word.</li>
 </ul>
 
 
@@ -14934,6 +14843,20 @@ parent's.</p>
 function receiving the merged raw environment mapping and
 returning the converted string value or <code>None</code>. Declared
 per class and collected across the whole MRO.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.settings.base.BaseAppSettings.REMOVED_ENV_VARS">REMOVED_ENV_VARS</span></code></td>
+            <td>
+                  <code><span title="typing.ClassVar">ClassVar</span>[<span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="str">str</span>]]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Environment
+variable name the class stopped reading, mapped to the name
+that replaced it. Declared per class and collected across the
+whole MRO.</p>
               </div>
             </td>
           </tr>
@@ -15151,8 +15074,9 @@ secrets directory.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When a deprecated environment variable or
-converter conflicts with its canonical replacement, or
+                <p>When a variable of :attr:<code>REMOVED_ENV_VARS</code> is
+set, when a deprecated environment variable or converter
+conflicts with its canonical replacement, or
 when <code>ENV_ALIASES_STRICT</code> is truthy and any deprecated
 variable or converter matched.</p>
               </div>
@@ -15528,9 +15452,10 @@ alias or converter matched.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When a deprecated alias or converter conflicts
-with its canonical variable, fails to convert, or is matched
-while <code>ENV_ALIASES_STRICT</code> is enabled.</p>
+                <p>When a variable of <code>REMOVED_ENV_VARS</code> is set,
+when a deprecated alias or converter conflicts with its
+canonical variable or fails to convert, or when one is
+matched while <code>ENV_ALIASES_STRICT</code> is enabled.</p>
               </div>
             </td>
           </tr>
@@ -15744,8 +15669,9 @@ for the canonical field or <code>None</code> when no legacy variable matched.</p
     <div class="doc doc-contents first">
 
         <p>Refuse a deprecated env var or converter set next to its replacement.</p>
-<p>Left alone, <code>STORAGE_SECRET_KEY</code> set by a new deploy script and a stale
-<code>MINIO_SECRET_KEY</code> in <code>.env</code> would both look configured while only one
+<p>Left alone, a new name set by a deploy script and a stale deprecated
+name in <code>.env</code> (<code>STORAGE_SECRET_KEY</code> and <code>MINIO_SECRET_KEY</code>, while
+the SDK still declared that pair) would both look configured while only one
 of them reaches the client. Setting both names (or the canonical name and
 a converter's output) to the <strong>same</strong> value is accepted, so a deploy can
 carry both during a migration window.</p>
@@ -17479,10 +17405,9 @@ may be read alongside encrypted ones, present only when
 
 
 
-        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code>.</p>
+        <p>Keyword arguments for :class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code>.</p>
 <p>Returned by :meth:<code>~tempest_fastapi_sdk.settings.StorageSettings.storage_kwargs</code>
-and its pre-rename alias
-:meth:<code>~tempest_fastapi_sdk.settings.StorageSettings.minio_kwargs</code>.</p>
+(<code>minio_kwargs</code> until 0.392.x; 1.0.0 removed it).</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -20510,7 +20435,7 @@ guard only checks the mixins the service actually lists:</p>
 <li>:class:<code>CORSSettings</code> — <code>"*"</code> in <code>CORS_ORIGINS</code>.</li>
 <li>:class:<code>TokenSettings</code> — an empty <code>TOKEN_SECRET</code>.</li>
 <li>:class:<code>TaskIQSettings</code> — an empty <code>TASKIQ_BROKER_URL</code>.</li>
-<li>:class:<code>StorageSettings</code> — the MinIO default access or secret key,
+<li>:class:<code>StorageSettings</code> — the local MinIO default access or secret key,
   <code>STORAGE_SECURE</code> off, or <code>STORAGE_PUBLIC_SECURE</code> explicitly
   off.</li>
 <li>:class:<code>EmailSettings</code> — a Mailpit/MailHog host, loopback on port
@@ -22838,7 +22763,7 @@ any. Default: <code>set()</code>.</p>
 
         <p>Map these settings onto :class:<code>UploadUtils</code> constructor kwargs.</p>
 <p>Uses <code>UPLOAD_DIR</code> as the local-disk <code>source</code>; pass an
-<code>AsyncMinIOClient</code> to <code>UploadUtils</code> directly when storing in a
+<code>AsyncS3Client</code> to <code>UploadUtils</code> directly when storing in a
 bucket instead.</p>
 
 
@@ -27325,489 +27250,6 @@ Default: <code>65536</code>.</p>
 
 
 
-<h3 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">MinIOSettings</span>
-
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings" class="headerlink" title="Permanent link">&para;</a></h3>
-
-
-    <div class="doc doc-contents ">
-            <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.mixins._storage.StorageSettings&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.mixins.StorageSettings">StorageSettings</a></code></p>
-
-
-
-        <p>Deprecated name of :class:<code>StorageSettings</code>.</p>
-<p>Composing it (or instantiating it directly) emits a
-:class:<code>~tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning</code>
-naming the release that removes it; switch the base to
-:class:<code>StorageSettings</code>.
-The environment variables need no change — <code>MINIO_*</code> keeps working
-on both classes — and the <code>MINIO_*</code> attributes below keep code that
-reads <code>settings.MINIO_ENDPOINT</code> working until it moves to the
-<code>STORAGE_*</code> attributes.</p>
-
-
-
-
-
-
-
-
-
-
-
-<div class="doc doc-children">
-
-
-
-
-
-
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_ENDPOINT" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_ENDPOINT</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_ENDPOINT" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_ENDPOINT</span><span class="p">:</span> <span class="n"><span title="str">str</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_ENDPOINT</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>str</code></td>            <td>
-                  <code><span title="str">str</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The storage endpoint.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_ACCESS_KEY" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_ACCESS_KEY</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_ACCESS_KEY" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_ACCESS_KEY</span><span class="p">:</span> <span class="n"><span title="str">str</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_ACCESS_KEY</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>str</code></td>            <td>
-                  <code><span title="str">str</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The access key.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_SECRET_KEY" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_SECRET_KEY</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_SECRET_KEY" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_SECRET_KEY</span><span class="p">:</span> <span class="n"><span title="pydantic.SecretStr">SecretStr</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_SECRET_KEY</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>SecretStr</code></td>            <td>
-                  <code><span title="pydantic.SecretStr">SecretStr</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The secret key, masked like the field it reads.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_SECURE" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_SECURE</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_SECURE" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_SECURE</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_SECURE</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>bool</code></td>            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Whether the endpoint uses HTTPS.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_REGION" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_REGION</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_REGION" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_REGION</span><span class="p">:</span> <span class="n"><span title="str">str</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_REGION</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>str</code></td>            <td>
-                  <code><span title="str">str</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The S3 region.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_DEFAULT_BUCKET" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_DEFAULT_BUCKET</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_DEFAULT_BUCKET" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_DEFAULT_BUCKET</span><span class="p">:</span> <span class="n"><span title="str">str</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_DEFAULT_BUCKET</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>str</code></td>            <td>
-                  <code><span title="str">str</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The default bucket.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_PUBLIC_ENDPOINT" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_PUBLIC_ENDPOINT</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_PUBLIC_ENDPOINT" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_PUBLIC_ENDPOINT</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_PUBLIC_ENDPOINT</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="str">str</span> | None</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>str | None: The public endpoint, or <code>None</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_PUBLIC_SECURE" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">MINIO_PUBLIC_SECURE</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.MINIO_PUBLIC_SECURE" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MINIO_PUBLIC_SECURE</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">|</span> <span class="kc">None</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Deprecated read of :attr:<code>StorageSettings.STORAGE_PUBLIC_SECURE</code>.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="bool">bool</span> | None</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>bool | None: HTTPS for the public endpoint, or <code>None</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-
-
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.MinIOSettings.model_post_init" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">model_post_init</span>
-
-
-<a href="#tempest_fastapi_sdk.settings.mixins.MinIOSettings.model_post_init" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">model_post_init</span><span class="p">(</span><span class="n">context</span><span class="p">:</span> <span class="n"><span title="object">object</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Warn when <code>MinIOSettings</code> itself is instantiated.</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>context</code>
-            </td>
-            <td>
-                  <code><span title="object">object</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Pydantic's post-init context, forwarded.</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
-
-
-
-  </div>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-class">
-
-
-
 <h3 id="tempest_fastapi_sdk.settings.mixins.StorageSettings" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">StorageSettings</span>
 
@@ -27822,22 +27264,21 @@ reads <code>settings.MINIO_ENDPOINT</code> working until it moves to the
 
 
         <p>S3-compatible object storage configuration.</p>
-<p>Consumed by :class:<code>tempest_fastapi_sdk.storage.AsyncMinIOClient</code>, which
+<p>Consumed by :class:<code>tempest_fastapi_sdk.storage.AsyncS3Client</code>, which
 speaks the S3 API to any compatible target (AWS S3, MinIO, Backblaze
-B2, Cloudflare R2, Wasabi, DigitalOcean Spaces) — the <code>MinIO</code> in
-the client's name is the library it uses, not a requirement on the
-server.</p>
+B2, Cloudflare R2, Wasabi, DigitalOcean Spaces). The client is built on
+the <code>minio</code> library, which is MinIO's S3 client, not a requirement on
+the server.</p>
 <p>Each attribute below is also the name of the environment variable
-that sets it (matched case-sensitively, no prefix). Every field that
-used to be <code>MINIO_*</code> (when this mixin was <code>MinIOSettings</code>) still
-reads the old name as a fallback through :attr:<code>DEPRECATED_ENV_ALIASES</code>
-and :class:<code>~tempest_fastapi_sdk.settings.DeprecatedEnvAliasesSettingsSource</code>.
-Setting both names of a pair to different values refuses to build — see
-:func:<code>~tempest_fastapi_sdk.settings.reject_conflicting_env_aliases</code> —
-and reading from a <code>MINIO_*</code> variable emits a <code>DeprecationWarning</code>
-and a structured boot log naming the replacement.</p>
-<p>The defaults are a local MinIO's (<code>minioadmin</code>/<code>minioadmin</code> over
-plain HTTP). In <code>ENV=production</code> (see :class:<code>EnvironmentSettings</code>)
+that sets it (matched case-sensitively, no prefix). The <code>MINIO_*</code>
+names this mixin read as fallbacks before 1.0.0 (when it was also
+published as <code>MinIOSettings</code>) are no longer read; setting one refuses
+to build with a <code>SettingsError</code> naming the <code>STORAGE_*</code> variable to
+use (:attr:<code>REMOVED_ENV_VARS</code>), so a deploy that never renamed them does
+not boot on the local MinIO defaults.</p>
+<p>The defaults are those of a local MinIO (an S3-compatible server:
+<code>minioadmin</code>/<code>minioadmin</code> over plain HTTP). In <code>ENV=production</code>
+(see :class:<code>EnvironmentSettings</code>)
 those keys, <code>STORAGE_SECURE=False</code> and an explicit
 <code>STORAGE_PUBLIC_SECURE=False</code> are refused — except that
 <code>STORAGE_SECURE=False</code> is accepted for the split-endpoint shape
@@ -27862,8 +27303,8 @@ behind an HTTPS public endpoint).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>host[:port]</code> without scheme. Old name
-<code>MINIO_ENDPOINT</code>. Default: <code>"localhost:9000"</code>.</p>
+                <p><code>host[:port]</code> without scheme.
+Default: <code>"localhost:9000"</code>.</p>
               </div>
             </td>
           </tr>
@@ -27874,8 +27315,8 @@ behind an HTTPS public endpoint).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>S3 access key / IAM user. Old name
-<code>MINIO_ACCESS_KEY</code>. Default: <code>"minioadmin"</code>.</p>
+                <p>S3 access key / IAM user.
+Default: <code>"minioadmin"</code>.</p>
               </div>
             </td>
           </tr>
@@ -27886,8 +27327,8 @@ behind an HTTPS public endpoint).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>S3 secret key. Old name
-<code>MINIO_SECRET_KEY</code>. Default: <code>"minioadmin"</code>.</p>
+                <p>S3 secret key.
+Default: <code>"minioadmin"</code>.</p>
               </div>
             </td>
           </tr>
@@ -27898,8 +27339,7 @@ behind an HTTPS public endpoint).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Use HTTPS when <code>True</code>. Old name
-<code>MINIO_SECURE</code>. Default: <code>False</code>.</p>
+                <p>Use HTTPS when <code>True</code>. Default: <code>False</code>.</p>
               </div>
             </td>
           </tr>
@@ -27910,8 +27350,7 @@ behind an HTTPS public endpoint).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>S3 region. Old name <code>MINIO_REGION</code>.
-Default: <code>"us-east-1"</code>.</p>
+                <p>S3 region. Default: <code>"us-east-1"</code>.</p>
               </div>
             </td>
           </tr>
@@ -27923,8 +27362,7 @@ Default: <code>"us-east-1"</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>Bucket ensured and used as the
-implicit target. Old name <code>MINIO_DEFAULT_BUCKET</code>.
-Default: <code>"uploads"</code>.</p>
+implicit target. Default: <code>"uploads"</code>.</p>
               </div>
             </td>
           </tr>
@@ -27938,8 +27376,7 @@ Default: <code>"uploads"</code>.</p>
                 <p>Public host presigned URLs
 are signed against, when the browser can't reach
 <code>STORAGE_ENDPOINT</code> directly. <code>None</code> reuses
-<code>STORAGE_ENDPOINT</code>. Old name <code>MINIO_PUBLIC_ENDPOINT</code>.
-Default: <code>None</code>.</p>
+<code>STORAGE_ENDPOINT</code>. Default: <code>None</code>.</p>
               </div>
             </td>
           </tr>
@@ -27951,8 +27388,8 @@ Default: <code>None</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>HTTPS for the public
-endpoint; <code>None</code> falls back to <code>STORAGE_SECURE</code>. Old name
-<code>MINIO_PUBLIC_SECURE</code>. Default: <code>None</code>.</p>
+endpoint; <code>None</code> falls back to <code>STORAGE_SECURE</code>.
+Default: <code>None</code>.</p>
               </div>
             </td>
           </tr>
@@ -27964,7 +27401,7 @@ endpoint; <code>None</code> falls back to <code>STORAGE_SECURE</code>. Old name
             <td>
               <div class="doc-md-description">
                 <p><code>True</code> makes
-<code>AsyncMinIOClient.serve_object</code> answer with
+<code>AsyncS3Client.serve_object</code> answer with
 <code>X-Accel-Redirect</code> for nginx instead of proxying the bytes.
 Default: <code>False</code>.</p>
               </div>
@@ -27992,7 +27429,7 @@ Default: <code>False</code>.</p>
                 <p>Kill-switch for the whole integration.
 <code>False</code> skips the production checks above, lists
 <code>"storage"</code> in :meth:<code>disabled_integrations</code> and makes
-:meth:<code>storage_kwargs</code> build an <code>AsyncMinIOClient</code> whose
+:meth:<code>storage_kwargs</code> build an <code>AsyncS3Client</code> whose
 every operation raises <code>IntegrationDisabledException</code>
 (<code>503</code>). Default: <code>True</code>.</p>
               </div>
@@ -28007,7 +27444,7 @@ every operation raises <code>IntegrationDisabledException</code>
               <div class="doc-md-description">
                 <p>Where objects live.
 <code>"s3"</code> (default) is an S3-compatible store through
-:class:<code>AsyncMinIOClient</code>; <code>"local"</code> is a directory of the
+:class:<code>AsyncS3Client</code>; <code>"local"</code> is a directory of the
 server through :class:<code>LocalObjectStorageClient</code>, with links
 signed to the app's own routes. :meth:<code>build_storage_client</code>
 picks the client from it.</p>
@@ -28115,7 +27552,7 @@ Default: <code>False</code>.</p>
                 <p>Bucket name to <code>{"access_key": ..., "secret_key": ...}</code>, as
 JSON, for a store that binds each key to one bucket. Set,
 :meth:<code>build_storage_client</code> returns a
-:class:<code>~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient</code>
+:class:<code>~tempest_fastapi_sdk.storage.BucketRoutedS3Client</code>
 that signs each call with the credential of the bucket it
 names, and <code>STORAGE_ACCESS_KEY</code> / <code>STORAGE_SECRET_KEY</code>
 answer every other bucket. A credential missing either key, or
@@ -28319,7 +27756,7 @@ neither key is present, so the dictionary is the one it always was.</p>
 
 
 <a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.build_storage_client" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">build_storage_client</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.LocalObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient">LocalObjectStorageClient</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">build_storage_client</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.LocalObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient">LocalObjectStorageClient</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -28331,8 +27768,8 @@ rest of the service does not care which one it got. With <code>local</code>,
 mount :func:<code>~tempest_fastapi_sdk.storage.make_local_storage_router</code>
 so the links it signs have a route to land on.</p>
 <p>With <code>s3</code> and <code>STORAGE_BUCKET_CREDENTIALS</code> set, the client is a
-:class:<code>~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient</code> — a
-subclass of :class:<code>AsyncMinIOClient</code>, so the annotation and every
+:class:<code>~tempest_fastapi_sdk.storage.BucketRoutedS3Client</code> — a
+subclass of :class:<code>AsyncS3Client</code>, so the annotation and every
 call site stay the same — that signs each bucket with its own key.</p>
 
 
@@ -28347,17 +27784,17 @@ call site stay the same — that signs each bucket with its own key.</p>
       <tbody>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.LocalObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient">LocalObjectStorageClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.LocalObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient">LocalObjectStorageClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>AsyncMinIOClient | LocalObjectStorageClient: The client, built</p>
+                <p>AsyncS3Client | LocalObjectStorageClient: The client, built</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
 <td><code>from</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncMinIOClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncMinIOClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.AsyncMinIOClient">AsyncMinIOClient</a> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.LocalObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient">LocalObjectStorageClient</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncS3Client&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.AsyncS3Client&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.AsyncS3Client">AsyncS3Client</a> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocalObjectStorageClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.LocalObjectStorageClient&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.local_client.LocalObjectStorageClient">LocalObjectStorageClient</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -28384,7 +27821,7 @@ call site stay the same — that signs each bucket with its own key.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>For <code>s3</code> without the <code>[minio]</code> extra.</p>
+                <p>For <code>s3</code> without the <code>[s3]</code> extra.</p>
               </div>
             </td>
           </tr>
@@ -28409,7 +27846,7 @@ call site stay the same — that signs each bucket with its own key.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Map these settings onto :class:<code>AsyncMinIOClient</code> kwargs.</p>
+        <p>Map these settings onto :class:<code>AsyncS3Client</code> kwargs.</p>
 <p>With <code>STORAGE_ENABLED</code> off the dictionary also carries
 <code>enabled=False</code>, so the same construction line builds a client
 that refuses every operation with <code>IntegrationDisabledException</code>
@@ -28443,53 +27880,7 @@ that never touches the flag is unchanged.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>AsyncMinIOClient(**settings.storage_kwargs())</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h4 id="tempest_fastapi_sdk.settings.mixins.StorageSettings.minio_kwargs" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">minio_kwargs</span>
-
-
-<a href="#tempest_fastapi_sdk.settings.mixins.StorageSettings.minio_kwargs" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">minio_kwargs</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.StorageKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.StorageKwargs">StorageKwargs</a></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Return :meth:<code>storage_kwargs</code> under its pre-rename name.</p>
-<p>Kept so code written against <code>MinIOSettings</code> keeps working
-after composing :class:<code>StorageSettings</code>; the output is the same
-dictionary.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>StorageKwargs</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageKwargs&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.kwargs.StorageKwargs&lt;/code&gt;)" href="#tempest_fastapi_sdk.settings.kwargs.StorageKwargs">StorageKwargs</a></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Same as :meth:<code>storage_kwargs</code>.</p>
+                <p><code>AsyncS3Client(**settings.storage_kwargs())</code>.</p>
               </div>
             </td>
           </tr>
@@ -28733,7 +28124,7 @@ HTTPS public host. All three must hold:</p>
 <li><code>STORAGE_PUBLIC_ENDPOINT</code> is set;</li>
 <li>the public scheme is HTTPS — <code>STORAGE_PUBLIC_SECURE=True</code>, or
   <code>None</code> with an <code>https://</code> public endpoint (what
-  <code>AsyncMinIOClient</code> resolves the same way).</li>
+  <code>AsyncS3Client</code> resolves the same way).</li>
 </ul>
 
 

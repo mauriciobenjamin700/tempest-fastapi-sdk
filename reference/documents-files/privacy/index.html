@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12390,6 +12390,8 @@
       
         
       
+        
+      
     
     
     
@@ -12452,6 +12454,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -13016,11 +13046,11 @@
   erasure (:func:<code>~tempest_fastapi_sdk.testing.assert_subject_graph_valid</code>
   turns that into a CI guard);</li>
 <li>:class:<code>SubjectObjectStorage</code> keeps every object of a subject under one
-  prefix of an :class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code> and
+  prefix of an :class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code> and
   erases the prefix in S3 batch deletes.</li>
 </ul>
 <p><code>SubjectGraph</code> needs only SQLAlchemy (base install).
-<code>SubjectObjectStorage</code> needs a client, which needs the <code>[minio]</code> extra;
+<code>SubjectObjectStorage</code> needs a client, which needs the <code>[s3]</code> extra;
 importing this package does not.</p>
 
 
@@ -14359,7 +14389,7 @@ values, for the tables in <code>value_matches</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a></span><span class="p">])</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a></span><span class="p">])</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14400,7 +14430,7 @@ values, for the tables in <code>value_matches</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14452,7 +14482,7 @@ deleted, with the store's error code and message.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14547,7 +14577,7 @@ b'...'
             <td>
               <div class="doc-md-description">
                 <p>The underlying object-storage client
-— an :class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code>, or
+— an :class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code>, or
 :class:<code>~tempest_fastapi_sdk.testing.fakes.FakeObjectStorageClient</code>
 in a test.</p>
               </div>
@@ -15093,11 +15123,11 @@ data omits <code>length</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+                  <code><span title="StorageException">StorageException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the upload fails (<code>AsyncMinIOClient</code>).</p>
+                <p>When the upload fails (<code>AsyncS3Client</code>).</p>
               </div>
             </td>
           </tr>
@@ -15390,7 +15420,7 @@ enforces.</p>
               <div class="doc-md-description">
                 <p>URL lifetime; at most 7 days. Default 15
 minutes, the same as
-:meth:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient.presigned_put_url</code>.</p>
+:meth:<code>~tempest_fastapi_sdk.storage.AsyncS3Client.presigned_put_url</code>.</p>
               </div>
             </td>
             <td>
@@ -15445,7 +15475,7 @@ minutes, the same as
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15678,7 +15708,7 @@ limits or <code>content_type</code> are invalid.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15712,7 +15742,7 @@ limits or <code>content_type</code> are invalid.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -15783,7 +15813,7 @@ limits or <code>content_type</code> are invalid.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15798,7 +15828,7 @@ limits or <code>content_type</code> are invalid.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15836,25 +15866,25 @@ limits or <code>content_type</code> are invalid.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the object is missing — from
-<code>AsyncMinIOClient</code> it is a
+<code>AsyncS3Client</code> it is a
 <code>StorageObjectNotFoundException</code>, which is one.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+                  <code><span title="StorageException">StorageException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>When the store refuses the request or cannot
-be reached (<code>AsyncMinIOClient</code>).</p>
+be reached (<code>AsyncS3Client</code>).</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15891,7 +15921,7 @@ be reached (<code>AsyncMinIOClient</code>).</p>
         <p>Read one subject's object into memory, optionally capped.</p>
 <p>With <code>max_bytes</code>, only the first <code>max_bytes</code> bytes are requested
 from the store (a <code>Range</code> read through
-:meth:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient.stream_object</code>),
+:meth:<code>~tempest_fastapi_sdk.storage.AsyncS3Client.stream_object</code>),
 and reading stops there even if the store answers with more. An
 object that was swapped for a larger one after a :meth:<code>stat</code> never
 enters memory whole.</p>
@@ -16014,25 +16044,25 @@ reading the rest of it.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the object is missing — from
-<code>AsyncMinIOClient</code> it is a
+<code>AsyncS3Client</code> it is a
 <code>StorageObjectNotFoundException</code>, which is one.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StorageException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.StorageException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.storage.StorageException">StorageException</a></code>
+                  <code><span title="StorageException">StorageException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>When the store refuses the request or cannot
-be reached (<code>AsyncMinIOClient</code>).</p>
+be reached (<code>AsyncS3Client</code>).</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;IntegrationDisabledException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.IntegrationDisabledException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.integration.IntegrationDisabledException">IntegrationDisabledException</a></code>
+                  <code><span title="IntegrationDisabledException">IntegrationDisabledException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16273,7 +16303,7 @@ be reached (<code>AsyncMinIOClient</code>).</p>
 
         <p>Erase every object under the subject's prefix.</p>
 <p>Lists the prefix and removes the keys with
-:meth:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient.remove_objects</code>
+:meth:<code>~tempest_fastapi_sdk.storage.AsyncS3Client.remove_objects</code>
 (one S3 <code>DeleteObjects</code> request per 1000 keys). Objects of other
 subjects are never listed, so never deleted. Calling it again is a
 no-op that returns <code>0</code>.</p>
@@ -16397,10 +16427,10 @@ the others are deleted.</p>
 
 
         <p>The object-storage calls :class:<code>SubjectObjectStorage</code> makes.</p>
-<p>:class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code> satisfies it, and so
+<p>:class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code> satisfies it, and so
 does :class:<code>~tempest_fastapi_sdk.testing.fakes.FakeObjectStorageClient</code>,
-which is what lets a test build the storage without MinIO. The
-signatures are <code>AsyncMinIOClient</code>'s, minus the keyword arguments the
+which is what lets a test build the storage without an S3 store. The
+signatures are <code>AsyncS3Client</code>'s, minus the keyword arguments the
 storage never passes.</p>
 
 
@@ -17062,7 +17092,7 @@ signed in.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17133,7 +17163,7 @@ signed in.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17523,7 +17553,7 @@ that satisfies this protocol can also be served by
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a></span><span class="p">]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17594,7 +17624,7 @@ that satisfies this protocol can also be served by
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">

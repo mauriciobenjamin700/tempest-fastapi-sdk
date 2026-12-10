@@ -938,7 +938,7 @@ wiring.
     outside a request (resources, logging, the lifespan, `server.py`,
     Alembic). `src/api/dependencies/resources.py` always holds `db`,
     `get_db` and `get_session`, `get_mailer` only with `[email]` and
-    `get_storage` only with `[minio]` — along with `EmailSettings` /
+    `get_storage` only with `[s3]` — along with `EmailSettings` /
     `StorageSettings` on `Settings`. The generated
     `tests/integration/system/test_service_info.py` swaps `TITLE` through `dependency_overrides[get_settings]` and checks
     that `GET /api/` answers the new value.

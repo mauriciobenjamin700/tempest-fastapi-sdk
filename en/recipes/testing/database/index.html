@@ -7562,7 +7562,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12081,6 +12081,8 @@
       
         
       
+        
+      
     
     
     
@@ -12143,6 +12145,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12839,15 +12869,13 @@ connection, not from a migration.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>test_session</code> and <code>test_database</code> became <code>make_test_session</code> and <code>make_test_database</code></p>
 <p>pytest collects as a test <strong>every imported function</strong> in a test module
-whose name starts with <code>test</code>. With the old names, a
+whose name starts with <code>test</code>. With the 0.x names, a
 <code>from tempest_fastapi_sdk.testing import test_session</code> gave the suite a
 phantom item, <code>test_x.py::test_session</code>, that "passed" without testing
 anything and emitted <code>PytestReturnNotNoneWarning</code> — a real failure for
 anyone running with <code>-W error</code> or <code>filterwarnings = ["error"]</code>.</p>
-<p>The old names stay importable as deprecated aliases: every call emits a
-<code>DeprecationWarning</code>, and both carry <code>__test__ = False</code>, so pytest no
-longer collects them. Switch the import to the new name; the alias goes
-away in a future release.</p>
+<p>The old names left in 1.0.0; switch the import to the new name
+(<a href="../../../migration/1-0/#test_database-and-test_session">1.0 migration guide</a>).</p>
 </div>
 <h3 id="the-test-engine-checks-foreign-keys">The test engine checks foreign keys<a class="headerlink" href="#the-test-engine-checks-foreign-keys" title="Permanent link">&para;</a></h3>
 <p><code>create_test_engine</code> — and with it <code>make_test_database</code> and <code>make_test_session</code> —

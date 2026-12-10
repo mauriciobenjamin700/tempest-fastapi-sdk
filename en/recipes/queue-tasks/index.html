@@ -7631,7 +7631,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12014,6 +12014,8 @@
       
         
       
+        
+      
     
     
     
@@ -12076,6 +12078,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12678,7 +12708,7 @@
 <li><strong>Cron without syntax</strong> — <code>CronEnum</code> / <code>CronOffsetEnum</code> / <code>WeekdayEnum</code> + helpers (<code>daily</code>, <code>weekdays</code>, <code>every_n_minutes</code>, …) to schedule by name; <code>CronOffsetEnum.BRASILIA</code> instead of <code>"-03:00"</code>.</li>
 <li><strong>Styles</strong> — decorators (<code>@mq.on</code>, <code>@tq.task</code>, <code>@tq.cron</code>) <strong>or</strong> classes (<code>Consumer</code> + <code>mq.register</code>, <code>TaskDef</code> + <code>tq.register</code>); both coexist.</li>
 <li><strong>Outbox</strong> — <code>BaseOutboxModel</code> + <code>OutboxRelay</code> + <code>save_with_outbox</code>, with the relay's <code>publish</code> pointing at <code>MessageBroker</code>. See <a href="../outbox/">Outbox</a>.</li>
-<li><strong>Rename (v0.94.0)</strong> — <code>AsyncBrokerManager</code> → <strong><code>AsyncQueueManager</code></strong> (thin wrapper; the old name warns with <code>TempestDeprecationWarning</code> and is removed in 1.0.0). The <code>MessageBroker</code> / <code>TaskQueue</code> facades stay recommended; <code>AsyncTaskBrokerManager</code> / <code>AsyncTaskScheduler</code> remain functional legacy.</li>
+<li><strong>Rename (v0.94.0)</strong> — <code>AsyncBrokerManager</code> → <strong><code>AsyncQueueManager</code></strong> (thin wrapper; the old name left in 1.0.0). The <code>MessageBroker</code> / <code>TaskQueue</code> facades stay recommended; <code>AsyncTaskBrokerManager</code> / <code>AsyncTaskScheduler</code> remain functional legacy.</li>
 </ul>
 
 

@@ -7686,7 +7686,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12069,6 +12069,8 @@
       
         
       
+        
+      
     
     
     
@@ -12131,6 +12133,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12720,7 +12750,7 @@ the mixins you use is ordinary, not broken.</p>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>tempest<span class="w"> </span>storage<span class="w"> </span>presign<span class="w"> </span>notes/2026-09.pdf<span class="w"> </span>--expires<span class="w"> </span><span class="m">900</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>tempest<span class="w"> </span>storage<span class="w"> </span>rm<span class="w"> </span>notes/2026-09.pdf
 </span></code></pre></div>
-<p>Everything goes through <code>AsyncMinIOClient(**settings.storage_kwargs())</code>, so the
+<p>Everything goes through <code>AsyncS3Client(**settings.storage_kwargs())</code>, so the
 endpoint, credentials, region and — the one that matters most — the <strong>public
 endpoint</strong> used to sign URLs are the service's own.</p>
 <div class="admonition warning">
@@ -12853,7 +12883,7 @@ updated.</p>
 </span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>FAIL  redis          ConnectionError: Error 111 connecting to cache:6379
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>SKIP  rabbitmq       no RABBITMQ_URL
 </span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>SKIP  smtp           SMTP_HOST is still the mixin default
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>SKIP  minio          the [minio] extra is not installed
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>SKIP  s3             the [s3] extra is not installed
 </span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>OK    config checks  no error (2 warning(s))
 </span></code></pre></div>
 <p>Every line is a <strong>real connection</strong>, not a deduction. It exits 1 when any

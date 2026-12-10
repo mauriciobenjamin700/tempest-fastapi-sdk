@@ -7969,7 +7969,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12184,6 +12184,8 @@
       
         
       
+        
+      
     
     
     
@@ -12246,6 +12248,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -13080,7 +13110,7 @@ sem segundo fator) não leva o header.</p>
 </span></code></pre></div>
 <h3 id="downloads-levam-os-mesmos-headers">Downloads levam os mesmos headers<a class="headerlink" href="#downloads-levam-os-mesmos-headers" title="Permanent link">&para;</a></h3>
 <p>Arquivo servido por <code>DownloadUtils</code>, <code>FileStoreUtils</code> ou
-<code>AsyncMinIOClient.download_response</code> não passa pelo <code>HardenedStaticFiles</code>, mas
+<code>AsyncS3Client.download_response</code> não passa pelo <code>HardenedStaticFiles</code>, mas
 sai com os mesmos <code>DEFAULT_STATIC_SECURITY_HEADERS</code> — header com o mesmo nome
 passado em <code>headers=</code> vence. E <code>as_attachment=False</code> só vira <code>inline</code> para tipo
 em <code>INLINE_SAFE_MEDIA_TYPES</code> (imagem raster, PDF, texto puro, áudio e vídeo);

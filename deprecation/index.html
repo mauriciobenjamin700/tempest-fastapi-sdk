@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para saber quanto tempo um nome depreciado do SDK continua funcionando; mostra o aviso TempestDeprecationWarning, como transformá-lo em erro e como silenciá-lo.">
+        <meta name="description" content="Use para saber quanto tempo um nome depreciado do SDK continua funcionando e o que só uma major quebra; mostra o TempestDeprecationWarning, como torná-lo erro e silenciá-lo.">
       
       
       
@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11957,30 +11957,13 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#raiz-na-10" class="md-nav__link">
+  <a href="#variaveis-de-ambiente" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Raiz na 1.0
+        Variáveis de ambiente
       
     </span>
   </a>
-  
-    <nav class="md-nav" aria-label="Raiz na 1.0">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#migrar-os-imports" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Migrar os imports
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -12022,6 +12005,8 @@
   
     
     
+      
+        
       
         
       
@@ -12113,6 +12098,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12593,158 +12606,78 @@
 
 
 <h1 id="politica-de-depreciacao">Política de depreciação<a class="headerlink" href="#politica-de-depreciacao" title="Permanent link">&para;</a></h1>
-<p>Quando o SDK renomeia ou remove um nome público, o nome antigo <strong>continua funcionando</strong> por pelo menos <strong>10 releases minor</strong>, emitindo um <code>TempestDeprecationWarning</code> que diz o nome novo e a versão em que o antigo sai. Só nessa versão o nome é apagado.</p>
+<p>Quando uma release minor ou patch do SDK renomeia ou remove um nome público, o nome antigo <strong>continua funcionando</strong> por pelo menos <strong>10 releases minor</strong>, emitindo um <code>TempestDeprecationWarning</code> que diz o nome novo e a versão em que o antigo sai — sempre a major seguinte. Uma release <strong>major</strong> é diferente: ela quebra direto, sem apelido nem período de aviso dentro dela.</p>
 <p>Esta página mostra o que você vê quando usa um nome depreciado, como transformar o aviso em erro na sua suíte e como silenciá-lo enquanto migra.</p>
 <h2 id="a-regra">A regra<a class="headerlink" href="#a-regra" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Renomear ou remover um nome público (classe, função, constante, parâmetro) deixa o nome antigo de pé, resolvendo para o novo.</li>
-<li>Usar o nome antigo emite <code>TempestDeprecationWarning</code>, com o nome novo e a versão de remoção na mensagem.</li>
-<li>Entre a release que deprecia e a que remove há pelo menos 10 releases minor. Uma release major também conta como janela inteira.</li>
-<li><strong>Nada sai antes da 1.0.0.</strong> Enquanto o SDK estiver na 0.x, toda versão de remoção é a 1.0.0: uma release minor nunca apaga um nome que você importa.</li>
+<li><strong>Na 0.x</strong>, renomear ou remover um nome público (classe, função, constante, parâmetro) deixou o nome antigo de pé, resolvendo para o novo, até a 1.0.0.</li>
+<li><strong>Depois da 1.0</strong>, a mesma regra numa minor ou patch: o nome antigo continua, resolvendo para o novo, por pelo menos 10 releases minor, e sai só na major seguinte (<code>removed_in</code> é sempre <code>X.0.0</code>). Uma release major também conta como janela inteira.</li>
+<li><strong>A própria major quebra direto.</strong> O que ela renomeia ou remove sem ter avisado antes não ganha apelido: o nome antigo deixa de existir naquela versão, e o guia de migração dela diz o que trocar. Foi assim que a 1.0.0 trocou os nomes MinIO por S3.</li>
+<li>Usar um nome depreciado emite <code>TempestDeprecationWarning</code>, com o nome novo e a versão de remoção na mensagem.</li>
 <li>A remoção acontece na versão anunciada. A suíte do SDK falha quando a versão atual alcança essa versão e o nome ainda está lá.</li>
 <li>Toda entrada do CHANGELOG que quebra compatibilidade (prosa marcada com <strong>Quebra</strong>) traz uma linha <strong>Migração:</strong> dizendo o que trocar no seu código.</li>
 </ul>
 <div class="admonition info">
-<p class="admonition-title">Nomes depreciados antes da política</p>
-<p><code>test_database</code>, <code>test_session</code> (de <code>tempest_fastapi_sdk.testing</code>) e <code>MinIOSettings</code> (de <code>tempest_fastapi_sdk.settings</code>) estão depreciados desde a 0.309.0. Os apelidos sem sufixo <code>CPF</code>, <code>CNPJ</code>, <code>CPFOrCNPJ</code>, <code>PhoneBR</code>, <code>CEP</code> (de <code>tempest_fastapi_sdk.utils</code>) e <code>AsyncBrokerManager</code> (de <code>tempest_fastapi_sdk.queue</code>) funcionavam em silêncio e passaram a avisar na 0.390.0. Todos saem na <strong>1.0.0</strong>; as variáveis de ambiente <code>MINIO_*</code> também.</p>
+<p class="admonition-title">A 1.0.0 removeu tudo que a 0.x depreciou</p>
+<p>Durante a 0.x nada saiu: toda versão de remoção era a 1.0.0. A 1.0.0 apagou de uma vez os nomes da raiz fora do núcleo, os apelidos <code>CPF</code>/<code>CNPJ</code>/<code>CPFOrCNPJ</code>/<code>PhoneBR</code>/<code>CEP</code>, <code>AsyncBrokerManager</code>, <code>test_database</code>/<code>test_session</code>, <code>MinIOSettings</code> e as variáveis <code>MINIO_*</code>. Na mesma release ela renomeou os nomes MinIO para S3 (<code>AsyncMinIOClient</code> → <code>AsyncS3Client</code>, <code>[minio]</code> → <code>[s3]</code> e os outros) sem apelido — tabela em <a href="../migration/1-0/#minio-s3">MinIO → S3</a>. O que trocar em cada caso está no <a href="../migration/1-0/">Guia de migração 1.0</a>. Nenhum nome está depreciado hoje.</p>
 </div>
 <h2 id="o-que-voce-ve">O que você vê<a class="headerlink" href="#o-que-voce-ve" title="Permanent link">&para;</a></h2>
-<p>Um serviço que ainda chama o nome antigo:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.testing</span><span class="w"> </span><span class="kn">import</span> <span class="n">test_database</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">test_database</span><span class="p">()</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">main</span><span class="p">()</span>
+<p>Um nome depreciado avisa na <strong>sua</strong> linha, não dentro do SDK, e a mensagem diz desde quando, em que versão ele sai e o que usar no lugar. Foi assim que a 0.392.0 avisou ao importar da raiz um nome que a 1.0.0 removeu (<code>from tempest_fastapi_sdk import BaseModel, PasswordUtils</code> na linha 1 de um <code>app.py</code>):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>  from tempest_fastapi_sdk import BaseModel, PasswordUtils
 </span></code></pre></div>
-<p>Rodando <code>python app.py</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>app.py:5: TempestDeprecationWarning: tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database instead. It was renamed because pytest collects any imported callable whose name starts with 'test' as a phantom test.
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  test_database()
-</span></code></pre></div>
-<p>O aviso aponta para a <strong>sua</strong> linha (<code>app.py:5</code>), não para dentro do SDK, e diz três coisas: desde quando o nome está depreciado, em que versão ele sai e o que usar no lugar.</p>
 <div class="admonition warning">
 <p class="admonition-title">Fora do <code>__main__</code> o Python esconde o aviso</p>
-<p><code>TempestDeprecationWarning</code> herda de <code>DeprecationWarning</code>, e o filtro padrão do Python só mostra <code>DeprecationWarning</code> disparado no próprio <code>__main__</code>. A mesma chamada dentro de um módulo importado (<code>lib.py</code>) não imprime nada em <code>python run.py</code>; com <code>python -W default run.py</code> ela aparece. O pytest mostra todos no resumo <code>warnings summary</code>, então a sua suíte é o lugar em que você vai vê-los.</p>
+<p><code>TempestDeprecationWarning</code> herda de <code>DeprecationWarning</code>, e o filtro padrão do Python só mostra <code>DeprecationWarning</code> disparado no próprio <code>__main__</code>. A mesma chamada dentro de um módulo importado não imprime nada em <code>python run.py</code>; com <code>python -W default run.py</code> ela aparece. O pytest mostra todos no resumo <code>warnings summary</code>, então a sua suíte é o lugar em que você vai vê-los.</p>
 </div>
 <h2 id="transformar-em-erro-na-sua-suite">Transformar em erro na sua suíte<a class="headerlink" href="#transformar-em-erro-na-sua-suite" title="Permanent link">&para;</a></h2>
 <p>O jeito mais seguro de não ser pego pela remoção é fazer a suíte falhar no primeiro uso de nome depreciado do SDK. No <code>pyproject.toml</code> do seu serviço:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[tool.pytest.ini_options]</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">filterwarnings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="s2">"error::tempest_fastapi_sdk.core.TempestDeprecationWarning"</span><span class="p">,</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p">]</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[tool.pytest.ini_options]</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">filterwarnings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="s2">"error::tempest_fastapi_sdk.core.TempestDeprecationWarning"</span><span class="p">,</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="p">]</span>
 </span></code></pre></div>
-<p>Com isso o teste que chama <code>test_database()</code> falha com <code>TempestDeprecationWarning</code> em vez de passar com um aviso no resumo. Como a categoria é do SDK, o filtro não pega depreciação de outras bibliotecas.</p>
+<p>Com isso o teste que usa um nome depreciado falha com <code>TempestDeprecationWarning</code> em vez de passar com um aviso no resumo. Como a categoria é do SDK, o filtro não pega depreciação de outras bibliotecas.</p>
 <h2 id="silenciar-enquanto-migra">Silenciar enquanto migra<a class="headerlink" href="#silenciar-enquanto-migra" title="Permanent link">&para;</a></h2>
 <p>Se você precisa de um tempo, silencie <strong>só</strong> as depreciações do SDK, não todas as <code>DeprecationWarning</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">TempestDeprecationWarning</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.testing</span><span class="w"> </span><span class="kn">import</span> <span class="n">test_database</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">TempestDeprecationWarning</span><span class="p">)</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">test_database</span><span class="p">()</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"sem aviso"</span><span class="p">)</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="n">main</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">TempestDeprecationWarning</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">warnings</span><span class="o">.</span><span class="n">filterwarnings</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="n">TempestDeprecationWarning</span><span class="p">)</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">"depreciações do SDK silenciadas"</span><span class="p">)</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">main</span><span class="p">()</span>
 </span></code></pre></div>
-<p>A saída é só <code>sem aviso</code>. Na suíte, o equivalente é
+<p>Na suíte, o equivalente é
 <code>"ignore::tempest_fastapi_sdk.core.TempestDeprecationWarning"</code> em <code>filterwarnings</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Silenciar não adia a remoção</p>
 <p>O nome some na versão que a mensagem anuncia. Silenciar só tira o aviso da frente; anote a versão e migre antes dela.</p>
 </div>
-<h2 id="raiz-na-10">Raiz na 1.0<a class="headerlink" href="#raiz-na-10" title="Permanent link">&para;</a></h2>
-<p>Na 1.0.0 a raiz <code>tempest_fastapi_sdk</code> fica só com o <strong>núcleo</strong>, como o FastAPI faz com <code>from fastapi import FastAPI, APIRouter, Depends</code>. Todo o resto vem do subpacote do domínio. Use esta seção para saber o que continua na raiz e como trocar os seus imports antes da 1.0.0.</p>
-<p>O núcleo são 16 nomes:</p>
-<table>
-<thead>
-<tr>
-<th>Para quê</th>
-<th>Nomes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Aplicação</td>
-<td><code>TempestAPIRouter</code>, <code>register_exception_handlers</code>, <code>run_server</code></td>
-</tr>
-<tr>
-<td>Camadas</td>
-<td><code>BaseModel</code>, <code>BaseRepository</code>, <code>BaseService</code>, <code>BaseController</code>, <code>Controller</code></td>
-</tr>
-<tr>
-<td>Schemas</td>
-<td><code>BaseSchema</code>, <code>BaseResponseSchema</code></td>
-</tr>
-<tr>
-<td>Banco</td>
-<td><code>AsyncDatabaseManager</code></td>
-</tr>
-<tr>
-<td>Exceções</td>
-<td><code>AppException</code>, <code>NotFoundException</code>, <code>ConflictException</code>, <code>ForbiddenException</code>, <code>UnauthorizedException</code></td>
-</tr>
-</tbody>
-</table>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseRepository</span><span class="p">,</span> <span class="n">BaseService</span><span class="p">,</span> <span class="n">NotFoundException</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.auth</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserAuthService</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">PasswordUtils</span>
-</span></code></pre></div>
-<p>Desde a 0.392.0, <code>from tempest_fastapi_sdk import X</code> com <code>X</code> fora do núcleo <strong>continua funcionando</strong> e devolve o mesmo objeto que <code>tempest_fastapi_sdk.&lt;subpacote&gt;.X</code>, mas emite <code>TempestDeprecationWarning</code> com o import novo. O <code>__all__</code> da raiz já tem só o núcleo (mais <code>__version__</code>), então <code>from tempest_fastapi_sdk import *</code> não avisa. O seu type-checker continua aceitando o import antigo até a 1.0.0 (<code>tests/core/test_root_deprecation.py</code> roda <code>mypy --strict</code> sobre ele).</p>
-<p>Um <code>app.py</code> que importa um nome de cada lado na primeira linha, <code>from tempest_fastapi_sdk import BaseModel, PasswordUtils</code>, e imprime <code>BaseModel.__name__</code> e <code>PasswordUtils.__name__</code> dentro de <code>main()</code>.</p>
-<p>Rodando <code>python app.py</code> (0.392.0):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  from tempest_fastapi_sdk import BaseModel, PasswordUtils
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>BaseModel PasswordUtils
-</span></code></pre></div>
-<p><code>BaseModel</code> é núcleo e não avisa; <code>PasswordUtils</code> avisa uma vez e diz a linha que você escreve no lugar.</p>
-<h3 id="migrar-os-imports">Migrar os imports<a class="headerlink" href="#migrar-os-imports" title="Permanent link">&para;</a></h3>
-<ol>
-<li>
-<p>Ache os imports afetados rodando a suíte com as depreciações do SDK como erro:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>run<span class="w"> </span>pytest<span class="w"> </span>-W<span class="w"> </span>error::tempest_fastapi_sdk.core.TempestDeprecationWarning
-</span></code></pre></div>
-<p>Cada módulo que importa da raiz um nome fora do núcleo para na coleta com a mensagem acima, que já traz o import certo.</p>
-</li>
-<li>
-<p>Troque cada import pelo que a mensagem manda, deixando na raiz só o núcleo:</p>
-<div class="language-diff highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="gd">-from tempest_fastapi_sdk import BaseModel, PasswordUtils</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="gi">+from tempest_fastapi_sdk import BaseModel</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="gi">+from tempest_fastapi_sdk.utils import PasswordUtils</span>
-</span></code></pre></div>
-</li>
-<li>
-<p>Deixe o filtro <code>error::tempest_fastapi_sdk.core.TempestDeprecationWarning</code> no <code>filterwarnings</code> do seu <code>pyproject.toml</code>, para um import novo da raiz não voltar.</p>
-</li>
-</ol>
-<div class="admonition tip">
-<p class="admonition-title">Onde mora cada nome</p>
-<p>A <a href="../reference/top/">Superfície de topo</a> da referência lista o núcleo e, para cada outro nome da raiz, o subpacote de onde importá-lo.</p>
-</div>
+<h2 id="variaveis-de-ambiente">Variáveis de ambiente<a class="headerlink" href="#variaveis-de-ambiente" title="Permanent link">&para;</a></h2>
+<p>Uma variável de ambiente renomeada segue a mesma janela: o nome antigo continua sendo lido, com aviso, até a versão anunciada. Quando ele sai, setá-lo não cai em silêncio no default do campo: construir o settings levanta <code>SettingsError</code> com o nome novo (<code>REMOVED_ENV_VARS</code>). Foi o que a 1.0.0 fez com as <code>MINIO_*</code> do <code>StorageSettings</code>; o mesmo mecanismo serve ao seu serviço, em <a href="../recipes/env-migration/">Renomear variáveis de ambiente</a>.</p>
 <h2 id="para-quem-contribui-com-o-sdk">Para quem contribui com o SDK<a class="headerlink" href="#para-quem-contribui-com-o-sdk" title="Permanent link">&para;</a></h2>
 <p>Toda depreciação é uma entrada de <code>DEPRECATIONS</code> em <code>tempest_fastapi_sdk/core/deprecation.py</code>, com o módulo, o nome antigo, o novo, a versão que depreciou (<code>since</code>) e a que remove (<code>removed_in</code>). Os helpers recusam nome que não está registrado:</p>
 <ul>
 <li><code>deprecated_module_getattr(__name__, globals())</code> vira o <code>__getattr__</code> do módulo que perdeu o nome: o nome antigo resolve para o novo e avisa uma vez por processo.</li>
 <li><code>@renamed_parameter("antigo")</code> aceita o parâmetro com o nome velho, avisa e repassa com o nome novo; passar os dois levanta <code>TypeError</code>.</li>
-<li><code>warn_deprecated(find_deprecation(...))</code> serve ao nome antigo que continua definido no código, como <code>test_database</code>.</li>
-<li>Os nomes da raiz fora do núcleo não são escritos um a um: <code>root_export_deprecations()</code> deriva uma entrada por nome do mapa de nomes da raiz (<code>tempest_fastapi_sdk/_root_exports.py</code>), e o <code>tests/test_root_import_guard.py</code> falha quando um módulo, teste, template ou página deste repositório importa um deles da raiz.</li>
+<li><code>warn_deprecated(find_deprecation(...))</code> serve ao nome antigo que continua definido no código.</li>
 </ul>
-<p>O guard <code>tests/test_deprecation_registry_guard.py</code> falha quando a versão do SDK alcança o <code>removed_in</code> de alguma entrada, quando a janela é menor que 10 minors, quando uma entrada marca remoção numa versão 0.x ou quando um dos nomes não resolve. O <code>tests/test_changelog_migration_guard.py</code> falha quando uma entrada de <code>[Unreleased]</code> marcada com <strong>Quebra</strong> não tem a linha <strong>Migração:</strong>.</p>
+<p>O guard <code>tests/test_deprecation_registry_guard.py</code> falha quando a versão do SDK alcança o <code>removed_in</code> de alguma entrada, quando a janela é menor que 10 minors, quando o <code>removed_in</code> não é uma major (<code>X.0.0</code>), quando um dos nomes não resolve, e quando a raiz resolve qualquer nome fora do núcleo. O <code>tests/test_changelog_migration_guard.py</code> falha quando uma entrada de <code>[Unreleased]</code> marcada com <strong>Quebra</strong> não tem a linha <strong>Migração:</strong>.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Nome público renomeado ou removido continua funcionando por pelo menos 10 minors, e nada sai antes da 1.0.0.</li>
+<li>Nome público renomeado ou removido numa minor continua funcionando por pelo menos 10 minors e sai na major seguinte.</li>
+<li>A major quebra direto, sem apelido; o guia de migração dela diz o que trocar.</li>
 <li>O aviso é <code>TempestDeprecationWarning</code>, subclasse de <code>DeprecationWarning</code>, com o nome novo e a versão de remoção.</li>
 <li><code>error::tempest_fastapi_sdk.core.TempestDeprecationWarning</code> no <code>filterwarnings</code> faz a sua suíte falhar no primeiro uso.</li>
 <li><code>warnings.filterwarnings("ignore", category=TempestDeprecationWarning)</code> silencia só o SDK.</li>
 <li>Toda quebra no CHANGELOG traz uma linha <strong>Migração:</strong>.</li>
-<li>Na 1.0.0 a raiz fica só com o núcleo de 16 nomes; desde a 0.392.0 os outros avisam com o import do subpacote.</li>
+<li>A 1.0.0 removeu tudo que a 0.x depreciou; o <a href="../migration/1-0/">Guia de migração 1.0</a> diz o que trocar.</li>
 </ul>
 
 

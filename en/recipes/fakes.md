@@ -80,7 +80,7 @@ someone opening a dispute. Here it is one call.
 | --- | --- | --- |
 | `FakePixProvider` | `PixProvider` (OpenPix, Mercado Pago) | `advance(id, status)`, `charges` |
 | `FakeCardProvider` | `CardProvider` (cards) | `decline_next(reason)`, `advance(id, status)`, `charges` |
-| `FakeObjectStorageClient` | `SubjectStorageClient` (MinIO / S3) | `fail_delete(keys)`, `objects`, `deleted` |
+| `FakeObjectStorageClient` | `SubjectStorageClient` (S3) | `fail_delete(keys)`, `objects`, `deleted` |
 | `FakePayoutProvider` | `PayoutProvider` (Pix payouts) | `transfers`, `status=` in the constructor |
 | `FakeTextBackend` | `TextBackend` (local model) | `queue(...)`, `prompts` |
 | `FakeStructuredBackend` | `OllamaGenerator`'s `chat_structured` / `generate_structured` | `queue(instance)`, `requests`, `prompts` |
@@ -372,10 +372,10 @@ Two decisions worth explaining:
 match: a service reverse-geocodes a GPS reading, and a GPS reading never lands
 on the decimal you stored.
 
-## File: download without MinIO
+## File: download without S3
 
 `FakeObjectStorageClient` serves a download through the same
-`object_download_response` that `AsyncMinIOClient` and
+`object_download_response` that `AsyncS3Client` and
 `LocalObjectStorageClient` use: `Range`, `206`, `416` and the headers come out
 the same, and the chunks have the `chunk_size` you asked for.
 
@@ -420,7 +420,7 @@ Output:
 
 !!! note "The three clients go through the same test"
     `tests/storage/test_download_contract.py` runs the download, with and
-    without `Range`, against MinIO (with a fake `minio.Minio`), local disk and
+    without `Range`, against S3 (with a fake `minio.Minio`), local disk and
     the fake. `tests/test_storage_client_signature_guard.py` compares every
     storage protocol method's signature with the three clients' — a missing
     `chunk_size` on the fake made this example raise `TypeError` until #757.

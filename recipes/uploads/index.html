@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para validar e gravar `UploadFile` em disco ou MinIO/S3 com `UploadUtils`; contém allowlist de extensão, `ImageMediaTypeEnum`, magic bytes, `replace`, `write_stream` e migração.">
+        <meta name="description" content="Use para validar e gravar `UploadFile` em disco ou S3 com `UploadUtils`; contém allowlist de extensão, `ImageMediaTypeEnum`, magic bytes, `replace`, `write_stream` e migração.">
       
       
       
@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#uploads-disco-local-s3-minio" class="md-skip">
+        <a href="#uploads-disco-local-s3" class="md-skip">
           Ir para o conteúdo
         </a>
       
@@ -7728,7 +7728,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -8309,10 +8309,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#fazer-upload-para-minio-s3" class="md-nav__link">
+  <a href="#fazer-upload-para-s3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Fazer upload para MinIO / S3
+        Fazer upload para S3
       
     </span>
   </a>
@@ -12217,6 +12217,8 @@
       
         
       
+        
+      
     
     
     
@@ -12279,6 +12281,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12798,11 +12828,11 @@
   
 
 
-<h1 id="uploads-disco-local-s3-minio">Uploads — disco local + S3 / MinIO<a class="headerlink" href="#uploads-disco-local-s3-minio" title="Permanent link">&para;</a></h1>
+<h1 id="uploads-disco-local-s3">Uploads — disco local + S3<a class="headerlink" href="#uploads-disco-local-s3" title="Permanent link">&para;</a></h1>
 <p><code>UploadUtils</code> valida e grava o <code>UploadFile</code> do FastAPI. O backend é escolhido
 <strong>uma vez, no construtor</strong>: uma <strong>pasta</strong> grava em disco local, um
-<strong><code>AsyncMinIOClient</code></strong> grava num bucket S3/MinIO, e o resto do código não muda.
-Requer o extra <code>[upload]</code> (e <code>[minio]</code> para MinIO).</p>
+<strong><code>AsyncS3Client</code></strong> grava num bucket S3, e o resto do código não muda.
+Requer o extra <code>[upload]</code> (e <code>[s3]</code> para S3).</p>
 <div class="admonition tip">
 <p class="admonition-title">Validação fica no <code>UploadUtils</code></p>
 <p>Extensão, MIME, tamanho, magic bytes e <code>content_validator</code> rodam no
@@ -12822,7 +12852,7 @@ teste)? Veja <a href="../full-service/">Serviço completo</a>.</p>
 recusa.</p>
 <h3 id="construtor-uploadutils">Construtor <code>UploadUtils(...)</code><a class="headerlink" href="#construtor-uploadutils" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>UploadUtils(
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    source: str | Path | AsyncMinIOClient | None = None,
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    source: str | Path | AsyncS3Client | None = None,
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    *,
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    backend: UploadStorage | None = None,
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    max_size_bytes: int | None = None,
@@ -12843,7 +12873,7 @@ recusa.</p>
 <tbody>
 <tr>
 <td><code>source</code></td>
-<td>Pasta (disco local, criada se faltar) ou <code>AsyncMinIOClient</code> (bucket). <code>None</code> só com <code>backend=</code></td>
+<td>Pasta (disco local, criada se faltar) ou <code>AsyncS3Client</code> (bucket). <code>None</code> só com <code>backend=</code></td>
 </tr>
 <tr>
 <td><code>backend</code></td>
@@ -12898,7 +12928,7 @@ recusa.</p>
 <tbody>
 <tr>
 <td><code>subdir</code></td>
-<td>Subpasta local ou prefixo de key no MinIO (<code>"avatars"</code>, <code>str(user.id)</code>)</td>
+<td>Subpasta local ou prefixo de key no S3 (<code>"avatars"</code>, <code>str(user.id)</code>)</td>
 </tr>
 <tr>
 <td><code>filename</code></td>
@@ -13106,18 +13136,18 @@ SDK):</p>
 </span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="k">return</span> <span class="n">uploads</span>
 </span></code></pre></div>
 </div>
-<h2 id="fazer-upload-para-minio-s3">Fazer upload para MinIO / S3<a class="headerlink" href="#fazer-upload-para-minio-s3" title="Permanent link">&para;</a></h2>
-<p>Passe o <code>AsyncMinIOClient</code> no lugar da pasta; a rota é a mesma.</p>
+<h2 id="fazer-upload-para-s3">Fazer upload para S3<a class="headerlink" href="#fazer-upload-para-s3" title="Permanent link">&para;</a></h2>
+<p>Passe o <code>AsyncS3Client</code> no lugar da pasta; a rota é a mesma.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">UploadFile</span>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">UploadUtils</span>
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
 </span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">()</span>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">minio</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">uploads</span> <span class="o">=</span> <span class="n">UploadUtils</span><span class="p">(</span><span class="n">minio</span><span class="p">,</span> <span class="n">max_size_bytes</span><span class="o">=</span><span class="mi">10</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">)</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">s3</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">uploads</span> <span class="o">=</span> <span class="n">UploadUtils</span><span class="p">(</span><span class="n">s3</span><span class="p">,</span> <span class="n">max_size_bytes</span><span class="o">=</span><span class="mi">10</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">)</span>
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
 </span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
 </span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="nd">@router</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/logos"</span><span class="p">)</span>
@@ -13503,13 +13533,13 @@ EXIF dentro (GPS, aparelho). Para gravar ou repassar sem isso, veja
 <p>Escolha o argumento do construtor conforme uma flag do seu <code>Settings</code> — não
 precisa de backend pluggável manual.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># src/api/dependencies/resources.py</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">UploadUtils</span>
 </span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>
 </span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
 </span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>
-</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">UPLOAD_BACKEND</span> <span class="o">==</span> <span class="s2">"minio"</span><span class="p">:</span>
-</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>    <span class="n">uploads</span> <span class="o">=</span> <span class="n">UploadUtils</span><span class="p">(</span><span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">()))</span>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">UPLOAD_BACKEND</span> <span class="o">==</span> <span class="s2">"s3"</span><span class="p">:</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a>    <span class="n">uploads</span> <span class="o">=</span> <span class="n">UploadUtils</span><span class="p">(</span><span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">()))</span>
 </span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="k">else</span><span class="p">:</span>
 </span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a>    <span class="n">uploads</span> <span class="o">=</span> <span class="n">UploadUtils</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">UPLOAD_DIR</span><span class="p">)</span>
 </span></code></pre></div>
@@ -13544,7 +13574,7 @@ reprovar o arquivo novo, a antiga fica <strong>intacta</strong>; com <code>old_k
 salva. Tudo passa pelo <strong>mesmo backend</strong>, então não há como salvar num e apagar
 no outro. Para apagar sem substituir, <code>await uploads.delete(key)</code> devolve
 <code>True</code>/<code>False</code>.</p>
-<p>Para <strong>baixar</strong> o que foi enviado (local ou MinIO), use o
+<p>Para <strong>baixar</strong> o que foi enviado (local ou S3), use o
 <a href="../downloads/"><code>DownloadUtils</code></a> — ele aceita o mesmo backend no construtor.</p>
 <h2 id="gravar-um-stream-direto-no-backend-write_stream-e-uploadresult">Gravar um stream direto no backend — <code>write_stream</code> e <code>UploadResult</code><a class="headerlink" href="#gravar-um-stream-direto-no-backend-write_stream-e-uploadresult" title="Permanent link">&para;</a></h2>
 <p>Use quando os bytes não vêm de um formulário (proxy de outro serviço, resultado
@@ -13578,7 +13608,7 @@ de um job, arquivo gerado na hora): <code>write_stream</code> consome um
 <tr>
 <td><code>key</code></td>
 <td><code>str</code></td>
-<td>Identificador canônico — caminho relativo no local, key S3 no MinIO</td>
+<td>Identificador canônico — caminho relativo no local, key do objeto no S3</td>
 </tr>
 <tr>
 <td><code>size</code></td>
@@ -13602,14 +13632,14 @@ de um job, arquivo gerado na hora): <code>write_stream</code> consome um
 <strong>enquanto</strong> grava.</p>
 <h2 id="arquivo-grande-presigned-put-direto-no-bucket">Arquivo grande: presigned PUT direto no bucket<a class="headerlink" href="#arquivo-grande-presigned-put-direto-no-bucket" title="Permanent link">&para;</a></h2>
 <p>Acima de ~50 MB, evite que o arquivo passe pelo seu processo: o cliente faz
-<code>PUT</code> direto no MinIO por uma URL presigned. Veja
-<a href="../storage/#presigned-url-upload-direto-do-browser">Storage MinIO/S3</a>.</p>
+<code>PUT</code> direto no S3 por uma URL presigned. Veja
+<a href="../storage/#presigned-url-upload-direto-do-browser">Storage S3</a>.</p>
 <h2 id="migrar-de-v0410">Migrar de &lt; v0.41.0<a class="headerlink" href="#migrar-de-v0410" title="Permanent link">&para;</a></h2>
 <p>Na v0.41.0 o backend passou para o construtor e o <code>save(file, storage=...)</code> por
 chamada <strong>foi removido</strong>.</p>
 <ul>
 <li><code>UploadUtils("./dir")</code> continua igual (disco local).</li>
-<li><code>UploadUtils("./tmp")</code> + <code>save(file, storage=MinIOUploadStorage(client))</code>
+<li><code>UploadUtils("./tmp")</code> + <code>save(file, storage=S3UploadStorage(client))</code>
   → vira <code>UploadUtils(client)</code> + <code>save(file)</code>.</li>
 <li><code>save()</code> agora devolve a <strong>key</strong> (relativa), não um caminho absoluto —
   guarde a key e use <code>DownloadUtils.download(key)</code> pra servir.</li>
@@ -13618,7 +13648,7 @@ chamada <strong>foi removido</strong>.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>UploadUtils</code> escolhe o backend <strong>uma vez, no construtor</strong>: pasta grava em
-  disco, <code>AsyncMinIOClient</code> grava no bucket.</li>
+  disco, <code>AsyncS3Client</code> grava no bucket.</li>
 <li><code>save()</code> devolve a <strong>key</strong> relativa (<code>Path</code>); é ela que vai para o banco.</li>
 <li>Recusas: tipo, MIME, magic bytes e <code>content_validator</code> → <code>415
   INVALID_FILE_TYPE</code>; tamanho → <code>413 FILE_TOO_LARGE</code>; sem token numa rota com

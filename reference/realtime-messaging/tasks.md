@@ -88,6 +88,7 @@ Tarefas em background sobre o TaskIQ: fila, agendador com lock e jobs persistido
 - [`tempest_fastapi_sdk.tasks.AsyncTaskBrokerManager.health_check`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.AsyncTaskBrokerManager.health_check)
 - [`tempest_fastapi_sdk.tasks.DeadLetter`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DeadLetter)
 - [`tempest_fastapi_sdk.tasks.DeadLetterSink`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.DeadLetterSink)
+- [`tempest_fastapi_sdk.tasks.RetryLabelsDict`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.RetryLabelsDict)
 - [`tempest_fastapi_sdk.tasks.RetryPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.RetryPolicy)
 - [`tempest_fastapi_sdk.tasks.RetryPolicy.as_labels`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.RetryPolicy.as_labels)
 - [`tempest_fastapi_sdk.tasks.TaskMetrics`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/tasks/#tempest_fastapi_sdk.tasks.TaskMetrics)

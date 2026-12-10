@@ -9,7 +9,7 @@ server side with `make_tus_router`.
 
 !!! info "No new extra"
     The router and `LocalTusStore` use only what the base install already ships
-    (FastAPI and the stdlib). `S3TusStore` over `AsyncMinIOClient` needs the `[minio]`
+    (FastAPI and the stdlib). `S3TusStore` over `AsyncS3Client` needs the `[s3]`
     extra.
 
 ## The minimal example
@@ -179,12 +179,12 @@ after a lost `201` leaves an orphan upload, which `purge_expired()` deletes. Thi
 cached response on a digest of the credentials, and a token refreshed between the attempt
 and the retry no longer matches.
 
-## MinIO / S3: `S3TusStore`
+## S3: `S3TusStore`
 
 ```python
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, S3TusStore, make_tus_router
+from tempest_fastapi_sdk.storage import AsyncS3Client, S3TusStore, make_tus_router
 
-client = AsyncMinIOClient(
+client = AsyncS3Client(
     endpoint="localhost:9000",
     access_key="minioadmin",
     secret_key="minioadmin",

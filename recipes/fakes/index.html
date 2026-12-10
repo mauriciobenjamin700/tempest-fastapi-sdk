@@ -4463,10 +4463,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#arquivo-download-sem-minio" class="md-nav__link">
+  <a href="#arquivo-download-sem-s3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Arquivo: download sem MinIO
+        Arquivo: download sem S3
       
     </span>
   </a>
@@ -7924,7 +7924,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12139,6 +12139,8 @@
       
         
       
+        
+      
     
     
     
@@ -12201,6 +12203,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12802,7 +12832,7 @@ chamadas, na ordem.</p>
 </tr>
 <tr>
 <td><code>FakeObjectStorageClient</code></td>
-<td><code>SubjectStorageClient</code> (MinIO / S3)</td>
+<td><code>SubjectStorageClient</code> (S3)</td>
 <td><code>fail_delete(chaves)</code>, <code>objects</code>, <code>deleted</code></td>
 </tr>
 <tr>
@@ -13137,9 +13167,9 @@ gerador numa rota pelo <code>dependency_overrides</code>, com login e lifespan, 
 <p><code>reverse</code> devolve o <strong>mais próximo</strong> dos lugares cadastrados, não o de
 coordenada exata: um serviço reverte uma leitura de GPS, e leitura de GPS não
 cai em cima do decimal que você guardou.</p>
-<h2 id="arquivo-download-sem-minio">Arquivo: download sem MinIO<a class="headerlink" href="#arquivo-download-sem-minio" title="Permanent link">&para;</a></h2>
+<h2 id="arquivo-download-sem-s3">Arquivo: download sem S3<a class="headerlink" href="#arquivo-download-sem-s3" title="Permanent link">&para;</a></h2>
 <p><code>FakeObjectStorageClient</code> serve download pelo mesmo
-<code>object_download_response</code> que o <code>AsyncMinIOClient</code> e o
+<code>object_download_response</code> que o <code>AsyncS3Client</code> e o
 <code>LocalObjectStorageClient</code> usam: <code>Range</code>, <code>206</code>, <code>416</code> e os headers saem
 iguais, e os chunks têm o tamanho do <code>chunk_size</code> pedido.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
@@ -13179,7 +13209,7 @@ iguais, e os chunks têm o tamanho do <code>chunk_size</code> pedido.</p>
 <div class="admonition note">
 <p class="admonition-title">Os três clientes passam pelo mesmo teste</p>
 <p><code>tests/storage/test_download_contract.py</code> roda o download, com e sem
-<code>Range</code>, contra MinIO (com um <code>minio.Minio</code> falso), disco local e o fake.
+<code>Range</code>, contra S3 (com um <code>minio.Minio</code> falso), disco local e o fake.
 <code>tests/test_storage_client_signature_guard.py</code> compara a assinatura de
 cada método dos protocolos de storage com a dos três clientes — foi a
 ausência de <code>chunk_size</code> no fake que derrubava esse exemplo com

@@ -18,4 +18,4 @@ Uma página por módulo; cada uma renderiza a API pública dele a partir das doc
 | [`share`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/share.md) | Prévia de link compartilhado: a página Open Graph e a imagem do card. |
 | [`slides`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/slides.md) | Slides, gabaritos e documentos Markdown em PDF a partir de texto puro. |
 | [`spreadsheet`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/spreadsheet.md) | Geração de planilhas `.xlsx` que o destinatário consegue usar. |
-| [`storage`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage.md) | Object storage (MinIO, S3 ou disco local), upload resumível (tus) e os clientes de storage. |
+| [`storage`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/documents-files/storage.md) | Object storage (S3 ou disco local), upload resumível (tus) e os clientes de storage. |

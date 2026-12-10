@@ -199,7 +199,7 @@ src/db/repositories/orders/order.py:1: REPO002 (warning) imports `CustomerReposi
     `db/models/users/`), com `__init__` relativo, `/api` só no
     `build_api_router` e testes com `Cenário:`/`Esperado:`: o
     `tempest lint-layers` não acusa nada, nem aviso (medido sem extras, com
-    `auth,queue,tasks,ssr` e com `admin,email,minio,cache,tasks-redis`; o
+    `auth,queue,tasks,ssr` e com `admin,email,s3,cache,tasks-redis`; o
     `tests/cli/test_layer_lint.py` fixa os três).
 
 ## O que service e controller recebem (aviso)

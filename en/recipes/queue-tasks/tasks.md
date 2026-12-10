@@ -192,7 +192,7 @@ from src.core.settings import settings
 tq = TaskQueue.rabbitmq(settings.TASKIQ_BROKER_URL, resources=[db, broker])
 ```
 
-`AsyncDatabaseManager`, `MessageBroker` and `AsyncMinIOClient` satisfy the
+`AsyncDatabaseManager`, `MessageBroker` and `AsyncS3Client` satisfy the
 `LifecycleResource` protocol; any object of yours with both methods does
 too. They are opened left to right and closed right to left, so one that
 depends on an earlier one still finds it alive while closing. After

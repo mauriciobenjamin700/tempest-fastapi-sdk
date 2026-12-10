@@ -60,7 +60,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | backend KurrentDB (antigo EventStoreDB) do event store: `KurrentDBEventStore`. O backend SQL (`SqlEventStore`) não precisa de extra. Entra no `[all]`. Pesa 34 MB numa venv limpa (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7,9 MB, `setuptools` 3,9 MB), porque o cliente pede `grpcio[protobuf]`; `pip-audit` sem advisory na resolução de 2026-11-12. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/event-sourcing.md) |
 | `[metrics]` | `psutil`, `nvidia-ml-py` | `MetricsUtils` |
 | `[mfa]` | `pyotp`, `segno` | `TOTPHelper` + endpoints MFA/2FA (TOTP) do fluxo bundled de auth + QR code do cadastro (`provisioning_qr_terminal`, `provisioning_qr_data_uri`) |
-| `[minio]` | `minio` | `AsyncMinIOClient`, `MinIOUploadStorage` |
+| `[s3]` (até a 0.392.x: `[minio]`) | `minio` | `AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage` |
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark de qualquer callable: latência, RAM, GPU e energia (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); monitoramento de deriva (`baseline_from_samples`, `PredictionMonitor`) e leitura do formato compacto (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fundir um detector e um classificador num único `.onnx`: `fuse_detect_classify`. Rodar o grafo fundido é `[vision]` (`DetectClassify`), que não puxa `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | análise estática, benchmark ONNX, `.onnx` → `.ort`, otimização de grafo e quantização — de grafos crus (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) e de exports transformers (`optimize_hf_onnx`, `quantize_hf_onnx`) |
@@ -103,14 +103,14 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 === "uv add"
 
     ```bash
-    uv add "tempest-fastapi-sdk[auth,upload,postgres]>=0.171.0"
+    uv add "tempest-fastapi-sdk[auth,upload,postgres]>=1.0.0"
     ```
 
 === "pyproject.toml"
 
     ```toml
     dependencies = [
-        "tempest-fastapi-sdk[auth,upload,postgres]>=0.171.0",
+        "tempest-fastapi-sdk[auth,upload,postgres]>=1.0.0",
     ]
     ```
 
@@ -170,7 +170,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
     `docker-compose.yaml` gerado usa.
 
 !!! info "Imports preguiçosos"
-    Desde a 0.7.1 toda dependência opcional é importada de forma preguiçosa na primeira instanciação, então `import tempest_fastapi_sdk` funciona mesmo quando só um subconjunto de extras está instalado. Instanciar um helper cujo extra está faltando levanta `ImportError` com uma dica clara apontando para o extra certo. Desde a 0.326.0 os módulos do próprio SDK também carregam sob demanda: `import tempest_fastapi_sdk` carrega um módulo em vez de 269 mais SQLAlchemy, FastAPI, Alembic, Jinja2 e bcrypt, e o `tempest --help` caiu de 0,94 s para 0,14 s (melhor de 5, medido neste repositório). `from tempest_fastapi_sdk import X` e a checagem de tipos strict funcionam como antes (fora do núcleo, com aviso de depreciação desde a 0.392.0; veja a [Política de depreciação](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/deprecation.md)).
+    Desde a 0.7.1 toda dependência opcional é importada de forma preguiçosa na primeira instanciação, então `import tempest_fastapi_sdk` funciona mesmo quando só um subconjunto de extras está instalado. Instanciar um helper cujo extra está faltando levanta `ImportError` com uma dica clara apontando para o extra certo. Desde a 0.326.0 os módulos do próprio SDK também carregam sob demanda: `import tempest_fastapi_sdk` carrega um módulo em vez de 269 mais SQLAlchemy, FastAPI, Alembic, Jinja2 e bcrypt, e o `tempest --help` caiu de 0,94 s para 0,14 s (melhor de 5, medido neste repositório). Desde a 1.0.0 a raiz exporta só os 16 nomes do núcleo; todo o resto vem do subpacote do domínio (veja o [guia de migração 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md)).
 
 <a id="genai-audio-gpu"></a>
 

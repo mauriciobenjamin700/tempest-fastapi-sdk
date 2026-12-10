@@ -7997,7 +7997,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12212,6 +12212,8 @@
       
         
       
+        
+      
     
     
     
@@ -12274,6 +12276,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12855,7 +12885,7 @@
 </table>
 <div class="admonition info">
 <p class="admonition-title">Sufixo <code>Field</code> (a partir da v0.76)</p>
-<p>Os tipos de campo passaram a usar o sufixo <code>Field</code> (<code>CPFField</code>, <code>CNPJField</code>, <code>CPFOrCNPJField</code>, <code>PhoneBRField</code>, <code>CEPField</code>) pra deixar claro que são campos de schema — igual <code>UFField</code> / <code>CityNameField</code>. Os nomes antigos (<code>CPF</code>, <code>CNPJ</code>, <code>CPFOrCNPJ</code>, <code>PhoneBR</code>, <code>CEP</code>) continuam funcionando como <strong>alias deprecado</strong>; prefira os novos.</p>
+<p>Os tipos de campo passaram a usar o sufixo <code>Field</code> (<code>CPFField</code>, <code>CNPJField</code>, <code>CPFOrCNPJField</code>, <code>PhoneBRField</code>, <code>CEPField</code>) pra deixar claro que são campos de schema — igual <code>UFField</code> / <code>CityNameField</code>. Os nomes antigos (<code>CPF</code>, <code>CNPJ</code>, <code>CPFOrCNPJ</code>, <code>PhoneBR</code>, <code>CEP</code>) avisaram como depreciados na 0.x e saíram na 1.0.0 (veja o <a href="../../migration/1-0/#apelidos-br-sem-sufixo-field">guia de migração 1.0</a>).</p>
 </div>
 <h4 id="uso-em-schema">Uso em schema<a class="headerlink" href="#uso-em-schema" title="Permanent link">&para;</a></h4>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmailStr</span><span class="p">,</span> <span class="n">Field</span>

@@ -13,8 +13,8 @@ rewrites the same dance by hand:
 `StoredFileServiceMixin` does this flow **once**, parameterized by the
 **field name** — so a single service can manage several file fields without
 duplication. It builds on top of [`UploadUtils`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md) (upload +
-validation) and [`AsyncMinIOClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) (presigned URL); it needs the
-`[upload]` and `[minio]` extras.
+validation) and [`AsyncS3Client`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) (presigned URL); it needs the
+`[upload]` and `[s3]` extras.
 
 !!! info "Scope: the common case"
     Covers **one key per field → presigned URL**. Thumbnails, variants
@@ -30,7 +30,7 @@ The mixin builds nothing: it reads two collaborators off `self` —
 ```python
 from tempest_fastapi_sdk import BaseService
 from tempest_fastapi_sdk.services import StoredFileServiceMixin
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.db.models import UserModel
@@ -45,7 +45,7 @@ class UserService(
     def __init__(
         self,
         repository: UserRepository,
-        storage: AsyncMinIOClient,
+        storage: AsyncS3Client,
         upload_utils: UploadUtils,
     ) -> None:
         super().__init__(repository)
@@ -94,8 +94,8 @@ class UserService(
     collaborators off `self`** via *structural typing* (the `SupportsUpload`
     and `SupportsPresign` Protocols): any object with the right methods works.
     Practical upshot: **importing the mixin does not pull the** `[upload]` /
-    `[minio]` **extras** — they only kick in once you actually instantiate an
-    `UploadUtils` / `AsyncMinIOClient`.
+    `[s3]` **extras** — they only kick in once you actually instantiate an
+    `UploadUtils` / `AsyncS3Client`.
 
 !!! note "`repository: Any` on the mixin — and mypy"
     The mixin declares `repository: Any` as an annotation only. Without it, mypy
@@ -297,7 +297,7 @@ class EventService(
 - Mix `StoredFileServiceMixin[Model]` into the service (**after**
   `BaseService[Repo, Response]` in the MRO) and expose `upload_utils` +
   `storage`. The mixin holds no state of its own: it reads the collaborators off
-  `self` via Protocol, so importing it does not pull the `[upload]`/`[minio]`
+  `self` via Protocol, so importing it does not pull the `[upload]`/`[s3]`
   extras.
 - `set_file(ref, file, *, field, subdir=...)` → upload, swap old, persist.
   Detach-safe.

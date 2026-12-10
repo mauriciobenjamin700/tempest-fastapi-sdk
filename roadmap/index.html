@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12414,6 +12414,8 @@
       
         
       
+        
+      
     
     
     
@@ -12476,6 +12478,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12959,7 +12989,7 @@
 <p>Esta página registra o backlog que guiou o SDK e o que dele já foi entregue — hoje, todo o Tier S abaixo está marcado ✅ com a versão que o trouxe. Ordenado por impacto, não por ordem de implementação — a release é puxada pela pressão de negócio, não pela posição na lista.</p>
 <div class="admonition tip">
 <p class="admonition-title">O que o SDK já cobre</p>
-<p>Auth completa (JWT/bearer/role/permission/X-Token + bundled signup/activate/login/reset via <code>UserAuthService</code> + <code>make_auth_router</code>), OAuth2/OIDC (Google/GitHub + genérico), verificação de ID token do Firebase (<code>FirebaseAuth</code> + <code>FirebaseIdentity</code> + <code>FirebaseUserResolver</code>, extra <code>[firebase]</code>), CSRF middleware, DB (<code>AsyncDatabaseManager</code> + <code>BaseRepository</code> + bulk ops + <code>AlembicHelper</code> + <code>BaseModel</code> + <code>BaseUserModel</code> + <code>BaseUserTokenModel</code> + mixins de auditoria/soft-delete + Alembic hook que reordena colunas base), exceções padronizadas, logging estruturado + arquivos por nível + endpoint <code>/logs</code>, métricas (CPU/RAM/GPU/Disco + Prometheus <code>/metrics</code> + <code>PrometheusMiddleware</code>), rate limiting, idempotência (<code>IdempotencyMiddleware</code> + memory/Redis stores), body-size limit, paginação (offset + cursor), settings por mixin com <code>title</code>/<code>description</code>/<code>examples</code>, SSE, throttle, upload/download local + storage pluggável (<code>LocalUploadStorage</code> + <code>MinIOUploadStorage</code>), MinIO/S3 (<code>AsyncMinIOClient</code>), WebPush + push unificado web/mobile (<code>DeviceService</code> + <code>WebPushTransport</code> + <code>FCMTransport</code>), assinatura de webhook, integrações de pagamento (OpenPix gerada da spec + Stripe com escrita form-encoded, idempotência e webhook verificado), validadores BR (CPF/CNPJ/CEP/telefone), painel admin (Jinja + HTMX, paridade com Django admin — list view com busca/filtros/colunas ordenáveis, CRUD completo, ações em massa, export CSV/JSON, widgets FK-select, dashboard com contagens + métricas, MFA TOTP no login, trilha de auditoria <code>created_by</code>/<code>updated_by</code>), email (SMTP + Jinja2 templates), cache Redis, fila FastStream, tarefas TaskIQ, hardened static files, runner de servidor, health, tool-spec router, request-id middleware, CORS, HTTP client typed (<code>HTTPClient</code> httpx wrapper com retry/backoff/circuit-breaker), IA generativa self-hosted (<code>tempest_fastapi_sdk.genai</code> — hardware-check, LLM local <code>TextGenerator</code> + quantização, <code>Embedder</code>, RAG web+PDF+vector store, áudio STT/TTS PT-BR/EN-US), CLI completo (<code>tempest new</code>, <code>tempest generate --docker</code> — credenciais do compose resolvidas do <code>.env</code> via <code>${VAR:-default}</code>, não hardcoded —, <code>tempest db &lt;subcommand&gt;</code>, <code>tempest user &lt;subcommand&gt;</code>, quality gates).</p>
+<p>Auth completa (JWT/bearer/role/permission/X-Token + bundled signup/activate/login/reset via <code>UserAuthService</code> + <code>make_auth_router</code>), OAuth2/OIDC (Google/GitHub + genérico), verificação de ID token do Firebase (<code>FirebaseAuth</code> + <code>FirebaseIdentity</code> + <code>FirebaseUserResolver</code>, extra <code>[firebase]</code>), CSRF middleware, DB (<code>AsyncDatabaseManager</code> + <code>BaseRepository</code> + bulk ops + <code>AlembicHelper</code> + <code>BaseModel</code> + <code>BaseUserModel</code> + <code>BaseUserTokenModel</code> + mixins de auditoria/soft-delete + Alembic hook que reordena colunas base), exceções padronizadas, logging estruturado + arquivos por nível + endpoint <code>/logs</code>, métricas (CPU/RAM/GPU/Disco + Prometheus <code>/metrics</code> + <code>PrometheusMiddleware</code>), rate limiting, idempotência (<code>IdempotencyMiddleware</code> + memory/Redis stores), body-size limit, paginação (offset + cursor), settings por mixin com <code>title</code>/<code>description</code>/<code>examples</code>, SSE, throttle, upload/download local + storage pluggável (<code>LocalUploadStorage</code> + <code>S3UploadStorage</code>), S3 (<code>AsyncS3Client</code>), WebPush + push unificado web/mobile (<code>DeviceService</code> + <code>WebPushTransport</code> + <code>FCMTransport</code>), assinatura de webhook, integrações de pagamento (OpenPix gerada da spec + Stripe com escrita form-encoded, idempotência e webhook verificado), validadores BR (CPF/CNPJ/CEP/telefone), painel admin (Jinja + HTMX, paridade com Django admin — list view com busca/filtros/colunas ordenáveis, CRUD completo, ações em massa, export CSV/JSON, widgets FK-select, dashboard com contagens + métricas, MFA TOTP no login, trilha de auditoria <code>created_by</code>/<code>updated_by</code>), email (SMTP + Jinja2 templates), cache Redis, fila FastStream, tarefas TaskIQ, hardened static files, runner de servidor, health, tool-spec router, request-id middleware, CORS, HTTP client typed (<code>HTTPClient</code> httpx wrapper com retry/backoff/circuit-breaker), IA generativa self-hosted (<code>tempest_fastapi_sdk.genai</code> — hardware-check, LLM local <code>TextGenerator</code> + quantização, <code>Embedder</code>, RAG web+PDF+vector store, áudio STT/TTS PT-BR/EN-US), CLI completo (<code>tempest new</code>, <code>tempest generate --docker</code> — credenciais do compose resolvidas do <code>.env</code> via <code>${VAR:-default}</code>, não hardcoded —, <code>tempest db &lt;subcommand&gt;</code>, <code>tempest user &lt;subcommand&gt;</code>, quality gates).</p>
 </div>
 <h2 id="tier-s-toda-api-seria-precisa">Tier S — toda API séria precisa<a class="headerlink" href="#tier-s-toda-api-seria-precisa" title="Permanent link">&para;</a></h2>
 <table>
@@ -12977,7 +13007,7 @@
 <td><code>tempest_fastapi_sdk.api.middlewares.idempotency</code></td>
 </tr>
 <tr>
-<td><code>UploadUtils</code> com backends pluggáveis (<code>LocalUploadStorage</code>, <code>MinIOUploadStorage</code>)</td>
+<td><code>UploadUtils</code> com backends pluggáveis (<code>LocalUploadStorage</code>, <code>S3UploadStorage</code>)</td>
 <td>✅ v0.24.0</td>
 <td><code>tempest_fastapi_sdk.utils.storage_backends</code></td>
 </tr>

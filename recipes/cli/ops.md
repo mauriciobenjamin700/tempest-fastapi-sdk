@@ -65,7 +65,7 @@ tempest storage presign notas/2026-09.pdf --expires 900
 tempest storage rm notas/2026-09.pdf
 ```
 
-Tudo passa pelo `AsyncMinIOClient(**settings.storage_kwargs())`, então
+Tudo passa pelo `AsyncS3Client(**settings.storage_kwargs())`, então
 endpoint, credencial, região e — o que mais importa — o **endpoint público**
 usado para assinar URL são os do serviço.
 
@@ -198,7 +198,7 @@ OK    database       postgresql+asyncpg://app:***@db:5432/app
 FAIL  redis          ConnectionError: Error 111 connecting to cache:6379
 SKIP  rabbitmq       no RABBITMQ_URL
 SKIP  smtp           SMTP_HOST is still the mixin default
-SKIP  minio          the [minio] extra is not installed
+SKIP  s3             the [s3] extra is not installed
 OK    config checks  no error (2 warning(s))
 ```
 

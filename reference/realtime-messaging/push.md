@@ -32,5 +32,6 @@ Push unificado: uma API para navegador e celular, com o model de token de dispos
 - [`tempest_fastapi_sdk.push.schemas.PushFanoutResult.pruned`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.schemas.PushFanoutResult.pruned)
 - [`tempest_fastapi_sdk.push.schemas.PushFanoutResult.failed`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.schemas.PushFanoutResult.failed)
 - [`tempest_fastapi_sdk.push.schemas.PushFanoutResult.as_dict`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.schemas.PushFanoutResult.as_dict)
+- [`tempest_fastapi_sdk.push.schemas.PushFanoutSummaryDict`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.schemas.PushFanoutSummaryDict)
 - [`tempest_fastapi_sdk.push.schemas.mask_push_token`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.schemas.mask_push_token)
 - [`tempest_fastapi_sdk.push.router.make_push_router`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/push/#tempest_fastapi_sdk.push.router.make_push_router)

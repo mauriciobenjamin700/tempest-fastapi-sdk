@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -13536,6 +13536,8 @@
       
         
       
+        
+      
     
     
     
@@ -13598,6 +13600,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -16357,7 +16387,7 @@ reaches.</p>
 
         <p>A :class:<code>~tempest_fastapi_sdk.privacy.SubjectStorageClient</code> in memory.</p>
 <p>Same signatures and return shapes as the
-:class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code> calls it stands in
+:class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code> calls it stands in
 for: <code>put_object</code> answers an ETag, <code>list_objects</code> the keys,
 <code>remove_objects</code> the :class:<code>~tempest_fastapi_sdk.storage.ObjectDeleteError</code>
 of each key the store refused.</p>
@@ -17453,7 +17483,7 @@ client's <code>PUT</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -17524,7 +17554,7 @@ client's <code>PUT</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17539,7 +17569,7 @@ client's <code>PUT</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17554,7 +17584,7 @@ client's <code>PUT</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.ObjectStat">ObjectStat</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectStat&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.ObjectStat">ObjectStat</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18081,7 +18111,7 @@ always lists every key under the prefix.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a></span><span class="p">]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -18152,7 +18182,7 @@ always lists every key under the prefix.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18167,7 +18197,7 @@ always lists every key under the prefix.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.minio_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError&lt;/code&gt;)" href="../../documents-files/storage/#tempest_fastapi_sdk.storage.s3_client.ObjectDeleteError">ObjectDeleteError</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">

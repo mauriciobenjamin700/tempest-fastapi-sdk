@@ -2,7 +2,7 @@
 
 Guardar um arquivo, servir de volta e assinar uma URL temporária normalmente
 exige orquestrar **três** peças na mão: `UploadUtils` (validar + gravar),
-`DownloadUtils` (servir bytes pela API) e o `AsyncMinIOClient` (URLs
+`DownloadUtils` (servir bytes pela API) e o `AsyncS3Client` (URLs
 presigned). `FileStoreUtils` embrulha as três atrás de **um objeto**, com
 **uma configuração**, apontando pro **mesmo backend de storage**.
 
@@ -12,7 +12,7 @@ presigned). `FileStoreUtils` embrulha as três atrás de **um objeto**, com
     `UploadUtils` / `DownloadUtils` avulsos continuam disponíveis — o
     `FileStoreUtils` só junta as duas com o backend compartilhado.
 
-Requer o extra `[upload]` para disco local e `[minio]` para MinIO/S3.
+Requer o extra `[upload]` para disco local e `[s3]` para S3.
 
 ## O básico — disco local
 
@@ -45,28 +45,28 @@ async def download(key: str) -> Response:
 O mesmo objeto `store` grava (`save`), serve (`download`), apaga (`delete`),
 checa existência (`exists`) e troca (`replace`) — sem instanciar mais nada.
 
-## MinIO / S3 — troca só o `source`
+## S3 — troca só o `source`
 
-Passe um `AsyncMinIOClient` no lugar da pasta. Nada mais no seu código muda:
+Passe um `AsyncS3Client` no lugar da pasta. Nada mais no seu código muda:
 
 ```python
 import asyncio
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import FileStoreUtils
 
 file: UploadFile = ...  # comes from the endpoint signature
 
 
-minio = AsyncMinIOClient(
+s3 = AsyncS3Client(
     endpoint="minio:9000",
     access_key="...",
     secret_key="...",
     default_bucket="avatars",
 )
-store = FileStoreUtils(minio, max_size_bytes=5 * 1024 * 1024)
+store = FileStoreUtils(s3, max_size_bytes=5 * 1024 * 1024)
 
 
 async def main() -> None:
@@ -80,30 +80,30 @@ asyncio.run(main())
 
 !!! info "Bucket"
     Para mirar um bucket específico, configure o `default_bucket` do
-    `AsyncMinIOClient` — as duas metades (upload e download) leem dele.
+    `AsyncS3Client` — as duas metades (upload e download) leem dele.
 
 ## URLs presigned
 
-No backend MinIO, `FileStoreUtils` expõe os dois atalhos de presign — deixe o
-cliente baixar/subir direto do MinIO, sem passar os bytes pela sua API:
+No backend S3, `FileStoreUtils` expõe os dois atalhos de presign — deixe o
+cliente baixar/subir direto do S3, sem passar os bytes pela sua API:
 
 ```python
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import FileStoreUtils
 
 key = "users/42/ana.png"
 
-minio = AsyncMinIOClient(
+s3 = AsyncS3Client(
     endpoint="minio:9000",
     access_key="...",
     secret_key="...",
     default_bucket="avatars",
     region="us-east-1",
 )
-store = FileStoreUtils(minio)
+store = FileStoreUtils(s3)
 
 
 async def main() -> None:
@@ -122,7 +122,7 @@ asyncio.run(main())
 
 !!! tip "Muitas chaves de uma vez *(v0.133.0+)*"
     `presigned_get_url` assina **uma** chave. Para uma página inteira (uma chave
-    por linha), use o cliente MinIO por baixo — `store.client.presigned_get_urls([...])`
+    por linha), use o cliente S3 por baixo — `store.client.presigned_get_urls([...])`
     (ver [Operações em lote](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage.md#operacoes-em-lote-presign-upload-download-v01330))
     — que dispara o fan-out concorrente e devolve um `dict` chave→URL. Num
     **serviço**, o atalho é o [`file_urls`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/stored-files.md#uma-pagina-inteira-file_urls-v01330)
@@ -194,17 +194,17 @@ store = FileStoreUtils(source="./uploads")
 store.uploader     # UploadUtils     — save/replace/delete/validate
 store.downloader   # DownloadUtils   — download/file_response/stream/resolve
 store.backend      # UploadStorage   — write_stream/delete/exists/presigned_url
-store.client       # AsyncMinIOClient | None  — None quando disco local
+store.client       # AsyncS3Client | None  — None quando disco local
 ```
 
 ## Recap
 
 - `FileStoreUtils(source, ...)` — **um** objeto para gravar, servir e assinar.
-- `source` é pasta (disco local) **ou** `AsyncMinIOClient` (MinIO/S3); o resto
+- `source` é pasta (disco local) **ou** `AsyncS3Client` (S3); o resto
   do código não muda entre os dois.
 - Um único backend `UploadStorage` é construído e **compartilhado** com a
-  metade de upload; no MinIO, o **mesmo** client vai pra metade de download
+  metade de upload; no S3, o **mesmo** client vai pra metade de download
   (pool de conexão compartilhado).
-- Presign existe só no MinIO — em disco local devolve `None`, mantendo o call
+- Presign existe só no S3 — em disco local devolve `None`, mantendo o call
   site uniforme.
 - Precisa de só uma metade? `UploadUtils` / `DownloadUtils` seguem avulsos.

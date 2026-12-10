@@ -6,7 +6,7 @@ o `UploadUtils` a uma pasta (ou a um Shared Drive) da empresa por meio de uma
 **service account**: sem login de usuário, sem tela de consentimento.
 
 O backend é o `GoogleDriveUploadStorage`. Ele implementa o mesmo protocolo
-`UploadStorage` do disco local e do MinIO, então a sua rota de upload não
+`UploadStorage` do disco local e do S3, então a sua rota de upload não
 muda nada: só o objeto passado em `backend=`.
 
 ```bash
@@ -293,7 +293,7 @@ Pedaço por pedaço:
 - **`UploadUtils(backend=storage, ...)`** continua validando extensão, MIME,
   tamanho e magic bytes antes de qualquer byte sair do serviço.
 - **`uploads.save(...)`** devolve a *key* (`contracts/<uuid>.pdf`). É ela que
-  você guarda no banco, igual ao disco local e ao MinIO.
+  você guarda no banco, igual ao disco local e ao S3.
 
 ## Como a key vira arquivo
 
@@ -328,7 +328,7 @@ nada casou.
 Gravar uma key que já existe **substitui o conteúdo do mesmo arquivo**: mesmo
 id, mesmo link, mídia nova (`files.update` resumível). Nenhum arquivo novo é
 criado, e `exists` continua achando um só — o mesmo comportamento do disco
-local e do MinIO ao sobrescrever.
+local e do S3 ao sobrescrever.
 
 !!! warning "Duas escritas simultâneas de uma key nova"
     Até onde a documentação do Drive mostra, não há criação condicional

@@ -1,9 +1,9 @@
-# Uploads — local disk + S3 / MinIO
+# Uploads — local disk + S3
 
 `UploadUtils` validates and stores FastAPI's `UploadFile`. The backend is
 chosen **once, in the constructor**: a **directory** stores on local disk, an
-**`AsyncMinIOClient`** stores in an S3/MinIO bucket, and the rest of the code
-does not change. Requires the `[upload]` extra (and `[minio]` for MinIO).
+**`AsyncS3Client`** stores in an S3 bucket, and the rest of the code
+does not change. Requires the `[upload]` extra (and `[s3]` for S3).
 
 !!! tip "Validation lives in `UploadUtils`"
     Extension, MIME, size, magic bytes and `content_validator` run in
@@ -27,7 +27,7 @@ status of each refusal.
 
 ```text
 UploadUtils(
-    source: str | Path | AsyncMinIOClient | None = None,
+    source: str | Path | AsyncS3Client | None = None,
     *,
     backend: UploadStorage | None = None,
     max_size_bytes: int | None = None,
@@ -41,7 +41,7 @@ UploadUtils(
 
 | Parameter | What it does |
 | --- | --- |
-| `source` | Directory (local disk, created if missing) or `AsyncMinIOClient` (bucket). `None` only with `backend=` |
+| `source` | Directory (local disk, created if missing) or `AsyncS3Client` (bucket). `None` only with `backend=` |
 | `backend` | A ready backend (`GoogleDriveUploadStorage`, your own `UploadStorage`); bypasses the `source`-based selection |
 | `max_size_bytes` | File ceiling, checked while the stream is read. `None` or `0` disables it |
 | `allowed_extensions` | Extension allowlist. Dot and case are normalized (`{"PNG", ".jpg"}` works). `None` or `set()` disables it |
@@ -69,7 +69,7 @@ await uploads.save(
 
 | Parameter | What it does |
 | --- | --- |
-| `subdir` | Local subdirectory or MinIO key prefix (`"avatars"`, `str(user.id)`) |
+| `subdir` | Local subdirectory or S3 key prefix (`"avatars"`, `str(user.id)`) |
 | `filename` | Fixed final name (`f"{user_id}.jpg"`); reduced to its basename, guarded against path traversal |
 | `keep_original_name` | Keeps the uploaded name; without it (and without `filename`) the name is a UUID with the original extension |
 | `content_validator` | Predicate over the **first chunk**; `False` refuses and removes the partial object |
@@ -212,21 +212,21 @@ async def upload(file: UploadFile) -> dict[str, str]:
         return uploads
     ```
 
-## Upload to MinIO / S3
+## Upload to S3
 
-Pass the `AsyncMinIOClient` instead of the directory; the route is the same.
+Pass the `AsyncS3Client` instead of the directory; the route is the same.
 
 ```python
 from fastapi import APIRouter, UploadFile
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
 router = APIRouter()
-minio = AsyncMinIOClient(**settings.storage_kwargs())
-uploads = UploadUtils(minio, max_size_bytes=10 * 1024 * 1024)
+s3 = AsyncS3Client(**settings.storage_kwargs())
+uploads = UploadUtils(s3, max_size_bytes=10 * 1024 * 1024)
 
 
 @router.post("/logos")
@@ -613,13 +613,13 @@ pluggable backend needed.
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
-if settings.UPLOAD_BACKEND == "minio":
-    uploads = UploadUtils(AsyncMinIOClient(**settings.storage_kwargs()))
+if settings.UPLOAD_BACKEND == "s3":
+    uploads = UploadUtils(AsyncS3Client(**settings.storage_kwargs()))
 else:
     uploads = UploadUtils(settings.UPLOAD_DIR)
 ```
@@ -661,7 +661,7 @@ validation rejects the new file, the old one stays **intact**; with
 there is no way to save on one and delete on the other. To delete without
 replacing, `await uploads.delete(key)` returns `True`/`False`.
 
-To **download** what was uploaded (local or MinIO), use
+To **download** what was uploaded (local or S3), use
 [`DownloadUtils`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md) — it accepts the same backend in its
 constructor.
 
@@ -691,7 +691,7 @@ async def store_report(chunks: AsyncIterator[bytes]) -> UploadResult:
 
 | Field | Type | Content |
 | --- | --- | --- |
-| `key` | `str` | Canonical identifier — relative path locally, S3 key on MinIO |
+| `key` | `str` | Canonical identifier — relative path locally, object key on S3 |
 | `size` | `int` | Bytes written |
 | `path` | `Path` or `None` | On-disk path, only when the backend writes to a filesystem |
 | `url` | `str` or `None` | Download URL (presigned or static), when the backend can build one |
@@ -703,8 +703,8 @@ checks run **while** writing.
 ## Large file: presigned PUT straight to the bucket
 
 Above ~50 MB, keep the file from passing through your process: the client does
-a `PUT` straight to MinIO through a presigned URL. See
-[Storage MinIO/S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md#presigned-url-direct-browser-upload).
+a `PUT` straight to S3 through a presigned URL. See
+[Storage S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md#presigned-url-direct-browser-upload).
 
 ## Migrating from < v0.41.0
 
@@ -712,7 +712,7 @@ In v0.41.0 the backend moved to the constructor and the per-call
 `save(file, storage=...)` **was removed**.
 
 - `UploadUtils("./dir")` stays the same (local disk).
-- `UploadUtils("./tmp")` + `save(file, storage=MinIOUploadStorage(client))`
+- `UploadUtils("./tmp")` + `save(file, storage=S3UploadStorage(client))`
   → becomes `UploadUtils(client)` + `save(file)`.
 - `save()` now returns the **key** (relative), not an absolute path — store
   the key and use `DownloadUtils.download(key)` to serve it.
@@ -721,7 +721,7 @@ In v0.41.0 the backend moved to the constructor and the per-call
 ## Recap
 
 - `UploadUtils` picks the backend **once, in the constructor**: a directory
-  stores on disk, an `AsyncMinIOClient` stores in the bucket.
+  stores on disk, an `AsyncS3Client` stores in the bucket.
 - `save()` returns the relative **key** (`Path`); that is what goes into the
   database.
 - Refusals: type, MIME, magic bytes and `content_validator` → `415

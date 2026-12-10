@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12101,6 +12101,8 @@
       
         
       
+        
+      
     
     
     
@@ -12163,6 +12165,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12785,7 +12815,7 @@
     participant CT as ProductController
     participant PS as ProductService
     participant VS as VariantService
-    participant ST as AsyncMinIOClient
+    participant ST as AsyncS3Client
     participant DB as Postgres
 
     M-&gt;&gt;R: POST /products {title, description, variants:[{sku, attrs, price_cents}]}
@@ -12806,7 +12836,7 @@
     R-&gt;&gt;ST: presigned_put_url("products/{id}/{uuid}.jpg", 15min)
     ST--&gt;&gt;R: {key, url}
     R--&gt;&gt;M: {key, url}
-    M-&gt;&gt;ST: PUT bytes direto no MinIO via URL presigned
+    M-&gt;&gt;ST: PUT bytes direto no S3 via URL presigned
     M-&gt;&gt;R: PATCH /products/{id} {image_keys: [...keys]}
     R-&gt;&gt;PS: attach_images(product_id, keys)
     PS-&gt;&gt;DB: UPDATE products SET image_keys = ...
@@ -12815,7 +12845,7 @@
 <p><strong>Pontos do SDK:</strong></p>
 <ul>
 <li>Criação de produto é transação única — produto + variantes + primeira linha de <code>PriceHistory</code>.</li>
-<li>Imagens <strong>não trafegam pela API</strong> — cliente faz <code>PUT</code> direto no MinIO via URL presigned gerada por <code>AsyncMinIOClient.presigned_put_url</code> (o <code>MinIOUploadStorage.presigned_url</code> é GET/leitura, não serve pra upload).</li>
+<li>Imagens <strong>não trafegam pela API</strong> — cliente faz <code>PUT</code> direto no S3 via URL presigned gerada por <code>AsyncS3Client.presigned_put_url</code> (o <code>S3UploadStorage.presigned_url</code> é GET/leitura, não serve pra upload).</li>
 <li>Catálogo público lê <code>image_keys</code> e gera URLs presigned de leitura (TTL 1h).</li>
 </ul>
 <h2 id="4-checkout-idempotente">4. Checkout idempotente<a class="headerlink" href="#4-checkout-idempotente" title="Permanent link">&para;</a></h2>

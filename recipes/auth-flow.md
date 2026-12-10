@@ -69,6 +69,6 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 ## Próximos passos
 
 - **[Idempotência »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/idempotency.md)** — proteja `POST /auth/signup` de retentativas que duplicariam linha.
-- **[Storage MinIO/S3 »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage.md)** — anexar avatar / foto de perfil já no signup.
+- **[Storage S3 »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage.md)** — anexar avatar / foto de perfil já no signup.
 - **[Logging »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/logging.md)** — `request_id` já propaga automaticamente em cada log emitido durante o flow.
 - **[Métricas »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/metrics.md)** — `PrometheusMiddleware` conta `/auth/*` separadamente sem config extra.

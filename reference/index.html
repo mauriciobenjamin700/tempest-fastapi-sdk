@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11992,6 +11992,8 @@
       
         
       
+        
+      
     
     
     
@@ -12054,6 +12056,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12579,7 +12609,7 @@
 <p class="admonition-title">Cobertura verificada, não prometida</p>
 <p><code>tests/test_reference_coverage.py</code> renderiza as páginas da referência e compara as âncoras emitidas com o <code>__all__</code> de cada módulo listado em <code>PUBLIC_MODULES</code>, então um símbolo novo nesses módulos que não chegue aqui quebra o <code>make check</code>.</p>
 <p><strong><code>tempest_fastapi_sdk.integrations.*</code> fica fora dessa lista</strong>, e por isso fora da verificação: as integrações são código gerado de uma especificação de terceiro, com centenas de símbolos por provedor (686 só no OpenPix), e o que garante que elas não driftam é o drift test de cada uma, não esta página. Os módulos de integração documentados na referência estão porque alguém os escreveu à mão.</p>
-<p>Três grupos ficam de fora <strong>de propósito</strong>, cada um com o motivo registrado no allowlist do teste: os aliases BR pré-0.76 sem sufixo <code>Field</code> (<code>CPF</code>, <code>CNPJ</code>, <code>CEP</code>, <code>CPFOrCNPJ</code>, <code>PhoneBR</code>) e <code>AsyncBrokerManager</code>, todos <strong>deprecados</strong> — documentá-los convidaria ao uso; e <code>Classifier</code> / <code>Detector</code> / <code>Segmenter</code> / <code>DetectClassify</code> / <code>DetectClassifyResults</code> / <code>fuse_detect_classify</code>, que são reexports do <code>ort-vision-sdk</code> e pertencem à documentação daquele projeto. Os schemas e mappers que o SDK escreve em volta deles — <code>DetectClassifySchema</code>, <code>to_detect_classify_schemas</code> — são nossos e estão documentados na referência.</p>
+<p>Fica de fora <strong>de propósito</strong>, com o motivo registrado no allowlist do teste, <code>Classifier</code> / <code>Detector</code> / <code>Segmenter</code> / <code>DetectClassify</code> / <code>DetectClassifyResults</code> / <code>fuse_detect_classify</code>: são reexports do <code>ort-vision-sdk</code> e pertencem à documentação daquele projeto. Os schemas e mappers que o SDK escreve em volta deles — <code>DetectClassifySchema</code>, <code>to_detect_classify_schemas</code> — são nossos e estão documentados na referência.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Buscando</p>

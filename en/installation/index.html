@@ -7693,7 +7693,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12073,6 +12073,8 @@
       
         
       
+        
+      
     
     
     
@@ -12135,6 +12137,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12868,9 +12898,9 @@
 <td><code>TOTPHelper</code> + MFA/2FA (TOTP) endpoints on the bundled auth flow + enrollment QR code (<code>provisioning_qr_terminal</code>, <code>provisioning_qr_data_uri</code>)</td>
 </tr>
 <tr>
-<td><code>[minio]</code></td>
+<td><code>[s3]</code> (through 0.392.x: <code>[minio]</code>)</td>
 <td><code>minio</code></td>
-<td><code>AsyncMinIOClient</code>, <code>MinIOUploadStorage</code></td>
+<td><code>AsyncS3Client</code>, <code>BucketRoutedS3Client</code>, <code>S3UploadStorage</code></td>
 </tr>
 <tr>
 <td><code>[modelops]</code></td>
@@ -13015,12 +13045,12 @@
 </span></code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[auth,upload,postgres]&gt;=0.171.0"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[auth,upload,postgres]&gt;=1.0.0"</span>
 </span></code></pre></div>
 </div>
 <div class="tabbed-block">
 <div class="language-toml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="s2">"tempest-fastapi-sdk[auth,upload,postgres]&gt;=0.171.0"</span><span class="p">,</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="s2">"tempest-fastapi-sdk[auth,upload,postgres]&gt;=1.0.0"</span><span class="p">,</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="p">]</span>
 </span></code></pre></div>
 </div>
@@ -13125,7 +13155,7 @@ scaffolded with <code>tempest new</code> already pin both <code>aiosqlite</code>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Lazy imports</p>
-<p>Since 0.7.1 every optional dependency is imported lazily at first instantiation, so <code>import tempest_fastapi_sdk</code> works even when only a subset of extras is installed. Instantiating a helper whose extra is missing raises <code>ImportError</code> with a clear hint pointing at the right extra. Since 0.326.0 the SDK's own modules load on demand too: <code>import tempest_fastapi_sdk</code> loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and <code>tempest --help</code> went from 0.94 s to 0.14 s (best of 5, measured on this repository). <code>from tempest_fastapi_sdk import X</code> and strict type checking work as before (outside the core, with a deprecation warning since 0.392.0; see <a href="../deprecation/">Deprecation policy</a>).</p>
+<p>Since 0.7.1 every optional dependency is imported lazily at first instantiation, so <code>import tempest_fastapi_sdk</code> works even when only a subset of extras is installed. Instantiating a helper whose extra is missing raises <code>ImportError</code> with a clear hint pointing at the right extra. Since 0.326.0 the SDK's own modules load on demand too: <code>import tempest_fastapi_sdk</code> loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and <code>tempest --help</code> went from 0.94 s to 0.14 s (best of 5, measured on this repository). Since 1.0.0 the root exports only the 16 core names; everything else comes from its domain subpackage (see the <a href="../migration/1-0/">1.0 migration guide</a>).</p>
 </div>
 <p><a id="genai-audio-gpu"></a></p>
 <h3 id="gpu-with-genai-audio">GPU with <code>[genai-audio]</code><a class="headerlink" href="#gpu-with-genai-audio" title="Permanent link">&para;</a></h3>

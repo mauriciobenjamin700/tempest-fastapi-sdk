@@ -7631,7 +7631,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12014,6 +12014,8 @@
       
         
       
+        
+      
     
     
     
@@ -12076,6 +12078,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12683,7 +12713,7 @@
 <p>You now know the whole HTTP surface: app bootstrap, exception handlers with i18n, auth dependencies, rate limiting, webhook verification, pagination headers, tool-spec, the server entry point and settings composition. The last two subpages (authentication; uploads and email) are a summary — each has a dedicated recipe that goes deeper:</p>
 <ul>
 <li><a href="../auth-flow/">Authentication flow »</a> — the full bundled flow (<code>UserAuthService</code> + <code>make_auth_router</code>): signup, activation, login, password reset, refresh tokens and <code>current_user</code>.</li>
-<li><a href="../uploads/">File uploads »</a> — pluggable storage backends (<code>LocalUploadStorage</code> / <code>MinIOUploadStorage</code>), presigned URLs and content validation.</li>
+<li><a href="../uploads/">File uploads »</a> — pluggable storage backends (<code>LocalUploadStorage</code> / <code>S3UploadStorage</code>), presigned URLs and content validation.</li>
 <li><a href="../email/">Transactional email »</a> — <code>EmailUtils</code> with Jinja2 templates, the bundled defaults (<code>activation.html</code>, <code>password_reset.html</code>) and how to shadow them.</li>
 <li><a href="../downloads/">Private downloads »</a> — serving files behind auth with <code>DownloadUtils</code> (<code>file_response</code> / <code>stream</code>), without leaking public links.</li>
 </ul>

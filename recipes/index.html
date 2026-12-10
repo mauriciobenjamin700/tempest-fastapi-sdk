@@ -7728,7 +7728,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11943,6 +11943,8 @@
       
         
       
+        
+      
     
     
     
@@ -12005,6 +12007,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12726,8 +12756,8 @@ static seguro.</p>
 <p>Receitas: <a href="http/">Camada HTTP</a>, <a href="idempotency/">Idempotência</a>,
 <a href="security/">Segurança</a>.</p>
 <h3 id="arquivos">Arquivos<a class="headerlink" href="#arquivos" title="Permanent link">&para;</a></h3>
-<p><code>UploadUtils</code> (local/MinIO), <code>DownloadUtils</code>, <code>FileStoreUtils</code> (facade),
-storage MinIO/S3, presigned URLs.</p>
+<p><code>UploadUtils</code> (local/S3), <code>DownloadUtils</code>, <code>FileStoreUtils</code> (facade),
+storage S3, presigned URLs.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">UploadFile</span>
@@ -12737,7 +12767,7 @@ storage MinIO/S3, presigned URLs.</p>
 </span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">upload_file</span><span class="p">:</span> <span class="n">UploadFile</span> <span class="o">=</span> <span class="o">...</span>  <span class="c1"># comes from the endpoint signature</span>
 </span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>
 </span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">"./uploads"</span><span class="p">)</span>     <span class="c1"># ou um AsyncMinIOClient</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">"./uploads"</span><span class="p">)</span>     <span class="c1"># ou um AsyncS3Client</span>
 </span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
 </span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>
 </span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -13375,12 +13405,12 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 <td><code>Page</code>, <code>html_response</code>, <code>make_htmx_router</code>, hospedar um build do <code>tempestweb</code></td>
 </tr>
 <tr>
-<td><strong><a href="storage/">Storage (MinIO/S3) »</a></strong></td>
-<td><code>AsyncMinIOClient</code>, <code>MinIOUploadStorage</code>, <code>presigned_get_url</code> / <code>presigned_put_url</code>, <code>list_objects</code></td>
+<td><strong><a href="storage/">Storage (S3) »</a></strong></td>
+<td><code>AsyncS3Client</code>, <code>S3UploadStorage</code>, <code>presigned_get_url</code> / <code>presigned_put_url</code>, <code>list_objects</code></td>
 </tr>
 <tr>
 <td><strong><a href="local-storage/">Storage em disco local »</a></strong></td>
-<td><code>LocalObjectStorageClient</code> (objetos num diretório do servidor, escrita atômica, as mesmas chamadas do <code>AsyncMinIOClient</code>), links assinados para a própria API servidos por <code>make_local_storage_router</code> (<code>GET</code> com <code>Range</code>, <code>PUT</code> com teto), <code>STORAGE_BACKEND=local</code> + <code>build_storage_client()</code></td>
+<td><code>LocalObjectStorageClient</code> (objetos num diretório do servidor, escrita atômica, as mesmas chamadas do <code>AsyncS3Client</code>), links assinados para a própria API servidos por <code>make_local_storage_router</code> (<code>GET</code> com <code>Range</code>, <code>PUT</code> com teto), <code>STORAGE_BACKEND=local</code> + <code>build_storage_client()</code></td>
 </tr>
 <tr>
 <td><strong><a href="stripe/">Stripe (cartão + assinatura) »</a></strong></td>
@@ -13420,7 +13450,7 @@ aqui pra plugar cada capacidade conforme precisar.</p>
 </tr>
 <tr>
 <td><strong><a href="uploads/">Uploads (backends) »</a></strong></td>
-<td><code>UploadUtils</code>, validação de extensão/MIME (<code>sniff_mime</code>), backends local / MinIO</td>
+<td><code>UploadUtils</code>, validação de extensão/MIME (<code>sniff_mime</code>), backends local / S3</td>
 </tr>
 <tr>
 <td><strong><a href="utilities/">Utilitários »</a></strong></td>

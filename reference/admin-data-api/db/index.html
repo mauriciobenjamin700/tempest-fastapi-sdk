@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -9760,6 +9760,39 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.pages.OffsetPageDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;OffsetPageDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.pages.CursorPageDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CursorPageDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.pages.ChangesPageDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;ChangesPageDict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.db.upsert.dialect_insert" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10019,7 +10052,7 @@
   <a href="#tempest_fastapi_sdk.db.expressions.build_filter_condition--944-the-pattern-operators-like-ilike-iexact" class="md-nav__link">
     <span class="md-ellipsis">
       
-        944). The pattern operators ( F &para; F(name: str, _builder: Callable[[type[Any]], SQLColumnExpression[Any]] | None = None) A lazily-resolved reference to a model column, plus arithmetic. F("stock") resolves to the model's stock column; F("stock") - 1 resolves to stock - 1. Arithmetic accepts plain values or other F instances (F("price") * F("qty")) and works from either side (10 - F("stock")). Pass the result as a value in :meth:BaseRepository.bulk_update to compute the new value in the database. Initialize a column reference. Parameters: Name Type Description Default name str The column name on the target model. required _builder Callable[[type[Any]], SQLColumnExpression[Any]] | None Internal — the expression builder; defaults to reading the column. None resolve &para; resolve(model: type[Any]) -&gt; SQLColumnExpression[Any] Resolve to a SQLAlchemy column expression against model. Parameters: Name Type Description Default model type[Any] The model class to bind the column to. required Returns: Type Description SQLColumnExpression[Any] SQLColumnExpression[Any]: The mapped attribute for a bare SQLColumnExpression[Any] F("name"), or the arithmetic expression built on it. Both SQLColumnExpression[Any] the ORM attribute and a core ColumnElement are SQLColumnExpression[Any] SQLColumnExpression. / Q &para; Q(**conditions: Any) A composable set of filter conditions. Q(status="open", priority__gte=5) is the AND of those two conditions (same conventions as a repository filter dict). Combine with &amp; / | and negate with ~ to build arbitrary boolean trees: Q(status="open") | Q(status="pending") # OR Q(active=True) &amp; ~Q(role="guest") # AND NOT Pass the tree as where= to a repository read; it resolves to a single SQLAlchemy clause against the repository's model. Build a leaf node from keyword conditions. Parameters: Name Type Description Default **conditions Any Filter key/value pairs, ANDed together. {} resolve &para; resolve(model: type[Any]) -&gt; ColumnElement[bool] | None Resolve the tree to a SQLAlchemy clause against model. Every condition goes through :func:build_filter_condition, so a Q tree reads exactly like the repository's filter dict: None on a bare column is col IS NULL and on __ne is col IS NOT NULL. An unknown column or an unknown operator raises :class:UnknownFilterKeyException — on ~Q(usr_id=1) a dropped condition would otherwise have negated nothing. A value that cannot express its operator raises :class:InvalidFilterValueException. What is still skipped is a None given to an operator that cannot express it (__gt, __between, __in and friends), with a :class:DroppedFilterWarning naming the key. A node whose conditions all resolve to nothing returns None. Parameters: Name Type Description Default model type[Any] The model class to bind columns to. required Returns: Type Description ColumnElement[bool] | None ColumnElement[bool] | None: The combined clause, or None ColumnElement[bool] | None when the node carries no usable condition. Raises: Type Description UnknownFilterKeyException When a condition names a column model does not have, or an unknown operator. InvalidFilterValueException When a condition's value does not have the shape its operator requires. / build_filter_condition &para; build_filter_condition( model: type[Any], field: str, value: object ) -&gt; ColumnElement[bool] | None Build one WHERE condition from a field/value pair. Implements the shared filter conventions used by both BaseRepository dict filters and :class:Q: &lt;column&gt;__&lt;op&gt; suffix operator, one of: gt / gte / lt / lte / ne (comparison), in / notin / not_in (membership; value is any non-string iterable — list / set / tuple / generator — not_in is an alias of notin; a bare scalar is wrapped in a one-item list), between (col BETWEEN lo AND hi; value is an ordered two-item (lo, hi) list / tuple), iexact (case-insensitive equality), like / ilike (raw, un-escaped LIKE with caller wildcards), isnull (IS NULL when truthy, IS NOT NULL when falsy), contains / icontains / startswith / endswith (case-insensitive ILIKE substring / prefix / suffix, escaped). None on a bare column → col IS NULL; on __ne → col IS NOT NULL. name (string) → case-insensitive ILIKE %value%. bool → .is_(value). date → func.date(column) == value whole-day match. non-string iterable (list / set / tuple / frozenset / range / generator / dict view) → .in_(value). otherwise → equality. An unknown column or an unknown operator raises :class:UnknownFilterKeyException naming the key. Both used to yield None, which the caller skipped: {"usr_id": 1234} matched every row on a read, and every row in the table on bulk_update / delete_many (measured on SQLite, #465). A typo has no safe reading, so it is refused before any statement is built. A value that cannot express its operator raises :class:InvalidFilterValueException for the same reason: a malformed between pair used to be dropped, so {"created_at__between": x} with the wrong shape widened bulk_update / delete_many / update_returning to every row the filter did not name (measured on SQLite, #484). A shape error is refused before any statement is built. Every comparison value — the scalar of gt / lt / equality, each member of in, each bound of between — is first converted into the column's Python type: "30" becomes 30 for an Integer, an ISO string a datetime, "true" a bool, a number a str for a text column. A string that does not convert ({"price": "abc"}) raises :class:InvalidFilterValueException. Unconverted, it answered [] on SQLite and 500 on PostgreSQL, which refused even {"price": "30"} (measured on postgres:17-alpine, 944). The pattern operators (like / ilike / iexact /&para; contains / startswith / endswith) keep their value as is. None used to be dropped the same way, which was the wrong default in the worst direction: {"left_at": None} — the obvious spelling of "still a member" — silently matched every row, so the query returned more than asked for. Measured in a consumer, that meant someone who had left a group kept receiving its messages. A filter that errs toward fewer rows shows up as an empty screen on the first manual test; this one shows up as data nobody looks at twice. None now means IS NULL, as in any ORM. Where it has no reading at all — __gt, __between, __in and friends — the condition is still dropped, but with a :class:DroppedFilterWarning naming the key, because silence is what made the original defect expensive. Parameters: Name Type Description Default model type[Any] The model class the field belongs to. required field str The filter key, optionally &lt;column&gt;__&lt;op&gt;. required value object The value to compare against. required Returns: Type Description ColumnElement[bool] | None ColumnElement[bool] | None: The condition, or None to skip — only for None on an operator that cannot express it. Raises: Type Description UnknownFilterKeyException When the column (the part before __) is not an SQL-expressible attribute of model, or the suffix is not in :data:FILTER_OPERATORS. InvalidFilterValueException When the value does not have the shape the operator requires (between without a two-item pair), or a string does not convert into the column's Python type. Notes isnull is handled first, because it legitimately carries a boolean that may be False — and {"col__isnull": False} must stay IS NOT NULL rather than being read as "no filter". /
+        944). The pattern operators ( ConstraintRename dataclass &para; ConstraintRename( kind: ConstraintKindEnum, table: str, schema: str | None, columns: tuple[str, ...], old_name: str, new_name: str, ) One constraint whose convention name changed. old_name and new_name are the names the convention produces before any dialect shortens them; :meth:statement applies the dialect's identifier limit, the way the DDL did. Attributes: Name Type Description kind ConstraintKindEnum What is being renamed. table str The table the constraint belongs to. schema str | None The table's schema, or None for the default one. columns tuple[str, ...] The constrained columns, in order. old_name str The name under the legacy convention — what a database created before the fix holds. new_name str The name under the current convention — what the metadata declares now. inverse &para; inverse() -&gt; ConstraintRename Return the rename that undoes this one, for a downgrade(). Returns: Name Type Description ConstraintRename ConstraintRename The same constraint with the two names ConstraintRename swapped. statement &para; statement(dialect: Dialect) -&gt; str Render the SQL that renames the constraint in place. Unique and foreign-key constraints use ALTER TABLE ... RENAME CONSTRAINT, which on PostgreSQL also renames the index behind a unique constraint; a plain index uses ALTER INDEX ... RENAME TO. Both names go through the dialect's identifier preparer, so a name past the 63-character limit is shortened and quoted exactly as CREATE shortened it. Only PostgreSQL is supported. SQLite cannot rename a constraint at all — its name lives inside the CREATE TABLE text — so the Alembic batch migration --autogenerate renders, which rebuilds the table, is the path there. Parameters: Name Type Description Default dialect Dialect The target dialect, such as op.get_bind().dialect inside a migration or sqlalchemy.dialects.postgresql.dialect() in a script. required Returns: Name Type Description str str One SQL statement. Raises: Type Description ValueError When dialect is not PostgreSQL. / ConstraintKindEnum &para; Bases: BaseStrEnum Which kind of schema object a :class:ConstraintRename renames. Attributes: Name Type Description UNIQUE A UNIQUE constraint. INDEX A (non-constraint) index. FOREIGN_KEY A FOREIGN KEY constraint. / LEGACY_NAMING_CONVENTION module-attribute &para; LEGACY_NAMING_CONVENTION: Final[dict[str, str]] = { "ix": "ix_%(column_0_label)s", "uq": "uq_%(table_name)s_%(column_0_name)s", "ck": "ck_%(table_name)s_%(constraint_name)s", "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s", "pk": "pk_%(table_name)s", } The naming convention BaseModel.metadata used before the composite fix. Every template that names a constraint after its columns read only the first one, so two composite constraints sharing a first column shared a name. Kept as the default legacy of :func:legacy_constraint_renames, and for a project that builds its own MetaData and needs the old names on purpose. /
       
     </span>
   </a>
@@ -15621,6 +15654,8 @@
       
         
       
+        
+      
     
     
     
@@ -15683,6 +15718,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -22598,7 +22661,7 @@ order by; use :meth:<code>full_text_search</code> for that.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><span title="ValidationException">ValidationException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22933,7 +22996,7 @@ relevance ranking. Leave it <code>None</code> to rank.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><span title="ValidationException">ValidationException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23096,7 +23159,7 @@ raises <code>UnknownFilterKeyException</code>.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.expressions.WhereClause&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.expressions.WhereClause">WhereClause</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -23260,17 +23323,17 @@ when <code>order_by</code> is <code>None</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: A mapping with keys <code>items</code>, <code>total</code>,</p>
+                <p>OffsetPageDict[ModelType]: A mapping with keys <code>items</code>, <code>total</code>,</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23280,7 +23343,7 @@ when <code>order_by</code> is <code>None</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23290,7 +23353,7 @@ when <code>order_by</code> is <code>None</code>.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23313,7 +23376,7 @@ when <code>order_by</code> is <code>None</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OrderByNotAllowedException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.OrderByNotAllowedException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.OrderByNotAllowedException">OrderByNotAllowedException</a></code>
+                  <code><span title="OrderByNotAllowedException">OrderByNotAllowedException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23339,7 +23402,7 @@ the refusal happens before the query is built.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PageSizeTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.PageSizeTooLargeException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.PageSizeTooLargeException">PageSizeTooLargeException</a></code>
+                  <code><span title="PageSizeTooLargeException">PageSizeTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23375,7 +23438,7 @@ the refusal happens before the query is built.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">order_by</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"created_at"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">ascending</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">query</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.Select">Select</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CursorPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.CursorPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.CursorPageDict">CursorPageDict</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -23531,17 +23594,17 @@ clauses are applied on top of it.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CursorPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.CursorPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.CursorPageDict">CursorPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: Mapping with <code>items</code>, <code>next_cursor</code>,</p>
+                <p>CursorPageDict[ModelType]: Mapping with <code>items</code>, <code>next_cursor</code>,</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CursorPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.CursorPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.CursorPageDict">CursorPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23564,7 +23627,7 @@ clauses are applied on top of it.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OrderByNotAllowedException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.OrderByNotAllowedException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.OrderByNotAllowedException">OrderByNotAllowedException</a></code>
+                  <code><span title="OrderByNotAllowedException">OrderByNotAllowedException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23577,7 +23640,7 @@ value is a 422 and not a server error.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PageSizeTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.PageSizeTooLargeException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.PageSizeTooLargeException">PageSizeTooLargeException</a></code>
+                  <code><span title="PageSizeTooLargeException">PageSizeTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23635,7 +23698,7 @@ cursor comes from the client, so this is a 422 with
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db._repository_types.DEFAULT_SYNC_WATERMARK_LAG&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.repository.DEFAULT_SYNC_WATERMARK_LAG">DEFAULT_SYNC_WATERMARK_LAG</a></span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChangesPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.ChangesPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.ChangesPageDict">ChangesPageDict</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -23835,17 +23898,17 @@ the model has no <code>deleted_at</code> column.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChangesPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.ChangesPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.ChangesPageDict">ChangesPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: The :meth:<code>cursor_paginate</code> mapping</p>
+                <p>ChangesPageDict[ModelType]: The :meth:<code>cursor_paginate</code> mapping</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChangesPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.ChangesPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.ChangesPageDict">ChangesPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23855,7 +23918,7 @@ the model has no <code>deleted_at</code> column.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChangesPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.ChangesPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.ChangesPageDict">ChangesPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23865,7 +23928,7 @@ the model has no <code>deleted_at</code> column.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChangesPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.ChangesPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.ChangesPageDict">ChangesPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23875,7 +23938,7 @@ the model has no <code>deleted_at</code> column.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChangesPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.ChangesPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.ChangesPageDict">ChangesPageDict</a>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23898,7 +23961,7 @@ the model has no <code>deleted_at</code> column.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OrderByNotAllowedException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.OrderByNotAllowedException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.OrderByNotAllowedException">OrderByNotAllowedException</a></code>
+                  <code><span title="OrderByNotAllowedException">OrderByNotAllowedException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -23911,7 +23974,7 @@ set.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PageSizeTooLargeException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.PageSizeTooLargeException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.validation.PageSizeTooLargeException">PageSizeTooLargeException</a></code>
+                  <code><span title="PageSizeTooLargeException">PageSizeTooLargeException</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26908,6 +26971,305 @@ declaratively mapped class.</p>
 callable that receives <code>stmt.excluded</code> — the row the statement tried to
 insert — and returns that mapping, since <code>excluded</code> only exists once the
 statement does.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.db.pages.OffsetPageDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">OffsetPageDict</span>
+
+
+<a href="#tempest_fastapi_sdk.db.pages.OffsetPageDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.db.pages.ItemT">ItemT</span>]</code></p>
+
+
+
+        <p>One offset page, as returned by <code>paginate</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.OffsetPageDict.items">items</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="tempest_fastapi_sdk.db.pages.ItemT">ItemT</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The rows of this page, in order.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.OffsetPageDict.total">total</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rows matching the query across every page.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.OffsetPageDict.page">page</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The 1-indexed page number that was requested.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.OffsetPageDict.page_size">page_size</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The requested page size.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.OffsetPageDict.pages">pages</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Number of pages at <code>page_size</code> (<code>0</code> when
+<code>total</code> is <code>0</code>).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.db.pages.CursorPageDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">CursorPageDict</span>
+
+
+<a href="#tempest_fastapi_sdk.db.pages.CursorPageDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.db.pages.ItemT">ItemT</span>]</code></p>
+
+
+
+        <p>One keyset page, as returned by <code>cursor_paginate</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.CursorPageDict.items">items</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="tempest_fastapi_sdk.db.pages.ItemT">ItemT</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The rows of this page, in order.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.CursorPageDict.next_cursor">next_cursor</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Opaque cursor for the next page, or
+<code>None</code> on the last one.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.CursorPageDict.has_more">has_more</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether another page exists.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.CursorPageDict.limit">limit</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The requested page size.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.db.pages.ChangesPageDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">ChangesPageDict</span>
+
+
+<a href="#tempest_fastapi_sdk.db.pages.ChangesPageDict" class="headerlink" title="Permanent link">&para;</a></h2>
+
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CursorPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.CursorPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.CursorPageDict">CursorPageDict</a>[<span title="tempest_fastapi_sdk.db.pages.ItemT">ItemT</span>]</code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.db.pages.ItemT">ItemT</span>]</code></p>
+
+
+
+        <p>One delta-sync page, as returned by <code>changes_since</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.db.pages.ChangesPageDict.server_time">server_time</span></code></td>
+            <td>
+                  <code><span title="datetime.datetime">datetime</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The watermark to persist as the next
+<code>since</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
 
     </div>
 
@@ -30684,7 +31046,7 @@ operator raises <code>UnknownFilterKeyException</code>.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.expressions.WhereClause&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.expressions.WhereClause">WhereClause</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.db.tenant.TenantModelType">TenantModelType</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -30846,11 +31208,11 @@ fresh one.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;OffsetPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.OffsetPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.OffsetPageDict">OffsetPageDict</a>[<span title="tempest_fastapi_sdk.db.tenant.TenantModelType">TenantModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: The pagination envelope.</p>
+                <p>OffsetPageDict[TenantModelType]: The pagination envelope.</p>
               </div>
             </td>
           </tr>
@@ -30881,7 +31243,7 @@ fresh one.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">order_by</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"created_at"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">ascending</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">query</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CursorPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.CursorPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.CursorPageDict">CursorPageDict</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.db.tenant.TenantModelType">TenantModelType</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -31023,11 +31385,11 @@ fresh one.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CursorPageDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.pages.CursorPageDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.pages.CursorPageDict">CursorPageDict</a>[<span title="tempest_fastapi_sdk.db.tenant.TenantModelType">TenantModelType</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: The pagination envelope.</p>
+                <p>CursorPageDict[TenantModelType]: The pagination envelope.</p>
               </div>
             </td>
           </tr>

@@ -7562,7 +7562,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11945,6 +11945,8 @@
       
         
       
+        
+      
     
     
     
@@ -12007,6 +12009,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12729,8 +12759,8 @@ hardened static files.</p>
 <p>Recipes: <a href="http/">HTTP layer</a>, <a href="idempotency/">Idempotency</a>,
 <a href="security/">Security</a>.</p>
 <h3 id="files">Files<a class="headerlink" href="#files" title="Permanent link">&para;</a></h3>
-<p><code>UploadUtils</code> (local/MinIO), <code>DownloadUtils</code>, <code>FileStoreUtils</code> (facade),
-MinIO/S3 storage, presigned URLs.</p>
+<p><code>UploadUtils</code> (local/S3), <code>DownloadUtils</code>, <code>FileStoreUtils</code> (facade),
+S3 storage, presigned URLs.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">UploadFile</span>
@@ -12740,7 +12770,7 @@ MinIO/S3 storage, presigned URLs.</p>
 </span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">upload_file</span><span class="p">:</span> <span class="n">UploadFile</span> <span class="o">=</span> <span class="o">...</span>  <span class="c1"># comes from the endpoint signature</span>
 </span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>
 </span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">"./uploads"</span><span class="p">)</span>     <span class="c1"># or an AsyncMinIOClient</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">source</span><span class="o">=</span><span class="s2">"./uploads"</span><span class="p">)</span>     <span class="c1"># or an AsyncS3Client</span>
 </span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
 </span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>
 </span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -13350,12 +13380,12 @@ come back here to plug in each capability as you need it.</p>
 <td><code>form_for(..., confirm=...)</code> / <code>confirm()</code> without inline JS, <code>FlashMiddleware</code> + <code>flash</code> / <code>get_flashes</code> + <code>FlashMessages</code> (signed read-once cookie), <code>redirect_back</code> against open redirects, <code>register_html_error_handlers</code> (error page on GET, flash + 303 on POST, JSON for the API)</td>
 </tr>
 <tr>
-<td><strong><a href="storage/">Storage (MinIO/S3) »</a></strong></td>
-<td><code>AsyncMinIOClient</code>, <code>MinIOUploadStorage</code>, <code>presigned_get_url</code> / <code>presigned_put_url</code>, <code>list_objects</code></td>
+<td><strong><a href="storage/">Storage (S3) »</a></strong></td>
+<td><code>AsyncS3Client</code>, <code>S3UploadStorage</code>, <code>presigned_get_url</code> / <code>presigned_put_url</code>, <code>list_objects</code></td>
 </tr>
 <tr>
 <td><strong><a href="local-storage/">Storage on local disk »</a></strong></td>
-<td><code>LocalObjectStorageClient</code> (objects in a server directory, atomic writes, the same calls as <code>AsyncMinIOClient</code>), links signed to the app's own routes and served by <code>make_local_storage_router</code> (<code>GET</code> with <code>Range</code>, capped <code>PUT</code>), <code>STORAGE_BACKEND=local</code> + <code>build_storage_client()</code></td>
+<td><code>LocalObjectStorageClient</code> (objects in a server directory, atomic writes, the same calls as <code>AsyncS3Client</code>), links signed to the app's own routes and served by <code>make_local_storage_router</code> (<code>GET</code> with <code>Range</code>, capped <code>PUT</code>), <code>STORAGE_BACKEND=local</code> + <code>build_storage_client()</code></td>
 </tr>
 <tr>
 <td><strong><a href="stored-files/">Stored file (service mixin) »</a></strong></td>
@@ -13411,7 +13441,7 @@ come back here to plug in each capability as you need it.</p>
 </tr>
 <tr>
 <td><strong><a href="uploads/">Uploads (backends) »</a></strong></td>
-<td><code>UploadUtils</code>, extension/MIME validation (<code>sniff_mime</code>), local / MinIO backends</td>
+<td><code>UploadUtils</code>, extension/MIME validation (<code>sniff_mime</code>), local / S3 backends</td>
 </tr>
 <tr>
 <td><strong><a href="utilities/">Utilities »</a></strong></td>

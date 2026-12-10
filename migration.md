@@ -8,6 +8,7 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 | Subpágina | O que resolve |
 | --- | --- |
+| [Migração 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md) | Use ao atualizar de qualquer 0.x para a 1.0.0. |
 | [Migração 0.38x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/0-38x.md) | Use ao atualizar a partir de uma versão anterior a esta release: 0.386.0. |
 | [Migração 0.37x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/0-37x.md) | Use ao atualizar a partir de uma versão anterior a estas releases: 0.374.0, 0.373.0 e 0.372.0. |
 | [Migração 0.36x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/0-36x.md) | Use ao atualizar a partir de uma versão anterior a estas releases: 0.366.0 e 0.361.0. |
@@ -26,6 +27,13 @@ Uma subpágina por faixa de versão minor, da mais nova para a mais antiga.
 
 Use esta lista para achar a mudança pelo nome; cada item abre a seção na subpágina da faixa.
 
+- [1.0.0 — a raiz exporta só o núcleo](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#a-raiz-exporta-so-o-nucleo)
+- [1.0.0 — apelidos BR sem sufixo `Field`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#apelidos-br-sem-sufixo-field)
+- [1.0.0 — `AsyncBrokerManager`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#asyncbrokermanager)
+- [1.0.0 — `test_database` e `test_session`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#test_database-e-test_session)
+- [1.0.0 — `MinIOSettings` e as variáveis `MINIO_*`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#miniosettings-e-as-variaveis-minio_)
+- [1.0.0 — MinIO → S3 (renomeados sem apelido)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#minio-s3)
+- [1.0.0 — retornos públicos mais estreitos](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#retornos-publicos-mais-estreitos)
 - [0.386.0 — segredos dos settings viram `SecretStr`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/0-38x.md#03860-segredos-dos-settings-viram-secretstr)
 - [0.386.0 — o 500 não é mais relançado](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/0-38x.md#03860-o-500-nao-e-mais-relancado)
 - [0.386.0 — autenticação: `type` legado, MFA e WebAuthn](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/0-38x.md#03860-autenticacao-type-legado-mfa-e-webauthn)

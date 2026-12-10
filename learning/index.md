@@ -25,7 +25,7 @@ Plataforma estilo Mercado Livre / Shopee onde:
 - Pedidos têm máquina de estados (`PENDING → PAID → SHIPPED → DELIVERED` + cancelamento).
 - Estoque é um livro-razão append-only (auditável).
 
-Cobre auth JWT, multi-tenant via membership, paginação cursor, idempotência em checkout, upload (imagens de produtos via MinIO), email transacional (convites/confirmações), SSE (status de pedido em tempo real), métricas Prometheus.
+Cobre auth JWT, multi-tenant via membership, paginação cursor, idempotência em checkout, upload (imagens de produtos via S3), email transacional (convites/confirmações), SSE (status de pedido em tempo real), métricas Prometheus.
 
 ## Como usar esta seção
 

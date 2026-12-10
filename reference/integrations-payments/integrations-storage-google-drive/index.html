@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12596,6 +12596,8 @@
       
         
       
+        
+      
     
     
     
@@ -12658,6 +12660,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -13228,7 +13258,7 @@ and trashed = false
 segment of the key.</p>
 <p><strong>Writing a key that already exists replaces the content of that file</strong> —
 same id, same link, new media (<code>files.update</code>) — instead of creating a
-second file, matching what the local and MinIO backends do with an existing
+second file, matching what the local and S3 backends do with an existing
 key. Two writes racing on a brand-new key can still both create a file:
 Drive has no conditional create. :meth:<code>GoogleDriveUploadStorage.exists</code>
 then answers <code>True</code>, :meth:<code>GoogleDriveUploadStorage.delete</code> removes every

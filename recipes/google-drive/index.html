@@ -8030,7 +8030,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12245,6 +12245,8 @@
       
         
       
+        
+      
     
     
     
@@ -12307,6 +12309,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12832,7 +12862,7 @@ quer vê-los numa pasta do Google Drive, não num bucket S3. Esta receita liga
 o <code>UploadUtils</code> a uma pasta (ou a um Shared Drive) da empresa por meio de uma
 <strong>service account</strong>: sem login de usuário, sem tela de consentimento.</p>
 <p>O backend é o <code>GoogleDriveUploadStorage</code>. Ele implementa o mesmo protocolo
-<code>UploadStorage</code> do disco local e do MinIO, então a sua rota de upload não
+<code>UploadStorage</code> do disco local e do S3, então a sua rota de upload não
 muda nada: só o objeto passado em <code>backend=</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[upload,google-drive]&gt;=0.373.0"</span>
 </span></code></pre></div>
@@ -13123,7 +13153,7 @@ o splat contra a assinatura.</p>
 <li><strong><code>UploadUtils(backend=storage, ...)</code></strong> continua validando extensão, MIME,
   tamanho e magic bytes antes de qualquer byte sair do serviço.</li>
 <li><strong><code>uploads.save(...)</code></strong> devolve a <em>key</em> (<code>contracts/&lt;uuid&gt;.pdf</code>). É ela que
-  você guarda no banco, igual ao disco local e ao MinIO.</li>
+  você guarda no banco, igual ao disco local e ao S3.</li>
 </ul>
 <h2 id="como-a-key-vira-arquivo">Como a key vira arquivo<a class="headerlink" href="#como-a-key-vira-arquivo" title="Permanent link">&para;</a></h2>
 <p>O Drive identifica arquivo por <strong>id</strong>, não por caminho, e aceita dois
@@ -13156,7 +13186,7 @@ gerada pelo <code>UploadUtils</code> (uuid + extensão) cabe com folga; cuidado 
 <p>Gravar uma key que já existe <strong>substitui o conteúdo do mesmo arquivo</strong>: mesmo
 id, mesmo link, mídia nova (<code>files.update</code> resumível). Nenhum arquivo novo é
 criado, e <code>exists</code> continua achando um só — o mesmo comportamento do disco
-local e do MinIO ao sobrescrever.</p>
+local e do S3 ao sobrescrever.</p>
 <div class="admonition warning">
 <p class="admonition-title">Duas escritas simultâneas de uma key nova</p>
 <p>Até onde a documentação do Drive mostra, não há criação condicional

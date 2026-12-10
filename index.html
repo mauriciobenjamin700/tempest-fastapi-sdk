@@ -7787,7 +7787,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11999,6 +11999,8 @@
       
         
       
+        
+      
     
     
     
@@ -12061,6 +12063,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12553,7 +12583,7 @@
 <h2 id="o-que-voce-ganha-de-fabrica">O que você ganha de fábrica<a class="headerlink" href="#o-que-voce-ganha-de-fabrica" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">Use o SDK sempre que for copiar e colar isto</p>
-<p><code>BaseModel</code> SQLAlchemy, <code>BaseUserModel</code> + <code>BaseUserTokenModel</code> abstratos, <code>BaseRepository</code> async com <code>bulk_create_values</code>/<code>bulk_upsert</code>, schemas Pydantic + paginação (offset + cursor), envelope de exceções + handlers, mixins de settings com <code>title</code>/<code>description</code>/<code>examples</code>, managers async de DB / Redis / RabbitMQ / TaskIQ, validadores brasileiros, utilitários de JWT / senha / e-mail (com templates Jinja2) / upload (com backends pluggable Local + MinIO), Server-Sent Events, Web Push, painel admin estilo Django, fluxo de auth bundled (signup / activate / login / reset), OAuth2/OIDC (Google/GitHub + genérico), middlewares de CSRF / Idempotency / BodySize / Prometheus / RateLimit, <code>HTTPClient</code> httpx tipado com retry + circuit-breaker, MinIO/S3 (<code>AsyncMinIOClient</code>), hook de Alembic que reordena colunas-base e uma CLI única (<code>tempest db</code>, <code>tempest user</code>, <code>tempest new</code>, <code>tempest generate</code>).</p>
+<p><code>BaseModel</code> SQLAlchemy, <code>BaseUserModel</code> + <code>BaseUserTokenModel</code> abstratos, <code>BaseRepository</code> async com <code>bulk_create_values</code>/<code>bulk_upsert</code>, schemas Pydantic + paginação (offset + cursor), envelope de exceções + handlers, mixins de settings com <code>title</code>/<code>description</code>/<code>examples</code>, managers async de DB / Redis / RabbitMQ / TaskIQ, validadores brasileiros, utilitários de JWT / senha / e-mail (com templates Jinja2) / upload (com backends pluggable Local + S3), Server-Sent Events, Web Push, painel admin estilo Django, fluxo de auth bundled (signup / activate / login / reset), OAuth2/OIDC (Google/GitHub + genérico), middlewares de CSRF / Idempotency / BodySize / Prometheus / RateLimit, <code>HTTPClient</code> httpx tipado com retry + circuit-breaker, S3 (<code>AsyncS3Client</code>), hook de Alembic que reordena colunas-base e uma CLI única (<code>tempest db</code>, <code>tempest user</code>, <code>tempest new</code>, <code>tempest generate</code>).</p>
 </div>
 <table>
 <thead>
@@ -12617,7 +12647,7 @@
 </tr>
 <tr>
 <td><code>tempest_fastapi_sdk.storage</code></td>
-<td><code>AsyncMinIOClient</code>, <code>ObjectStat</code></td>
+<td><code>AsyncS3Client</code>, <code>ObjectStat</code></td>
 </tr>
 <tr>
 <td><code>tempest_fastapi_sdk.tasks</code></td>
@@ -12629,7 +12659,7 @@
 </tr>
 <tr>
 <td><code>tempest_fastapi_sdk.utils</code></td>
-<td><code>PasswordUtils</code>, <code>JWTUtils</code>, <code>EmailUtils</code> (com <code>render_template</code>), <code>UploadUtils</code>, <code>LocalUploadStorage</code>, <code>MinIOUploadStorage</code>, <code>HTTPClient</code>, <code>RetryPolicy</code>, <code>MetricsUtils</code>, <code>LogUtils</code>, <code>AttemptThrottle</code>, <code>DownloadUtils</code>, helpers BR, helpers de token opaco</td>
+<td><code>PasswordUtils</code>, <code>JWTUtils</code>, <code>EmailUtils</code> (com <code>render_template</code>), <code>UploadUtils</code>, <code>LocalUploadStorage</code>, <code>S3UploadStorage</code>, <code>HTTPClient</code>, <code>RetryPolicy</code>, <code>MetricsUtils</code>, <code>LogUtils</code>, <code>AttemptThrottle</code>, <code>DownloadUtils</code>, helpers BR, helpers de token opaco</td>
 </tr>
 <tr>
 <td><code>tempest_fastapi_sdk.webpush</code></td>

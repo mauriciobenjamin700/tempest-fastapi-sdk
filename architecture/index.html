@@ -7964,7 +7964,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12176,6 +12176,8 @@
       
         
       
+        
+      
     
     
     
@@ -12238,6 +12240,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -13828,7 +13858,7 @@ declara <code>controller: ServiceInfoController = Depends(get_service_info_contr
 <code>settings</code> de módulo continua lá, é a mesma instância, para o que roda
 fora de requisição (recursos, logging, lifespan, <code>server.py</code>, Alembic).
 <code>src/api/dependencies/resources.py</code> traz <code>db</code>, <code>get_db</code> e <code>get_session</code>
-sempre, <code>get_mailer</code> só com <code>[email]</code> e <code>get_storage</code> só com <code>[minio]</code>
+sempre, <code>get_mailer</code> só com <code>[email]</code> e <code>get_storage</code> só com <code>[s3]</code>
 — e, com eles, o <code>EmailSettings</code> / <code>StorageSettings</code> no <code>Settings</code>. O
 <code>tests/integration/system/test_service_info.py</code> gerado troca o <code>TITLE</code> por
 <code>dependency_overrides[get_settings]</code> e confere que o <code>GET /api/</code>

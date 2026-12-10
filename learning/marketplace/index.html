@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11916,6 +11916,8 @@
       
         
       
+        
+      
     
     
     
@@ -11978,6 +11980,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12516,7 +12546,7 @@
 
 
 <h1 id="marketplace-de-produtos">🛒 Marketplace de produtos<a class="headerlink" href="#marketplace-de-produtos" title="Permanent link">&para;</a></h1>
-<p>Plataforma multi-tenant de vendas estilo <strong>Mercado Livre / Shopee</strong>, sem integrações externas. O foco é exercitar o <code>tempest-fastapi-sdk</code> num cenário realista — auth, multi-tenant, RBAC, idempotência, estoque auditável, pedidos com máquina de estados, mensageria em tempo real (SSE + Web Push) pra status e notificações, uploads via MinIO, email transacional.</p>
+<p>Plataforma multi-tenant de vendas estilo <strong>Mercado Livre / Shopee</strong>, sem integrações externas. O foco é exercitar o <code>tempest-fastapi-sdk</code> num cenário realista — auth, multi-tenant, RBAC, idempotência, estoque auditável, pedidos com máquina de estados, mensageria em tempo real (SSE + Web Push) pra status e notificações, uploads via S3, email transacional.</p>
 <h2 id="paginas-do-projeto">Páginas do projeto<a class="headerlink" href="#paginas-do-projeto" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -12552,7 +12582,7 @@ desenvolvimento: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Detalhes 
 <a href="../../installation/#cli">Instalação → CLI</a>.</p>
 </div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># 1. Scaffold via SDK</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>tempest<span class="w"> </span>new<span class="w"> </span>marketplace<span class="w"> </span>--extras<span class="w"> </span>auth,admin,upload,cache,email,minio,queue,tasks,metrics,prometheus,http,webpush
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>tempest<span class="w"> </span>new<span class="w"> </span>marketplace<span class="w"> </span>--extras<span class="w"> </span>auth,admin,upload,cache,email,s3,queue,tasks,metrics,prometheus,http,webpush
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># 2. Sobe infra</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nb">cd</span><span class="w"> </span>marketplace
@@ -12628,7 +12658,7 @@ desenvolvimento: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Detalhes 
 </tr>
 <tr>
 <td>Imagens de produto</td>
-<td><code>UploadUtils</code> + <code>MinIOUploadStorage</code> + presigned URLs</td>
+<td><code>UploadUtils</code> + <code>S3UploadStorage</code> + presigned URLs</td>
 </tr>
 <tr>
 <td>Status do pedido em tempo real (app aberto)</td>
@@ -12721,7 +12751,7 @@ desenvolvimento: <code>uv add --dev "tempest-fastapi-sdk[cli]"</code>. Detalhes 
 <li><strong>Estoque</strong> — <code>StockMovement</code> (append-only) + saldo derivado via view ou query agregada. (Cobre: auditoria, transações.)</li>
 <li><strong>Carrinho + checkout</strong> — <code>Cart</code> + <code>Order</code> + <code>OrderItem</code> com idempotência. (Cobre: state machine, idempotência.)</li>
 <li><strong>Mensageria em tempo real (SSE + Web Push)</strong> — um <code>NotificationService</code> faz fan-out de cada evento de domínio (pedido pago/expedido, convite, novo review) em dois canais com o mesmo payload: <code>SSEBroker</code> pro comprador com o app aberto e Web Push (VAPID) pros dispositivos com o app fechado. (Cobre: SSE, Web Push.) SSE é core; Web Push precisa de <code>uv add "tempest-fastapi-sdk[webpush]"</code>; SSE multi-worker precisa de <code>[cache]</code>. Veja <strong><a href="../../recipes/sse/">Receita SSE »</a></strong> e <strong><a href="../../recipes/webpush/">Receita Web Push »</a></strong>.</li>
-<li><strong>Imagens de produto</strong> — upload via <code>UploadUtils</code> + <code>MinIOUploadStorage</code> + listagem com presigned URL. (Cobre: storage.)</li>
+<li><strong>Imagens de produto</strong> — upload via <code>UploadUtils</code> + <code>S3UploadStorage</code> + listagem com presigned URL. (Cobre: storage.)</li>
 <li><strong>Notificações async</strong> — TaskIQ enviando emails + RabbitMQ publicando eventos pra projeções/relatórios. (Cobre: filas, tarefas.)</li>
 <li><strong>Métricas + admin</strong> — endpoint Prometheus + <code>/admin</code> listando entidades. (Cobre: observabilidade, admin SDK.)</li>
 </ol>

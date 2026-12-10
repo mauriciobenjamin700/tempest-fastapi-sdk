@@ -7797,7 +7797,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12012,6 +12012,8 @@
       
         
       
+        
+      
     
     
     
@@ -12074,6 +12076,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12681,7 +12711,7 @@
 <p>Você agora conhece a superfície HTTP inteira: bootstrap do app, exception handlers com i18n, dependências de auth, rate limit, verificação de webhook, headers de paginação, tool-spec, o ponto de entrada do servidor e a composição de settings. As duas últimas subpáginas (autenticação; upload e e-mail) são um resumo — cada uma tem uma receita dedicada que vai mais fundo:</p>
 <ul>
 <li><a href="../auth-flow/">Fluxo de autenticação »</a> — o flow bundled completo (<code>UserAuthService</code> + <code>make_auth_router</code>): signup, ativação, login, reset de senha, refresh tokens e <code>current_user</code>.</li>
-<li><a href="../uploads/">Upload de arquivos »</a> — backends de storage plugáveis (<code>LocalUploadStorage</code> / <code>MinIOUploadStorage</code>), URLs pré-assinadas e validação de conteúdo.</li>
+<li><a href="../uploads/">Upload de arquivos »</a> — backends de storage plugáveis (<code>LocalUploadStorage</code> / <code>S3UploadStorage</code>), URLs pré-assinadas e validação de conteúdo.</li>
 <li><a href="../email/">E-mail transacional »</a> — <code>EmailUtils</code> com templates Jinja2, os defaults embutidos (<code>activation.html</code>, <code>password_reset.html</code>) e como sobrescrevê-los.</li>
 <li><a href="../downloads/">Downloads privados »</a> — servir arquivos atrás de auth com <code>DownloadUtils</code> (<code>file_response</code> / <code>stream</code>), sem vazar links públicos.</li>
 </ul>

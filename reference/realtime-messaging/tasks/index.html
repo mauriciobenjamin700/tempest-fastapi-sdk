@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12029,6 +12029,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.RetryLabelsDict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RetryLabelsDict
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.tasks.RetryPolicy" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -14547,6 +14558,8 @@
       
         
       
+        
+      
     
     
     
@@ -14609,6 +14622,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -21053,6 +21094,90 @@ basedpyright rejected every sink not spelled <code>dead_letter</code>.</p>
 
 
 
+<h3 id="tempest_fastapi_sdk.tasks.RetryLabelsDict" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RetryLabelsDict</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.RetryLabelsDict" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.TypedDict">TypedDict</span></code></p>
+
+
+
+        <p>TaskIQ retry labels, from :meth:<code>RetryPolicy.as_labels</code>.</p>
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.tasks.RetryLabelsDict.retry_on_error">retry_on_error</span></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the retry middleware retries at all.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.tasks.RetryLabelsDict.max_retries">max_retries</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Total attempts before giving up.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="tempest_fastapi_sdk.tasks.RetryPolicy" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RetryPolicy</span>
 
@@ -21137,7 +21262,7 @@ basedpyright rejected every sink not spelled <code>dead_letter</code>.</p>
 
 
 <a href="#tempest_fastapi_sdk.tasks.RetryPolicy.as_labels" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">as_labels</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">as_labels</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryLabelsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.RetryLabelsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.RetryLabelsDict">RetryLabelsDict</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21149,18 +21274,18 @@ basedpyright rejected every sink not spelled <code>dead_letter</code>.</p>
     <table>
       <thead>
         <tr>
-          <th>Type</th>
+<th>Name</th>          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td>
-                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+<td><code>RetryLabelsDict</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryLabelsDict&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.RetryLabelsDict&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.RetryLabelsDict">RetryLabelsDict</a></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>dict[str, Any]: <code>{"retry_on_error": ..., "max_retries": ...}</code>.</p>
+                <p><code>{"retry_on_error": ..., "max_retries": ...}</code>.</p>
               </div>
             </td>
           </tr>
@@ -23638,7 +23763,7 @@ propagates.</p>
         <p>Anything the queue can open on startup and close on shutdown.</p>
 <p>:class:<code>~tempest_fastapi_sdk.db.AsyncDatabaseManager</code>,
 :class:<code>~tempest_fastapi_sdk.queue.MessageBroker</code> and
-:class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code> all satisfy
+:class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code> all satisfy
 it, which is what makes <code>resources=[db, broker]</code> work without the
 SDK naming any of them.</p>
 
@@ -24946,7 +25071,7 @@ arguments.</p>
 broker])</code>. Anything with <code>connect</code> / <code>disconnect</code> fits —
 :class:<code>~tempest_fastapi_sdk.db.AsyncDatabaseManager</code>,
 :class:<code>~tempest_fastapi_sdk.queue.MessageBroker</code>,
-:class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code>::</p>
+:class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code>::</p>
 <div class="language-text highlight"><pre><span></span><code>queue = TaskQueue.rabbitmq(url, resources=[db, broker])
 </code></pre></div>
 <p>They are opened left to right and closed right to left, so a
@@ -32861,7 +32986,7 @@ registered it under the message's own, which still win.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]]],</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]]]</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_fastapi_sdk.tasks.oop.HandlerT">HandlerT</span></span><span class="p">],</span> <span class="n"><span title="tempest_fastapi_sdk.tasks.oop.HandlerT">HandlerT</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -32950,18 +33075,28 @@ task registration.</p>
     <table>
       <thead>
         <tr>
-<th>Name</th>          <th>Type</th>
+          <th>Type</th>
           <th>Description</th>
         </tr>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-<td><code>Callable</code></td>            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]], <span title="collections.abc.Callable">Callable</span>[..., <span title="collections.abc.Awaitable">Awaitable</span>[<span title="typing.Any">Any</span>]]]</code>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.tasks.oop.HandlerT">HandlerT</span>], <span title="tempest_fastapi_sdk.tasks.oop.HandlerT">HandlerT</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The same method, tagged so <code>register</code> can find it.</p>
+                <p>Callable[[HandlerT], HandlerT]: A decorator returning the same</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.tasks.oop.HandlerT">HandlerT</span>], <span title="tempest_fastapi_sdk.tasks.oop.HandlerT">HandlerT</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>method, signature intact, tagged so <code>register</code> can find it.</p>
               </div>
             </td>
           </tr>
@@ -34079,7 +34214,7 @@ survives; <code>0</code> keeps results forever.</p>
         <p>Anything the queue can open on startup and close on shutdown.</p>
 <p>:class:<code>~tempest_fastapi_sdk.db.AsyncDatabaseManager</code>,
 :class:<code>~tempest_fastapi_sdk.queue.MessageBroker</code> and
-:class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code> all satisfy
+:class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code> all satisfy
 it, which is what makes <code>resources=[db, broker]</code> work without the
 SDK naming any of them.</p>
 

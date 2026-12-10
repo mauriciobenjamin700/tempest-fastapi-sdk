@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use when the service stores and serves the same file: `FileStoreUtils` unifies upload, download and presigned URLs over local disk or MinIO/S3.">
+        <meta name="description" content="Use when the service stores and serves the same file: `FileStoreUtils` unifies upload, download and presigned URLs over local disk or S3.">
       
       
       
@@ -7562,7 +7562,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -8177,10 +8177,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#minio-s3-just-change-source" class="md-nav__link">
+  <a href="#s3-just-change-source" class="md-nav__link">
     <span class="md-ellipsis">
       
-        MinIO / S3 — just change source
+        S3 — just change source
       
     </span>
   </a>
@@ -12069,6 +12069,8 @@
       
         
       
+        
+      
     
     
     
@@ -12131,6 +12133,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12653,7 +12683,7 @@
 <h1 id="unified-file-store-filestoreutils">Unified file store — <code>FileStoreUtils</code><a class="headerlink" href="#unified-file-store-filestoreutils" title="Permanent link">&para;</a></h1>
 <p>Storing a file, serving it back and signing a temporary URL usually means
 wiring <strong>three</strong> pieces by hand: <code>UploadUtils</code> (validate + persist),
-<code>DownloadUtils</code> (serve bytes through the API) and <code>AsyncMinIOClient</code>
+<code>DownloadUtils</code> (serve bytes through the API) and <code>AsyncS3Client</code>
 (presigned URLs). <code>FileStoreUtils</code> wraps all three behind <strong>one object</strong>, with
 <strong>one configuration</strong>, targeting the <strong>same storage backend</strong>.</p>
 <div class="admonition tip">
@@ -12663,7 +12693,7 @@ same files. If you only need one half (upload only, or download only), the
 standalone <code>UploadUtils</code> / <code>DownloadUtils</code> are still there — the facade
 just joins them over a shared backend.</p>
 </div>
-<p>Requires the <code>[upload]</code> extra for local disk and <code>[minio]</code> for MinIO/S3.</p>
+<p>Requires the <code>[upload]</code> extra for local disk and <code>[s3]</code> for S3.</p>
 <h2 id="the-basics-local-disk">The basics — local disk<a class="headerlink" href="#the-basics-local-disk" title="Permanent link">&para;</a></h2>
 <p>The backend is picked <strong>once at construction</strong>: pass a directory to store files
 on local disk.</p>
@@ -12691,26 +12721,26 @@ on local disk.</p>
 <p>The same <code>store</code> object persists (<code>save</code>), serves (<code>download</code>), removes
 (<code>delete</code>), checks existence (<code>exists</code>) and swaps (<code>replace</code>) — no extra
 instances.</p>
-<h2 id="minio-s3-just-change-source">MinIO / S3 — just change <code>source</code><a class="headerlink" href="#minio-s3-just-change-source" title="Permanent link">&para;</a></h2>
-<p>Pass an <code>AsyncMinIOClient</code> instead of the directory. Nothing else in your code
+<h2 id="s3-just-change-source">S3 — just change <code>source</code><a class="headerlink" href="#s3-just-change-source" title="Permanent link">&para;</a></h2>
+<p>Pass an <code>AsyncS3Client</code> instead of the directory. Nothing else in your code
 changes:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">UploadFile</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileStoreUtils</span>
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">file</span><span class="p">:</span> <span class="n">UploadFile</span> <span class="o">=</span> <span class="o">...</span>  <span class="c1"># comes from the endpoint signature</span>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">minio</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">s3</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span>
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>    <span class="n">endpoint</span><span class="o">=</span><span class="s2">"minio:9000"</span><span class="p">,</span>
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>    <span class="n">access_key</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>    <span class="n">secret_key</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span>
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>    <span class="n">default_bucket</span><span class="o">=</span><span class="s2">"avatars"</span><span class="p">,</span>
 </span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="p">)</span>
-</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">minio</span><span class="p">,</span> <span class="n">max_size_bytes</span><span class="o">=</span><span class="mi">5</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">)</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">s3</span><span class="p">,</span> <span class="n">max_size_bytes</span><span class="o">=</span><span class="mi">5</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">)</span>
 </span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>
 </span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>
 </span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -12723,29 +12753,29 @@ changes:</p>
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">Bucket</p>
-<p>To target a specific bucket, set the <code>AsyncMinIOClient</code>'s
+<p>To target a specific bucket, set the <code>AsyncS3Client</code>'s
 <code>default_bucket</code> — both halves (upload and download) read it.</p>
 </div>
 <h2 id="presigned-urls">Presigned URLs<a class="headerlink" href="#presigned-urls" title="Permanent link">&para;</a></h2>
-<p>On the MinIO backend, <code>FileStoreUtils</code> exposes both presign shortcuts — let the
-client download/upload straight from MinIO without streaming the bytes through
+<p>On the S3 backend, <code>FileStoreUtils</code> exposes both presign shortcuts — let the
+client download/upload straight from S3 without streaming the bytes through
 your API:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">FileStoreUtils</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">key</span> <span class="o">=</span> <span class="s2">"users/42/ana.png"</span>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">minio</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="n">s3</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">endpoint</span><span class="o">=</span><span class="s2">"minio:9000"</span><span class="p">,</span>
 </span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>    <span class="n">access_key</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span>
 </span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>    <span class="n">secret_key</span><span class="o">=</span><span class="s2">"..."</span><span class="p">,</span>
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="n">default_bucket</span><span class="o">=</span><span class="s2">"avatars"</span><span class="p">,</span>
 </span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>    <span class="n">region</span><span class="o">=</span><span class="s2">"us-east-1"</span><span class="p">,</span>
 </span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="p">)</span>
-</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">minio</span><span class="p">)</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a><span class="n">store</span> <span class="o">=</span> <span class="n">FileStoreUtils</span><span class="p">(</span><span class="n">s3</span><span class="p">)</span>
 </span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
 </span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>
 </span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -12765,7 +12795,7 @@ backends, no <code>if backend == ...</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Many keys at once <em>(v0.133.0+)</em></p>
 <p><code>presigned_get_url</code> signs <strong>one</strong> key. For a whole page (one key per row),
-reach for the underlying MinIO client —
+reach for the underlying S3 client —
 <code>store.client.presigned_get_urls([...])</code> (see
 <a href="../storage/#batch-operations-presign-upload-download-v01330">Batch operations</a>) —
 which fans the signings out concurrently and returns a <code>dict</code> key→URL. In a
@@ -12828,17 +12858,17 @@ one intact), then deletes the old one — through the same backend:</p>
 </span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">store</span><span class="o">.</span><span class="n">uploader</span>     <span class="c1"># UploadUtils     — save/replace/delete/validate</span>
 </span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="n">store</span><span class="o">.</span><span class="n">downloader</span>   <span class="c1"># DownloadUtils   — download/file_response/stream/resolve</span>
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="n">store</span><span class="o">.</span><span class="n">backend</span>      <span class="c1"># UploadStorage   — write_stream/delete/exists/presigned_url</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">store</span><span class="o">.</span><span class="n">client</span>       <span class="c1"># AsyncMinIOClient | None  — None for local disk</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="n">store</span><span class="o">.</span><span class="n">client</span>       <span class="c1"># AsyncS3Client | None  — None for local disk</span>
 </span></code></pre></div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>FileStoreUtils(source, ...)</code> — <strong>one</strong> object to store, serve and sign.</li>
-<li><code>source</code> is a directory (local disk) <strong>or</strong> an <code>AsyncMinIOClient</code> (MinIO/S3);
+<li><code>source</code> is a directory (local disk) <strong>or</strong> an <code>AsyncS3Client</code> (S3);
   the rest of your code is identical between the two.</li>
 <li>A single <code>UploadStorage</code> backend is built and <strong>shared</strong> with the upload
-  half; on MinIO the <strong>same</strong> client goes to the download half (shared
+  half; on S3 the <strong>same</strong> client goes to the download half (shared
   connection pool).</li>
-<li>Presign exists only on MinIO — local disk returns <code>None</code>, keeping the call
+<li>Presign exists only on S3 — local disk returns <code>None</code>, keeping the call
   site uniform.</li>
 <li>Only need one half? <code>UploadUtils</code> / <code>DownloadUtils</code> are still standalone.</li>
 </ul>

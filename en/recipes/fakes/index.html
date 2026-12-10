@@ -4165,10 +4165,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#file-download-without-minio" class="md-nav__link">
+  <a href="#file-download-without-s3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        File: download without MinIO
+        File: download without S3
       
     </span>
   </a>
@@ -7758,7 +7758,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12141,6 +12141,8 @@
       
         
       
+        
+      
     
     
     
@@ -12203,6 +12205,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12804,7 +12834,7 @@ calls, in order.</p>
 </tr>
 <tr>
 <td><code>FakeObjectStorageClient</code></td>
-<td><code>SubjectStorageClient</code> (MinIO / S3)</td>
+<td><code>SubjectStorageClient</code> (S3)</td>
 <td><code>fail_delete(keys)</code>, <code>objects</code>, <code>deleted</code></td>
 </tr>
 <tr>
@@ -13138,9 +13168,9 @@ in a route through <code>dependency_overrides</code>, with login and the lifespa
 <p><code>reverse</code> returns the <strong>nearest</strong> registered place, not an exact-coordinate
 match: a service reverse-geocodes a GPS reading, and a GPS reading never lands
 on the decimal you stored.</p>
-<h2 id="file-download-without-minio">File: download without MinIO<a class="headerlink" href="#file-download-without-minio" title="Permanent link">&para;</a></h2>
+<h2 id="file-download-without-s3">File: download without S3<a class="headerlink" href="#file-download-without-s3" title="Permanent link">&para;</a></h2>
 <p><code>FakeObjectStorageClient</code> serves a download through the same
-<code>object_download_response</code> that <code>AsyncMinIOClient</code> and
+<code>object_download_response</code> that <code>AsyncS3Client</code> and
 <code>LocalObjectStorageClient</code> use: <code>Range</code>, <code>206</code>, <code>416</code> and the headers come out
 the same, and the chunks have the <code>chunk_size</code> you asked for.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
@@ -13180,7 +13210,7 @@ the same, and the chunks have the <code>chunk_size</code> you asked for.</p>
 <div class="admonition note">
 <p class="admonition-title">The three clients go through the same test</p>
 <p><code>tests/storage/test_download_contract.py</code> runs the download, with and
-without <code>Range</code>, against MinIO (with a fake <code>minio.Minio</code>), local disk and
+without <code>Range</code>, against S3 (with a fake <code>minio.Minio</code>), local disk and
 the fake. <code>tests/test_storage_client_signature_guard.py</code> compares every
 storage protocol method's signature with the three clients' — a missing
 <code>chunk_size</code> on the fake made this example raise <code>TypeError</code> until <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/757" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #757">#757</a>.</p>

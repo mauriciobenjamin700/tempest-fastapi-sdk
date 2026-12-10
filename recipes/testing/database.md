@@ -140,16 +140,14 @@ async def test_repo_directly() -> None:
 
 !!! warning "`test_session` e `test_database` viraram `make_test_session` e `make_test_database`"
     O pytest coleta como teste **toda função importada** num módulo de teste
-    cujo nome comece com `test`. Com os nomes antigos, um
+    cujo nome comece com `test`. Com os nomes da 0.x, um
     `from tempest_fastapi_sdk.testing import test_session` fazia a suíte
     ganhar um item fantasma, `test_x.py::test_session`, que "passava" sem
     testar nada e emitia `PytestReturnNotNoneWarning` — falha de verdade em
     quem roda com `-W error` ou `filterwarnings = ["error"]`.
 
-    Os nomes antigos continuam importáveis como alias deprecado: cada
-    chamada emite `DeprecationWarning`, e os dois carregam `__test__ = False`,
-    então o pytest não os coleta mais. Troque o import pelo nome novo; o
-    alias sai numa versão futura.
+    Os nomes antigos saíram na 1.0.0; troque o import pelo nome novo
+    ([Guia de migração 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md#test_database-e-test_session)).
 
 ### O engine de teste confere chave estrangeira
 

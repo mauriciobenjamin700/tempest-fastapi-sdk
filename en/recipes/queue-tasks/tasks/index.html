@@ -7642,7 +7642,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12025,6 +12025,8 @@
       
         
       
+        
+      
     
     
     
@@ -12087,6 +12089,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12794,7 +12824,7 @@ pool on the way out.</p>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="n">tq</span> <span class="o">=</span> <span class="n">TaskQueue</span><span class="o">.</span><span class="n">rabbitmq</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">TASKIQ_BROKER_URL</span><span class="p">,</span> <span class="n">resources</span><span class="o">=</span><span class="p">[</span><span class="n">db</span><span class="p">,</span> <span class="n">broker</span><span class="p">])</span>
 </span></code></pre></div>
-<p><code>AsyncDatabaseManager</code>, <code>MessageBroker</code> and <code>AsyncMinIOClient</code> satisfy the
+<p><code>AsyncDatabaseManager</code>, <code>MessageBroker</code> and <code>AsyncS3Client</code> satisfy the
 <code>LifecycleResource</code> protocol; any object of yours with both methods does
 too. They are opened left to right and closed right to left, so one that
 depends on an earlier one still finds it alive while closing. After

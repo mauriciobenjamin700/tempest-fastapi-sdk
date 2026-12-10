@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para servir arquivos com `DownloadUtils` de disco local ou MinIO/S3; cobre path traversal, streaming de bytes, `Content-Type` e `Content-Disposition`.">
+        <meta name="description" content="Use para servir arquivos com `DownloadUtils` de disco local ou S3; cobre path traversal, streaming de bytes, `Content-Type` e `Content-Disposition`.">
       
       
       
@@ -3939,10 +3939,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#minio-s3" class="md-nav__link">
+  <a href="#s3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        MinIO / S3
+        S3
       
     </span>
   </a>
@@ -7863,7 +7863,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12078,6 +12078,8 @@
       
         
       
+        
+      
     
     
     
@@ -12140,6 +12142,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12661,10 +12691,10 @@
 
 <h1 id="downloads">Downloads<a class="headerlink" href="#downloads" title="Permanent link">&para;</a></h1>
 <p><code>DownloadUtils</code> serve arquivos para download/inline — de <strong>disco local</strong> ou
-direto de um <strong>bucket MinIO/S3</strong>. Escolha o backend <strong>uma vez no
+direto de um <strong>bucket S3</strong>. Escolha o backend <strong>uma vez no
 construtor</strong> (igual ao <a href="../uploads/">Uploads</a>): passe uma pasta, ou um
-<code>AsyncMinIOClient</code>. Depois chame <code>download(key)</code> — funciona igual nos dois.
-Faz parte do SDK base (sem extra; MinIO precisa do <code>[minio]</code>).</p>
+<code>AsyncS3Client</code>. Depois chame <code>download(key)</code> — funciona igual nos dois.
+Faz parte do SDK base (sem extra; S3 precisa do <code>[s3]</code>).</p>
 <p>No modo local há <strong>proteção contra path traversal</strong>: qualquer caminho que
 escape do <code>base_dir</code> (<code>../</code>, absoluto, symlink) levanta <code>NotFoundException</code>
 — o mesmo 404 de arquivo inexistente, então o cliente nunca distingue "não
@@ -12685,12 +12715,12 @@ existe" de "proibido".</p>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="sd">"""Baixa um arquivo de var/uploads (forçando download)."""</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="k">return</span> <span class="k">await</span> <span class="n">downloads</span><span class="o">.</span><span class="n">download</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 </span></code></pre></div>
-<h2 id="minio-s3">MinIO / S3<a class="headerlink" href="#minio-s3" title="Permanent link">&para;</a></h2>
+<h2 id="s3">S3<a class="headerlink" href="#s3" title="Permanent link">&para;</a></h2>
 <p>Mesmo código, só muda o construtor — <code>download(key)</code> faz proxy do objeto do
 bucket (sem cair em disco, sem carregar inteiro na memória):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Request</span><span class="p">,</span> <span class="n">Response</span>
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">DownloadUtils</span>
 </span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">settings</span>
@@ -12698,8 +12728,8 @@ bucket (sem cair em disco, sem carregar inteiro na memória):</p>
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">()</span>
 </span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">minio</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
-</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">downloads</span> <span class="o">=</span> <span class="n">DownloadUtils</span><span class="p">(</span><span class="n">minio</span><span class="p">)</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">s3</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span><span class="o">**</span><span class="n">settings</span><span class="o">.</span><span class="n">storage_kwargs</span><span class="p">())</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="n">downloads</span> <span class="o">=</span> <span class="n">DownloadUtils</span><span class="p">(</span><span class="n">s3</span><span class="p">)</span>
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>
 </span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/files/</span><span class="si">{name}</span><span class="s2">"</span><span class="p">)</span>
@@ -12711,21 +12741,21 @@ bucket (sem cair em disco, sem carregar inteiro na memória):</p>
 <code>filename=</code> (nome mostrado ao cliente), <code>media_type=</code> (senão vem do
 content-type do objeto / extensão), <code>as_attachment=False</code> (pede
 <strong>inline</strong> — ex.: abrir um PDF no navegador; só vale para tipo seguro, veja
-<a href="#headers-de-seguranca-e-o-que-vai-inline">abaixo</a>), <code>request=</code> (no modo MinIO,
+<a href="#headers-de-seguranca-e-o-que-vai-inline">abaixo</a>), <code>request=</code> (no modo S3,
 responde <code>Range</code> com <code>206</code> e <code>If-None-Match</code>/<code>If-Modified-Since</code> com <code>304</code>
 — detalhe na <a href="../storage/#streaming-de-download">receita de storage</a>),
 <code>cache_control=</code> (valor do <code>Cache-Control</code>), <code>headers=</code>.</p>
 <div class="admonition warning">
-<p class="admonition-title">Sem <code>request=</code>, o MinIO responde sempre <code>200</code> inteiro</p>
+<p class="admonition-title">Sem <code>request=</code>, o S3 responde sempre <code>200</code> inteiro</p>
 <p>O modo local não precisa dele: o <code>FileResponse</code> do Starlette lê o <code>Range</code>
-direto do request. No modo MinIO, sem <code>request=</code> o <code>&lt;video&gt;</code> não avança e
+direto do request. No modo S3, sem <code>request=</code> o <code>&lt;video&gt;</code> não avança e
 o download interrompido recomeça do zero.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Proxy (app) vs presigned (direto)</p>
 <p><code>download()</code> faz o <strong>proxy</strong> pela app — ideal quando o download precisa
-passar pelo auth ou o MinIO não é público. Quando o cliente pode falar
-direto com o MinIO, prefira <code>presigned_get_url</code> (veja
+passar pelo auth ou o S3 não é público. Quando o cliente pode falar
+direto com o S3, prefira <code>presigned_get_url</code> (veja
 <a href="../storage/">Storage</a>) e devolva um redirect — offload total do tráfego.</p>
 </div>
 <h2 id="servir-um-arquivo-do-disco-controle-fino">Servir um arquivo do disco (controle fino)<a class="headerlink" href="#servir-um-arquivo-do-disco-controle-fino" title="Permanent link">&para;</a></h2>
@@ -12746,7 +12776,7 @@ transmitido em chunks pelo Starlette (suporta range requests):</p>
 </span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>    <span class="k">return</span> <span class="n">downloads</span><span class="o">.</span><span class="n">file_response</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">subdir</span><span class="o">=</span><span class="s2">"invoices"</span><span class="p">,</span> <span class="n">as_attachment</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </span></code></pre></div>
 <p>Parâmetros: <code>subdir=</code>, <code>filename=</code>, <code>media_type=</code>, <code>as_attachment=</code>,
-<code>headers=</code>. (Só no modo local; num <code>DownloadUtils</code> MinIO levanta
+<code>headers=</code>. (Só no modo local; num <code>DownloadUtils</code> S3 levanta
 <code>RuntimeError</code> — use <code>download()</code>.)</p>
 <div class="admonition danger">
 <p class="admonition-title">Path traversal é bloqueado por construção</p>
@@ -12839,7 +12869,7 @@ o <code>Content-Type</code> que, no fluxo comum, quem fez o upload declarou. Um 
 enviado por um usuário e servido <code>inline</code> seria uma página da sua API,
 rodando script com a sessão de quem abriu o link.</p>
 <p>Por isso toda resposta de download — <code>download</code>, <code>file_response</code>, <code>stream</code> e
-o <code>download_response</code> do MinIO — sai com os mesmos headers do
+o <code>download_response</code> do S3 — sai com os mesmos headers do
 <code>HardenedStaticFiles</code> (<code>DEFAULT_STATIC_SECURITY_HEADERS</code>):</p>
 <ul>
 <li><code>X-Content-Type-Options: nosniff</code></li>
@@ -12898,7 +12928,7 @@ o default (a comparação ignora maiúscula/minúscula, então não sai
 duplicado). Os outros dois continuam.</p>
 </div>
 <div class="admonition info">
-<p class="admonition-title">No modo MinIO, o tipo conferido é o do objeto</p>
+<p class="admonition-title">No modo S3, o tipo conferido é o do objeto</p>
 <p><code>download</code> / <code>download_response</code> leem o tipo guardado no bucket (o
 <code>stat</code>) quando você não passa <code>media_type=</code>. Passando, vale o seu. No
 modo <code>X-Accel-Redirect</code> o objeto não é consultado — veja
@@ -12932,10 +12962,10 @@ acrescentar headers próprios na sua resposta.</p>
 </div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>DownloadUtils(pasta)</code> ou <code>DownloadUtils(minio_client)</code> — backend no construtor.</li>
-<li><code>await downloads.download(key, ...)</code> — unificado: <code>FileResponse</code> (local) ou streaming (MinIO).</li>
+<li><code>DownloadUtils(pasta)</code> ou <code>DownloadUtils(s3_client)</code> — backend no construtor.</li>
+<li><code>await downloads.download(key, ...)</code> — unificado: <code>FileResponse</code> (local) ou streaming (S3).</li>
 <li><code>stream(content, filename=...)</code> para bytes/geradores produzidos na hora (qualquer modo).</li>
-<li><code>file_response(...)</code> é local-only (controle fino); MinIO usa <code>download()</code>.</li>
+<li><code>file_response(...)</code> é local-only (controle fino); S3 usa <code>download()</code>.</li>
 <li><code>as_attachment=True</code> (default) força download; <code>as_attachment=False</code> só vira <code>inline</code> para tipo em <code>INLINE_SAFE_MEDIA_TYPES</code> — HTML e SVG saem como <code>attachment</code>.</li>
 <li>Toda resposta de download sai com <code>nosniff</code>, a CSP <code>sandbox</code> e o CORP <code>same-site</code>; header com o mesmo nome passado em <code>headers=</code> vence.</li>
 <li>Local: path traversal vira <code>NotFoundException</code> — seguro por construção.</li>

@@ -7831,7 +7831,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12214,6 +12214,8 @@
       
         
       
+        
+      
     
     
     
@@ -12276,6 +12278,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12857,7 +12887,7 @@
 </table>
 <div class="admonition info">
 <p class="admonition-title"><code>Field</code> suffix (since v0.76)</p>
-<p>The field types now carry a <code>Field</code> suffix (<code>CPFField</code>, <code>CNPJField</code>, <code>CPFOrCNPJField</code>, <code>PhoneBRField</code>, <code>CEPField</code>) to make it obvious they are schema field types — like <code>UFField</code> / <code>CityNameField</code>. The old names (<code>CPF</code>, <code>CNPJ</code>, <code>CPFOrCNPJ</code>, <code>PhoneBR</code>, <code>CEP</code>) still work as <strong>deprecated aliases</strong>; prefer the new ones.</p>
+<p>The field types now carry a <code>Field</code> suffix (<code>CPFField</code>, <code>CNPJField</code>, <code>CPFOrCNPJField</code>, <code>PhoneBRField</code>, <code>CEPField</code>) to make it obvious they are schema field types — like <code>UFField</code> / <code>CityNameField</code>. The old names (<code>CPF</code>, <code>CNPJ</code>, <code>CPFOrCNPJ</code>, <code>PhoneBR</code>, <code>CEP</code>) warned as deprecated in 0.x and were removed in 1.0.0 (see the <a href="../../migration/1-0/#brazilian-aliases-without-the-field-suffix">1.0 migration guide</a>).</p>
 </div>
 <h4 id="schema-usage">Schema usage<a class="headerlink" href="#schema-usage" title="Permanent link">&para;</a></h4>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">EmailStr</span><span class="p">,</span> <span class="n">Field</span>

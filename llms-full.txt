@@ -1,6 +1,6 @@
 # tempest-fastapi-sdk
 
-> tempest-fastapi-sdk holds the shared FastAPI + SQLAlchemy 2.0 (async) + Pydantic v2 building blocks used across Tempest services. Core: BaseAppSettings (+ composable settings mixins), BaseModel, BaseRepository[Model], BaseService, BaseController, base/pagination schemas, the AppException hierarchy + handlers (with an i18n message catalog and OpenAPI error documentation), AsyncDatabaseManager and AlembicHelper. Batteries: JWT/OAuth2 auth with a bundled signup/login/reset flow and TOTP MFA, a Django-style admin site, typed SSR pages, Server-Sent Events and WebSockets, Redis cache, FastStream queues and TaskIQ tasks (retries + dead letters), MinIO/S3 storage and uploads, Web Push, feature flags, audit trail, rate limiting and idempotency middleware, Prometheus metrics and OpenTelemetry tracing, self-hosted generative AI (local LLM, embeddings, RAG, speech), geolocation, Brazilian document/phone/PIX validation, and a `tempest` CLI that scaffolds services and generates typed clients from an OpenAPI spec. Python >= 3.12. Optional features ship as extras: [cli-ops], [cli], [auth], [email], [upload], [cache], [websocket], [webpush], [metrics], [queue], [queue-kafka], [queue-nats], [queue-redis], [tasks], [tasks-redis], [admin], [admin-sql], [minio], [storage-encryption], [http], [oidc], [openapi], [prometheus], [mfa], [webauthn], [firebase], [fastmcp], [pdf], [pdf-read], [pdf-layout], [slides], [slides-mermaid], [spreadsheet], [image], [vision], [genai], [genai-quant], [genai-rag], [genai-audio], [genai-tts-coqui], [genai-diarization], [faces], [genai-ollama], [genai-hosted], [genai-chroma], [genai-structured], [genai-onnx], [genai-vlm], [genai-hub], [genai-image], [genai-sound], [modelops], [modelops-compose], [modelops-onnx], [modelops-sklearn], [geo], [google-drive], [ssr], [sqlite], [postgres], [kurrentdb], [otel], [tests], [all].
+> tempest-fastapi-sdk holds the shared FastAPI + SQLAlchemy 2.0 (async) + Pydantic v2 building blocks used across Tempest services. Core: BaseAppSettings (+ composable settings mixins), BaseModel, BaseRepository[Model], BaseService, BaseController, base/pagination schemas, the AppException hierarchy + handlers (with an i18n message catalog and OpenAPI error documentation), AsyncDatabaseManager and AlembicHelper. Batteries: JWT/OAuth2 auth with a bundled signup/login/reset flow and TOTP MFA, a Django-style admin site, typed SSR pages, Server-Sent Events and WebSockets, Redis cache, FastStream queues and TaskIQ tasks (retries + dead letters), MinIO/S3 storage and uploads, Web Push, feature flags, audit trail, rate limiting and idempotency middleware, Prometheus metrics and OpenTelemetry tracing, self-hosted generative AI (local LLM, embeddings, RAG, speech), geolocation, Brazilian document/phone/PIX validation, and a `tempest` CLI that scaffolds services and generates typed clients from an OpenAPI spec. Python >= 3.12. Optional features ship as extras: [cli-ops], [cli], [auth], [email], [upload], [cache], [websocket], [webpush], [metrics], [queue], [queue-kafka], [queue-nats], [queue-redis], [tasks], [tasks-redis], [admin], [admin-sql], [s3], [storage-encryption], [http], [oidc], [openapi], [prometheus], [mfa], [webauthn], [firebase], [fastmcp], [pdf], [pdf-read], [pdf-layout], [slides], [slides-mermaid], [spreadsheet], [image], [vision], [genai], [genai-quant], [genai-rag], [genai-audio], [genai-tts-coqui], [genai-diarization], [faces], [genai-ollama], [genai-hosted], [genai-chroma], [genai-structured], [genai-onnx], [genai-vlm], [genai-hub], [genai-image], [genai-sound], [modelops], [modelops-compose], [modelops-onnx], [modelops-sklearn], [geo], [google-drive], [ssr], [sqlite], [postgres], [kurrentdb], [otel], [tests], [all].
 
 
 ---
@@ -21,7 +21,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/index.md
 ## What you get out of the box
 
 !!! tip "Reach for the SDK when you would otherwise copy-paste these"
-    SQLAlchemy `BaseModel`, abstract `BaseUserModel` + `BaseUserTokenModel`, async `BaseRepository` with `bulk_create_values`/`bulk_upsert`, Pydantic schemas + pagination (offset + cursor), exception envelope + handlers, settings mixins with `title`/`description`/`examples`, async DB / Redis / RabbitMQ / TaskIQ managers, Brazilian validators, JWT / password / email (with Jinja2 templates) / upload (pluggable Local + MinIO backends) utilities, Server-Sent Events, Web Push, Django-style admin site, bundled auth flow (signup / activate / login / reset), OAuth2/OIDC (Google/GitHub + generic), CSRF / Idempotency / BodySize / Prometheus / RateLimit middlewares, typed httpx `HTTPClient` with retry + circuit-breaker, MinIO/S3 (`AsyncMinIOClient`), an Alembic hook that reorders base columns, and a single CLI (`tempest db`, `tempest user`, `tempest new`, `tempest generate`).
+    SQLAlchemy `BaseModel`, abstract `BaseUserModel` + `BaseUserTokenModel`, async `BaseRepository` with `bulk_create_values`/`bulk_upsert`, Pydantic schemas + pagination (offset + cursor), exception envelope + handlers, settings mixins with `title`/`description`/`examples`, async DB / Redis / RabbitMQ / TaskIQ managers, Brazilian validators, JWT / password / email (with Jinja2 templates) / upload (pluggable Local + S3 backends) utilities, Server-Sent Events, Web Push, Django-style admin site, bundled auth flow (signup / activate / login / reset), OAuth2/OIDC (Google/GitHub + generic), CSRF / Idempotency / BodySize / Prometheus / RateLimit middlewares, typed httpx `HTTPClient` with retry + circuit-breaker, S3 (`AsyncS3Client`), an Alembic hook that reorders base columns, and a single CLI (`tempest db`, `tempest user`, `tempest new`, `tempest generate`).
 
 | Module | Exports |
 | --- | --- |
@@ -38,10 +38,10 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/index.md
 | `tempest_fastapi_sdk.services` | `BaseService` |
 | `tempest_fastapi_sdk.settings` | `BaseAppSettings`, `ServerSettings`, `DatabaseSettings`, `RedisSettings`, `RabbitMQSettings`, `KafkaSettings`, `JWTSettings`, `AuthSettings`, `CORSSettings`, `EmailSettings`, `LogSettings`, `TokenSettings`, `UploadSettings`, `WebPushSettings`, `TaskIQSettings` |
 | `tempest_fastapi_sdk.sse` | `EventStream`, `ServerSentEvent`, `sse_response`, `SSEBroker` |
-| `tempest_fastapi_sdk.storage` | `AsyncMinIOClient`, `ObjectStat` |
+| `tempest_fastapi_sdk.storage` | `AsyncS3Client`, `ObjectStat` |
 | `tempest_fastapi_sdk.tasks` | `TaskQueue` (recommended typed facade), `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `tempest_fastapi_sdk.testing` | `make_test_session`, `make_test_database`, in-memory SQLite helpers |
-| `tempest_fastapi_sdk.utils` | `PasswordUtils`, `JWTUtils`, `EmailUtils` (with `render_template`), `UploadUtils`, `LocalUploadStorage`, `MinIOUploadStorage`, `HTTPClient`, `RetryPolicy`, `MetricsUtils`, `LogUtils`, `AttemptThrottle`, `DownloadUtils`, BR helpers, opaque-token helpers |
+| `tempest_fastapi_sdk.utils` | `PasswordUtils`, `JWTUtils`, `EmailUtils` (with `render_template`), `UploadUtils`, `LocalUploadStorage`, `S3UploadStorage`, `HTTPClient`, `RetryPolicy`, `MetricsUtils`, `LogUtils`, `AttemptThrottle`, `DownloadUtils`, BR helpers, opaque-token helpers |
 | `tempest_fastapi_sdk.webpush` | `WebPushDispatcher`, `WebPushPayloadSchema`, `WebPushSubscriptionSchema` |
 
 ## Five-minute quickstart
@@ -208,7 +208,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | KurrentDB (formerly EventStoreDB) backend of the event store: `KurrentDBEventStore`. The SQL backend (`SqlEventStore`) needs no extra. Included in `[all]`. Weighs 34 MB in a clean venv (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7.9 MB, `setuptools` 3.9 MB), because the client asks for `grpcio[protobuf]`; `pip-audit` found no advisory in the 2026-11-12 resolution. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/event-sourcing.md) |
 | `[metrics]` | `psutil`, `nvidia-ml-py` | `MetricsUtils` |
 | `[mfa]` | `pyotp`, `segno` | `TOTPHelper` + MFA/2FA (TOTP) endpoints on the bundled auth flow + enrollment QR code (`provisioning_qr_terminal`, `provisioning_qr_data_uri`) |
-| `[minio]` | `minio` | `AsyncMinIOClient`, `MinIOUploadStorage` |
+| `[s3]` (through 0.392.x: `[minio]`) | `minio` | `AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage` |
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark any callable: latency, RAM, GPU and energy (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); drift monitoring (`baseline_from_samples`, `PredictionMonitor`) and reading the compact format (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fuse a detector and a classifier into one `.onnx`: `fuse_detect_classify`. Running the fused graph is `[vision]` (`DetectClassify`), which pulls no `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | static analysis, ONNX benchmarking, `.onnx` → `.ort`, graph optimization and quantization — of raw graphs (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) and of transformers exports (`optimize_hf_onnx`, `quantize_hf_onnx`) |
@@ -251,14 +251,14 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 === "uv add"
 
     ```bash
-    uv add "tempest-fastapi-sdk[auth,upload,postgres]>=0.171.0"
+    uv add "tempest-fastapi-sdk[auth,upload,postgres]>=1.0.0"
     ```
 
 === "pyproject.toml"
 
     ```toml
     dependencies = [
-        "tempest-fastapi-sdk[auth,upload,postgres]>=0.171.0",
+        "tempest-fastapi-sdk[auth,upload,postgres]>=1.0.0",
     ]
     ```
 
@@ -319,7 +319,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
     `docker-compose.yaml`'s `prod` profile uses.
 
 !!! info "Lazy imports"
-    Since 0.7.1 every optional dependency is imported lazily at first instantiation, so `import tempest_fastapi_sdk` works even when only a subset of extras is installed. Instantiating a helper whose extra is missing raises `ImportError` with a clear hint pointing at the right extra. Since 0.326.0 the SDK's own modules load on demand too: `import tempest_fastapi_sdk` loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and `tempest --help` went from 0.94 s to 0.14 s (best of 5, measured on this repository). `from tempest_fastapi_sdk import X` and strict type checking work as before (outside the core, with a deprecation warning since 0.392.0; see [Deprecation policy](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation.md)).
+    Since 0.7.1 every optional dependency is imported lazily at first instantiation, so `import tempest_fastapi_sdk` works even when only a subset of extras is installed. Instantiating a helper whose extra is missing raises `ImportError` with a clear hint pointing at the right extra. Since 0.326.0 the SDK's own modules load on demand too: `import tempest_fastapi_sdk` loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and `tempest --help` went from 0.94 s to 0.14 s (best of 5, measured on this repository). Since 1.0.0 the root exports only the 16 core names; everything else comes from its domain subpackage (see the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md)).
 
 <a id="genai-audio-gpu"></a>
 
@@ -2240,7 +2240,7 @@ wiring.
     outside a request (resources, logging, the lifespan, `server.py`,
     Alembic). `src/api/dependencies/resources.py` always holds `db`,
     `get_db` and `get_session`, `get_mailer` only with `[email]` and
-    `get_storage` only with `[minio]` — along with `EmailSettings` /
+    `get_storage` only with `[s3]` — along with `EmailSettings` /
     `StorageSettings` on `Settings`. The generated
     `tests/integration/system/test_service_info.py` swaps `TITLE` through `dependency_overrides[get_settings]` and checks
     that `GET /api/` answers the new value.
@@ -5363,8 +5363,8 @@ Recipes: [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/
 
 ### Files
 
-`UploadUtils` (local/MinIO), `DownloadUtils`, `FileStoreUtils` (facade),
-MinIO/S3 storage, presigned URLs.
+`UploadUtils` (local/S3), `DownloadUtils`, `FileStoreUtils` (facade),
+S3 storage, presigned URLs.
 
 ```python
 import asyncio
@@ -5376,7 +5376,7 @@ from tempest_fastapi_sdk.utils import FileStoreUtils
 upload_file: UploadFile = ...  # comes from the endpoint signature
 
 
-store = FileStoreUtils(source="./uploads")     # or an AsyncMinIOClient
+store = FileStoreUtils(source="./uploads")     # or an AsyncS3Client
 
 
 async def main() -> None:
@@ -5698,8 +5698,8 @@ come back here to plug in each capability as you need it.
 | **[Spreadsheets (.xlsx) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/spreadsheets.md)** | `SheetWriter` (row cursor), `Column` (width/mask/alignment), `SheetStyle` as plain data, `BR_*` formats pinned to pt-BR, `new_workbook` / `workbook_to_bytes`; reading `.xlsx` with typed cells (`read_xlsx_as`, `read_xlsx_sheets`) and a public Google Sheet validated into a schema (`read_google_sheet_as`, or the whole workbook with `read_google_sheet_xlsx`) |
 | **[SSR (typed pages) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/ssr.md)** | `Page`, `html_response`, `make_htmx_router`, hosting a `tempestweb` build |
 | **[SSR actions (confirmation, flash, redirect back) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ssr-actions.md)** | `form_for(..., confirm=...)` / `confirm()` without inline JS, `FlashMiddleware` + `flash` / `get_flashes` + `FlashMessages` (signed read-once cookie), `redirect_back` against open redirects, `register_html_error_handlers` (error page on GET, flash + 303 on POST, JSON for the API) |
-| **[Storage (MinIO/S3) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** | `AsyncMinIOClient`, `MinIOUploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
-| **[Storage on local disk »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncMinIOClient`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
+| **[Storage (S3) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
+| **[Storage on local disk »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncS3Client`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
 | **[Stored file (service mixin) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stored-files.md)** | `StoredFileServiceMixin` — `set_file` / `replace` / `clear_file` over `UploadUtils` |
 | **[Stripe (cards + subscriptions) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stripe.md)** | `StripeClient`, `stripe_http_client`, `to_minor_units` / `from_minor_units`, `make_stripe_webhook_dependency`, `StripeEvent` — form-encoded writes, idempotency by default, zero-decimal currencies |
 | **[System checks (check-config) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md)** | `run_system_checks`, `@check`, `CheckMessage`, `tempest check-config` — validate settings before serving |
@@ -5713,7 +5713,7 @@ come back here to plug in each capability as you need it.
 | **[Typed CSS (stylesheet and tokens) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui-css.md)** | `StyleSheet` / `Rule` / `Media`, `ThemeTokens` (`tempest_core` tokens as CSS variables, light and dark), `make_css_router` with ETag/304 and a versioned URL (`sheet.url()`, `immutable` cache), the font family as a token, `app_stylesheet`, a `cls()` that rejects an unknown class |
 | **[Typing (static + runtime) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/typing.md)** | `strict_types` / `typed` / `require_annotations`, `[tool.tempest] typing_strictness` knob, ruff `ANN` |
 | **[UI layer (pages and components) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui.md)** | the `src/ui/` layer (pages, layout, components, styles), `Page` + inherited `shell()`, `Card` / `Alert` / `DataTable` (with `TableColumn` for a link/form in a cell) / `Pagination` / `EmptyState` / `NavBar`, `Shell` (including `width="full"`) / `Grid`, scaffolding with `tempest new --extras "ssr"` |
-| **[Uploads (backends) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / MinIO backends |
+| **[Uploads (backends) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / S3 backends |
 | **[Utilities »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md)** | `utcnow`/`to_utc`, `modify_dict`, `get_client_ip`, opaque tokens, `generate_password`, signed URLs (`sign_path`), `form_encode`, `is_light` |
 | **[Validated fields (ready-made types) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fields.md)** | Annotated Pydantic types — `PositiveIntField` / `CentsField` / `PriceField` / `SlugField` / `HexColorField` / `CPFField` / `UFField` |
 | **[Versioned artifacts (models) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/artifact-registry.md)** | `ArtifactRegistry`, `ArtifactVersionMixin`, `build_manifest_entries`, `file_digest` — swap the active version without a redeploy |
@@ -6902,7 +6902,7 @@ site.register(
 A `String` column that stores a file's path/key can render as a **file
 input** on the form. List the column in `upload_fields` and pass an
 `upload_storage` (the SDK's existing backends — `LocalUploadStorage` /
-`MinIOUploadStorage`). On submit the file is saved to storage and the
+`S3UploadStorage`). On submit the file is saved to storage and the
 **returned key** is written to the column.
 
 ```python
@@ -6916,15 +6916,15 @@ from src.db.models import DocumentModel
 site.register(AdminModel(
     model=DocumentModel,
     upload_fields=[DocumentModel.attachment],   # String column holding the key
-    upload_storage=LocalUploadStorage("media/"),  # or MinIOUploadStorage(...)
+    upload_storage=LocalUploadStorage("media/"),  # or S3UploadStorage(...)
 ))
 ```
 
 !!! info "Installation"
     The upload backends do not ship with `[admin]`. `LocalUploadStorage`
     needs the `[upload]` extra — `uv add "tempest-fastapi-sdk[upload]"`
-    (pulls in `aiofiles`); `MinIOUploadStorage` needs `[minio]` —
-    `uv add "tempest-fastapi-sdk[minio]"` (pulls in `minio`).
+    (pulls in `aiofiles`); `S3UploadStorage` needs `[s3]` —
+    `uv add "tempest-fastapi-sdk[s3]"` (pulls in `minio`).
 
 - The form becomes `multipart/form-data` automatically when `upload_fields` is set.
 - **Create**: a file is required only when the column is `NOT NULL` with no default.
@@ -6979,7 +6979,7 @@ invoices: AdminModel[InvoiceModel] = AdminModel(
 ```
 
 On the record's page, each filled upload field shows a **Download** link: a
-storage that mints temporary URLs (`MinIOUploadStorage`) redirects to one;
+storage that mints temporary URLs (`S3UploadStorage`) redirects to one;
 `LocalUploadStorage` serves the file as an attachment, with
 `X-Content-Type-Options: nosniff`.
 
@@ -9065,7 +9065,7 @@ app.include_router(
 )
 ```
 
-MinIO/S3 is the same line: `StorageBrowserService(AsyncMinIOClient(...))`.
+S3 is the same line: `StorageBrowserService(AsyncS3Client(...))`.
 The service uses only five calls — `list_objects`, `stat_object`,
 `stream_object`, `put_object` and `remove_object` (the `AdminStorageClient`
 protocol) — which both SDK clients implement.
@@ -16590,7 +16590,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 ## Next steps
 
 - **[Idempotency »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/idempotency.md)** — protect `POST /auth/signup` from retries that would duplicate the row.
-- **[MinIO/S3 Storage »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** — attach avatar / profile picture during signup.
+- **[S3 Storage »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** — attach avatar / profile picture during signup.
 - **[Logging »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/logging.md)** — `request_id` propagates automatically across every log line emitted during the flow.
 - **[Metrics »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md)** — `PrometheusMiddleware` counts `/auth/*` separately with no extra config.
 
@@ -20109,7 +20109,7 @@ Document validators (CPF, CNPJ, CEP) and phone number normalizer/validator for B
 | `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `MobilePhoneBRField` | `Annotated[str, AfterValidator(...)]` | Drop-in Pydantic field types — validate + normalize automatically. |
 
 !!! info "`Field` suffix (since v0.76)"
-    The field types now carry a `Field` suffix (`CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `CEPField`) to make it obvious they are schema field types — like `UFField` / `CityNameField`. The old names (`CPF`, `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP`) still work as **deprecated aliases**; prefer the new ones.
+    The field types now carry a `Field` suffix (`CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `CEPField`) to make it obvious they are schema field types — like `UFField` / `CityNameField`. The old names (`CPF`, `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP`) warned as deprecated in 0.x and were removed in 1.0.0 (see the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#brazilian-aliases-without-the-field-suffix)).
 
 #### Schema usage
 
@@ -22246,7 +22246,7 @@ Since v0.25.0 the scaffold generates a `docker-compose.yaml` carrying **only** t
 | (always) | `postgres:18-alpine` | 5432 |
 | `[cache]` / `[tasks-redis]` | `redis:8-alpine` | 6379 |
 | `[queue]` / `[tasks]` | `rabbitmq:4-management-alpine` | 5672 (AMQP) + 15672 (UI) |
-| `[minio]` | `quay.io/minio/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
+| `[s3]` | `quay.io/minio/minio` + bootstrap mc | 9000 (API) + 9001 (Console) |
 | `[email]` | `mailhog/mailhog` | 1025 (SMTP) + 8025 (UI) |
 
 Every infra port is published on **loopback only** (`"127.0.0.1:5432:5432"`):
@@ -22258,7 +22258,7 @@ inside the compose it talks to the infra by service name (see the
 Example — service using cache + S3 uploads + emails:
 
 ```bash
-tempest new my_service --extras auth,cache,minio,email
+tempest new my_service --extras auth,cache,s3,email
 ```
 
 Generates:
@@ -22378,7 +22378,7 @@ Piece by piece:
     | `REDIS_URL` | `redis://redis:6379/0` | `[cache]` |
     | `RABBITMQ_URL` / `TASKIQ_BROKER_URL` | `amqp://…@rabbitmq:5672/` | `[queue]` / `[tasks]` |
     | `TASKIQ_BROKER_URL` | `redis://redis:6379/0` | `[tasks-redis]` (wins over the `amqp://` of `[tasks]`) |
-    | `STORAGE_ENDPOINT` | `minio:9000` | `[minio]` |
+    | `STORAGE_ENDPOINT` | `minio:9000` | `[s3]` |
 
     Without that rewrite the API does not crash — it boots **against the
     wrong thing**. The same image run with only `--env-file .env` answered
@@ -22395,7 +22395,7 @@ Piece by piece:
   on the host; inside the container the bind must accept the compose
   network.
 - **`depends_on` with `condition: service_healthy`**, one per extra service
-  (all of them have a `healthcheck`). With `[minio]`, the API also waits for
+  (all of them have a `healthcheck`). With `[s3]`, the API also waits for
   `minio-bootstrap` to finish (`service_completed_successfully`), so the
   `uploads` bucket exists before the first request.
 - **`healthcheck` on `/health/readiness`, via `urllib`.**
@@ -22404,7 +22404,7 @@ Piece by piece:
   `/health/readiness` — **`/health` alone answers `404`**. Readiness answers
   `503` while the database is unreachable, and `urlopen` raises on it, so
   `healthy` means the app reached Postgres. It checks **only the
-  database**: Redis, RabbitMQ and MinIO are not in the scaffold's payload.
+  database**: Redis, RabbitMQ and S3 are not in the scaffold's payload.
 - **`env_file: .env` is required under the profile.** Without `.env`,
   `docker compose --profile prod config` fails with
   `env file .../.env not found`; the dev `docker compose up -d` keeps
@@ -22459,11 +22459,11 @@ Image tags are pinned by the SDK — bump them through `pyproject.toml` of the S
 
 ## Regenerating `docker-compose.yaml` in an existing project
 
-When you change installed extras (`uv add "tempest-fastapi-sdk[minio]"`) or the SDK bumps image versions, regenerate with:
+When you change installed extras (`uv add "tempest-fastapi-sdk[s3]"`) or the SDK bumps image versions, regenerate with:
 
 ```bash
 tempest generate --docker                        # read extras from local pyproject.toml
-tempest generate --docker --extras cache,minio   # force explicit extras
+tempest generate --docker --extras cache,s3   # force explicit extras
 tempest generate --docker --name my-svc          # override container-name prefix
 tempest generate --docker --force                # overwrite an existing compose file
 ```
@@ -23353,7 +23353,7 @@ src/db/repositories/orders/order.py:1: REPO002 (warning) imports `CustomerReposi
     `build_api_router` and tests with `Cenário:`/`Esperado:`:
     `tempest lint-layers` reports nothing, not even a warning (measured
     with no extras, with `auth,queue,tasks,ssr` and with
-    `admin,email,minio,cache,tasks-redis`; `tests/cli/test_layer_lint.py`
+    `admin,email,s3,cache,tasks-redis`; `tests/cli/test_layer_lint.py`
     pins all three).
 
 ## What services and controllers receive (warning)
@@ -24064,7 +24064,7 @@ tempest storage presign notes/2026-09.pdf --expires 900
 tempest storage rm notes/2026-09.pdf
 ```
 
-Everything goes through `AsyncMinIOClient(**settings.storage_kwargs())`, so the
+Everything goes through `AsyncS3Client(**settings.storage_kwargs())`, so the
 endpoint, credentials, region and — the one that matters most — the **public
 endpoint** used to sign URLs are the service's own.
 
@@ -24196,7 +24196,7 @@ OK    database       postgresql+asyncpg://app:***@db:5432/app
 FAIL  redis          ConnectionError: Error 111 connecting to cache:6379
 SKIP  rabbitmq       no RABBITMQ_URL
 SKIP  smtp           SMTP_HOST is still the mixin default
-SKIP  minio          the [minio] extra is not installed
+SKIP  s3             the [s3] extra is not installed
 OK    config checks  no error (2 warning(s))
 ```
 
@@ -29172,16 +29172,16 @@ The `tempest_fastapi_sdk.privacy` module takes the list out of your hands:
   CASCADE`. That set is what it exports, and any foreign key pointing into it
   **without** a cascade becomes a violation a test catches.
 - **`SubjectObjectStorage`** keeps every file of the subject under its own
-  prefix in MinIO/S3 and deletes the whole prefix in batch.
+  prefix in S3 and deletes the whole prefix in batch.
 
 ## Install
 
 `SubjectGraph` needs only SQLAlchemy, which ships with the base package.
-`SubjectObjectStorage` uses `AsyncMinIOClient`, which needs the `[minio]`
+`SubjectObjectStorage` uses `AsyncS3Client`, which needs the `[s3]`
 extra:
 
 ```bash
-uv add "tempest-fastapi-sdk[minio]"
+uv add "tempest-fastapi-sdk[s3]"
 ```
 
 Importing `tempest_fastapi_sdk.privacy` does not require the extra; building
@@ -29555,10 +29555,10 @@ to find "all of Ana's files" is for the **key** to say so:
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.privacy import SubjectObjectStorage
 
-client = AsyncMinIOClient(
+client = AsyncS3Client(
     endpoint="localhost:9000",
     access_key="minioadmin",
     secret_key="minioadmin",
@@ -29595,7 +29595,7 @@ http://localhost:9000/uploads/users/42/docs/rg.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA
   hold a `/`.
 - **The prefix ends in `/`.** Subject `7` never matches the files of `77`.
 - **`delete_all` lists the prefix and deletes in batch**, with
-  `AsyncMinIOClient.remove_objects` (new in this version), which sends one
+  `AsyncS3Client.remove_objects` (new in this version), which sends one
   `DeleteObjects` per 1000 keys instead of one `DELETE` per file. It returns
   how many objects it deleted; running it again returns `0`.
 - If the store refuses some key, `delete_all` raises `SubjectErasureError`
@@ -29609,10 +29609,10 @@ http://localhost:9000/uploads/users/42/docs/rg.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA
     requests (1000 + 203), nothing left under `7`'s prefix, `77` and `8`
     untouched.
 
-### Testing without MinIO
+### Testing without S3
 
 `FakeObjectStorageClient` (in `tempest_fastapi_sdk.testing.fakes`) stands in
-for `AsyncMinIOClient` — `SubjectObjectStorage` accepts any
+for `AsyncS3Client` — `SubjectObjectStorage` accepts any
 `SubjectStorageClient`, the protocol both satisfy — and keeps everything in a
 dict. `fail_delete(key)` makes the store refuse the deletion, which is the
 `SubjectErasureError` branch a real MinIO does not hand you on demand:
@@ -29625,7 +29625,7 @@ from tempest_fastapi_sdk.testing.fakes import FakeObjectStorageClient
 
 
 async def main() -> None:
-    """Export, erase and a refused key, with no MinIO."""
+    """Export, erase and a refused key, with no S3."""
     client = FakeObjectStorageClient()
     storage = SubjectObjectStorage(client, prefix="users")
 
@@ -29664,7 +29664,7 @@ prefix — so the uploaded file also shows up in `names` and in `delete_all`:
 
 - **`presign_put(subject_id, name, expires=...)`** returns the `PUT` URL of
   `key(subject_id, name)`. Defaults to 15 minutes, the same as
-  `AsyncMinIOClient.presigned_put_url`.
+  `AsyncS3Client.presigned_put_url`.
 - **`stat(subject_id, name)`** returns the `ObjectStat` (size, content type,
   ETag, metadata) without downloading the object.
 - **`read(subject_id, name, max_bytes=...)`** reads the object. With
@@ -29707,7 +29707,7 @@ async def accept_upload(user_id: int, name: str) -> str | None:
 
 
 async def main() -> None:
-    """Direct upload, verification and acceptance, with no MinIO."""
+    """Direct upload, verification and acceptance, with no S3."""
     name, url = await start_upload(42)
     print(storage.key(42, name) in url, "method=PUT" in url)
     await client.put_object(
@@ -29747,14 +29747,14 @@ None
   upload goes away with `delete`.
 - **A missing object** (the app asked for the URL and never uploaded) makes
   `stat` and `read` raise the client's error, untranslated: `S3Error` (code
-  `NoSuchKey`) from `AsyncMinIOClient`, `FileNotFoundError` from
+  `NoSuchKey`) from `AsyncS3Client`, `FileNotFoundError` from
   `FakeObjectStorageClient`.
 - **Storage disabled** (`STORAGE_ENABLED=false`): all three raise
   `IntegrationDisabledException` (`503`), like `put` and `delete_all`.
 
 !!! warning "`SubjectStorageClient` change"
     The protocol gained `presigned_put_url`, `stat_object` and
-    `stream_object`. `AsyncMinIOClient` and `FakeObjectStorageClient` already
+    `stream_object`. `AsyncS3Client` and `FakeObjectStorageClient` already
     satisfy it; your own client implementing the protocol must add all three
     to keep passing the type-checker.
 
@@ -29817,7 +29817,7 @@ signs the checked type into the link.
 
 !!! warning "`SubjectStorageClient` change"
     The protocol gained `presigned_post_policy`, and `presigned_get_url`
-    gained `filename`, `media_type` and `as_attachment`. `AsyncMinIOClient`,
+    gained `filename`, `media_type` and `as_attachment`. `AsyncS3Client`,
     `LocalObjectStorageClient` and `FakeObjectStorageClient` already comply;
     a client of yours implementing the protocol needs both to keep passing
     the type-checker.
@@ -33796,10 +33796,10 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dow
 # Downloads
 
 `DownloadUtils` serves files for download/inline — from **local disk** or
-straight from a **MinIO/S3 bucket**. Pick the backend **once at
+straight from an **S3 bucket**. Pick the backend **once at
 construction** (just like [Uploads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)): pass a folder, or an
-`AsyncMinIOClient`. Then call `download(key)` — it works the same for both.
-Ships in the base SDK (no extra; MinIO needs `[minio]`).
+`AsyncS3Client`. Then call `download(key)` — it works the same for both.
+Ships in the base SDK (no extra; S3 needs `[s3]`).
 
 In local mode there's **path-traversal protection**: any path escaping
 `base_dir` (`../`, absolute, symlink) raises `NotFoundException` — the same
@@ -33825,7 +33825,7 @@ async def download(name: str) -> Response:
     return await downloads.download(name)
 ```
 
-## MinIO / S3
+## S3
 
 Same code, only the constructor changes — `download(key)` proxies the object
 from the bucket (never lands on disk, never loads fully into memory):
@@ -33833,7 +33833,7 @@ from the bucket (never lands on disk, never loads fully into memory):
 ```python
 from fastapi import APIRouter, Request, Response
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import DownloadUtils
 
 from src.core.settings import settings
@@ -33841,8 +33841,8 @@ from src.core.settings import settings
 router = APIRouter()
 
 
-minio = AsyncMinIOClient(**settings.storage_kwargs())
-downloads = DownloadUtils(minio)
+s3 = AsyncS3Client(**settings.storage_kwargs())
+downloads = DownloadUtils(s3)
 
 
 @router.get("/files/{name}")
@@ -33855,20 +33855,20 @@ async def download(name: str, request: Request) -> Response:
 (name shown to the client), `media_type=` (otherwise from the object's
 content-type / extension), `as_attachment=False` (asks for **inline** — e.g.
 view a PDF in the browser; granted only to a safe type, see
-[below](#security-headers-and-what-goes-inline)), `request=` (in MinIO mode, answers `Range` with
+[below](#security-headers-and-what-goes-inline)), `request=` (in S3 mode, answers `Range` with
 `206` and `If-None-Match`/`If-Modified-Since` with `304` — details in the
 [storage recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md#streaming-download)), `cache_control=` (the
 `Cache-Control` value), `headers=`.
 
-!!! warning "Without `request=`, MinIO always answers a full `200`"
+!!! warning "Without `request=`, S3 always answers a full `200`"
     Local mode does not need it: Starlette's `FileResponse` reads `Range`
-    straight from the request. In MinIO mode, without `request=` a `<video>`
+    straight from the request. In S3 mode, without `request=` a `<video>`
     cannot seek and an interrupted download restarts from zero.
 
 !!! tip "Proxy (app) vs presigned (direct)"
     `download()` **proxies** through the app — ideal when the download must
-    pass through auth or MinIO isn't public. When the client can talk to
-    MinIO directly, prefer `presigned_get_url` (see [Storage](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md))
+    pass through auth or S3 isn't public. When the client can talk to
+    S3 directly, prefer `presigned_get_url` (see [Storage](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md))
     and return a redirect — fully offloading the transfer.
 
 ## Serve a file from disk (fine control)
@@ -33893,7 +33893,7 @@ async def show_invoice(name: str) -> FileResponse:
 ```
 
 Parameters: `subdir=`, `filename=`, `media_type=`, `as_attachment=`,
-`headers=`. (Local mode only; on a MinIO `DownloadUtils` it raises
+`headers=`. (Local mode only; on an S3 `DownloadUtils` it raises
 `RuntimeError` — use `download()`.)
 
 !!! danger "Path traversal is blocked by construction"
@@ -33976,7 +33976,7 @@ uploaded by a user and served `inline` would be a page of your API, running
 script with the session of whoever opened the link.
 
 So every download response — `download`, `file_response`, `stream` and the
-MinIO `download_response` — carries the same headers as
+S3 `download_response` — carries the same headers as
 `HardenedStaticFiles` (`DEFAULT_STATIC_SECURITY_HEADERS`):
 
 - `X-Content-Type-Options: nosniff`
@@ -34039,7 +34039,7 @@ evil.html -> attachment
     the default (names compare case-insensitively, so it is not sent twice).
     The other two stay.
 
-!!! info "In MinIO mode, the type checked is the object's"
+!!! info "In S3 mode, the type checked is the object's"
     `download` / `download_response` read the type stored in the bucket (the
     `stat`) when you pass no `media_type=`. When you pass one, yours counts.
     In `X-Accel-Redirect` mode the object is not looked up — see
@@ -34079,10 +34079,10 @@ comes out `attachment` — the same rule as the download helpers.
 
 ## Recap
 
-- `DownloadUtils(folder)` or `DownloadUtils(minio_client)` — backend at construction.
-- `await downloads.download(key, ...)` — unified: `FileResponse` (local) or streaming (MinIO).
+- `DownloadUtils(folder)` or `DownloadUtils(s3_client)` — backend at construction.
+- `await downloads.download(key, ...)` — unified: `FileResponse` (local) or streaming (S3).
 - `stream(content, filename=...)` for bytes/generators produced on the fly (either mode).
-- `file_response(...)` is local-only (fine control); MinIO uses `download()`.
+- `file_response(...)` is local-only (fine control); S3 uses `download()`.
 - `as_attachment=True` (default) forces a download; `as_attachment=False` only becomes `inline` for a type in `INLINE_SAFE_MEDIA_TYPES` — HTML and SVG go out as `attachment`.
 - Every download response carries `nosniff`, the `sandbox` CSP and `same-site` CORP; a header of the same name passed in `headers=` wins.
 - Local: path traversal becomes `NotFoundException` — safe by construction.
@@ -36390,7 +36390,7 @@ someone opening a dispute. Here it is one call.
 | --- | --- | --- |
 | `FakePixProvider` | `PixProvider` (OpenPix, Mercado Pago) | `advance(id, status)`, `charges` |
 | `FakeCardProvider` | `CardProvider` (cards) | `decline_next(reason)`, `advance(id, status)`, `charges` |
-| `FakeObjectStorageClient` | `SubjectStorageClient` (MinIO / S3) | `fail_delete(keys)`, `objects`, `deleted` |
+| `FakeObjectStorageClient` | `SubjectStorageClient` (S3) | `fail_delete(keys)`, `objects`, `deleted` |
 | `FakePayoutProvider` | `PayoutProvider` (Pix payouts) | `transfers`, `status=` in the constructor |
 | `FakeTextBackend` | `TextBackend` (local model) | `queue(...)`, `prompts` |
 | `FakeStructuredBackend` | `OllamaGenerator`'s `chat_structured` / `generate_structured` | `queue(instance)`, `requests`, `prompts` |
@@ -36682,10 +36682,10 @@ Two decisions worth explaining:
 match: a service reverse-geocodes a GPS reading, and a GPS reading never lands
 on the decimal you stored.
 
-## File: download without MinIO
+## File: download without S3
 
 `FakeObjectStorageClient` serves a download through the same
-`object_download_response` that `AsyncMinIOClient` and
+`object_download_response` that `AsyncS3Client` and
 `LocalObjectStorageClient` use: `Range`, `206`, `416` and the headers come out
 the same, and the chunks have the `chunk_size` you asked for.
 
@@ -36730,7 +36730,7 @@ Output:
 
 !!! note "The three clients go through the same test"
     `tests/storage/test_download_contract.py` runs the download, with and
-    without `Range`, against MinIO (with a fake `minio.Minio`), local disk and
+    without `Range`, against S3 (with a fake `minio.Minio`), local disk and
     the fake. `tests/test_storage_client_signature_guard.py` compares every
     storage protocol method's signature with the three clients' — a missing
     `chunk_size` on the fake made this example raise `TypeError` until #757.
@@ -37048,8 +37048,8 @@ rewrites the same dance by hand:
 `StoredFileServiceMixin` does this flow **once**, parameterized by the
 **field name** — so a single service can manage several file fields without
 duplication. It builds on top of [`UploadUtils`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md) (upload +
-validation) and [`AsyncMinIOClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) (presigned URL); it needs the
-`[upload]` and `[minio]` extras.
+validation) and [`AsyncS3Client`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) (presigned URL); it needs the
+`[upload]` and `[s3]` extras.
 
 !!! info "Scope: the common case"
     Covers **one key per field → presigned URL**. Thumbnails, variants
@@ -37065,7 +37065,7 @@ The mixin builds nothing: it reads two collaborators off `self` —
 ```python
 from tempest_fastapi_sdk import BaseService
 from tempest_fastapi_sdk.services import StoredFileServiceMixin
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.db.models import UserModel
@@ -37080,7 +37080,7 @@ class UserService(
     def __init__(
         self,
         repository: UserRepository,
-        storage: AsyncMinIOClient,
+        storage: AsyncS3Client,
         upload_utils: UploadUtils,
     ) -> None:
         super().__init__(repository)
@@ -37129,8 +37129,8 @@ class UserService(
     collaborators off `self`** via *structural typing* (the `SupportsUpload`
     and `SupportsPresign` Protocols): any object with the right methods works.
     Practical upshot: **importing the mixin does not pull the** `[upload]` /
-    `[minio]` **extras** — they only kick in once you actually instantiate an
-    `UploadUtils` / `AsyncMinIOClient`.
+    `[s3]` **extras** — they only kick in once you actually instantiate an
+    `UploadUtils` / `AsyncS3Client`.
 
 !!! note "`repository: Any` on the mixin — and mypy"
     The mixin declares `repository: Any` as an annotation only. Without it, mypy
@@ -37332,7 +37332,7 @@ class EventService(
 - Mix `StoredFileServiceMixin[Model]` into the service (**after**
   `BaseService[Repo, Response]` in the MRO) and expose `upload_utils` +
   `storage`. The mixin holds no state of its own: it reads the collaborators off
-  `self` via Protocol, so importing it does not pull the `[upload]`/`[minio]`
+  `self` via Protocol, so importing it does not pull the `[upload]`/`[s3]`
   extras.
 - `set_file(ref, file, *, field, subdir=...)` → upload, swap old, persist.
   Detach-safe.
@@ -41004,7 +41004,7 @@ wires `UploadUtils` to a company folder (or Shared Drive) through a
 **service account**: no user login, no consent screen.
 
 The backend is `GoogleDriveUploadStorage`. It implements the same
-`UploadStorage` protocol as the local disk and MinIO, so your upload route
+`UploadStorage` protocol as the local disk and S3, so your upload route
 does not change at all: only the object passed as `backend=`.
 
 ```bash
@@ -41293,7 +41293,7 @@ Piece by piece:
 - **`UploadUtils(backend=storage, ...)`** still validates extension, MIME,
   size and magic bytes before any byte leaves the service.
 - **`uploads.save(...)`** returns the *key* (`contracts/<uuid>.pdf`). That is
-  what you store in the database, as with the local disk and MinIO.
+  what you store in the database, as with the local disk and S3.
 
 ## How a key becomes a file
 
@@ -41329,7 +41329,7 @@ permanently deletes (`files.delete`, no trash) every match and returns
 Writing a key that already exists **replaces the content of that same
 file**: same id, same link, new media (resumable `files.update`). No new file
 is created, and `exists` keeps finding exactly one — the same behaviour as
-overwriting on the local disk or MinIO.
+overwriting on the local disk or S3.
 
 !!! warning "Two simultaneous writes of a new key"
     As far as the Drive documentation shows, there is no conditional create
@@ -43764,7 +43764,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 You now know the whole HTTP surface: app bootstrap, exception handlers with i18n, auth dependencies, rate limiting, webhook verification, pagination headers, tool-spec, the server entry point and settings composition. The last two subpages (authentication; uploads and email) are a summary — each has a dedicated recipe that goes deeper:
 
 - [Authentication flow »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow.md) — the full bundled flow (`UserAuthService` + `make_auth_router`): signup, activation, login, password reset, refresh tokens and `current_user`.
-- [File uploads »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md) — pluggable storage backends (`LocalUploadStorage` / `MinIOUploadStorage`), presigned URLs and content validation.
+- [File uploads »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md) — pluggable storage backends (`LocalUploadStorage` / `S3UploadStorage`), presigned URLs and content validation.
 - [Transactional email »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/email.md) — `EmailUtils` with Jinja2 templates, the bundled defaults (`activation.html`, `password_reset.html`) and how to shadow them.
 - [Private downloads »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md) — serving files behind auth with `DownloadUtils` (`file_response` / `stream`), without leaking public links.
 
@@ -55913,17 +55913,15 @@ Install with `[metrics]`.
 
 ```python
 # src/api/routers/system.py
-from typing import Any
-
 from fastapi import APIRouter
 
-from tempest_fastapi_sdk.utils import MetricsUtils
+from tempest_fastapi_sdk.utils import MetricsUtils, SystemMetricsDict
 
 router = APIRouter()
 
 
 @router.get("/system-metrics")
-async def system_metrics() -> dict[str, Any]:
+async def system_metrics() -> SystemMetricsDict:
     """JSON snapshot. NOT the Prometheus endpoint — that one is /metrics."""
     snapshot = await MetricsUtils.snapshot_async(disk_paths=["/", "/data"])
     return snapshot.to_dict()
@@ -68671,7 +68669,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 - **Cron without syntax** — `CronEnum` / `CronOffsetEnum` / `WeekdayEnum` + helpers (`daily`, `weekdays`, `every_n_minutes`, …) to schedule by name; `CronOffsetEnum.BRASILIA` instead of `"-03:00"`.
 - **Styles** — decorators (`@mq.on`, `@tq.task`, `@tq.cron`) **or** classes (`Consumer` + `mq.register`, `TaskDef` + `tq.register`); both coexist.
 - **Outbox** — `BaseOutboxModel` + `OutboxRelay` + `save_with_outbox`, with the relay's `publish` pointing at `MessageBroker`. See [Outbox](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/outbox.md).
-- **Rename (v0.94.0)** — `AsyncBrokerManager` → **`AsyncQueueManager`** (thin wrapper; the old name warns with `TempestDeprecationWarning` and is removed in 1.0.0). The `MessageBroker` / `TaskQueue` facades stay recommended; `AsyncTaskBrokerManager` / `AsyncTaskScheduler` remain functional legacy.
+- **Rename (v0.94.0)** — `AsyncBrokerManager` → **`AsyncQueueManager`** (thin wrapper; the old name left in 1.0.0). The `MessageBroker` / `TaskQueue` facades stay recommended; `AsyncTaskBrokerManager` / `AsyncTaskScheduler` remain functional legacy.
 
 
 ---
@@ -68872,7 +68870,7 @@ from src.core.settings import settings
 tq = TaskQueue.rabbitmq(settings.TASKIQ_BROKER_URL, resources=[db, broker])
 ```
 
-`AsyncDatabaseManager`, `MessageBroker` and `AsyncMinIOClient` satisfy the
+`AsyncDatabaseManager`, `MessageBroker` and `AsyncS3Client` satisfy the
 `LifecycleResource` protocol; any object of yours with both methods does
 too. They are opened left to right and closed right to left, so one that
 depends on an earlier one still finds it alive while closing. After
@@ -72899,6 +72897,48 @@ linger unnoticed.
     from the environment or constructor, `.env` stays excluded from aliases
     and converters as well.
 
+## After the cutover: `REMOVED_ENV_VARS`
+
+Use it when you delete a pair from `DEPRECATED_ENV_ALIASES`. Without the
+alias, the old name becomes one more variable nobody reads, and a deploy that
+still carries it boots on the field's default without a word. Move the pair to
+`REMOVED_ENV_VARS` and that deploy stops at boot:
+
+```python
+from collections.abc import Mapping
+from typing import ClassVar
+
+from tempest_fastapi_sdk.settings import BaseAppSettings
+
+
+class Settings(BaseAppSettings):
+    """Service settings, after retiring APP_PUBLIC_URL."""
+
+    REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {
+        "APP_PUBLIC_URL": "PUBLIC_BASE_URL",
+    }
+
+    PUBLIC_BASE_URL: str = "http://localhost:8000"
+
+
+settings = Settings()
+```
+
+With `APP_PUBLIC_URL` in the environment or the `.env`:
+
+```text
+pydantic_settings.exceptions.SettingsError: Environment variables that are no longer read are set:
+  - APP_PUBLIC_URL -> PUBLIC_BASE_URL
+Each one used to fill the setting on its right, which now falls back to its default. Rename it in the environment and the .env file.
+```
+
+The value never reaches the message. Like `DEPRECATED_ENV_ALIASES`, the map
+is merged across the whole MRO; a name some class still lists in
+`DEPRECATED_ENV_ALIASES` is read again and not refused. This is how
+`StorageSettings` treats the `MINIO_*` names since 1.0.0 (see the
+[1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md)); the behaviour is in
+`tests/settings/test_deprecated_env_aliases.py`.
+
 ## Recap
 
 - **1:1 renames:** declare `DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]]`
@@ -72910,9 +72950,11 @@ linger unnoticed.
   errors, warnings or logs.
 - **Cutover:** enable `ENV_ALIASES_STRICT=true` to fail fast on any
   remaining legacy variable before deleting the migration map.
+- **After the cutover:** move the pair to `REMOVED_ENV_VARS`; the old name
+  still set refuses the boot instead of falling back to the default.
 
 See also: [Settings (mixins and composition order)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/settings.md),
-[Storage (MinIO/S3)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md),
+[Storage (S3)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md),
 [`settings` reference](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.DeprecatedEnvAliasesSettingsSource).
 
 
@@ -72931,7 +72973,7 @@ server side with `make_tus_router`.
 
 !!! info "No new extra"
     The router and `LocalTusStore` use only what the base install already ships
-    (FastAPI and the stdlib). `S3TusStore` over `AsyncMinIOClient` needs the `[minio]`
+    (FastAPI and the stdlib). `S3TusStore` over `AsyncS3Client` needs the `[s3]`
     extra.
 
 ## The minimal example
@@ -73101,12 +73143,12 @@ after a lost `201` leaves an orphan upload, which `purge_expired()` deletes. Thi
 cached response on a digest of the credentials, and a token refreshed between the attempt
 and the retry no longer matches.
 
-## MinIO / S3: `S3TusStore`
+## S3: `S3TusStore`
 
 ```python
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, S3TusStore, make_tus_router
+from tempest_fastapi_sdk.storage import AsyncS3Client, S3TusStore, make_tus_router
 
-client = AsyncMinIOClient(
+client = AsyncS3Client(
     endpoint="localhost:9000",
     access_key="minioadmin",
     secret_key="minioadmin",
@@ -74387,7 +74429,7 @@ app.mount(
 ### Downloads carry the same headers
 
 A file served by `DownloadUtils`, `FileStoreUtils` or
-`AsyncMinIOClient.download_response` does not go through
+`AsyncS3Client.download_response` does not go through
 `HardenedStaticFiles`, but carries the same `DEFAULT_STATIC_SECURITY_HEADERS`
 — a header of the same name passed in `headers=` wins. And
 `as_attachment=False` only becomes `inline` for a type in
@@ -82338,7 +82380,6 @@ configuration needs.
 | `LinkedInSettings` | — | `LINKEDIN_ENABLED`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_API_VERSION`, `LINKEDIN_TIMEOUT` (5) | `linkedin_oauth_kwargs()` → `LinkedInOAuthKwargs`, `linkedin_http_kwargs(token)` → `LinkedInHTTPKwargs` |
 | `LogSettings` | — | `LOG_LEVEL`, `LOG_JSON`, `LOG_DIR`, `LOG_REDACT` (8) | `logging_kwargs()` → `LoggingKwargs` |
 | `MercadoPagoSettings` | — | `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET` (3) | `mercado_pago_kwargs()` → `HTTPClientKwargs` |
-| `MinIOSettings` | `[minio]` | former name of `StorageSettings`; composing it emits a `DeprecationWarning` (20) | — |
 | `OAuthSettings` | — | `OAUTH_REDIRECT_BASE_URL`, `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_ID` (6) | `google_kwargs()` → `GoogleOAuthKwargs`, `github_kwargs()` → `GitHubOAuthKwargs` |
 | `OpenPixSettings` | — | `OPENPIX_APP_ID`, `OPENPIX_ENVIRONMENT` (2) | `openpix_kwargs()` → `HTTPClientKwargs` |
 | `PushSettings` | `[webpush]` + `[firebase]` | `WebPushSettings` + `FirebaseSettings` together (8) | — |
@@ -82347,7 +82388,7 @@ configuration needs.
 | `RevenueCatSettings` | — | `REVENUECAT_API_KEY`, `REVENUECAT_WEBHOOK_SECRET` (4) | `revenuecat_kwargs()` → `HTTPClientKwargs` |
 | `ServerSettings` | — | `SERVER_HOST`, `SERVER_PORT`, `SERVER_RELOAD`, `TRUSTED_IP_HEADER` (7) | — |
 | `SessionSettings` | — | `SESSION_TTL_SECONDS`, `SESSION_COOKIE_NAME`, `SESSION_COOKIE_SECURE` (9) | `session_cookie_kwargs()` → `SessionCookieKwargs`, `session_cookie_delete_kwargs()` → `SessionCookieDeleteKwargs` |
-| `StorageSettings` | `[minio]` for `s3`; `local` needs none | `STORAGE_BACKEND`, `STORAGE_ENDPOINT`, `STORAGE_DEFAULT_BUCKET`, `STORAGE_LOCAL_DIR` (20) | `storage_kwargs()` → `StorageKwargs`, `minio_kwargs()` → `StorageKwargs`, `local_storage_kwargs()` → `LocalStorageKwargs` |
+| `StorageSettings` | `[s3]` for `s3`; `local` needs none | `STORAGE_BACKEND`, `STORAGE_ENDPOINT`, `STORAGE_DEFAULT_BUCKET`, `STORAGE_LOCAL_DIR` (20) | `storage_kwargs()` → `StorageKwargs`, `local_storage_kwargs()` → `LocalStorageKwargs` |
 | `TaskIQSettings` | `[tasks]` or `[tasks-redis]` | `TASKIQ_BROKER_URL`, `TASKIQ_RESULT_BACKEND_URL` (7) | — |
 | `TokenSettings` | — | `TOKEN_SECRET` (1) | — |
 | `UploadSettings` | `[upload]` | `UPLOAD_DIR`, `UPLOAD_MAX_SIZE_BYTES`, `UPLOAD_ALLOWED_EXTENSIONS` (4) | `upload_kwargs()` → `UploadKwargs` |
@@ -87251,9 +87292,9 @@ the response changes:
 
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md
 
-# Object storage — MinIO / S3
+# Object storage — S3
 
-`AsyncMinIOClient` is an async facade over the official `minio` package. It covers what a typical FastAPI service actually needs: buckets (ensure / exists / list / remove), object I/O (put / get / stream / stat / list / remove / copy) and presigned URLs (GET / PUT). Advanced operations (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) are reachable via the underlying `.client` attribute.
+`AsyncS3Client` is an async facade over the official `minio` package. It covers what a typical FastAPI service actually needs: buckets (ensure / exists / list / remove), object I/O (put / get / stream / stat / list / remove / copy) and presigned URLs (GET / PUT). Advanced operations (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) are reachable via the underlying `.client` attribute.
 
 !!! tip "Why the wrapper exists"
     `minio-py` is **synchronous**. Calling `client.put_object(...)` directly inside a FastAPI route blocks the event loop for the whole upload. The wrapper hands every call to `asyncio.to_thread`, so the loop stays responsive while the operation runs in the executor.
@@ -87261,12 +87302,12 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/sto
 ## Installation
 
 ```bash
-pip install "tempest-fastapi-sdk[minio]"
+pip install "tempest-fastapi-sdk[s3]"
 # or:
-uv add "tempest-fastapi-sdk[minio]"
+uv add "tempest-fastapi-sdk[s3]"
 ```
 
-The `minio` package is lazy-loaded — it only imports when `AsyncMinIOClient` is instantiated. Projects without storage don't need the extra.
+The `minio` package is lazy-loaded — it only imports when `AsyncS3Client` is instantiated. Projects without storage don't need the extra.
 
 ## Configuration via settings mixin
 
@@ -87298,23 +87339,23 @@ STORAGE_DEFAULT_BUCKET=uploads
 ```
 
 The mixin talks to **any** S3-compatible storage (AWS S3, MinIO, R2, B2,
-Wasabi, Spaces) — the `MinIO` in `AsyncMinIOClient` is the library the client
-uses, not a requirement on the server. That is why the variables are named
-`STORAGE_*`.
+Wasabi, Spaces). Under `AsyncS3Client` sits the `minio` package, MinIO's S3
+client — a library, not a requirement on the server. That is why the
+variables are named `STORAGE_*`.
 
 ### Coming from `MinIOSettings`
 
-Until now the mixin was called `MinIOSettings` and the variables were
-`MINIO_*`. Nothing breaks on the switch:
+Through 0.x the mixin was also called `MinIOSettings` and read the `MINIO_*`
+variables as a fallback, with a warning. 1.0.0 removed both:
 
-- **The old variables keep working.** Each field reads `STORAGE_X` first and
-  falls back to `MINIO_X` when the new one is not set — in the environment and
-  in the `.env`.
-- **`MinIOSettings` stays importable**, as a deprecated subclass of
-  `StorageSettings`: composing or instantiating it emits `DeprecationWarning`,
-  and the `settings.MINIO_*` attributes keep answering.
-- **`minio_kwargs()` still exists** and returns the same dict as
-  `storage_kwargs()`.
+- **Compose `StorageSettings`.** `MinIOSettings` and the `settings.MINIO_*`
+  attributes left; read the `STORAGE_*` fields.
+- **Rename the variables** in the environment and the `.env`. A `MINIO_*`
+  still set stops the boot with `SettingsError` naming the `STORAGE_*` that
+  replaces it, without printing a value — the forgotten deploy does not boot
+  on the local MinIO defaults.
+- **`minio_kwargs()` left** in 1.0.0, with no alias: call
+  `storage_kwargs()`, which returns the same dict.
 
 | Old variable | New variable |
 | --- | --- |
@@ -87327,20 +87368,9 @@ Until now the mixin was called `MinIOSettings` and the variables were
 | `MINIO_PUBLIC_ENDPOINT` | `STORAGE_PUBLIC_ENDPOINT` |
 | `MINIO_PUBLIC_SECURE` | `STORAGE_PUBLIC_SECURE` |
 
-!!! warning "Both names with different values stop the boot"
-    With `STORAGE_ENDPOINT=minio:9000` in the environment and a forgotten
-    `MINIO_ENDPOINT=localhost:9000` in the `.env`, building the settings raises
-    `SettingsError` naming the pair (`STORAGE_ENDPOINT and MINIO_ENDPOINT`),
-    without printing any value. Without this check, the new name would
-    silently win and the old one would look configured. Both names
-    with the **same** value are accepted, for the migration window. Remove the
-    old name to fix it. See
-    [Rename environment variables without breaking deploys](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/env-migration.md)
-    to use the same mechanism (and converters) on your own fields.
-
-    This also applies if you regenerate only the `docker-compose.yaml` with
-    `tempest`: the generated block now writes `STORAGE_ENDPOINT`, and a
-    different `MINIO_ENDPOINT` in the `.env` the container reads is refused.
+The step-by-step is in the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#miniosettings-and-the-minio_-variables).
+The MinIO container variables (`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`) are
+not the SDK's and are not refused.
 
 !!! tip "In production"
     With [`EnvironmentSettings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md#production-guard-environmentsettings)
@@ -87354,7 +87384,7 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncGenerator
 
 from fastapi import FastAPI
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
@@ -87362,7 +87392,7 @@ from src.core.settings import settings
 # settings.storage_kwargs() maps the STORAGE_* fields -> endpoint,
 # access_key, secret_key, default_bucket, secure, region, public_endpoint,
 # public_secure, accel_redirect and accel_prefix: nothing to repeat by hand.
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 @asynccontextmanager
@@ -87407,7 +87437,7 @@ async def upload_file(file: UploadFile) -> dict[str, str]:
 When the download has to go through the backend — an authorised file, or a
 bucket the browser cannot reach — `download_response` does stat + stream in
 one call, chunk by chunk, without loading the object into memory.
-[`DownloadUtils(minio)`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md) wraps the same call.
+[`DownloadUtils(s3)`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md) wraps the same call.
 
 Pass the `request`. It is what lets a `<video>` seek, a download resume and
 an image be revalidated instead of downloaded again:
@@ -87527,13 +87557,13 @@ STORAGE_ACCEL_PREFIX=/_bucket/      # nginx's internal location
 ```python
 from fastapi import APIRouter, Request
 from starlette.responses import Response
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import guess_media_type
 
 from src.core.settings import settings
 
 router = APIRouter()
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 @router.get("/files/{key:path}")
@@ -87689,13 +87719,13 @@ from fastapi import Depends, FastAPI, Request
 from starlette.responses import Response
 from tempest_fastapi_sdk import BaseSchema, register_exception_handlers
 from tempest_fastapi_sdk.api import make_signed_path_dependency
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import sign_path
 
 FILES_SECRET: str = "replace-with-settings.JWT_SECRET"
 FILES_PURPOSE: str = "files"
 
-storage = AsyncMinIOClient(
+storage = AsyncS3Client(
     endpoint="minio.internal:9000",
     access_key="minioadmin",
     secret_key="minioadmin",
@@ -87844,7 +87874,7 @@ requires today; the suite runs on 1.10.0.
 
 ### Presigned URL — direct browser upload
 
-Recommended pattern for large files: the client `PUT`s directly to MinIO/S3 and bytes don't pass through FastAPI.
+Recommended pattern for large files: the client `PUT`s directly to S3 and bytes don't pass through FastAPI.
 
 ```python
 from datetime import timedelta
@@ -88006,9 +88036,9 @@ none of the three, the link answers with what was stored, as before.
 
 ### Separate public endpoint for presigned URLs *(v0.88.0+)*
 
-Common production shape: the backend talks to MinIO over a **fast private network** (`servus-storage:9000`, no TLS), but the **browser** can't reach that host — it needs a **public HTTPS** host. If you sign the presigned URL with the internal endpoint, the link carries `servus-storage:9000` and the browser can't open it.
+Common production shape: the backend talks to the S3 store over a **fast private network** (`servus-storage:9000`, no TLS), but the **browser** can't reach that host — it needs a **public HTTPS** host. If you sign the presigned URL with the internal endpoint, the link carries `servus-storage:9000` and the browser can't open it.
 
-Fix: `STORAGE_PUBLIC_ENDPOINT`. Presigned URLs (`presigned_get_url` / `presigned_put_url`) are then **signed against the public host**, while **every server→MinIO operation keeps using the internal endpoint**.
+Fix: `STORAGE_PUBLIC_ENDPOINT`. Presigned URLs (`presigned_get_url` / `presigned_put_url`) are then **signed against the public host**, while **every server→S3 operation keeps using the internal endpoint**.
 
 ```bash
 # .env
@@ -88019,12 +88049,12 @@ STORAGE_PUBLIC_ENDPOINT=https://storage.example.com   # browser (presigned)
 ```
 
 !!! info "Why two clients, not a host replace"
-    A presigned URL is SigV4-signed including the `Host` header. Rewriting the host **after** signing invalidates the signature. So the SDK keeps a second `minio.Minio` (same credentials) whose only job is to **sign** against the public host — the internal `AsyncMinIOClient.client` still does put/get/stat/ensure_bucket over the private network.
+    A presigned URL is SigV4-signed including the `Host` header. Rewriting the host **after** signing invalidates the signature. So the SDK keeps a second `minio.Minio` (same credentials) whose only job is to **sign** against the public host — the internal `AsyncS3Client.client` still does put/get/stat/ensure_bucket over the private network.
 
 !!! tip "Without `STORAGE_PUBLIC_ENDPOINT`"
     Unchanged behaviour: presigned URLs are signed with `STORAGE_ENDPOINT` (single-endpoint mode). The split is fully opt-in.
 
-The public host's proxy must route to the **MinIO S3 API (port 9000)** over TLS and forward the correct `Host` (the signature validates it).
+The public host's proxy must route to the **S3 API of the store (port 9000 on MinIO)** over TLS and forward the correct `Host` (the signature validates it).
 
 ### Batch operations — presign / upload / download *(v0.133.0+)*
 
@@ -88071,11 +88101,11 @@ Batch upload uses `PutObjectItem`, which mirrors the per-object arguments of `pu
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, PutObjectItem
+from tempest_fastapi_sdk.storage import AsyncS3Client, PutObjectItem
 
 from src.core.settings import settings
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 # In your code these come off disk (`Path(...).read_bytes()`) or from the upload.
 thumb_a = b"\xff\xd8\xff\xdb bytes of the first JPEG"
@@ -88125,9 +88155,9 @@ store refused:
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
-storage = AsyncMinIOClient(
+storage = AsyncS3Client(
     endpoint="localhost:9000",
     access_key="minioadmin",
     secret_key="minioadmin",
@@ -88155,11 +88185,11 @@ An empty list is success. To delete **a data subject's files** (LGPD), use
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 async def main() -> None:
@@ -88171,10 +88201,10 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-## When NOT to use `AsyncMinIOClient`
+## When NOT to use `AsyncS3Client`
 
 - When you need operations **outside** the listed surface (SSE-KMS, S3 v2 ACLs, bucket replication). Use `storage.client.<method>` directly — `minio-py` stays accessible.
-- For resumable uploads from the browser — `minio-py` does multipart automatically but does not resume an interrupted upload. Use the SDK's tus server: [Resumable uploads (tus)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/resumable-upload.md), with `S3TusStore` over this same `AsyncMinIOClient`.
+- For resumable uploads from the browser — `minio-py` does multipart automatically but does not resume an interrupted upload. Use the SDK's tus server: [Resumable uploads (tus)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/resumable-upload.md), with `S3TusStore` over this same `AsyncS3Client`.
 
 ## Private bucket behind HTTPS
 
@@ -88216,7 +88246,7 @@ from tempest_fastapi_sdk.settings import (
     EnvironmentSettings,
     StorageSettings,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 
 class Settings(EnvironmentSettings, StorageSettings, BaseAppSettings):
@@ -88225,7 +88255,7 @@ class Settings(EnvironmentSettings, StorageSettings, BaseAppSettings):
 
 settings = Settings()
 print(settings.production_violations())
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 print(storage.endpoint, storage.secure, storage.public_endpoint, storage.public_secure)
 ```
 
@@ -88307,8 +88337,8 @@ STORAGE_SECRET_KEY=images-secret
 STORAGE_BUCKET_CREDENTIALS='{"documents": {"access_key": "documents-key", "secret_key": "documents-secret"}}'
 ```
 
-With it set, `build_storage_client()` returns a `BucketRoutedMinIOClient` —
-a subclass of `AsyncMinIOClient`, so the service's annotation and calls do
+With it set, `build_storage_client()` returns a `BucketRoutedS3Client` —
+a subclass of `AsyncS3Client`, so the service's annotation and calls do
 not change. Every operation that takes `bucket` is signed with that
 bucket's key, presigned URLs included:
 
@@ -88317,7 +88347,7 @@ import asyncio
 from urllib.parse import parse_qs, urlsplit
 
 from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
-from tempest_fastapi_sdk.storage import BucketRoutedMinIOClient
+from tempest_fastapi_sdk.storage import BucketRoutedS3Client
 
 
 class Settings(StorageSettings, BaseAppSettings):
@@ -88329,7 +88359,7 @@ async def main() -> None:
     settings = Settings()
     print(settings.STORAGE_BUCKET_CREDENTIALS)
     storage = settings.build_storage_client()
-    assert isinstance(storage, BucketRoutedMinIOClient)
+    assert isinstance(storage, BucketRoutedS3Client)
     print(sorted(storage.routed_buckets))
     for bucket in ("images", "documents"):
         url = await storage.presigned_get_url("contract.pdf", bucket=bucket)
@@ -88385,32 +88415,32 @@ still the local MinIO's `minioadmin`, and a non-empty
 reads it.
 
 !!! tip "Building the client by hand"
-    `storage_kwargs()` does not change: `AsyncMinIOClient(**settings.storage_kwargs())`
+    `storage_kwargs()` does not change: `AsyncS3Client(**settings.storage_kwargs())`
     keeps a single credential. For routing, use
     `settings.build_storage_client()` or pass
     `bucket_credentials=settings.STORAGE_BUCKET_CREDENTIALS` to
-    `BucketRoutedMinIOClient`.
+    `BucketRoutedS3Client`.
 
 ## Store errors become `StorageException`
 
-Use this to answer a MinIO failure without importing `minio`: every `AsyncMinIOClient` method raises `StorageException` (#852) in place of `S3Error` and `urllib3` transport errors, `from` the original (the log keeps code, bucket and request id; the envelope has none of them, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, which is also a `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` or an endpoint that does not answer (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; anything else (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — the bucket comes from your settings, so it is not a `404`) → `502 STORAGE_ERROR`. The S3 code is in `exc.s3_code`. Measured against a MinIO server (the whole table is in `tests/storage/test_minio_errors.py`); `storage.client.<method>` called directly is not translated.
+Use this to answer an S3 storage failure without importing `minio`: every `AsyncS3Client` method raises `StorageException` (#852) in place of `S3Error` and `urllib3` transport errors, `from` the original (the log keeps code, bucket and request id; the envelope has none of them, `details={}`). `NoSuchKey` → `StorageObjectNotFoundException`, `404 STORAGE_OBJECT_NOT_FOUND`, which is also a `FileNotFoundError`; `ServiceUnavailable`, `SlowDown`, `InternalError`, `RequestTimeout` or an endpoint that does not answer (`MaxRetryError`) → `StorageUnavailableException`, `503 STORAGE_UNAVAILABLE`; anything else (`InvalidAccessKeyId`, `SignatureDoesNotMatch`, `AccessDenied`, `NoSuchBucket` — the bucket comes from your settings, so it is not a `404`) → `502 STORAGE_ERROR`. The S3 code is in `exc.s3_code`. Measured against a MinIO server (the whole table is in `tests/storage/test_s3_errors.py`); `storage.client.<method>` called directly is not translated.
 
 ## Storage switched off (`STORAGE_ENABLED=false`)
 
 Going to production before the bucket exists? `STORAGE_ENABLED=false`
 makes the production guard skip the `STORAGE_*` rules, and the same
-`AsyncMinIOClient(**settings.storage_kwargs())` then refuses **every**
+`AsyncS3Client(**settings.storage_kwargs())` then refuses **every**
 operation — the `client` attribute included — with
 `IntegrationDisabledException` (`503`, `code="INTEGRATION_DISABLED"`,
 `details={"integration": "storage"}`). A `SubjectObjectStorage` on top
-inherits the refusal. No `if` in your code, and no `[minio]` extra needed
+inherits the refusal. No `if` in your code, and no `[s3]` extra needed
 while the integration is off. The complete example is in
 [Switching integrations on and off](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md#switching-integrations-on-and-off-phased-deploys).
 
 ## Recap
 
-- `AsyncMinIOClient` is an async facade over the official `minio` package,
-  behind the `[minio]` extra: buckets, objects and presigned URLs — what a
+- `AsyncS3Client` is an async facade over the official `minio` package,
+  behind the `[s3]` extra: buckets, objects and presigned URLs — what a
   FastAPI service usually needs.
 - Configuration comes from the settings mixin, and the client is built in
   `create_app()`'s `lifespan` — one instance per process, not one per request.
@@ -88430,17 +88460,17 @@ while the integration is off. The complete example is in
   `purpose`, and a rejection is `403` (`SIGNED_URL_INVALID` or
   `SIGNED_URL_EXPIRED`).
 - A store that binds each key to one bucket: `STORAGE_BUCKET_CREDENTIALS`
-  makes `build_storage_client()` return the `BucketRoutedMinIOClient`, which
+  makes `build_storage_client()` return the `BucketRoutedS3Client`, which
   signs each call with its bucket's key and falls back on the primary one.
 - A store failure answers `502`/`503`/`404` with a clean envelope (`StorageException`, `exc.s3_code`), no `except S3Error` in your route.
 - Anything outside the facade is not blocked: call `storage.client.<method>` and
   use `minio-py` directly, instead of waiting for the facade to grow.
-- To switch between local disk and MinIO by configuration, the pluggable upload
-  backend is the road — this facade is for a service that already chose MinIO.
+- To switch between local disk and S3 by configuration, the pluggable upload
+  backend is the road — this facade is for a service that already chose S3.
 
 ## What's next
 
-- The pluggable upload backend `MinIOUploadStorage` shipped in v0.24.0 — for the upload pipeline that switches between local disk and MinIO/S3 via a settings flag, see the [uploads recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md).
+- The pluggable upload backend `S3UploadStorage` shipped in v0.24.0 — for the upload pipeline that switches between local disk and S3 via a settings flag, see the [uploads recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md).
 
 
 ---
@@ -88455,7 +88485,7 @@ on one machine, that server is one more piece to start, upgrade and watch.
 
 `LocalObjectStorageClient` keeps the objects **in a directory of the server
 itself** and answers the same calls as
-[`AsyncMinIOClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) — `put_object`, `stat_object`,
+[`AsyncS3Client`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md) — `put_object`, `stat_object`,
 `stream_object`, `list_objects`, `remove_object`, `remove_objects`,
 `presigned_get_url`, `presigned_put_url`. The rest of the service does not
 change.
@@ -88691,7 +88721,7 @@ purpose and fails. A link signed with none of them still works as before.
 
 ```python
 from tempest_fastapi_sdk.settings import BaseAppSettings, StorageSettings
-from tempest_fastapi_sdk.storage import AsyncMinIOClient, LocalObjectStorageClient
+from tempest_fastapi_sdk.storage import AsyncS3Client, LocalObjectStorageClient
 
 
 class Settings(StorageSettings, BaseAppSettings):
@@ -88699,7 +88729,7 @@ class Settings(StorageSettings, BaseAppSettings):
 
 
 settings = Settings()
-client: AsyncMinIOClient | LocalObjectStorageClient = settings.build_storage_client()
+client: AsyncS3Client | LocalObjectStorageClient = settings.build_storage_client()
 ```
 
 ```env
@@ -89075,7 +89105,7 @@ It does not protect:
 ## Recap
 
 * `LocalObjectStorageClient` keeps objects in a directory and speaks the same
-  language as `AsyncMinIOClient`.
+  language as `AsyncS3Client`.
 * The "presigned" links point at the API; `make_local_storage_router` serves
   them, at the app root.
 * `STORAGE_BACKEND=local` + `build_storage_client()` swap the backend without
@@ -89993,7 +90023,7 @@ from tempest_fastapi_sdk.settings import (
     JWTSettings,
     StorageSettings,
 )
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import EmailUtils
 
 logger = logging.getLogger("app")
@@ -90015,7 +90045,7 @@ settings = Settings()
 print("disabled:", sorted(settings.disabled_integrations()))
 print("mobile push:", settings.firebase_enabled)
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 mailer = EmailUtils(**settings.email_kwargs())
 
 app = FastAPI()
@@ -90055,7 +90085,7 @@ What each integration does when switched off:
 
 | Integration | Construction | In use |
 | --- | --- | --- |
-| `storage` | `AsyncMinIOClient(**settings.storage_kwargs())` receives `enabled=False`; no `minio` client is created (or imported) | every operation — the `client` attribute included — raises `IntegrationDisabledException`; a `SubjectObjectStorage` on top inherits the refusal |
+| `storage` | `AsyncS3Client(**settings.storage_kwargs())` receives `enabled=False`; no `minio` client is created (or imported) | every operation — the `client` attribute included — raises `IntegrationDisabledException`; a `SubjectObjectStorage` on top inherits the refusal |
 | `email` | `EmailUtils(**settings.email_kwargs())` receives `enabled=False`; the `[email]` extra is not required | `send` and `send_many` raise `IntegrationDisabledException` before building the message; `render_template` keeps working |
 | `firebase` | `settings.firebase_enabled` (and `PushSettings.mobile_enabled`) becomes `False`; `firebase_kwargs()` returns only `{"enabled": False}` | `FirebaseAuth` initializes no app and answers `503` from `verify` and the dependencies; an `FCMTransport` on top claims no platform: mobile push is **discarded** (the `DeviceService` skips the device) and the transport logs one warning when built |
 | `revenuecat` | only the guard and `disabled_integrations()` change | the webhook keeps reading its own secrets: with both empty it keeps refusing every delivery with `401` |
@@ -90989,16 +91019,14 @@ async def test_repo_directly() -> None:
 
 !!! warning "`test_session` and `test_database` became `make_test_session` and `make_test_database`"
     pytest collects as a test **every imported function** in a test module
-    whose name starts with `test`. With the old names, a
+    whose name starts with `test`. With the 0.x names, a
     `from tempest_fastapi_sdk.testing import test_session` gave the suite a
     phantom item, `test_x.py::test_session`, that "passed" without testing
     anything and emitted `PytestReturnNotNoneWarning` — a real failure for
     anyone running with `-W error` or `filterwarnings = ["error"]`.
 
-    The old names stay importable as deprecated aliases: every call emits a
-    `DeprecationWarning`, and both carry `__test__ = False`, so pytest no
-    longer collects them. Switch the import to the new name; the alias goes
-    away in a future release.
+    The old names left in 1.0.0; switch the import to the new name
+    ([1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#test_database-and-test_session)).
 
 ### The test engine checks foreign keys
 
@@ -94506,7 +94534,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fil
 
 Storing a file, serving it back and signing a temporary URL usually means
 wiring **three** pieces by hand: `UploadUtils` (validate + persist),
-`DownloadUtils` (serve bytes through the API) and `AsyncMinIOClient`
+`DownloadUtils` (serve bytes through the API) and `AsyncS3Client`
 (presigned URLs). `FileStoreUtils` wraps all three behind **one object**, with
 **one configuration**, targeting the **same storage backend**.
 
@@ -94516,7 +94544,7 @@ wiring **three** pieces by hand: `UploadUtils` (validate + persist),
     standalone `UploadUtils` / `DownloadUtils` are still there — the facade
     just joins them over a shared backend.
 
-Requires the `[upload]` extra for local disk and `[minio]` for MinIO/S3.
+Requires the `[upload]` extra for local disk and `[s3]` for S3.
 
 ## The basics — local disk
 
@@ -94550,9 +94578,9 @@ The same `store` object persists (`save`), serves (`download`), removes
 (`delete`), checks existence (`exists`) and swaps (`replace`) — no extra
 instances.
 
-## MinIO / S3 — just change `source`
+## S3 — just change `source`
 
-Pass an `AsyncMinIOClient` instead of the directory. Nothing else in your code
+Pass an `AsyncS3Client` instead of the directory. Nothing else in your code
 changes:
 
 ```python
@@ -94560,19 +94588,19 @@ import asyncio
 
 from fastapi import UploadFile
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import FileStoreUtils
 
 file: UploadFile = ...  # comes from the endpoint signature
 
 
-minio = AsyncMinIOClient(
+s3 = AsyncS3Client(
     endpoint="minio:9000",
     access_key="...",
     secret_key="...",
     default_bucket="avatars",
 )
-store = FileStoreUtils(minio, max_size_bytes=5 * 1024 * 1024)
+store = FileStoreUtils(s3, max_size_bytes=5 * 1024 * 1024)
 
 
 async def main() -> None:
@@ -94585,32 +94613,32 @@ asyncio.run(main())
 ```
 
 !!! info "Bucket"
-    To target a specific bucket, set the `AsyncMinIOClient`'s
+    To target a specific bucket, set the `AsyncS3Client`'s
     `default_bucket` — both halves (upload and download) read it.
 
 ## Presigned URLs
 
-On the MinIO backend, `FileStoreUtils` exposes both presign shortcuts — let the
-client download/upload straight from MinIO without streaming the bytes through
+On the S3 backend, `FileStoreUtils` exposes both presign shortcuts — let the
+client download/upload straight from S3 without streaming the bytes through
 your API:
 
 ```python
 import asyncio
 from datetime import timedelta
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import FileStoreUtils
 
 key = "users/42/ana.png"
 
-minio = AsyncMinIOClient(
+s3 = AsyncS3Client(
     endpoint="minio:9000",
     access_key="...",
     secret_key="...",
     default_bucket="avatars",
     region="us-east-1",
 )
-store = FileStoreUtils(minio)
+store = FileStoreUtils(s3)
 
 
 async def main() -> None:
@@ -94629,7 +94657,7 @@ asyncio.run(main())
 
 !!! tip "Many keys at once *(v0.133.0+)*"
     `presigned_get_url` signs **one** key. For a whole page (one key per row),
-    reach for the underlying MinIO client —
+    reach for the underlying S3 client —
     `store.client.presigned_get_urls([...])` (see
     [Batch operations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md#batch-operations-presign-upload-download-v01330)) —
     which fans the signings out concurrently and returns a `dict` key→URL. In a
@@ -94702,18 +94730,18 @@ store = FileStoreUtils(source="./uploads")
 store.uploader     # UploadUtils     — save/replace/delete/validate
 store.downloader   # DownloadUtils   — download/file_response/stream/resolve
 store.backend      # UploadStorage   — write_stream/delete/exists/presigned_url
-store.client       # AsyncMinIOClient | None  — None for local disk
+store.client       # AsyncS3Client | None  — None for local disk
 ```
 
 ## Recap
 
 - `FileStoreUtils(source, ...)` — **one** object to store, serve and sign.
-- `source` is a directory (local disk) **or** an `AsyncMinIOClient` (MinIO/S3);
+- `source` is a directory (local disk) **or** an `AsyncS3Client` (S3);
   the rest of your code is identical between the two.
 - A single `UploadStorage` backend is built and **shared** with the upload
-  half; on MinIO the **same** client goes to the download half (shared
+  half; on S3 the **same** client goes to the download half (shared
   connection pool).
-- Presign exists only on MinIO — local disk returns `None`, keeping the call
+- Presign exists only on S3 — local disk returns `None`, keeping the call
   site uniform.
 - Only need one half? `UploadUtils` / `DownloadUtils` are still standalone.
 
@@ -94722,12 +94750,12 @@ store.client       # AsyncMinIOClient | None  — None for local disk
 
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md
 
-# Uploads — local disk + S3 / MinIO
+# Uploads — local disk + S3
 
 `UploadUtils` validates and stores FastAPI's `UploadFile`. The backend is
 chosen **once, in the constructor**: a **directory** stores on local disk, an
-**`AsyncMinIOClient`** stores in an S3/MinIO bucket, and the rest of the code
-does not change. Requires the `[upload]` extra (and `[minio]` for MinIO).
+**`AsyncS3Client`** stores in an S3 bucket, and the rest of the code
+does not change. Requires the `[upload]` extra (and `[s3]` for S3).
 
 !!! tip "Validation lives in `UploadUtils`"
     Extension, MIME, size, magic bytes and `content_validator` run in
@@ -94751,7 +94779,7 @@ status of each refusal.
 
 ```text
 UploadUtils(
-    source: str | Path | AsyncMinIOClient | None = None,
+    source: str | Path | AsyncS3Client | None = None,
     *,
     backend: UploadStorage | None = None,
     max_size_bytes: int | None = None,
@@ -94765,7 +94793,7 @@ UploadUtils(
 
 | Parameter | What it does |
 | --- | --- |
-| `source` | Directory (local disk, created if missing) or `AsyncMinIOClient` (bucket). `None` only with `backend=` |
+| `source` | Directory (local disk, created if missing) or `AsyncS3Client` (bucket). `None` only with `backend=` |
 | `backend` | A ready backend (`GoogleDriveUploadStorage`, your own `UploadStorage`); bypasses the `source`-based selection |
 | `max_size_bytes` | File ceiling, checked while the stream is read. `None` or `0` disables it |
 | `allowed_extensions` | Extension allowlist. Dot and case are normalized (`{"PNG", ".jpg"}` works). `None` or `set()` disables it |
@@ -94793,7 +94821,7 @@ await uploads.save(
 
 | Parameter | What it does |
 | --- | --- |
-| `subdir` | Local subdirectory or MinIO key prefix (`"avatars"`, `str(user.id)`) |
+| `subdir` | Local subdirectory or S3 key prefix (`"avatars"`, `str(user.id)`) |
 | `filename` | Fixed final name (`f"{user_id}.jpg"`); reduced to its basename, guarded against path traversal |
 | `keep_original_name` | Keeps the uploaded name; without it (and without `filename`) the name is a UUID with the original extension |
 | `content_validator` | Predicate over the **first chunk**; `False` refuses and removes the partial object |
@@ -94936,21 +94964,21 @@ async def upload(file: UploadFile) -> dict[str, str]:
         return uploads
     ```
 
-## Upload to MinIO / S3
+## Upload to S3
 
-Pass the `AsyncMinIOClient` instead of the directory; the route is the same.
+Pass the `AsyncS3Client` instead of the directory; the route is the same.
 
 ```python
 from fastapi import APIRouter, UploadFile
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
 router = APIRouter()
-minio = AsyncMinIOClient(**settings.storage_kwargs())
-uploads = UploadUtils(minio, max_size_bytes=10 * 1024 * 1024)
+s3 = AsyncS3Client(**settings.storage_kwargs())
+uploads = UploadUtils(s3, max_size_bytes=10 * 1024 * 1024)
 
 
 @router.post("/logos")
@@ -95337,13 +95365,13 @@ pluggable backend needed.
 
 ```python
 # src/api/dependencies/resources.py
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.utils import UploadUtils
 
 from src.core.settings import settings
 
-if settings.UPLOAD_BACKEND == "minio":
-    uploads = UploadUtils(AsyncMinIOClient(**settings.storage_kwargs()))
+if settings.UPLOAD_BACKEND == "s3":
+    uploads = UploadUtils(AsyncS3Client(**settings.storage_kwargs()))
 else:
     uploads = UploadUtils(settings.UPLOAD_DIR)
 ```
@@ -95385,7 +95413,7 @@ validation rejects the new file, the old one stays **intact**; with
 there is no way to save on one and delete on the other. To delete without
 replacing, `await uploads.delete(key)` returns `True`/`False`.
 
-To **download** what was uploaded (local or MinIO), use
+To **download** what was uploaded (local or S3), use
 [`DownloadUtils`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md) — it accepts the same backend in its
 constructor.
 
@@ -95415,7 +95443,7 @@ async def store_report(chunks: AsyncIterator[bytes]) -> UploadResult:
 
 | Field | Type | Content |
 | --- | --- | --- |
-| `key` | `str` | Canonical identifier — relative path locally, S3 key on MinIO |
+| `key` | `str` | Canonical identifier — relative path locally, object key on S3 |
 | `size` | `int` | Bytes written |
 | `path` | `Path` or `None` | On-disk path, only when the backend writes to a filesystem |
 | `url` | `str` or `None` | Download URL (presigned or static), when the backend can build one |
@@ -95427,8 +95455,8 @@ checks run **while** writing.
 ## Large file: presigned PUT straight to the bucket
 
 Above ~50 MB, keep the file from passing through your process: the client does
-a `PUT` straight to MinIO through a presigned URL. See
-[Storage MinIO/S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md#presigned-url-direct-browser-upload).
+a `PUT` straight to S3 through a presigned URL. See
+[Storage S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md#presigned-url-direct-browser-upload).
 
 ## Migrating from < v0.41.0
 
@@ -95436,7 +95464,7 @@ In v0.41.0 the backend moved to the constructor and the per-call
 `save(file, storage=...)` **was removed**.
 
 - `UploadUtils("./dir")` stays the same (local disk).
-- `UploadUtils("./tmp")` + `save(file, storage=MinIOUploadStorage(client))`
+- `UploadUtils("./tmp")` + `save(file, storage=S3UploadStorage(client))`
   → becomes `UploadUtils(client)` + `save(file)`.
 - `save()` now returns the **key** (relative), not an absolute path — store
   the key and use `DownloadUtils.download(key)` to serve it.
@@ -95445,7 +95473,7 @@ In v0.41.0 the backend moved to the constructor and the per-call
 ## Recap
 
 - `UploadUtils` picks the backend **once, in the constructor**: a directory
-  stores on disk, an `AsyncMinIOClient` stores in the bucket.
+  stores on disk, an `AsyncS3Client` stores in the bucket.
 - `save()` returns the relative **key** (`Path`); that is what goes into the
   database.
 - Refusals: type, MIME, magic bytes and `content_validator` → `415
@@ -96303,10 +96331,10 @@ The `tempest_fastapi_sdk.artifacts` module ships the **generic core** of that pa
 
 ## Installation
 
-Object digesting and serving bytes use the MinIO client, shipped in the `[minio]` extra:
+Object digesting and serving bytes use the S3 client, shipped in the `[s3]` extra:
 
 ```bash
-uv add "tempest-fastapi-sdk[minio]"
+uv add "tempest-fastapi-sdk[s3]"
 ```
 
 Everything else (mixin, registry, file digest, admin action) runs on the core only.
@@ -96333,20 +96361,20 @@ That's it — you inherit `id` / `is_active` / `created_at` / `updated_at` from 
 
 ## 2. The registry
 
-`ArtifactRegistry` takes a `BaseRepository` bound to your table and, optionally, the MinIO client + bucket.
+`ArtifactRegistry` takes a `BaseRepository` bound to your table and, optionally, the S3 client + bucket.
 
 ```python
 from tempest_fastapi_sdk import BaseRepository
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 from tempest_fastapi_sdk.artifacts import ArtifactRegistry
 
 from src.db.models import ModelVersion
 
 
-def build_registry(session, storage: AsyncMinIOClient) -> ArtifactRegistry[ModelVersion]:
+def build_registry(session, storage: AsyncS3Client) -> ArtifactRegistry[ModelVersion]:
     """Assemble the registry for the model-version table."""
     repository: BaseRepository[ModelVersion] = BaseRepository(session, model=ModelVersion)
-    return ArtifactRegistry(repository, minio=storage, bucket="models")
+    return ArtifactRegistry(repository, s3=storage, bucket="models")
 ```
 
 The three operations:
@@ -96356,7 +96384,7 @@ import asyncio
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
@@ -96365,7 +96393,7 @@ from src.db.repositories import build_registry
 # In a service the session comes from `db.get_session_context()`; here, SQLite.
 session = AsyncSession(create_async_engine("sqlite+aiosqlite:///:memory:"))
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
 version_id = UUID("6f1c3d84-2a55-4d0b-9d7e-0c1a2b3c4d5e")
 
@@ -96396,12 +96424,12 @@ Both helpers return `(sha256, size)` **without loading the whole file into memor
 ```python
 import asyncio
 
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import file_digest, object_digest
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 async def main() -> None:
@@ -96409,7 +96437,7 @@ async def main() -> None:
     # On-disk file (the bundled fallback), cached by path:
     sha256, size = await file_digest("/opt/models/detect.onnx")
 
-    # Object in MinIO, cached by (bucket, key):
+    # Object in S3, cached by (bucket, key):
     sha256, size = await object_digest(storage, "models", "detect/1.2.0.onnx")
 
 
@@ -96418,13 +96446,13 @@ asyncio.run(main())
 
 ## 4. The manifest
 
-`build_manifest_entries` walks the current versions and asks a **`digest_source` you provide** for each row's `(sha256, size)` — that's where you decide where the bytes come from (MinIO for active versions, disk for the bundled fallback).
+`build_manifest_entries` walks the current versions and asks a **`digest_source` you provide** for each row's `(sha256, size)` — that's where you decide where the bytes come from (S3 for active versions, disk for the bundled fallback).
 
 ```python
 import asyncio
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import (
@@ -96439,16 +96467,16 @@ from src.db.repositories import build_registry
 # In a service the session comes from `db.get_session_context()`; here, SQLite.
 session = AsyncSession(create_async_engine("sqlite+aiosqlite:///:memory:"))
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 async def main() -> None:
     """Run this example."""
 
     async def model_digest(row: ModelVersion) -> tuple[str, int]:
-        """Digest the current version from its MinIO object."""
+        """Digest the current version from its S3 object."""
         return await object_digest(storage, "models", row.file_key)
 
     entries: list[ArtifactManifestEntry] = await build_manifest_entries(
@@ -96466,7 +96494,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 from tempest_fastapi_sdk.artifacts import build_manifest_entries, object_digest
@@ -96484,9 +96512,9 @@ async def model_digest(row: ModelVersion) -> tuple[str, int]:
     return await object_digest(storage, "models", row.file_key)
 
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 router = APIRouter(prefix="/models", tags=["models"])
@@ -96539,7 +96567,7 @@ Select **one** version in the list, choose "Activate version" — the panel flip
 
 ## 6. Serving the bytes (with fallback)
 
-Resolve the active version; if it exists, stream it from MinIO; otherwise serve the bundled on-disk file.
+Resolve the active version; if it exists, stream it from S3; otherwise serve the bundled on-disk file.
 
 ```python
 from fastapi import APIRouter
@@ -96547,7 +96575,7 @@ from fastapi.responses import FileResponse
 from starlette.responses import StreamingResponse
 
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
-from tempest_fastapi_sdk.storage import AsyncMinIOClient
+from tempest_fastapi_sdk.storage import AsyncS3Client
 
 from src.core.settings import settings
 
@@ -96556,9 +96584,9 @@ from src.db.repositories import build_registry
 # In a service the session comes from `db.get_session_context()`; here, SQLite.
 session = AsyncSession(create_async_engine("sqlite+aiosqlite:///:memory:"))
 
-registry = build_registry(session, AsyncMinIOClient(**settings.storage_kwargs()))
+registry = build_registry(session, AsyncS3Client(**settings.storage_kwargs()))
 
-storage = AsyncMinIOClient(**settings.storage_kwargs())
+storage = AsyncS3Client(**settings.storage_kwargs())
 
 
 router = APIRouter()
@@ -96566,7 +96594,7 @@ router = APIRouter()
 
 @router.get("/{name}.onnx", response_model=None)
 async def download(name: str) -> StreamingResponse | FileResponse:
-    """Serve the active version from MinIO, or the bundled file."""
+    """Serve the active version from S3, or the bundled file."""
     active = await registry.current(name)
     if active is not None:
         return await storage.download_response(
@@ -99748,7 +99776,7 @@ A Mercado Livre / Shopee–style platform where:
 - Orders run a state machine (`PENDING → PAID → SHIPPED → DELIVERED` + cancellation).
 - Stock is an append-only ledger (auditable).
 
-Covers JWT auth, multi-tenant via memberships, cursor pagination, checkout idempotency, uploads (product images via MinIO), transactional emails (invitations / confirmations), SSE (real-time order status), Prometheus metrics.
+Covers JWT auth, multi-tenant via memberships, cursor pagination, checkout idempotency, uploads (product images via S3), transactional emails (invitations / confirmations), SSE (real-time order status), Prometheus metrics.
 
 ## How to use this section
 
@@ -99773,7 +99801,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/learning/ma
 
 # 🛒 Product marketplace
 
-Multi-tenant sales platform **Mercado Livre / Shopee** style, no external integrations. The point is to exercise `tempest-fastapi-sdk` in a realistic scenario — auth, multi-tenant, RBAC, idempotency, auditable stock, orders with a state machine, real-time messaging (SSE + Web Push) for status and notifications, MinIO uploads, transactional email.
+Multi-tenant sales platform **Mercado Livre / Shopee** style, no external integrations. The point is to exercise `tempest-fastapi-sdk` in a realistic scenario — auth, multi-tenant, RBAC, idempotency, auditable stock, orders with a state machine, real-time messaging (SSE + Web Push) for status and notifications, S3 uploads, transactional email.
 
 ## Project pages
 
@@ -99793,7 +99821,7 @@ Multi-tenant sales platform **Mercado Livre / Shopee** style, no external integr
 
 ```bash
 # 1. Scaffold via SDK
-tempest new marketplace --extras auth,admin,upload,cache,email,minio,queue,tasks,metrics,prometheus,http,webpush
+tempest new marketplace --extras auth,admin,upload,cache,email,s3,queue,tasks,metrics,prometheus,http,webpush
 
 # 2. Boot the infra
 cd marketplace
@@ -99838,7 +99866,7 @@ When the service boots you have:
 | Append-only stock with bulk seed | `BaseModel` (movement) + `BaseRepository.bulk_create_values` / `bulk_upsert` (v0.28+) |
 | Non-duplicating checkout | `IdempotencyMiddleware` + `RedisIdempotencyStore` |
 | Upload body-size limit | `BodySizeLimitMiddleware` (v0.28+) |
-| Product images | `UploadUtils` + `MinIOUploadStorage` + presigned URLs |
+| Product images | `UploadUtils` + `S3UploadStorage` + presigned URLs |
 | Real-time order status (app open) | `SSEBroker` — per-user channel (`str(user.id)`); `broker.response(channel)` builds the `StreamingResponse` |
 | Notification with app closed (background) | `WebPushDispatcher` + `WebPushSubscriptionService` + `make_web_push_router` (`[webpush]` extra) |
 | One domain event on two channels (foreground + background) | Custom `NotificationService` fanning out SSE + Web Push with the same payload |
@@ -99899,7 +99927,7 @@ marketplace/
 5. **Stock** — `StockMovement` (append-only) + balance derived via view or aggregate query. (Covers: auditing, transactions.)
 6. **Cart + checkout** — `Cart` + `Order` + `OrderItem` with idempotency. (Covers: state machine, idempotency.)
 7. **Real-time messaging (SSE + Web Push)** — a `NotificationService` fans each domain event (order paid/shipped, invite, new review) out across two channels with the same payload: `SSEBroker` for the buyer with the app open, and Web Push (VAPID) for devices with the app closed. (Covers: SSE, Web Push.) SSE is core; Web Push needs `uv add "tempest-fastapi-sdk[webpush]"`; multi-worker SSE needs `[cache]`. See **[SSE recipe »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/sse.md)** and **[Web Push recipe »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/webpush.md)**.
-8. **Product images** — upload via `UploadUtils` + `MinIOUploadStorage` + listing with presigned URL. (Covers: storage.)
+8. **Product images** — upload via `UploadUtils` + `S3UploadStorage` + listing with presigned URL. (Covers: storage.)
 9. **Async notifications** — TaskIQ sending emails + RabbitMQ publishing events to projections / reports. (Covers: queues, tasks.)
 10. **Metrics + admin** — Prometheus endpoint + `/admin` listing entities. (Covers: observability, SDK admin.)
 
@@ -99985,7 +100013,7 @@ This page is the **domain contract**. Every modeling, endpoint, or test decision
 | **P-05** | Price **MUST** be versioned — changing emits a new row in `PriceHistory(variant_id, amount_cents, currency, valid_from)`. History is never deleted. |
 | **P-06** | Display price **MUST** be the latest record with `valid_from <= now()`. |
 | **P-07** | Public catalog (`GET /catalog`) **MUST** filter `is_active=True AND organization.is_active=True AND variant.stock > 0`. |
-| **P-08** | Each product **MAY** carry up to **8 images** (`UploadUtils + MinIOUploadStorage`). |
+| **P-08** | Each product **MAY** carry up to **8 images** (`UploadUtils + S3UploadStorage`). |
 | **P-09** | Images **MUST** be served via presigned URL with 1h TTL. |
 
 ## 6. Stock
@@ -100558,7 +100586,7 @@ sequenceDiagram
     participant CT as ProductController
     participant PS as ProductService
     participant VS as VariantService
-    participant ST as AsyncMinIOClient
+    participant ST as AsyncS3Client
     participant DB as Postgres
 
     M->>R: POST /products {title, description, variants:[{sku, attrs, price_cents}]}
@@ -100579,7 +100607,7 @@ sequenceDiagram
     R->>ST: presigned_put_url("products/{id}/{uuid}.jpg", 15min)
     ST-->>R: {key, url}
     R-->>M: {key, url}
-    M->>ST: PUT bytes directly to MinIO via presigned URL
+    M->>ST: PUT bytes directly to S3 via presigned URL
     M->>R: PATCH /products/{id} {image_keys: [...keys]}
     R->>PS: attach_images(product_id, keys)
     PS->>DB: UPDATE products SET image_keys = ...
@@ -100590,7 +100618,7 @@ sequenceDiagram
 **SDK touchpoints:**
 
 - Product creation is a single transaction — product + variants + first `PriceHistory` row.
-- Images **never flow through the API** — the client `PUT`s directly to MinIO via a presigned URL minted by `AsyncMinIOClient.presigned_put_url` (`MinIOUploadStorage.presigned_url` is GET/read-only and cannot be used for upload).
+- Images **never flow through the API** — the client `PUT`s directly to S3 via a presigned URL minted by `AsyncS3Client.presigned_put_url` (`S3UploadStorage.presigned_url` is GET/read-only and cannot be used for upload).
 - The public catalog reads `image_keys` and mints presigned read URLs (1h TTL).
 
 ## 4. Idempotent checkout
@@ -101004,7 +101032,7 @@ The full REST API of the marketplace in a single table, ready to paste into the 
 |--------|------|------|------|--------|-------------|
 | POST | `/products/{id}/images/presign` | org:ADMIN | — | 200 | Return a presigned PUT URL (15min). |
 | PATCH | `/products/{id}/images` | org:ADMIN | — | 200 | Attach a list of `image_keys` to the product (max 8). |
-| DELETE | `/products/{id}/images/{key}` | org:ADMIN | — | 204 | Remove the image from MinIO + the list. |
+| DELETE | `/products/{id}/images/{key}` | org:ADMIN | — | 204 | Remove the image from S3 + the list. |
 
 ### Variants
 
@@ -101132,14 +101160,14 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/roadmap.md
 The backlog that guided the SDK and what of it has landed — today every Tier S item below is marked ✅ with the version that shipped it. Sorted by impact, not implementation order — a release is pulled by business pressure, not list position.
 
 !!! tip "What the SDK already covers"
-    Full auth (JWT/bearer/role/permission/X-Token + bundled signup/activate/login/reset via `UserAuthService` + `make_auth_router`), OAuth2/OIDC (Google/GitHub + generic), Firebase ID token verification (`FirebaseAuth` + `FirebaseIdentity` + `FirebaseUserResolver`, `[firebase]` extra), CSRF middleware, DB (`AsyncDatabaseManager` + `BaseRepository` + bulk ops + `AlembicHelper` + `BaseModel` + `BaseUserModel` + `BaseUserTokenModel` + audit/soft-delete mixins + Alembic hook reordering base columns), standardized exceptions, structured logging + per-level files + `/logs` endpoint, metrics (CPU/RAM/GPU/Disk + Prometheus `/metrics` + `PrometheusMiddleware`), rate limiting, idempotency (`IdempotencyMiddleware` + memory/Redis stores), body-size limit, pagination (offset + cursor), settings mixins with `title`/`description`/`examples`, SSE, throttle, local upload/download + pluggable storage (`LocalUploadStorage` + `MinIOUploadStorage`), MinIO/S3 (`AsyncMinIOClient`), WebPush + unified web/mobile push (`DeviceService` + `WebPushTransport` + `FCMTransport`), webhook signature, bundled payment integrations (OpenPix generated from the spec + Stripe with form-encoded writes, idempotency and verified webhooks), BR validators (CPF/CNPJ/CEP/phone), admin panel (Jinja + HTMX, Django-admin parity — list view with search/filters/sortable columns, full CRUD, bulk actions, CSV/JSON export, FK-select widgets, dashboard with counts + metrics, TOTP MFA at login, `created_by`/`updated_by` audit trail), email (SMTP + Jinja2 templates), Redis cache, FastStream queue, TaskIQ tasks, hardened static files, server runner, health, tool-spec router, request-id middleware, CORS, typed HTTP client (`HTTPClient` httpx wrapper with retry/backoff/circuit-breaker), self-hosted generative AI (`tempest_fastapi_sdk.genai` — hardware check, local LLM `TextGenerator` + quantization, `Embedder`, web+PDF+vector-store RAG, STT/TTS audio in pt-BR/en-US), full CLI (`tempest new`, `tempest generate --docker` — compose credentials resolved from `.env` via `${VAR:-default}`, not hardcoded —, `tempest db <subcommand>`, `tempest user <subcommand>`, quality gates).
+    Full auth (JWT/bearer/role/permission/X-Token + bundled signup/activate/login/reset via `UserAuthService` + `make_auth_router`), OAuth2/OIDC (Google/GitHub + generic), Firebase ID token verification (`FirebaseAuth` + `FirebaseIdentity` + `FirebaseUserResolver`, `[firebase]` extra), CSRF middleware, DB (`AsyncDatabaseManager` + `BaseRepository` + bulk ops + `AlembicHelper` + `BaseModel` + `BaseUserModel` + `BaseUserTokenModel` + audit/soft-delete mixins + Alembic hook reordering base columns), standardized exceptions, structured logging + per-level files + `/logs` endpoint, metrics (CPU/RAM/GPU/Disk + Prometheus `/metrics` + `PrometheusMiddleware`), rate limiting, idempotency (`IdempotencyMiddleware` + memory/Redis stores), body-size limit, pagination (offset + cursor), settings mixins with `title`/`description`/`examples`, SSE, throttle, local upload/download + pluggable storage (`LocalUploadStorage` + `S3UploadStorage`), S3 (`AsyncS3Client`), WebPush + unified web/mobile push (`DeviceService` + `WebPushTransport` + `FCMTransport`), webhook signature, bundled payment integrations (OpenPix generated from the spec + Stripe with form-encoded writes, idempotency and verified webhooks), BR validators (CPF/CNPJ/CEP/phone), admin panel (Jinja + HTMX, Django-admin parity — list view with search/filters/sortable columns, full CRUD, bulk actions, CSV/JSON export, FK-select widgets, dashboard with counts + metrics, TOTP MFA at login, `created_by`/`updated_by` audit trail), email (SMTP + Jinja2 templates), Redis cache, FastStream queue, TaskIQ tasks, hardened static files, server runner, health, tool-spec router, request-id middleware, CORS, typed HTTP client (`HTTPClient` httpx wrapper with retry/backoff/circuit-breaker), self-hosted generative AI (`tempest_fastapi_sdk.genai` — hardware check, local LLM `TextGenerator` + quantization, `Embedder`, web+PDF+vector-store RAG, STT/TTS audio in pt-BR/en-US), full CLI (`tempest new`, `tempest generate --docker` — compose credentials resolved from `.env` via `${VAR:-default}`, not hardcoded —, `tempest db <subcommand>`, `tempest user <subcommand>`, quality gates).
 
 ## Tier S — every serious API needs these
 
 | Feature | Status | Where |
 |---------|--------|-------|
 | `IdempotencyMiddleware` + `idempotency_keys` | ✅ v0.24.0 | `tempest_fastapi_sdk.api.middlewares.idempotency` |
-| `UploadUtils` pluggable backends (`LocalUploadStorage`, `MinIOUploadStorage`) | ✅ v0.24.0 | `tempest_fastapi_sdk.utils.storage_backends` |
+| `UploadUtils` pluggable backends (`LocalUploadStorage`, `S3UploadStorage`) | ✅ v0.24.0 | `tempest_fastapi_sdk.utils.storage_backends` |
 | `HTTPClient` (typed httpx wrapper) with retry/backoff/circuit-breaker | ✅ v0.28.0 | `tempest_fastapi_sdk.utils.http_client` |
 | **OpenTelemetry tracing** — `setup_tracing(app, otlp_endpoint=…)` | ✅ v0.43.0 | `tempest_fastapi_sdk.api.tracing` |
 | **Outbox pattern** — `BaseRepository.save_with_outbox(model, event)` | ✅ v0.44.0 | `BaseRepository.save_with_outbox` + `tempest_fastapi_sdk.db.outbox` |
@@ -101577,49 +101605,33 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation
 
 # Deprecation policy
 
-When the SDK renames or removes a public name, the old name **keeps working** for at least **10 minor releases**, emitting a `TempestDeprecationWarning` that names the replacement and the version that removes the old name. Only in that version is the name deleted.
+When a minor or patch release of the SDK renames or removes a public name, the old name **keeps working** for at least **10 minor releases**, emitting a `TempestDeprecationWarning` that names the replacement and the version that removes the old one — always the next major. A **major** release is different: it breaks directly, with no alias and no warning period of its own.
 
-This page shows what you see when you use a deprecated name, how to turn the warning into an error in your test suite, and how to silence it while you migrate.
+This page shows what you see when you use a deprecated name, how to turn the warning into an error in your suite and how to silence it while you migrate.
 
 ## The rule
 
-- Renaming or removing a public name (class, function, constant, parameter) leaves the old name in place, resolving to the new one.
-- Using the old name emits `TempestDeprecationWarning`, with the replacement and the removal version in the message.
-- At least 10 minor releases separate the release that deprecates from the one that removes. A major release also counts as a full window.
-- **Nothing is removed before 1.0.0.** While the SDK is on 0.x, every removal version is 1.0.0: a minor release never deletes a name you import.
-- Removal happens in the announced version. The SDK's own suite fails when the current version reaches it and the name is still there.
+- **In 0.x**, renaming or removing a public name (class, function, constant, parameter) kept the old name in place, resolving to the new one, until 1.0.0.
+- **After 1.0**, the same rule in a minor or patch: the old name stays, resolving to the new one, for at least 10 minor releases, and leaves only in the next major (`removed_in` is always `X.0.0`). A major release also counts as a full window.
+- **The major itself breaks directly.** What it renames or removes without having warned first gets no alias: the old name stops existing in that version, and its migration guide says what to change. That is how 1.0.0 swapped the MinIO names for S3.
+- Using a deprecated name emits `TempestDeprecationWarning`, with the new name and the removal version in the message.
+- The removal happens in the announced version. The SDK's suite fails when the current version reaches it and the name is still there.
 - Every CHANGELOG entry that breaks compatibility (prose marked **Quebra**) carries a **Migração:** line saying what to change in your code.
 
-!!! info "Names deprecated before the policy"
-    `test_database`, `test_session` (from `tempest_fastapi_sdk.testing`) and `MinIOSettings` (from `tempest_fastapi_sdk.settings`) have been deprecated since 0.309.0. The suffix-less aliases `CPF`, `CNPJ`, `CPFOrCNPJ`, `PhoneBR`, `CEP` (from `tempest_fastapi_sdk.utils`) and `AsyncBrokerManager` (from `tempest_fastapi_sdk.queue`) worked silently and started warning in 0.390.0. All of them are removed in **1.0.0**; so are the `MINIO_*` environment variables.
+!!! info "1.0.0 removed everything 0.x deprecated"
+    During 0.x nothing left: every removal version was 1.0.0. 1.0.0 deleted at once the root names outside the core, the `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` aliases, `AsyncBrokerManager`, `test_database`/`test_session`, `MinIOSettings` and the `MINIO_*` variables. In the same release it renamed the MinIO names to S3 (`AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the rest) with no alias — table in [MinIO → S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#minio-s3). What to change in each case is in the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md). No name is deprecated today.
 
 ## What you see
 
-A service that still calls the old name:
-
-```python
-from tempest_fastapi_sdk.testing import test_database
-
-
-def main() -> None:
-    test_database()
-
-
-if __name__ == "__main__":
-    main()
-```
-
-Running `python app.py`:
+A deprecated name warns at **your** line, not inside the SDK, and the message says since when, in which version it leaves and what to use instead. This is how 0.392.0 warned when importing from the root a name 1.0.0 removed (`from tempest_fastapi_sdk import BaseModel, PasswordUtils` on line 1 of an `app.py`):
 
 ```text
-app.py:5: TempestDeprecationWarning: tempest_fastapi_sdk.testing.test_database is deprecated since 0.309.0 and is removed in 1.0.0; use tempest_fastapi_sdk.testing.make_test_database instead. It was renamed because pytest collects any imported callable whose name starts with 'test' as a phantom test.
-  test_database()
+app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
+  from tempest_fastapi_sdk import BaseModel, PasswordUtils
 ```
 
-The warning points at **your** line (`app.py:5`), not inside the SDK, and says three things: since when the name is deprecated, which version removes it, and what to use instead.
-
-!!! warning "Outside `__main__`, Python hides the warning"
-    `TempestDeprecationWarning` subclasses `DeprecationWarning`, and Python's default filter only shows a `DeprecationWarning` raised in `__main__` itself. The same call inside an imported module (`lib.py`) prints nothing under `python run.py`; with `python -W default run.py` it shows up. pytest lists every one in its `warnings summary`, so your test suite is where you will see them.
+!!! warning "Outside `__main__` Python hides the warning"
+    `TempestDeprecationWarning` subclasses `DeprecationWarning`, and Python's default filter only shows a `DeprecationWarning` raised in `__main__` itself. The same call inside an imported module prints nothing under `python run.py`; with `python -W default run.py` it shows. pytest shows all of them in the `warnings summary`, so your suite is where you will see them.
 
 ## Turn it into an error in your suite
 
@@ -101632,7 +101644,7 @@ filterwarnings = [
 ]
 ```
 
-With that, a test that calls `test_database()` fails with `TempestDeprecationWarning` instead of passing with a line in the summary. Because the category belongs to the SDK, the filter does not catch other libraries' deprecations.
+With that, a test that uses a deprecated name fails with `TempestDeprecationWarning` instead of passing with a line in the summary. Because the category belongs to the SDK, the filter does not catch other libraries' deprecations.
 
 ## Silence it while you migrate
 
@@ -101642,101 +101654,46 @@ If you need time, silence **only** the SDK's deprecations, not every `Deprecatio
 import warnings
 
 from tempest_fastapi_sdk.core import TempestDeprecationWarning
-from tempest_fastapi_sdk.testing import test_database
 
 
 def main() -> None:
     warnings.filterwarnings("ignore", category=TempestDeprecationWarning)
-    test_database()
-    print("sem aviso")
+    print("SDK deprecations silenced")
 
 
 if __name__ == "__main__":
     main()
 ```
 
-The output is only `sem aviso`. In the suite, the equivalent is
+In the suite, the equivalent is
 `"ignore::tempest_fastapi_sdk.core.TempestDeprecationWarning"` in `filterwarnings`.
 
 !!! tip "Silencing does not postpone the removal"
-    The name goes away in the version the message announces. Silencing only moves the warning out of sight; note the version and migrate before it.
+    The name goes away in the version the message announces. Silencing only moves the warning out of the way; note the version and migrate before it.
 
-## The root in 1.0
+## Environment variables
 
-In 1.0.0 the `tempest_fastapi_sdk` root keeps only the **core**, the way FastAPI does with `from fastapi import FastAPI, APIRouter, Depends`. Everything else comes from the subpackage of its domain. Use this section to know what stays at the root and how to change your imports before 1.0.0.
-
-The core is 16 names:
-
-| For | Names |
-| --- | --- |
-| Application | `TempestAPIRouter`, `register_exception_handlers`, `run_server` |
-| Layers | `BaseModel`, `BaseRepository`, `BaseService`, `BaseController`, `Controller` |
-| Schemas | `BaseSchema`, `BaseResponseSchema` |
-| Database | `AsyncDatabaseManager` |
-| Exceptions | `AppException`, `NotFoundException`, `ConflictException`, `ForbiddenException`, `UnauthorizedException` |
-
-```python
-from tempest_fastapi_sdk import BaseRepository, BaseService, NotFoundException
-from tempest_fastapi_sdk.auth import UserAuthService
-from tempest_fastapi_sdk.utils import PasswordUtils
-```
-
-Since 0.392.0, `from tempest_fastapi_sdk import X` with `X` outside the core **keeps working** and returns the same object as `tempest_fastapi_sdk.<subpackage>.X`, but emits `TempestDeprecationWarning` with the new import. The root's `__all__` already holds only the core (plus `__version__`), so `from tempest_fastapi_sdk import *` does not warn. Your type checker keeps accepting the old import until 1.0.0 (`tests/core/test_root_deprecation.py` runs `mypy --strict` over it).
-
-An `app.py` that imports one name of each kind on its first line, `from tempest_fastapi_sdk import BaseModel, PasswordUtils`, and prints `BaseModel.__name__` and `PasswordUtils.__name__` inside `main()`.
-
-Running `python app.py` (0.392.0):
-
-```text
-app.py:1: TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
-  from tempest_fastapi_sdk import BaseModel, PasswordUtils
-BaseModel PasswordUtils
-```
-
-`BaseModel` is core and does not warn; `PasswordUtils` warns once and names the line to write instead.
-
-### Migrating the imports
-
-1. Find the affected imports by running your suite with the SDK's deprecations as errors:
-
-    ```bash
-    uv run pytest -W error::tempest_fastapi_sdk.core.TempestDeprecationWarning
-    ```
-
-    Every module that imports a non-core name from the root stops at collection with the message above, which already carries the right import.
-
-2. Replace each import with the one the message gives, leaving only the core at the root:
-
-    ```diff
-    -from tempest_fastapi_sdk import BaseModel, PasswordUtils
-    +from tempest_fastapi_sdk import BaseModel
-    +from tempest_fastapi_sdk.utils import PasswordUtils
-    ```
-
-3. Keep the `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` filter in your `pyproject.toml` `filterwarnings`, so a new root import does not come back.
-
-!!! tip "Where each name lives"
-    The reference's [Top-level surface](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/top/) lists the core and, for every other root name, the subpackage to import it from.
+A renamed environment variable follows the same window: the old name keeps being read, with a warning, until the announced version. When it leaves, setting it does not fall silently back to the field's default: building the settings raises `SettingsError` with the new name (`REMOVED_ENV_VARS`). That is what 1.0.0 did with the `MINIO_*` names of `StorageSettings`; the same mechanism serves your service, in [Rename environment variables](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/env-migration.md).
 
 ## For SDK contributors
 
-Every deprecation is one entry of `DEPRECATIONS` in `tempest_fastapi_sdk/core/deprecation.py`, with the module, the old name, the new one, the release that deprecated it (`since`) and the one that removes it (`removed_in`). The helpers refuse a name that is not registered:
+Every deprecation is an entry of `DEPRECATIONS` in `tempest_fastapi_sdk/core/deprecation.py`, with the module, the old name, the new one, the release that deprecated it (`since`) and the one that removes it (`removed_in`). The helpers refuse a name that is not registered:
 
 - `deprecated_module_getattr(__name__, globals())` becomes the `__getattr__` of the module that lost the name: the old name resolves to the new one and warns once per process.
-- `@renamed_parameter("old")` accepts the parameter under its old name, warns, and forwards it under the new name; passing both raises `TypeError`.
-- `warn_deprecated(find_deprecation(...))` serves an old name that is still defined in code, like `test_database`.
-- The root names outside the core are not written one by one: `root_export_deprecations()` derives one entry per name from the root's name map (`tempest_fastapi_sdk/_root_exports.py`), and `tests/test_root_import_guard.py` fails when a module, test, template or doc of this repository imports one of them from the root.
+- `@renamed_parameter("old")` accepts the parameter under the old name, warns and forwards it under the new one; passing both raises `TypeError`.
+- `warn_deprecated(find_deprecation(...))` serves an old name that is still defined in code.
 
-The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, when an entry removes in a 0.x version, or when one of the names does not resolve. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
+The `tests/test_deprecation_registry_guard.py` guard fails when the SDK version reaches an entry's `removed_in`, when the window is shorter than 10 minors, when `removed_in` is not a major (`X.0.0`), when a name does not resolve, and when the root resolves any name outside the core. `tests/test_changelog_migration_guard.py` fails when an `[Unreleased]` entry marked **Quebra** has no **Migração:** line.
 
 ## Recap
 
-- A renamed or removed public name keeps working for at least 10 minors, and nothing is removed before 1.0.0.
-- The warning is `TempestDeprecationWarning`, a `DeprecationWarning` subclass, naming the replacement and the removal version.
+- A public name renamed or removed in a minor keeps working for at least 10 minors and leaves in the next major.
+- The major breaks directly, with no alias; its migration guide says what to change.
+- The warning is `TempestDeprecationWarning`, a `DeprecationWarning` subclass, with the new name and the removal version.
 - `error::tempest_fastapi_sdk.core.TempestDeprecationWarning` in `filterwarnings` makes your suite fail on the first use.
 - `warnings.filterwarnings("ignore", category=TempestDeprecationWarning)` silences only the SDK.
 - Every break in the CHANGELOG carries a **Migração:** line.
-- In 1.0.0 the root keeps only the 16-name core; since 0.392.0 every other root name warns with its subpackage import.
+- 1.0.0 removed everything 0.x deprecated; the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md) says what to change.
 
 
 ---
@@ -101753,6 +101710,7 @@ One subpage per minor-version range, newest first.
 
 | Subpage | What it solves |
 | --- | --- |
+| [Migration 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md) | Use when upgrading from any 0.x to 1.0.0. |
 | [Migration 0.38x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-38x.md) | Use when upgrading from a version older than this release: 0.386.0. |
 | [Migration 0.37x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-37x.md) | Use when upgrading from a version older than these releases: 0.374.0, 0.373.0 and 0.372.0. |
 | [Migration 0.36x](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-36x.md) | Use when upgrading from a version older than these releases: 0.366.0 and 0.361.0. |
@@ -101771,6 +101729,13 @@ One subpage per minor-version range, newest first.
 
 Use this list to find a change by name; each item opens the section on its range's subpage.
 
+- [1.0.0 — the root exports only the core](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#the-root-exports-only-the-core)
+- [1.0.0 — Brazilian aliases without the `Field` suffix](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#brazilian-aliases-without-the-field-suffix)
+- [1.0.0 — `AsyncBrokerManager`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#asyncbrokermanager)
+- [1.0.0 — `test_database` and `test_session`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#test_database-and-test_session)
+- [1.0.0 — `MinIOSettings` and the `MINIO_*` variables](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#miniosettings-and-the-minio_-variables)
+- [1.0.0 — MinIO → S3 (renamed with no alias)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#minio-s3)
+- [1.0.0 — narrower public returns](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md#narrower-public-returns)
 - [0.386.0 — settings secrets become `SecretStr`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-38x.md#03860-settings-secrets-become-secretstr)
 - [0.386.0 — the 500 is no longer re-raised](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-38x.md#03860-the-500-is-no-longer-re-raised)
 - [0.386.0 — authentication: legacy `type`, MFA and WebAuthn](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-38x.md#03860-authentication-legacy-type-mfa-and-webauthn)
@@ -101862,6 +101827,226 @@ Use this list to find a change by name; each item opens the section on its range
 - [0.92.0 — `payload` column on the user token](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#0920-payload-column-on-the-user-token)
 - [0.63.0 — authenticated user loaded on the request session](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#0630-authenticated-user-loaded-on-the-request-session)
 - [0.8.0 — `ServerSettings` rename](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-8-0-17x.md#080-serversettings-rename)
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md
+
+# Migration 1.0
+
+Use when upgrading from any 0.x to 1.0.0.
+
+Part of the [Migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration.md).
+
+1.0.0 is the release the [deprecation policy](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation.md) set aside for breaking: everything that warned with `TempestDeprecationWarning` during 0.x leaves here, at once. Each section says what left, how it shows up in your service and what to write instead.
+
+## Before upgrading: run your suite on 0.392.0 with the warning as an error
+
+Use this step to find, in one go, almost everything 1.0.0 breaks in your code. On 0.392.0 every name that leaves in 1.0.0 still works and warns with the line you write instead:
+
+```bash
+uv add "tempest-fastapi-sdk==0.392.0"
+uv run pytest -W error::tempest_fastapi_sdk.core.TempestDeprecationWarning
+```
+
+Each module that uses a removed name stops at collection (or in the test that calls it) with the warning's message, for example:
+
+```text
+tempest_fastapi_sdk.core.deprecation.TempestDeprecationWarning: tempest_fastapi_sdk.PasswordUtils is deprecated since 0.392.0 and is removed in 1.0.0; use tempest_fastapi_sdk.utils.PasswordUtils instead. Import it with: from tempest_fastapi_sdk.utils import PasswordUtils
+```
+
+Once the suite passes that way, bump to 1.0.0. What the warning does not cover are the [MinIO → S3](#minio-s3) rename, which 0.392.x did not warn about, and the narrowed returns ([below](#narrower-public-returns)), which show up in the type checker, not at runtime.
+
+## The root exports only the core
+
+Use this section if you import anything beyond the core from `tempest_fastapi_sdk`. Through 0.x the root resolved about 890 names; since 0.392.0 the ones outside the core warned. In 1.0.0 the root exports only these 16, the way FastAPI does with `from fastapi import FastAPI`:
+
+| For | Names |
+| --- | --- |
+| Application | `TempestAPIRouter`, `register_exception_handlers`, `run_server` |
+| Layers | `BaseModel`, `BaseRepository`, `BaseService`, `BaseController`, `Controller` |
+| Schemas | `BaseSchema`, `BaseResponseSchema` |
+| Database | `AsyncDatabaseManager` |
+| Exceptions | `AppException`, `NotFoundException`, `ConflictException`, `ForbiddenException`, `UnauthorizedException` |
+
+Every other name comes from the subpackage of its domain. The name did not change, only the module:
+
+```diff
+-from tempest_fastapi_sdk import BaseModel, PasswordUtils, UserAuthService
++from tempest_fastapi_sdk import BaseModel
++from tempest_fastapi_sdk.auth import UserAuthService
++from tempest_fastapi_sdk.utils import PasswordUtils
+```
+
+On 1.0.0 the old import fails like this (Python 3.12):
+
+```text
+ImportError: cannot import name 'PasswordUtils' from 'tempest_fastapi_sdk'
+```
+
+Attribute access, `tempest_fastapi_sdk.PasswordUtils`, raises `AttributeError` with a message pointing at this page. The type checker refuses the old import too (`Module "tempest_fastapi_sdk" has no attribute "PasswordUtils"` under `mypy --strict`). The three forms are pinned in `tests/core/test_root_surface.py`.
+
+!!! tip "Which subpackage each name comes from"
+    The reference's [Top-level surface](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/top/) lists the core and, grouped by module page, every public name with the subpackage to import it from. The most common ones:
+
+    | Subpackage | Examples |
+    | --- | --- |
+    | `tempest_fastapi_sdk.api` | `make_rate_limit_dependency`, `RequestIDMiddleware`, `make_health_router` |
+    | `tempest_fastapi_sdk.auth` | `UserAuthService`, `make_auth_router` |
+    | `tempest_fastapi_sdk.db` | `BaseUserModel`, `AlembicHelper`, `TimestampMixin` |
+    | `tempest_fastapi_sdk.exceptions` | `ValidationException`, `TooManyRequestsException` |
+    | `tempest_fastapi_sdk.schemas` | `BasePaginationSchema`, `BasePaginationFilterSchema` |
+    | `tempest_fastapi_sdk.settings` | `BaseAppSettings`, `DatabaseSettings`, `StorageSettings` |
+    | `tempest_fastapi_sdk.utils` | `PasswordUtils`, `JWTUtils`, `EmailUtils`, `CPFField` |
+
+## Brazilian aliases without the `Field` suffix
+
+Use this section if your schema annotates a field with `CPF`, `CNPJ`, `CPFOrCNPJ`, `PhoneBR` or `CEP`. They are the pre-0.76 names, warning since 0.390.0; in 1.0.0 they left `tempest_fastapi_sdk.utils` and the root.
+
+| Before | After |
+| --- | --- |
+| `CPF` | `CPFField` |
+| `CNPJ` | `CNPJField` |
+| `CPFOrCNPJ` | `CPFOrCNPJField` |
+| `PhoneBR` | `PhoneBRField` |
+| `CEP` | `CEPField` |
+
+```python
+from pydantic import BaseModel
+
+from tempest_fastapi_sdk.utils import CEPField, CPFField
+
+
+class CustomerSchema(BaseModel):
+    """Customer with a validated document and postal code."""
+
+    cpf: CPFField
+    cep: CEPField
+```
+
+## `AsyncBrokerManager`
+
+Use this section if you still write `AsyncBrokerManager`. The pre-0.94.0 name left `tempest_fastapi_sdk.queue` and `tempest_fastapi_sdk.queue.manager`; use `AsyncQueueManager`, the same class.
+
+```python
+from faststream.rabbit import RabbitBroker
+
+from tempest_fastapi_sdk.queue import AsyncQueueManager
+
+
+def build_manager() -> AsyncQueueManager:
+    """Build the service's broker manager."""
+    return AsyncQueueManager(RabbitBroker("amqp://guest:guest@localhost:5672/"))
+```
+
+## `test_database` and `test_session`
+
+Use this section if your `conftest.py` imports the test database helpers by their old name. `tempest_fastapi_sdk.testing.test_database` and `test_session`, deprecated since 0.309.0, left; pytest collected any imported function whose name starts with `test` as a phantom test. Use `make_test_database` and `make_test_session`, with the same parameters:
+
+```diff
+-from tempest_fastapi_sdk.testing import test_database, test_session
++from tempest_fastapi_sdk.testing import make_test_database, make_test_session
+```
+
+## `MinIOSettings` and the `MINIO_*` variables
+
+Use this section if your `Settings` composes `MinIOSettings`, reads `settings.MINIO_ENDPOINT`, or your environment still has any storage `MINIO_*` variable.
+
+- `MinIOSettings` left `tempest_fastapi_sdk.settings`: compose `StorageSettings`. The `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY` and other `MINIO_*` properties only it had left with it; read the `STORAGE_*` fields. `minio_kwargs()` left in 1.0.0 too: call `storage_kwargs()` (see [MinIO → S3](#minio-s3)).
+- `StorageSettings` no longer reads the `MINIO_*` variables as a fallback. Rename them in the environment **and** the `.env`:
+
+| Before | After |
+| --- | --- |
+| `MINIO_ENDPOINT` | `STORAGE_ENDPOINT` |
+| `MINIO_ACCESS_KEY` | `STORAGE_ACCESS_KEY` |
+| `MINIO_SECRET_KEY` | `STORAGE_SECRET_KEY` |
+| `MINIO_SECURE` | `STORAGE_SECURE` |
+| `MINIO_REGION` | `STORAGE_REGION` |
+| `MINIO_DEFAULT_BUCKET` | `STORAGE_DEFAULT_BUCKET` |
+| `MINIO_PUBLIC_ENDPOINT` | `STORAGE_PUBLIC_ENDPOINT` |
+| `MINIO_PUBLIC_SECURE` | `STORAGE_PUBLIC_SECURE` |
+
+A deploy that still sets one of them does not boot silently on the local MinIO defaults: building the settings raises `SettingsError` with the new name of each one, without printing a value.
+
+```text
+pydantic_settings.exceptions.SettingsError: Environment variables that are no longer read are set:
+  - MINIO_ENDPOINT -> STORAGE_ENDPOINT
+  - MINIO_SECRET_KEY -> STORAGE_SECRET_KEY
+Each one used to fill the setting on its right, which now falls back to its default. Rename it in the environment and the .env file.
+```
+
+Delete the `MINIO_*` ones after creating the `STORAGE_*` ones (keeping both is refused too). The MinIO container variables in `docker-compose.yml` (`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`) are not the SDK's and stay as they are. The behaviour is in `tests/settings/test_storage_settings.py` and `tests/settings/test_deprecated_env_aliases.py`.
+
+!!! info "The same mechanism for your service"
+    The refusal comes from `REMOVED_ENV_VARS`, a new `ClassVar` of `BaseAppSettings` (old name → new name). When you retire an alias from `DEPRECATED_ENV_ALIASES` in your `Settings`, move the pair to `REMOVED_ENV_VARS` and the forgotten deploy stops at boot instead of falling back to the default. See [Rename environment variables](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/env-migration.md).
+
+## MinIO → S3
+
+Use this section if your code imports `AsyncMinIOClient`, `BucketRoutedMinIOClient` or `MinIOUploadStorage`, calls `settings.minio_kwargs()`, passes `minio=` to `ArtifactRegistry`, or installs the `[minio]` extra.
+
+The storage client never depended on the MinIO server: it speaks the S3 API to AWS S3, MinIO, R2, B2 and the others. In 1.0.0 the surface is named S3, and like every major-release break, **with no alias and no warning period**: the old name stops existing in 1.0.0 (`tests/storage/test_minio_names_removed.py`). 0.392.x warned about none of these names, so the `-W error` suite run above does not find them — search the code:
+
+```bash
+grep -rn "MinIO\|minio_kwargs\|minio_client\|minio=\|\.minio\b\|\[minio\]" --include="*.py" --include="*.toml" --include="*.cfg" --include="*.txt" .
+```
+
+| In 0.x | In 1.0.0 | What shows up if the old one stays |
+| --- | --- | --- |
+| `tempest_fastapi_sdk.storage.AsyncMinIOClient` | `tempest_fastapi_sdk.storage.AsyncS3Client` | `ImportError: cannot import name 'AsyncMinIOClient'` |
+| `tempest_fastapi_sdk.storage.BucketRoutedMinIOClient` | `tempest_fastapi_sdk.storage.BucketRoutedS3Client` | `ImportError` |
+| module `tempest_fastapi_sdk.storage.minio_client` | module `tempest_fastapi_sdk.storage.s3_client` | `ModuleNotFoundError` |
+| `tempest_fastapi_sdk.utils.MinIOUploadStorage` | `tempest_fastapi_sdk.utils.S3UploadStorage` | `ImportError` |
+| `StorageSettings.minio_kwargs()` | `StorageSettings.storage_kwargs()` | `AttributeError: 'StorageSettings' object has no attribute 'minio_kwargs'` |
+| `ArtifactRegistry(..., minio=client)` | `ArtifactRegistry(..., s3=client)` | `TypeError: ArtifactRegistry.__init__() got an unexpected keyword argument 'minio'` |
+| attribute `ArtifactRegistry.minio` | attribute `ArtifactRegistry.s3` | `AttributeError` |
+| extra `[minio]` | extra `[s3]` (same dependencies) | `uv` warns and does not install `minio` (below) |
+| `tempest new --extras minio` | `tempest new --extras s3` | pins `[minio]` as written, with no storage provider |
+| `minio` line of `tempest doctor` | `s3` line | — |
+
+```python
+from tempest_fastapi_sdk.settings import StorageSettings
+from tempest_fastapi_sdk.storage import AsyncS3Client
+
+
+def build_storage(settings: StorageSettings) -> AsyncS3Client:
+    """Build the S3 client from the settings."""
+    return AsyncS3Client(**settings.storage_kwargs())
+```
+
+The `[minio]` extra left the package; `[s3]` brings the same dependency (the `minio>=7.2.20` package, MinIO's S3 client, which is still the library underneath). Swap `"tempest-fastapi-sdk[minio]"` for `"tempest-fastapi-sdk[s3]"` in `pyproject.toml`. With the old name the install does not fail, but `minio` does not come, and the error only shows up when the client is built:
+
+```text
+warning: The package `tempest-fastapi-sdk @ file:///...` does not have an extra named `minio`
+...
+ImportError: AsyncS3Client requires the 'minio' package. Install with: pip install tempest-fastapi-sdk[s3]
+```
+
+These keep the product name on purpose: the `minio` package and `from minio import ...`, the `minio` service `tempest generate --docker` starts (it is the MinIO server, S3-compatible, running locally) with `MINIO_IMAGE`/`MINIO_MC_IMAGE` and `MINIO_ROOT_USER`/`MINIO_ROOT_PASSWORD`, the `minioadmin` default credentials, and the `MINIO_*` variables of the section above, which name what is in your environment.
+
+## Narrower public returns
+
+Use this section if your type checker complains about an SDK return after upgrading. In 0.x several public functions returned `dict[str, Any]`, `Coroutine[Any, Any, X]` or JSON as `Any`; in 1.0.0 they declare the type they actually return (`TypedDict`, `Awaitable`, `JsonValue`). Nothing changes at runtime: the dicts have the same keys and the same values (the exception is `changes_since`, which returns a new dict instead of mutating the page's). `mypy --strict` refuses the consumer written against the 0.x annotations and accepts it migrated as below (`tests/test_public_nested_any_return_guard.py`).
+
+| Return | In 1.0.0 | What to change |
+| --- | --- | --- |
+| `paginate`, `cursor_paginate`, `changes_since` (repository, service, controller), `list_messages`, `list_comments`, `statement` | `OffsetPageDict[T]`, `CursorPageDict[T]`, `ChangesPageDict[T]` (`tempest_fastapi_sdk.db`) | a route `-> dict[str, Any]` becomes `-> OffsetPageDict[UserModel]`, or copy with `dict(page)` |
+| `Room.snapshot`, `RoomMember.public`, `PushFanoutResult.as_dict`, `RetryPolicy.as_labels`, `*Metrics.to_dict` | `RoomSnapshotDict`, `RoomPlayerDict`, `PushFanoutSummaryDict`, `RetryLabelsDict`, `*MetricsDict` | annotate the `TypedDict` instead of `dict[str, Any]` |
+| dependency factories (`make_token_dependency`, `make_rate_limit_dependency`, webhooks, `current_user_dependency`...) | `Callable[..., Awaitable[X]]` instead of `Coroutine` | `await dep()` or `asyncio.ensure_future(dep())`, not `create_task(dep())` |
+| `make_jwt_user_dependency` | the loader's type; `X \| None` with `soft=True` | check `None` before reading an attribute in `soft` mode |
+| `schema_of`, `strict_json_schema`, `extract_json_*`, `load_spec`, `deref`, `decode_cursor`... | `JsonValue` | narrow with `isinstance` before indexing |
+| `subscribe`, `task_method` | keep the decorated method's signature | call the handler with the type it declares |
+
+The full list is in the 1.0.0 entry of the [changelog](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/changelog.md).
+
+## Recap
+
+- Run the suite on 0.392.0 with `-W error::tempest_fastapi_sdk.core.TempestDeprecationWarning` before upgrading.
+- From the root, import only the 16 core names; the rest comes from `tempest_fastapi_sdk.<domain>`.
+- `CPF`/`CNPJ`/`CPFOrCNPJ`/`PhoneBR`/`CEP` become `*Field`; `AsyncBrokerManager` becomes `AsyncQueueManager`; `test_database`/`test_session` become `make_test_*`.
+- `MinIOSettings` becomes `StorageSettings`, and every storage `MINIO_*` becomes `STORAGE_*`; an old one still set refuses the boot.
+- `AsyncMinIOClient` → `AsyncS3Client`, `[minio]` → `[s3]` and the other MinIO names become S3, with no alias: 0.392.x did not warn about them, so search with `grep`.
+- Narrowed returns show up in the type checker, not at runtime.
 
 
 ---
@@ -105848,6 +106033,131 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-10
+
+### Added
+
+- **`REMOVED_ENV_VARS` no `BaseAppSettings`.** `ClassVar` (nome antigo →
+  nome novo) para variável de ambiente que o settings deixou de ler: com o
+  nome antigo ainda definido no ambiente ou no `.env`, construir o settings
+  levanta `SettingsError` listando `ANTIGO -> NOVO`, sem imprimir valor, em
+  vez de cair em silêncio no default do campo. Juntado pela MRO como
+  `DEPRECATED_ENV_ALIASES`; um nome que alguma classe ainda lista como alias
+  volta a ser lido e não é recusado. É o passo depois de aposentar um par de
+  `DEPRECATED_ENV_ALIASES` (`docs/recipes/env-migration.md`, seção "Depois do
+  corte"); o `StorageSettings` o usa para as `MINIO_*`
+  (`tests/settings/test_deprecated_env_aliases.py::TestRemovedEnvVars`).
+
+### Changed
+
+- **Quebra: a superfície de object storage passa a se chamar S3, não MinIO,
+  sem apelido.** O cliente sempre falou a API S3 com qualquer storage
+  compatível (AWS S3, MinIO, R2, B2...); o nome sugeria que precisava de um
+  servidor MinIO. `AsyncMinIOClient` → `AsyncS3Client`,
+  `BucketRoutedMinIOClient` → `BucketRoutedS3Client`
+  (`tempest_fastapi_sdk.storage` e `storage.bucket_router`),
+  `MinIOUploadStorage` → `S3UploadStorage` (`tempest_fastapi_sdk.utils` e
+  `utils.storage_backends`), módulo `storage.minio_client` →
+  `storage.s3_client`, `StorageSettings.minio_kwargs()` → `storage_kwargs()`,
+  `ArtifactRegistry(minio=)` / `.minio` → `s3=` / `.s3`, extra `[minio]` →
+  `[s3]` (mesma dependência, `minio>=7.2.20`). Como toda quebra de major,
+  o nome antigo deixa de existir na 1.0.0, sem aviso de depreciação: o
+  import levanta `ImportError`, o módulo `ModuleNotFoundError`,
+  `minio_kwargs()` e `.minio` `AttributeError`, `minio=` `TypeError`
+  (`tests/storage/test_minio_names_removed.py`), e
+  `uv pip install ".[minio]"` instala sem o `minio`, com
+  `warning: The package ... does not have an extra named minio`.
+  `tempest new --extras minio` grava `[minio]` como está, sem provider de
+  storage; `[s3]` liga os blocos `@@if s3@@` e o serviço `minio` do compose
+  (o servidor MinIO local, `S3_EXTRAS`); a linha do `tempest doctor` passa
+  de `minio` a `s3`. Ficam com o nome do produto a dependência
+  `minio>=7.2.20`, o serviço e as imagens do servidor MinIO no compose
+  (`MINIO_IMAGE`, `MINIO_MC_IMAGE`, `MINIO_ROOT_*`), o default `minioadmin`
+  e as `MINIO_*` de `REMOVED_ENV_VARS`. Novo guard
+  `tests/test_s3_naming_guard.py`: nome público com `minio` não volta.
+  **Migração:** a 0.392.x não avisava estes nomes, então procure-os com
+  `grep -rn "MinIO\|minio_kwargs\|minio_client\|minio=\|\.minio\b\|\[minio\]" .`
+  e troque cada um pelo nome S3 da tabela em `docs/migration/1-0.md#minio-s3`
+  (`AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage`,
+  `storage.s3_client`, `storage_kwargs()`, `s3=`/`.s3`,
+  `"tempest-fastapi-sdk[s3]"`).
+
+- **Quebra (tipagem): 51 retornos públicos que a 0.x publicou com `Any` aninhado saem estreitados (#843, #1073).** Nada muda em runtime — o valor devolvido é o mesmo da 0.392.0 (`tests/utils/test_metrics.py::TestMetricsUtils::test_to_dict_is_the_asdict_of_0x` fixa o `to_dict()` das métricas contra o `dataclasses.asdict` da 0.x, com `load_average` ainda tupla) —, mas o type-checker do consumidor passa a ver o tipo. Medido com `uv run pytest tests/test_public_nested_any_return_guard.py`: o `mypy --strict` recusa, função por função, o consumidor escrito contra as anotações da 0.x (`REFUSED_0X_FUNCTIONS`, 12 formas) e aceita o mesmo consumidor migrado como abaixo.
+  - **Paginação → `TypedDict` genérico** (`tempest_fastapi_sdk.db`: `OffsetPageDict`, `CursorPageDict`, `ChangesPageDict`): `BaseRepository.paginate`/`cursor_paginate`/`changes_since`, `TenantScopedRepository.paginate`/`cursor_paginate`, `BaseService.paginate`, `BaseController.paginate`, `ChatService.list_messages`, `ReviewService.list_comments`, `WalletLedger.statement`, `WalletService.statement` e a rota `get_statement` do `make_wallet_router`. `changes_since` devolve um dict novo (`{**page, "server_time": ...}`) em vez de mutar o da página.
+  - **Snapshots → `TypedDict`**: `RoomMember.public` → `RoomPlayerDict`, `Room.snapshot` → `RoomSnapshotDict` (`tempest_fastapi_sdk.rooms`, definidos em `rooms.snapshots`, que também passa a definir `RoomState`), `PushFanoutResult.as_dict` → `PushFanoutSummaryDict` (`.push`), `RetryPolicy.as_labels` → `RetryLabelsDict` (`.tasks`), `CPUMetrics`/`MemoryMetrics`/`DiskMetrics`/`GPUMetrics`/`SystemMetrics.to_dict` → `*MetricsDict` (`.utils`).
+  - **Factories de dependency `Coroutine[Any, Any, X]` → `Awaitable[X]`**: `make_token_dependency`, `make_role_dependency`, `make_permission_dependency`, `make_rate_limit_dependency`, `key_by_body_field`, `make_signed_path_dependency`, `WebhookSignatureVerifier.dependency`, `RSAWebhookSignatureVerifier.dependency`, `make_permission_checker`, `LocalObjectStorageClient.signature_dependency`, e as de webhook de provedor (`make_zap_webhook_dependency`, `make_mercado_pago_webhook_dependency`, `make_mercado_pago_webhook_delivery_dependency`, `make_openpix_webhook_dependency`, `make_stripe_webhook_dependency`, `make_revenuecat_webhook_dependency`). `UserAuthService.current_user_dependency` passa de `Coroutine[Any, Any, Any]` a `Awaitable[Any]` (o usuário segue `Any`: o serviço não é genérico no model, e tipá-lo `BaseUserModel` obrigaria `cast` em toda rota que lê coluna da subclasse).
+  - **`make_jwt_user_dependency` carrega o tipo do loader**: `Callable[..., Awaitable[UserT]]` sem `soft` (o default) e `Callable[..., Awaitable[UserT | None]]` com `soft=True`, por overload; `user_loader` aceita `Callable[..., Awaitable[UserT | None]]`.
+  - **JSON livre → `JsonValue`**: `schema_of`, `strict_json_schema`, `extract_json_object`, `extract_json_list`, `load_spec`, `resolve_ref`, `deref`, `load_asyncapi_spec`, `decode_cursor`.
+  - **`subscribe` e `task_method` preservam a assinatura do método decorado** (e os `mark` internos deles): chamar o handler com um tipo que ele não declara passa a ser erro de tipo.
+  - Alargados, sem quebra (aceitam mais do que antes): `make_sse_router(current_user=, fallback_user=)`, o `authorize=` (e `channel_active=`) dos routers de `geo`, para receberem as dependencies `Awaitable` acima.
+
+  **Migração:** rota ou variável anotada `dict[str, Any]` que recebe um desses retornos passa a anotar o `TypedDict` (`-> OffsetPageDict[UserModel]`, `-> RoomSnapshotDict`, `-> SystemMetricsDict`) ou copia (`dict(page)`); quem passava a dependency para `asyncio.create_task` ou a guardava numa variável `Coroutine` usa `await dep()` ou `asyncio.ensure_future(dep())` e anota `Callable[..., Awaitable[X]]`; leitura aninhada de `JsonValue` (`schema_of(M)["properties"].keys()`, `decode_cursor(c)["id"]`) estreita com `isinstance` antes de usar; handler de `subscribe`/`task_method` é chamado com o tipo que declara (`Args(city="x")`, não `{"city": "x"}`); o usuário de `make_jwt_user_dependency(..., soft=True)` é checado contra `None` antes de ler atributo.
+
+### Removed
+
+- **Quebra: a raiz `tempest_fastapi_sdk` exporta só o núcleo (#1085,
+  #1073).** Os ~890 nomes fora dos 16 do núcleo, depreciados na 0.392.0,
+  saem da raiz: o bloco `TYPE_CHECKING`, o mapa do `__getattr__` e as 891
+  entradas de `DEPRECATIONS` derivadas dele (`root_export_deprecations()`,
+  `ROOT_EXPORTS_DEPRECATED_SINCE`, `SUBPACKAGE_ALIASES`). O nome continua
+  igual no subpacote do domínio. `from tempest_fastapi_sdk import X` levanta
+  `ImportError: cannot import name 'X' from 'tempest_fastapi_sdk'`;
+  `tempest_fastapi_sdk.X` levanta `AttributeError` com a mensagem que aponta
+  o guia de migração; o `mypy --strict` do consumidor acusa
+  `Module "tempest_fastapi_sdk" has no attribute "X"`
+  (`tests/core/test_root_surface.py`). `import tempest_fastapi_sdk` segue
+  carregando um módulo só (#611, `tests/test_lazy_init_guard.py`), e o
+  `__init__.py` raiz caiu de 1094 para 143 linhas, saindo do
+  `OVERSIZED_FILES`. O runtime não guarda a tabela "nome → subpacote": a
+  `reference/top` do site a renderiza a partir do mapa da 0.392.0, congelado
+  em `mkdocs_hooks/former_root_exports.json`.
+  **Migração:** antes de subir, rode a suíte na 0.392.0 com
+  `-W error::tempest_fastapi_sdk.core.TempestDeprecationWarning` e troque
+  cada import que ela acusar pelo da mensagem
+  (`from tempest_fastapi_sdk import PasswordUtils` →
+  `from tempest_fastapi_sdk.utils import PasswordUtils`); da raiz, importe só
+  o núcleo. Tabela e passo a passo em `docs/migration/1-0.md`.
+- **Quebra: apelidos BR sem sufixo `Field` saem.** `CPF`, `CNPJ`,
+  `CPFOrCNPJ`, `PhoneBR` e `CEP`, depreciados na 0.390.0, saem de
+  `tempest_fastapi_sdk.utils` (e de `utils.regex`) e da raiz.
+  **Migração:** `CPF` → `CPFField`, `CNPJ` → `CNPJField`,
+  `CPFOrCNPJ` → `CPFOrCNPJField`, `PhoneBR` → `PhoneBRField`,
+  `CEP` → `CEPField`, importados de `tempest_fastapi_sdk.utils`.
+- **Quebra: `AsyncBrokerManager` sai.** O nome de antes da 0.94.0,
+  depreciado na 0.390.0, sai de `tempest_fastapi_sdk.queue` e de
+  `queue.manager`.
+  **Migração:** `from tempest_fastapi_sdk.queue import AsyncQueueManager`;
+  é a mesma classe.
+- **Quebra: `testing.test_database` e `testing.test_session` saem.**
+  Depreciados na 0.309.0 (o pytest os coletava como teste fantasma).
+  **Migração:** `make_test_database` e `make_test_session`, com os mesmos
+  parâmetros, de `tempest_fastapi_sdk.testing`.
+- **Quebra: `MinIOSettings` sai.** A subclasse depreciada de
+  `StorageSettings` (0.309.0) sai de `tempest_fastapi_sdk.settings`, com as
+  propriedades `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY` e as outras `MINIO_*`
+  que só ela tinha (`minio_kwargs()` também sai, veja Changed).
+  **Migração:** componha `StorageSettings` e leia os campos `STORAGE_*`.
+- **Quebra: as variáveis `MINIO_*` do storage não são mais lidas.** O
+  `StorageSettings` deixa de declará-las em `DEPRECATED_ENV_ALIASES`
+  (`SDK_ENV_ALIASES_REMOVED_IN = "1.0.0"`) e as lista em `REMOVED_ENV_VARS`:
+  um deploy que ainda define `MINIO_ENDPOINT` (ou qualquer das oito) não sobe
+  com o default do MinIO local, levanta `SettingsError` com
+  `MINIO_ENDPOINT -> STORAGE_ENDPOINT`
+  (`tests/settings/test_storage_settings.py`). `MINIO_ROOT_USER` e
+  `MINIO_ROOT_PASSWORD`, do container do MinIO, não são do SDK e não entram.
+  **Migração:** renomeie cada `MINIO_X` para `STORAGE_X` no ambiente e no
+  `.env` e apague a antiga (`ENDPOINT`, `ACCESS_KEY`, `SECRET_KEY`,
+  `SECURE`, `REGION`, `DEFAULT_BUCKET`, `PUBLIC_ENDPOINT`,
+  `PUBLIC_SECURE`).
+- `DEPRECATIONS` fica vazio: a 1.0.0 apaga as entradas da 0.x junto com os
+  nomes, e o que ela mesma renomeia (MinIO → S3) sai sem entrada, porque uma
+  major quebra direto. Depois da 1.0 uma minor que renomeia ou remove nome
+  público avisa por pelo menos `MIN_DEPRECATION_MINORS` (10) minors e o
+  `removed_in` é sempre uma major (`X.0.0`), cobertos por
+  `tests/test_deprecation_registry_guard.py::TestPostOneWindow`; o guard
+  roda as checagens na versão que o branch vai cortar
+  (`RELEASE_UNDER_PREPARATION`) e mede o `since` contra ela, e aceita nome
+  antigo pontilhado (método ou atributo de classe pública).
 ## [0.392.1] — 2026-12-10
 
 ### Fixed

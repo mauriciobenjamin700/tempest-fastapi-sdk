@@ -3590,10 +3590,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#testing-without-minio" class="md-nav__link">
+  <a href="#testing-without-s3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Testing without MinIO
+        Testing without S3
       
     </span>
   </a>
@@ -7764,7 +7764,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12147,6 +12147,8 @@
       
         
       
+        
+      
     
     
     
@@ -12209,6 +12211,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12745,13 +12775,13 @@ notices until the real request arrives.</p>
   CASCADE</code>. That set is what it exports, and any foreign key pointing into it
   <strong>without</strong> a cascade becomes a violation a test catches.</li>
 <li><strong><code>SubjectObjectStorage</code></strong> keeps every file of the subject under its own
-  prefix in MinIO/S3 and deletes the whole prefix in batch.</li>
+  prefix in S3 and deletes the whole prefix in batch.</li>
 </ul>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <p><code>SubjectGraph</code> needs only SQLAlchemy, which ships with the base package.
-<code>SubjectObjectStorage</code> uses <code>AsyncMinIOClient</code>, which needs the <code>[minio]</code>
+<code>SubjectObjectStorage</code> uses <code>AsyncS3Client</code>, which needs the <code>[s3]</code>
 extra:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[minio]"</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[s3]"</span>
 </span></code></pre></div>
 <p>Importing <code>tempest_fastapi_sdk.privacy</code> does not require the extra; building
 the client does.</p>
@@ -13115,10 +13145,10 @@ to find "all of Ana's files" is for the <strong>key</strong> to say so:
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">timedelta</span>
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.privacy</span><span class="w"> </span><span class="kn">import</span> <span class="n">SubjectObjectStorage</span>
 </span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">client</span> <span class="o">=</span> <span class="n">AsyncMinIOClient</span><span class="p">(</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="n">client</span> <span class="o">=</span> <span class="n">AsyncS3Client</span><span class="p">(</span>
 </span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="n">endpoint</span><span class="o">=</span><span class="s2">"localhost:9000"</span><span class="p">,</span>
 </span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="n">access_key</span><span class="o">=</span><span class="s2">"minioadmin"</span><span class="p">,</span>
 </span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    <span class="n">secret_key</span><span class="o">=</span><span class="s2">"minioadmin"</span><span class="p">,</span>
@@ -13152,7 +13182,7 @@ to find "all of Ana's files" is for the <strong>key</strong> to say so:
   hold a <code>/</code>.</li>
 <li><strong>The prefix ends in <code>/</code>.</strong> Subject <code>7</code> never matches the files of <code>77</code>.</li>
 <li><strong><code>delete_all</code> lists the prefix and deletes in batch</strong>, with
-  <code>AsyncMinIOClient.remove_objects</code> (new in this version), which sends one
+  <code>AsyncS3Client.remove_objects</code> (new in this version), which sends one
   <code>DeleteObjects</code> per 1000 keys instead of one <code>DELETE</code> per file. It returns
   how many objects it deleted; running it again returns <code>0</code>.</li>
 <li>If the store refuses some key, <code>delete_all</code> raises <code>SubjectErasureError</code>
@@ -13167,9 +13197,9 @@ objects for subject <code>7</code>, one for <code>77</code> and one for <code>8<
 requests (1000 + 203), nothing left under <code>7</code>'s prefix, <code>77</code> and <code>8</code>
 untouched.</p>
 </div>
-<h3 id="testing-without-minio">Testing without MinIO<a class="headerlink" href="#testing-without-minio" title="Permanent link">&para;</a></h3>
+<h3 id="testing-without-s3">Testing without S3<a class="headerlink" href="#testing-without-s3" title="Permanent link">&para;</a></h3>
 <p><code>FakeObjectStorageClient</code> (in <code>tempest_fastapi_sdk.testing.fakes</code>) stands in
-for <code>AsyncMinIOClient</code> — <code>SubjectObjectStorage</code> accepts any
+for <code>AsyncS3Client</code> — <code>SubjectObjectStorage</code> accepts any
 <code>SubjectStorageClient</code>, the protocol both satisfy — and keeps everything in a
 dict. <code>fail_delete(key)</code> makes the store refuse the deletion, which is the
 <code>SubjectErasureError</code> branch a real MinIO does not hand you on demand:</p>
@@ -13180,7 +13210,7 @@ dict. <code>fail_delete(key)</code> makes the store refuse the deletion, which i
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
 </span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
 </span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">    </span><span class="sd">"""Export, erase and a refused key, with no MinIO."""</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">    </span><span class="sd">"""Export, erase and a refused key, with no S3."""</span>
 </span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="n">client</span> <span class="o">=</span> <span class="n">FakeObjectStorageClient</span><span class="p">()</span>
 </span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    <span class="n">storage</span> <span class="o">=</span> <span class="n">SubjectObjectStorage</span><span class="p">(</span><span class="n">client</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"users"</span><span class="p">)</span>
 </span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>
@@ -13214,7 +13244,7 @@ prefix — so the uploaded file also shows up in <code>names</code> and in <code
 <ul>
 <li><strong><code>presign_put(subject_id, name, expires=...)</code></strong> returns the <code>PUT</code> URL of
   <code>key(subject_id, name)</code>. Defaults to 15 minutes, the same as
-  <code>AsyncMinIOClient.presigned_put_url</code>.</li>
+  <code>AsyncS3Client.presigned_put_url</code>.</li>
 <li><strong><code>stat(subject_id, name)</code></strong> returns the <code>ObjectStat</code> (size, content type,
   ETag, metadata) without downloading the object.</li>
 <li><strong><code>read(subject_id, name, max_bytes=...)</code></strong> reads the object. With
@@ -13256,7 +13286,7 @@ prefix — so the uploaded file also shows up in <code>names</code> and in <code
 </span><span id="__span-13-33"><a id="__codelineno-13-33" name="__codelineno-13-33" href="#__codelineno-13-33"></a>
 </span><span id="__span-13-34"><a id="__codelineno-13-34" name="__codelineno-13-34" href="#__codelineno-13-34"></a>
 </span><span id="__span-13-35"><a id="__codelineno-13-35" name="__codelineno-13-35" href="#__codelineno-13-35"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-13-36"><a id="__codelineno-13-36" name="__codelineno-13-36" href="#__codelineno-13-36"></a><span class="w">    </span><span class="sd">"""Direct upload, verification and acceptance, with no MinIO."""</span>
+</span><span id="__span-13-36"><a id="__codelineno-13-36" name="__codelineno-13-36" href="#__codelineno-13-36"></a><span class="w">    </span><span class="sd">"""Direct upload, verification and acceptance, with no S3."""</span>
 </span><span id="__span-13-37"><a id="__codelineno-13-37" name="__codelineno-13-37" href="#__codelineno-13-37"></a>    <span class="n">name</span><span class="p">,</span> <span class="n">url</span> <span class="o">=</span> <span class="k">await</span> <span class="n">start_upload</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span>
 </span><span id="__span-13-38"><a id="__codelineno-13-38" name="__codelineno-13-38" href="#__codelineno-13-38"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">storage</span><span class="o">.</span><span class="n">key</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="ow">in</span> <span class="n">url</span><span class="p">,</span> <span class="s2">"method=PUT"</span> <span class="ow">in</span> <span class="n">url</span><span class="p">)</span>
 </span><span id="__span-13-39"><a id="__codelineno-13-39" name="__codelineno-13-39" href="#__codelineno-13-39"></a>    <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">put_object</span><span class="p">(</span>
@@ -13294,7 +13324,7 @@ prefix — so the uploaded file also shows up in <code>names</code> and in <code
   upload goes away with <code>delete</code>.</li>
 <li><strong>A missing object</strong> (the app asked for the URL and never uploaded) makes
   <code>stat</code> and <code>read</code> raise the client's error, untranslated: <code>S3Error</code> (code
-  <code>NoSuchKey</code>) from <code>AsyncMinIOClient</code>, <code>FileNotFoundError</code> from
+  <code>NoSuchKey</code>) from <code>AsyncS3Client</code>, <code>FileNotFoundError</code> from
   <code>FakeObjectStorageClient</code>.</li>
 <li><strong>Storage disabled</strong> (<code>STORAGE_ENABLED=false</code>): all three raise
   <code>IntegrationDisabledException</code> (<code>503</code>), like <code>put</code> and <code>delete_all</code>.</li>
@@ -13302,7 +13332,7 @@ prefix — so the uploaded file also shows up in <code>names</code> and in <code
 <div class="admonition warning">
 <p class="admonition-title"><code>SubjectStorageClient</code> change</p>
 <p>The protocol gained <code>presigned_put_url</code>, <code>stat_object</code> and
-<code>stream_object</code>. <code>AsyncMinIOClient</code> and <code>FakeObjectStorageClient</code> already
+<code>stream_object</code>. <code>AsyncS3Client</code> and <code>FakeObjectStorageClient</code> already
 satisfy it; your own client implementing the protocol must add all three
 to keep passing the type-checker.</p>
 </div>
@@ -13358,7 +13388,7 @@ signs the checked type into the link.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>SubjectStorageClient</code> change</p>
 <p>The protocol gained <code>presigned_post_policy</code>, and <code>presigned_get_url</code>
-gained <code>filename</code>, <code>media_type</code> and <code>as_attachment</code>. <code>AsyncMinIOClient</code>,
+gained <code>filename</code>, <code>media_type</code> and <code>as_attachment</code>. <code>AsyncS3Client</code>,
 <code>LocalObjectStorageClient</code> and <code>FakeObjectStorageClient</code> already comply;
 a client of yours implementing the protocol needs both to keep passing
 the type-checker.</p>

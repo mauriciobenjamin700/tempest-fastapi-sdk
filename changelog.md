@@ -7,6 +7,131 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-10
+
+### Added
+
+- **`REMOVED_ENV_VARS` no `BaseAppSettings`.** `ClassVar` (nome antigo →
+  nome novo) para variável de ambiente que o settings deixou de ler: com o
+  nome antigo ainda definido no ambiente ou no `.env`, construir o settings
+  levanta `SettingsError` listando `ANTIGO -> NOVO`, sem imprimir valor, em
+  vez de cair em silêncio no default do campo. Juntado pela MRO como
+  `DEPRECATED_ENV_ALIASES`; um nome que alguma classe ainda lista como alias
+  volta a ser lido e não é recusado. É o passo depois de aposentar um par de
+  `DEPRECATED_ENV_ALIASES` (`docs/recipes/env-migration.md`, seção "Depois do
+  corte"); o `StorageSettings` o usa para as `MINIO_*`
+  (`tests/settings/test_deprecated_env_aliases.py::TestRemovedEnvVars`).
+
+### Changed
+
+- **Quebra: a superfície de object storage passa a se chamar S3, não MinIO,
+  sem apelido.** O cliente sempre falou a API S3 com qualquer storage
+  compatível (AWS S3, MinIO, R2, B2...); o nome sugeria que precisava de um
+  servidor MinIO. `AsyncMinIOClient` → `AsyncS3Client`,
+  `BucketRoutedMinIOClient` → `BucketRoutedS3Client`
+  (`tempest_fastapi_sdk.storage` e `storage.bucket_router`),
+  `MinIOUploadStorage` → `S3UploadStorage` (`tempest_fastapi_sdk.utils` e
+  `utils.storage_backends`), módulo `storage.minio_client` →
+  `storage.s3_client`, `StorageSettings.minio_kwargs()` → `storage_kwargs()`,
+  `ArtifactRegistry(minio=)` / `.minio` → `s3=` / `.s3`, extra `[minio]` →
+  `[s3]` (mesma dependência, `minio>=7.2.20`). Como toda quebra de major,
+  o nome antigo deixa de existir na 1.0.0, sem aviso de depreciação: o
+  import levanta `ImportError`, o módulo `ModuleNotFoundError`,
+  `minio_kwargs()` e `.minio` `AttributeError`, `minio=` `TypeError`
+  (`tests/storage/test_minio_names_removed.py`), e
+  `uv pip install ".[minio]"` instala sem o `minio`, com
+  `warning: The package ... does not have an extra named minio`.
+  `tempest new --extras minio` grava `[minio]` como está, sem provider de
+  storage; `[s3]` liga os blocos `@@if s3@@` e o serviço `minio` do compose
+  (o servidor MinIO local, `S3_EXTRAS`); a linha do `tempest doctor` passa
+  de `minio` a `s3`. Ficam com o nome do produto a dependência
+  `minio>=7.2.20`, o serviço e as imagens do servidor MinIO no compose
+  (`MINIO_IMAGE`, `MINIO_MC_IMAGE`, `MINIO_ROOT_*`), o default `minioadmin`
+  e as `MINIO_*` de `REMOVED_ENV_VARS`. Novo guard
+  `tests/test_s3_naming_guard.py`: nome público com `minio` não volta.
+  **Migração:** a 0.392.x não avisava estes nomes, então procure-os com
+  `grep -rn "MinIO\|minio_kwargs\|minio_client\|minio=\|\.minio\b\|\[minio\]" .`
+  e troque cada um pelo nome S3 da tabela em `docs/migration/1-0.md#minio-s3`
+  (`AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage`,
+  `storage.s3_client`, `storage_kwargs()`, `s3=`/`.s3`,
+  `"tempest-fastapi-sdk[s3]"`).
+
+- **Quebra (tipagem): 51 retornos públicos que a 0.x publicou com `Any` aninhado saem estreitados (#843, #1073).** Nada muda em runtime — o valor devolvido é o mesmo da 0.392.0 (`tests/utils/test_metrics.py::TestMetricsUtils::test_to_dict_is_the_asdict_of_0x` fixa o `to_dict()` das métricas contra o `dataclasses.asdict` da 0.x, com `load_average` ainda tupla) —, mas o type-checker do consumidor passa a ver o tipo. Medido com `uv run pytest tests/test_public_nested_any_return_guard.py`: o `mypy --strict` recusa, função por função, o consumidor escrito contra as anotações da 0.x (`REFUSED_0X_FUNCTIONS`, 12 formas) e aceita o mesmo consumidor migrado como abaixo.
+  - **Paginação → `TypedDict` genérico** (`tempest_fastapi_sdk.db`: `OffsetPageDict`, `CursorPageDict`, `ChangesPageDict`): `BaseRepository.paginate`/`cursor_paginate`/`changes_since`, `TenantScopedRepository.paginate`/`cursor_paginate`, `BaseService.paginate`, `BaseController.paginate`, `ChatService.list_messages`, `ReviewService.list_comments`, `WalletLedger.statement`, `WalletService.statement` e a rota `get_statement` do `make_wallet_router`. `changes_since` devolve um dict novo (`{**page, "server_time": ...}`) em vez de mutar o da página.
+  - **Snapshots → `TypedDict`**: `RoomMember.public` → `RoomPlayerDict`, `Room.snapshot` → `RoomSnapshotDict` (`tempest_fastapi_sdk.rooms`, definidos em `rooms.snapshots`, que também passa a definir `RoomState`), `PushFanoutResult.as_dict` → `PushFanoutSummaryDict` (`.push`), `RetryPolicy.as_labels` → `RetryLabelsDict` (`.tasks`), `CPUMetrics`/`MemoryMetrics`/`DiskMetrics`/`GPUMetrics`/`SystemMetrics.to_dict` → `*MetricsDict` (`.utils`).
+  - **Factories de dependency `Coroutine[Any, Any, X]` → `Awaitable[X]`**: `make_token_dependency`, `make_role_dependency`, `make_permission_dependency`, `make_rate_limit_dependency`, `key_by_body_field`, `make_signed_path_dependency`, `WebhookSignatureVerifier.dependency`, `RSAWebhookSignatureVerifier.dependency`, `make_permission_checker`, `LocalObjectStorageClient.signature_dependency`, e as de webhook de provedor (`make_zap_webhook_dependency`, `make_mercado_pago_webhook_dependency`, `make_mercado_pago_webhook_delivery_dependency`, `make_openpix_webhook_dependency`, `make_stripe_webhook_dependency`, `make_revenuecat_webhook_dependency`). `UserAuthService.current_user_dependency` passa de `Coroutine[Any, Any, Any]` a `Awaitable[Any]` (o usuário segue `Any`: o serviço não é genérico no model, e tipá-lo `BaseUserModel` obrigaria `cast` em toda rota que lê coluna da subclasse).
+  - **`make_jwt_user_dependency` carrega o tipo do loader**: `Callable[..., Awaitable[UserT]]` sem `soft` (o default) e `Callable[..., Awaitable[UserT | None]]` com `soft=True`, por overload; `user_loader` aceita `Callable[..., Awaitable[UserT | None]]`.
+  - **JSON livre → `JsonValue`**: `schema_of`, `strict_json_schema`, `extract_json_object`, `extract_json_list`, `load_spec`, `resolve_ref`, `deref`, `load_asyncapi_spec`, `decode_cursor`.
+  - **`subscribe` e `task_method` preservam a assinatura do método decorado** (e os `mark` internos deles): chamar o handler com um tipo que ele não declara passa a ser erro de tipo.
+  - Alargados, sem quebra (aceitam mais do que antes): `make_sse_router(current_user=, fallback_user=)`, o `authorize=` (e `channel_active=`) dos routers de `geo`, para receberem as dependencies `Awaitable` acima.
+
+  **Migração:** rota ou variável anotada `dict[str, Any]` que recebe um desses retornos passa a anotar o `TypedDict` (`-> OffsetPageDict[UserModel]`, `-> RoomSnapshotDict`, `-> SystemMetricsDict`) ou copia (`dict(page)`); quem passava a dependency para `asyncio.create_task` ou a guardava numa variável `Coroutine` usa `await dep()` ou `asyncio.ensure_future(dep())` e anota `Callable[..., Awaitable[X]]`; leitura aninhada de `JsonValue` (`schema_of(M)["properties"].keys()`, `decode_cursor(c)["id"]`) estreita com `isinstance` antes de usar; handler de `subscribe`/`task_method` é chamado com o tipo que declara (`Args(city="x")`, não `{"city": "x"}`); o usuário de `make_jwt_user_dependency(..., soft=True)` é checado contra `None` antes de ler atributo.
+
+### Removed
+
+- **Quebra: a raiz `tempest_fastapi_sdk` exporta só o núcleo (#1085,
+  #1073).** Os ~890 nomes fora dos 16 do núcleo, depreciados na 0.392.0,
+  saem da raiz: o bloco `TYPE_CHECKING`, o mapa do `__getattr__` e as 891
+  entradas de `DEPRECATIONS` derivadas dele (`root_export_deprecations()`,
+  `ROOT_EXPORTS_DEPRECATED_SINCE`, `SUBPACKAGE_ALIASES`). O nome continua
+  igual no subpacote do domínio. `from tempest_fastapi_sdk import X` levanta
+  `ImportError: cannot import name 'X' from 'tempest_fastapi_sdk'`;
+  `tempest_fastapi_sdk.X` levanta `AttributeError` com a mensagem que aponta
+  o guia de migração; o `mypy --strict` do consumidor acusa
+  `Module "tempest_fastapi_sdk" has no attribute "X"`
+  (`tests/core/test_root_surface.py`). `import tempest_fastapi_sdk` segue
+  carregando um módulo só (#611, `tests/test_lazy_init_guard.py`), e o
+  `__init__.py` raiz caiu de 1094 para 143 linhas, saindo do
+  `OVERSIZED_FILES`. O runtime não guarda a tabela "nome → subpacote": a
+  `reference/top` do site a renderiza a partir do mapa da 0.392.0, congelado
+  em `mkdocs_hooks/former_root_exports.json`.
+  **Migração:** antes de subir, rode a suíte na 0.392.0 com
+  `-W error::tempest_fastapi_sdk.core.TempestDeprecationWarning` e troque
+  cada import que ela acusar pelo da mensagem
+  (`from tempest_fastapi_sdk import PasswordUtils` →
+  `from tempest_fastapi_sdk.utils import PasswordUtils`); da raiz, importe só
+  o núcleo. Tabela e passo a passo em `docs/migration/1-0.md`.
+- **Quebra: apelidos BR sem sufixo `Field` saem.** `CPF`, `CNPJ`,
+  `CPFOrCNPJ`, `PhoneBR` e `CEP`, depreciados na 0.390.0, saem de
+  `tempest_fastapi_sdk.utils` (e de `utils.regex`) e da raiz.
+  **Migração:** `CPF` → `CPFField`, `CNPJ` → `CNPJField`,
+  `CPFOrCNPJ` → `CPFOrCNPJField`, `PhoneBR` → `PhoneBRField`,
+  `CEP` → `CEPField`, importados de `tempest_fastapi_sdk.utils`.
+- **Quebra: `AsyncBrokerManager` sai.** O nome de antes da 0.94.0,
+  depreciado na 0.390.0, sai de `tempest_fastapi_sdk.queue` e de
+  `queue.manager`.
+  **Migração:** `from tempest_fastapi_sdk.queue import AsyncQueueManager`;
+  é a mesma classe.
+- **Quebra: `testing.test_database` e `testing.test_session` saem.**
+  Depreciados na 0.309.0 (o pytest os coletava como teste fantasma).
+  **Migração:** `make_test_database` e `make_test_session`, com os mesmos
+  parâmetros, de `tempest_fastapi_sdk.testing`.
+- **Quebra: `MinIOSettings` sai.** A subclasse depreciada de
+  `StorageSettings` (0.309.0) sai de `tempest_fastapi_sdk.settings`, com as
+  propriedades `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY` e as outras `MINIO_*`
+  que só ela tinha (`minio_kwargs()` também sai, veja Changed).
+  **Migração:** componha `StorageSettings` e leia os campos `STORAGE_*`.
+- **Quebra: as variáveis `MINIO_*` do storage não são mais lidas.** O
+  `StorageSettings` deixa de declará-las em `DEPRECATED_ENV_ALIASES`
+  (`SDK_ENV_ALIASES_REMOVED_IN = "1.0.0"`) e as lista em `REMOVED_ENV_VARS`:
+  um deploy que ainda define `MINIO_ENDPOINT` (ou qualquer das oito) não sobe
+  com o default do MinIO local, levanta `SettingsError` com
+  `MINIO_ENDPOINT -> STORAGE_ENDPOINT`
+  (`tests/settings/test_storage_settings.py`). `MINIO_ROOT_USER` e
+  `MINIO_ROOT_PASSWORD`, do container do MinIO, não são do SDK e não entram.
+  **Migração:** renomeie cada `MINIO_X` para `STORAGE_X` no ambiente e no
+  `.env` e apague a antiga (`ENDPOINT`, `ACCESS_KEY`, `SECRET_KEY`,
+  `SECURE`, `REGION`, `DEFAULT_BUCKET`, `PUBLIC_ENDPOINT`,
+  `PUBLIC_SECURE`).
+- `DEPRECATIONS` fica vazio: a 1.0.0 apaga as entradas da 0.x junto com os
+  nomes, e o que ela mesma renomeia (MinIO → S3) sai sem entrada, porque uma
+  major quebra direto. Depois da 1.0 uma minor que renomeia ou remove nome
+  público avisa por pelo menos `MIN_DEPRECATION_MINORS` (10) minors e o
+  `removed_in` é sempre uma major (`X.0.0`), cobertos por
+  `tests/test_deprecation_registry_guard.py::TestPostOneWindow`; o guard
+  roda as checagens na versão que o branch vai cortar
+  (`RELEASE_UNDER_PREPARATION`) e mede o `since` contra ela, e aceita nome
+  antigo pontilhado (método ou atributo de classe pública).
 ## [0.392.1] — 2026-12-10
 
 ### Fixed

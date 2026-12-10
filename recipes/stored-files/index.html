@@ -7869,7 +7869,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12084,6 +12084,8 @@
       
         
       
+        
+      
     
     
     
@@ -12146,6 +12148,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12679,8 +12709,8 @@ serviço que cuida disso reescreve a mesma dança na mão:</p>
 <p>O <code>StoredFileServiceMixin</code> faz esse fluxo <strong>uma vez</strong>, parametrizado pelo
 <strong>nome do campo</strong> — então um mesmo serviço cuida de vários campos de arquivo
 sem repetição. Ele monta por cima do <a href="../uploads/"><code>UploadUtils</code></a> (upload +
-validação) e do <a href="../storage/"><code>AsyncMinIOClient</code></a> (presigned URL); requer os
-extras <code>[upload]</code> e <code>[minio]</code>.</p>
+validação) e do <a href="../storage/"><code>AsyncS3Client</code></a> (presigned URL); requer os
+extras <code>[upload]</code> e <code>[s3]</code>.</p>
 <div class="admonition info">
 <p class="admonition-title">Escopo: o caso comum</p>
 <p>Cobre <strong>uma chave por campo → URL presigned</strong>. Thumbnails, variantes
@@ -12693,7 +12723,7 @@ pra esses, componha o <code>UploadUtils</code> direto.</p>
 (tamanho, tipos aceitos, bucket):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseService</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.services</span><span class="w"> </span><span class="kn">import</span> <span class="n">StoredFileServiceMixin</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">UploadUtils</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserModel</span>
@@ -12708,7 +12738,7 @@ pra esses, componha o <code>UploadUtils</code> direto.</p>
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>        <span class="bp">self</span><span class="p">,</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>        <span class="n">repository</span><span class="p">:</span> <span class="n">UserRepository</span><span class="p">,</span>
-</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="n">storage</span><span class="p">:</span> <span class="n">AsyncMinIOClient</span><span class="p">,</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="n">storage</span><span class="p">:</span> <span class="n">AsyncS3Client</span><span class="p">,</span>
 </span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>        <span class="n">upload_utils</span><span class="p">:</span> <span class="n">UploadUtils</span><span class="p">,</span>
 </span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 </span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">repository</span><span class="p">)</span>
@@ -12751,8 +12781,8 @@ configuração (bucket, tamanho máximo, tipos aceitos). Em vez disso ele
 <strong>lê os colaboradores de <code>self</code></strong> via <em>structural typing</em> (Protocols
 <code>SupportsUpload</code> e <code>SupportsPresign</code>): qualquer objeto com os métodos certos
 serve. Consequência prática: <strong>importar o mixin não puxa os extras</strong>
-<code>[upload]</code>/<code>[minio]</code> — eles só entram quando você de fato instancia um
-<code>UploadUtils</code> / <code>AsyncMinIOClient</code>.</p>
+<code>[upload]</code>/<code>[s3]</code> — eles só entram quando você de fato instancia um
+<code>UploadUtils</code> / <code>AsyncS3Client</code>.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title"><code>repository: Any</code> no mixin — e o mypy</p>
@@ -12934,7 +12964,7 @@ um <strong>no-op</strong>: a entidade volta sem <code>commit</code> e sem chamar
 <li>Misture <code>StoredFileServiceMixin[Model]</code> no serviço (<strong>depois</strong> de
   <code>BaseService[Repo, Response]</code> na MRO) e exponha <code>upload_utils</code> + <code>storage</code>.
   O mixin não tem estado próprio: lê os colaboradores de <code>self</code> via Protocol,
-  então importá-lo não puxa os extras <code>[upload]</code>/<code>[minio]</code>.</li>
+  então importá-lo não puxa os extras <code>[upload]</code>/<code>[s3]</code>.</li>
 <li><code>set_file(ref, file, *, field, subdir=...)</code> → sobe, troca a antiga,
   persiste. Detach-safe.</li>
 <li><code>file_url(key, *, expires=...)</code> → URL presigned ou <code>None</code>.</li>

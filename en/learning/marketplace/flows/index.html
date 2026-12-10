@@ -7532,7 +7532,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12103,6 +12103,8 @@
       
         
       
+        
+      
     
     
     
@@ -12165,6 +12167,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12787,7 +12817,7 @@
     participant CT as ProductController
     participant PS as ProductService
     participant VS as VariantService
-    participant ST as AsyncMinIOClient
+    participant ST as AsyncS3Client
     participant DB as Postgres
 
     M-&gt;&gt;R: POST /products {title, description, variants:[{sku, attrs, price_cents}]}
@@ -12808,7 +12838,7 @@
     R-&gt;&gt;ST: presigned_put_url("products/{id}/{uuid}.jpg", 15min)
     ST--&gt;&gt;R: {key, url}
     R--&gt;&gt;M: {key, url}
-    M-&gt;&gt;ST: PUT bytes directly to MinIO via presigned URL
+    M-&gt;&gt;ST: PUT bytes directly to S3 via presigned URL
     M-&gt;&gt;R: PATCH /products/{id} {image_keys: [...keys]}
     R-&gt;&gt;PS: attach_images(product_id, keys)
     PS-&gt;&gt;DB: UPDATE products SET image_keys = ...
@@ -12817,7 +12847,7 @@
 <p><strong>SDK touchpoints:</strong></p>
 <ul>
 <li>Product creation is a single transaction — product + variants + first <code>PriceHistory</code> row.</li>
-<li>Images <strong>never flow through the API</strong> — the client <code>PUT</code>s directly to MinIO via a presigned URL minted by <code>AsyncMinIOClient.presigned_put_url</code> (<code>MinIOUploadStorage.presigned_url</code> is GET/read-only and cannot be used for upload).</li>
+<li>Images <strong>never flow through the API</strong> — the client <code>PUT</code>s directly to S3 via a presigned URL minted by <code>AsyncS3Client.presigned_put_url</code> (<code>S3UploadStorage.presigned_url</code> is GET/read-only and cannot be used for upload).</li>
 <li>The public catalog reads <code>image_keys</code> and mints presigned read URLs (1h TTL).</li>
 </ul>
 <h2 id="4-idempotent-checkout">4. Idempotent checkout<a class="headerlink" href="#4-idempotent-checkout" title="Permanent link">&para;</a></h2>

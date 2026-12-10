@@ -7803,7 +7803,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12186,6 +12186,8 @@
       
         
       
+        
+      
     
     
     
@@ -12248,6 +12250,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -13083,7 +13113,7 @@ RFC 6750 §3 challenge. Measured with the three dependencies mounted under
 </span></code></pre></div>
 <h3 id="downloads-carry-the-same-headers">Downloads carry the same headers<a class="headerlink" href="#downloads-carry-the-same-headers" title="Permanent link">&para;</a></h3>
 <p>A file served by <code>DownloadUtils</code>, <code>FileStoreUtils</code> or
-<code>AsyncMinIOClient.download_response</code> does not go through
+<code>AsyncS3Client.download_response</code> does not go through
 <code>HardenedStaticFiles</code>, but carries the same <code>DEFAULT_STATIC_SECURITY_HEADERS</code>
 — a header of the same name passed in <code>headers=</code> wins. And
 <code>as_attachment=False</code> only becomes <code>inline</code> for a type in

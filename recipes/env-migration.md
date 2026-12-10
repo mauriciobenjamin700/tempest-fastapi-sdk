@@ -246,6 +246,48 @@ que ela sobreviva esquecida no ambiente.
     ambiente ou do construtor, o `.env` continua fora da leitura de aliases e
     conversores.
 
+## Depois do corte: `REMOVED_ENV_VARS`
+
+Use quando você apagar um par de `DEPRECATED_ENV_ALIASES`. Sem o alias, o
+nome antigo vira só mais uma variável que ninguém lê, e o deploy que ainda o
+carrega sobe no default do campo sem avisar. Mova o par para
+`REMOVED_ENV_VARS` e esse deploy para no boot:
+
+```python
+from collections.abc import Mapping
+from typing import ClassVar
+
+from tempest_fastapi_sdk.settings import BaseAppSettings
+
+
+class Settings(BaseAppSettings):
+    """Settings do serviço, depois de aposentar APP_PUBLIC_URL."""
+
+    REMOVED_ENV_VARS: ClassVar[Mapping[str, str]] = {
+        "APP_PUBLIC_URL": "PUBLIC_BASE_URL",
+    }
+
+    PUBLIC_BASE_URL: str = "http://localhost:8000"
+
+
+settings = Settings()
+```
+
+Com `APP_PUBLIC_URL` no ambiente ou no `.env`:
+
+```text
+pydantic_settings.exceptions.SettingsError: Environment variables that are no longer read are set:
+  - APP_PUBLIC_URL -> PUBLIC_BASE_URL
+Each one used to fill the setting on its right, which now falls back to its default. Rename it in the environment and the .env file.
+```
+
+O valor nunca entra na mensagem. Como `DEPRECATED_ENV_ALIASES`, o mapa é
+juntado por toda a MRO; um nome que alguma classe ainda lista em
+`DEPRECATED_ENV_ALIASES` volta a ser lido e não é recusado. É assim que o
+`StorageSettings` trata as `MINIO_*` desde a 1.0.0 (veja o
+[Guia de migração 1.0](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/1-0.md)); o comportamento está em
+`tests/settings/test_deprecated_env_aliases.py`.
+
 ## Recap
 
 - **1:1:** declare `DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]]`
@@ -257,7 +299,9 @@ que ela sobreviva esquecida no ambiente.
   nunca vai para erro, aviso ou log.
 - **Corte final:** ligue `ENV_ALIASES_STRICT=true` para barrar qualquer
   variável legada antes de remover o mapa de migração.
+- **Depois do corte:** mova o par para `REMOVED_ENV_VARS`; o nome antigo
+  ainda definido recusa o boot em vez de cair no default.
 
 Veja também: [Settings (mixins e ordem de composição)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/settings.md),
-[Storage (MinIO/S3)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage.md),
+[Storage (S3)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/storage.md),
 [Referência de `settings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings.md#tempest_fastapi_sdk.settings.base.DeprecatedEnvAliasesSettingsSource).

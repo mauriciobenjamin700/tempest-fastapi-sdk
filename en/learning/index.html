@@ -7532,7 +7532,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -11918,6 +11918,8 @@
       
         
       
+        
+      
     
     
     
@@ -11980,6 +11982,34 @@
     
   
     Index
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migration 1.0
   
 
     
@@ -12524,7 +12554,7 @@
 <li>Orders run a state machine (<code>PENDING → PAID → SHIPPED → DELIVERED</code> + cancellation).</li>
 <li>Stock is an append-only ledger (auditable).</li>
 </ul>
-<p>Covers JWT auth, multi-tenant via memberships, cursor pagination, checkout idempotency, uploads (product images via MinIO), transactional emails (invitations / confirmations), SSE (real-time order status), Prometheus metrics.</p>
+<p>Covers JWT auth, multi-tenant via memberships, cursor pagination, checkout idempotency, uploads (product images via S3), transactional emails (invitations / confirmations), SSE (real-time order status), Prometheus metrics.</p>
 <h2 id="how-to-use-this-section">How to use this section<a class="headerlink" href="#how-to-use-this-section" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Read the <strong>business rules</strong> first — understand the domain before coding.</li>

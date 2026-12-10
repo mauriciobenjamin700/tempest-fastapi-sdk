@@ -7461,6 +7461,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#depois-do-corte-removed_env_vars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Depois do corte: REMOVED_ENV_VARS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7830,7 +7841,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12045,6 +12056,8 @@
       
         
       
+        
+      
     
     
     
@@ -12107,6 +12120,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12844,6 +12885,40 @@ na tupla retornada. Com <code>EnvironmentSettings</code> e <code>ENV=test</code>
 ambiente ou do construtor, o <code>.env</code> continua fora da leitura de aliases e
 conversores.</p>
 </div>
+<h2 id="depois-do-corte-removed_env_vars">Depois do corte: <code>REMOVED_ENV_VARS</code><a class="headerlink" href="#depois-do-corte-removed_env_vars" title="Permanent link">&para;</a></h2>
+<p>Use quando você apagar um par de <code>DEPRECATED_ENV_ALIASES</code>. Sem o alias, o
+nome antigo vira só mais uma variável que ninguém lê, e o deploy que ainda o
+carrega sobe no default do campo sem avisar. Mova o par para
+<code>REMOVED_ENV_VARS</code> e esse deploy para no boot:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassVar</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">BaseAppSettings</span><span class="p">):</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">    </span><span class="sd">"""Settings do serviço, depois de aposentar APP_PUBLIC_URL."""</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">REMOVED_ENV_VARS</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>        <span class="s2">"APP_PUBLIC_URL"</span><span class="p">:</span> <span class="s2">"PUBLIC_BASE_URL"</span><span class="p">,</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="p">}</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>    <span class="n">PUBLIC_BASE_URL</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"http://localhost:8000"</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span></code></pre></div>
+<p>Com <code>APP_PUBLIC_URL</code> no ambiente ou no <code>.env</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pydantic_settings.exceptions.SettingsError: Environment variables that are no longer read are set:
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  - APP_PUBLIC_URL -&gt; PUBLIC_BASE_URL
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>Each one used to fill the setting on its right, which now falls back to its default. Rename it in the environment and the .env file.
+</span></code></pre></div>
+<p>O valor nunca entra na mensagem. Como <code>DEPRECATED_ENV_ALIASES</code>, o mapa é
+juntado por toda a MRO; um nome que alguma classe ainda lista em
+<code>DEPRECATED_ENV_ALIASES</code> volta a ser lido e não é recusado. É assim que o
+<code>StorageSettings</code> trata as <code>MINIO_*</code> desde a 1.0.0 (veja o
+<a href="../../migration/1-0/">Guia de migração 1.0</a>); o comportamento está em
+<code>tests/settings/test_deprecated_env_aliases.py</code>.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>1:1:</strong> declare <code>DEPRECATED_ENV_ALIASES: ClassVar[Mapping[str, str]]</code>
@@ -12855,9 +12930,11 @@ conversores.</p>
   nunca vai para erro, aviso ou log.</li>
 <li><strong>Corte final:</strong> ligue <code>ENV_ALIASES_STRICT=true</code> para barrar qualquer
   variável legada antes de remover o mapa de migração.</li>
+<li><strong>Depois do corte:</strong> mova o par para <code>REMOVED_ENV_VARS</code>; o nome antigo
+  ainda definido recusa o boot em vez de cair no default.</li>
 </ul>
 <p>Veja também: <a href="../settings/">Settings (mixins e ordem de composição)</a>,
-<a href="../storage/">Storage (MinIO/S3)</a>,
+<a href="../storage/">Storage (S3)</a>,
 <a href="../../reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.base.DeprecatedEnvAliasesSettingsSource">Referência de <code>settings</code></a>.</p>
 
 

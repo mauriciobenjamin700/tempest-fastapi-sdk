@@ -321,7 +321,7 @@ app.mount(
 ### Downloads levam os mesmos headers
 
 Arquivo servido por `DownloadUtils`, `FileStoreUtils` ou
-`AsyncMinIOClient.download_response` não passa pelo `HardenedStaticFiles`, mas
+`AsyncS3Client.download_response` não passa pelo `HardenedStaticFiles`, mas
 sai com os mesmos `DEFAULT_STATIC_SECURITY_HEADERS` — header com o mesmo nome
 passado em `headers=` vence. E `as_attachment=False` só vira `inline` para tipo
 em `INLINE_SAFE_MEDIA_TYPES` (imagem raster, PDF, texto puro, áudio e vídeo);

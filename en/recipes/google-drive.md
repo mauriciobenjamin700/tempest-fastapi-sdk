@@ -6,7 +6,7 @@ wires `UploadUtils` to a company folder (or Shared Drive) through a
 **service account**: no user login, no consent screen.
 
 The backend is `GoogleDriveUploadStorage`. It implements the same
-`UploadStorage` protocol as the local disk and MinIO, so your upload route
+`UploadStorage` protocol as the local disk and S3, so your upload route
 does not change at all: only the object passed as `backend=`.
 
 ```bash
@@ -295,7 +295,7 @@ Piece by piece:
 - **`UploadUtils(backend=storage, ...)`** still validates extension, MIME,
   size and magic bytes before any byte leaves the service.
 - **`uploads.save(...)`** returns the *key* (`contracts/<uuid>.pdf`). That is
-  what you store in the database, as with the local disk and MinIO.
+  what you store in the database, as with the local disk and S3.
 
 ## How a key becomes a file
 
@@ -331,7 +331,7 @@ permanently deletes (`files.delete`, no trash) every match and returns
 Writing a key that already exists **replaces the content of that same
 file**: same id, same link, new media (resumable `files.update`). No new file
 is created, and `exists` keeps finding exactly one — the same behaviour as
-overwriting on the local disk or MinIO.
+overwriting on the local disk or S3.
 
 !!! warning "Two simultaneous writes of a new key"
     As far as the Drive documentation shows, there is no conditional create

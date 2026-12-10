@@ -7728,7 +7728,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12172,6 +12172,8 @@
       
         
       
+        
+      
     
     
     
@@ -12234,6 +12236,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -12760,7 +12790,7 @@ numa máquina só, esse servidor é uma peça a mais para subir, atualizar e
 vigiar.</p>
 <p><code>LocalObjectStorageClient</code> guarda os objetos <strong>num diretório do próprio
 servidor</strong> e responde às mesmas chamadas do
-<a href="../storage/"><code>AsyncMinIOClient</code></a> — <code>put_object</code>, <code>stat_object</code>,
+<a href="../storage/"><code>AsyncS3Client</code></a> — <code>put_object</code>, <code>stat_object</code>,
 <code>stream_object</code>, <code>list_objects</code>, <code>remove_object</code>, <code>remove_objects</code>,
 <code>presigned_get_url</code>, <code>presigned_put_url</code>. O resto do serviço não muda.</p>
 <p>O que muda é o link. Um disco não tem endpoint que o navegador alcance, então
@@ -13026,7 +13056,7 @@ emitido, não no upload do usuário.</p>
 <p><code>StorageSettings</code> escolhe entre S3 e disco com <code>STORAGE_BACKEND</code>, e
 <code>build_storage_client()</code> monta o cliente certo:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">StorageSettings</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncMinIOClient</span><span class="p">,</span> <span class="n">LocalObjectStorageClient</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.storage</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncS3Client</span><span class="p">,</span> <span class="n">LocalObjectStorageClient</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
 </span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">StorageSettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
@@ -13034,7 +13064,7 @@ emitido, não no upload do usuário.</p>
 </span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
 </span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
 </span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">client</span><span class="p">:</span> <span class="n">AsyncMinIOClient</span> <span class="o">|</span> <span class="n">LocalObjectStorageClient</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">build_storage_client</span><span class="p">()</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">client</span><span class="p">:</span> <span class="n">AsyncS3Client</span> <span class="o">|</span> <span class="n">LocalObjectStorageClient</span> <span class="o">=</span> <span class="n">settings</span><span class="o">.</span><span class="n">build_storage_client</span><span class="p">()</span>
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>STORAGE_BACKEND=local
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>STORAGE_LOCAL_DIR=/var/lib/app/storage
@@ -13447,7 +13477,7 @@ servidor.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>LocalObjectStorageClient</code> guarda objetos num diretório e fala a mesma
-  língua do <code>AsyncMinIOClient</code>.</li>
+  língua do <code>AsyncS3Client</code>.</li>
 <li>Os links "presigned" apontam para a API; <code>make_local_storage_router</code> os
   serve, na raiz do app.</li>
 <li><code>STORAGE_BACKEND=local</code> + <code>build_storage_client()</code> trocam o backend sem
@@ -13502,7 +13532,7 @@ servidor.</p>
       <nav class="md-footer__inner md-grid" aria-label="Rodapé" >
         
           
-          <a href="../storage/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Storage (MinIO/S3)">
+          <a href="../storage/" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Storage (S3)">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -13512,7 +13542,7 @@ servidor.</p>
                 Anterior
               </span>
               <div class="md-ellipsis">
-                Storage (MinIO/S3)
+                Storage (S3)
               </div>
             </div>
           </a>

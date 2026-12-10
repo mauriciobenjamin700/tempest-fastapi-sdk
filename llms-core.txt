@@ -1,6 +1,6 @@
 # tempest-fastapi-sdk
 
-> tempest-fastapi-sdk holds the shared FastAPI + SQLAlchemy 2.0 (async) + Pydantic v2 building blocks used across Tempest services. Core: BaseAppSettings (+ composable settings mixins), BaseModel, BaseRepository[Model], BaseService, BaseController, base/pagination schemas, the AppException hierarchy + handlers (with an i18n message catalog and OpenAPI error documentation), AsyncDatabaseManager and AlembicHelper. Batteries: JWT/OAuth2 auth with a bundled signup/login/reset flow and TOTP MFA, a Django-style admin site, typed SSR pages, Server-Sent Events and WebSockets, Redis cache, FastStream queues and TaskIQ tasks (retries + dead letters), MinIO/S3 storage and uploads, Web Push, feature flags, audit trail, rate limiting and idempotency middleware, Prometheus metrics and OpenTelemetry tracing, self-hosted generative AI (local LLM, embeddings, RAG, speech), geolocation, Brazilian document/phone/PIX validation, and a `tempest` CLI that scaffolds services and generates typed clients from an OpenAPI spec. Python >= 3.12. Optional features ship as extras: [cli-ops], [cli], [auth], [email], [upload], [cache], [websocket], [webpush], [metrics], [queue], [queue-kafka], [queue-nats], [queue-redis], [tasks], [tasks-redis], [admin], [admin-sql], [minio], [storage-encryption], [http], [oidc], [openapi], [prometheus], [mfa], [webauthn], [firebase], [fastmcp], [pdf], [pdf-read], [pdf-layout], [slides], [slides-mermaid], [spreadsheet], [image], [vision], [genai], [genai-quant], [genai-rag], [genai-audio], [genai-tts-coqui], [genai-diarization], [faces], [genai-ollama], [genai-hosted], [genai-chroma], [genai-structured], [genai-onnx], [genai-vlm], [genai-hub], [genai-image], [genai-sound], [modelops], [modelops-compose], [modelops-onnx], [modelops-sklearn], [geo], [google-drive], [ssr], [sqlite], [postgres], [kurrentdb], [otel], [tests], [all].
+> tempest-fastapi-sdk holds the shared FastAPI + SQLAlchemy 2.0 (async) + Pydantic v2 building blocks used across Tempest services. Core: BaseAppSettings (+ composable settings mixins), BaseModel, BaseRepository[Model], BaseService, BaseController, base/pagination schemas, the AppException hierarchy + handlers (with an i18n message catalog and OpenAPI error documentation), AsyncDatabaseManager and AlembicHelper. Batteries: JWT/OAuth2 auth with a bundled signup/login/reset flow and TOTP MFA, a Django-style admin site, typed SSR pages, Server-Sent Events and WebSockets, Redis cache, FastStream queues and TaskIQ tasks (retries + dead letters), MinIO/S3 storage and uploads, Web Push, feature flags, audit trail, rate limiting and idempotency middleware, Prometheus metrics and OpenTelemetry tracing, self-hosted generative AI (local LLM, embeddings, RAG, speech), geolocation, Brazilian document/phone/PIX validation, and a `tempest` CLI that scaffolds services and generates typed clients from an OpenAPI spec. Python >= 3.12. Optional features ship as extras: [cli-ops], [cli], [auth], [email], [upload], [cache], [websocket], [webpush], [metrics], [queue], [queue-kafka], [queue-nats], [queue-redis], [tasks], [tasks-redis], [admin], [admin-sql], [s3], [storage-encryption], [http], [oidc], [openapi], [prometheus], [mfa], [webauthn], [firebase], [fastmcp], [pdf], [pdf-read], [pdf-layout], [slides], [slides-mermaid], [spreadsheet], [image], [vision], [genai], [genai-quant], [genai-rag], [genai-audio], [genai-tts-coqui], [genai-diarization], [faces], [genai-ollama], [genai-hosted], [genai-chroma], [genai-structured], [genai-onnx], [genai-vlm], [genai-hub], [genai-image], [genai-sound], [modelops], [modelops-compose], [modelops-onnx], [modelops-sklearn], [geo], [google-drive], [ssr], [sqlite], [postgres], [kurrentdb], [otel], [tests], [all].
 
 
 ---
@@ -21,7 +21,7 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/index.md
 ## What you get out of the box
 
 !!! tip "Reach for the SDK when you would otherwise copy-paste these"
-    SQLAlchemy `BaseModel`, abstract `BaseUserModel` + `BaseUserTokenModel`, async `BaseRepository` with `bulk_create_values`/`bulk_upsert`, Pydantic schemas + pagination (offset + cursor), exception envelope + handlers, settings mixins with `title`/`description`/`examples`, async DB / Redis / RabbitMQ / TaskIQ managers, Brazilian validators, JWT / password / email (with Jinja2 templates) / upload (pluggable Local + MinIO backends) utilities, Server-Sent Events, Web Push, Django-style admin site, bundled auth flow (signup / activate / login / reset), OAuth2/OIDC (Google/GitHub + generic), CSRF / Idempotency / BodySize / Prometheus / RateLimit middlewares, typed httpx `HTTPClient` with retry + circuit-breaker, MinIO/S3 (`AsyncMinIOClient`), an Alembic hook that reorders base columns, and a single CLI (`tempest db`, `tempest user`, `tempest new`, `tempest generate`).
+    SQLAlchemy `BaseModel`, abstract `BaseUserModel` + `BaseUserTokenModel`, async `BaseRepository` with `bulk_create_values`/`bulk_upsert`, Pydantic schemas + pagination (offset + cursor), exception envelope + handlers, settings mixins with `title`/`description`/`examples`, async DB / Redis / RabbitMQ / TaskIQ managers, Brazilian validators, JWT / password / email (with Jinja2 templates) / upload (pluggable Local + S3 backends) utilities, Server-Sent Events, Web Push, Django-style admin site, bundled auth flow (signup / activate / login / reset), OAuth2/OIDC (Google/GitHub + generic), CSRF / Idempotency / BodySize / Prometheus / RateLimit middlewares, typed httpx `HTTPClient` with retry + circuit-breaker, S3 (`AsyncS3Client`), an Alembic hook that reorders base columns, and a single CLI (`tempest db`, `tempest user`, `tempest new`, `tempest generate`).
 
 | Module | Exports |
 | --- | --- |
@@ -38,10 +38,10 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/index.md
 | `tempest_fastapi_sdk.services` | `BaseService` |
 | `tempest_fastapi_sdk.settings` | `BaseAppSettings`, `ServerSettings`, `DatabaseSettings`, `RedisSettings`, `RabbitMQSettings`, `KafkaSettings`, `JWTSettings`, `AuthSettings`, `CORSSettings`, `EmailSettings`, `LogSettings`, `TokenSettings`, `UploadSettings`, `WebPushSettings`, `TaskIQSettings` |
 | `tempest_fastapi_sdk.sse` | `EventStream`, `ServerSentEvent`, `sse_response`, `SSEBroker` |
-| `tempest_fastapi_sdk.storage` | `AsyncMinIOClient`, `ObjectStat` |
+| `tempest_fastapi_sdk.storage` | `AsyncS3Client`, `ObjectStat` |
 | `tempest_fastapi_sdk.tasks` | `TaskQueue` (recommended typed facade), `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `tempest_fastapi_sdk.testing` | `make_test_session`, `make_test_database`, in-memory SQLite helpers |
-| `tempest_fastapi_sdk.utils` | `PasswordUtils`, `JWTUtils`, `EmailUtils` (with `render_template`), `UploadUtils`, `LocalUploadStorage`, `MinIOUploadStorage`, `HTTPClient`, `RetryPolicy`, `MetricsUtils`, `LogUtils`, `AttemptThrottle`, `DownloadUtils`, BR helpers, opaque-token helpers |
+| `tempest_fastapi_sdk.utils` | `PasswordUtils`, `JWTUtils`, `EmailUtils` (with `render_template`), `UploadUtils`, `LocalUploadStorage`, `S3UploadStorage`, `HTTPClient`, `RetryPolicy`, `MetricsUtils`, `LogUtils`, `AttemptThrottle`, `DownloadUtils`, BR helpers, opaque-token helpers |
 | `tempest_fastapi_sdk.webpush` | `WebPushDispatcher`, `WebPushPayloadSchema`, `WebPushSubscriptionSchema` |
 
 ## Five-minute quickstart
@@ -208,7 +208,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | KurrentDB (formerly EventStoreDB) backend of the event store: `KurrentDBEventStore`. The SQL backend (`SqlEventStore`) needs no extra. Included in `[all]`. Weighs 34 MB in a clean venv (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7.9 MB, `setuptools` 3.9 MB), because the client asks for `grpcio[protobuf]`; `pip-audit` found no advisory in the 2026-11-12 resolution. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/event-sourcing.md) |
 | `[metrics]` | `psutil`, `nvidia-ml-py` | `MetricsUtils` |
 | `[mfa]` | `pyotp`, `segno` | `TOTPHelper` + MFA/2FA (TOTP) endpoints on the bundled auth flow + enrollment QR code (`provisioning_qr_terminal`, `provisioning_qr_data_uri`) |
-| `[minio]` | `minio` | `AsyncMinIOClient`, `MinIOUploadStorage` |
+| `[s3]` (through 0.392.x: `[minio]`) | `minio` | `AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage` |
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark any callable: latency, RAM, GPU and energy (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); drift monitoring (`baseline_from_samples`, `PredictionMonitor`) and reading the compact format (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fuse a detector and a classifier into one `.onnx`: `fuse_detect_classify`. Running the fused graph is `[vision]` (`DetectClassify`), which pulls no `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | static analysis, ONNX benchmarking, `.onnx` → `.ort`, graph optimization and quantization — of raw graphs (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) and of transformers exports (`optimize_hf_onnx`, `quantize_hf_onnx`) |
@@ -251,14 +251,14 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 === "uv add"
 
     ```bash
-    uv add "tempest-fastapi-sdk[auth,upload,postgres]>=0.171.0"
+    uv add "tempest-fastapi-sdk[auth,upload,postgres]>=1.0.0"
     ```
 
 === "pyproject.toml"
 
     ```toml
     dependencies = [
-        "tempest-fastapi-sdk[auth,upload,postgres]>=0.171.0",
+        "tempest-fastapi-sdk[auth,upload,postgres]>=1.0.0",
     ]
     ```
 
@@ -319,7 +319,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
     `docker-compose.yaml`'s `prod` profile uses.
 
 !!! info "Lazy imports"
-    Since 0.7.1 every optional dependency is imported lazily at first instantiation, so `import tempest_fastapi_sdk` works even when only a subset of extras is installed. Instantiating a helper whose extra is missing raises `ImportError` with a clear hint pointing at the right extra. Since 0.326.0 the SDK's own modules load on demand too: `import tempest_fastapi_sdk` loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and `tempest --help` went from 0.94 s to 0.14 s (best of 5, measured on this repository). `from tempest_fastapi_sdk import X` and strict type checking work as before (outside the core, with a deprecation warning since 0.392.0; see [Deprecation policy](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/deprecation.md)).
+    Since 0.7.1 every optional dependency is imported lazily at first instantiation, so `import tempest_fastapi_sdk` works even when only a subset of extras is installed. Instantiating a helper whose extra is missing raises `ImportError` with a clear hint pointing at the right extra. Since 0.326.0 the SDK's own modules load on demand too: `import tempest_fastapi_sdk` loads one module instead of 269 plus SQLAlchemy, FastAPI, Alembic, Jinja2 and bcrypt, and `tempest --help` went from 0.94 s to 0.14 s (best of 5, measured on this repository). Since 1.0.0 the root exports only the 16 core names; everything else comes from its domain subpackage (see the [1.0 migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/1-0.md)).
 
 <a id="genai-audio-gpu"></a>
 
@@ -1498,7 +1498,7 @@ wiring.
     outside a request (resources, logging, the lifespan, `server.py`,
     Alembic). `src/api/dependencies/resources.py` always holds `db`,
     `get_db` and `get_session`, `get_mailer` only with `[email]` and
-    `get_storage` only with `[minio]` — along with `EmailSettings` /
+    `get_storage` only with `[s3]` — along with `EmailSettings` /
     `StorageSettings` on `Settings`. The generated
     `tests/integration/system/test_service_info.py` swaps `TITLE` through `dependency_overrides[get_settings]` and checks
     that `GET /api/` answers the new value.
@@ -4621,8 +4621,8 @@ Recipes: [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/
 
 ### Files
 
-`UploadUtils` (local/MinIO), `DownloadUtils`, `FileStoreUtils` (facade),
-MinIO/S3 storage, presigned URLs.
+`UploadUtils` (local/S3), `DownloadUtils`, `FileStoreUtils` (facade),
+S3 storage, presigned URLs.
 
 ```python
 import asyncio
@@ -4634,7 +4634,7 @@ from tempest_fastapi_sdk.utils import FileStoreUtils
 upload_file: UploadFile = ...  # comes from the endpoint signature
 
 
-store = FileStoreUtils(source="./uploads")     # or an AsyncMinIOClient
+store = FileStoreUtils(source="./uploads")     # or an AsyncS3Client
 
 
 async def main() -> None:
@@ -4956,8 +4956,8 @@ come back here to plug in each capability as you need it.
 | **[Spreadsheets (.xlsx) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/spreadsheets.md)** | `SheetWriter` (row cursor), `Column` (width/mask/alignment), `SheetStyle` as plain data, `BR_*` formats pinned to pt-BR, `new_workbook` / `workbook_to_bytes`; reading `.xlsx` with typed cells (`read_xlsx_as`, `read_xlsx_sheets`) and a public Google Sheet validated into a schema (`read_google_sheet_as`, or the whole workbook with `read_google_sheet_xlsx`) |
 | **[SSR (typed pages) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/ssr.md)** | `Page`, `html_response`, `make_htmx_router`, hosting a `tempestweb` build |
 | **[SSR actions (confirmation, flash, redirect back) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ssr-actions.md)** | `form_for(..., confirm=...)` / `confirm()` without inline JS, `FlashMiddleware` + `flash` / `get_flashes` + `FlashMessages` (signed read-once cookie), `redirect_back` against open redirects, `register_html_error_handlers` (error page on GET, flash + 303 on POST, JSON for the API) |
-| **[Storage (MinIO/S3) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** | `AsyncMinIOClient`, `MinIOUploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
-| **[Storage on local disk »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncMinIOClient`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
+| **[Storage (S3) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md)** | `AsyncS3Client`, `S3UploadStorage`, `presigned_get_url` / `presigned_put_url`, `list_objects` |
+| **[Storage on local disk »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md)** | `LocalObjectStorageClient` (objects in a server directory, atomic writes, the same calls as `AsyncS3Client`), links signed to the app's own routes and served by `make_local_storage_router` (`GET` with `Range`, capped `PUT`), `STORAGE_BACKEND=local` + `build_storage_client()` |
 | **[Stored file (service mixin) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stored-files.md)** | `StoredFileServiceMixin` — `set_file` / `replace` / `clear_file` over `UploadUtils` |
 | **[Stripe (cards + subscriptions) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stripe.md)** | `StripeClient`, `stripe_http_client`, `to_minor_units` / `from_minor_units`, `make_stripe_webhook_dependency`, `StripeEvent` — form-encoded writes, idempotency by default, zero-decimal currencies |
 | **[System checks (check-config) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md)** | `run_system_checks`, `@check`, `CheckMessage`, `tempest check-config` — validate settings before serving |
@@ -4971,7 +4971,7 @@ come back here to plug in each capability as you need it.
 | **[Typed CSS (stylesheet and tokens) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui-css.md)** | `StyleSheet` / `Rule` / `Media`, `ThemeTokens` (`tempest_core` tokens as CSS variables, light and dark), `make_css_router` with ETag/304 and a versioned URL (`sheet.url()`, `immutable` cache), the font family as a token, `app_stylesheet`, a `cls()` that rejects an unknown class |
 | **[Typing (static + runtime) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/typing.md)** | `strict_types` / `typed` / `require_annotations`, `[tool.tempest] typing_strictness` knob, ruff `ANN` |
 | **[UI layer (pages and components) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui.md)** | the `src/ui/` layer (pages, layout, components, styles), `Page` + inherited `shell()`, `Card` / `Alert` / `DataTable` (with `TableColumn` for a link/form in a cell) / `Pagination` / `EmptyState` / `NavBar`, `Shell` (including `width="full"`) / `Grid`, scaffolding with `tempest new --extras "ssr"` |
-| **[Uploads (backends) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / MinIO backends |
+| **[Uploads (backends) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md)** | `UploadUtils`, extension/MIME validation (`sniff_mime`), local / S3 backends |
 | **[Utilities »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md)** | `utcnow`/`to_utc`, `modify_dict`, `get_client_ip`, opaque tokens, `generate_password`, signed URLs (`sign_path`), `form_encode`, `is_light` |
 | **[Validated fields (ready-made types) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fields.md)** | Annotated Pydantic types — `PositiveIntField` / `CentsField` / `PriceField` / `SlugField` / `HexColorField` / `CPFField` / `UFField` |
 | **[Versioned artifacts (models) »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/artifact-registry.md)** | `ArtifactRegistry`, `ArtifactVersionMixin`, `build_manifest_entries`, `file_digest` — swap the active version without a redeploy |
@@ -5086,7 +5086,7 @@ If you spot a recipe that doesn't follow this shape, [open an issue](https://git
 - [8. Alembic migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/migrations.md): Use for migrations with `AlembicHelper`: bootstrap, generate and apply revisions at startup, block schema drift in CI and migrate constraints from the old convention.
 - [9. Detect slow queries](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/slow-queries.md): Use to log every query above a threshold with `SlowQueryLogger`, a listener attached to the engine at boot.
 - [Adopt an existing schema](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/existing-schema.md): Use to adopt the SDK on a database already in production: integer keys, naive UTC timestamps, tables without is_active, and integer-keyed CRUD layers.
-- [Downloads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md): Use to serve files with `DownloadUtils` from local disk or MinIO/S3; covers path traversal, streaming bytes, `Content-Type` and `Content-Disposition`.
+- [Downloads](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/downloads.md): Use to serve files with `DownloadUtils` from local disk or S3; covers path traversal, streaming bytes, `Content-Type` and `Content-Disposition`.
 - [Enum columns (safe on both databases)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/enum-columns.md): Use when mapping an enum to a column: what the SDK changes in SQLAlchemy defaults, `CHECK`, Postgres ENUM type and how to migrate, rename and downgrade.
 - [Errors in OpenAPI (Swagger / ReDoc)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openapi-errors.md): Use to document each route's error `code` values in Swagger; covers `code` on the exception, `error_responses`, `@raises` with `TempestAPIRouter` and `tempest openapi-errors --check`.
 - [Event sourcing (event store)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/event-sourcing.md): Use to store facts instead of state; covers `SqlEventStore` and `KurrentDBEventStore`, optimistic concurrency, outbox, projections and aggregates.
@@ -5205,7 +5205,7 @@ If you spot a recipe that doesn't follow this shape, [open an issue](https://git
 - [Spreadsheets (.xlsx)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/spreadsheets.md): Use to generate or read `.xlsx` spreadsheets; covers declared columns, Brazilian formats, live formulas, theming, download, reading Google Sheets and `.xlsx` files, and zip-bomb limits.
 - [SSR: typed Python pages rendered to HTML](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/ssr.md): Use to render HTML pages from typed Python components; covers `Page`, `html_response`, `shell()`, widgets, `Style`, forms, local HTMX and serving a tempestweb build.
 - [SSR actions: confirmation, flash and redirect back](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ssr-actions.md): Use for SSR panel actions that confirm, notify and return to the originating screen; covers confirm-before-remove, read-once flash, redirect back without open redirect and exceptions.
-- [Object storage — MinIO / S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md): Use to store objects in MinIO/S3 with `AsyncMinIOClient`; covers settings, upload, streaming, `X-Accel-Redirect`, signed and presigned URLs, batch operations and a private bucket over HTTPS.
+- [Object storage — S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md): Use to store objects in S3 with `AsyncS3Client`; covers settings, upload, streaming, `X-Accel-Redirect`, signed and presigned URLs, batch operations and a private bucket over HTTPS.
 - [Storage on local disk — `LocalObjectStorageClient`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md): Use to store files on local disk without an S3 server; covers `LocalObjectStorageClient`, links via the API, capped uploads, picking the backend by settings and encryption at rest.
 - [Stripe (cards, subscriptions, Checkout)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/stripe.md): Use to charge cards, subscriptions or Checkout through Stripe with no extra; covers the minimal path, form-encoded bodies, currency, webhook verification, idempotency, pagination, errors and tests.
 - [System checks (`tempest check-config`)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/system-checks.md): Use to validate configuration before serving traffic with `tempest check-config`; covers built-in checks, writing your own, failing at startup and the `EnvironmentSettings` production guard.
@@ -5222,8 +5222,8 @@ If you spot a recipe that doesn't follow this shape, [open an issue](https://git
 - [Typed CSS (stylesheet and tokens)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui-css.md): Use to write CSS in Python checked by the type checker; covers rules as objects, design tokens from `tempest_core`, serving the sheet, the bundled sheet and failing on wrong class names.
 - [Enforce typing (static + runtime)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/typing.md): Use to enforce static and runtime typing; covers linters, the pydantic plugin and `tempest_fastapi_sdk.mypy`, `[tool.tempest]`, `strict_types`, `typed` and `require_annotations`.
 - [UI layer (pages and components)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/ui.md): Use when the service must return HTML through the `src/ui/` layer; covers the folder tree, a minimal example, ready-made components, layout, custom components and the scaffold.
-- [Unified file store — `FileStoreUtils`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/file-store.md): Use when the service stores and serves the same file: `FileStoreUtils` unifies upload, download and presigned URLs over local disk or MinIO/S3.
-- [Uploads — local disk + S3 / MinIO](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md): Use to validate and store `UploadFile` on disk or MinIO/S3 with `UploadUtils`; covers extension allowlists, `ImageMediaTypeEnum`, magic bytes, `replace`, `write_stream` and migration.
+- [Unified file store — `FileStoreUtils`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/file-store.md): Use when the service stores and serves the same file: `FileStoreUtils` unifies upload, download and presigned URLs over local disk or S3.
+- [Uploads — local disk + S3](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/uploads.md): Use to validate and store `UploadFile` on disk or S3 with `UploadUtils`; covers extension allowlists, `ImageMediaTypeEnum`, magic bytes, `replace`, `write_stream` and migration.
 - [Utilities](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/utilities.md): Use to find small base-SDK helpers; covers `utcnow`/`to_utc`, `get_client_ip`, opaque tokens, `generate_password`, `sign_path`, `form_encode` and color contrast.
 - [Validated fields (ready-made types)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fields.md): Use to declare pre-validated schema fields (`*Field` types for int, float, decimal, string, locale and Pix key) and compose your own.
 - [Versioned artifact registry](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/artifact-registry.md): Use to version binaries swapped at runtime (ONNX models, bundles) with one current version per name; covers `ArtifactRegistry`, digest, manifest and admin action.

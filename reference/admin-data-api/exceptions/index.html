@@ -7698,7 +7698,7 @@
   <span class="md-ellipsis">
     
   
-    Storage (MinIO/S3)
+    Storage (S3)
   
 
     
@@ -12999,6 +12999,8 @@
       
         
       
+        
+      
     
     
     
@@ -13061,6 +13063,34 @@
     
   
     Índice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../migration/1-0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migração 1.0
   
 
     
@@ -17793,8 +17823,8 @@ never built from the object's name or contents.</p>
 
 
         <p>Raised when the object store refuses or fails an operation.</p>
-<p>:class:<code>~tempest_fastapi_sdk.storage.AsyncMinIOClient</code> (and
-:class:<code>~tempest_fastapi_sdk.storage.BucketRoutedMinIOClient</code>) raise this
+<p>:class:<code>~tempest_fastapi_sdk.storage.AsyncS3Client</code> (and
+:class:<code>~tempest_fastapi_sdk.storage.BucketRoutedS3Client</code>) raise this
 hierarchy instead of letting <code>minio.error.S3Error</code> and the transport
 errors of <code>urllib3</code> escape, so a route that stores a file answers a
 clean envelope without importing <code>minio</code>. The original error is
