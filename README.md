@@ -92,7 +92,7 @@ Via `pyproject.toml`:
 
 ```toml
 dependencies = [
-    "tempest-fastapi-sdk>=0.387.0",
+    "tempest-fastapi-sdk>=1.0.0",
 ]
 ```
 
@@ -2043,7 +2043,7 @@ Every helper has its own recipe — this section is the quick map:
 | `normalize_cpf`, `normalize_cnpj`, `normalize_cpf_cnpj`, `normalize_phone_br` | `(str) -> str` | Strip mask to digits-only; raise `ValueError` if invalid. |
 | `normalize_mobile_phone_br` | `(str) -> str` | Always the 11 digits of the national form; raises `ValueError` on a landline. |
 | `only_digits` | `(str) -> str` | Strip every non-digit character. |
-| `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `MobilePhoneBRField`, `CEPField` | `Annotated[str, AfterValidator(...)]` | Drop-in Pydantic field types — validate + normalize automatically. The old names without the `Field` suffix (`CPF`, `CNPJ`, …) remain as deprecated aliases since v0.76. |
+| `CPFField`, `CNPJField`, `CPFOrCNPJField`, `PhoneBRField`, `MobilePhoneBRField`, `CEPField` | `Annotated[str, AfterValidator(...)]` | Drop-in Pydantic field types — validate + normalize automatically. The old names without the `Field` suffix (`CPF`, `CNPJ`, …) were deprecated in v0.76 and removed in 1.0.0. |
 
 #### Schema usage
 
