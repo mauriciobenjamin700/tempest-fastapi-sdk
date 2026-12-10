@@ -996,7 +996,7 @@ if TYPE_CHECKING:
         make_websocket_router as make_websocket_router,
     )
 
-__version__: str = "0.392.0"
+__version__: str = "0.392.1"
 
 
 if not TYPE_CHECKING:
