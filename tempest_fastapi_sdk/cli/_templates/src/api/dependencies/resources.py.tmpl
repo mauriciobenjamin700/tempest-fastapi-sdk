@@ -15,15 +15,13 @@ test replace one with ``app.dependency_overrides``.
 
 from __future__ import annotations
 
-from tempest_fastapi_sdk import (
-    AsyncDatabaseManager,
+from tempest_fastapi_sdk import AsyncDatabaseManager
 @@if minio@@
-    AsyncMinIOClient,
+from tempest_fastapi_sdk.storage import AsyncMinIOClient
 @@endif@@
 @@if email@@
-    EmailUtils,
+from tempest_fastapi_sdk.utils import EmailUtils
 @@endif@@
-)
 
 from src.core import settings
 from src.db.configs import make_db_manager

@@ -701,7 +701,7 @@ def test_bundle_route_follows_the_recipe_domain_layer_by_layer(
     assert "src/api/app.py" in paths, paths
     assert "src/db/configs/migrations.py" in paths, paths
     assert "src/api/docs/base.py" not in paths, paths
-    assert "18 file(s), 826 line(s)" in result.stderr
+    assert "18 file(s), 824 line(s)" in result.stderr
     ambiguous = runner.invoke(cli_app, ["bundle-route", "/api/products"])
     assert ambiguous.exit_code == 2
     assert (
