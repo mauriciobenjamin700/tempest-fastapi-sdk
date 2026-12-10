@@ -270,13 +270,18 @@ asyncio.run(main())
 Na busca, `ef_search` (HNSW) e `probes` (IVFFlat) regulam o trade-off por
 chamada. O `search` aplica os dois com `set_config(..., true)`, que é o
 `SET LOCAL` em forma de função: vale só na transação da busca, e a próxima
-sessão no mesmo pool volta a ler o valor do servidor (`40` e `1`, conferido
-no teste docker).
+sessão no mesmo pool volta a ler o valor do servidor (`40` e `1` no pgvector
+0.8.1, `40` e `-1` no 1.0.0; conferido em
+`tests/genai/test_vectorstore_pg_live.py`).
 
-!!! warning "`ef_search` também limita quantos resultados voltam"
-    Uma varredura HNSW devolve no máximo `ef_search` linhas: medido no
-    pgvector 0.8.6, `search(top_k=20, ef_search=5)` devolve **5** chunks.
-    Mantenha `ef_search >= top_k`.
+!!! warning "`ef_search` pode limitar quantos resultados voltam"
+    Com `hnsw.iterative_scan = off`, uma varredura HNSW devolve no máximo
+    `ef_search` linhas: medido no pgvector 0.8.6,
+    `search(top_k=20, ef_search=5)` devolve **5** chunks. O pgvector 1.0.0
+    mudou o default do servidor para `strict_order`, e a mesma busca devolve
+    **20** (`tests/genai/test_vectorstore_pg_live.py` fixa `off` na conexão
+    para ver o teto). Mantenha `ef_search >= top_k` para não depender do
+    default do servidor.
 
 #### Quanto rende
 
