@@ -116,9 +116,18 @@ ci: check build smoke ## Every local gate plus the packaging smoke (there is no 
 #   PersistentClient / EphemeralClient (genai/rag/chroma.py) and never
 #   starts or exposes that server.
 #   PYSEC-2026-311, PYSEC-2026-3813, PYSEC-2026-3814, PYSEC-2026-3815
+#
+# orjson 3.13.0 (newest on PyPI on 2026-12-18; no fixed version exists).
+#   Memory-safety and key-collision bugs in orjson.loads()/dumps(). The SDK
+#   never imports orjson: it reaches the lock only through chromadb, under
+#   the [genai-chroma] extra (`uv tree --invert --package orjson`), and the
+#   wheel pins nothing, so a consumer resolves whatever orjson PyPI serves
+#   either way. Drop these IDs as soon as a fixed orjson is published.
+#   PYSEC-2026-4403, PYSEC-2026-4404, PYSEC-2026-4405, PYSEC-2026-4406
 PIP_AUDIT_VERSION := 2.10.1
 AUDIT_IGNORE := \
-	PYSEC-2026-311 PYSEC-2026-3813 PYSEC-2026-3814 PYSEC-2026-3815
+	PYSEC-2026-311 PYSEC-2026-3813 PYSEC-2026-3814 PYSEC-2026-3815 \
+	PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
 AUDIT_ARGS ?=
 
 .PHONY: audit
