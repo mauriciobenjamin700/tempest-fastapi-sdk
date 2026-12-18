@@ -26,7 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Duas sessões concorrentes com a mesma chave criam uma linha só, sem
   exceção, no PostgreSQL 16 e no SQLite
   (`tests/db/get_or_create/`, PostgreSQL via `make test-docker`). Receita:
-  `docs/recipes/database/bulk.md` (+ `.en.md`).
+  `docs/recipes/database/bulk.md` (+ `.en.md`). O `tempest lint-layers`
+  reconhece os dois como métodos herdados e o `tempest openapi-errors`
+  atribui a eles o `create_conflict_exception` configurado.
 
 ## [1.0.0] — 2026-12-10
 
