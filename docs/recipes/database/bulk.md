@@ -1,5 +1,5 @@
 ---
-description: "Use para gravar muitas linhas de uma vez no repository, mantendo ou contornando a unit-of-work, inclusive inserção idempotente com ON CONFLICT DO NOTHING."
+description: "Use para gravar muitas linhas de uma vez no repository, inserção idempotente com ON CONFLICT DO NOTHING e criar-ou-devolver por chave natural."
 ---
 
 # 5. Operações em lote
@@ -193,6 +193,143 @@ Pedaço por pedaço:
     como `0`; só um driver que responde `-1` (contagem desconhecida) cai
     para `len(rows)`.
 
+## Criar ou devolver a que já existe (`get_or_create` / `add_or_return`)
+
+Use quando uma linha tem chave natural (favoritar uma rota, vínculo N:N, tag
+por nome, contador por dia) e você quer a linha de volta nos dois casos:
+criada agora ou já existente. Dizer qual dos dois aconteceu é o que deixa
+você devolver `201` em vez de `200`, ou publicar o evento uma vez só.
+
+As saídas óbvias falham de jeitos diferentes. `first()` seguido de `add()`
+corre: duas requisições passam pelo `first()`, e a segunda cai no conflito
+(`409`). E o `bulk_upsert` com `on_conflict="nothing"` não devolve a linha
+existente:
+
+!!! warning "O `RETURNING` do `DO NOTHING` só traz linha inserida"
+    `bulk_upsert([...], on_conflict="nothing", returning="rows")` devolve
+    `[]` quando a chave já existe: o banco descartou a linha nova e não tem
+    o que devolver. Com `on_conflict="update"` a linha volta, mas à custa de
+    um `UPDATE` na existente (trava a linha, dispara `onupdate` e trigger) e
+    sem dizer se ela foi criada. Os dois métodos abaixo existem para isso.
+
+`get_or_create` recebe os valores num `dict`, como o `bulk_upsert`;
+`add_or_return` recebe a instância do model, como o `add`. Os dois devolvem
+`(linha, created)`:
+
+```python
+import asyncio
+
+from sqlalchemy import String, UniqueConstraint
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.pool import StaticPool
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+
+
+class FavoriteModel(BaseModel):
+    """A route a user marked as favorite, once per pair."""
+
+    __tablename__ = "favorites"
+    __table_args__ = (UniqueConstraint("user_id", "route_id"),)
+
+    user_id: Mapped[str] = mapped_column(String(32))
+    route_id: Mapped[str] = mapped_column(String(32))
+    nickname: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+async def main() -> None:
+    """Favorite the same route twice, by dict and by instance."""
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+
+    async with AsyncSession(engine) as session:
+        repository = BaseRepository(session, model=FavoriteModel)
+
+        favorite, created = await repository.get_or_create(
+            {"user_id": "ana", "route_id": "r-10"},
+            conflict_columns=["user_id", "route_id"],
+            defaults={"nickname": "home"},
+        )
+        print("first call:", created, favorite.nickname)
+
+        again, created = await repository.get_or_create(
+            {"user_id": "ana", "route_id": "r-10"},
+            conflict_columns=["user_id", "route_id"],
+            defaults={"nickname": "work"},
+        )
+        print("second call:", created, again.nickname, again.id == favorite.id)
+
+        incoming = FavoriteModel(user_id="ana", route_id="r-10", nickname="gym")
+        stored, created = await repository.add_or_return(incoming)
+        print("add_or_return:", created, stored.nickname, stored is incoming)
+        print("incoming left in the session:", incoming in session)
+        print("rows in the table:", await repository.count())
+
+    await engine.dispose()
+
+
+asyncio.run(main())
+```
+
+Rodando, a saída é:
+
+```text
+first call: True home
+second call: False home True
+add_or_return: False home False
+incoming left in the session: False
+rows in the table: 1
+```
+
+Pedaço por pedaço:
+
+* **Uma instrução decide.** Os dois métodos rodam
+  `INSERT ... ON CONFLICT (...) DO NOTHING RETURNING *`. Se a linha volta,
+  ela foi criada (`created=True`). Se não volta, um `SELECT` pela chave lê a
+  existente (`created=False`).
+* **A linha existente não é escrita.** Nenhum `UPDATE`: o `updated_at` não
+  muda, o `nickname` que chegou (`"work"`, `"gym"`) é ignorado, e `defaults`
+  só entra na linha criada. Para reescrever a linha, use `bulk_upsert` com
+  `on_conflict="update"`.
+* **Concorrência.** Duas sessões com a mesma chave criam uma linha só, sem
+  exceção: a segunda espera o `COMMIT` da primeira, pula o insert e lê a
+  linha. Uma recebe `created=True`, a outra `created=False`. Coberto no
+  PostgreSQL 16 e no SQLite (arquivo) por
+  `tests/db/get_or_create/test_get_or_create.py` e
+  `tests/db/get_or_create/test_add_or_return.py`, que rodam com
+  `make test-docker`.
+* **A instância de volta vem carregada.** Depois do commit, ler um atributo
+  não dispara lazy load (`MissingGreenlet`), nos dois casos.
+* **`commit=False` entra na sua transação**, como no `bulk_upsert`: dentro
+  de `repository.transaction()`, a linha é gravada quando o bloco fecha.
+* **`TenantScopedRepository` também tem os dois.** O tenant entra no insert
+  e no filtro do `SELECT`, então uma linha de outro tenant com a mesma chave
+  nunca é devolvida: se a constraint não inclui o tenant, o método levanta a
+  exceção de conflito do repository.
+
+!!! tip "`dict` ou instância?"
+    Tem os valores soltos (vindos de um payload, de uma chave composta)?
+    `get_or_create(values, conflict_columns=..., defaults=...)`. Já montou a
+    instância (`map_to_model`, um schema, uma fábrica)? `add_or_return(model)`.
+    No `add_or_return`, `conflict_columns` é opcional: ele usa a única
+    `UniqueConstraint` (ou coluna `unique=True`) fora da chave primária.
+    Sem nenhuma, ou com mais de uma, levanta `ValueError` pedindo
+    `conflict_columns` explícito, em vez de escolher.
+
+!!! danger "No `add_or_return`, use sempre a instância devolvida"
+    A instância que você passou **nunca** entra na sessão. Com
+    `created=False`, ela é descartada: o que vale é a linha do banco que o
+    método devolveu, e os valores diferentes da sua instância não são
+    aplicados. É isso que impede o próximo flush de tentar inseri-la de novo
+    e cair no conflito que o método existe para evitar.
+
+!!! warning "Só o conflito em `conflict_columns` é resolvido"
+    Violação de outra constraint (outro índice único, chave estrangeira,
+    `NOT NULL`) levanta a exceção de conflito do repository, como no `add`.
+    `conflict_columns` precisa casar com uma constraint `UNIQUE` (ou índice
+    único) completa, como o `ON CONFLICT` exige.
+
 ## Upsert com expressão, linhas de volta e dentro de transação
 
 Use quando copiar o valor que chegou não basta: um contador que soma, um
@@ -329,3 +466,6 @@ com `returning_ids=True` quando você precisa saber quais linhas nasceram.
 Contador e escalonamento são `set_` com expressão; `returning="rows"` traz
 a linha atualizada; `commit=False` põe o upsert na sua transação; e
 `dialect_insert` cobre o `ON CONFLICT` que o `bulk_upsert` não monta.
+Linha por chave natural, criada ou já existente, é `get_or_create` (`dict`)
+ou `add_or_return` (instância), que devolvem `(linha, created)` sem
+`UPDATE`.

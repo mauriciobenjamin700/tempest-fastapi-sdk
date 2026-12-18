@@ -276,7 +276,9 @@ CONFIGURED_RAISERS: dict[str, frozenset[str]] = {
     "not_found_exception": frozenset(
         {"get", "get_by_id", "resolve", "delete", "soft_delete", "restore"}
     ),
-    "create_conflict_exception": frozenset({"add", "save_with_outbox", "add_audited"}),
+    "create_conflict_exception": frozenset(
+        {"add", "save_with_outbox", "add_audited", "get_or_create", "add_or_return"}
+    ),
     "update_conflict_exception": frozenset(
         {"update", "update_audited", "soft_delete", "restore"}
     ),

@@ -187,6 +187,8 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   overridden), `BaseRepository[T]` with
   bulk ops (`bulk_create_values`, `bulk_upsert` — `on_conflict="update"` or
   the idempotent `"nothing"`, `returning_ids=True` for the created ids, #581 —,
+  `get_or_create` / `add_or_return` for atomic create-or-fetch by natural
+  key returning `(row, created)` with no `UPDATE`, #1092/#1093 —,
   `bulk_update`,
   `add_all`, etc.), `AlembicHelper`, `BaseModel`, audit /
   soft-delete mixins, `reorder_base_columns_first` Alembic
@@ -6054,3 +6056,26 @@ métodos herdados com `inherited_members`.
   import`, serviço `minio` do compose (servidor MinIO local), `minioadmin`,
   `MINIO_ROOT_*`, `REMOVED_ENV_VARS` `MINIO_* -> STORAGE_*`.
 - Guia `docs/migration/1-0.md#minio-s3` (+ `.en.md`) com o de-para.
+
+## `get_or_create` e `add_or_return` no `BaseRepository` (#1092, #1093)
+
+- `db/_repository_get_or_create.py` (mixin `_RepositoryGetOrCreate`, entre
+  `_RepositoryBulk` e `BaseRepository`): `get_or_create(values, *,
+  conflict_columns, defaults=None, commit=True)` e `add_or_return(model, *,
+  conflict_columns=None, commit=True)`, os dois `-> tuple[ModelType, bool]`.
+- Caminho único `_insert_or_fetch`: `dialect_insert(...).on_conflict_do_nothing
+  (...).returning(self.model)`; sem linha, `SELECT` pela chave com
+  `_apply_filters` (o `TenantScopedRepository` herda o escopo sem override);
+  se o `SELECT` também não acha, mais uma rodada, depois exceção de
+  conflito. Insert passa por `_prepare_insert_rows`; o `add_or_return` chama
+  `_prepare_insert` e lê só os atributos atribuídos na instância.
+- Decisões: `values` e `defaults` com a mesma chave é `ValueError` (a issue
+  sugeria `values | defaults`); instância já na sessão/persistida é
+  `ValueError`; a inferência ignora índice único parcial e o que for igual à
+  PK; signals não são emitidos (como no `bulk_upsert`); no
+  `created=True` a instância devolvida é a do `RETURNING`, não a recebida.
+- Testes: `tests/db/get_or_create/` (SQLite arquivo + PostgreSQL via docker
+  ou `TEST_POSTGRES_URL`: criação, chave existente sem `UPDATE` e
+  `updated_at` intacto, `defaults`, concorrência forçada e corrida de cinco
+  sessões, `commit=False` em `transaction()`, tenant, inferência). Docs:
+  seção em `docs/recipes/database/bulk.md` (+ `.en.md`).

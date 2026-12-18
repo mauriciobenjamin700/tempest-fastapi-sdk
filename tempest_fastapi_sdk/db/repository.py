@@ -21,7 +21,7 @@ from sqlalchemy.orm import (
     Mapper,
 )
 
-from tempest_fastapi_sdk.db._repository_bulk import _RepositoryBulk
+from tempest_fastapi_sdk.db._repository_get_or_create import _RepositoryGetOrCreate
 from tempest_fastapi_sdk.db._repository_types import (
     DEFAULT_SYNC_WATERMARK_LAG as DEFAULT_SYNC_WATERMARK_LAG,
 )
@@ -63,7 +63,7 @@ from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
 logger = logging.getLogger(__name__)
 
 
-class BaseRepository(_RepositoryBulk[ModelType, ResponseT, PrimaryKeyT]):
+class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
     """Base async repository with generic CRUD operations.
 
     Generic parameters:

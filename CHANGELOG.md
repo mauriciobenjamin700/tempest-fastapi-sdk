@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`BaseRepository.get_or_create` e `BaseRepository.add_or_return`
+  (#1092, #1093).** Criam a linha pela chave natural ou devolvem a que já
+  existe, como `(linha, created)`, de forma atômica e sem `UPDATE`:
+  `INSERT ... ON CONFLICT (conflict_columns) DO NOTHING RETURNING *` e, sem
+  linha de volta, um `SELECT` pela chave (o `RETURNING` do `DO NOTHING` só
+  traz linha inserida, então `bulk_upsert(on_conflict="nothing",
+  returning="rows")` devolvia `[]` para chave existente). `get_or_create`
+  recebe `values` (`dict`) e `defaults` aplicados só na criação;
+  `add_or_return` recebe a instância, infere `conflict_columns` da única
+  `UniqueConstraint`/coluna `unique=True` fora da PK (zero ou várias:
+  `ValueError`) e nunca põe a instância recebida na sessão. Os dois aceitam
+  `commit=False`, levantam a exceção de conflito para violação de outra
+  constraint e funcionam no `TenantScopedRepository` (tenant no insert e no
+  `SELECT`; linha de outro tenant com a mesma chave nunca é devolvida).
+  Duas sessões concorrentes com a mesma chave criam uma linha só, sem
+  exceção, no PostgreSQL 16 e no SQLite
+  (`tests/db/get_or_create/`, PostgreSQL via `make test-docker`). Receita:
+  `docs/recipes/database/bulk.md` (+ `.en.md`). O `tempest lint-layers`
+  reconhece os dois como métodos herdados e o `tempest openapi-errors`
+  atribui a eles o `create_conflict_exception` configurado.
+
 ## [1.0.0] — 2026-12-10
 
 ### Added
