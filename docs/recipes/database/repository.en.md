@@ -484,8 +484,11 @@ through the instance's MRO).
     `add` / `add_all` / `update` / `update_many` / `soft_delete` /
     `restore` / `delete` fire signals. The set-based bulk methods
     (`bulk_update`, `bulk_create_values`, `bulk_upsert`, `delete_many`,
-    `delete_batch`, and also `get_or_create`/`add_or_return`) issue a single SQL statement and **bypass** signals
+    `delete_batch`) issue a single SQL statement and **bypass** signals
     by design — they never materialize the affected rows.
+    `get_or_create`/`add_or_return` skip signals too, but they are not a
+    single statement: one `INSERT ... ON CONFLICT DO NOTHING` and, when the
+    key already exists, `SELECT` to read the stored row.
     `soft_delete`/`restore` fire `PRE_SAVE`/`POST_SAVE` (they are an
     `UPDATE`), not the delete signals.
 

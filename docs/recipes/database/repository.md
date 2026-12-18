@@ -484,8 +484,11 @@ pela MRO da instância).
     `add` / `add_all` / `update` / `update_many` / `soft_delete` /
     `restore` / `delete` disparam signals. Os métodos bulk set-based
     (`bulk_update`, `bulk_create_values`, `bulk_upsert`, `delete_many`,
-    `delete_batch`, e também `get_or_create`/`add_or_return`) emitem **uma** instrução SQL e **fazem bypass** dos
+    `delete_batch`) emitem **uma** instrução SQL e **fazem bypass** dos
     signals por design — eles nunca materializam as linhas afetadas.
+    `get_or_create`/`add_or_return` também não emitem signals, mas não são
+    uma instrução só: um `INSERT ... ON CONFLICT DO NOTHING` e, quando a
+    chave já existe, `SELECT` para ler a linha gravada.
     `soft_delete`/`restore` disparam `PRE_SAVE`/`POST_SAVE` (são um
     `UPDATE`), não os signals de delete.
 
