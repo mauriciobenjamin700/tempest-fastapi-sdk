@@ -6057,7 +6057,7 @@ métodos herdados com `inherited_members`.
   `MINIO_ROOT_*`, `REMOVED_ENV_VARS` `MINIO_* -> STORAGE_*`.
 - Guia `docs/migration/1-0.md#minio-s3` (+ `.en.md`) com o de-para.
 
-## `get_or_create` e `add_or_return` no `BaseRepository` (#1092, #1093)
+## `get_or_create` e `add_or_return` no `BaseRepository` (v1.1.0, #1092, #1093)
 
 - `db/_repository_get_or_create.py` (mixin `_RepositoryGetOrCreate`, entre
   `_RepositoryBulk` e `BaseRepository`): `get_or_create(values, *,
