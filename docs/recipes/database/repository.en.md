@@ -156,7 +156,7 @@ class UserRepository(BaseRepository[UserModel]):
 
     | Kwarg | Covers |
     | --- | --- |
-    | `create_conflict_exception` | `add`, `save_with_outbox`, `add_audited` |
+    | `create_conflict_exception` | `add`, `save_with_outbox`, `add_audited`, `get_or_create`, `add_or_return` |
     | `update_conflict_exception` | `update`, `update_audited` |
     | `bulk_create_conflict_exception` | `add_all`, `bulk_create_values`, `bulk_upsert` |
     | `bulk_update_conflict_exception` | `update_many`, `bulk_update`, `update_returning` |
@@ -484,7 +484,7 @@ through the instance's MRO).
     `add` / `add_all` / `update` / `update_many` / `soft_delete` /
     `restore` / `delete` fire signals. The set-based bulk methods
     (`bulk_update`, `bulk_create_values`, `bulk_upsert`, `delete_many`,
-    `delete_batch`) issue a single SQL statement and **bypass** signals
+    `delete_batch`, and also `get_or_create`/`add_or_return`) issue a single SQL statement and **bypass** signals
     by design — they never materialize the affected rows.
     `soft_delete`/`restore` fire `PRE_SAVE`/`POST_SAVE` (they are an
     `UPDATE`), not the delete signals.

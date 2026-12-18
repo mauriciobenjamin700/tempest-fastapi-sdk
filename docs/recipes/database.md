@@ -45,7 +45,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [2. Conectar ao banco](database/connection.md) | Use para abrir engine e sessão com `AsyncDatabaseManager`: sessão por request, lifespan, health check, uso fora de request e SQLite (WAL, chave estrangeira). |
 | [3. O repository](database/repository.md) | Use para o CRUD async com `BaseRepository`: modo direto ou subclasse, erro de constraint, eager-loading, signals e expressões `F`/`Q`. |
 | [4. Filtros por convenção](database/filters.md) | Use para filtrar por `campo__operador` e saber quando uma chave ou valor é recusado e como a paginação herda os operadores. |
-| [5. Operações em lote](database/bulk.md) | Use para gravar muitas linhas de uma vez, mantendo ou contornando a unit-of-work, inclusive inserção idempotente (ON CONFLICT DO NOTHING). |
+| [5. Operações em lote](database/bulk.md) | Use para gravar muitas linhas de uma vez, mantendo ou contornando a unit-of-work, inclusive inserção idempotente (ON CONFLICT DO NOTHING) e criar-ou-devolver por chave natural (`get_or_create`, `add_or_return`). |
 | [6. Soft-delete e auditoria (mixins)](database/mixins.md) | Use para adicionar soft-delete, `created_by`/`updated_by` e o idioma preferido do usuário com mixins. |
 | [7. Paginação](database/pagination.md) | Use para paginar por offset ("página 3 de 12") ou por cursor (tabela grande) e limitar colunas de ordenação e tamanho de página. |
 | [8. Migrações Alembic](database/migrations.md) | Use para fazer bootstrap do Alembic, gerar e aplicar revisões, travar drift no CI e migrar constraints da convenção antiga. |

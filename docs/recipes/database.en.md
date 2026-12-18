@@ -44,7 +44,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [2. Connect to the database](database/connection.md) | Use to open the engine and sessions with `AsyncDatabaseManager`: per-request session, lifespan, health check, use outside a request and SQLite (WAL, foreign keys). |
 | [3. The repository](database/repository.md) | Use for async CRUD with `BaseRepository`: direct or subclass mode, constraint errors, eager-loading, signals and `F`/`Q` expressions. |
 | [4. Convention-based filters](database/filters.md) | Use to filter with `field__operator` and know when a key or value is refused and how pagination inherits the operators. |
-| [5. Bulk operations](database/bulk.md) | Use to write many rows at once, keeping or bypassing the unit of work, including idempotent inserts (ON CONFLICT DO NOTHING). |
+| [5. Bulk operations](database/bulk.md) | Use to write many rows at once, keeping or bypassing the unit of work, including idempotent inserts (ON CONFLICT DO NOTHING) and create-or-return by natural key (`get_or_create`, `add_or_return`). |
 | [6. Soft-delete and auditing (mixins)](database/mixins.md) | Use to add soft-delete, `created_by`/`updated_by` and the user's preferred language through mixins. |
 | [7. Pagination](database/pagination.md) | Use to paginate by offset ("page 3 of 12") or by cursor (large tables) and restrict sortable columns and page size. |
 | [8. Alembic migrations](database/migrations.md) | Use to bootstrap Alembic, generate and apply revisions, block drift in CI and migrate constraints from the old convention. |

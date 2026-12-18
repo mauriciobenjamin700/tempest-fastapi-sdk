@@ -1,5 +1,5 @@
 ---
-description: "Use to write many rows at once through the repository, keeping or bypassing the unit of work, including idempotent inserts with ON CONFLICT DO NOTHING."
+description: "Use to write many rows at once through the repository, insert idempotently with ON CONFLICT DO NOTHING, and create-or-return a row by natural key."
 ---
 
 # 5. Bulk operations
@@ -195,6 +195,144 @@ Piece by piece:
     back as `0`; only a driver that answers `-1` (count unknown) falls back
     to `len(rows)`.
 
+## Create or return the existing row (`get_or_create` / `add_or_return`)
+
+Use when a row has a natural key (favoriting a route, an N:N link, a tag by
+name, a counter per day) and you want the row back either way: created now
+or already there. Knowing which one happened is what lets you answer `201`
+instead of `200`, or publish the event exactly once.
+
+The obvious routes fail in different ways. `first()` followed by `add()`
+races: two requests both get past `first()`, and the second hits the
+conflict (`409`). And `bulk_upsert` with `on_conflict="nothing"` does not
+return the existing row:
+
+!!! warning "`DO NOTHING`'s `RETURNING` only yields inserted rows"
+    `bulk_upsert([...], on_conflict="nothing", returning="rows")` returns
+    `[]` when the key already exists: the database dropped the new row and
+    has nothing to return. With `on_conflict="update"` the row comes back,
+    but at the cost of an `UPDATE` on the existing one (row lock,
+    `onupdate`, triggers) and without telling you whether it was created.
+    The two methods below exist for this.
+
+`get_or_create` takes the values as a `dict`, like `bulk_upsert`;
+`add_or_return` takes the model instance, like `add`. Both return
+`(row, created)`:
+
+```python
+import asyncio
+
+from sqlalchemy import String, UniqueConstraint
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.pool import StaticPool
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+
+
+class FavoriteModel(BaseModel):
+    """A route a user marked as favorite, once per pair."""
+
+    __tablename__ = "favorites"
+    __table_args__ = (UniqueConstraint("user_id", "route_id"),)
+
+    user_id: Mapped[str] = mapped_column(String(32))
+    route_id: Mapped[str] = mapped_column(String(32))
+    nickname: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+async def main() -> None:
+    """Favorite the same route twice, by dict and by instance."""
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+
+    async with AsyncSession(engine) as session:
+        repository = BaseRepository(session, model=FavoriteModel)
+
+        favorite, created = await repository.get_or_create(
+            {"user_id": "ana", "route_id": "r-10"},
+            conflict_columns=["user_id", "route_id"],
+            defaults={"nickname": "home"},
+        )
+        print("first call:", created, favorite.nickname)
+
+        again, created = await repository.get_or_create(
+            {"user_id": "ana", "route_id": "r-10"},
+            conflict_columns=["user_id", "route_id"],
+            defaults={"nickname": "work"},
+        )
+        print("second call:", created, again.nickname, again.id == favorite.id)
+
+        incoming = FavoriteModel(user_id="ana", route_id="r-10", nickname="gym")
+        stored, created = await repository.add_or_return(incoming)
+        print("add_or_return:", created, stored.nickname, stored is incoming)
+        print("incoming left in the session:", incoming in session)
+        print("rows in the table:", await repository.count())
+
+    await engine.dispose()
+
+
+asyncio.run(main())
+```
+
+Running it prints:
+
+```text
+first call: True home
+second call: False home True
+add_or_return: False home False
+incoming left in the session: False
+rows in the table: 1
+```
+
+Piece by piece:
+
+* **One statement decides.** Both methods run
+  `INSERT ... ON CONFLICT (...) DO NOTHING RETURNING *`. If the row comes
+  back, it was created (`created=True`). If not, one `SELECT` by the key
+  reads the existing row (`created=False`).
+* **The existing row is not written.** No `UPDATE`: `updated_at` does not
+  change, the incoming `nickname` (`"work"`, `"gym"`) is ignored, and
+  `defaults` only go into a created row. To rewrite the row, use
+  `bulk_upsert` with `on_conflict="update"`.
+* **Concurrency.** Two sessions with the same key create one row, with no
+  exception: the second waits for the first one's `COMMIT`, skips the
+  insert and reads the row. One gets `created=True`, the other
+  `created=False`. Covered on PostgreSQL 16 and on SQLite (file) by
+  `tests/db/get_or_create/test_get_or_create.py` and
+  `tests/db/get_or_create/test_add_or_return.py`, which run under
+  `make test-docker`.
+* **The returned instance is loaded.** After the commit, reading an
+  attribute does not lazy-load (`MissingGreenlet`), in both cases.
+* **`commit=False` joins your transaction**, as in `bulk_upsert`: inside
+  `repository.transaction()`, the row is written when the block exits.
+* **`TenantScopedRepository` has both too.** The tenant goes into the
+  insert and into the `SELECT` filter, so a row of another tenant with the
+  same key is never returned: if the constraint does not include the
+  tenant, the method raises the repository's conflict exception.
+
+!!! tip "`dict` or instance?"
+    Holding loose values (from a payload, a composite key)?
+    `get_or_create(values, conflict_columns=..., defaults=...)`. Already built
+    the instance (`map_to_model`, a schema, a factory)? `add_or_return(model)`.
+    In `add_or_return`, `conflict_columns` is optional: it uses the only
+    `UniqueConstraint` (or `unique=True` column) outside the primary key.
+    With none, or more than one, it raises `ValueError` asking for explicit
+    `conflict_columns` instead of picking one.
+
+!!! danger "With `add_or_return`, always use the returned instance"
+    The instance you pass is **never** added to the session. On
+    `created=False` it is discarded: what counts is the database row the
+    method returned, and the values that differ on your instance are not
+    applied. That is what keeps the next flush from trying to insert it
+    again and hitting the conflict the method exists to avoid.
+
+!!! warning "Only the conflict on `conflict_columns` is resolved"
+    A violation of another constraint (another unique index, a foreign key,
+    `NOT NULL`) raises the repository's conflict exception, as `add` does.
+    `conflict_columns` must match a full `UNIQUE` constraint (or unique
+    index), as `ON CONFLICT` requires.
+
 ## Upsert with expressions, rows back and inside a transaction
 
 Use when copying the incoming value is not enough: a counter that adds up,
@@ -331,3 +469,6 @@ need to know which rows were created. Counters and escalation are `set_`
 with expressions; `returning="rows"` brings the updated row back;
 `commit=False` puts the upsert in your transaction; and `dialect_insert`
 covers the `ON CONFLICT` that `bulk_upsert` does not build.
+A row by natural key, created or already there, is `get_or_create`
+(`dict`) or `add_or_return` (instance), which return `(row, created)` with
+no `UPDATE`.
