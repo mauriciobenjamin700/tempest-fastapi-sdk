@@ -69,9 +69,6 @@ _AUDIT: str = (
 )
 _CLI_CONFIG: str = "tabela TOML/settings do projeto do consumidor, lida dinamicamente"
 _CRON: str = "schedule da taskiq (labels livres por entrada)"
-_ENUM_VALUE: str = (
-    "valor de membro de enum do consumidor; tipar exige genérico no mixin de enum"
-)
 _EVENT_PAYLOAD: str = (
     "payload de evento do consumidor (event sourcing), serializado para JSON"
 )
@@ -283,9 +280,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     ): _ROUTE_HANDLER,
     "tempest_fastapi_sdk/cli/config.py::load_tempest_table": _CLI_CONFIG,
     "tempest_fastapi_sdk/cli/project.py::load_project_settings": _CLI_CONFIG,
-    "tempest_fastapi_sdk/core/enums.py::_EnumHelpers.values": _ENUM_VALUE,
-    "tempest_fastapi_sdk/core/enums.py::_EnumHelpers.choices": _ENUM_VALUE,
-    "tempest_fastapi_sdk/core/enums.py::_EnumHelpers.to_dict": _ENUM_VALUE,
     "tempest_fastapi_sdk/db/audit.py::snapshot_model": _AUDIT,
     "tempest_fastapi_sdk/db/audit.py::redact_snapshot": _AUDIT,
     "tempest_fastapi_sdk/db/audit.py::diff_snapshots": _AUDIT,
@@ -449,7 +443,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     ): _ROUTE_HANDLER,
     "tempest_fastapi_sdk/rooms/session.py::hello_message": _ROOMS_MESSAGE,
     "tempest_fastapi_sdk/rooms/session.py::ping_message": _ROOMS_MESSAGE,
-    "tempest_fastapi_sdk/schemas/base.py::BaseSchema.to_dict": _SCHEMA_DICT,
     (
         "tempest_fastapi_sdk/schemas/pagination.py::"
         "BasePaginationFilterSchema.get_conditions"
@@ -487,7 +480,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/utils/_settings_discovery.py::settings_instances"
     ): _CLI_CONFIG,
-    "tempest_fastapi_sdk/utils/dict.py::modify_dict": _SCHEMA_DICT,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode": _JWT_CLAIMS,
     "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode_or_none": _JWT_CLAIMS,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.balances": _WALLET_REPO,

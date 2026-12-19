@@ -16,6 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   importar `genai`, `agents`, `genai.rag` ou `genai.providers` não carrega
   mais `fastapi`, `starlette`, `sqlalchemy` nem `alembic` (antes carregava os
   quatro). Guard: `tests/test_ai_core_framework_free_guard.py`.
+- **Utilitários sem framework passam a vir do `tempest-common` (#1099);
+  mesmos caminhos e objetos.** O pacote base ganhou `tempest-common>=0.1.0`
+  (só `pydantic` e `httpx`). `schemas.base`, `core.context`, `core.enums`,
+  `utils.http_client`, `utils.retry`, `utils.dict`, `utils.datetime`,
+  `text` e os módulos internos do guard de SSRF, do `ModelLifecycle` e do
+  decode de imagem viraram reexports: todo nome continua no mesmo caminho e
+  é o mesmo objeto do `tempest-common` (`is`), inclusive o `ContextVar` do
+  request id que o `RequestIDMiddleware` escreve e o `HTTPClient` lê. O
+  Pillow continua nos extras de hoje. Guard:
+  `tests/test_common_reexport_guard.py`.
+- **Os registros do retry saem com o logger `tempest_common.http.retry`.**
+  Antes saíam com `tempest_fastapi_sdk.utils.retry`; vale para o
+  `async_retry` sem `logger=` (o default). Filtro ou nível configurado pelo
+  nome antigo deixa de pegar esses registros: troque o nome, ou passe o seu
+  logger em `logger=`. Medido com um `async_retry` que falha duas vezes,
+  antes e depois da troca; fixado em `tests/test_common_reexport_guard.py`.
 
 ## [1.3.0] — 2026-12-19
 

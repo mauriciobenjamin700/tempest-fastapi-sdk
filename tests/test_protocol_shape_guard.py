@@ -76,7 +76,6 @@ THIRD_PARTY_CLIENT_PROTOCOLS: dict[str, str] = {
     "_GeocodeRedisClient": "tempest_fastapi_sdk/geo/cache.py",
     "_LivePositionRedisClient": "tempest_fastapi_sdk/geo/live.py",
     "RedisLike": "tempest_fastapi_sdk/api/middlewares/rate_limit.py",
-    "RetryLogger": "tempest_fastapi_sdk/utils/retry.py",
     "RedisLockClient": "tempest_fastapi_sdk/tasks/lock.py",
     "RedisLockHandle": "tempest_fastapi_sdk/tasks/lock.py",
     "ChatBackend": "tempest_fastapi_sdk/agents/protocols.py",
