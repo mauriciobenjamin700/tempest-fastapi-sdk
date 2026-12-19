@@ -350,7 +350,7 @@ class TestOpenapiErrorsCommand:
             app, ["openapi-errors", "--path", str(src), "--check"]
         )
         assert result.exit_code == 0
-        assert "match its flow" in result.output
+        assert "No drift" in result.output
 
     def test_missing_source_directory_exits_two(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

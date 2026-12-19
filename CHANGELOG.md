@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`tempest openapi-errors` reporta `undefined` e ganha `--keep-unreachable`
+  (#1097).** Nome em `error_responses(...)`/`@raises(...)` que o arquivo não
+  define nem importa vira a categoria `undefined`, com `arquivo:linha`, também
+  sem `--fix` (e no passo `openapi-errors` do `tempest check`); `--check`
+  falha nele mesmo com `--allow-unreachable`. Com `--fix`, o nome é importado
+  quando se resolve (classe do projeto ou `tempest_fastapi_sdk.exceptions`,
+  a regra do #1094) e sai do decorator quando não se resolve — o arquivo
+  nunca fica com nome solto. `--keep-unreachable` mantém o `--fix` no modo
+  só-acrescenta da 1.1. A linha `could not load project commands` virou
+  `tempest: project failed to import: NameError at <arquivo>:<linha> — ...`,
+  em vermelho, e aponta a categoria `undefined` quando o `NameError` está
+  num `error_responses(...)`/`@raises(...)`.
+
+### Changed
+
+- **`tempest openapi-errors --fix` remove o `unreachable` que a análise
+  prova (#1097).** Até a 1.1.1 o `--fix` só acrescentava: limpar 21 rotas
+  `unreachable` era editar decorator **e** import à mão, e esquecer um dos
+  dois deixava o módulo caindo com `NameError`. Agora o nome sai do
+  decorator — e o import sai junto quando nada mais no arquivo usa o nome —
+  só quando a análise da rota é completa: toda chamada e todo `raise` do
+  fluxo router → controller → service → repository foram resolvidos. Rota
+  que alcança ponto dinâmico (`HANDLERS[key]()`, callable recebido por
+  parâmetro, `self.x()` sobre atributo que guarda callable, `raise error` de
+  variável) fica com o nome e sai no relatório como
+  `kept (incomplete analysis: <chamada>)`; nome no `Raises:` de função do
+  fluxo continua contando como alcançável. Decorator que perde o último nome
+  fica `error_responses()`/`@raises()`. Cada arquivo reescrito é parseado e
+  conferido antes de gravar. **Quem roda `--fix` na CI passa a ver remoções
+  no diff**; para o comportamento antigo, `--fix --keep-unreachable`.
+- **Resumo e código de saída do `openapi-errors` sem ambiguidade (#1097).**
+  A saída termina em `Fixed:` / `Remaining:` / `Result:` (sem `--fix`,
+  `Found:` / `Result:`); verde só quando não sobra nada
+  (`No drift — every route documents exactly what it raises.`), e
+  `Nothing to fix` não existe mais — a 1.1.1 imprimia em verde ao lado de
+  `21 route(s) with drift`. Depois do `--fix` (e do `--dry-run`) o comando sai
+  `0` sem sobra e `1` com sobra, inclusive `unreachable` mantido, salvo com
+  `--allow-unreachable`; antes, um `--fix` que só tinha `unreachable` saía
+  `0`. Sem `--fix` o código de saída continua governado por `--check`. Testes:
+  `tests/cli/test_openapi_fix_complete.py`.
+
 ## [1.1.1] — 2026-12-18
 
 ### Fixed

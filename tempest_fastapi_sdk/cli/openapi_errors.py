@@ -19,6 +19,15 @@ declared. It reports both directions:
   hole a frontend developer falls into.
 * **unreachable** — declared on the route, never found in the flow. An
   inflated list that documents errors that cannot happen.
+* **undefined** — a bare name in the route's ``error_responses(...)`` /
+  ``@raises(...)`` that the file neither defines nor imports. The module
+  raises ``NameError`` on import, so the application does not start (#1097).
+
+Each route also carries whether its analysis is **complete**: every call and
+raise on the flow was resolved. A route that reaches a dynamic site
+(``HANDLERS[key]()``, a callable received as a parameter, ``self.x()`` on an
+attribute holding a callable, ``raise error`` of a local) has its
+``unreachable`` names marked as a guess, and ``--fix`` keeps them.
 
 Deliberately static and deliberately outside the runtime. Call-graph
 analysis is too fragile to drive a response schema in production, but it
@@ -56,6 +65,7 @@ see is described there.
 from __future__ import annotations
 
 import ast
+import builtins
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -122,6 +132,60 @@ def _python_files(paths: Iterable[Path]) -> list[Path]:
     return files
 
 
+def module_bindings(tree: ast.Module) -> set[str] | None:
+    """Return every name a module can reference without a ``NameError``.
+
+    Over-approximates on purpose — any name stored anywhere in the module
+    counts, as does every builtin — because the ``undefined`` check must
+    never flag a name that resolves.
+
+    Args:
+        tree (ast.Module): The parsed module.
+
+    Returns:
+        set[str] | None: The bound names; ``None`` when the module does a
+        ``from x import *``, whose names cannot be known by reading.
+    """
+    names: set[str] = set(dir(builtins))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name == "*":
+                    return None
+                names.add(alias.asname or alias.name)
+        elif isinstance(node, ast.Import):
+            names.update(
+                (alias.asname or alias.name).split(".")[0] for alias in node.names
+            )
+        elif isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+            names.add(node.name)
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            names.add(node.id)
+    return names
+
+
+def undefined_declarations(
+    route: RouteInfo, bindings: set[str] | None
+) -> dict[str, int]:
+    """Return the names a route declares that its module cannot resolve.
+
+    Args:
+        route (RouteInfo): The route decoration.
+        bindings (set[str] | None): The module's names
+            (:func:`module_bindings`); ``None`` skips the check.
+
+    Returns:
+        dict[str, int]: Undefined name to the line it is written on.
+    """
+    if bindings is None:
+        return {}
+    return {
+        name: line
+        for name, line in sorted(route.declared_at.items())
+        if name not in bindings
+    }
+
+
 def analyze_paths(paths: Iterable[Path]) -> list[RouteFinding]:
     """Analyze source trees and return the drift found on each route.
 
@@ -130,8 +194,9 @@ def analyze_paths(paths: Iterable[Path]) -> list[RouteFinding]:
             Directories are walked recursively for ``*.py``.
 
     Returns:
-        list[RouteFinding]: One entry per route that either raises an
-        undeclared exception or declares an unreachable one, ordered by
+        list[RouteFinding]: One entry per route that raises an undeclared
+        exception, declares an unreachable one or declares a name its file
+        cannot resolve (``undefined``), ordered by
         file then line. Routes with no declaration at all are reported
         with every reachable exception listed as undocumented — that is
         the state the SDK is closing, so staying silent about it would
@@ -157,23 +222,27 @@ def analyze_paths(paths: Iterable[Path]) -> list[RouteFinding]:
     known = _exception_class_names(tree for _, tree in parsed)
     known |= set().union(*SDK_DEPENDENCY_FACTORIES.values())
     graph = build_call_graph(parsed)
+    bindings = {file: module_bindings(tree) for file, tree in parsed}
 
     findings: list[RouteFinding] = []
     for info in graph.functions:
         if info.route is None:
             continue
-        reachable = _reachable_exceptions(info, graph, known)
+        walk = _reachable_exceptions(info, graph, known)
         declared = info.route.declared & known
         covered = declared | (info.route.router_declared & known)
-        undocumented = sorted(reachable - covered)
-        unreachable = sorted(declared - reachable)
-        if undocumented or unreachable:
+        undocumented = sorted(walk.exceptions - covered)
+        unreachable = sorted(declared - walk.exceptions)
+        undefined = undefined_declarations(info.route, bindings.get(info.file))
+        if undocumented or unreachable or undefined:
             findings.append(
                 RouteFinding(
                     function=info,
                     route=info.route,
                     undocumented=undocumented,
                     unreachable=unreachable,
+                    undefined=undefined,
+                    incomplete=sorted(walk.incomplete),
                 )
             )
     findings.sort(key=lambda f: (str(f.function.file), f.function.lineno))
@@ -256,4 +325,6 @@ __all__: list[str] = [
     "class_definitions",
     "default_source_paths",
     "exception_locations",
+    "module_bindings",
+    "undefined_declarations",
 ]

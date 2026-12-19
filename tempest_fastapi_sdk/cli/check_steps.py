@@ -171,6 +171,12 @@ def render_findings(findings: list[RouteFinding], output: TextIO) -> None:
             output.write(f"  undocumented: {', '.join(finding.undocumented)}\n")
         if finding.unreachable:
             output.write(f"  unreachable:  {', '.join(finding.unreachable)}\n")
+        if finding.undefined:
+            where = ", ".join(
+                f"{name} ({finding.function.file}:{line})"
+                for name, line in finding.undefined.items()
+            )
+            output.write(f"  undefined:    {where}\n")
     output.write(
         f"{len(findings)} route(s) with drift, "
         f"{undocumented_total} undocumented exception(s).\n"
@@ -181,7 +187,9 @@ def run_openapi_errors_step(target: str, *, stream: TextIO | None = None) -> int
     """Run ``openapi-errors --check`` as a step of ``tempest check``.
 
     Fails on both directions, as ``--check`` does: an exception reachable
-    from a route but not declared, and one declared but never reachable.
+    from a route but not declared, and one declared but never reachable —
+    and on an ``undefined`` name, one the route declares but its file
+    neither defines nor imports (#1097).
 
     Args:
         target (str): The ``check`` target.

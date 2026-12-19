@@ -795,7 +795,7 @@ def _check_usage(
             meta_consumers += 1
         reachable: set[str] = set()
         for info in graph.by_name.get(guard_name, []):
-            reachable |= _reachable_exceptions(info, graph, known_exceptions)
+            reachable |= _reachable_exceptions(info, graph, known_exceptions).exceptions
         findings.extend(
             _check_guard_definition(
                 definition,

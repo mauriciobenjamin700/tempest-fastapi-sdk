@@ -355,6 +355,42 @@ def _declared_in(node: ast.AST) -> tuple[set[str], bool]:
     return names, found
 
 
+def declaration_calls(node: ast.AST) -> list[ast.Call]:
+    """Return every ``error_responses(...)`` / ``raises(...)`` call in ``node``.
+
+    Args:
+        node (ast.AST): A decorator expression, or a whole function.
+
+    Returns:
+        list[ast.Call]: The declaration calls, in ``ast.walk`` order.
+    """
+    return [
+        child
+        for child in ast.walk(node)
+        if isinstance(child, ast.Call)
+        and _called_name(child) in {"error_responses", "raises"}
+    ]
+
+
+def _declared_lines(node: ast.AST) -> dict[str, int]:
+    """Map each bare name a declaration call receives to its line.
+
+    Args:
+        node (ast.AST): A decorator expression.
+
+    Returns:
+        dict[str, int]: ``Name`` argument to the line it is written on.
+        Dotted arguments (``exceptions.X``) are left out: their binding is
+        the module, which the ``undefined`` check does not judge.
+    """
+    lines: dict[str, int] = {}
+    for call in declaration_calls(node):
+        for arg in call.args:
+            if isinstance(arg, ast.Name):
+                lines.setdefault(arg.id, arg.lineno)
+    return lines
+
+
 def _declaration_anchors(
     node: ast.AST,
 ) -> tuple[tuple[int, int] | None, tuple[int, int] | None, bool]:
@@ -407,6 +443,7 @@ def _route_of(
     """
     route: RouteInfo | None = None
     declared: set[str] = set()
+    declared_at: dict[str, int] = {}
     has_declaration = False
     error_responses_end: tuple[int, int] | None = None
     raises_end: tuple[int, int] | None = None
@@ -433,6 +470,8 @@ def _route_of(
             )
         names, found = _declared_in(decorator)
         declared |= names
+        for name, line in _declared_lines(decorator).items():
+            declared_at.setdefault(name, line)
         has_declaration = has_declaration or found
         er, ra, empty = _declaration_anchors(decorator)
         if er is not None:
@@ -444,6 +483,7 @@ def _route_of(
     if route is None:
         return None
     route.declared = declared
+    route.declared_at = declared_at
     route.has_declaration = has_declaration
     route.error_responses_end = error_responses_end
     route.raises_end = raises_end

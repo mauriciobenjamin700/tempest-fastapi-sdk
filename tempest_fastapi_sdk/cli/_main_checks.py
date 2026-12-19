@@ -181,8 +181,17 @@ def openapi_errors_cmd(
         bool,
         typer.Option(
             "--fix",
-            help="Write the missing declarations into the routes, adding "
-            "the imports they need. Requires a clean git working tree.",
+            help="Write the missing declarations into the routes, remove "
+            "the unreachable ones a complete analysis proves, import or "
+            "remove undefined names. Requires a clean git working tree.",
+        ),
+    ] = False,
+    keep_unreachable: Annotated[
+        bool,
+        typer.Option(
+            "--keep-unreachable",
+            help="With --fix, never remove an unreachable declaration "
+            "(the add-only behaviour of 1.1).",
         ),
     ] = False,
     dry_run: Annotated[
@@ -206,19 +215,45 @@ def openapi_errors_cmd(
     are covered by listing the exception in the function's Google-style
     ``Raises:`` section, which the analyzer reads too.
 
-    ``--fix`` writes the missing declarations back into the routes and adds
-    the imports they need. It only ever **adds**: names already declared
-    keep their place, and the ``unreachable`` findings are never acted on,
-    because name-based reachability could otherwise delete a correct
-    declaration. A clean git working tree is required, so ``git diff`` is
-    the review and ``git checkout`` the undo; ``--dry-run`` prints the diff
+    A third category, ``undefined``, lists every bare name in a route's
+    ``error_responses(...)`` / ``@raises(...)`` that the file neither defines
+    nor imports, with its ``file:line``: the module raises ``NameError`` on
+    import while one is left.
+
+    ``--fix`` edits the routes so that one run leaves the declarations right
+    or says what is left and why:
+
+    * an **undocumented** name is added, with the import it needs;
+    * an **unreachable** name is removed — with its import, when nothing
+      else in the file uses it — but only when the route's analysis is
+      complete: every call and raise on its flow was resolved. A route that
+      reaches a dynamic site (``HANDLERS[key]()``, a callable parameter,
+      ``raise error`` of a local) keeps the name, reported as
+      ``kept (incomplete analysis: <site>)``. A name in a ``Raises:``
+      section of the flow counts as reachable and is never removed.
+      ``--keep-unreachable`` turns removal off;
+    * an **undefined** name is imported when it resolves (a project class,
+      or ``tempest_fastapi_sdk.exceptions``) and removed from the
+      declaration when it does not, so the file never keeps a bare name.
+
+    A name ``--fix`` cannot import is left out of the decorator and
+    reported. A clean git working tree is required, so ``git diff`` is the
+    review and ``git checkout`` the undo; ``--dry-run`` prints the diff
     instead of writing.
 
-    A name ``--fix`` cannot import — not in the file, not a project class it
-    can place, not exported by ``tempest_fastapi_sdk.exceptions`` — is left
-    out of the decorator and reported, and the run exits ``1``, so a partial
-    fix never passes for a complete one in CI or ``make``.
+    The run ends on a ``Fixed:`` / ``Remaining:`` / ``Result:`` summary.
+    After ``--fix`` (``--dry-run`` included) the exit code is ``0`` when
+    nothing is left and ``1`` otherwise; ``--allow-unreachable`` makes a kept
+    unreachable name a warning. Without ``--fix`` the report exits ``0``
+    unless ``--check``, which fails on any undocumented or undefined name
+    and, unless ``--allow-unreachable``, on any unreachable one.
     """
+    from tempest_fastapi_sdk.cli._openapi_errors_report import (
+        NO_DRIFT,
+        apply_error_fixes,
+        print_findings,
+        print_report_summary,
+    )
     from tempest_fastapi_sdk.cli.openapi_errors import (
         analyze_paths,
         default_source_paths,
@@ -241,44 +276,27 @@ def openapi_errors_cmd(
 
     if not findings:
         typer.secho(
-            f"Every route's declared errors match its flow "
-            f"({', '.join(str(target) for target in targets)}).",
+            f"{NO_DRIFT[:-1]} ({', '.join(str(target) for target in targets)}).",
             fg="green",
         )
         raise typer.Exit(0)
 
-    undocumented_total = 0
-    for finding in findings:
-        typer.secho(
-            f"{finding.location}  {finding.route.method} {finding.route.path}",
-            fg="cyan",
-        )
-        if finding.undocumented:
-            undocumented_total += len(finding.undocumented)
-            typer.secho(
-                f"  undocumented: {', '.join(finding.undocumented)}",
-                fg="red",
-            )
-        if finding.unreachable:
-            typer.secho(
-                f"  unreachable:  {', '.join(finding.unreachable)}",
-                fg="yellow",
-            )
-
-    typer.secho(
-        f"{len(findings)} route(s) with drift, "
-        f"{undocumented_total} undocumented exception(s).",
-        fg="red" if undocumented_total else "yellow",
-    )
-
+    totals = print_findings(findings)
     if fix:
         raise typer.Exit(
-            _apply_error_fixes(findings, targets, project_root, dry_run=dry_run)
+            apply_error_fixes(
+                findings,
+                targets,
+                project_root,
+                dry_run=dry_run,
+                keep_unreachable=keep_unreachable,
+                allow_unreachable=allow_unreachable,
+            )
         )
-
-    if not check:
-        raise typer.Exit(0)
-    raise typer.Exit(1 if undocumented_total or not allow_unreachable else 0)
+    failing = print_report_summary(
+        len(findings), totals, allow_unreachable=allow_unreachable
+    )
+    raise typer.Exit(1 if check and failing else 0)
 
 
 def lint_schemas_cmd(
@@ -397,115 +415,3 @@ def lint_layers_cmd(
             ``layers_strict``, 0 otherwise.
     """
     raise typer.Exit(run_lint_layers(target, rules=rule, strict=strict))
-
-
-def _apply_error_fixes(
-    findings: list[Any],
-    targets: list[Path],
-    root: Path,
-    *,
-    dry_run: bool,
-) -> int:
-    """Write (or preview) the missing error declarations.
-
-    Args:
-        findings (list[Any]): The routes the analyzer flagged.
-        targets (list[Path]): The scanned source paths, used to locate the
-            exception classes an import has to point at.
-        root (Path): Project root, used to derive dotted import paths and
-            to check the git working tree.
-        dry_run (bool): Print the unified diff instead of writing.
-
-    Returns:
-        int: The exit code — ``0`` when every undocumented name was
-        resolved, ``1`` when at least one could not be imported. Such a name
-        is never written into a decorator (that produced a module failing
-        with ``NameError`` on import, #1094); it stays undocumented, and the
-        non-zero code keeps CI and ``make`` from reading the partial fix as
-        success. A dry run answers the same, since it previews the same
-        write.
-
-    Raises:
-        typer.Exit: ``1`` when the working tree is dirty, since a rewrite
-            without a clean tree has no reviewable diff and no easy undo.
-    """
-    from tempest_fastapi_sdk.cli.openapi_errors import (
-        class_definitions,
-        exception_locations,
-    )
-    from tempest_fastapi_sdk.cli.openapi_fix import (
-        DirtyWorkingTreeError,
-        ensure_clean_worktree,
-        normalize,
-        plan_file,
-        render_file,
-        ruff_runner,
-        sdk_exception_names,
-        unified_diff,
-    )
-
-    actionable = [f for f in findings if f.undocumented]
-    if not actionable:
-        typer.secho("Nothing to fix — no undocumented exceptions.", fg="green")
-        return 0
-
-    if ruff_runner() is None:
-        typer.secho(
-            "note: no working ruff found, so the new import stays where it was "
-            "spliced and a long decorator is not wrapped. Run `tempest fix` "
-            "afterwards to sort and format.",
-            fg="yellow",
-        )
-
-    if not dry_run:
-        try:
-            ensure_clean_worktree(root)
-        except DirtyWorkingTreeError as exc:
-            typer.secho(f"error: {exc}", fg="red", err=True)
-            raise typer.Exit(1) from exc
-
-    locations = exception_locations(targets)
-    sdk_names = sdk_exception_names() - class_definitions(targets).keys()
-    by_file: dict[Path, list[Any]] = {}
-    for finding in actionable:
-        by_file.setdefault(finding.function.file, []).append(finding)
-
-    written = 0
-    unresolved: set[str] = set()
-    for path, group in sorted(by_file.items()):
-        plan = plan_file(path, group, locations, root, sdk_names=sdk_names)
-        if plan.unresolved:
-            names = sorted(set(plan.unresolved))
-            unresolved.update(names)
-            typer.secho(
-                f"  ! {path}: could not import {', '.join(names)} — left out "
-                f"of the declaration; import and declare it by hand.",
-                fg="yellow",
-            )
-        if not plan.insertions:
-            continue
-        before = path.read_text(encoding="utf-8")
-        after = normalize(render_file(plan), near=path.parent)
-        if dry_run:
-            typer.echo(unified_diff(path, before, after, root), nl=False)
-        else:
-            path.write_text(after, encoding="utf-8")
-            typer.secho(f"  ~ {path} ({len(plan.routes)} route(s))", fg="green")
-            written += 1
-
-    if dry_run:
-        typer.secho("Dry run — nothing written.", fg="cyan")
-    elif written:
-        typer.secho(
-            f"Wrote {written} file(s). Review with `git diff`, undo with "
-            f"`git checkout -- .`.",
-            fg="cyan",
-        )
-    if unresolved:
-        typer.secho(
-            f"Incomplete: {len(unresolved)} exception(s) could not be imported "
-            f"and stay undocumented ({', '.join(sorted(unresolved))}).",
-            fg="red",
-        )
-        return 1
-    return 0

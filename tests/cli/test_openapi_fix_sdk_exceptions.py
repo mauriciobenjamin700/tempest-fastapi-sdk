@@ -358,7 +358,10 @@ class TestUnresolved:
         """The name is listed, and the summary says the run is incomplete."""
         output = _fix(root, monkeypatch).output
         assert "could not import ConflictException" in output
-        assert "Incomplete: 1 exception(s) could not be imported" in output
+        assert "Remaining: 0 unreachable kept (incomplete analysis), 1 unresolved" in (
+            output
+        )
+        assert "Result:    1 problem(s) left" in output
         assert "Wrote" not in output
 
 

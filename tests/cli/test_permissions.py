@@ -334,6 +334,11 @@ class TestErrorDocsIntegration:
             '    "/orders/{order_id}",\n'
             "    responses=error_responses(NotOrderOwnerException),\n"
             ")",
+        ).replace(
+            "from src.api.guards import order_owner\n",
+            "from src.api.guards import order_owner\n"
+            "from src.core.exceptions import NotOrderOwnerException\n"
+            "from tempest_fastapi_sdk.api import error_responses\n",
         )
         src = write_project(tmp_path, guards=GOOD_GUARDS, router=router)
         assert analyze_paths([src]) == []

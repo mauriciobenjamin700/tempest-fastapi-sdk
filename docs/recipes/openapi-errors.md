@@ -604,13 +604,17 @@ src/api/routers/jobs.py:15  POST /{service_id}/candidates
   undocumented: CandidateAlreadyExistsException, ServiceFullException
 src/api/routers/jobs.py:25  GET /{service_id}
   unreachable:  ServiceFullException
-2 route(s) with drift, 2 undocumented exception(s).
+Found:     2 route(s) with drift — 2 undocumented, 1 unreachable, 0 undefined
+Result:    3 problem(s) left — see above; `--fix` repairs what the analysis proves.
 ```
 
 - **undocumented** — alcançável no fluxo, ausente da rota. É o buraco na
   documentação, o caso que essa receita resolve.
 - **unreachable** — declarada na rota, nunca encontrada no fluxo. Lista inflada,
   documentando erro que não pode acontecer.
+- **undefined** — nome no `error_responses(...)`/`@raises(...)` que o arquivo
+  não define nem importa, com `arquivo:linha`. O módulo cai com `NameError` no
+  import, então a aplicação nem sobe (#1097).
 
 ### Dependências também levantam
 
@@ -675,7 +679,8 @@ Nenhum `raise` no corpo, e mesmo assim a rota responde 401 e 404:
 $ tempest openapi-errors --check --path src
 src/api/routers/items.py:19  GET /
   undocumented: ItemNotFoundException, UnauthorizedException
-1 route(s) with drift, 2 undocumented exception(s).
+Found:     1 route(s) with drift — 2 undocumented, 0 unreachable, 0 undefined
+Result:    2 problem(s) left — see above; `--fix` repairs what the analysis proves.
 ```
 
 O `UnauthorizedException` vem de dentro do SDK: o `require_token` do scaffold é
@@ -722,7 +727,7 @@ async def list_items() -> ServiceInfoSchema:
 
 ```text
 $ tempest openapi-errors --check --path src
-Every route's declared errors match its flow (src).
+No drift — every route documents exactly what it raises (src).
 ```
 
 !!! note "Declaração do router nunca é `unreachable`"
@@ -738,9 +743,8 @@ Every route's declared errors match its flow (src).
     dependência dele nunca era acusada (#735).
 
 !!! info "Corrigido na 0.349.0"
-    Antes, só o corpo do handler era percorrido. O router acima saía com
-    `Every route's declared errors match its flow` — com o 401 e o 404 fora do
-    OpenAPI.
+    Antes, só o corpo do handler era percorrido. O router acima saía sem
+    drift nenhum — com o 401 e o 404 fora do OpenAPI.
 
 Sai zero quando está em sincronia, então serve de step de CI:
 
@@ -765,7 +769,8 @@ Opções:
 | `--path DIR` | Diretório (ou arquivo) a varrer. Repetível. Default: `./src` ou `./app`. |
 | `--check` | Sai não-zero quando há drift. Sem ela o relatório é informativo. |
 | `--allow-unreachable` | Com `--check`, só falha em `undocumented`. Lista inflada fica aviso. |
-| `--fix` | Escreve as declarações faltantes no código. Exige árvore git limpa. |
+| `--fix` | Acrescenta o que falta, remove o `unreachable` que a análise prova, importa ou remove o `undefined`. Exige árvore git limpa. |
+| `--keep-unreachable` | Com `--fix`, nunca remove `unreachable` (o modo só-acrescenta da 1.1). |
 | `--dry-run` | Com `--fix`, imprime o diff em vez de gravar. Roda em árvore suja. |
 
 !!! warning "É um guia, não uma prova"
@@ -806,16 +811,8 @@ Opções:
         é percorrida como qualquer outra função, não só consultada por
         configuração. Ambos corrigidos em 0.170.1.
     - **Raise dinâmico é invisível.** `raise EXCEPTION_MAP[key]` não é
-      resolvível estaticamente.
-
-    !!! info "Corrigido em 0.170.0"
-        Antes de 0.170.0 **toda** chamada resolvia por nome, e o decorator da
-        rota entrava no grafo — então `@router.delete(...)` registrava uma
-        chamada a `delete` e alcançava qualquer `delete` do projeto. Numa
-        árvore onde o único `delete` era o de `CategoryRepository`, todas as
-        rotas DELETE eram reportadas levantando `CategoryInUseException`.
-        `get` e `post` colidem do mesmo jeito onde existam métodos com esses
-        nomes.
+      resolvível estaticamente — e marca a análise da rota como incompleta,
+      o que impede o `--fix` de remover o `unreachable` dela.
 
     Os dois pontos cegos são cobertos declarando a exception na seção `Raises:`
     da função — que a convenção do projeto já exige, e que o analisador lê.
@@ -885,11 +882,33 @@ presente prova que o projeto optou por esse estilo; aí ele é respeitado.
 
 ### As três garantias
 
-!!! check "Só acrescenta, nunca remove"
-    Findings `unreachable` são deliberadamente ignorados. Alcançabilidade
-    resolve por nome de chamada e não enxerga raise dinâmico, então apagar uma
-    declaração baseado nela removeria declaração correta. Curadoria de lista
-    inflada continua manual.
+!!! check "Remove só o que uma análise completa prova"
+    Um `unreachable` sai do decorator só quando **toda** chamada e todo
+    `raise` do fluxo da rota foram resolvidos. Rota que alcança um ponto
+    dinâmico — `HANDLERS[key]()`, callable recebido por parâmetro,
+    `self.x()` sobre atributo que guarda callable, `raise error` de uma
+    variável — fica com o nome e entra no relatório como
+    `kept (incomplete analysis: <chamada>)`. Nome num `Raises:` do fluxo
+    conta como alcançável. O import sai junto só se nada mais no arquivo usa
+    o nome. Um decorator que perde o último nome fica `error_responses()`, ainda
+    válido. `--keep-unreachable` desliga a remoção (#1097).
+
+    Numa rodada sobre um router com as três categorias, o fim da saída é:
+
+    ```text
+      = src/api/routers/jobs.py  DELETE /{service_id}  kept (incomplete analysis: HOOKS[event]()): ServiceFullException
+      ~ src/api/routers/jobs.py (2 route(s))
+    Wrote 1 file(s). Review with `git diff`, undo with `git checkout -- .`.
+    Fixed:     1 undocumented added, 1 unreachable removed, 1 undefined imported
+    Remaining: 1 unreachable kept (incomplete analysis), 0 unresolved
+    Result:    1 problem(s) left — see above.
+    ```
+
+    Verde só quando não sobra nada (`No drift — ...`), e o código de saída
+    segue o `Result:` — `1` aqui, também no `--dry-run`. Nome `undefined` que
+    não resolve sai do decorator: o arquivo nunca fica com nome solto. Cada
+    arquivo reescrito é parseado e conferido antes de gravar
+    (`tests/cli/test_openapi_fix_complete.py`).
 
 !!! check "Edições ancoradas na AST"
     Cada inserção é posicionada no parêntese de fechamento de um nó de call, não
@@ -903,42 +922,23 @@ presente prova que o projeto optou por esse estilo; aí ele é respeitado.
     `#` dentro de string (`description="a, b"`) é token próprio, então varrer
     texto cru de trás para frente erraria. Corrigido em 0.168.3.
 
-    O resultado passa por
-    `ruff check --select I --fix` e `ruff format`, então o import novo cai na
-    posição ordenada e o decorator quebrado em linhas sai formatado.
-
-    A formatação usa **a config do seu projeto**, não os defaults do ruff: o
-    arquivo temporário é criado ao lado do arquivo reescrito, e o ruff resolve
-    settings subindo a árvore de diretórios. Seu `line-length` e suas seções de
-    `isort` valem, então o que o comando escreve passa no `ruff format --check`
+    O resultado passa por `ruff check --select I --fix` e `ruff format` com
+    **a config do seu projeto** (o arquivo temporário fica ao lado do
+    reescrito, e o ruff resolve settings subindo a árvore), então o import
+    novo cai ordenado e o que o comando escreve passa no `ruff format --check`
     do seu próprio CI.
 
 !!! note "Sem ruff, ele avisa em vez de fingir"
-    A normalização depende de um ruff que realmente rode — no `PATH`, importável
-    no interpretador atual (`python -m ruff`), ou via `uv run ruff`. Cada
-    candidato é testado com `--version` antes de ser usado. Não achando nenhum, a
-    gravação acontece de todo jeito (o splice já é Python válido) e o comando diz
-    o que ficou de fora:
-
-    ```text
-    note: no working ruff found, so the new import stays where it was spliced
-    and a long decorator is not wrapped. Run `tempest fix` afterwards to sort
-    and format.
-    ```
-
-    Sem esse aviso você descobriria pelo `ruff check` do CI reclamando de um
-    arquivo que o próprio comando acabou de escrever.
+    O ruff é procurado no `PATH`, como `python -m ruff` e via `uv run ruff`,
+    cada candidato testado com `--version`. Sem nenhum, a gravação acontece (o
+    splice já é Python válido) e o comando imprime
+    `note: no working ruff found, ...` mandando rodar `tempest fix` depois.
 
 !!! check "Árvore git limpa obrigatória"
     Com a árvore limpa, `git diff` é a revisão e `git checkout` é o desfazer —
     a rede de segurança real de uma ferramenta que edita código que você
-    escreveu. Com mudança pendente, o comando sai 1:
-
-    ```text
-    error: the working tree has uncommitted changes. Commit or stash them
-    first — with a clean tree, `git diff` reviews what this wrote and
-    `git checkout` undoes it.
-    ```
+    escreveu. Com mudança pendente, o comando sai 1 com
+    `error: the working tree has uncommitted changes. ...`.
 
     `--dry-run` é somente leitura, então roda em árvore suja sem reclamar.
 
@@ -955,20 +955,18 @@ presente prova que o projeto optou por esse estilo; aí ele é respeitado.
     `NameError` (`tests/cli/test_openapi_fix_sdk_exceptions.py`).
 
 !!! warning "Uma exception que ele não consegue importar não é escrita"
-    Quando um nome não está no arquivo, não é uma classe do projeto com um
-    único arquivo que a define dentro da raiz varrida, nem uma exceção de
-    `tempest_fastapi_sdk.exceptions`, escrever o import seria adivinhar. O
-    nome fica **fora** do decorator (os outros da mesma rota entram), a rota
-    continua com drift, um arquivo sem nenhum nome resolvido não é tocado, e o
-    comando sai **1** — também no `--dry-run` —, para a CI e o `make` não
-    lerem a correção parcial como sucesso:
+    Nome que não está no arquivo, não é classe do projeto definida num único
+    arquivo da raiz varrida nem está em `tempest_fastapi_sdk.exceptions`
+    pediria um import adivinhado. Ele fica **fora** do decorator (os outros da
+    rota entram), a rota continua com drift e o comando sai **1** — também no
+    `--dry-run`:
 
     ```text
       ! src/api/routers/legal.py: could not import DuplicateSlugException — left out of the declaration; import and declare it by hand.
-    Incomplete: 1 exception(s) could not be imported and stay undocumented (DuplicateSlugException).
+    Fixed:     0 undocumented added, 0 unreachable removed, 0 undefined imported
+    Remaining: 0 unreachable kept (incomplete analysis), 1 unresolved
+    Result:    1 problem(s) left — see above.
     ```
-
-    Declare essa à mão.
 
 Rode `--check` depois: a segunda passada deve reportar sincronia.
 
@@ -983,9 +981,10 @@ Rode `--check` depois: a segunda passada deve reportar sincronia.
    sem repetir o parâmetro.
 4. **`tempest openapi-errors --check`** compara declaração e fluxo nas duas
    direções e serve de gate de CI.
-5. **`tempest openapi-errors --fix`** grava o que falta — com `--dry-run` para
-   ver o diff antes, e exigindo árvore git limpa para que `git checkout` seja o
-   desfazer.
+5. **`tempest openapi-errors --fix`** grava o que falta, remove o
+   `unreachable` que a análise completa prova e conserta o `undefined` — com
+   `--dry-run` para ver o diff antes, e exigindo árvore git limpa para que
+   `git checkout` seja o desfazer.
 
 Com os passos 1 e 2 o `openapi.json` passa a ser a fonte única, e o cliente
 gerado já vem com os codes. 🎉
