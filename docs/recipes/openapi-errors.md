@@ -905,7 +905,8 @@ presente prova que o projeto optou por esse estilo; aí ele é respeitado.
     ```
 
     Verde só quando não sobra nada (`No drift — ...`), e o código de saída
-    segue o `Result:` — `1` aqui, também no `--dry-run`. Nome `undefined` que
+    segue o `Result:` — `1` aqui, também no `--dry-run` (com
+    `--allow-unreachable`, o `unreachable` mantido vira aviso e sai `0`). Nome `undefined` que
     não resolve sai do decorator: o arquivo nunca fica com nome solto. Cada
     arquivo reescrito é parseado e conferido antes de gravar
     (`tests/cli/test_openapi_fix_complete.py`).

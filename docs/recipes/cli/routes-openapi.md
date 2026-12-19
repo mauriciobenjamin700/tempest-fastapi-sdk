@@ -236,7 +236,8 @@ mais no arquivo o usa —, mas só quando toda chamada do fluxo da rota foi
 resolvida; uma chamada dinâmica o mantém (`kept (incomplete analysis: <call>)`),
 e `--keep-unreachable` desliga a remoção. Nome declarado que o arquivo não
 define nem importa sai como `undefined` e é importado ou removido. O comando sai
-`1` enquanto sobrar algo.
+`1` enquanto sobrar algo (com `--allow-unreachable`, o `unreachable` mantido
+é aviso e o comando sai `0`).
 
 Detalhes e limitações na receita [Erros no OpenAPI »](../openapi-errors.md).
 

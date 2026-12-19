@@ -913,7 +913,8 @@ honored.
     ```
 
     Green only when nothing is left (`No drift — ...`), and the exit code
-    follows `Result:` — `1` here, on `--dry-run` too. An `undefined` name that
+    follows `Result:` — `1` here, on `--dry-run` too (under
+    `--allow-unreachable`, a kept `unreachable` is a warning and exits `0`). An `undefined` name that
     resolves nowhere leaves the decorator: the file never keeps a bare name.
     Every rewritten file is parsed and re-checked before it is written
     (`tests/cli/test_openapi_fix_complete.py`).

@@ -438,19 +438,24 @@ def _failure_location(exc: BaseException) -> str | None:
     return f"{frames[-1].filename}:{frames[-1].lineno}"
 
 
-def _in_declaration(location: str) -> bool:
-    """Tell whether ``file:line`` sits inside an error declaration call.
+def _in_declaration(location: str, name: str | None) -> bool:
+    """Tell whether the undefined ``name`` sits inside an error declaration.
 
     Args:
         location (str): ``"path/to/file.py:12"``, from
             :func:`_failure_location`.
+        name (str | None): The name the ``NameError`` reports
+            (``exc.name``); ``None`` when Python did not record it.
 
     Returns:
         bool: ``True`` when the line falls inside an ``error_responses(...)``
-        or ``raises(...)`` call of that file — the shape a removed import
-        leaves behind, which ``tempest openapi-errors`` reports as
-        ``undefined`` (#1097). ``False`` when the file cannot be read or
-        parsed.
+        or ``raises(...)`` call of that file **and** ``name`` is one of the
+        names that call passes — the shape a removed import leaves behind,
+        which ``tempest openapi-errors`` reports as ``undefined`` (#1097).
+        A different undefined name on the same line (the router object of
+        ``@router.get(..., responses=error_responses(X))``) is not one
+        ``--fix`` repairs, so it is ``False``; so is a file that cannot be
+        read or parsed.
     """
     import ast
     from pathlib import Path
@@ -463,8 +468,15 @@ def _in_declaration(location: str) -> bool:
         tree = ast.parse(Path(path).read_text(encoding="utf-8"))
     except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
         return False
+    if name is None:
+        return False
     return any(
         call.lineno <= line <= (call.end_lineno or call.lineno)
+        and any(
+            isinstance(node, ast.Name) and node.id == name
+            for argument in call.args
+            for node in ast.walk(argument)
+        )
         for call in declaration_calls(tree)
     )
 
@@ -489,7 +501,7 @@ def project_import_error(exc: BaseException) -> str:
     kind = type(exc).__name__
     where = f" at {location}" if location else ""
     message = f"tempest: project failed to import: {kind}{where} — {exc}."
-    if isinstance(exc, NameError) and location and _in_declaration(location):
+    if isinstance(exc, NameError) and location and _in_declaration(location, exc.name):
         message += (
             ' The name is in an error declaration: see "undefined" in '
             "`tempest openapi-errors` (`--fix` imports or removes it)."

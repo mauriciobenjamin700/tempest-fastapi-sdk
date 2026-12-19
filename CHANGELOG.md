@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-19
+
 ### Added
 
 - **`tempest openapi-errors` reporta `undefined` e ganha `--keep-unreachable`
@@ -19,8 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   nunca fica com nome solto. `--keep-unreachable` mantém o `--fix` no modo
   só-acrescenta da 1.1. A linha `could not load project commands` virou
   `tempest: project failed to import: NameError at <arquivo>:<linha> — ...`,
-  em vermelho, e aponta a categoria `undefined` quando o `NameError` está
-  num `error_responses(...)`/`@raises(...)`.
+  em vermelho, e aponta a categoria `undefined` quando o nome do `NameError`
+  é um dos que um `error_responses(...)`/`@raises(...)` passa (outro nome
+  indefinido na mesma linha, como o router, não ganha a dica).
 
 ### Changed
 

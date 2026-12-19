@@ -625,6 +625,31 @@ class TestIssueScenario:
         )
         assert 'see "undefined" in `tempest openapi-errors`' in message
 
+    def test_another_name_on_the_declaration_line_does_not_point_at_undefined(
+        self, tmp_path: Path
+    ) -> None:
+        """Only a name the declaration passes is one ``--fix`` repairs.
+
+        The router object of ``@x.get(..., responses=error_responses(E))`` is
+        on the declaration's line too; pointing at ``undefined`` for it sent
+        the reader to a ``--fix`` that cannot help (prose audit of 1.2.0).
+        """
+        path = tmp_path / "r.py"
+        path.write_text(
+            "from tempest_fastapi_sdk.api import error_responses\n\n"
+            "class GhostException(Exception):\n"
+            "    pass\n\n"
+            "VALUE = x.get('/c', responses=error_responses(GhostException))\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(NameError) as caught:
+            exec(compile(path.read_text(), str(path), "exec"), {})
+        message = project_import_error(caught.value)
+        assert message.startswith(
+            f"tempest: project failed to import: NameError at {path}:6"
+        )
+        assert "undefined" not in message
+
     def test_other_failures_do_not_point_at_undefined(self, tmp_path: Path) -> None:
         """A ``NameError`` outside a declaration names only the project."""
         path = tmp_path / "boot.py"

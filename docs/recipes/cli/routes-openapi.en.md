@@ -238,7 +238,8 @@ nothing else in the file uses it — but only when every call on the route's flo
 was resolved; a dynamic call keeps it (`kept (incomplete analysis: <call>)`), and
 `--keep-unreachable` turns removal off. A declared name the file neither defines
 nor imports is reported as `undefined` and imported or removed. The run exits
-`1` while anything is left.
+`1` while anything is left (under `--allow-unreachable`, a kept `unreachable`
+is a warning and the run exits `0`).
 
 Details and limitations in the [Errors in OpenAPI »](../openapi-errors.md) recipe.
 
