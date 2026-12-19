@@ -21,7 +21,8 @@ extras you want wired in; it composes them per turn:
 
 The companion :func:`make_ai_chat_router` mounts the pipeline on HTTP with
 the same "hand it the pieces, get a working router" shape as
-:func:`~tempest_fastapi_sdk.genai.make_genai_router`.
+:func:`~tempest_fastapi_sdk.genai.make_genai_router`. It and the request
+schemas load on first access, so this module imports without FastAPI.
 
 Why not wire the SDK's ``chat/`` domain? That domain models a
 human, multi-participant chat (many users in one room); an AI turn is a
@@ -41,20 +42,12 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, get_args
 from uuid import UUID, uuid4
 
+from tempest_fastapi_sdk._lazy import load_lazy_attribute
 from tempest_fastapi_sdk.agents._tool_calls import (
     parse_arguments,
     parse_text_tool_calls,
 )
 from tempest_fastapi_sdk.agents.protocols import ToolCallingBackend
-from tempest_fastapi_sdk.genai._pipeline_router import (
-    AIChatRequestSchema as AIChatRequestSchema,
-)
-from tempest_fastapi_sdk.genai._pipeline_router import (
-    AIChatTurnSchema as AIChatTurnSchema,
-)
-from tempest_fastapi_sdk.genai._pipeline_router import (
-    make_ai_chat_router as make_ai_chat_router,
-)
 from tempest_fastapi_sdk.genai._pipeline_types import AIChatResult as AIChatResult
 from tempest_fastapi_sdk.genai._pipeline_types import HistoryRole as HistoryRole
 from tempest_fastapi_sdk.genai._pipeline_types import (
@@ -71,12 +64,53 @@ from tempest_fastapi_sdk.genai.tool_streaming import (
 )
 
 if TYPE_CHECKING:
+    from tempest_fastapi_sdk.genai._pipeline_router import (
+        AIChatRequestSchema as AIChatRequestSchema,
+    )
+    from tempest_fastapi_sdk.genai._pipeline_router import (
+        AIChatTurnSchema as AIChatTurnSchema,
+    )
+    from tempest_fastapi_sdk.genai._pipeline_router import (
+        make_ai_chat_router as make_ai_chat_router,
+    )
     from tempest_fastapi_sdk.genai.audio import TextToSpeech
     from tempest_fastapi_sdk.genai.moderation import ModerationBackend
     from tempest_fastapi_sdk.genai.rag import ChatMemory, PgChatMemory, WebSearch
     from tempest_fastapi_sdk.genai.text import TextBackend
 
 _LOGGER: logging.Logger = logging.getLogger(__name__)
+
+_LAZY_ATTRIBUTES: dict[str, str] = {
+    "AIChatRequestSchema": "tempest_fastapi_sdk.genai._pipeline_router",
+    "AIChatTurnSchema": "tempest_fastapi_sdk.genai._pipeline_router",
+    "make_ai_chat_router": "tempest_fastapi_sdk.genai._pipeline_router",
+}
+"""HTTP names re-exported from :mod:`._pipeline_router`, loaded on first access.
+
+The router module imports FastAPI; loading it lazily keeps
+:class:`AIChatPipeline` importable without the framework.
+"""
+
+if not TYPE_CHECKING:
+
+    def __getattr__(name: str) -> Any:
+        """Import a re-exported HTTP name on first access and cache it.
+
+        Defined only when not type checking, so a checker keeps reading the
+        names from the ``TYPE_CHECKING`` block and still reports a typo.
+
+        Args:
+            name (str): The attribute being looked up.
+
+        Returns:
+            Any: The object :mod:`._pipeline_router` exports under ``name``.
+
+        Raises:
+            AttributeError: When ``name`` is not one of the re-exports.
+        """
+        if name not in _LAZY_ATTRIBUTES:
+            raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+        return load_lazy_attribute(__name__, name, _LAZY_ATTRIBUTES, globals())
 
 
 class AIChatPipeline:

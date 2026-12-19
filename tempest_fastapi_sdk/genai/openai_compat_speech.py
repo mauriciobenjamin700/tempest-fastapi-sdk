@@ -45,6 +45,10 @@ Example:
     ...     base_url="https://ai.buscar.app.br/api/openai/v1",
     ... )
     >>> result = await speech.transcribe(audio_bytes, language="pt")
+
+The SDK exceptions raised here are imported at the ``raise``, not at the top
+of the module: :mod:`tempest_fastapi_sdk.exceptions` needs FastAPI, and this
+module imports without it (``tests/test_ai_core_framework_free_guard.py``).
 """
 
 from __future__ import annotations
@@ -54,8 +58,6 @@ import base64
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.genai.audio.language import LanguageEnum, whisper_language
 from tempest_fastapi_sdk.genai.audio.pcm import PCMAligner
 from tempest_fastapi_sdk.genai.audio.schemas import (
@@ -374,11 +376,15 @@ class OpenAICompatSpeech:
         if code is not None:
             details["server_code"] = code
         if status == 413:
+            from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
+
             raise FileTooLargeException(
                 message=_server_message(response),
                 details=details,
             ) from hosted_error(self.provider, response)
         if status in _INPUT_ERROR_STATUSES:
+            from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
             raise ValidationException(
                 message=_server_message(response),
                 details=details,

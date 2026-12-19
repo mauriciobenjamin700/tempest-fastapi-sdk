@@ -34,6 +34,10 @@ config. Measured on an RTX 4070 Ti SUPER with transformers 4.57.6 and 5.22.1
 MusicGen weights are ``cc-by-nc-4.0`` (non-commercial). ``torch`` and
 ``transformers`` are imported inside the methods that need them, so this
 module imports without the ``[genai]`` extra.
+
+The SDK exceptions raised here are imported at the ``raise``, not at the top
+of the module: :mod:`tempest_fastapi_sdk.exceptions` needs FastAPI, and this
+module imports without it (``tests/test_ai_core_framework_free_guard.py``).
 """
 
 from __future__ import annotations
@@ -44,7 +48,6 @@ import secrets
 from pathlib import Path
 from typing import Any
 
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.genai.audio_generation import encode_wav
 from tempest_fastapi_sdk.genai.hub import ModelRef
 from tempest_fastapi_sdk.genai.metrics import GenAIMetrics
@@ -127,6 +130,8 @@ def refuse_unsupported_fields(config: AudioGenerationConfig | None) -> None:
         return
     for field in UNSUPPORTED_FIELDS:
         if getattr(config, field) is not None:
+            from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
             raise ValidationException(
                 message=f"MusicGen has no {field}; leave it unset",
                 details={"field": field},
@@ -158,6 +163,8 @@ def check_music_config(
         return
     if music_tokens(config.seconds, frame_rate) > max_positions:
         limit = max_positions / frame_rate
+        from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
         raise ValidationException(
             message=f"seconds exceeds the limit of {limit}",
             details={"field": "seconds", "limit": limit},
@@ -429,6 +436,10 @@ class MusicGenerator:
                 max_positions=self._max_positions,
             )
             if melody is not None and not self._melody:
+                from tempest_fastapi_sdk.exceptions.validation import (
+                    ValidationException,
+                )
+
                 raise ValidationException(
                     message=(
                         f"{self.model_id} does not take a melody; use a "

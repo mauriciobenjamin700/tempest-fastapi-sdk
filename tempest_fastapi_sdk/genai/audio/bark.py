@@ -29,6 +29,10 @@ the raw model, the rest through this class in bf16 (its default on CUDA):
 
 ``torch`` and ``transformers`` are imported inside the methods that need
 them, so this module imports without the ``[genai]`` extra.
+
+The SDK exceptions raised here are imported at the ``raise``, not at the top
+of the module: :mod:`tempest_fastapi_sdk.exceptions` needs FastAPI, and this
+module imports without it (``tests/test_ai_core_framework_free_guard.py``).
 """
 
 from __future__ import annotations
@@ -39,7 +43,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.genai.audio.language import LanguageEnum
 from tempest_fastapi_sdk.genai.audio_generation import encode_wav
 from tempest_fastapi_sdk.genai.hub import ModelRef
@@ -429,11 +432,15 @@ class BarkSpeech:
         """
         pieces = split_for_bark(text, self.max_chunk_chars)
         if not pieces:
+            from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
             raise ValidationException(
                 message="text has nothing to speak",
                 details={"field": "text"},
             )
         if seed is not None and not 0 <= seed <= MAX_SEED:
+            from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
             raise ValidationException(
                 message=f"seed must be between 0 and {MAX_SEED}",
                 details={"field": "seed"},
@@ -442,6 +449,10 @@ class BarkSpeech:
         if speaker is not None and code is not None:
             pattern = rf"(v2/)?{re.escape(code)}_speaker_\d+"
             if not re.fullmatch(pattern, speaker):
+                from tempest_fastapi_sdk.exceptions.validation import (
+                    ValidationException,
+                )
+
                 raise ValidationException(
                     message=f"speaker {speaker!r} is not a {code!r} voice",
                     details={"field": "speaker"},
@@ -464,6 +475,8 @@ class BarkSpeech:
             ValidationException: ``422`` with ``details={"field": ...}``.
         """
         if preset not in self.voices():
+            from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
             raise ValidationException(
                 message=(
                     f"Bark has no voice preset {preset!r}; "

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`import tempest_fastapi_sdk.genai` não carrega mais o painel admin nem o
+  SQLAlchemy (#1099).** Logística interna, sem mudança de nome, objeto ou
+  comportamento HTTP: os `__init__` de `genai`, `genai.audio`, `agents`,
+  `chat` e `schemas` passaram a carregar cada nome no primeiro acesso, e
+  importar `genai`, `agents`, `genai.rag` ou `genai.providers` não carrega
+  mais `fastapi`, `starlette`, `sqlalchemy` nem `alembic` (antes carregava os
+  quatro). Guard: `tests/test_ai_core_framework_free_guard.py`.
+
 ## [1.3.0] — 2026-12-19
 
 ### Changed

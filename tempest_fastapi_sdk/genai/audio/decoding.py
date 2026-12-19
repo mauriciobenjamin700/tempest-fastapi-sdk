@@ -22,14 +22,16 @@ Two checks keep the output proportional to what was uploaded:
 Both refusals raise
 :class:`~tempest_fastapi_sdk.exceptions.ValidationException`, which the
 SDK's exception handlers answer with ``422``.
+
+The SDK exceptions raised here are imported at the ``raise``, not at the top
+of the module: :mod:`tempest_fastapi_sdk.exceptions` needs FastAPI, and this
+module imports without it (``tests/test_ai_core_framework_free_guard.py``).
 """
 
 from __future__ import annotations
 
 import io
 from typing import TYPE_CHECKING, Any, BinaryIO
-
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -188,6 +190,8 @@ def _check_rate(rate: int) -> None:
             ``[MIN_SOURCE_RATE, MAX_SOURCE_RATE]``.
     """
     if not MIN_SOURCE_RATE <= rate <= MAX_SOURCE_RATE:
+        from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
         raise ValidationException(
             message=(
                 f"audio sample rate {rate} Hz is outside the accepted range "
@@ -207,6 +211,8 @@ def _check_channels(channels: int) -> None:
         ValidationException: When ``channels`` is out of range.
     """
     if not 1 <= channels <= MAX_CHANNELS:
+        from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
         raise ValidationException(
             message=f"audio has {channels} channels; at most {MAX_CHANNELS}",
             details={"max_channels": MAX_CHANNELS},
@@ -224,6 +230,8 @@ def _check_duration(seconds: float, max_seconds: float | None) -> None:
         ValidationException: When ``seconds`` exceeds ``max_seconds``.
     """
     if max_seconds is not None and seconds > max_seconds:
+        from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
         raise ValidationException(
             message=f"audio is longer than {max_seconds:g} s",
             details={"max_seconds": max_seconds},
