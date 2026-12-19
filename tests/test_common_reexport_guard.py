@@ -167,7 +167,6 @@ def test_retry_logs_under_the_common_logger(caplog: pytest.LogCaptureFixture) ->
     assert "tempest_fastapi_sdk.utils.retry" not in names
 
 
-
 def test_root_logging_latch_has_one_home() -> None:
     """``configure_root_once`` reads ``_root_configured`` in the common module.
 
@@ -201,6 +200,7 @@ def test_br_dataset_ships_with_common_not_the_sdk() -> None:
     assert not sdk_copy.is_dir()
     assert common_copy.is_file()
     assert len(list_states()) == 27
+
 
 class TestGuardFires:
     def test_local_base_schema_is_flagged(self, tmp_path: Path) -> None:
