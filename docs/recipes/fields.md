@@ -11,6 +11,9 @@ Em vez de repetir `Field(gt=0, ...)` em cada schema, o SDK traz tipos
 campo pronto pra schema. Valor inválido vira `ValidationError` → HTTP 422
 pelo handler do SDK.
 
+!!! info "Os tipos vêm do `tempest-common`"
+    Os tipos `*Field` desta página (fora os BR) são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/fields/) e reexportados em `tempest_fastapi_sdk.utils`, como os mesmos objetos.
+
 ```python
 from tempest_fastapi_sdk import BaseSchema
 from tempest_fastapi_sdk.utils import CentsField, PercentField, SlugField

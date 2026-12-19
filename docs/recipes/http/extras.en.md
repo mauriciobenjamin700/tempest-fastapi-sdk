@@ -10,6 +10,9 @@ Part of the [HTTP layer](../http.md) recipe.
 
 ## Pagination Link headers
 
+!!! info "Response envelopes come from `tempest-common`"
+    `build_pagination_link_header`, `BaseResponseSchema`, `PrimaryKeySchemaMixin`, `TimestampSchemaMixin`, `ActiveFlagSchemaMixin` and `ErrorResponseSchema` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/schemas/) and re-exported from `tempest_fastapi_sdk.schemas` (and `BaseResponseSchema` from the root), as the same objects.
+
 
 `build_pagination_link_header` emits an RFC 8288 `Link` header with `first` / `prev` / `next` / `last` rels — pair it with (or use instead of) the `BasePaginationSchema` body wrapper for REST clients that expect GitHub-style headers. Existing query parameters on the base URL are preserved in order, repeated keys included, and decoded before being re-encoded: passing `str(request.url)`, which is already percent-encoded, does not encode the value twice (`?q=a%20b` comes out as `q=a+b`, which the server reads as `"a b"`). A `page` / `page_size` already on the URL is replaced, not duplicated.
 

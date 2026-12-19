@@ -9,6 +9,9 @@ description: "Use para validar e gravar `UploadFile` em disco ou S3 com `UploadU
 **`AsyncS3Client`** grava num bucket S3, e o resto do código não muda.
 Requer o extra `[upload]` (e `[s3]` para S3).
 
+!!! info "Sniff e tipos de mídia vêm do `tempest-common`"
+    `sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`, `ImageMediaTypeEnum` e `guess_media_type` são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/media/) e reexportados em `tempest_fastapi_sdk.utils`, como os mesmos objetos. `UploadUtils` e `read_upload_capped` continuam no SDK, porque leem o `UploadFile` do FastAPI.
+
 !!! tip "Validação fica no `UploadUtils`"
     Extensão, MIME, tamanho, magic bytes e `content_validator` rodam no
     `UploadUtils` antes de qualquer byte chegar ao backend — o storage só

@@ -9,6 +9,9 @@ chosen **once, in the constructor**: a **directory** stores on local disk, an
 **`AsyncS3Client`** stores in an S3 bucket, and the rest of the code
 does not change. Requires the `[upload]` extra (and `[s3]` for S3).
 
+!!! info "Sniffing and media types come from `tempest-common`"
+    `sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`, `ImageMediaTypeEnum` and `guess_media_type` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/media/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects. `UploadUtils` and `read_upload_capped` stay in the SDK, because they read FastAPI's `UploadFile`.
+
 !!! tip "Validation lives in `UploadUtils`"
     Extension, MIME, size, magic bytes and `content_validator` run in
     `UploadUtils` before any byte reaches the backend — the storage only
