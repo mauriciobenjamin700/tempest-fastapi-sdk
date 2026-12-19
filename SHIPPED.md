@@ -6091,3 +6091,39 @@ métodos herdados com `inherited_members`.
   `updated_at` intacto, `defaults`, concorrência forçada e corrida de cinco
   sessões, `commit=False` em `transaction()`, tenant, inferência). Docs:
   seção em `docs/recipes/database/bulk.md` (+ `.en.md`).
+
+## O núcleo de IA sai para o `tempest-agents` e o `tempest-common` (#1099)
+
+- Dois pacotes novos, públicos, sem FastAPI nem SQLAlchemy, que o SDK traz
+  no base: `tempest-common` (`BaseSchema`, enums base, request id,
+  `HTTPClient` com retry e guarda de SSRF, `ModelLifecycle`, decode de
+  imagem, `text`) e `tempest-agents` (agentes, RAG, providers, os
+  protocolos de store e a receita de Django com a ORM dele). Um projeto
+  Django usa o `tempest-agents` direto.
+- O SDK reexporta os **mesmos objetos** nos caminhos de sempre: os módulos
+  de `genai`/`agents` com par no `tempest-agents` viram
+  `from tempest_agents.<caminho> import X as X`; `genai.pipeline`,
+  `genai.rag.vectorstore` e `agents.search_tools` reexportam o núcleo e
+  guardam a borda (`make_ai_chat_router`, `PgVectorStore`,
+  `municipality_search_tool`). Ficam só no SDK os routers, `genai.admin`,
+  `genai.usage`, `genai.audio.profiles`, `genai.rag.pg_memory`,
+  `agents.fact_stores` e `agents.storage`. Guards:
+  `tests/test_common_reexport_guard.py` e
+  `tests/test_agents_reexport_guard.py` (este também roda `mypy --strict`
+  provando que `PgChatMemory`, `PgVectorStore`, `DbFactStore`,
+  `RedisFactStore`, `DbAgentRunSink` e `VoiceProfileService` cumprem os
+  protocolos do `tempest-agents`).
+- Exceções: o núcleo constrói o erro por `tempest_agents.errors.make_error`,
+  e `tempest_fastapi_sdk/_agents_errors.py` registra `ValidationException`,
+  `NotFoundException`, `ForbiddenException` e `FileTooLargeException` como
+  as factories (chamado pelo `__init__` de `genai` e de `agents`; importa a
+  classe só quando o núcleo levanta). Sem `register_exception_handlers` a
+  rota segue em `422`/`413`: `tests/genai/test_agents_error_factories.py`.
+- Extras `[genai*]` viram passthrough para o extra do `tempest-agents`
+  (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` + `pgvector`, os outros
+  sem o prefixo), instalando os mesmos pacotes de antes mais o
+  `tempest-agents`.
+- Os testes do núcleo (81 arquivos de `tests/genai` e `tests/agents`) saíram
+  daqui: o `tempest-agents` roda os mesmos. Ficaram os de borda (router,
+  Pg, admin, usage, fact stores) e os arquivos em que parte dos testes fixa
+  comportamento HTTP.

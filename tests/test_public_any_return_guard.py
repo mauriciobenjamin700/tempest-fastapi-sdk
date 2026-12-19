@@ -330,8 +330,7 @@ async def check_static(scope: Scope) -> None:
     assert revealed[1] == "consumer_probe.ColorEnum | None"
     assert revealed[2] == "consumer_probe.ColorEnum | int"
     expected_run = (
-        "tempest_fastapi_sdk.agents.structured.StructuredRun"
-        "[consumer_probe.AnswerSchema]"
+        "tempest_agents.agents.structured.StructuredRun[consumer_probe.AnswerSchema]"
     )
     assert revealed[3] == expected_run
     assert revealed[4] == "consumer_probe.AnswerSchema | None"

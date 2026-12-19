@@ -14,6 +14,8 @@ Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the re
 
 Since 1.3.1 the base package brings [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/) (only `pydantic` and `httpx`), where `BaseSchema`, the enum bases, the request id, the `HTTPClient` with its retry and SSRF guard, `ModelLifecycle` and `tempest_fastapi_sdk.text` come from. The imports stay the same: `tempest_fastapi_sdk.schemas.base.BaseSchema` is the same object as `tempest_common.schemas.BaseSchema`.
 
+It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/) (only `pydantic`, `httpx` and `tempest-common`), where agents, RAG and providers live, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.genai` and `tempest_fastapi_sdk.agents` re-export the same objects from their usual paths, and each `[genai*]` extra installs the matching `tempest-agents` extra (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` plus `pgvector`, the others without the prefix).
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 

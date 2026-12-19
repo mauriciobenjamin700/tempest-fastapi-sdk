@@ -17,7 +17,7 @@ import pytest
 
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.genai.rag import PgChatMemory
-from tests.genai.test_chat_memory import _FakeEmbedder
+from tests.genai._memory_fakes import _FakeEmbedder
 
 
 class _UntouchableDatabase:

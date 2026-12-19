@@ -4,6 +4,16 @@ description: "Use para montar um agente de IA sobre modelos locais; contém extr
 
 # Agentes de IA
 
+!!! info "O núcleo vem do `tempest-agents`"
+    Desde a 1.3.1, agentes, RAG e providers moram no
+    [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/),
+    um pacote sem FastAPI nem SQLAlchemy que o SDK instala e reexporta. Os
+    imports de `tempest_fastapi_sdk.genai` e `tempest_fastapi_sdk.agents`
+    desta página continuam valendo e servem os mesmos objetos. Fora do
+    FastAPI, num projeto Django por exemplo, use o `tempest-agents` direto:
+    o site dele tem a
+    [receita com a ORM do Django](https://mauriciobenjamin700.github.io/tempest-agents/recipes/django/).
+
 Um **agente** recebe um objetivo, decide o que fazer, chama ferramentas e
 conta o que fez. Essa última parte é o que o separa de um chat: a execução
 volta com o **traço passo a passo** — argumentos, saídas, tempos, falhas — e

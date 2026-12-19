@@ -16,45 +16,22 @@ silently change every stored vector.
 Example:
 
     >>> emb = OllamaEmbedder("nomic-embed-text", **NOMIC_EMBED_TEXT_PREFIXES)
+
+Since 1.3.1 (#1099) the implementation lives in
+:mod:`tempest_agents.genai.embedding_prefixes`, part of the framework-free AI core of
+``tempest-agents``; this module keeps the historical import path and
+serves the very same objects.
 """
 
-from __future__ import annotations
-
-from typing import Final, TypedDict
-
-
-class EmbeddingPrefixes(TypedDict):
-    """The two role markers of an asymmetric embedding model.
-
-    Splat into an embedder constructor:
-    ``OllamaEmbedder(model, **prefixes)``.
-
-    Attributes:
-        query_prefix (str): Prepended to every search query by
-            ``embed_query``.
-        passage_prefix (str): Prepended to every corpus passage by
-            ``embed_passages``.
-    """
-
-    query_prefix: str
-    passage_prefix: str
-
-
-NOMIC_EMBED_TEXT_PREFIXES: Final[EmbeddingPrefixes] = {
-    "query_prefix": "search_query: ",
-    "passage_prefix": "search_document: ",
-}
-"""Prefixes of ``nomic-embed-text`` (Ollama tag and the ``nomic-ai`` weights).
-
-Strings published on the model card for the retrieval task.
-"""
-
-MULTILINGUAL_E5_PREFIXES: Final[EmbeddingPrefixes] = {
-    "query_prefix": "query: ",
-    "passage_prefix": "passage: ",
-}
-"""Prefixes of the ``intfloat/multilingual-e5-*`` and ``intfloat/e5-*`` family."""
-
+from tempest_agents.genai.embedding_prefixes import (
+    MULTILINGUAL_E5_PREFIXES as MULTILINGUAL_E5_PREFIXES,
+)
+from tempest_agents.genai.embedding_prefixes import (
+    NOMIC_EMBED_TEXT_PREFIXES as NOMIC_EMBED_TEXT_PREFIXES,
+)
+from tempest_agents.genai.embedding_prefixes import (
+    EmbeddingPrefixes as EmbeddingPrefixes,
+)
 
 __all__: list[str] = [
     "MULTILINGUAL_E5_PREFIXES",

@@ -15,58 +15,10 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from typing import Any
 
 import pytest
 
-from tempest_fastapi_sdk.genai import (
-    OllamaGenerator,
-    StructuredTextBackend,
-    TextGenerator,
-)
-from tempest_fastapi_sdk.genai.text import _stop_criteria
 from tempest_fastapi_sdk.tasks import StageInterruptedError, run_cancellable
-
-
-class _FakeCriteria:
-    """Stands in for ``transformers.StoppingCriteria``."""
-
-
-class _FakeCriteriaList(list[Any]):
-    """Stands in for ``transformers.StoppingCriteriaList``."""
-
-
-class _FakeTransformers:
-    """The two attributes :func:`_stop_criteria` touches."""
-
-    StoppingCriteria = _FakeCriteria
-    StoppingCriteriaList = _FakeCriteriaList
-
-
-class TestStructuredParity:
-    """The two backends implement the same structured surface."""
-
-    @pytest.mark.parametrize("backend", [OllamaGenerator, TextGenerator])
-    def test_both_backends_satisfy_the_protocol(self, backend: type) -> None:
-        assert issubclass(backend, StructuredTextBackend)
-
-    def test_the_local_backend_takes_chat_turns_like_the_daemon(self) -> None:
-        local = TextGenerator("some/model")
-        daemon = OllamaGenerator("some-tag")
-        assert callable(local.chat_structured)
-        assert callable(daemon.chat_structured)
-
-
-class TestStopCriteria:
-    """The hook a thread can actually be stopped through."""
-
-    def test_the_criterion_answers_the_event(self) -> None:
-        event = threading.Event()
-        criteria = _stop_criteria(_FakeTransformers(), event)
-        criterion = criteria[0]
-        assert criterion(None, None) is False
-        event.set()
-        assert criterion(None, None) is True
 
 
 class TestCancellingWorkInAThread:

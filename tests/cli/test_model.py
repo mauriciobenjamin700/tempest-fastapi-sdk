@@ -7,9 +7,9 @@ import sys
 from pathlib import Path
 
 import pytest
+import tempest_agents.genai.hardware as hardware_module
 from typer.testing import CliRunner
 
-import tempest_fastapi_sdk.genai.hardware as hardware_module
 from tempest_fastapi_sdk.cli.main import app
 from tempest_fastapi_sdk.cli.model import _parse_dims
 from tests.modelops.conftest import _build_gemm_model

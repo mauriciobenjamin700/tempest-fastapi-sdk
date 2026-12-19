@@ -38,6 +38,7 @@ dependencies = [
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
+    "tempest-agents>=0.1.0",
     "tempest-common>=0.1.0",
 ]
 
@@ -224,69 +225,30 @@ image = [
 vision = [
     "ort-vision-sdk>=0.12.0",
 ]
+# The [genai*] extras pass through to the tempest-agents extra of the same
+# capability (#1099): the AI core lives there since 1.3.1, and the pins and
+# the reason for each one (torch in [audio], six in [tts-coqui],
+# sherpa-onnx-core in [diarization]...) are written in its pyproject.toml.
 genai = [
-    "transformers>=4.57.6",
-    "torch>=2.14.0",
-    "accelerate>=1.14.0",
-    "safetensors>=0.8.0",
-    "huggingface-hub>=0.36.2",
+    "tempest-agents[local]>=0.1.0",
 ]
 genai-quant = [
-    "bitsandbytes>=0.50.2",
+    "tempest-agents[quant]>=0.1.0",
 ]
 genai-rag = [
-    "httpx>=0.28.1",
-    "trafilatura>=2.2.0",
-    "pymupdf>=1.28.2",
+    "tempest-agents[rag]>=0.1.0",
+    # pgvector stays here: PgVectorStore and PgChatMemory (SQLAlchemy) are
+    # the SDK's edge, so tempest-agents[rag] does not carry it.
     "pgvector>=0.5.0",
-    "rank-bm25>=0.2.2",
 ]
 genai-audio = [
-    "faster-whisper>=1.2.1",
-    # torch stays: SpeechToText(device="auto") detects the GPU through it, and
-    # a CUDA torch is what installs the nvidia-*-cu* libraries CTranslate2
-    # loads (see the GPU section of the installation page).
-    #
-    # No torchaudio here any more (#723). Only coqui-tts needs it, and with it
-    # installed `transformers` imports it while building Bark's AutoProcessor:
-    # on a GPU the PyPI torchaudio 2.11.1 is a CUDA 13 build that does not
-    # load next to a CUDA 12 torch, so `POST /audio/speech` answered 500 for a
-    # model that never uses torchaudio. Coqui moved to [genai-tts-coqui].
-    "torch>=2.14.0",
+    "tempest-agents[audio]>=0.1.0",
 ]
 genai-tts-coqui = [
-    "coqui-tts>=0.28.0",
-    # coqui-tts keeps its own runtime behind its extras ([cpu]/[cuda]/[codec]),
-    # so installing it alone gives a TTS that refuses to import. Measured with
-    # coqui-tts 0.27.5 and torch 2.13.0: without torchaudio, `import TTS.api`
-    # dies with `ModuleNotFoundError: No module named 'torchaudio'`, and
-    # TTS/__init__.py makes torchcodec mandatory once torch >= 2.9.
-    "torch>=2.14.0",
-    "torchaudio>=2.11.0",
-    "torchcodec>=0.16.0",
-    # coqui-tts 0.28.0 imports `six` (TTS/tts/utils/text/punctuation.py) and
-    # does not declare it, so a clean environment dies on `import TTS.api`
-    # with `ModuleNotFoundError: No module named 'six'`. Drop this once
-    # coqui-tts declares it.
-    #
-    # No `transformers` bound: coqui-tts 0.28.0 no longer imports
-    # `isin_mps_friendly`, the symbol transformers 5.1 removed, which is what
-    # held the audio extra at `transformers<5` from v0.252.0 to v0.341.0.
-    "six>=1.17.0",
+    "tempest-agents[tts-coqui]>=0.1.0",
 ]
 genai-diarization = [
-    "sherpa-onnx>=1.13.7",
-    # sherpa-onnx ships the Python wrapper and keeps the compiled
-    # libraries (including libonnxruntime.so) in sherpa-onnx-core. Its
-    # wheels declare that dependency but its sdist metadata does not,
-    # and uv locks from the sdist -- so `uv sync` installs the wrapper
-    # alone and the first call dies with
-    # `ImportError: libonnxruntime.so: cannot open shared object file`.
-    # Naming it here is what makes the extra installable; do not drop
-    # it as redundant. The version stays open because sherpa-onnx pins
-    # the exact match itself.
-    "sherpa-onnx-core",
-    "numpy>=2.4.6",
+    "tempest-agents[diarization]>=0.1.0",
 ]
 faces = [
     "onnxruntime>=1.29.0",
@@ -294,41 +256,31 @@ faces = [
     "numpy>=2.4.6",
 ]
 genai-ollama = [
-    "httpx>=0.28.1",
+    "tempest-agents[ollama]>=0.1.0",
 ]
 genai-hosted = [
-    # Anthropic, OpenAI and DeepSeek over plain HTTP. httpx is already a base
-    # dependency; the extra exists so a service names the capability it uses,
-    # the same way [genai-ollama] does. The vendor SDKs are deliberately not
-    # here: anthropic 1.15.0 and openai 3.31.0 both require httpx2 (a second
-    # HTTP stack, which the SDK's HTTPClient and httpx.MockTransport do not
-    # reach) plus jiter/anyio/sniffio with upper bounds, for one POST and an
-    # SSE reader.
-    "httpx>=0.28.1",
+    "tempest-agents[hosted]>=0.1.0",
 ]
 genai-chroma = [
-    "chromadb>=1.5.9",
+    "tempest-agents[chroma]>=0.1.0",
 ]
 genai-structured = [
-    "lm-format-enforcer>=0.11.3",
+    "tempest-agents[structured]>=0.1.0",
 ]
 genai-onnx = [
-    "onnxruntime>=1.29.0",
-    "tokenizers>=0.22.2",
+    "tempest-agents[onnx]>=0.1.0",
 ]
 genai-vlm = [
-    "pillow>=13.0.0",
-    "torchvision>=0.29.0",
+    "tempest-agents[vlm]>=0.1.0",
 ]
 genai-hub = [
-    "huggingface-hub>=0.36.2",
+    "tempest-agents[hub]>=0.1.0",
 ]
 genai-image = [
-    "diffusers>=0.39.0",
-    "pillow>=13.0.0",
+    "tempest-agents[image]>=0.1.0",
 ]
 genai-sound = [
-    "diffusers>=0.39.0",
+    "tempest-agents[sound]>=0.1.0",
 ]
 modelops = [
     "psutil>=7.2.2",
