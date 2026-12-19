@@ -114,7 +114,7 @@ e o que fazer com teste que só falha em paralelo estão na
     ```
 
     Pragma de ferramenta (`noqa`, `type: ignore`, `fmt:`, …), f-string,
-    string com aspas triplas e palavra maior que uma linha ficam como estão.
+    string com aspas triplas que não é docstring e palavra maior que uma linha ficam como estão.
     Para essas linhas — e para o que o formatter não tem onde quebrar, como
     um nome pontilhado — o `tempest fix` nomeia o token que estoura, o tipo
     e a ação que resolve, e separa as pendências entre as que não têm
@@ -127,6 +127,34 @@ e o que fazer com teste que só falha em paralelo estão na
         ruff format does not split string literals, and fix could not split this one safely (an f-string, a triple-quoted string, or a word longer than a line). Break it into implicitly concatenated parts inside parentheses.
     1 residual violation(s): 1 with no autofix (edit by hand).
     ```
+
+!!! tip "Docstring longa é quebrada por palavra (`tempest-cli` 0.8.0)"
+    Linha de docstring acima do `line-length` é quebrada nos espaços, no
+    padrão Google: a continuação de uma entrada de `Args:`, `Returns:`,
+    `Raises:`, `Yields:` ou `Attributes:` recua quatro espaços a mais que a
+    entrada, e parágrafo continua na mesma indentação. Com
+    `line-length = 79`:
+
+    ```text
+            Args:
+                repository (DriverRouteFavoriteRepository): O repositório de
+                    favoritos de rotas de motorista
+    ```
+
+    Só a docstring é tocada (outra string com aspas triplas, como SQL, fica
+    como está), e a edição só fica quando o arquivo parseia, a AST de tudo
+    que não é docstring sai idêntica e cada docstring mantém as mesmas
+    palavras na mesma ordem. Bloco de código (`>>>`, cerca, bloco depois de
+    `::`, seção `Example:`), tabela e palavra maior que a linha não são
+    quebrados: a linha sai como `[docstring]` no relatório, com o motivo. O
+    resumo da primeira linha só é quebrado quando o projeto não liga `D205`,
+    `D400` nem `D415`. No mesmo passo, o `tempest fix` acrescenta `-> None`
+    ao `__init__` que o `ANN204` acusa, sem `--unsafe`; os outros fixes
+    inseguros continuam exigindo a flag.
+
+A precedência é: o default `ENV=test`, depois a tabela, depois o shell — um
+valor que o shell exporta nunca é trocado pelo placeholder. Valor que não é
+string sai com `2`.
 
 Todo comando retorna o exit code da ferramenta subjacente, então `tempest check` é seguro para conectar ao CI (`tempest check || exit 1`) ou a hooks de pre-commit. Quando nenhum dos cinco passos acha a ferramenta, o wrapper sai com `127` em vez de falhar silenciosamente, dizendo o que instalar:
 
@@ -219,7 +247,3 @@ Dê ao filho o que ele precisa, só para este passo:
 [tool.tempest]
 lint_schemas_env = { ADMIN_SECRET_KEY = "lint-only" }
 ```
-
-A precedência é: o default `ENV=test`, depois a tabela, depois o shell — um
-valor que o shell exporta nunca é trocado pelo placeholder. Valor que não é
-string sai com `2`.

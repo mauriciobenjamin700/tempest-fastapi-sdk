@@ -2819,6 +2819,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `tempest-cli>=0.5.1` (0.315.0): `tempest fix` reports on the formatted
   file, shortens long comments and plain strings under an AST-identity
   check, and names the `E501` it cannot fix. Recipe: `docs/recipes/cli.md`.
+  `tempest-cli>=0.8.0` (v1.3.0): `tempest fix` also wraps long docstring
+  lines by word (Google-style continuation indent, AST of non-docstring code
+  identical, same words in the same order), reports what it cannot wrap as
+  `[docstring]` with the reason, and adds `-> None` to an `__init__` that
+  `ANN204` flags without `--unsafe`. Recipe: `docs/recipes/cli/quality.md`.
 
 The whole Tier S / Tier A / Tier B backlog that used to live here is
 **shipped**, and so is the five-item next-version plan that followed it

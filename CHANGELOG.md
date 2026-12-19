@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] — 2026-12-19
+
+### Changed
+
+- **`tempest fix` quebra docstring longa por palavra (`tempest-cli>=0.8.0`).**
+  O piso do `tempest-cli` no `[cli]` e no `[all]` subiu de `0.7.0` para
+  `0.8.0`. Linha de docstring acima do `line-length` agora é quebrada nos
+  espaços, com a continuação de `Args:`/`Returns:`/`Raises:` recuada quatro
+  espaços no padrão Google; antes ela sobrava como `E501` com a dica de
+  concatenar entre parênteses, que não serve para docstring. Só docstring é
+  tocada, e a edição só fica com a AST do resto idêntica e as mesmas palavras
+  na mesma ordem. O que não dá para quebrar (bloco de código, tabela, palavra
+  maior que a linha) sai como `[docstring]` com o motivo. No mesmo passo, o
+  `__init__` sem retorno que o `ANN204` acusa ganha `-> None` sem `--unsafe`.
+  Receita: `docs/recipes/cli/quality.md`.
+
 ## [1.2.0] — 2026-12-19
 
 ### Added

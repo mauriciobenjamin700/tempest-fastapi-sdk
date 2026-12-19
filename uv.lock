@@ -6736,15 +6736,15 @@ wheels = [
 
 [[package]]
 name = "tempest-cli"
-version = "0.7.0"
+version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ruff" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4c/5f/6c1ba78fdb53892f36706a20f9c56eb3cd68fedf80f24f4f62ecea29a1d3/tempest_cli-0.7.0.tar.gz", hash = "sha256:11fd9354d41e4eb43e4f60f4fc1cd4da0a988a68efdc74d71db982f772299d5f", size = 175646, upload-time = "2026-10-25T02:01:06.709Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/94/2c/928d065bd0c9b11e8eba89826951555492535cf96311bff371c85541c8cd/tempest_cli-0.8.0.tar.gz", hash = "sha256:17259107faf666d62463eca8e831649a17d6a1caa4221e8170397ecc56a7ba01", size = 192594, upload-time = "2026-12-19T12:39:34.142Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/1e/5163881c4fad5157f4b336598fc8aeadd368cc101135a0b8b0490e5f8cd0/tempest_cli-0.7.0-py3-none-any.whl", hash = "sha256:75b5943e974c95dc9d4fe8128799832facc4386109db6f9a7df6eb5d57f13f6c", size = 45484, upload-time = "2026-10-25T02:01:04.96Z" },
+    { url = "https://files.pythonhosted.org/packages/43/dc/4a67b254689f25cfb450c15a49577089e0e0b1c39d0a679cdeab5c9b4213/tempest_cli-0.8.0-py3-none-any.whl", hash = "sha256:38eabc7b6b87f67952194f7de3e6db78099575e41eff7cd921aebfbcf89ffd97", size = 54806, upload-time = "2026-12-19T12:39:32.525Z" },
 ]
 
 [[package]]
@@ -7294,8 +7294,8 @@ requires-dist = [
     { name = "taskiq-aio-pika", marker = "extra == 'tasks'", specifier = ">=0.6.0" },
     { name = "taskiq-redis", marker = "extra == 'all'", specifier = ">=1.2.3" },
     { name = "taskiq-redis", marker = "extra == 'tasks-redis'", specifier = ">=1.2.3" },
-    { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.7.0" },
-    { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.7.0" },
+    { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
+    { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.141.1" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.141.1" },
     { name = "tokenizers", marker = "extra == 'genai-onnx'", specifier = ">=0.22.2" },
