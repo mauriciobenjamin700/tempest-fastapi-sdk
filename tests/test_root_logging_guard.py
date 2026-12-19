@@ -71,3 +71,26 @@ def test_handlers_present_before_the_block_are_kept() -> None:
         assert keep in root.handlers
     finally:
         root.removeHandler(keep)
+
+
+def test_the_configure_once_latch_is_put_back() -> None:
+    """The latch restored is the one ``configure_root_once`` reads (#1104).
+
+    Since 1.3.2 the global lives in ``tempest_common.logging.config``; the SDK
+    module only re-exports the function. A guard that saved and wrote
+    ``tempest_fastapi_sdk.core.logging._root_configured`` would leave the real
+    latch ``True`` here and this assertion would fail.
+    """
+    from tempest_common.logging import config as common_logging_config
+
+    from tempest_fastapi_sdk.core import configure_root_once
+
+    before = common_logging_config._root_configured
+    common_logging_config._root_configured = False
+    try:
+        with restored_root_logging():
+            configure_root_once(level="INFO", file_output=False)
+            assert common_logging_config._root_configured is True
+        assert common_logging_config._root_configured is False
+    finally:
+        common_logging_config._root_configured = before

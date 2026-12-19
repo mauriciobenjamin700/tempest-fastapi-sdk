@@ -77,10 +77,6 @@ ALLOWED_FILES: dict[str, str] = {
         "the 1.0 migration guide shows the old root import, the warning and "
         "the error it gives and the diff that replaces it"
     ),
-    "tempest_fastapi_sdk/mypy.py": (
-        "METADATA_KEY 'tempest_fastapi_sdk.enum_values' is a mypy metadata "
-        "key, not a reference to the enum_values function"
-    ),
 }
 """File → why it may name a removed root name."""
 

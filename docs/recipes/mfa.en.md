@@ -39,7 +39,8 @@ The flow has two moments:
 
 ## Setup
 
-Requires the `[mfa]` extra (installs `pyotp` and `segno`, which draws the QR code), on top of `[auth]`:
+!!! info "Installation and where the code lives"
+    Requires the `[mfa]` extra (installs `pyotp` and `segno`, which draws the QR code), on top of `[auth]`. `TOTPHelper`, the enrollment QR codes and the opaque tokens are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/security/) and re-exported by the SDK from `tempest_fastapi_sdk.utils`, as the same objects.
 
 ```bash
 uv add "tempest-fastapi-sdk[auth,mfa]>=0.151.1"

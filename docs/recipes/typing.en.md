@@ -209,6 +209,9 @@ What the plugin does:
 - A plain `pydantic.BaseModel` and a schema with `use_enum_values=False` are
   left alone. The order of the two plugins in the list does not matter.
 
+!!! info "Without the SDK: `tempest_common.mypy`"
+    The plugin is defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/mypy/); `tempest_fastapi_sdk.mypy` re-exports the same one. A project that uses `tempest-common` without the SDK (a Django project, say) writes `plugins = ["pydantic.mypy", "tempest_common.mypy"]`.
+
 !!! check "A new project starts with it"
     `tempest new` writes both plugins since v0.345.0. Turned on in the SDK
     itself, the plugin found 7 schema-to-schema calls that only worked because

@@ -24,7 +24,8 @@ phase, so this does not put the handler list back as it was — that would
 resurrect the setup phase's capture handler. It restores the level, the
 ``disabled`` flag and ``propagate``, removes and closes every non-pytest
 handler the test added, and puts back the configure-once latch of
-:func:`tempest_fastapi_sdk.core.logging.configure_root_once`. Without the
+:func:`tempest_fastapi_sdk.core.logging.configure_root_once`, which lives in
+:mod:`tempest_common.logging.config` since 1.3.2 (#1104). Without the
 latch, a test that relied on ``LogUtils`` configuring root found it already
 ``True`` from an earlier test whose handlers this had just removed, and
 logged into a root at ``WARNING`` with nothing attached.
@@ -36,7 +37,7 @@ import contextlib
 import logging
 from collections.abc import Iterator
 
-from tempest_fastapi_sdk.core import logging as sdk_logging
+from tempest_common.logging import config as common_logging_config
 
 PYTEST_LOGGING_MODULE: str = "_pytest.logging"
 """Where the handlers pytest installs on root around each phase live."""
@@ -66,7 +67,7 @@ def restored_root_logging() -> Iterator[None]:
     disabled = root.disabled
     propagate = root.propagate
     before = set(root.handlers)
-    latch = sdk_logging._root_configured
+    latch = common_logging_config._root_configured
     try:
         yield
     finally:
@@ -79,4 +80,4 @@ def restored_root_logging() -> Iterator[None]:
         root.setLevel(level)
         root.disabled = disabled
         root.propagate = propagate
-        sdk_logging._root_configured = latch
+        common_logging_config._root_configured = latch

@@ -132,7 +132,7 @@ def test_the_scan_sees_the_package_enums() -> None:
     renamed = (
         "class PdfExtractorEnum(BaseStrEnum)",
         "class JobStatusEnum(",
-        "class UFEnum(",
+        "class AdminPermissionEnum(",
     )
     joined = "\n".join(sources.values())
     assert all(marker in joined for marker in renamed)

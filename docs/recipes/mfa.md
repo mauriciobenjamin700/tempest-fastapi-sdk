@@ -39,7 +39,8 @@ O fluxo tem dois momentos:
 
 ## Setup
 
-Requer o extra `[mfa]` (instala `pyotp` e o `segno`, que desenha o QR code), por cima de `[auth]`:
+!!! info "Instalação e origem do código"
+    Requer o extra `[mfa]` (instala `pyotp` e o `segno`, que desenha o QR code), por cima de `[auth]`. `TOTPHelper`, os QR codes de cadastro e os tokens opacos são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/security/) e reexportados pelo SDK em `tempest_fastapi_sdk.utils`, como os mesmos objetos.
 
 ```bash
 uv add "tempest-fastapi-sdk[auth,mfa]>=0.151.1"
