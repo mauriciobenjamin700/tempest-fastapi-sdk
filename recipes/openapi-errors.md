@@ -938,11 +938,33 @@ presente prova que o projeto optou por esse estilo; aí ele é respeitado.
 
     `--dry-run` é somente leitura, então roda em árvore suja sem reclamar.
 
+!!! check "Exception do SDK sai de `tempest_fastapi_sdk.exceptions`"
+    Uma rota que levanta `ConflictException` (a padrão do `BaseRepository`),
+    `FileTooLargeException`, `InvalidFileTypeException` ou qualquer outra
+    classe de exceção do `__all__` de `tempest_fastapi_sdk.exceptions` ganha
+    `from tempest_fastapi_sdk.exceptions import ...` — o pacote público, não o
+    submódulo que define a classe —, ou o nome entra no bloco desse pacote que
+    o arquivo já tiver. Se o projeto define uma classe com o mesmo nome, vale a
+    do projeto, mesmo quando ela está em dois arquivos (aí o nome fica sem
+    resolução, em vez de virar a do SDK por palpite). Corrigido no #1094 —
+    antes, o nome era escrito no decorator sem import e o router caía com
+    `NameError` (`tests/cli/test_openapi_fix_sdk_exceptions.py`).
+
 !!! warning "Uma exception que ele não consegue importar não é escrita"
-    O import é derivado do arquivo que define a classe. Quando o mesmo nome é
-    definido em mais de um arquivo — ou fora da raiz varrida — a resolução é
-    ambígua e escrever um import errado quebraria a aplicação. Nesse caso a
-    rota é pulada e o nome sai listado como `unresolved`; declare essa à mão.
+    Quando um nome não está no arquivo, não é uma classe do projeto com um
+    único arquivo que a define dentro da raiz varrida, nem uma exceção de
+    `tempest_fastapi_sdk.exceptions`, escrever o import seria adivinhar. O
+    nome fica **fora** do decorator (os outros da mesma rota entram), a rota
+    continua com drift, um arquivo sem nenhum nome resolvido não é tocado, e o
+    comando sai **1** — também no `--dry-run` —, para a CI e o `make` não
+    lerem a correção parcial como sucesso:
+
+    ```text
+      ! src/api/routers/legal.py: could not import DuplicateSlugException — left out of the declaration; import and declare it by hand.
+    Incomplete: 1 exception(s) could not be imported and stay undocumented (DuplicateSlugException).
+    ```
+
+    Declare essa à mão.
 
 Rode `--check` depois: a segunda passada deve reportar sincronia.
 

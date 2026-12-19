@@ -4175,17 +4175,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#recap" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recap
-      
-    </span>
-  </a>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -13688,13 +13677,33 @@ changes the command exits 1:</p>
 </span></code></pre></div>
 <p><code>--dry-run</code> is read-only, so it runs on a dirty tree without complaining.</p>
 </div>
+<div class="admonition check">
+<p class="admonition-title">An SDK exception comes from <code>tempest_fastapi_sdk.exceptions</code></p>
+<p>A route raising <code>ConflictException</code> (the <code>BaseRepository</code> default),
+<code>FileTooLargeException</code>, <code>InvalidFileTypeException</code> or any other exception
+class in the <code>__all__</code> of <code>tempest_fastapi_sdk.exceptions</code> gets
+<code>from tempest_fastapi_sdk.exceptions import ...</code> — the public package, not
+the submodule defining the class —, or the name joins the block from that
+package the file already has. When the project defines a class with the
+same name, the project's wins, even when it is defined in two files (then
+the name stays unresolved instead of becoming the SDK's by guess). Fixed in</p>
+<h1 id="1094-before-the-name-was-written-into-the-decorator-without-an-import">1094 — before, the name was written into the decorator without an import<a class="headerlink" href="#1094-before-the-name-was-written-into-the-decorator-without-an-import" title="Permanent link">&para;</a></h1>
+<p>and the router failed with <code>NameError</code>
+(<code>tests/cli/test_openapi_fix_sdk_exceptions.py</code>).</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">An exception it cannot import is not written</p>
-<p>The import is derived from the file defining the class. When the same name
-is defined in more than one file — or outside the scanned root — resolution
-is ambiguous, and writing the wrong import would break the application. That
-route is skipped and the name is reported as <code>unresolved</code>; declare that one
-by hand.</p>
+<p>When a name is not in the file, is not a project class defined in a single
+file under the scanned root, and is not an exception of
+<code>tempest_fastapi_sdk.exceptions</code>, writing an import would be a guess. The
+name stays <strong>out</strong> of the decorator (the route's other names go in), the
+route keeps its drift, a file with no resolved name is not touched, and
+the command exits <strong>1</strong> — on <code>--dry-run</code> too —, so CI and <code>make</code> do not
+read the partial fix as success:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>  ! src/api/routers/legal.py: could not import DuplicateSlugException — left out of the declaration; import and declare it by hand.
+</span><span id="__span-37-2"><a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a>Incomplete: 1 exception(s) could not be imported and stay undocumented (DuplicateSlugException).
+</span></code></pre></div>
+<p>Declare that one by hand.</p>
 </div>
 <p>Run <code>--check</code> afterwards: the second pass should report that everything is in
 sync.</p>
