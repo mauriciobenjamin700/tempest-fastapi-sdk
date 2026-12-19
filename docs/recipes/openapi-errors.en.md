@@ -971,8 +971,8 @@ honored.
     read the partial fix as success:
 
     ```text
-      ! src/api/routers/legal.py: could not import ConflictException — left out of the declaration; import and declare it by hand.
-    Incomplete: 1 exception(s) could not be imported and stay undocumented (ConflictException).
+      ! src/api/routers/legal.py: could not import DuplicateSlugException — left out of the declaration; import and declare it by hand.
+    Incomplete: 1 exception(s) could not be imported and stay undocumented (DuplicateSlugException).
     ```
 
     Declare that one by hand.
