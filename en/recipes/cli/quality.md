@@ -112,7 +112,7 @@ parallel are in the
     ```
 
     Tool pragmas (`noqa`, `type: ignore`, `fmt:`, …), f-strings,
-    triple-quoted strings and words longer than a line are left alone. For
+    triple-quoted strings that are not docstrings and words longer than a line are left alone. For
     those lines — and for what the formatter has nowhere to break, such as
     a dotted name — `tempest fix` names the overflowing token, its kind and
     the action that resolves it, and splits the leftovers into those with
@@ -125,6 +125,33 @@ parallel are in the
         ruff format does not split string literals, and fix could not split this one safely (an f-string, a triple-quoted string, or a word longer than a line). Break it into implicitly concatenated parts inside parentheses.
     1 residual violation(s): 1 with no autofix (edit by hand).
     ```
+
+!!! tip "Long docstring lines are wrapped by word (`tempest-cli` 0.8.0)"
+    A docstring line over `line-length` is wrapped at spaces, Google style:
+    the continuation of an `Args:`, `Returns:`, `Raises:`, `Yields:` or
+    `Attributes:` entry is indented four spaces deeper than the entry, and a
+    paragraph keeps its indentation. With `line-length = 79`:
+
+    ```text
+            Args:
+                repository (DriverRouteFavoriteRepository): O repositório de
+                    favoritos de rotas de motorista
+    ```
+
+    Only docstrings are touched (another triple-quoted string, such as SQL,
+    is left alone), and the edit is kept only when the file parses, the AST
+    of everything that is not a docstring is identical and every docstring
+    keeps the same words in the same order. Code blocks (`>>>`, fences, the
+    block after `::`, an `Example:` section), tables and words longer than a
+    line are not wrapped: the line is reported as `[docstring]`, with the
+    reason. The first-line summary is wrapped only when the project does not
+    enable `D205`, `D400` or `D415`. In the same pass, `tempest fix` adds
+    `-> None` to the `__init__` that `ANN204` flags, without `--unsafe`; the
+    other unsafe fixes still need the flag.
+
+Precedence is: the `ENV=test` default, then the table, then the shell — a value
+the shell exports is never replaced by the placeholder. A non-string value
+exits `2`.
 
 Every command returns the underlying tool's exit code, so `tempest check` is safe to wire into CI (`tempest check || exit 1`) or pre-commit hooks. When none of the five steps finds the tool, the wrapper exits with `127` instead of failing silently, naming what to install:
 
@@ -217,7 +244,3 @@ Give the child what it needs, for this step only:
 [tool.tempest]
 lint_schemas_env = { ADMIN_SECRET_KEY = "lint-only" }
 ```
-
-Precedence is: the `ENV=test` default, then the table, then the shell — a value
-the shell exports is never replaced by the placeholder. A non-string value
-exits `2`.

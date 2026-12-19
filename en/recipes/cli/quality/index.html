@@ -12757,7 +12757,7 @@ before and after, so the program cannot change. With
 </span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="k">return</span> <span class="mi">1</span>
 </span></code></pre></div>
 <p>Tool pragmas (<code>noqa</code>, <code>type: ignore</code>, <code>fmt:</code>, …), f-strings,
-triple-quoted strings and words longer than a line are left alone. For
+triple-quoted strings that are not docstrings and words longer than a line are left alone. For
 those lines — and for what the formatter has nowhere to break, such as
 a dotted name — <code>tempest fix</code> names the overflowing token, its kind and
 the action that resolves it, and splits the leftovers into those with
@@ -12769,8 +12769,32 @@ for instance, comes out like this (exit 1):</p>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>1 residual violation(s): 1 with no autofix (edit by hand).
 </span></code></pre></div>
 </div>
+<div class="admonition tip">
+<p class="admonition-title">Long docstring lines are wrapped by word (<code>tempest-cli</code> 0.8.0)</p>
+<p>A docstring line over <code>line-length</code> is wrapped at spaces, Google style:
+the continuation of an <code>Args:</code>, <code>Returns:</code>, <code>Raises:</code>, <code>Yields:</code> or
+<code>Attributes:</code> entry is indented four spaces deeper than the entry, and a
+paragraph keeps its indentation. With <code>line-length = 79</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>        Args:
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>            repository (DriverRouteFavoriteRepository): O repositório de
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>                favoritos de rotas de motorista
+</span></code></pre></div>
+<p>Only docstrings are touched (another triple-quoted string, such as SQL,
+is left alone), and the edit is kept only when the file parses, the AST
+of everything that is not a docstring is identical and every docstring
+keeps the same words in the same order. Code blocks (<code>&gt;&gt;&gt;</code>, fences, the
+block after <code>::</code>, an <code>Example:</code> section), tables and words longer than a
+line are not wrapped: the line is reported as <code>[docstring]</code>, with the
+reason. The first-line summary is wrapped only when the project does not
+enable <code>D205</code>, <code>D400</code> or <code>D415</code>. In the same pass, <code>tempest fix</code> adds
+<code>-&gt; None</code> to the <code>__init__</code> that <code>ANN204</code> flags, without <code>--unsafe</code>; the
+other unsafe fixes still need the flag.</p>
+</div>
+<p>Precedence is: the <code>ENV=test</code> default, then the table, then the shell — a value
+the shell exports is never replaced by the placeholder. A non-string value
+exits <code>2</code>.</p>
 <p>Every command returns the underlying tool's exit code, so <code>tempest check</code> is safe to wire into CI (<code>tempest check || exit 1</code>) or pre-commit hooks. When none of the five steps finds the tool, the wrapper exits with <code>127</code> instead of failing silently, naming what to install:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>error: 'ruff' was not found in this project's environment, on PATH, and 'uv' is unavailable to run it. Install it with 'uv add --dev ruff' — or the whole set with 'uv add --dev "tempest-cli[tools]"' — and retry.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>error: 'ruff' was not found in this project's environment, on PATH, and 'uv' is unavailable to run it. Install it with 'uv add --dev ruff' — or the whole set with 'uv add --dev "tempest-cli[tools]"' — and retry.
 </span></code></pre></div>
 <h2 id="the-sdks-steps-in-tempest-check">The SDK's steps in <code>tempest check</code><a class="headerlink" href="#the-sdks-steps-in-tempest-check" title="Permanent link">&para;</a></h2>
 <p><code>tempest check</code> comes from <code>tempest-cli</code>, which knows nothing about FastAPI.
@@ -12813,22 +12837,22 @@ the shell does not set <code>ENV</code>, the child gets <code>ENV=test</code> �
 <code>tempest new</code> <code>conftest.py</code> pins. An <code>ENV</code> exported in the shell wins.</p>
 <p>On a project fresh from <code>tempest new</code>, all three pass (excerpt, exit code
 <code>0</code>):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ lint-layers
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>Layer rules: no findings.
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>$ openapi-errors
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>Every route's declared errors match its flow (src).
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>$ lint-schemas
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>Schema metadata: src.schemas is fully documented.
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>$ pytest -n auto -p no:cacheprovider
-</span></code></pre></div>
-<p>With a router whose dependencies raise an undeclared 401 and 404, the gate
-stops at <code>openapi-errors</code> and <code>pytest</code> never runs (exit code <code>1</code>):</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>$ lint-layers
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Layer rules: no findings.
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>$ openapi-errors
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>src/api/routers/items.py:19  GET /
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>  undocumented: ItemNotFoundException, UnauthorizedException
-</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>1 route(s) with drift, 2 undocumented exception(s).
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>Every route's declared errors match its flow (src).
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>$ lint-schemas
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>Schema metadata: src.schemas is fully documented.
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>$ pytest -n auto -p no:cacheprovider
+</span></code></pre></div>
+<p>With a router whose dependencies raise an undeclared 401 and 404, the gate
+stops at <code>openapi-errors</code> and <code>pytest</code> never runs (exit code <code>1</code>):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ lint-layers
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>Layer rules: no findings.
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>$ openapi-errors
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>src/api/routers/items.py:19  GET /
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>  undocumented: ItemNotFoundException, UnauthorizedException
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>1 route(s) with drift, 2 undocumented exception(s).
 </span></code></pre></div>
 <p>A project with neither <code>src/</code> nor <code>app/</code> does not fail: the step says it
 skipped and passes. Same for <code>lint-schemas</code> without a <code>schemas</code> package. A
@@ -12836,9 +12860,9 @@ skipped and passes. Same for <code>lint-schemas</code> without a <code>schemas</
 traceback): the package exists and is broken.</p>
 <p>To migrate an existing project one gate at a time, switch the step off under
 <code>[tool.tempest]</code>:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">[tool.tempest]</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">check_openapi_errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">check_lint_schemas</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="k">[tool.tempest]</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">check_openapi_errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">check_lint_schemas</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span>
 </span></code></pre></div>
 <p>With the key set to <code>false</code>, the step prints <code>skipped: [tool.tempest]
 check_openapi_errors = false.</code> and passes. A non-boolean value exits <code>2</code>. The
@@ -12850,15 +12874,12 @@ the shell sets no <code>ENV</code> — and under <code>ENV=test</code>, <code>En
 the <code>.env</code>. A <code>Settings</code> with a required field and no default (a secret such as
 <code>ADMIN_SECRET_KEY</code>, which must not carry a placeholder) does not import, and the
 step exits <code>2</code>. The reason follows the traceback:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>hint: src.schemas was imported in a child process with ENV=test (ENV=test discards the .env, so a required setting without a default is missing). Give the child the settings it needs under [tool.tempest] lint_schemas_env = { NAME = "value" }, or drop the step with check_lint_schemas = false.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>hint: src.schemas was imported in a child process with ENV=test (ENV=test discards the .env, so a required setting without a default is missing). Give the child the settings it needs under [tool.tempest] lint_schemas_env = { NAME = "value" }, or drop the step with check_lint_schemas = false.
 </span></code></pre></div>
 <p>Give the child what it needs, for this step only:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">[tool.tempest]</span>
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">lint_schemas_env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ADMIN_SECRET_KEY</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"lint-only"</span><span class="w"> </span><span class="p">}</span>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="k">[tool.tempest]</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">lint_schemas_env</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ADMIN_SECRET_KEY</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"lint-only"</span><span class="w"> </span><span class="p">}</span>
 </span></code></pre></div>
-<p>Precedence is: the <code>ENV=test</code> default, then the table, then the shell — a value
-the shell exports is never replaced by the placeholder. A non-string value
-exits <code>2</code>.</p>
 
 
 
