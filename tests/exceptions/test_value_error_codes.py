@@ -133,13 +133,6 @@ class TestCodesReachTheError:
         assert isinstance(inner, ValidationValueError)
         assert inner.code == code
 
-    def test_english_phrase_is_preserved_as_str(self) -> None:
-        """``str(exc)`` is what pydantic's own ``msg`` renders."""
-        with pytest.raises(ValidationError) as raised:
-            Body(doc="123")
-
-        assert raised.value.errors()[0]["msg"] == "Value error, invalid CPF/CNPJ"
-
 
 class TestLocalizedMessages:
     """What the client reads."""
@@ -208,37 +201,3 @@ class TestCatalogKeys:
         assert catalog.template(f"{VALIDATION_KEY_PREFIX}value_error", "pt-BR") == (
             "Valor inválido: {error}"
         )
-
-
-class TestRaisedByHelpers:
-    """The non-field helpers raise the same class."""
-
-    def test_normalize_uf_raises_with_a_code(self) -> None:
-        from tempest_fastapi_sdk.utils.locations import normalize_uf
-
-        with pytest.raises(ValidationValueError) as raised:
-            normalize_uf("ZZ")
-
-        assert raised.value.code == "INVALID_UF"
-        assert raised.value.params == {"value": "ZZ"}
-
-    def test_normalize_city_raises_with_a_code(self) -> None:
-        from tempest_fastapi_sdk.utils.locations import normalize_city
-
-        with pytest.raises(ValidationValueError) as raised:
-            normalize_city("SP", "Cidade Que Nao Existe")
-
-        assert raised.value.code == "UNKNOWN_CITY"
-        assert raised.value.params["uf"] == "SP"
-
-    def test_pix_key_raises_with_a_code(self) -> None:
-        from tempest_fastapi_sdk.utils.regex import normalize_pix_key
-
-        with pytest.raises(ValidationValueError) as raised:
-            normalize_pix_key("not a key")
-
-        assert raised.value.code == "INVALID_PIX_KEY"
-
-    def test_it_is_still_a_value_error(self) -> None:
-        """Existing ``except ValueError`` handlers keep catching it."""
-        assert issubclass(ValidationValueError, ValueError)

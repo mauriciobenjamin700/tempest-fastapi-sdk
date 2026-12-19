@@ -8,6 +8,9 @@ Você liga o Sentry, um 500 acontece, e o evento chega no painel com o JWT do
 usuário em texto puro. Esta receita mostra por que isso acontece mesmo com o
 scrubber do Sentry ligado, e como fechar o buraco com uma linha.
 
+!!! info "O código vem do `tempest-common`"
+    `make_sentry_before_send` e a `RedactionPolicy` são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/redaction/) e reexportados pelo SDK em `tempest_fastapi_sdk.core`, como os mesmos objetos.
+
 !!! info "Instalação"
     Nenhum extra. O SDK não depende do `sentry-sdk`: o callback só conhece o
     formato do evento, um `dict`. Instale o `sentry-sdk` no seu serviço como

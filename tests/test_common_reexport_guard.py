@@ -39,6 +39,21 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.text.fuzzy": "tempest_common.text.fuzzy",
     "tempest_fastapi_sdk.text.normalize": "tempest_common.text.normalize",
     "tempest_fastapi_sdk.text.similarity": "tempest_common.text.similarity",
+    "tempest_fastapi_sdk.mypy": "tempest_common.mypy",
+    "tempest_fastapi_sdk._lazy": "tempest_common.lazy",
+    "tempest_fastapi_sdk.core.redaction": "tempest_common.redaction.policy",
+    "tempest_fastapi_sdk.core.sentry": "tempest_common.redaction.sentry",
+    "tempest_fastapi_sdk.core.logging": "tempest_common.logging.config",
+    "tempest_fastapi_sdk.utils.log": "tempest_common.logging.log",
+    "tempest_fastapi_sdk.exceptions.value_errors": "tempest_common.errors.value_errors",
+    "tempest_fastapi_sdk.utils.regex": "tempest_common.br.regex",
+    "tempest_fastapi_sdk.utils.locations": "tempest_common.br.locations",
+    "tempest_fastapi_sdk.utils._constant_time": "tempest_common.security.constant_time",
+    "tempest_fastapi_sdk.utils._signature": "tempest_common.introspection.signature",
+    "tempest_fastapi_sdk.utils.opaque_token": "tempest_common.security.opaque_token",
+    "tempest_fastapi_sdk.utils.totp": "tempest_common.security.totp",
+    "tempest_fastapi_sdk.utils.currency": "tempest_common.money.currency",
+    "tempest_fastapi_sdk.wallet.money": "tempest_common.money.fees",
 }
 """Converted SDK module → the ``tempest-common`` module that defines its names."""
 
@@ -151,6 +166,41 @@ def test_retry_logs_under_the_common_logger(caplog: pytest.LogCaptureFixture) ->
     assert "tempest_common.http.retry" in names
     assert "tempest_fastapi_sdk.utils.retry" not in names
 
+
+
+def test_root_logging_latch_has_one_home() -> None:
+    """``configure_root_once`` reads ``_root_configured`` in the common module.
+
+    The SDK module must not carry its own copy (#1104): a test that reset the
+    copy would leave the real latch set, and ``LogUtils`` would skip root
+    configuration in the next test.
+    """
+    from tempest_common.logging import config as common_config
+
+    from tempest_fastapi_sdk.core import logging as sdk_logging
+
+    assert hasattr(common_config, "_root_configured")
+    assert not hasattr(sdk_logging, "_root_configured")
+
+
+def test_mypy_plugin_metadata_key_is_the_common_one() -> None:
+    """The plugin behind ``tempest_fastapi_sdk.mypy`` stores under the common key."""
+    from tempest_fastapi_sdk.mypy import METADATA_KEY
+
+    assert METADATA_KEY == "tempest_common.enum_values"
+
+
+def test_br_dataset_ships_with_common_not_the_sdk() -> None:
+    """``br_locations.json`` moved to the ``tempest-common`` wheel (#1104)."""
+    from importlib import resources
+
+    from tempest_fastapi_sdk.utils import list_states
+
+    sdk_copy = resources.files("tempest_fastapi_sdk.utils") / "data"
+    common_copy = resources.files("tempest_common.br") / "data" / "br_locations.json"
+    assert not sdk_copy.is_dir()
+    assert common_copy.is_file()
+    assert len(list_states()) == 27
 
 class TestGuardFires:
     def test_local_base_schema_is_flagged(self, tmp_path: Path) -> None:

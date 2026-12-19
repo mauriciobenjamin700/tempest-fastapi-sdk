@@ -51,7 +51,6 @@ PAYLOAD_PATTERNS: tuple[str, ...] = (
     "tempest_fastapi_sdk/slides/templates/*.css",
     "tempest_fastapi_sdk/ssr/_static/confirm.js",
     "tempest_fastapi_sdk/ssr/_static/htmx.min.js",
-    "tempest_fastapi_sdk/utils/data/*.json",
 )
 """Every non-``.py`` file the wheel is allowed to carry, as glob patterns.
 

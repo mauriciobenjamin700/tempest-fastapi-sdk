@@ -8,6 +8,9 @@ Nesta receita você configura logs JSON estruturados com correlação por reques
 
 `configure_logging` instala um handler JSON no logger raiz que emite registros JSON de uma linha carregando o request ID ativo. `LogUtils` é uma fachada fina que adiciona métodos por nível aceitando `**fields` estruturados.
 
+!!! info "O código vem do `tempest-common`"
+    `configure_logging`, `LogUtils`, `JSONFormatter` e a redação (`RedactionPolicy`, `RedactionFilter`) são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/logging/) e reexportados pelo SDK nos mesmos caminhos, como os mesmos objetos. A redação tem página própria lá: [Redação](https://mauriciobenjamin700.github.io/tempest-common/redaction/).
+
 ```python
 from tempest_fastapi_sdk.core import configure_logging
 from tempest_fastapi_sdk.utils import LogUtils

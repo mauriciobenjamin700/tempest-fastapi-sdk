@@ -6,6 +6,9 @@ description: "Use to enable TOTP 2FA in the SDK auth flow; covers `MFAMixin`, re
 
 Since **v0.35.0** the bundled auth flow supports **two-factor authentication** with Authenticator apps (Google Authenticator, 1Password, Authy, etc.) following the **TOTP (RFC 6238)** standard. You get four ready-to-mount endpoints, single-use recovery codes, and a two-step login — all behind a global kill-switch.
 
+!!! info "The code comes from `tempest-common`"
+    `TOTPHelper`, the enrollment QR codes and the opaque tokens are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/security/) and re-exported by the SDK from `tempest_fastapi_sdk.utils`, as the same objects. The `[mfa]` extra is still what you install.
+
 ## What's in this recipe
 
 1. **[How it works in 30 seconds](#how-it-works)** — the mental model of the two-step flow.
