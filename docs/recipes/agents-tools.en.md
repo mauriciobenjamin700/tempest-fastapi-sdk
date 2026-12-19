@@ -381,7 +381,7 @@ next turn, taken from
 [`messages_seen`](agents-testing.md#testing-what-a-tool-put-in-front-of-the-model).
 An exception that is not an `AgentToolError` takes its text to neither: the
 model reads only the type, the trace keeps only the type, and the whole
-exception goes to the log (`tempest_fastapi_sdk.agents.agent`). Its text was:
+exception goes to the log (`tempest_agents.agents.agent`). Its text was:
 
 ```text
 HTTPStatusError: Server error '503 Service Unavailable' for url 'https://cep.example.com/cep/64600000?apikey=s3cr3t'

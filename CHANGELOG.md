@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-19
+
 ### Changed
 
 - **`import tempest_fastapi_sdk.genai` não carrega mais o painel admin nem o
@@ -54,8 +56,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   era `tempest_fastapi_sdk.genai.text` e agora é `tempest_agents.genai.text`,
   com o mesmo sufixo em todo módulo; o nome dos loggers do núcleo muda junto
   (`tempest_agents.genai.pipeline`...).
-- **As mensagens de `ImportError` de extra ausente apontam o
-  `tempest-agents`.** Antes: `Install with: pip install
+- **As mensagens de `ImportError` de extra ausente no núcleo movido apontam
+  o `tempest-agents`.** (O código que fica no SDK, como `modelops`, segue
+  citando `tempest-fastapi-sdk[...]`.) Antes: `Install with: pip install
   tempest-fastapi-sdk[genai]`; agora: `Install with: pip install
   tempest-agents[local]` (e `[audio]`, `[rag]`... para os outros). Instalar o
   extra `[genai*]` do SDK continua resolvendo, porque ele instala o mesmo.

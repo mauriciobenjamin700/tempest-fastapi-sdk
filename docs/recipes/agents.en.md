@@ -311,7 +311,7 @@ its own `config` wins field by field. `TextGenerator` takes the same
     correctly (3 of 3).
 
     The cut still raises no error, but it no longer leaves no trace:
-    `OllamaGenerator` logs a `WARNING` on `tempest_fastapi_sdk.genai.ollama`
+    `OllamaGenerator` logs a `WARNING` on `tempest_agents.genai.ollama`
     when `prompt_eval_count` lands where Ollama leaves a truncated prompt —
     see [Context window](genai/ollama.md#context-window-num_ctx). The warning
     points at the problem; `num_ctx` is what fixes it.
@@ -635,7 +635,7 @@ URL with the API key. Measured with a handler raising
 the model reads `tool failed: RuntimeError`, the step records
 `RuntimeError: the tool failed (details withheld)`, and the password is not in
 `run.model_dump_json()`. The full exception goes to the log
-(`tempest_fastapi_sdk.agents.agent`).
+(`tempest_agents.agents.agent`).
 
 So raise `AgentToolError` when the model needs to know **what** went wrong to
 try another path ("disk full", "that CEP does not exist"); the rest can escape

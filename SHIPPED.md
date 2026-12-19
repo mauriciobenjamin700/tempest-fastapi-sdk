@@ -6092,7 +6092,7 @@ métodos herdados com `inherited_members`.
   sessões, `commit=False` em `transaction()`, tenant, inferência). Docs:
   seção em `docs/recipes/database/bulk.md` (+ `.en.md`).
 
-## O núcleo de IA sai para o `tempest-agents` e o `tempest-common` (#1099)
+## O núcleo de IA sai para o `tempest-agents` e o `tempest-common` (v1.3.1, #1099)
 
 - Dois pacotes novos, públicos, sem FastAPI nem SQLAlchemy, que o SDK traz
   no base: `tempest-common` (`BaseSchema`, enums base, request id,
