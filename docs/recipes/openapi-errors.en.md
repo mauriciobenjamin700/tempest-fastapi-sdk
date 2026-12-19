@@ -948,12 +948,34 @@ honored.
 
     `--dry-run` is read-only, so it runs on a dirty tree without complaining.
 
+!!! check "An SDK exception comes from `tempest_fastapi_sdk.exceptions`"
+    A route raising `ConflictException` (the `BaseRepository` default),
+    `FileTooLargeException`, `InvalidFileTypeException` or any other exception
+    class in the `__all__` of `tempest_fastapi_sdk.exceptions` gets
+    `from tempest_fastapi_sdk.exceptions import ...` — the public package, not
+    the submodule defining the class —, or the name joins the block from that
+    package the file already has. When the project defines a class with the
+    same name, the project's wins, even when it is defined in two files (then
+    the name stays unresolved instead of becoming the SDK's by guess). Fixed in
+    #1094 — before, the name was written into the decorator without an import
+    and the router failed with `NameError`
+    (`tests/cli/test_openapi_fix_sdk_exceptions.py`).
+
 !!! warning "An exception it cannot import is not written"
-    The import is derived from the file defining the class. When the same name
-    is defined in more than one file — or outside the scanned root — resolution
-    is ambiguous, and writing the wrong import would break the application. That
-    route is skipped and the name is reported as `unresolved`; declare that one
-    by hand.
+    When a name is not in the file, is not a project class defined in a single
+    file under the scanned root, and is not an exception of
+    `tempest_fastapi_sdk.exceptions`, writing an import would be a guess. The
+    name stays **out** of the decorator (the route's other names go in), the
+    route keeps its drift, a file with no resolved name is not touched, and
+    the command exits **1** — on `--dry-run` too —, so CI and `make` do not
+    read the partial fix as success:
+
+    ```text
+      ! src/api/routers/legal.py: could not import ConflictException — left out of the declaration; import and declare it by hand.
+    Incomplete: 1 exception(s) could not be imported and stay undocumented (ConflictException).
+    ```
+
+    Declare that one by hand.
 
 Run `--check` afterwards: the second pass should report that everything is in
 sync.

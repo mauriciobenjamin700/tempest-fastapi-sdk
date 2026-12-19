@@ -31,6 +31,7 @@ import shutil
 import subprocess
 import sys
 import tokenize
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -49,6 +50,14 @@ presence proves the project already opted into that style.
 
 HELPER_IMPORT: str = "from tempest_fastapi_sdk.api import error_responses"
 """Import added when a file gains its first ``error_responses`` call."""
+
+SDK_EXCEPTIONS_MODULE: str = "tempest_fastapi_sdk.exceptions"
+"""The public package an SDK exception is imported from.
+
+The package, not the submodule that defines the class
+(``tempest_fastapi_sdk.exceptions.conflict``): the same import-from-the-package
+rule ``IMP002`` enforces for project code (#722).
+"""
 
 
 class DirtyWorkingTreeError(RuntimeError):
@@ -75,6 +84,27 @@ class FilePlan:
     imports: list[str] = field(default_factory=list)
     routes: list[str] = field(default_factory=list)
     unresolved: list[str] = field(default_factory=list)
+
+
+def sdk_exception_names() -> frozenset[str]:
+    """Return the exception classes ``tempest_fastapi_sdk.exceptions`` exports.
+
+    Read from the package's ``__all__`` and filtered to
+    :class:`BaseException` subclasses, so the constants and factories that
+    package also exports are never offered as an import for a decorator.
+    Nothing outside the SDK is scanned — ``site-packages`` is not walked.
+
+    Returns:
+        frozenset[str]: The importable SDK exception class names.
+    """
+    import tempest_fastapi_sdk.exceptions as sdk_exceptions
+
+    names: set[str] = set()
+    for name in sdk_exceptions.__all__:
+        value: object = getattr(sdk_exceptions, name, None)
+        if isinstance(value, type) and issubclass(value, BaseException):
+            names.add(name)
+    return frozenset(names)
 
 
 def ensure_clean_worktree(root: Path) -> None:
@@ -382,6 +412,8 @@ def plan_file(
     findings: list[RouteFinding],
     locations: dict[str, Path],
     root: Path,
+    *,
+    sdk_names: Collection[str] | None = None,
 ) -> FilePlan:
     """Build the edit plan for one file.
 
@@ -391,12 +423,25 @@ def plan_file(
             exceptions.
         locations (dict[str, Path]): Exception class name to defining file.
         root (Path): Project root, used to derive import paths.
+        sdk_names (Collection[str] | None): Exception names importable from
+            :data:`SDK_EXCEPTIONS_MODULE`. ``None`` reads them from the SDK
+            (:func:`sdk_exception_names`). A caller that knows every class
+            the project defines passes this set minus those names, so a
+            project class the scan could not place (defined in two files)
+            stays unresolved instead of silently becoming the SDK's.
 
     Each route position recorded by the analyzer is the closing parenthesis
     of a call, and the new argument is inserted just before it. A missing
-    exception is imported from the shallowest package that re-exports it
-    (:func:`_import_module_for`); when the file already imports from that
+    exception is resolved in this order: a name the file already has; a
+    project class, imported from the shallowest package that re-exports it
+    (:func:`_import_module_for`); an SDK exception, imported from
+    :data:`SDK_EXCEPTIONS_MODULE`. When the file already imports from that
     package, the name joins that block instead of a second ``from`` line.
+
+    A name none of these resolves is **never** written into a decorator —
+    doing so produced a module that raises ``NameError`` on import (#1094).
+    It goes to :attr:`FilePlan.unresolved` and the route keeps its drift; a
+    route left with nothing resolvable is not touched at all.
 
     Returns:
         FilePlan: The queued insertions, imports and labels. A route whose
@@ -406,42 +451,51 @@ def plan_file(
     tree = ast.parse(source)
     plan = FilePlan(path=path)
     known = _existing_names(tree)
+    sdk = sdk_exception_names() if sdk_names is None else frozenset(sdk_names)
     wanted: dict[str, str] = {}
 
     for finding in findings:
         route = finding.route
-        missing = list(finding.undocumented)
-        if not missing:
-            continue
-        joined = ", ".join(missing)
         if route.error_responses_end is not None:
             anchor = route.error_responses_end
-            addition = joined
+            wrap = False
         elif route.raises_end is not None:
             anchor = route.raises_end
-            addition = joined
+            wrap = False
         elif route.decorator_end is not None:
             anchor = route.decorator_end
-            addition = f"responses={DECLARATION_HELPER}({joined})"
+            wrap = True
         else:
             continue
+        resolved: list[str] = []
+        imports: dict[str, str] = {}
+        for name in finding.undocumented:
+            if name in known:
+                resolved.append(name)
+                continue
+            defining = locations.get(name)
+            if defining is not None:
+                module = _import_module_for(defining, name, root)
+            elif name in sdk:
+                module = SDK_EXCEPTIONS_MODULE
+            else:
+                module = None
+            if module is None:
+                plan.unresolved.append(name)
+                continue
+            resolved.append(name)
+            imports[name] = f"from {module} import {name}"
+        if not resolved:
+            continue
+        joined = ", ".join(resolved)
+        addition = f"responses={DECLARATION_HELPER}({joined})" if wrap else joined
         offset = _offset_of(source, anchor[0], anchor[1]) - 1
         text = f"{_separator_before(source, offset)}{addition}"
         plan.insertions.append((offset, text))
         plan.routes.append(f"{route.method} {route.path}")
-
-        needs_helper = route.error_responses_end is None and route.raises_end is None
-        if needs_helper and DECLARATION_HELPER not in known:
+        if wrap and DECLARATION_HELPER not in known:
             wanted[DECLARATION_HELPER] = HELPER_IMPORT
-        for name in missing:
-            if name in known:
-                continue
-            defining = locations.get(name)
-            module = _import_module_for(defining, name, root) if defining else None
-            if module is None:
-                plan.unresolved.append(name)
-                continue
-            wanted[name] = f"from {module} import {name}"
+        wanted.update(imports)
 
     blocks = _import_blocks(tree)
     by_module: dict[str, list[str]] = {}
@@ -616,6 +670,7 @@ def unified_diff(path: Path, before: str, after: str, root: Path) -> str:
 __all__: list[str] = [
     "DECLARATION_HELPER",
     "HELPER_IMPORT",
+    "SDK_EXCEPTIONS_MODULE",
     "DirtyWorkingTreeError",
     "FilePlan",
     "ensure_clean_worktree",
@@ -623,5 +678,6 @@ __all__: list[str] = [
     "plan_file",
     "render_file",
     "ruff_runner",
+    "sdk_exception_names",
     "unified_diff",
 ]

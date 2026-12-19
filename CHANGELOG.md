@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`tempest openapi-errors --fix` importa a exceção do SDK e nunca escreve
+  nome sem import (#1094).** Uma rota que levantava `ConflictException`,
+  `FileTooLargeException` ou `InvalidFileTypeException` sem declarar ganhava o
+  nome no `error_responses(...)` sem o import: o router caía com
+  `NameError: name 'ConflictException' is not defined` e o `tempest fix`
+  seguinte não carregava os comandos do projeto, enquanto o `--fix` saía `0`
+  com `Wrote N file(s)`. Agora a classe de exceção do `__all__` de
+  `tempest_fastapi_sdk.exceptions` é importada desse pacote (ou entra no bloco
+  dele que o arquivo já tem); classe do projeto com o mesmo nome continua
+  ganhando, inclusive quando definida em dois arquivos (fica sem resolução em
+  vez de virar a do SDK). Nome que não se resolve fica fora do decorator, a
+  rota segue com drift, arquivo sem nenhum nome resolvido não é reescrito, a
+  saída termina em `Incomplete: N exception(s) could not be imported ...` e o
+  comando sai **1** (também no `--dry-run`) — antes saía `0`. O
+  `tempest: could not load project commands: ...` passa a citar o
+  `arquivo:linha` de onde a falha subiu. Testes:
+  `tests/cli/test_openapi_fix_sdk_exceptions.py`, incluindo o import do router
+  reescrito num processo novo.
+
 ## [1.1.0] — 2026-12-18
 
 ### Added
