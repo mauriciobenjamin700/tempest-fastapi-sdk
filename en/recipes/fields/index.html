@@ -12726,6 +12726,10 @@
 fields (<code>CPFField</code>, <code>UFField</code>, …): anything ending in <code>Field</code> is a
 ready-to-use schema field type. An invalid value becomes a
 <code>ValidationError</code> → HTTP 422 via the SDK handler.</p>
+<div class="admonition info">
+<p class="admonition-title">The types come from <code>tempest-common</code></p>
+<p>The <code>*Field</code> types on this page (BR aside, which come from <code>tempest_common.br</code>; see <a href="../br-helpers/">BR helpers</a>) are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/fields/"><code>tempest-common</code></a> and re-exported from <code>tempest_fastapi_sdk.utils</code>, as the same objects.</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseSchema</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">CentsField</span><span class="p">,</span> <span class="n">PercentField</span><span class="p">,</span> <span class="n">SlugField</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>

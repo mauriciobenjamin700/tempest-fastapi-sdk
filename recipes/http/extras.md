@@ -6,6 +6,9 @@ Parte da receita [Camada HTTP](https://mauriciobenjamin700.github.io/tempest-fas
 
 ## Headers Link de paginação
 
+!!! info "Envelopes de resposta vêm do `tempest-common`"
+    `build_pagination_link_header`, `BaseResponseSchema`, `PrimaryKeySchemaMixin`, `TimestampSchemaMixin`, `ActiveFlagSchemaMixin` e `ErrorResponseSchema` são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/schemas/) e reexportados em `tempest_fastapi_sdk.schemas` (e `BaseResponseSchema` na raiz), como os mesmos objetos.
+
 
 `build_pagination_link_header` emite um header `Link` RFC 8288 com os rels `first` / `prev` / `next` / `last` — combine-o com (ou use no lugar de) o wrapper de corpo `BasePaginationSchema` para clientes REST que esperam headers no estilo GitHub. Os query parameters existentes na URL base são preservados na ordem, com chaves repetidas, e decodificados antes de recodificar: passar `str(request.url)`, que já chega percent-encoded, não codifica o valor duas vezes (`?q=a%20b` segue como `q=a+b`, que o servidor lê como `"a b"`). Um `page` / `page_size` que já esteja na URL é trocado, não duplicado.
 

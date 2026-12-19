@@ -12705,6 +12705,10 @@
 <h1 id="bootstrap-da-aplicacao-e-envelope-de-erro">Bootstrap da aplicação e envelope de erro<a class="headerlink" href="#bootstrap-da-aplicacao-e-envelope-de-erro" title="Permanent link">&para;</a></h1>
 <p>Use para criar a app com <code>create_app</code>, ter liveness/readiness, pôr todo 4xx e o 422 no envelope de erro, notificar falhas e localizar mensagens.</p>
 <p>Parte da receita <a href="../">Camada HTTP</a>.</p>
+<div class="admonition info">
+<p class="admonition-title">Exceções e envelope vêm em parte do <code>tempest-common</code></p>
+<p>Desde a 1.3.3, cada categoria de exceção do SDK também herda da categoria do <a href="https://mauriciobenjamin700.github.io/tempest-common/errors/"><code>tempest-common</code></a> (<code>ValidationException</code> é um <code>InvalidInputError</code>, <code>NotFoundException</code> é um <code>NotFoundError</code>...), e o SDK registra as suas classes lá: código sem framework que chama <code>make_error(InvalidInputError, ...)</code> recebe a <code>ValidationException</code>, com o 422, e um <code>except InvalidInputError</code> sem FastAPI a captura. O <code>ErrorResponseSchema</code> é reexportado de lá, como o mesmo objeto.</p>
+</div>
 <p><a href="../../../tutorial/#2-settings-server-factory-do-app-entrypoint">A seção 2 do tutorial</a> mostra o <code>create_app()</code> mínimo. Esta receita é a versão <strong>estendida</strong>, conectando tudo que <code>tempest_fastapi_sdk.api</code> entrega — exception handlers, CORS, middleware de request-ID, o health router com checks extras, uma dependência de token de segredo compartilhado e um manager extra de Redis — tudo a partir da mesma localização canônica <code>src/api/app.py</code>. O padrão de bootstrap continua idêntico; só o conteúdo de <code>create_app()</code> cresce.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># src/api/app.py</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncGenerator</span>
@@ -13187,6 +13191,10 @@ nenhum tipo único cobre os dois. <code>LogUtils</code> expõe <code>.logger</co
 objeto que serve.</p>
 </div>
 <h2 id="mensagens-de-erro-localizadas-i18n">Mensagens de erro localizadas (i18n)<a class="headerlink" href="#mensagens-de-erro-localizadas-i18n" title="Permanent link">&para;</a></h2>
+<div class="admonition info">
+<p class="admonition-title">O catálogo vem do <code>tempest-common</code></p>
+<p><code>MessageCatalog</code>, <code>parse_accept_language</code> e a tabela PT-BR dos tipos de erro do pydantic são definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/i18n/"><code>tempest-common</code></a> e reexportados em <code>tempest_fastapi_sdk.exceptions</code>, como os mesmos objetos. O <code>default_message_catalog()</code> do SDK é o catálogo do common mesclado com os códigos das exceções do SDK.</p>
+</div>
 <p>Por padrão o <code>detail</code> do envelope é a mensagem literal da exceção (em inglês nos built-ins). Para devolver a mensagem <strong>no idioma do cliente</strong> sem traduzir em cada <code>raise</code>, passe um <code>MessageCatalog</code> para <code>register_exception_handlers</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># src/api/app.py</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>

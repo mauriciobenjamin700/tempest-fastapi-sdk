@@ -7,6 +7,9 @@ fields (`CPFField`, `UFField`, …): anything ending in `Field` is a
 ready-to-use schema field type. An invalid value becomes a
 `ValidationError` → HTTP 422 via the SDK handler.
 
+!!! info "The types come from `tempest-common`"
+    The `*Field` types on this page (BR aside, which come from `tempest_common.br`; see [BR helpers](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-helpers.md)) are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/fields/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects.
+
 ```python
 from tempest_fastapi_sdk import BaseSchema
 from tempest_fastapi_sdk.utils import CentsField, PercentField, SlugField

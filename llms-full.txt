@@ -156,7 +156,7 @@ pip install tempest-fastapi-sdk
 
 Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the release that added lifespan dependencies ([recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)).
 
-Since 1.3.1 the base package brings [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/) (only `pydantic` and `httpx`), where `BaseSchema`, the enum bases, the request id, the `HTTPClient` with its retry and SSRF guard, `ModelLifecycle` and `tempest_fastapi_sdk.text` come from. The imports stay the same: `tempest_fastapi_sdk.schemas.base.BaseSchema` is the same object as `tempest_common.schemas.BaseSchema`.
+Since 1.3.1 the base package brings [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/) (only `pydantic`, `httpx` and `typing-extensions`), where `BaseSchema`, the enum bases, the request id, the `HTTPClient` with its retry and SSRF guard, `ModelLifecycle` and `tempest_fastapi_sdk.text` come from. The imports stay the same: `tempest_fastapi_sdk.schemas.base.BaseSchema` is the same object as `tempest_common.schemas.BaseSchema`.
 
 It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/) (only `pydantic`, `httpx` and `tempest-common`), where agents, RAG and providers live, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.genai` and `tempest_fastapi_sdk.agents` re-export the same objects from their usual paths, and each `[genai*]` extra installs the matching `tempest-agents` extra (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` plus `pgvector`, the others without the prefix).
 
@@ -44002,6 +44002,9 @@ Use to create the app with `create_app`, get liveness/readiness, put every 4xx a
 
 Part of the [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http.md) recipe.
 
+!!! info "Exceptions and the envelope partly come from `tempest-common`"
+    Since 1.3.3, every SDK exception category also inherits from the [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/errors/) category (`ValidationException` is an `InvalidInputError`, `NotFoundException` is a `NotFoundError`...), and the SDK registers its classes there: framework-free code that calls `make_error(InvalidInputError, ...)` gets the `ValidationException`, with its 422, and an `except InvalidInputError` without FastAPI catches it. `ErrorResponseSchema` is re-exported from there, as the same object.
+
 [Section 2 of the tutorial](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/tutorial.md#2-settings-server-app-factory-entry-point) shows the minimal `create_app()`. This recipe is the **extended** version, wiring everything `tempest_fastapi_sdk.api` ships — exception handlers, CORS, request-ID middleware, the health router with extra checks, a shared-secret token dependency and an extra Redis manager — all from the same canonical `src/api/app.py` location. The bootstrapping pattern stays identical; only the contents of `create_app()` grow.
 
 ```python
@@ -44484,6 +44487,9 @@ def create_app() -> FastAPI:
     `.logger`, which is the object that fits.
 
 ## Localized error messages (i18n)
+
+!!! info "The catalog comes from `tempest-common`"
+    `MessageCatalog`, `parse_accept_language` and the PT-BR table of pydantic error types are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/i18n/) and re-exported from `tempest_fastapi_sdk.exceptions`, as the same objects. The SDK's `default_message_catalog()` is the common catalog merged with the codes of the SDK exceptions.
 
 By default the envelope `detail` is the exception's literal message (English for the built-ins). To return the message **in the client's language** without translating at each `raise`, pass a `MessageCatalog` to `register_exception_handlers`:
 
@@ -45624,6 +45630,9 @@ Use to emit the pagination `Link` header, expose `/tool-spec`, start uvicorn wit
 Part of the [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http.md) recipe.
 
 ## Pagination Link headers
+
+!!! info "Response envelopes come from `tempest-common`"
+    `build_pagination_link_header`, `BaseResponseSchema`, `PrimaryKeySchemaMixin`, `TimestampSchemaMixin`, `ActiveFlagSchemaMixin` and `ErrorResponseSchema` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/schemas/) and re-exported from `tempest_fastapi_sdk.schemas` (and `BaseResponseSchema` from the root), as the same objects.
 
 
 `build_pagination_link_header` emits an RFC 8288 `Link` header with `first` / `prev` / `next` / `last` rels — pair it with (or use instead of) the `BasePaginationSchema` body wrapper for REST clients that expect GitHub-style headers. Existing query parameters on the base URL are preserved in order, repeated keys included, and decoded before being re-encoded: passing `str(request.url)`, which is already percent-encoded, does not encode the value twice (`?q=a%20b` comes out as `q=a+b`, which the server reads as `"a b"`). A `page` / `page_size` already on the URL is replaced, not duplicated.
@@ -95000,6 +95009,9 @@ chosen **once, in the constructor**: a **directory** stores on local disk, an
 **`AsyncS3Client`** stores in an S3 bucket, and the rest of the code
 does not change. Requires the `[upload]` extra (and `[s3]` for S3).
 
+!!! info "Sniffing and media types come from `tempest-common`"
+    `sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`, `ImageMediaTypeEnum` and `guess_media_type` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/media/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects. `UploadUtils` and `read_upload_capped` stay in the SDK, because they read FastAPI's `UploadFile`.
+
 !!! tip "Validation lives in `UploadUtils`"
     Extension, MIME, size, magic bytes and `content_validator` run in
     `UploadUtils` before any byte reaches the backend — the storage only
@@ -96149,6 +96161,9 @@ Instead of repeating `Field(gt=0, ...)` on every schema, the SDK ships
 fields (`CPFField`, `UFField`, …): anything ending in `Field` is a
 ready-to-use schema field type. An invalid value becomes a
 `ValidationError` → HTTP 422 via the SDK handler.
+
+!!! info "The types come from `tempest-common`"
+    The `*Field` types on this page (BR aside, which come from `tempest_common.br`; see [BR helpers](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-helpers.md)) are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/fields/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects.
 
 ```python
 from tempest_fastapi_sdk import BaseSchema
@@ -106275,6 +106290,62 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.3.3] — 2026-12-19
+
+### Changed
+
+- **Tipos de mídia, campos, envelopes e i18n passam a vir do `tempest-common`
+  0.3.0 (#1104); mesmos caminhos e objetos.** O piso do pacote base sobe
+  para `tempest-common>=0.3.0` e `tempest-agents>=0.1.1` (base e os extras
+  `[genai*]`), sem pacote novo no ambiente: o `uv.lock` troca as duas versões, sobe os specifiers e registra o `typing-extensions` que o `tempest-common` passou a declarar (já vinha pelo `pydantic`).
+  Viraram reexports `utils.media_types`, `utils.fields`, `schemas.response`,
+  `schemas.errors` e `schemas.link_headers`; `utils.upload` reexporta o
+  sniff (`sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`,
+  `HEIF_STRUCTURAL_BRANDS`) e mantém `UploadUtils` e `read_upload_capped`;
+  `exceptions.i18n` reexporta `MessageCatalog`, `parse_accept_language`,
+  `DEFAULT_LOCALE` e `VALIDATION_KEY_PREFIX`. O `__module__` desses nomes
+  passa a ser o do common (`sniff_mime.__module__ ==
+  "tempest_common.media.sniff"`, `BaseResponseSchema.__module__ ==
+  "tempest_common.schemas.response"`, `MessageCatalog.__module__ ==
+  "tempest_common.i18n.catalog"`), medido com `uv run python -W error`
+  sobre os nomes importados dos caminhos do SDK, e a guarda
+  `tests/test_common_reexport_guard.py` confere que cada um é o objeto do
+  common.
+- **`default_message_catalog()` é o catálogo do `tempest-common` mesclado
+  com os códigos das exceções do SDK.** Toda chave que o catálogo da 1.3.2
+  servia responde o mesmo texto nas duas línguas; o PT-BR ganha os nove
+  tipos de erro do pydantic 2.14 que a tabela do common carrega
+  (`VALIDATION.counter_type` → `Deve ser um Counter válido`...), medido em
+  `tests/test_i18n_coverage_guard.py`.
+- **As categorias de exceção do SDK também herdam das do
+  `tempest_common.errors`, e o SDK as registra lá.** `ValidationException`
+  herda de `InvalidInputError`, `NotFoundException` de `NotFoundError`,
+  `ForbiddenException` de `ForbiddenError`, `UnauthorizedException` de
+  `UnauthorizedError`, `ConflictException` de `ConflictError`,
+  `FileTooLargeException` de `PayloadTooLargeError` e
+  `TooManyRequestsException` de `TooManyRequestsError`. O MRO ganha a
+  classe do common depois do `HTTPException` do Starlette
+  (`ValidationException, AppException, HTTPException, HTTPException,
+  InvalidInputError, TempestError, Exception, ...`); status, `code`,
+  `message`, `str()` e o 4xx sem `register_exception_handlers` não mudam.
+  Importar `tempest_fastapi_sdk.exceptions` chama `register_error_class`
+  para as sete, então `make_error(InvalidInputError, ...)` e
+  `make_error(ErrorKindEnum.INVALID_INPUT)` devolvem a `ValidationException`,
+  e quem usa Django ou código sem framework e captura `InvalidInputError`
+  (ou outra categoria) passa a pegar a exceção do SDK. Medido em
+  `tests/test_common_error_registry_guard.py`, que também roda
+  `mypy --strict` num consumidor que lê `message`/`code`/`status_code`/
+  `details` com os tipos de antes.
+- **`TooManyRequestsException` aceita `code=`** (keyword opcional, no fim),
+  porque `make_error` passa `code=` e `details=`; a assinatura de antes
+  continua valendo.
+- **As factories que o SDK registra para o `tempest-agents` cobrem os sete
+  kinds** e vão para o registro de `tempest_common.errors`, que desde o
+  `tempest-agents` 0.1.1 é o mesmo do `tempest_agents.errors`
+  (`tempest_fastapi_sdk/_agents_errors.py`). Elas continuam importando as
+  exceções só quando o núcleo levanta, para `import
+  tempest_fastapi_sdk.genai` seguir sem FastAPI.
 
 ## [1.3.2] — 2026-12-19
 

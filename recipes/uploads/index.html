@@ -12833,6 +12833,10 @@
 <strong>uma vez, no construtor</strong>: uma <strong>pasta</strong> grava em disco local, um
 <strong><code>AsyncS3Client</code></strong> grava num bucket S3, e o resto do código não muda.
 Requer o extra <code>[upload]</code> (e <code>[s3]</code> para S3).</p>
+<div class="admonition info">
+<p class="admonition-title">Sniff e tipos de mídia vêm do <code>tempest-common</code></p>
+<p><code>sniff_mime</code>, <code>SNIFFABLE_MIMETYPES</code>, <code>HEIC_BRANDS</code>, <code>ImageMediaTypeEnum</code> e <code>guess_media_type</code> são definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/media/"><code>tempest-common</code></a> e reexportados em <code>tempest_fastapi_sdk.utils</code>, como os mesmos objetos. <code>UploadUtils</code> e <code>read_upload_capped</code> continuam no SDK, porque leem o <code>UploadFile</code> do FastAPI.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Validação fica no <code>UploadUtils</code></p>
 <p>Extensão, MIME, tamanho, magic bytes e <code>content_validator</code> rodam no

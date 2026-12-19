@@ -4,6 +4,9 @@ Use to create the app with `create_app`, get liveness/readiness, put every 4xx a
 
 Part of the [HTTP layer](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/http.md) recipe.
 
+!!! info "Exceptions and the envelope partly come from `tempest-common`"
+    Since 1.3.3, every SDK exception category also inherits from the [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/errors/) category (`ValidationException` is an `InvalidInputError`, `NotFoundException` is a `NotFoundError`...), and the SDK registers its classes there: framework-free code that calls `make_error(InvalidInputError, ...)` gets the `ValidationException`, with its 422, and an `except InvalidInputError` without FastAPI catches it. `ErrorResponseSchema` is re-exported from there, as the same object.
+
 [Section 2 of the tutorial](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/tutorial.md#2-settings-server-app-factory-entry-point) shows the minimal `create_app()`. This recipe is the **extended** version, wiring everything `tempest_fastapi_sdk.api` ships — exception handlers, CORS, request-ID middleware, the health router with extra checks, a shared-secret token dependency and an extra Redis manager — all from the same canonical `src/api/app.py` location. The bootstrapping pattern stays identical; only the contents of `create_app()` grow.
 
 ```python
@@ -486,6 +489,9 @@ def create_app() -> FastAPI:
     `.logger`, which is the object that fits.
 
 ## Localized error messages (i18n)
+
+!!! info "The catalog comes from `tempest-common`"
+    `MessageCatalog`, `parse_accept_language` and the PT-BR table of pydantic error types are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/i18n/) and re-exported from `tempest_fastapi_sdk.exceptions`, as the same objects. The SDK's `default_message_catalog()` is the common catalog merged with the codes of the SDK exceptions.
 
 By default the envelope `detail` is the exception's literal message (English for the built-ins). To return the message **in the client's language** without translating at each `raise`, pass a `MessageCatalog` to `register_exception_handlers`:
 

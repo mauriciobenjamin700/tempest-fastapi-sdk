@@ -7,6 +7,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] — 2026-12-19
+
+### Changed
+
+- **Tipos de mídia, campos, envelopes e i18n passam a vir do `tempest-common`
+  0.3.0 (#1104); mesmos caminhos e objetos.** O piso do pacote base sobe
+  para `tempest-common>=0.3.0` e `tempest-agents>=0.1.1` (base e os extras
+  `[genai*]`), sem pacote novo no ambiente: o `uv.lock` troca as duas versões, sobe os specifiers e registra o `typing-extensions` que o `tempest-common` passou a declarar (já vinha pelo `pydantic`).
+  Viraram reexports `utils.media_types`, `utils.fields`, `schemas.response`,
+  `schemas.errors` e `schemas.link_headers`; `utils.upload` reexporta o
+  sniff (`sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`,
+  `HEIF_STRUCTURAL_BRANDS`) e mantém `UploadUtils` e `read_upload_capped`;
+  `exceptions.i18n` reexporta `MessageCatalog`, `parse_accept_language`,
+  `DEFAULT_LOCALE` e `VALIDATION_KEY_PREFIX`. O `__module__` desses nomes
+  passa a ser o do common (`sniff_mime.__module__ ==
+  "tempest_common.media.sniff"`, `BaseResponseSchema.__module__ ==
+  "tempest_common.schemas.response"`, `MessageCatalog.__module__ ==
+  "tempest_common.i18n.catalog"`), medido com `uv run python -W error`
+  sobre os nomes importados dos caminhos do SDK, e a guarda
+  `tests/test_common_reexport_guard.py` confere que cada um é o objeto do
+  common.
+- **`default_message_catalog()` é o catálogo do `tempest-common` mesclado
+  com os códigos das exceções do SDK.** Toda chave que o catálogo da 1.3.2
+  servia responde o mesmo texto nas duas línguas; o PT-BR ganha os nove
+  tipos de erro do pydantic 2.14 que a tabela do common carrega
+  (`VALIDATION.counter_type` → `Deve ser um Counter válido`...), medido em
+  `tests/test_i18n_coverage_guard.py`.
+- **As categorias de exceção do SDK também herdam das do
+  `tempest_common.errors`, e o SDK as registra lá.** `ValidationException`
+  herda de `InvalidInputError`, `NotFoundException` de `NotFoundError`,
+  `ForbiddenException` de `ForbiddenError`, `UnauthorizedException` de
+  `UnauthorizedError`, `ConflictException` de `ConflictError`,
+  `FileTooLargeException` de `PayloadTooLargeError` e
+  `TooManyRequestsException` de `TooManyRequestsError`. O MRO ganha a
+  classe do common depois do `HTTPException` do Starlette
+  (`ValidationException, AppException, HTTPException, HTTPException,
+  InvalidInputError, TempestError, Exception, ...`); status, `code`,
+  `message`, `str()` e o 4xx sem `register_exception_handlers` não mudam.
+  Importar `tempest_fastapi_sdk.exceptions` chama `register_error_class`
+  para as sete, então `make_error(InvalidInputError, ...)` e
+  `make_error(ErrorKindEnum.INVALID_INPUT)` devolvem a `ValidationException`,
+  e quem usa Django ou código sem framework e captura `InvalidInputError`
+  (ou outra categoria) passa a pegar a exceção do SDK. Medido em
+  `tests/test_common_error_registry_guard.py`, que também roda
+  `mypy --strict` num consumidor que lê `message`/`code`/`status_code`/
+  `details` com os tipos de antes.
+- **`TooManyRequestsException` aceita `code=`** (keyword opcional, no fim),
+  porque `make_error` passa `code=` e `details=`; a assinatura de antes
+  continua valendo.
+- **As factories que o SDK registra para o `tempest-agents` cobrem os sete
+  kinds** e vão para o registro de `tempest_common.errors`, que desde o
+  `tempest-agents` 0.1.1 é o mesmo do `tempest_agents.errors`
+  (`tempest_fastapi_sdk/_agents_errors.py`). Elas continuam importando as
+  exceções só quando o núcleo levanta, para `import
+  tempest_fastapi_sdk.genai` seguir sem FastAPI.
+
 ## [1.3.2] — 2026-12-19
 
 ### Changed

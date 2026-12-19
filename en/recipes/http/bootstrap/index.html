@@ -12707,6 +12707,10 @@
 <h1 id="app-bootstrap-and-the-error-envelope">App bootstrap and the error envelope<a class="headerlink" href="#app-bootstrap-and-the-error-envelope" title="Permanent link">&para;</a></h1>
 <p>Use to create the app with <code>create_app</code>, get liveness/readiness, put every 4xx and the 422 in the error envelope, notify failures and localize messages.</p>
 <p>Part of the <a href="../">HTTP layer</a> recipe.</p>
+<div class="admonition info">
+<p class="admonition-title">Exceptions and the envelope partly come from <code>tempest-common</code></p>
+<p>Since 1.3.3, every SDK exception category also inherits from the <a href="https://mauriciobenjamin700.github.io/tempest-common/en/errors/"><code>tempest-common</code></a> category (<code>ValidationException</code> is an <code>InvalidInputError</code>, <code>NotFoundException</code> is a <code>NotFoundError</code>...), and the SDK registers its classes there: framework-free code that calls <code>make_error(InvalidInputError, ...)</code> gets the <code>ValidationException</code>, with its 422, and an <code>except InvalidInputError</code> without FastAPI catches it. <code>ErrorResponseSchema</code> is re-exported from there, as the same object.</p>
+</div>
 <p><a href="../../../tutorial/#2-settings-server-app-factory-entry-point">Section 2 of the tutorial</a> shows the minimal <code>create_app()</code>. This recipe is the <strong>extended</strong> version, wiring everything <code>tempest_fastapi_sdk.api</code> ships — exception handlers, CORS, request-ID middleware, the health router with extra checks, a shared-secret token dependency and an extra Redis manager — all from the same canonical <code>src/api/app.py</code> location. The bootstrapping pattern stays identical; only the contents of <code>create_app()</code> grow.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># src/api/app.py</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncGenerator</span>
@@ -13193,6 +13197,10 @@ has neither. Measured: <code>LogUtils.error(extra=...)</code> stores a field
 <code>.logger</code>, which is the object that fits.</p>
 </div>
 <h2 id="localized-error-messages-i18n">Localized error messages (i18n)<a class="headerlink" href="#localized-error-messages-i18n" title="Permanent link">&para;</a></h2>
+<div class="admonition info">
+<p class="admonition-title">The catalog comes from <code>tempest-common</code></p>
+<p><code>MessageCatalog</code>, <code>parse_accept_language</code> and the PT-BR table of pydantic error types are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/i18n/"><code>tempest-common</code></a> and re-exported from <code>tempest_fastapi_sdk.exceptions</code>, as the same objects. The SDK's <code>default_message_catalog()</code> is the common catalog merged with the codes of the SDK exceptions.</p>
+</div>
 <p>By default the envelope <code>detail</code> is the exception's literal message (English for the built-ins). To return the message <strong>in the client's language</strong> without translating at each <code>raise</code>, pass a <code>MessageCatalog</code> to <code>register_exception_handlers</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># src/api/app.py</span>
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>

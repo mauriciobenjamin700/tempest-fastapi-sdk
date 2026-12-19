@@ -13009,7 +13009,7 @@ in this package annotates a field with a non-<code>str</code> enum.</p>
 right for names and e-mails and corrupts content: a streaming delta
 <code>" mundo"</code> arrives as <code>"mundo"</code>. Annotate a content field with
 <code>Annotated[str, StringConstraints(strip_whitespace=False)]</code>
-(<code>tempest_fastapi_sdk.utils.RawTextField</code>) to keep it exactly as
+(<code>tempest_common.fields.RawTextField</code>) to keep it exactly as
 sent; it overrides the setting for that field only.</p>
 </details>
 
@@ -13218,7 +13218,7 @@ into the output (override existing keys).</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TimestampSchemaMixin&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.response.TimestampSchemaMixin&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.response.TimestampSchemaMixin">TimestampSchemaMixin</a></code>, <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ActiveFlagSchemaMixin&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.response.ActiveFlagSchemaMixin&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.response.ActiveFlagSchemaMixin">ActiveFlagSchemaMixin</a></code>, <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PrimaryKeySchemaMixin&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.response.PrimaryKeySchemaMixin&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.response.PrimaryKeySchemaMixin">PrimaryKeySchemaMixin</a>[<span title="tempest_fastapi_sdk.schemas.response.IdT">IdT</span>]</code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.schemas.response.IdT">IdT</span>]</code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TimestampSchemaMixin&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.response.TimestampSchemaMixin&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.response.TimestampSchemaMixin">TimestampSchemaMixin</a></code>, <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ActiveFlagSchemaMixin&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.response.ActiveFlagSchemaMixin&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.response.ActiveFlagSchemaMixin">ActiveFlagSchemaMixin</a></code>, <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PrimaryKeySchemaMixin&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.response.PrimaryKeySchemaMixin&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.response.PrimaryKeySchemaMixin">PrimaryKeySchemaMixin</a>[<span title="tempest_common.schemas.response.IdT">IdT</span>]</code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_common.schemas.response.IdT">IdT</span>]</code></p>
 
 
 
@@ -13246,7 +13246,7 @@ only the mixins their table actually carries).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.schemas.response.BaseResponseSchema.id">id</span></code></td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.schemas.response.IdT">IdT</span></code>
+                  <code><span title="tempest_common.schemas.response.IdT">IdT</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13335,7 +13335,7 @@ to UTC.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.schemas.response.IdT">IdT</span>]</code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_common.schemas.response.IdT">IdT</span>]</code></p>
 
 
 
@@ -13358,7 +13358,7 @@ via <code>PrimaryKeySchemaMixin[int]</code>.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.schemas.response.PrimaryKeySchemaMixin.id">id</span></code></td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.schemas.response.IdT">IdT</span></code>
+                  <code><span title="tempest_common.schemas.response.IdT">IdT</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13411,12 +13411,12 @@ via <code>PrimaryKeySchemaMixin[int]</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
         <p>Schema mixin exposing the canonical <code>is_active</code> boolean flag.</p>
-<p>Pairs with :class:<code>~tempest_fastapi_sdk.db.model.ActiveFlagMixin</code> on
+<p>Pairs with <code>tempest_fastapi_sdk.db.model.ActiveFlagMixin</code> on
 the ORM side. Existing schemas whose tables omit <code>is_active</code> or give
 it different semantics can compose :class:<code>PrimaryKeySchemaMixin</code> and
 :class:<code>TimestampSchemaMixin</code> without this mixin.</p>
@@ -13488,14 +13488,14 @@ it different semantics can compose :class:<code>PrimaryKeySchemaMixin</code> and
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
         <p>Schema mixin exposing UTC-normalized <code>created_at</code> and <code>updated_at</code>.</p>
 <p>Both fields are normalized to timezone-aware UTC after validation via
-:func:<code>~tempest_fastapi_sdk.utils.datetime.to_utc</code>, so even ORM rows
-backed by :class:<code>~tempest_fastapi_sdk.db.model.NaiveTimestampMixin</code>
+:func:<code>~tempest_common.utils.to_utc</code>, so even ORM rows
+backed by <code>tempest_fastapi_sdk.db.model.NaiveTimestampMixin</code>
 (<code>TIMESTAMP WITHOUT TIME ZONE</code>) serialize on the wire with <code>Z</code>.</p>
 
 
@@ -15004,26 +15004,27 @@ same either way.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
-        <p>The JSON body the SDK's exception handlers emit on failure.</p>
-<p>Every handler registered by
-:func:<code>tempest_fastapi_sdk.register_exception_handlers</code> — the
-:class:<code>~tempest_fastapi_sdk.exceptions.AppException</code> handler, the
+        <p>The JSON body the Tempest exception handlers emit on failure.</p>
+<p>Framework-free, so a Django view or a worker can emit and parse the same
+envelope. In <code>tempest-fastapi-sdk</code>, every handler registered by
+<code>tempest_fastapi_sdk.register_exception_handlers</code> — the
+<code>tempest_fastapi_sdk.exceptions.AppException</code> handler, the
 raw <code>HTTPException</code> 5xx handler and the unhandled-error catch-all
 — writes this exact shape, so a client parses one envelope for
 every failure mode.</p>
 <p>Its reason to exist is the OpenAPI schema: without a declared model
 a route can only document <em>that</em> it returns a 409, never <em>what</em> the
 body looks like. Point <code>responses=</code> at this class (or let
-:func:<code>tempest_fastapi_sdk.api.error_responses</code> do it) and the generated
+<code>tempest_fastapi_sdk.api.error_responses</code> do it) and the generated
 client gets the envelope for free.</p>
 <p>Branch on <code>code</code>, never on <code>detail</code>. <code>detail</code> is
 human-readable prose that changes with the request's negotiated
 locale when a
-:class:<code>~tempest_fastapi_sdk.exceptions.MessageCatalog</code> is
+<code>tempest_fastapi_sdk.exceptions.MessageCatalog</code> is
 registered; <code>code</code> is the stable contract.</p>
 
 
@@ -15207,7 +15208,7 @@ is not encoded twice. An existing <code>page_param</code> /
             <td>
               <div class="doc-md-description">
                 <p>Page size. Field name matches
-:class:<code>BasePaginationFilterSchema.page_size</code> and the
+<code>BasePaginationFilterSchema.page_size</code> (<code>tempest-fastapi-sdk</code>) and the
 <code>BaseRepository.paginate</code> keyword argument.</p>
               </div>
             </td>

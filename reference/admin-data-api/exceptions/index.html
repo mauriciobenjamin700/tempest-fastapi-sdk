@@ -14033,13 +14033,17 @@ warnings.filterwarnings("ignore", category=InheritedErrorCodeWarning)
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.errors.NotFoundError">NotFoundError</span></code></p>
 
 
 
         <p>Raised when a single resource cannot be located.</p>
 <p>Use for <code>get_by_id</code> / <code>get_by_email</code> style lookups. NEVER use
 for collection endpoints — those should return <code>[]</code> instead.</p>
+<p>Also a :class:<code>tempest_common.errors.NotFoundError</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1104" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1104">#1104</a>), so code
+without a web framework catches it with <code>except NotFoundError</code>, and
+<code>tempest_common.errors.make_error(NotFoundError, ...)</code> builds this
+class once :mod:<code>tempest_fastapi_sdk.exceptions</code> is imported.</p>
 
 
 
@@ -14094,13 +14098,17 @@ for collection endpoints — those should return <code>[]</code> instead.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.errors.ConflictError">ConflictError</span></code></p>
 
 
 
         <p>Raised when a write would violate a uniqueness/integrity rule.</p>
 <p>Typically surfaced by the repository when SQLAlchemy raises an
 <code>IntegrityError</code> on insert/update.</p>
+<p>Also a :class:<code>tempest_common.errors.ConflictError</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1104" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1104">#1104</a>), so code
+without a web framework catches it with <code>except ConflictError</code>, and
+<code>tempest_common.errors.make_error(ConflictError, ...)</code> builds this
+class once :mod:<code>tempest_fastapi_sdk.exceptions</code> is imported.</p>
 
 
 
@@ -14527,7 +14535,7 @@ PascalCase plus <code>Exception</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.errors.UnauthorizedError">UnauthorizedError</span></code></p>
 
 
 
@@ -14535,6 +14543,10 @@ PascalCase plus <code>Exception</code>.</p>
 <p>Use for missing/invalid/expired credentials. For "authenticated
 but not allowed" cases, use
 :class:<code>tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException</code>.</p>
+<p>Also a :class:<code>tempest_common.errors.UnauthorizedError</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1104" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1104">#1104</a>), so code
+without a web framework catches it with <code>except UnauthorizedError</code>, and
+<code>tempest_common.errors.make_error(UnauthorizedError, ...)</code> builds this
+class once :mod:<code>tempest_fastapi_sdk.exceptions</code> is imported.</p>
 
 
 
@@ -14589,11 +14601,15 @@ but not allowed" cases, use
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.errors.ForbiddenError">ForbiddenError</span></code></p>
 
 
 
         <p>Raised when the caller is authenticated but lacks permission.</p>
+<p>Also a :class:<code>tempest_common.errors.ForbiddenError</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1104" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1104">#1104</a>), so code
+without a web framework catches it with <code>except ForbiddenError</code>, and
+<code>tempest_common.errors.make_error(ForbiddenError, ...)</code> builds this
+class once :mod:<code>tempest_fastapi_sdk.exceptions</code> is imported.</p>
 
 
 
@@ -14711,13 +14727,17 @@ retries with the token that comes out of it.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.errors.InvalidInputError">InvalidInputError</span></code></p>
 
 
 
         <p>Raised when input fails a business rule beyond Pydantic.</p>
 <p>Pydantic emits 422 automatically for schema validation; use this
 for downstream rules that only the service layer can enforce.</p>
+<p>Also a :class:<code>tempest_common.errors.InvalidInputError</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1104" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1104">#1104</a>), so code
+without a web framework catches it with <code>except InvalidInputError</code>, and
+<code>tempest_common.errors.make_error(InvalidInputError, ...)</code> builds this
+class once :mod:<code>tempest_fastapi_sdk.exceptions</code> is imported.</p>
 
 
 
@@ -15722,12 +15742,13 @@ localized message.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">retry_after_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">details</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">headers</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">code</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.errors.TooManyRequestsError">TooManyRequestsError</span></code></p>
 
 
 
@@ -15737,6 +15758,10 @@ the same value under <code>details["retry_after_seconds"]</code> so clients
 can back off without parsing headers. Used by
 :class:<code>tempest_fastapi_sdk.utils.AttemptThrottle</code> and suitable for
 any throttled flow (login, OTP, code verification).</p>
+<p>Also a :class:<code>tempest_common.errors.TooManyRequestsError</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1104" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1104">#1104</a>), so code
+without a web framework catches it with <code>except TooManyRequestsError</code>, and
+<code>tempest_common.errors.make_error(TooManyRequestsError, ...)</code> builds this
+class once :mod:<code>tempest_fastapi_sdk.exceptions</code> is imported.</p>
 
         <p>Initialize the exception.</p>
 
@@ -15814,6 +15839,25 @@ provided by the caller).</p>
               <div class="doc-md-description">
                 <p>Extra response headers;
 merged with the <code>Retry-After</code> header when applicable.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>code</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Override the class-level <code>code</code> on this
+instance only. Accepted so
+<code>tempest_common.errors.make_error</code>, which passes
+<code>code=</code> and <code>details=</code>, can build this class.</p>
               </div>
             </td>
             <td>
@@ -19075,11 +19119,15 @@ is not an oracle for other people's accounts.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.errors.PayloadTooLargeError">PayloadTooLargeError</span></code></p>
 
 
 
         <p>Raised when an uploaded file exceeds the configured size limit.</p>
+<p>Also a :class:<code>tempest_common.errors.PayloadTooLargeError</code> (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1104" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1104">#1104</a>), so code
+without a web framework catches it with <code>except PayloadTooLargeError</code>, and
+<code>tempest_common.errors.make_error(PayloadTooLargeError, ...)</code> builds this
+class once :mod:<code>tempest_fastapi_sdk.exceptions</code> is imported.</p>
 
 
 
@@ -21425,7 +21473,7 @@ case-insensitively and accepting <code>_</code> as a separator.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.i18n.DEFAULT_LOCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.DEFAULT_LOCALE">DEFAULT_LOCALE</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.i18n.catalog.DEFAULT_LOCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.DEFAULT_LOCALE">DEFAULT_LOCALE</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21479,7 +21527,7 @@ matches the catalog.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.i18n.DEFAULT_LOCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.DEFAULT_LOCALE">DEFAULT_LOCALE</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.i18n.catalog.DEFAULT_LOCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.DEFAULT_LOCALE">DEFAULT_LOCALE</a></code>
             </td>
           </tr>
       </tbody>
@@ -21849,7 +21897,7 @@ the template via :meth:<code>str.format</code>.</p>
 
 
 <a href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog.merge" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">merge</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.i18n.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">merge</span><span class="p">(</span><span class="n">other</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]])</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_common.i18n.catalog.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21903,7 +21951,7 @@ translations to overlay.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>MessageCatalog</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.i18n.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_common.i18n.catalog.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21935,15 +21983,17 @@ translations to overlay.</p>
 
 
 <a href="#tempest_fastapi_sdk.exceptions.i18n.default_message_catalog" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">default_message_catalog</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.i18n.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">default_message_catalog</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_common.i18n.catalog.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Return a catalog with PT-BR + EN-US strings for the built-in codes.</p>
-<p>Keys match the <code>code</code> attribute of every SDK exception
-(<code>NOT_FOUND</code>, <code>CONFLICT</code>, <code>UNAUTHORIZED</code>, …). Extend it for
-domain codes via :meth:<code>MessageCatalog.merge</code>.</p>
+<p>The catalog of <code>tempest-common</code> (its error categories, the
+<code>VALIDATION.</code> keys of pydantic and of the BR validators) merged with
+the <code>code</code> of every SDK exception (<code>TOKEN_EXPIRED</code>,
+<code>INVALID_FILE_TYPE</code>, ...). Extend it for domain codes via
+:meth:<code>MessageCatalog.merge</code>.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -21957,7 +22007,7 @@ domain codes via :meth:<code>MessageCatalog.merge</code>.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>MessageCatalog</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.i18n.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_common.i18n.catalog.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21967,7 +22017,7 @@ domain codes via :meth:<code>MessageCatalog.merge</code>.</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.i18n.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MessageCatalog&lt;/span&gt; (&lt;code&gt;tempest_common.i18n.catalog.MessageCatalog&lt;/code&gt;)" href="#tempest_fastapi_sdk.exceptions.i18n.MessageCatalog">MessageCatalog</a></code>
             </td>
             <td>
               <div class="doc-md-description">

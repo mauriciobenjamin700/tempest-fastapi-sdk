@@ -4,6 +4,9 @@ Use para criar a app com `create_app`, ter liveness/readiness, pôr todo 4xx e o
 
 Parte da receita [Camada HTTP](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/http.md).
 
+!!! info "Exceções e envelope vêm em parte do `tempest-common`"
+    Desde a 1.3.3, cada categoria de exceção do SDK também herda da categoria do [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/errors/) (`ValidationException` é um `InvalidInputError`, `NotFoundException` é um `NotFoundError`...), e o SDK registra as suas classes lá: código sem framework que chama `make_error(InvalidInputError, ...)` recebe a `ValidationException`, com o 422, e um `except InvalidInputError` sem FastAPI a captura. O `ErrorResponseSchema` é reexportado de lá, como o mesmo objeto.
+
 [A seção 2 do tutorial](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/tutorial.md#2-settings-server-factory-do-app-entrypoint) mostra o `create_app()` mínimo. Esta receita é a versão **estendida**, conectando tudo que `tempest_fastapi_sdk.api` entrega — exception handlers, CORS, middleware de request-ID, o health router com checks extras, uma dependência de token de segredo compartilhado e um manager extra de Redis — tudo a partir da mesma localização canônica `src/api/app.py`. O padrão de bootstrap continua idêntico; só o conteúdo de `create_app()` cresce.
 
 ```python
@@ -482,6 +485,9 @@ def create_app() -> FastAPI:
     objeto que serve.
 
 ## Mensagens de erro localizadas (i18n)
+
+!!! info "O catálogo vem do `tempest-common`"
+    `MessageCatalog`, `parse_accept_language` e a tabela PT-BR dos tipos de erro do pydantic são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/i18n/) e reexportados em `tempest_fastapi_sdk.exceptions`, como os mesmos objetos. O `default_message_catalog()` do SDK é o catálogo do common mesclado com os códigos das exceções do SDK.
 
 Por padrão o `detail` do envelope é a mensagem literal da exceção (em inglês nos built-ins). Para devolver a mensagem **no idioma do cliente** sem traduzir em cada `raise`, passe um `MessageCatalog` para `register_exception_handlers`:
 

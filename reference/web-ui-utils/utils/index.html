@@ -25870,7 +25870,7 @@ predicate run on the first chunk; see :meth:<code>save</code>.</p>
 
 <a href="#tempest_fastapi_sdk.utils.upload.SNIFFABLE_MIMETYPES" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">SNIFFABLE_MIMETYPES</span><span class="p">:</span> <span class="n"><span title="frozenset">frozenset</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="frozenset">frozenset</span></span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="p">{</span><span class="n"><span title="mime">mime</span></span> <span class="k">for</span> <span class="n"><span title="tempest_fastapi_sdk.utils._signature">_signature</span></span><span class="p">,</span> <span class="n"><span title="mime">mime</span></span> <span class="ow">in</span> <span class="n"><span title="tempest_fastapi_sdk.utils.upload._MAGIC_SIGNATURES">_MAGIC_SIGNATURES</span></span><span class="p">}</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"image/webp"</span><span class="p">,</span> <span class="s2">"image/heic"</span><span class="p">}</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="p">{</span><span class="n"><span title="mime">mime</span></span> <span class="k">for</span> <span class="n"><span title="_signature">_signature</span></span><span class="p">,</span> <span class="n"><span title="mime">mime</span></span> <span class="ow">in</span> <span class="n"><span title="tempest_common.media.sniff._MAGIC_SIGNATURES">_MAGIC_SIGNATURES</span></span><span class="p">}</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"image/webp"</span><span class="p">,</span> <span class="s2">"image/heic"</span><span class="p">}</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -27425,13 +27425,13 @@ case-insensitively.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
         <p>Image media types whose bytes :func:<code>sniff_mime</code> can verify.</p>
 <p>Exactly the <code>image/*</code> members of
-:data:<code>~tempest_fastapi_sdk.utils.upload.SNIFFABLE_MIMETYPES</code>, so
+:data:<code>~tempest_common.media.SNIFFABLE_MIMETYPES</code>, so
 every member can be checked against the upload's real content with
 :meth:<code>matches</code>. Use it as the type of a Pydantic field that carries a
 declared <code>Content-Type</code>: the input is matched case-insensitively,
@@ -27632,7 +27632,7 @@ compatible brands of an HEIF <code>ftyp</code> box).</p>
 
 <a href="#tempest_fastapi_sdk.utils.fields.image_media_type_field" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">image_media_type_field</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="n">allowed</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a></span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="n">allowed</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_common.media.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">title</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"Image type"</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">description</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">examples</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -27679,7 +27679,7 @@ the OpenAPI schema lists <code>allowed</code> only.</p>
                 <code>*allowed</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_common.media.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27781,7 +27781,7 @@ first accepted type.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.fields.AllowedImageMediaTypes" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">AllowedImageMediaTypes</span><span class="p">(</span><span class="n">allowed</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a></span><span class="p">])</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">AllowedImageMediaTypes</span><span class="p">(</span><span class="n">allowed</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_common.media.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a></span><span class="p">])</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -27807,7 +27807,7 @@ first, and narrows the OpenAPI schema to the allowed values only.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.utils.fields.AllowedImageMediaTypes.allowed">allowed</span></code></td>
             <td>
-                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a>, ...]</code>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_common.media.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a>, ...]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27838,7 +27838,7 @@ order the schema lists them.</p>
                 <code>allowed</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a>]</code>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ImageMediaTypeEnum&lt;/span&gt; (&lt;code&gt;tempest_common.media.ImageMediaTypeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.media_types.ImageMediaTypeEnum">ImageMediaTypeEnum</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -27923,7 +27923,7 @@ order the schema lists them.</p>
     <div class="doc doc-contents first">
 
         <p>String kept exactly as sent, leading and trailing whitespace included.</p>
-<p>:class:<code>~tempest_fastapi_sdk.BaseSchema</code> sets <code>str_strip_whitespace=True</code>,
+<p>:class:<code>~tempest_common.schemas.BaseSchema</code> sets <code>str_strip_whitespace=True</code>,
 which is right for names and e-mails and wrong for content: a streaming
 delta <code>" mundo"</code> became <code>"mundo"</code> and a prompt reached the model
 different from what the client sent (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/718" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #718">#718</a>). Annotating the field with this
@@ -38129,7 +38129,7 @@ prices/balances and divide by 100 only at the presentation edge.</p>
         <p>Exact percentage in the inclusive range <code>0..100</code>.</p>
 <p>The :class:<code>~decimal.Decimal</code> counterpart of :data:<code>PercentField</code>, for the
 same reason as :data:<code>DecimalRatioField</code>. Divide by
-:data:<code>~tempest_fastapi_sdk.utils.currency.HUNDRED</code> to reach the ratio.</p>
+:data:<code>~tempest_common.money.HUNDRED</code> to reach the ratio.</p>
 
     </div>
 
@@ -38228,7 +38228,7 @@ side is what moves the cent a bid is judged on.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.fields.LocaleField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">LocaleField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.LocaleEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></span><span class="p">,</span> <span class="n"><span title="pydantic.BeforeValidator">BeforeValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_locale_tag&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.normalize_locale_tag&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.normalize_locale_tag">normalize_locale_tag</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">LocaleField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.LocaleEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></span><span class="p">,</span> <span class="n"><span title="pydantic.BeforeValidator">BeforeValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_locale_tag&lt;/span&gt; (&lt;code&gt;tempest_common.enums.normalize_locale_tag&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.normalize_locale_tag">normalize_locale_tag</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
