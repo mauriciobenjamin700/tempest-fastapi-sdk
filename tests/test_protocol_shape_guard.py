@@ -78,8 +78,6 @@ THIRD_PARTY_CLIENT_PROTOCOLS: dict[str, str] = {
     "RedisLike": "tempest_fastapi_sdk/api/middlewares/rate_limit.py",
     "RedisLockClient": "tempest_fastapi_sdk/tasks/lock.py",
     "RedisLockHandle": "tempest_fastapi_sdk/tasks/lock.py",
-    "ChatBackend": "tempest_fastapi_sdk/agents/protocols.py",
-    "ToolCallingBackend": "tempest_fastapi_sdk/agents/protocols.py",
     "SyncFormClient": "tempest_fastapi_sdk/testing/admin.py",
     "AsyncFormClient": "tempest_fastapi_sdk/testing/admin.py",
 }

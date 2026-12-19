@@ -79,9 +79,6 @@ _FIDO2: str = (
 _FILTERS_DICT: str = (
     "filtros no vocabulário de BaseRepository (dict[str, Any] no parâmetro filters)"
 )
-_GENAI_OUTPUT: str = (
-    "saída de pipeline de terceiro (diffusers/TTS), tipo do objeto depende do backend"
-)
 _GEO_MIXIN: str = (
     "mixin sem tipo de linha (self não é BaseRepository); exige mixin genérico"
 )
@@ -100,10 +97,6 @@ _JWT_CLAIMS: str = (
     "dict[str, JsonValue] recusa UUID(payload['sub']) e "
     "payload['exp'] < time.time() no mypy --strict e no basedpyright"
 )
-_KWARGS_PASSTHROUGH: str = (
-    "kwargs repassados a construtor de terceiro "
-    "(transformers/diffusers/huggingface_hub) com superfície por versão"
-)
 _MISC_JSON: str = "estrutura JSON montada para resposta/log, valores heterogêneos"
 _MODEL_DICT: str = "colunas do model do consumidor, desconhecidas estaticamente"
 _MODELOPS: str = "metadados e predições de modelo arbitrário (sklearn/ONNX)"
@@ -116,13 +109,6 @@ _PROTOCOL_BACKEND: str = (
 _PROTOCOL_WEBAUTHN: str = (
     "WebAuthnChallengeStore é Protocol implementado pelo consumidor; o "
     "estado é o dict opaco do fido2"
-)
-_PROVIDER_MESSAGE: str = (
-    "mensagem de chat no formato OpenAI, o mesmo dict[str, Any] que ChatBackend recebe"
-)
-_PROVIDER_PAYLOAD: str = (
-    "payload no formato do provedor (Anthropic/OpenAI/Ollama), JSON "
-    "livre lido por chave nos backends"
 )
 _ROOMS_MESSAGE: str = (
     "mensagem enviada por RoomPeer.send_json(dict[str, Any]); TypedDict"
@@ -148,9 +134,6 @@ _SQLA_MAPPED: str = (
     "anotação do consumidor no model"
 )
 _STRIPE: str = "resposta crua da API Stripe (JSON livre), por endpoint arbitrário"
-_TESTING_HELPER: str = (
-    "helper de teste que monta resposta no formato de ToolCallingBackend"
-)
 _UPSTREAM_ALEMBIC: str = (
     "override de alembic MigrateOperation.to_diff_tuple, que declara ->"
     " tuple[Any, ...] upstream (alembic 1.19.1)"
@@ -209,20 +192,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/admin/site.py::AdminSite.registry": _ADMIN_REGISTRY,
     "tempest_fastapi_sdk/admin/site.py::AdminSite.iter_models": _ADMIN_REGISTRY,
     "tempest_fastapi_sdk/admin/site.py::AdminSite.automap": _ADMIN_REGISTRY,
-    (
-        "tempest_fastapi_sdk/agents/protocols.py::ToolCallingBackend.chat_with_tools"
-    ): _PROTOCOL_BACKEND,
-    "tempest_fastapi_sdk/agents/testing.py::replies": _TESTING_HELPER,
-    "tempest_fastapi_sdk/agents/testing.py::tool_call": _TESTING_HELPER,
-    "tempest_fastapi_sdk/agents/testing.py::replies_with_tool": _TESTING_HELPER,
-    "tempest_fastapi_sdk/agents/testing.py::replies_with_tools": _TESTING_HELPER,
-    (
-        "tempest_fastapi_sdk/agents/testing.py::ScriptedBackend.chat_with_tools"
-    ): _PROTOCOL_BACKEND,
-    (
-        "tempest_fastapi_sdk/agents/testing.py::FailingBackend.chat_with_tools"
-    ): _PROTOCOL_BACKEND,
-    "tempest_fastapi_sdk/agents/tools.py::AgentTool.to_spec": _PROVIDER_PAYLOAD,
     (
         "tempest_fastapi_sdk/api/dependencies/auth.py::make_bearer_token_dependency"
     ): _JWT_CLAIMS,
@@ -319,52 +288,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/eventsourcing/events.py::RecordedEvent.to_payload"
     ): _EVENT_PAYLOAD,
-    (
-        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_image"
-    ): _PROVIDER_PAYLOAD,
-    (
-        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_document"
-    ): _PROVIDER_PAYLOAD,
-    (
-        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_messages"
-    ): _PROVIDER_PAYLOAD,
-    (
-        "tempest_fastapi_sdk/genai/_anthropic_wire.py::to_anthropic_tools"
-    ): _PROVIDER_PAYLOAD,
-    (
-        "tempest_fastapi_sdk/genai/anthropic.py::AnthropicGenerator.chat_with_tools"
-    ): _PROTOCOL_BACKEND,
-    "tempest_fastapi_sdk/genai/audio/speaker_count.py::affinity_report": _MISC_JSON,
-    (
-        "tempest_fastapi_sdk/genai/audio_generation.py::AudioPipelineOutput.audios"
-    ): _GENAI_OUTPUT,
-    "tempest_fastapi_sdk/genai/completion.py::image_part": _PROVIDER_MESSAGE,
-    "tempest_fastapi_sdk/genai/completion.py::document_part": _PROVIDER_MESSAGE,
-    "tempest_fastapi_sdk/genai/hosted.py::sse_data": _PROVIDER_PAYLOAD,
-    "tempest_fastapi_sdk/genai/hub.py::ModelRef.loader_kwargs": _KWARGS_PASSTHROUGH,
-    "tempest_fastapi_sdk/genai/hub.py::ModelRef.download_kwargs": _KWARGS_PASSTHROUGH,
-    "tempest_fastapi_sdk/genai/image.py::ImagePipelineOutput.images": _GENAI_OUTPUT,
-    (
-        "tempest_fastapi_sdk/genai/ollama/generator.py::OllamaGenerator.chat_with_tools"
-    ): _PROTOCOL_BACKEND,
-    (
-        "tempest_fastapi_sdk/genai/openai_compat.py::"
-        "OpenAICompatGenerator.chat_with_tools"
-    ): _PROTOCOL_BACKEND,
-    "tempest_fastapi_sdk/genai/_pipeline_types.py::Tool.to_spec": _PROVIDER_PAYLOAD,
-    (
-        "tempest_fastapi_sdk/genai/schemas.py::GenerationConfig.to_generate_kwargs"
-    ): _KWARGS_PASSTHROUGH,
-    (
-        "tempest_fastapi_sdk/genai/schemas.py::ImageGenerationConfig.to_pipeline_kwargs"
-    ): _KWARGS_PASSTHROUGH,
-    (
-        "tempest_fastapi_sdk/genai/schemas.py::AudioGenerationConfig.to_pipeline_kwargs"
-    ): _KWARGS_PASSTHROUGH,
-    (
-        "tempest_fastapi_sdk/genai/text.py::TextGenerator.chat_with_tools"
-    ): _PROTOCOL_BACKEND,
-    "tempest_fastapi_sdk/genai/tokens.py::truncate_messages": _PROVIDER_MESSAGE,
     "tempest_fastapi_sdk/geo/db.py::GeoRepositoryMixin.nearby": _GEO_MIXIN,
     "tempest_fastapi_sdk/geo/db.py::GeoRepositoryMixin.paginate_nearby": _GEO_MIXIN,
     "tempest_fastapi_sdk/geo/db.py::PostGISRepositoryMixin.nearby": _GEO_MIXIN,

@@ -100,6 +100,8 @@ Requires Python `>=3.12` (3.12, 3.13 and 3.14) and FastAPI `>=0.166.0`, the rele
 
 The base install also brings [`tempest-common`](https://pypi.org/project/tempest-common/) (since 1.3.1): the framework-free utilities (`BaseSchema`, enum bases, request id, `HTTPClient`, retry, SSRF guard, `ModelLifecycle`, `text`) live there, and the SDK re-exports the same objects from its usual paths.
 
+It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/) (since 1.3.1): agents, RAG and providers, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.genai` and `tempest_fastapi_sdk.agents` re-export the same objects from their usual paths, each `[genai*]` extra installs the matching `tempest-agents` extra, and a Django project can use `tempest-agents` directly.
+
 The `tempest` command (`tempest new`, `tempest check`, `tempest db`, ...) is an extra, kept out of the base so a service does not ship `ruff` to production. `[cli]` is the development install (the whole CLI, quality gate included); `[cli-ops]` is the server install — `tempest doctor`, `db`, `shell`, `user`, `routes` and the project's own commands, without `tempest-cli` or `ruff`:
 
 ```bash

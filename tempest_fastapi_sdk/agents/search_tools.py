@@ -9,122 +9,19 @@
 
 Both return plain text the model reads, one match per line, and tell the
 model when nothing matched instead of returning an empty string.
+
+Since 1.3.1 (#1099) :func:`name_search_tool` lives in
+:mod:`tempest_agents.agents.search_tools`, the framework-free AI core of
+``tempest-agents``, and this module serves the very same object;
+:func:`municipality_search_tool` reads the SDK's ``geo`` data and stays here.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-from tempest_fastapi_sdk.agents.tools import AgentContext, AgentTool, AgentToolError
-from tempest_fastapi_sdk.text.fuzzy import FuzzyIndex, FuzzyMatch
-
-if TYPE_CHECKING:
-    from tempest_fastapi_sdk.genai.rag.name_search import (
-        HybridNameIndex,
-        NameMatch,
-        SemanticNameIndex,
-    )
-
-
-def _score_note(match: FuzzyMatch[Any] | NameMatch[Any]) -> str:
-    """Describe the scores a name match carries.
-
-    A ``FuzzyMatch`` carries only its spelling score; a ``NameMatch`` may
-    carry the spelling and the meaning score separately. The check is on
-    ``FuzzyMatch`` so the module never imports the ``genai`` package at
-    runtime.
-
-    Args:
-        match (FuzzyMatch[Any] | NameMatch[Any]): The match to describe.
-
-    Returns:
-        str: ``"spelling 0.93, meaning 0.79"``, or just the score.
-    """
-    if isinstance(match, FuzzyMatch):
-        return f"score {match.score:.2f}"
-    parts: list[str] = []
-    if match.lexical_score is not None:
-        parts.append(f"spelling {match.lexical_score:.2f}")
-    if match.semantic_score is not None:
-        parts.append(f"meaning {match.semantic_score:.2f}")
-    return ", ".join(parts) or f"score {match.score:.2f}"
-
-
-def name_search_tool(
-    index: FuzzyIndex[Any] | SemanticNameIndex[Any] | HybridNameIndex[Any],
-    *,
-    name: str = "search_names",
-    description: str = (
-        "Find entries of a known list whose name matches what the user "
-        "wrote, tolerating typos (and synonyms when the list is indexed by "
-        "meaning). Returns one entry per line: name, value and why it matched."
-    ),
-    limit: int = 5,
-) -> AgentTool:
-    """Build a tool that searches a name index.
-
-    Args:
-        index (FuzzyIndex[Any] | SemanticNameIndex[Any] | HybridNameIndex[Any]):
-            The index to search. ``FuzzyIndex`` searches synchronously; the
-            two semantic indexes are awaited.
-        name (str): The function name the model calls.
-        description (str): What the tool does, written for the model. Say
-            what the list holds (products, cities, categories): it is the
-            only text steering the model to the tool.
-        limit (int): Matches to return when the model does not say.
-
-    Returns:
-        AgentTool: The search tool.
-    """
-
-    async def handler(arguments: dict[str, Any], _context: AgentContext) -> str:
-        """Search the index and render one match per line.
-
-        Args:
-            arguments (dict[str, Any]): ``query`` and optional ``limit``.
-            _context (AgentContext): Unused.
-
-        Returns:
-            str: The matches, or a sentence saying there were none.
-
-        Raises:
-            AgentToolError: When ``query`` is missing.
-        """
-        query = str(arguments.get("query", "")).strip()
-        if not query:
-            raise AgentToolError("'query' is required")
-        requested = arguments.get("limit")
-        count = int(requested) if requested else limit
-        found: list[FuzzyMatch[Any]] | list[NameMatch[Any]]
-        if isinstance(index, FuzzyIndex):
-            found = index.search(query, limit=count)
-        else:
-            found = await index.search(query, limit=count)
-        if not found:
-            return f"No entry matches {query!r}."
-        return "\n".join(
-            f"{match.key} -> {match.value} ({_score_note(match)})" for match in found
-        )
-
-    return AgentTool(
-        name=name,
-        description=description,
-        parameters={
-            "type": "object",
-            "properties": {
-                "query": {
-                    "type": "string",
-                    "description": "The name as the user wrote it.",
-                },
-                "limit": {
-                    "type": "integer",
-                    "description": "How many matches to return.",
-                },
-            },
-            "required": ["query"],
-        },
-        handler=handler,
-    )
+from tempest_agents.agents.search_tools import name_search_tool as name_search_tool
+from tempest_agents.agents.tools import AgentContext, AgentTool, AgentToolError
 
 
 def municipality_search_tool(

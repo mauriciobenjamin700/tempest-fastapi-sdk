@@ -1,36 +1,14 @@
-"""Validation of the ``think`` and ``truncate`` request fields."""
+"""Validation of the ``think`` and ``truncate`` request fields.
 
-from __future__ import annotations
+Since 1.3.1 (#1099) the implementation lives in
+:mod:`tempest_agents.genai.ollama._validation`, part of the framework-free AI core of
+``tempest-agents``; this module keeps the historical import path and
+serves the very same objects.
+"""
 
-from tempest_fastapi_sdk.genai.ollama._constants import _THINK_LEVELS, ThinkLevel
-
-
-def _check_think(think: ThinkLevel | None) -> None:
-    """Reject a ``think`` value the daemon does not define.
-
-    Args:
-        think (ThinkLevel | None): The value to check.
-
-    Raises:
-        ValueError: When ``think`` is neither ``None``, a bool nor one of
-            ``"low"``, ``"medium"``, ``"high"``.
-    """
-    if think is None or isinstance(think, bool) or think in _THINK_LEVELS:
-        return
-    raise ValueError(
-        f"think must be None, a bool or one of {sorted(_THINK_LEVELS)}, got {think!r}",
-    )
-
-
-def _check_truncate(truncate: bool | None) -> None:
-    """Reject a ``truncate`` value that is not a bool.
-
-    Args:
-        truncate (bool | None): The value to check.
-
-    Raises:
-        ValueError: When ``truncate`` is neither ``None`` nor a bool.
-    """
-    if truncate is None or isinstance(truncate, bool):
-        return
-    raise ValueError(f"truncate must be None or a bool, got {truncate!r}")
+from tempest_agents.genai.ollama._validation import (
+    _check_think as _check_think,
+)
+from tempest_agents.genai.ollama._validation import (
+    _check_truncate as _check_truncate,
+)

@@ -4,6 +4,16 @@ description: "Use to build an AI agent over local models; covers extra per backe
 
 # AI agents
 
+!!! info "The core comes from `tempest-agents`"
+    Since 1.3.1, agents, RAG and providers live in
+    [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/),
+    a package without FastAPI or SQLAlchemy that the SDK installs and
+    re-exports. The `tempest_fastapi_sdk.genai` and
+    `tempest_fastapi_sdk.agents` imports on this page still work and serve the
+    same objects. Outside FastAPI, in a Django project for example, use
+    `tempest-agents` directly: its site has the
+    [recipe with the Django ORM](https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/).
+
 An **agent** takes a goal, decides what to do, calls tools, and reports what
 it did. That last part is what separates it from a chat: the run comes back
 with a **step-by-step trace** — arguments, outputs, timings, failures — plus
