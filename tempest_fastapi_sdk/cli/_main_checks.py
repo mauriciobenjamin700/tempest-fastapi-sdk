@@ -213,6 +213,11 @@ def openapi_errors_cmd(
     declaration. A clean git working tree is required, so ``git diff`` is
     the review and ``git checkout`` the undo; ``--dry-run`` prints the diff
     instead of writing.
+
+    A name ``--fix`` cannot import — not in the file, not a project class it
+    can place, not exported by ``tempest_fastapi_sdk.exceptions`` — is left
+    out of the decorator and reported, and the run exits ``1``, so a partial
+    fix never passes for a complete one in CI or ``make``.
     """
     from tempest_fastapi_sdk.cli.openapi_errors import (
         analyze_paths,
@@ -267,8 +272,9 @@ def openapi_errors_cmd(
     )
 
     if fix:
-        _apply_error_fixes(findings, targets, project_root, dry_run=dry_run)
-        raise typer.Exit(0)
+        raise typer.Exit(
+            _apply_error_fixes(findings, targets, project_root, dry_run=dry_run)
+        )
 
     if not check:
         raise typer.Exit(0)
@@ -399,7 +405,7 @@ def _apply_error_fixes(
     root: Path,
     *,
     dry_run: bool,
-) -> None:
+) -> int:
     """Write (or preview) the missing error declarations.
 
     Args:
@@ -410,11 +416,23 @@ def _apply_error_fixes(
             to check the git working tree.
         dry_run (bool): Print the unified diff instead of writing.
 
+    Returns:
+        int: The exit code — ``0`` when every undocumented name was
+        resolved, ``1`` when at least one could not be imported. Such a name
+        is never written into a decorator (that produced a module failing
+        with ``NameError`` on import, #1094); it stays undocumented, and the
+        non-zero code keeps CI and ``make`` from reading the partial fix as
+        success. A dry run answers the same, since it previews the same
+        write.
+
     Raises:
         typer.Exit: ``1`` when the working tree is dirty, since a rewrite
             without a clean tree has no reviewable diff and no easy undo.
     """
-    from tempest_fastapi_sdk.cli.openapi_errors import exception_locations
+    from tempest_fastapi_sdk.cli.openapi_errors import (
+        class_definitions,
+        exception_locations,
+    )
     from tempest_fastapi_sdk.cli.openapi_fix import (
         DirtyWorkingTreeError,
         ensure_clean_worktree,
@@ -422,13 +440,14 @@ def _apply_error_fixes(
         plan_file,
         render_file,
         ruff_runner,
+        sdk_exception_names,
         unified_diff,
     )
 
     actionable = [f for f in findings if f.undocumented]
     if not actionable:
         typer.secho("Nothing to fix — no undocumented exceptions.", fg="green")
-        return
+        return 0
 
     if ruff_runner() is None:
         typer.secho(
@@ -446,13 +465,23 @@ def _apply_error_fixes(
             raise typer.Exit(1) from exc
 
     locations = exception_locations(targets)
+    sdk_names = sdk_exception_names() - class_definitions(targets).keys()
     by_file: dict[Path, list[Any]] = {}
     for finding in actionable:
         by_file.setdefault(finding.function.file, []).append(finding)
 
     written = 0
+    unresolved: set[str] = set()
     for path, group in sorted(by_file.items()):
-        plan = plan_file(path, group, locations, root)
+        plan = plan_file(path, group, locations, root, sdk_names=sdk_names)
+        if plan.unresolved:
+            names = sorted(set(plan.unresolved))
+            unresolved.update(names)
+            typer.secho(
+                f"  ! {path}: could not import {', '.join(names)} — left out "
+                f"of the declaration; import and declare it by hand.",
+                fg="yellow",
+            )
         if not plan.insertions:
             continue
         before = path.read_text(encoding="utf-8")
@@ -463,19 +492,20 @@ def _apply_error_fixes(
             path.write_text(after, encoding="utf-8")
             typer.secho(f"  ~ {path} ({len(plan.routes)} route(s))", fg="green")
             written += 1
-        if plan.unresolved:
-            typer.secho(
-                f"  ! {path}: could not import "
-                f"{', '.join(sorted(set(plan.unresolved)))} — add it by hand.",
-                fg="yellow",
-            )
 
     if dry_run:
         typer.secho("Dry run — nothing written.", fg="cyan")
-        return
-    if written:
+    elif written:
         typer.secho(
             f"Wrote {written} file(s). Review with `git diff`, undo with "
             f"`git checkout -- .`.",
             fg="cyan",
         )
+    if unresolved:
+        typer.secho(
+            f"Incomplete: {len(unresolved)} exception(s) could not be imported "
+            f"and stay undocumented ({', '.join(sorted(unresolved))}).",
+            fg="red",
+        )
+        return 1
+    return 0

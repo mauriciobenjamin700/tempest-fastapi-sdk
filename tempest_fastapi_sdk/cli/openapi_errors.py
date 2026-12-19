@@ -180,6 +180,33 @@ def analyze_paths(paths: Iterable[Path]) -> list[RouteFinding]:
     return findings
 
 
+def class_definitions(paths: Iterable[Path]) -> dict[str, list[Path]]:
+    """Map every class name defined under ``paths`` to the files defining it.
+
+    Unlike :func:`exception_locations`, ambiguous names are kept, with every
+    defining file. ``--fix`` needs them to know which names the project owns
+    even when it cannot tell from which file: such a name must not fall back
+    to the SDK class of the same name (#1094).
+
+    Args:
+        paths (Iterable[Path]): Directories (or files) to scan.
+
+    Returns:
+        dict[str, list[Path]]: Class name to its defining files, in scan
+        order. Files that do not parse are skipped.
+    """
+    seen: dict[str, list[Path]] = {}
+    for file in _python_files(paths):
+        try:
+            tree = ast.parse(file.read_text(encoding="utf-8"))
+        except (SyntaxError, UnicodeDecodeError):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                seen.setdefault(node.name, []).append(file)
+    return seen
+
+
 def exception_locations(paths: Iterable[Path]) -> dict[str, Path]:
     """Map each project exception class name to the file that defines it.
 
@@ -197,16 +224,11 @@ def exception_locations(paths: Iterable[Path]) -> dict[str, Path]:
         dict[str, Path]: Class name to defining file, for unambiguous
         names only.
     """
-    seen: dict[str, list[Path]] = {}
-    for file in _python_files(paths):
-        try:
-            tree = ast.parse(file.read_text(encoding="utf-8"))
-        except (SyntaxError, UnicodeDecodeError):
-            continue
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef):
-                seen.setdefault(node.name, []).append(file)
-    return {name: files[0] for name, files in seen.items() if len(files) == 1}
+    return {
+        name: files[0]
+        for name, files in class_definitions(paths).items()
+        if len(files) == 1
+    }
 
 
 def default_source_paths(root: Path) -> list[Path]:
@@ -231,6 +253,7 @@ __all__: list[str] = [
     "RouteFinding",
     "RouteInfo",
     "analyze_paths",
+    "class_definitions",
     "default_source_paths",
     "exception_locations",
 ]

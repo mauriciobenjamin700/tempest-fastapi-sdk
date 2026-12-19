@@ -410,6 +410,34 @@ app.command("openapi-client")(openapi_client_cmd)
 app.command("asyncapi-client")(asyncapi_client_cmd)
 
 
+def _failure_location(exc: BaseException) -> str | None:
+    """Return ``file:line`` of the source line an exception was raised from.
+
+    A project command module that fails to import surfaces as
+    ``name 'X' is not defined`` with no hint of where; the traceback has the
+    answer. Frames the import machinery owns (``<frozen importlib...>``)
+    are skipped, so an ``ImportError`` points at the user's ``import`` line
+    rather than at ``importlib``.
+
+    Args:
+        exc (BaseException): The exception discovery raised.
+
+    Returns:
+        str | None: ``"path/to/file.py:12"``, or ``None`` when the traceback
+        holds no real file.
+    """
+    import traceback
+
+    frames = [
+        frame
+        for frame in traceback.extract_tb(exc.__traceback__)
+        if not frame.filename.startswith("<")
+    ]
+    if not frames:
+        return None
+    return f"{frames[-1].filename}:{frames[-1].lineno}"
+
+
 def main() -> None:
     """Console-script entry point.
 
@@ -418,13 +446,16 @@ def main() -> None:
     modules) onto the root app, then runs the CLI. Discovery failures are
     caught broadly and reported, never raised: a broken project command
     module must not brick the built-in commands that would let the user fix
-    it.
+    it. The report names the file and line the failure was raised from,
+    when the traceback has one (#1094).
     """
     try:
         mount_project_commands(app, modules=load_project_commands())
     except Exception as exc:
+        location = _failure_location(exc)
+        where = f" ({location})" if location else ""
         typer.secho(
-            f"tempest: could not load project commands: {exc}",
+            f"tempest: could not load project commands: {exc}{where}",
             err=True,
             fg="yellow",
         )
