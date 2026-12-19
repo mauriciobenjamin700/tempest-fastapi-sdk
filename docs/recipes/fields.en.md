@@ -12,7 +12,7 @@ ready-to-use schema field type. An invalid value becomes a
 `ValidationError` → HTTP 422 via the SDK handler.
 
 !!! info "The types come from `tempest-common`"
-    The `*Field` types on this page (BR aside) are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/fields/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects.
+    The `*Field` types on this page (BR aside, which come from `tempest_common.br`; see [BR helpers](br-helpers.md)) are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/fields/) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects.
 
 ```python
 from tempest_fastapi_sdk import BaseSchema

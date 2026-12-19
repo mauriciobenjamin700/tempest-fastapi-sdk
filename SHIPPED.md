@@ -6139,3 +6139,18 @@ caminhos e com os mesmos objetos: `mypy`, `_lazy`, `core.redaction`,
 `br_locations.json` sai da wheel do SDK. Os testes desses módulos moraram
 para o `tempest-common`; ficam aqui os de framework, catálogo e reexport.
 Guard: `tests/test_common_reexport_guard.py`.
+
+## Exceções, i18n, mídia, campos e envelopes ligados ao `tempest-common` (v1.3.3, #1104)
+
+As sete categorias de exceção do SDK (`ValidationException`,
+`NotFoundException`, `ForbiddenException`, `UnauthorizedException`,
+`ConflictException`, `FileTooLargeException`, `TooManyRequestsException`)
+herdam também da categoria do `tempest-common` 0.3.0 e são registradas com
+`register_error_class` no import de `tempest_fastapi_sdk.exceptions`: código
+sem framework (e o `tempest-agents` 0.1.1, que usa o mesmo registro) levanta a
+classe do SDK, que responde 4xx sem `register_exception_handlers`. Viraram
+reexport `utils.media_types`, `utils.fields`, o sniff de `utils.upload`,
+`schemas.response`/`errors`/`link_headers` e o núcleo de `exceptions.i18n`
+(`default_message_catalog()` mescla o catálogo do common com a tabela do SDK).
+Guards: `tests/test_common_error_registry_guard.py` e
+`tests/test_common_reexport_guard.py`.

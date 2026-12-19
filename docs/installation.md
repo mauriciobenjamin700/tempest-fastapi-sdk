@@ -12,7 +12,7 @@ pip install tempest-fastapi-sdk
 
 Requer **Python 3.12+** (3.12, 3.13 e 3.14) e **FastAPI 0.166.0+**, a versão que trouxe as dependencies de lifespan ([receita](recipes/lifespan-dependencies.md)).
 
-Desde a 1.3.1 o pacote base traz o [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/) (só `pydantic` e `httpx`), de onde vêm `BaseSchema`, os enums base, o request id, o `HTTPClient` com retry e a guarda de SSRF, o `ModelLifecycle` e o `tempest_fastapi_sdk.text`. Os imports continuam os mesmos: `tempest_fastapi_sdk.schemas.base.BaseSchema` é o mesmo objeto que `tempest_common.schemas.BaseSchema`.
+Desde a 1.3.1 o pacote base traz o [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/) (só `pydantic`, `httpx` e `typing-extensions`), de onde vêm `BaseSchema`, os enums base, o request id, o `HTTPClient` com retry e a guarda de SSRF, o `ModelLifecycle` e o `tempest_fastapi_sdk.text`. Os imports continuam os mesmos: `tempest_fastapi_sdk.schemas.base.BaseSchema` é o mesmo objeto que `tempest_common.schemas.BaseSchema`.
 
 Traz também o [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/) (só `pydantic`, `httpx` e o `tempest-common`), onde moram agentes, RAG e providers, sem FastAPI nem SQLAlchemy. `tempest_fastapi_sdk.genai` e `tempest_fastapi_sdk.agents` reexportam os mesmos objetos nos caminhos de sempre, e cada extra `[genai*]` instala o extra correspondente do `tempest-agents` (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` mais o `pgvector`, os outros sem o prefixo).
 

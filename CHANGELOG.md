@@ -7,12 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.3] — 2026-12-19
+
 ### Changed
 
 - **Tipos de mídia, campos, envelopes e i18n passam a vir do `tempest-common`
   0.3.0 (#1104); mesmos caminhos e objetos.** O piso do pacote base sobe
   para `tempest-common>=0.3.0` e `tempest-agents>=0.1.1` (base e os extras
-  `[genai*]`), sem dependência nova: o `uv.lock` só troca as duas versões.
+  `[genai*]`), sem pacote novo no ambiente: o `uv.lock` troca as duas versões, sobe os specifiers e registra o `typing-extensions` que o `tempest-common` passou a declarar (já vinha pelo `pydantic`).
   Viraram reexports `utils.media_types`, `utils.fields`, `schemas.response`,
   `schemas.errors` e `schemas.link_headers`; `utils.upload` reexporta o
   sniff (`sniff_mime`, `SNIFFABLE_MIMETYPES`, `HEIC_BRANDS`,
