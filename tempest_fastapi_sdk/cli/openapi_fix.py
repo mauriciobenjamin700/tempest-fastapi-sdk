@@ -6,16 +6,22 @@ exceptions are not declared. This module closes the loop: it injects
 declaration that already exists, and adds whatever imports the new names
 need.
 
-Three properties make an automatic source rewrite defensible here:
+Four properties make an automatic source rewrite defensible here:
 
 * **Edits are anchored on AST positions, never on a regex.** Every insertion
   point is the closing parenthesis of a call node, so nothing depends on how
   the decorator happens to be formatted, and comments and layout elsewhere in
-  the file are untouched.
-* **It only ever adds.** Names already declared stay, in their original
-  order; the analyzer's ``unreachable`` findings are deliberately *not*
-  acted on. Reachability is resolved by call name and cannot see a dynamic
-  raise, so removing a declaration on its word could delete a correct one.
+  the file are untouched. A call or import that *loses* a name is rewritten
+  whole (:mod:`~tempest_fastapi_sdk.cli._openapi_fix_remove`).
+* **It removes only what a complete analysis proves.** An ``unreachable``
+  name leaves the declaration only when every call and raise on the route's
+  flow was resolved (:attr:`RouteFinding.incomplete` is empty); otherwise it
+  stays and is reported as ``kept``. Its import goes too, and only when
+  nothing else in the file uses the name. ``--keep-unreachable`` turns
+  removal off, back to the add-only behaviour of 1.1 (#1097).
+* **The file never keeps a bare name.** A declared name the file does not
+  define or import (``undefined``) is imported when it resolves and taken
+  out of the declaration when it does not, so the module imports again.
 * **A dirty working tree is refused.** With a clean tree, ``git diff`` is the
   review and ``git checkout`` is the undo — which is the real safety net for
   a tool that edits code the user wrote.
@@ -35,6 +41,15 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tempest_fastapi_sdk.cli._openapi_errors_ast import declaration_calls
+from tempest_fastapi_sdk.cli._openapi_fix_remove import (
+    Span,
+    argument_name,
+    line_offsets,
+    rewrite_call,
+    rewrite_imports,
+    unused_names,
+)
 from tempest_fastapi_sdk.cli.openapi_errors import RouteFinding
 
 DECLARATION_HELPER: str = "error_responses"
@@ -77,6 +92,18 @@ class FilePlan:
             summary.
         unresolved (list[str]): Exception names that could not be imported,
             so the caller can report them instead of writing a ``NameError``.
+        replacements (list[Span]): ``(start, end, text)`` spans over the
+            original source — a declaration call or an import losing a name.
+        added (list[str]): Undocumented names written, once per route.
+        removed (list[str]): Unreachable names taken out, once per route.
+        undefined_imported (list[str]): Undefined names given an import.
+        undefined_removed (list[str]): Undefined names that resolve nowhere
+            and were taken out of the declaration.
+        kept (list[tuple[str, list[str], str]]): ``(route label, names,
+            reason)`` for unreachable names left in place — the analysis was
+            incomplete, or removal was turned off.
+        dropped_imports (list[str]): Names whose import was removed because
+            nothing else in the file used them.
     """
 
     path: Path
@@ -84,6 +111,13 @@ class FilePlan:
     imports: list[str] = field(default_factory=list)
     routes: list[str] = field(default_factory=list)
     unresolved: list[str] = field(default_factory=list)
+    replacements: list[Span] = field(default_factory=list)
+    added: list[str] = field(default_factory=list)
+    removed: list[str] = field(default_factory=list)
+    undefined_imported: list[str] = field(default_factory=list)
+    undefined_removed: list[str] = field(default_factory=list)
+    kept: list[tuple[str, list[str], str]] = field(default_factory=list)
+    dropped_imports: list[str] = field(default_factory=list)
 
 
 def sdk_exception_names() -> frozenset[str]:
@@ -407,6 +441,31 @@ def _import_anchor(source: str, tree: ast.Module) -> int:
     return 0
 
 
+def _resolve_import(
+    name: str, locations: dict[str, Path], sdk: Collection[str], root: Path
+) -> str | None:
+    """Return the module a missing exception name is imported from.
+
+    Args:
+        name (str): The exception class name.
+        locations (dict[str, Path]): Project class name to defining file.
+        sdk (Collection[str]): Names importable from
+            :data:`SDK_EXCEPTIONS_MODULE`.
+        root (Path): Project root.
+
+    Returns:
+        str | None: The project package that re-exports it
+        (:func:`_import_module_for`), :data:`SDK_EXCEPTIONS_MODULE`, or
+        ``None`` when neither has it.
+    """
+    defining = locations.get(name)
+    if defining is not None:
+        return _import_module_for(defining, name, root)
+    if name in sdk:
+        return SDK_EXCEPTIONS_MODULE
+    return None
+
+
 def plan_file(
     path: Path,
     findings: list[RouteFinding],
@@ -414,6 +473,7 @@ def plan_file(
     root: Path,
     *,
     sdk_names: Collection[str] | None = None,
+    remove_unreachable: bool = False,
 ) -> FilePlan:
     """Build the edit plan for one file.
 
@@ -429,6 +489,9 @@ def plan_file(
             the project defines passes this set minus those names, so a
             project class the scan could not place (defined in two files)
             stays unresolved instead of silently becoming the SDK's.
+        remove_unreachable (bool): Take ``unreachable`` names out of the
+            declaration when the route's analysis is complete. Off by default
+            here; the command turns it on unless ``--keep-unreachable``.
 
     Each route position recorded by the analyzer is the closing parenthesis
     of a call, and the new argument is inserted just before it. A missing
@@ -443,58 +506,116 @@ def plan_file(
     It goes to :attr:`FilePlan.unresolved` and the route keeps its drift; a
     route left with nothing resolvable is not touched at all.
 
+    An ``undefined`` name (#1097) is resolved the same way and imported; one
+    that resolves nowhere is taken out of the declaration, as is every
+    ``unreachable`` name of a route whose analysis is complete when
+    ``remove_unreachable`` is on. A declaration call that loses a name is
+    rewritten (:func:`~tempest_fastapi_sdk.cli._openapi_fix_remove.rewrite_call`),
+    names being added to it included, and the import of a removed name goes
+    when nothing else in the file uses it.
+
     Returns:
         FilePlan: The queued insertions, imports and labels. A route whose
         decorator position is unknown is skipped rather than guessed at.
     """
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source)
+    offsets = line_offsets(source)
     plan = FilePlan(path=path)
     known = _existing_names(tree)
     sdk = sdk_exception_names() if sdk_names is None else frozenset(sdk_names)
     wanted: dict[str, str] = {}
+    handlers = {
+        node.lineno: node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+    }
+    dropped: list[ast.Name] = []
+    removed_names: set[str] = set()
 
     for finding in findings:
         route = finding.route
+        label = f"{route.method} {route.path}"
+        handler = handlers.get(finding.function.lineno)
         if route.error_responses_end is not None:
-            anchor = route.error_responses_end
+            anchor: tuple[int, int] | None = route.error_responses_end
             wrap = False
         elif route.raises_end is not None:
             anchor = route.raises_end
             wrap = False
-        elif route.decorator_end is not None:
+        else:
             anchor = route.decorator_end
             wrap = True
-        else:
-            continue
-        resolved: list[str] = []
         imports: dict[str, str] = {}
-        for name in finding.undocumented:
-            if name in known:
-                resolved.append(name)
-                continue
-            defining = locations.get(name)
-            if defining is not None:
-                module = _import_module_for(defining, name, root)
-            elif name in sdk:
-                module = SDK_EXCEPTIONS_MODULE
+        removals: set[str] = set()
+        if finding.unreachable:
+            if remove_unreachable and not finding.incomplete and handler is not None:
+                removals.update(finding.unreachable)
+                plan.removed.extend(finding.unreachable)
             else:
-                module = None
-            if module is None:
-                plan.unresolved.append(name)
+                reason = (
+                    f"incomplete analysis: {', '.join(finding.incomplete)}"
+                    if finding.incomplete
+                    else "--keep-unreachable"
+                )
+                plan.kept.append((label, list(finding.unreachable), reason))
+        for name in finding.undefined:
+            if name in removals:
                 continue
-            resolved.append(name)
-            imports[name] = f"from {module} import {name}"
-        if not resolved:
-            continue
-        joined = ", ".join(resolved)
-        addition = f"responses={DECLARATION_HELPER}({joined})" if wrap else joined
-        offset = _offset_of(source, anchor[0], anchor[1]) - 1
-        text = f"{_separator_before(source, offset)}{addition}"
-        plan.insertions.append((offset, text))
-        plan.routes.append(f"{route.method} {route.path}")
-        if wrap and DECLARATION_HELPER not in known:
-            wanted[DECLARATION_HELPER] = HELPER_IMPORT
+            module = _resolve_import(name, locations, sdk, root)
+            if module is not None:
+                imports[name] = f"from {module} import {name}"
+                plan.undefined_imported.append(name)
+            elif handler is not None:
+                removals.add(name)
+                plan.undefined_removed.append(name)
+        resolved: list[str] = []
+        if anchor is not None:
+            for name in finding.undocumented:
+                if name in known:
+                    resolved.append(name)
+                    continue
+                module = _resolve_import(name, locations, sdk, root)
+                if module is None:
+                    plan.unresolved.append(name)
+                    continue
+                resolved.append(name)
+                imports[name] = f"from {module} import {name}"
+        calls = [
+            call
+            for decorator in (handler.decorator_list if handler else [])
+            for call in declaration_calls(decorator)
+        ]
+        touched = [
+            call
+            for call in calls
+            if any(argument_name(arg) in removals for arg in call.args)
+        ]
+        appended = False
+        for call in touched:
+            is_anchor = not wrap and anchor == (
+                call.end_lineno or 0,
+                call.end_col_offset or 0,
+            )
+            span, gone = rewrite_call(
+                source, offsets, call, removals, resolved if is_anchor else []
+            )
+            plan.replacements.append(span)
+            dropped.extend(gone)
+            removed_names.update(node.id for node in gone)
+            appended = appended or is_anchor
+        if resolved and not appended and anchor is not None:
+            joined = ", ".join(resolved)
+            addition = f"responses={DECLARATION_HELPER}({joined})" if wrap else joined
+            offset = _offset_of(source, anchor[0], anchor[1]) - 1
+            plan.insertions.append(
+                (offset, f"{_separator_before(source, offset)}{addition}")
+            )
+            if wrap and DECLARATION_HELPER not in known:
+                wanted[DECLARATION_HELPER] = HELPER_IMPORT
+        plan.added.extend(resolved)
+        if resolved or touched:
+            plan.routes.append(label)
         wanted.update(imports)
 
     blocks = _import_blocks(tree)
@@ -509,6 +630,14 @@ def plan_file(
             joining.setdefault(module.removeprefix("from "), []).append(name)
             continue
         by_module.setdefault(module, []).append(name)
+    drop = unused_names(tree, removed_names - wanted.keys(), dropped)
+    import_spans, absorbed = rewrite_imports(
+        source, offsets, tree, drop, joining, blocks
+    )
+    plan.replacements.extend(import_spans)
+    plan.dropped_imports.extend(sorted(drop))
+    for module in absorbed:
+        joining.pop(module, None)
     for module, names in joining.items():
         node = blocks[module]
         end = _offset_of(
@@ -536,12 +665,26 @@ def render_file(plan: FilePlan) -> str:
         plan (FilePlan): The queued edits.
 
     Returns:
-        str: The rewritten source. Insertions are applied from the highest
-        offset down, so earlier offsets stay valid as the string grows.
+        str: The rewritten source. Insertions and replacements are applied
+        from the highest offset down, so earlier offsets stay valid as the
+        string changes.
+
+    Raises:
+        ValueError: When two edits overlap — a planning defect, refused
+            rather than written as mangled source.
     """
     source = plan.path.read_text(encoding="utf-8")
-    for offset, text in sorted(plan.insertions, key=lambda item: -item[0]):
-        source = source[:offset] + text + source[offset:]
+    edits: list[Span] = [
+        *((offset, offset, text) for offset, text in plan.insertions),
+        *plan.replacements,
+    ]
+    edits.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    floor = len(source) + 1
+    for start, end, text in edits:
+        if end > floor:
+            raise ValueError(f"{plan.path}: overlapping edits at offset {start}")
+        source = source[:start] + text + source[end:]
+        floor = start
     if plan.imports:
         tree = ast.parse(source)
         anchor = _import_anchor(source, tree)

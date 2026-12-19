@@ -292,7 +292,7 @@ class TestWrite:
         _run(project, "--fix", monkeypatch=monkeypatch)
         _git(project, "add", "-A")
         _git(project, "commit", "-qm", "fixed")
-        assert "match its flow" in _run(project, monkeypatch=monkeypatch)
+        assert "No drift" in _run(project, monkeypatch=monkeypatch)
 
     def test_reports_what_it_wrote(
         self, project: Path, monkeypatch: pytest.MonkeyPatch
@@ -314,7 +314,7 @@ class TestMerge:
         path.write_text(PARTIAL_ROUTER)
         _git(project, "add", "-A")
         _git(project, "commit", "-qm", "partial")
-        _run(project, "--fix", monkeypatch=monkeypatch)
+        _run(project, "--fix", "--keep-unreachable", monkeypatch=monkeypatch)
         source = path.read_text()
         assert source.count("error_responses(") == 1
         call = source.split("error_responses(")[1]
@@ -333,21 +333,20 @@ class TestMerge:
         _run(project, "--fix", monkeypatch=monkeypatch)
         assert path.read_text().count("ServiceNotFoundException,") <= 1
 
-    def test_never_removes_unreachable(
+    def test_keep_unreachable_never_removes(
         self, project: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """A declared-but-unreachable name survives the rewrite.
+        """Under ``--keep-unreachable`` a declared-but-unreachable name survives.
 
-        Reachability is resolved by call name and cannot see a dynamic
-        raise, so acting on ``unreachable`` could delete a correct
-        declaration. The fixer only ever adds.
+        The add-only behaviour of 1.1, kept behind the flag (#1097).
         """
         path = project / "src" / "api" / "routers" / "jobs.py"
         path.write_text(PARTIAL_ROUTER)
         _git(project, "add", "-A")
         _git(project, "commit", "-qm", "partial")
-        output = _run(project, "--fix", monkeypatch=monkeypatch)
+        output = _run(project, "--fix", "--keep-unreachable", monkeypatch=monkeypatch)
         assert "unreachable:  ServiceNotFoundException" in output
+        assert "kept (--keep-unreachable): ServiceNotFoundException" in output
         assert "ServiceNotFoundException" in path.read_text()
 
 
@@ -387,7 +386,7 @@ class TestTrailingComma:
         _git(project, "add", "-A")
         _git(project, "commit", "-qm", "formatted-partial")
 
-        _run(project, "--fix", monkeypatch=monkeypatch)
+        _run(project, "--fix", "--keep-unreachable", monkeypatch=monkeypatch)
 
         source = path.read_text()
         ast.parse(source)
@@ -507,7 +506,7 @@ class TestNothingToDo:
         _git(project, "add", "-A")
         _git(project, "commit", "-qm", "empty")
         output = _run(project, "--fix", monkeypatch=monkeypatch)
-        assert "match its flow" in output
+        assert "No drift" in output
 
 
 class TestRuffResolution:

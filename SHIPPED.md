@@ -367,9 +367,16 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `responses=error_responses(...)` into the decorator + the needed imports, or
   appends to an existing `error_responses`/`@raises` call preserving order.
   AST-anchored edits, `ruff` normalized, requires a clean git tree (`--dry-run`
-  is read-only and prints the diff). Adds only — `unreachable` is never
-  removed, and an ambiguous exception import is reported as `unresolved`
-  instead of guessed. Declaring
+  is read-only and prints the diff). An ambiguous exception import is
+  reported as `unresolved` instead of guessed. **Since #1097** `--fix` also
+  removes an `unreachable` name (and its now-unused import) when the route's
+  analysis is complete — every call resolved; a dynamic call keeps it as
+  `kept (incomplete analysis: <call>)`, `--keep-unreachable` restores the
+  add-only mode —, reports `undefined` (a declared name the file neither
+  defines nor imports) and imports or removes it, re-checks every rewritten
+  file before writing, and ends on a `Fixed:` / `Remaining:` / `Result:`
+  summary with exit `1` while anything is left
+  (`tests/cli/test_openapi_fix_complete.py`). Declaring
   `code` in the **class body** is now the documented pattern — the raise-site
   `code=` form is not introspectable.
 - **Observability** — structured logging + per-level files +

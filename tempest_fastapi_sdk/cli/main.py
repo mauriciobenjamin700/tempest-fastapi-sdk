@@ -438,6 +438,65 @@ def _failure_location(exc: BaseException) -> str | None:
     return f"{frames[-1].filename}:{frames[-1].lineno}"
 
 
+def _in_declaration(location: str) -> bool:
+    """Tell whether ``file:line`` sits inside an error declaration call.
+
+    Args:
+        location (str): ``"path/to/file.py:12"``, from
+            :func:`_failure_location`.
+
+    Returns:
+        bool: ``True`` when the line falls inside an ``error_responses(...)``
+        or ``raises(...)`` call of that file — the shape a removed import
+        leaves behind, which ``tempest openapi-errors`` reports as
+        ``undefined`` (#1097). ``False`` when the file cannot be read or
+        parsed.
+    """
+    import ast
+    from pathlib import Path
+
+    from tempest_fastapi_sdk.cli._openapi_errors_ast import declaration_calls
+
+    path, _, line_text = location.rpartition(":")
+    try:
+        line = int(line_text)
+        tree = ast.parse(Path(path).read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, UnicodeDecodeError, ValueError):
+        return False
+    return any(
+        call.lineno <= line <= (call.end_lineno or call.lineno)
+        for call in declaration_calls(tree)
+    )
+
+
+def project_import_error(exc: BaseException) -> str:
+    """Render the line printed when the project's commands fail to import.
+
+    The old ``could not load project commands`` read as a warning about the
+    CLI. The failure is the **project's** — its module does not import — so
+    the line says that, names the exception and the ``file:line`` it was
+    raised from, and, when a ``NameError`` sits inside an
+    ``error_responses(...)`` / ``@raises(...)``, points at the ``undefined``
+    category of ``tempest openapi-errors``, whose ``--fix`` repairs it.
+
+    Args:
+        exc (BaseException): The exception discovery raised.
+
+    Returns:
+        str: The message, without trailing newline.
+    """
+    location = _failure_location(exc)
+    kind = type(exc).__name__
+    where = f" at {location}" if location else ""
+    message = f"tempest: project failed to import: {kind}{where} — {exc}."
+    if isinstance(exc, NameError) and location and _in_declaration(location):
+        message += (
+            ' The name is in an error declaration: see "undefined" in '
+            "`tempest openapi-errors` (`--fix` imports or removes it)."
+        )
+    return f"{message} Built-in commands still run."
+
+
 def main() -> None:
     """Console-script entry point.
 
@@ -446,19 +505,13 @@ def main() -> None:
     modules) onto the root app, then runs the CLI. Discovery failures are
     caught broadly and reported, never raised: a broken project command
     module must not brick the built-in commands that would let the user fix
-    it. The report names the file and line the failure was raised from,
-    when the traceback has one (#1094).
+    it. The report says the error is the project's and names the file and
+    line it was raised from (#1094, #1097) — see :func:`project_import_error`.
     """
     try:
         mount_project_commands(app, modules=load_project_commands())
     except Exception as exc:
-        location = _failure_location(exc)
-        where = f" ({location})" if location else ""
-        typer.secho(
-            f"tempest: could not load project commands: {exc}{where}",
-            err=True,
-            fg="yellow",
-        )
+        typer.secho(project_import_error(exc), err=True, fg="red")
     app()
 
 

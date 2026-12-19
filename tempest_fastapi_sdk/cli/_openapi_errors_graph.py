@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import builtins
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -102,6 +103,136 @@ def _parameter_defaults(
     yield from zip(args.kwonlyargs, args.kw_defaults, strict=True)
 
 
+DYNAMIC_SITE_WIDTH: int = 60
+"""Characters of source kept when a dynamic site is named in the report."""
+
+
+TRIVIAL_BASES: frozenset[str] = frozenset({"object", "ABC", "Generic", "Protocol"})
+"""Bases outside the scanned tree that contribute no callable method.
+
+A class whose hierarchy is the project's plus only these has every method in
+view, so a ``self.x()`` none of them defines is a callable *attribute* — a
+dynamic site — and not an inherited library method.
+"""
+
+
+def _site(node: ast.AST, prefix: str = "", suffix: str = "") -> str:
+    """Render a dynamic site as short source for the report.
+
+    Args:
+        node (ast.AST): The expression the analyzer could not follow.
+        prefix (str): Text put before it (``"raise "``).
+        suffix (str): Text put after it (``"()"``).
+
+    Returns:
+        str: The source, cut to :data:`DYNAMIC_SITE_WIDTH` characters.
+    """
+    text = f"{prefix}{ast.unparse(node)}{suffix}"
+    if len(text) > DYNAMIC_SITE_WIDTH:
+        return f"{text[: DYNAMIC_SITE_WIDTH - 3]}..."
+    return text
+
+
+def _local_bindings(
+    node: ast.FunctionDef | ast.AsyncFunctionDef,
+) -> tuple[set[str], set[str]]:
+    """Return the names a function binds at runtime, and its ``except`` names.
+
+    Args:
+        node (ast.FunctionDef | ast.AsyncFunctionDef): The function.
+
+    Returns:
+        tuple[set[str], set[str]]: Parameters (minus ``self``/``cls``) and
+        every name assigned in the body; and the names bound by
+        ``except ... as name``, whose ``raise name`` is a re-raise of a class
+        the ``except`` already named.
+    """
+    args = node.args
+    bound = {
+        arg.arg
+        for arg in [
+            *args.posonlyargs,
+            *args.args,
+            *args.kwonlyargs,
+            *([args.vararg] if args.vararg else []),
+            *([args.kwarg] if args.kwarg else []),
+        ]
+        if arg.arg not in {"self", "cls"}
+    }
+    caught: set[str] = set()
+    for statement in node.body:
+        for child in ast.walk(statement):
+            if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
+                bound.add(child.id)
+            elif isinstance(child, ast.ExceptHandler) and child.name:
+                caught.add(child.name)
+    return bound - caught, caught
+
+
+def _generic_class(func: ast.expr) -> str | None:
+    """Return the class a ``Generic[...]()`` construction instantiates.
+
+    ``SyncPaginationSchema[ItemSchema](...)`` is a subscripted call like
+    ``HANDLERS[key]()``, but it builds a known class rather than calling
+    whatever a mapping holds. The two are told apart by the subscripted
+    name's casing: ``CapWords`` (a class, by convention) is a construction;
+    ``UPPER_CASE`` (a constant) or ``lower_case`` (a variable) stays a dynamic
+    site — except a builtin class (``list[str]()``), which is a construction
+    too. Found on a real consumer, where every paginated route came out
+    incomplete before this.
+
+    Args:
+        func (ast.expr): The callee expression of a call.
+
+    Returns:
+        str | None: The class name, or ``None`` when the callee is not a
+        subscripted ``CapWords`` name.
+    """
+    if not isinstance(func, ast.Subscript):
+        return None
+    value = func.value
+    name = (
+        value.id
+        if isinstance(value, ast.Name)
+        else value.attr
+        if isinstance(value, ast.Attribute)
+        else None
+    )
+    if name is None:
+        return None
+    if isinstance(getattr(builtins, name, None), type):
+        return name
+    if not name[:1].isupper() or name.isupper():
+        return None
+    return name
+
+
+def _dynamic_raise(node: ast.Raise, bound: set[str]) -> str | None:
+    """Describe a ``raise`` whose class the analyzer cannot name.
+
+    Args:
+        node (ast.Raise): The statement.
+        bound (set[str]): The function's local names (:func:`_local_bindings`).
+
+    Returns:
+        str | None: The site, for ``raise EXCEPTIONS[key]``, ``raise error``
+        of a local or parameter, and ``raise self.error_class()``. ``None``
+        for a bare re-raise and for a raise of a named class.
+    """
+    exc = node.exc
+    if exc is None:
+        return None
+    target = exc.func if isinstance(exc, ast.Call) else exc
+    if isinstance(target, ast.Name):
+        return _site(exc, "raise ") if target.id in bound else None
+    if isinstance(target, ast.Attribute):
+        receiver = target.value
+        if isinstance(receiver, ast.Name) and receiver.id in {"self", "cls"}:
+            return _site(exc, "raise ")
+        return None
+    return _site(exc, "raise ")
+
+
 def _iter_functions(
     tree: ast.Module,
     path: Path,
@@ -180,15 +311,27 @@ def _iter_functions(
                 for keyword in decorator.keywords:
                     if keyword.arg == "dependencies":
                         _add_dependency_edges(info, keyword.value)
+        bound, _ = _local_bindings(node)
         for statement in node.body:
             for child in ast.walk(statement):
                 if isinstance(child, ast.Raise):
                     name = _raised_name(child)
                     if name is not None:
                         info.raised.add(name)
+                    dynamic = _dynamic_raise(child, bound)
+                    if dynamic is not None:
+                        info.dynamic.add(dynamic)
                 elif isinstance(child, ast.Call):
                     callee = _called_name(child)
+                    generic = _generic_class(child.func)
+                    if generic is not None:
+                        info.calls.add(generic)
+                        continue
                     if callee is None:
+                        info.dynamic.add(_site(child.func, suffix="()"))
+                        continue
+                    if isinstance(child.func, ast.Name) and callee in bound:
+                        info.dynamic.add(_site(child.func, suffix="()"))
                         continue
                     receiver = _receiver_type(child, owner, attr_types, local_types)
                     if receiver is not None:
@@ -412,11 +555,61 @@ def _inherited_exceptions(
     return targets, found
 
 
+def _callable_attribute(receiver: str, method: str, graph: CallGraph) -> bool:
+    """Tell whether ``receiver.method()`` must be a callable attribute.
+
+    Args:
+        receiver (str): The receiver's class name.
+        method (str): The called name, already known to be defined by no
+            analyzed class in the hierarchy.
+        graph (CallGraph): The analyzed classes.
+
+    Returns:
+        bool: ``True`` when every class in the hierarchy is in the scanned
+        tree (or is one of :data:`TRIVIAL_BASES`): no method of that name
+        exists, so the call goes through an attribute holding a callable —
+        whatever was stored there is invisible. ``False`` when the hierarchy
+        reaches a base outside the tree (the SDK's, a library's), whose
+        method is the likely target, or when ``receiver`` is not a project
+        class at all.
+    """
+    queue: list[str] = [receiver]
+    seen: set[str] = {receiver}
+    while queue:
+        current = graph.classes.get(queue.pop(0))
+        if current is None:
+            return False
+        for base in current.bases:
+            if base in TRIVIAL_BASES or base in seen:
+                continue
+            seen.add(base)
+            queue.append(base)
+    return True
+
+
+@dataclass(slots=True)
+class Reachability:
+    """What a walk from one handler found.
+
+    Attributes:
+        exceptions (set[str]): Exception names raised or documented anywhere
+            in the transitive call graph, the handler included.
+        incomplete (set[str]): The dynamic sites reached
+            (:attr:`FunctionInfo.dynamic`) plus every ``self.x()`` that can
+            only be a callable attribute. Empty means every call on the
+            route's flow was resolved, which is the condition for
+            ``--fix`` to remove an ``unreachable`` name (#1097).
+    """
+
+    exceptions: set[str] = field(default_factory=set)
+    incomplete: set[str] = field(default_factory=set)
+
+
 def _reachable_exceptions(
     start: FunctionInfo,
     graph: CallGraph,
     known: set[str],
-) -> set[str]:
+) -> Reachability:
     """Union the exceptions reachable from a handler's call graph.
 
     Three kinds of edge are followed, and the difference is what keeps the
@@ -425,7 +618,9 @@ def _reachable_exceptions(
     * A **typed** edge (``self.svc.f()``, ``super().f()``, an annotated
       parameter) resolves inside the receiver's class hierarchy only.
       Finding nothing there means the method is inherited from outside the
-      scanned tree, so no edge is followed at all.
+      scanned tree, so no edge is followed at all — unless the whole
+      hierarchy is in the tree, in which case the call goes through a
+      callable attribute and the walk is marked incomplete.
     * A **bare** edge — ``f()``, with no receiver — resolves only against
       module-level functions. A bare call cannot reach an instance method, and
       treating it as if it could is how ``update(UserModel)`` (SQLAlchemy's
@@ -448,15 +643,16 @@ def _reachable_exceptions(
         known (set[str]): Names that count as exception classes.
 
     Returns:
-        set[str]: Exception names raised or documented anywhere in the
-        transitive call graph, including the handler itself.
+        Reachability: The exceptions found and the sites the walk could not
+        follow.
     """
-    found: set[str] = set()
+    result = Reachability()
     seen: set[int] = {id(start)}
     queue: list[FunctionInfo] = [start]
     while queue:
         current = queue.pop()
-        found |= (current.raised | current.documented) & known
+        result.exceptions |= (current.raised | current.documented) & known
+        result.incomplete |= current.dynamic
         targets: list[FunctionInfo] = []
         for callee in current.calls:
             targets.extend(
@@ -472,10 +668,17 @@ def _reachable_exceptions(
             if not resolved:
                 delegated, configured = _inherited_exceptions(receiver, method, graph)
                 targets.extend(delegated)
-                found |= configured & known
+                result.exceptions |= configured & known
+                if (
+                    not delegated
+                    and not configured
+                    and method not in {"__init__", "__call__"}
+                    and _callable_attribute(receiver, method, graph)
+                ):
+                    result.incomplete.add(f"{receiver}.{method}()")
         for target in targets:
             if id(target) in seen:
                 continue
             seen.add(id(target))
             queue.append(target)
-    return found
+    return result

@@ -4970,7 +4970,7 @@ tempest openapi-errors --fix --dry-run   # diff of the missing declarations
 tempest openapi-errors --fix             # write them (needs a clean git tree)
 ```
 
-`--fix` writes what the check found: it injects `responses=error_responses(...)` into the route, extends an existing declaration instead of replacing it, and adds the missing imports. It only ever adds — `unreachable` findings are never removed, since reachability cannot see a dynamic raise. Full walkthrough: [Errors in OpenAPI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openapi-errors/).
+`--fix` writes what the check found: it injects `responses=error_responses(...)` into the route, extends an existing declaration instead of replacing it, and adds the missing imports. It also removes an `unreachable` name (and its import, when nothing else in the file uses it) — but only when every call on the route's flow was resolved; a route reaching a dynamic call keeps it, reported as `kept (incomplete analysis: <call>)`, and `--keep-unreachable` turns removal off. A name in `error_responses(...)` / `@raises(...)` that the file neither defines nor imports is reported as `undefined` and, under `--fix`, imported or removed. The run ends on a `Fixed:` / `Remaining:` / `Result:` summary and exits `1` while anything is left. Full walkthrough: [Errors in OpenAPI](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/openapi-errors/).
 
 ---
 

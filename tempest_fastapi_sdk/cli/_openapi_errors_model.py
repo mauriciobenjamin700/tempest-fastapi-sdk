@@ -78,6 +78,12 @@ class FunctionInfo:
             a method. Needed to resolve ``self`` and ``super()``.
         route (RouteInfo | None): Set when the function is a route
             handler.
+        dynamic (set[str]): Call and raise sites in the body the analyzer
+            cannot follow, rendered as source (``HANDLERS[key]()``,
+            ``callback()`` on a parameter, ``raise error`` of a local). A
+            route reaching any of them has an **incomplete** analysis: its
+            ``unreachable`` names may be raised there, so ``--fix`` keeps
+            them (#1097).
     """
 
     name: str
@@ -90,6 +96,7 @@ class FunctionInfo:
     typed_calls: set[tuple[str, str]] = field(default_factory=set)
     owner: str | None = None
     route: RouteInfo | None = None
+    dynamic: set[str] = field(default_factory=set)
 
 
 @dataclass(slots=True)
@@ -153,6 +160,10 @@ class RouteInfo:
             ``APIRouter(...)`` or on an ``include_router(...)`` above it.
             They cover the route, but are never reported as unreachable
             from it: a router-wide declaration is not the route's to trim.
+        declared_at (dict[str, int]): Each bare name passed to the route's
+            own ``error_responses(...)`` / ``@raises(...)``, to the line it
+            sits on — what the ``undefined`` check needs to point at the
+            argument rather than at the handler (#1097).
     """
 
     method: str
@@ -165,6 +176,7 @@ class RouteInfo:
     declares_empty_call: bool = False
     router: ast.expr | None = None
     router_declared: set[str] = field(default_factory=set)
+    declared_at: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -176,12 +188,20 @@ class RouteFinding:
         route (RouteInfo): Its route decoration.
         undocumented (list[str]): Reachable but not declared.
         unreachable (list[str]): Declared but not reachable.
+        undefined (dict[str, int]): Names in the route's declaration that the
+            file neither defines nor imports, to their line. The module
+            raises ``NameError`` on import while one is left (#1097).
+        incomplete (list[str]): The dynamic sites the route's flow reaches
+            (:attr:`FunctionInfo.dynamic`). Non-empty means ``unreachable``
+            is a guess, so ``--fix`` keeps those names.
     """
 
     function: FunctionInfo
     route: RouteInfo
     undocumented: list[str]
     unreachable: list[str]
+    undefined: dict[str, int] = field(default_factory=dict)
+    incomplete: list[str] = field(default_factory=list)
 
     @property
     def location(self) -> str:

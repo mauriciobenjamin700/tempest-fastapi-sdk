@@ -227,13 +227,18 @@ docstrings' `Raises:` sections.
 ```text
 src/api/routers/jobs.py:15  POST /{service_id}/candidates
   undocumented: CandidateAlreadyExistsException, ServiceFullException
-1 route(s) with drift, 2 undocumented exception(s).
+Found:     1 route(s) with drift — 2 undocumented, 0 unreachable, 0 undefined
+Result:    2 problem(s) left — see above; `--fix` repairs what the analysis proves.
 ```
 
 `--fix` closes the gap by writing `responses=error_responses(...)` into the route
 (plus whatever imports are missing), extending an existing declaration instead of
-replacing it. It only ever adds: `unreachable` findings are never removed, since
-reachability cannot see a dynamic raise.
+replacing it. It also removes an `unreachable` name — with its import, when
+nothing else in the file uses it — but only when every call on the route's flow
+was resolved; a dynamic call keeps it (`kept (incomplete analysis: <call>)`), and
+`--keep-unreachable` turns removal off. A declared name the file neither defines
+nor imports is reported as `undefined` and imported or removed. The run exits
+`1` while anything is left.
 
 Details and limitations in the [Errors in OpenAPI »](../openapi-errors.md) recipe.
 
