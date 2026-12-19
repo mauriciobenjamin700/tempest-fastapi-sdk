@@ -13453,9 +13453,9 @@ GraphQL/gRPC (REST by decision).</p>
 <td>Writes the declarations <code>--check</code> was pointing at: injects <code>responses=error_responses(...)</code> into the route, extends an existing declaration (<code>error_responses</code> or <code>@raises</code>) preserving its order, and adds the missing imports. Edits anchored on AST positions, output passed through <code>ruff check --select I --fix</code> + <code>ruff format</code>. <a href="../recipes/openapi-errors/#step-5-fix-writes-the-declarations-for-you">Reference »</a></td>
 </tr>
 <tr>
-<td><strong>Only ever adds, on a clean tree</strong></td>
-<td>✅ v0.166</td>
-<td><code>unreachable</code> findings are never removed — reachability cannot see a dynamic raise, so deleting on its word would remove a correct declaration. Requires a clean git tree, so <code>git diff</code> is the review and <code>git checkout</code> the undo; <code>--dry-run</code> prints the formatted diff and runs on a dirty tree.</td>
+<td><strong>Removes only what it proves, on a clean tree</strong></td>
+<td>✅ v0.166, removal since <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1097" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1097">#1097</a></td>
+<td>Until 1.1 it only added. Since <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1097" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1097">#1097</a> it removes an <code>unreachable</code> name (and its unused import) when the route's analysis is complete — every call resolved; a dynamic call keeps the name as <code>kept (incomplete analysis: ...)</code>, and <code>--keep-unreachable</code> restores the add-only mode. Requires a clean git tree, so <code>git diff</code> is the review and <code>git checkout</code> the undo; <code>--dry-run</code> prints the formatted diff and runs on a dirty tree.</td>
 </tr>
 <tr>
 <td><strong>Formatting with the project's config</strong></td>

@@ -12900,12 +12900,18 @@ controller -&gt; service -&gt; repository</code>, reading both <code>raise</code
 docstrings' <code>Raises:</code> sections.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>src/api/routers/jobs.py:15  POST /{service_id}/candidates
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  undocumented: CandidateAlreadyExistsException, ServiceFullException
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>1 route(s) with drift, 2 undocumented exception(s).
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>Found:     1 route(s) with drift — 2 undocumented, 0 unreachable, 0 undefined
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Result:    2 problem(s) left — see above; `--fix` repairs what the analysis proves.
 </span></code></pre></div>
 <p><code>--fix</code> closes the gap by writing <code>responses=error_responses(...)</code> into the route
 (plus whatever imports are missing), extending an existing declaration instead of
-replacing it. It only ever adds: <code>unreachable</code> findings are never removed, since
-reachability cannot see a dynamic raise.</p>
+replacing it. It also removes an <code>unreachable</code> name — with its import, when
+nothing else in the file uses it — but only when every call on the route's flow
+was resolved; a dynamic call keeps it (<code>kept (incomplete analysis: &lt;call&gt;)</code>), and
+<code>--keep-unreachable</code> turns removal off. A declared name the file neither defines
+nor imports is reported as <code>undefined</code> and imported or removed. The run exits
+<code>1</code> while anything is left (under <code>--allow-unreachable</code>, a kept <code>unreachable</code>
+is a warning and the run exits <code>0</code>).</p>
 <p>Details and limitations in the <a href="../../openapi-errors/">Errors in OpenAPI »</a> recipe.</p>
 <hr />
 <h2 id="permission-guards-tempest-permissions">Permission guards — <code>tempest permissions</code><a class="headerlink" href="#permission-guards-tempest-permissions" title="Permanent link">&para;</a></h2>

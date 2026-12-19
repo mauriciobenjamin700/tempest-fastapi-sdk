@@ -603,13 +603,17 @@ src/api/routers/jobs.py:15  POST /{service_id}/candidates
   undocumented: CandidateAlreadyExistsException, ServiceFullException
 src/api/routers/jobs.py:25  GET /{service_id}
   unreachable:  ServiceFullException
-2 route(s) with drift, 2 undocumented exception(s).
+Found:     2 route(s) with drift — 2 undocumented, 1 unreachable, 0 undefined
+Result:    3 problem(s) left — see above; `--fix` repairs what the analysis proves.
 ```
 
 - **undocumented** — reachable in the flow, absent from the route. The
   documentation hole this recipe fixes.
 - **unreachable** — declared on the route, never found in the flow. An inflated
   list documenting an error that cannot happen.
+- **undefined** — a name in `error_responses(...)`/`@raises(...)` the file
+  neither defines nor imports, with `file:line`. The module fails with
+  `NameError` on import, so the application does not even start (#1097).
 
 ### Dependencies raise too
 
@@ -675,7 +679,8 @@ No `raise` in the body, and still the route answers 401 and 404:
 $ tempest openapi-errors --check --path src
 src/api/routers/items.py:19  GET /
   undocumented: ItemNotFoundException, UnauthorizedException
-1 route(s) with drift, 2 undocumented exception(s).
+Found:     1 route(s) with drift — 2 undocumented, 0 unreachable, 0 undefined
+Result:    2 problem(s) left — see above; `--fix` repairs what the analysis proves.
 ```
 
 The `UnauthorizedException` comes from inside the SDK: the scaffold's
@@ -722,7 +727,7 @@ async def list_items() -> ServiceInfoSchema:
 
 ```text
 $ tempest openapi-errors --check --path src
-Every route's declared errors match its flow (src).
+No drift — every route documents exactly what it raises (src).
 ```
 
 !!! note "A router declaration is never `unreachable`"
@@ -739,9 +744,8 @@ Every route's declared errors match its flow (src).
     dependency's exception was never reported (#735).
 
 !!! info "Fixed in 0.349.0"
-    Before, only the handler body was walked. The router above came out as
-    `Every route's declared errors match its flow` — with the 401 and the 404
-    missing from the OpenAPI.
+    Before, only the handler body was walked. The router above came out with
+    no drift at all — with the 401 and the 404 missing from the OpenAPI.
 
 It exits zero when things are in sync, so it doubles as a CI step:
 
@@ -766,7 +770,8 @@ Options:
 | `--path DIR` | Directory (or file) to scan. Repeatable. Defaults to `./src` or `./app`. |
 | `--check` | Exit non-zero on drift. Without it the report is advisory. |
 | `--allow-unreachable` | With `--check`, fail only on `undocumented`. An inflated list stays a warning. |
-| `--fix` | Write the missing declarations into the code. Requires a clean git tree. |
+| `--fix` | Add what is missing, remove the `unreachable` the analysis proves, import or remove the `undefined`. Requires a clean git tree. |
+| `--keep-unreachable` | With `--fix`, never remove an `unreachable` (the add-only mode of 1.1). |
 | `--dry-run` | With `--fix`, print the diff instead of writing. Runs on a dirty tree. |
 
 !!! warning "It is a guide, not a proof"
@@ -807,15 +812,8 @@ Options:
         409 — is walked like any other function, not merely consulted for
         configuration. Both fixed in 0.170.1.
     - **Dynamic raises are invisible.** `raise EXCEPTION_MAP[key]` cannot be
-      resolved statically.
-
-    !!! info "Fixed in 0.170.0"
-        Before 0.170.0 **every** call resolved by name, and the route decorator
-        was part of the graph — so `@router.delete(...)` registered a call to
-        `delete` and reached every `delete` in the project. In a tree whose only
-        `delete` was `CategoryRepository`'s, every DELETE route was reported as
-        raising `CategoryInUseException`. `get` and `post` collide the same way
-        wherever methods with those names exist.
+      resolved statically — and it marks the route's analysis incomplete,
+      which keeps `--fix` from removing the route's `unreachable`.
 
     Both blind spots are covered by declaring the exception in the function's
     `Raises:` section — which the project convention already requires, and which
@@ -888,10 +886,34 @@ honored.
 
 ### The three guarantees
 
-!!! check "It only ever adds"
-    `unreachable` findings are deliberately ignored. Reachability resolves by
-    call name and cannot see a dynamic raise, so deleting a declaration on its
-    word would remove a correct one. Pruning an inflated list stays manual.
+!!! check "It removes only what a complete analysis proves"
+    An `unreachable` name leaves the decorator only when **every** call and
+    `raise` on the route's flow was resolved. A route reaching a dynamic site
+    — `HANDLERS[key]()`, a callable received as a parameter, `self.x()` on an
+    attribute holding a callable, `raise error` of a variable — keeps the name,
+    reported as `kept (incomplete analysis: <call>)`. A name in a `Raises:` on
+    the flow counts as reachable. The import goes too only when nothing else
+    in the file uses the name. A decorator losing its last name becomes
+    `error_responses()`, still valid. `--keep-unreachable` turns removal off
+    (#1097).
+
+    On a router with all three categories, the output ends with:
+
+    ```text
+      = src/api/routers/jobs.py  DELETE /{service_id}  kept (incomplete analysis: HOOKS[event]()): ServiceFullException
+      ~ src/api/routers/jobs.py (2 route(s))
+    Wrote 1 file(s). Review with `git diff`, undo with `git checkout -- .`.
+    Fixed:     1 undocumented added, 1 unreachable removed, 1 undefined imported
+    Remaining: 1 unreachable kept (incomplete analysis), 0 unresolved
+    Result:    1 problem(s) left — see above.
+    ```
+
+    Green only when nothing is left (`No drift — ...`), and the exit code
+    follows `Result:` — `1` here, on `--dry-run` too (under
+    `--allow-unreachable`, a kept `unreachable` is a warning and exits `0`). An `undefined` name that
+    resolves nowhere leaves the decorator: the file never keeps a bare name.
+    Every rewritten file is parsed and re-checked before it is written
+    (`tests/cli/test_openapi_fix_complete.py`).
 
 !!! check "Edits anchored on the AST"
     Every insertion is positioned at the closing parenthesis of a call node, not
@@ -905,42 +927,23 @@ honored.
     `#` inside a string literal (`description="a, b"`) is a token of its own, so
     scanning raw text backwards would go wrong. Fixed in 0.168.3.
 
-    The result goes
-    through `ruff check --select I --fix` and `ruff format`, so a new import
-    lands in sorted position and a wrapped decorator comes out formatted.
-
-    That formatting uses **your project's config**, not ruff's defaults: the
-    temporary file is created next to the file being rewritten, and ruff
-    resolves its settings by walking up the directory tree. Your `line-length`
-    and your `isort` sections apply, so what the command writes passes your own
-    CI's `ruff format --check`.
+    The result goes through `ruff check --select I --fix` and `ruff format`
+    with **your project's config** (the temporary file sits next to the file
+    being rewritten, and ruff resolves settings walking up the tree), so a new
+    import lands sorted and what the command writes passes your own CI's
+    `ruff format --check`.
 
 !!! note "With no ruff, it says so instead of pretending"
-    Normalization needs a ruff that actually runs — on `PATH`, importable in the
-    current interpreter (`python -m ruff`), or through `uv run ruff`. Every
-    candidate is probed with `--version` before being used. When none works the
-    write still happens (the splice is already valid Python) and the command
-    tells you what it skipped:
-
-    ```text
-    note: no working ruff found, so the new import stays where it was spliced
-    and a long decorator is not wrapped. Run `tempest fix` afterwards to sort
-    and format.
-    ```
-
-    Without that line you would find out from your CI's `ruff check` failing on
-    a file this very command just wrote.
+    Ruff is looked up on `PATH`, as `python -m ruff` and through `uv run ruff`,
+    each candidate probed with `--version`. With none, the write still happens
+    (the splice is already valid Python) and the command prints
+    `note: no working ruff found, ...` telling you to run `tempest fix` after.
 
 !!! check "A clean git tree is required"
     With a clean tree, `git diff` is the review and `git checkout` is the undo —
     the real safety net for a tool that edits code you wrote. With pending
-    changes the command exits 1:
-
-    ```text
-    error: the working tree has uncommitted changes. Commit or stash them
-    first — with a clean tree, `git diff` reviews what this wrote and
-    `git checkout` undoes it.
-    ```
+    changes the command exits 1 with
+    `error: the working tree has uncommitted changes. ...`.
 
     `--dry-run` is read-only, so it runs on a dirty tree without complaining.
 
@@ -958,23 +961,20 @@ honored.
     (`tests/cli/test_openapi_fix_sdk_exceptions.py`).
 
 !!! warning "An exception it cannot import is not written"
-    When a name is not in the file, is not a project class defined in a single
-    file under the scanned root, and is not an exception of
-    `tempest_fastapi_sdk.exceptions`, writing an import would be a guess. The
-    name stays **out** of the decorator (the route's other names go in), the
-    route keeps its drift, a file with no resolved name is not touched, and
-    the command exits **1** — on `--dry-run` too —, so CI and `make` do not
-    read the partial fix as success:
+    A name not in the file, not a project class defined in a single file under
+    the scanned root and not in `tempest_fastapi_sdk.exceptions` would need a
+    guessed import. It stays **out** of the decorator (the route's other names
+    go in), the route keeps its drift and the command exits **1** — on
+    `--dry-run` too:
 
     ```text
       ! src/api/routers/legal.py: could not import DuplicateSlugException — left out of the declaration; import and declare it by hand.
-    Incomplete: 1 exception(s) could not be imported and stay undocumented (DuplicateSlugException).
+    Fixed:     0 undocumented added, 0 unreachable removed, 0 undefined imported
+    Remaining: 0 unreachable kept (incomplete analysis), 1 unresolved
+    Result:    1 problem(s) left — see above.
     ```
 
-    Declare that one by hand.
-
-Run `--check` afterwards: the second pass should report that everything is in
-sync.
+Run `--check` afterwards: the second pass should report no drift.
 
 ## Recap
 
@@ -987,9 +987,10 @@ sync.
    handler, without repeating the parameter.
 4. **`tempest openapi-errors --check`** compares declaration against flow in both
    directions and doubles as a CI gate.
-5. **`tempest openapi-errors --fix`** writes what is missing — with `--dry-run`
-   to see the diff first, and requiring a clean git tree so `git checkout` is
-   the undo.
+5. **`tempest openapi-errors --fix`** writes what is missing, removes the
+   `unreachable` a complete analysis proves and repairs the `undefined` — with
+   `--dry-run` to see the diff first, and requiring a clean git tree so
+   `git checkout` is the undo.
 
 With steps 1 and 2 `openapi.json` becomes the single source of truth, and the
 generated client ships with the codes. 🎉

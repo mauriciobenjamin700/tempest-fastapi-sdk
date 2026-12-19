@@ -12896,12 +12896,18 @@ declarou em <code>error_responses(...)</code> / <code>@raises(...)</code>:</p>
 repository</code>, lendo os <code>raise</code> <strong>e</strong> as seções <code>Raises:</code> das docstrings.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>src/api/routers/jobs.py:15  POST /{service_id}/candidates
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  undocumented: CandidateAlreadyExistsException, ServiceFullException
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>1 route(s) with drift, 2 undocumented exception(s).
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>Found:     1 route(s) with drift — 2 undocumented, 0 unreachable, 0 undefined
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>Result:    2 problem(s) left — see above; `--fix` repairs what the analysis proves.
 </span></code></pre></div>
 <p><code>--fix</code> fecha o buraco escrevendo <code>responses=error_responses(...)</code> na rota (mais
 os imports que faltarem), estendendo a declaração que já existir em vez de
-substituí-la. Ele só acrescenta: findings <code>unreachable</code> nunca são removidos, já
-que alcançabilidade não enxerga raise dinâmico.</p>
+substituí-la. Ele também remove um nome <code>unreachable</code> — e o import, quando nada
+mais no arquivo o usa —, mas só quando toda chamada do fluxo da rota foi
+resolvida; uma chamada dinâmica o mantém (<code>kept (incomplete analysis: &lt;call&gt;)</code>),
+e <code>--keep-unreachable</code> desliga a remoção. Nome declarado que o arquivo não
+define nem importa sai como <code>undefined</code> e é importado ou removido. O comando sai
+<code>1</code> enquanto sobrar algo (com <code>--allow-unreachable</code>, o <code>unreachable</code> mantido
+é aviso e o comando sai <code>0</code>).</p>
 <p>Detalhes e limitações na receita <a href="../../openapi-errors/">Erros no OpenAPI »</a>.</p>
 <hr />
 <h2 id="guards-de-permissao-tempest-permissions">Guards de permissão — <code>tempest permissions</code><a class="headerlink" href="#guards-de-permissao-tempest-permissions" title="Permanent link">&para;</a></h2>

@@ -13452,9 +13452,9 @@ GraphQL/gRPC (REST por decisão).</p>
 <td>Escreve as declarações que o <code>--check</code> apontava: injeta <code>responses=error_responses(...)</code> na rota, estende a declaração que já existir (<code>error_responses</code> ou <code>@raises</code>) preservando a ordem, e adiciona os imports que faltam. Edições ancoradas em posições da AST, saída passada por <code>ruff check --select I --fix</code> + <code>ruff format</code>. <a href="../recipes/openapi-errors/#passo-5-fix-escreve-as-declaracoes-por-voce">Referência »</a></td>
 </tr>
 <tr>
-<td><strong>Só acrescenta, com árvore limpa</strong></td>
-<td>✅ v0.166</td>
-<td>Findings <code>unreachable</code> nunca são removidos — alcançabilidade não enxerga raise dinâmico, então apagar por conta dela removeria declaração correta. Exige árvore git limpa, para <code>git diff</code> ser a revisão e <code>git checkout</code> o desfazer; <code>--dry-run</code> mostra o diff formatado e roda em árvore suja.</td>
+<td><strong>Remove só o que prova, com árvore limpa</strong></td>
+<td>✅ v0.166, remoção desde o <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1097" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1097">#1097</a></td>
+<td>Até a 1.1 só acrescentava. Desde o <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1097" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1097">#1097</a> remove o <code>unreachable</code> (e o import sem uso) quando a análise da rota é completa — toda chamada resolvida; chamada dinâmica mantém o nome como <code>kept (incomplete analysis: ...)</code>, e <code>--keep-unreachable</code> volta ao modo só-acrescenta. Exige árvore git limpa, para <code>git diff</code> ser a revisão e <code>git checkout</code> o desfazer; <code>--dry-run</code> mostra o diff formatado e roda em árvore suja.</td>
 </tr>
 <tr>
 <td><strong>Formatação com a config do projeto</strong></td>

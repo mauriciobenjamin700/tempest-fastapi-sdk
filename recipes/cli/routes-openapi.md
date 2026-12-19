@@ -221,13 +221,19 @@ repository`, lendo os `raise` **e** as seções `Raises:` das docstrings.
 ```text
 src/api/routers/jobs.py:15  POST /{service_id}/candidates
   undocumented: CandidateAlreadyExistsException, ServiceFullException
-1 route(s) with drift, 2 undocumented exception(s).
+Found:     1 route(s) with drift — 2 undocumented, 0 unreachable, 0 undefined
+Result:    2 problem(s) left — see above; `--fix` repairs what the analysis proves.
 ```
 
 `--fix` fecha o buraco escrevendo `responses=error_responses(...)` na rota (mais
 os imports que faltarem), estendendo a declaração que já existir em vez de
-substituí-la. Ele só acrescenta: findings `unreachable` nunca são removidos, já
-que alcançabilidade não enxerga raise dinâmico.
+substituí-la. Ele também remove um nome `unreachable` — e o import, quando nada
+mais no arquivo o usa —, mas só quando toda chamada do fluxo da rota foi
+resolvida; uma chamada dinâmica o mantém (`kept (incomplete analysis: <call>)`),
+e `--keep-unreachable` desliga a remoção. Nome declarado que o arquivo não
+define nem importa sai como `undefined` e é importado ou removido. O comando sai
+`1` enquanto sobrar algo (com `--allow-unreachable`, o `unreachable` mantido
+é aviso e o comando sai `0`).
 
 Detalhes e limitações na receita [Erros no OpenAPI »](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/openapi-errors.md).
 

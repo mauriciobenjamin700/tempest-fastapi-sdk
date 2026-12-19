@@ -13346,13 +13346,17 @@ das seções <code>Raises:</code> — e compara com o que cada rota declarou:</p
 </span><span id="__span-25-2"><a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>  undocumented: CandidateAlreadyExistsException, ServiceFullException
 </span><span id="__span-25-3"><a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>src/api/routers/jobs.py:25  GET /{service_id}
 </span><span id="__span-25-4"><a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>  unreachable:  ServiceFullException
-</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>2 route(s) with drift, 2 undocumented exception(s).
+</span><span id="__span-25-5"><a id="__codelineno-25-5" name="__codelineno-25-5" href="#__codelineno-25-5"></a>Found:     2 route(s) with drift — 2 undocumented, 1 unreachable, 0 undefined
+</span><span id="__span-25-6"><a id="__codelineno-25-6" name="__codelineno-25-6" href="#__codelineno-25-6"></a>Result:    3 problem(s) left — see above; `--fix` repairs what the analysis proves.
 </span></code></pre></div>
 <ul>
 <li><strong>undocumented</strong> — alcançável no fluxo, ausente da rota. É o buraco na
   documentação, o caso que essa receita resolve.</li>
 <li><strong>unreachable</strong> — declarada na rota, nunca encontrada no fluxo. Lista inflada,
   documentando erro que não pode acontecer.</li>
+<li><strong>undefined</strong> — nome no <code>error_responses(...)</code>/<code>@raises(...)</code> que o arquivo
+  não define nem importa, com <code>arquivo:linha</code>. O módulo cai com <code>NameError</code> no
+  import, então a aplicação nem sobe (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1097" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1097">#1097</a>).</li>
 </ul>
 <h3 id="dependencias-tambem-levantam">Dependências também levantam<a class="headerlink" href="#dependencias-tambem-levantam" title="Permanent link">&para;</a></h3>
 <p>O FastAPI roda as dependências <strong>antes</strong> do handler, e o que elas levantam
@@ -13409,7 +13413,8 @@ chamadas:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-28-1"><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>$ tempest openapi-errors --check --path src
 </span><span id="__span-28-2"><a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>src/api/routers/items.py:19  GET /
 </span><span id="__span-28-3"><a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>  undocumented: ItemNotFoundException, UnauthorizedException
-</span><span id="__span-28-4"><a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>1 route(s) with drift, 2 undocumented exception(s).
+</span><span id="__span-28-4"><a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>Found:     1 route(s) with drift — 2 undocumented, 0 unreachable, 0 undefined
+</span><span id="__span-28-5"><a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>Result:    2 problem(s) left — see above; `--fix` repairs what the analysis proves.
 </span></code></pre></div>
 <p>O <code>UnauthorizedException</code> vem de dentro do SDK: o <code>require_token</code> do scaffold é
 <code>make_token_dependency(...)</code>, e o analisador conhece o que as factories de auth
@@ -13450,7 +13455,7 @@ OpenAPI:</p>
 </span><span id="__span-29-28"><a id="__codelineno-29-28" name="__codelineno-29-28" href="#__codelineno-29-28"></a>    <span class="k">return</span> <span class="n">ServiceInfoSchema</span><span class="p">(</span><span class="n">service</span><span class="o">=</span><span class="s2">"items"</span><span class="p">)</span>
 </span></code></pre></div>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>$ tempest openapi-errors --check --path src
-</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>Every route's declared errors match its flow (src).
+</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>No drift — every route documents exactly what it raises (src).
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Declaração do router nunca é <code>unreachable</code></p>
@@ -13468,9 +13473,8 @@ dependência dele nunca era acusada (<a class="magiclink magiclink-github magicl
 </div>
 <div class="admonition info">
 <p class="admonition-title">Corrigido na 0.349.0</p>
-<p>Antes, só o corpo do handler era percorrido. O router acima saía com
-<code>Every route's declared errors match its flow</code> — com o 401 e o 404 fora do
-OpenAPI.</p>
+<p>Antes, só o corpo do handler era percorrido. O router acima saía sem
+drift nenhum — com o 401 e o 404 fora do OpenAPI.</p>
 </div>
 <p>Sai zero quando está em sincronia, então serve de step de CI:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="c1"># .github/workflows/ci.yml</span>
@@ -13509,7 +13513,11 @@ o passo com aviso; para desligá-lo, <code>check_openapi_errors = false</code> e
 </tr>
 <tr>
 <td><code>--fix</code></td>
-<td>Escreve as declarações faltantes no código. Exige árvore git limpa.</td>
+<td>Acrescenta o que falta, remove o <code>unreachable</code> que a análise prova, importa ou remove o <code>undefined</code>. Exige árvore git limpa.</td>
+</tr>
+<tr>
+<td><code>--keep-unreachable</code></td>
+<td>Com <code>--fix</code>, nunca remove <code>unreachable</code> (o modo só-acrescenta da 1.1).</td>
 </tr>
 <tr>
 <td><code>--dry-run</code></td>
@@ -13558,19 +13566,10 @@ configuração. Ambos corrigidos em 0.170.1.</p>
 </li>
 <li>
 <p><strong>Raise dinâmico é invisível.</strong> <code>raise EXCEPTION_MAP[key]</code> não é
-  resolvível estaticamente.</p>
+  resolvível estaticamente — e marca a análise da rota como incompleta,
+  o que impede o <code>--fix</code> de remover o <code>unreachable</code> dela.</p>
 </li>
 </ul>
-<div class="admonition info">
-<p class="admonition-title">Corrigido em 0.170.0</p>
-<p>Antes de 0.170.0 <strong>toda</strong> chamada resolvia por nome, e o decorator da
-rota entrava no grafo — então <code>@router.delete(...)</code> registrava uma
-chamada a <code>delete</code> e alcançava qualquer <code>delete</code> do projeto. Numa
-árvore onde o único <code>delete</code> era o de <code>CategoryRepository</code>, todas as
-rotas DELETE eram reportadas levantando <code>CategoryInUseException</code>.
-<code>get</code> e <code>post</code> colidem do mesmo jeito onde existam métodos com esses
-nomes.</p>
-</div>
 <p>Os dois pontos cegos são cobertos declarando a exception na seção <code>Raises:</code>
 da função — que a convenção do projeto já exige, e que o analisador lê.</p>
 </div>
@@ -13629,11 +13628,30 @@ continua vindo do módulo que a define. Corrigido na 0.349.0.</p>
 </div>
 <h3 id="as-tres-garantias">As três garantias<a class="headerlink" href="#as-tres-garantias" title="Permanent link">&para;</a></h3>
 <div class="admonition check">
-<p class="admonition-title">Só acrescenta, nunca remove</p>
-<p>Findings <code>unreachable</code> são deliberadamente ignorados. Alcançabilidade
-resolve por nome de chamada e não enxerga raise dinâmico, então apagar uma
-declaração baseado nela removeria declaração correta. Curadoria de lista
-inflada continua manual.</p>
+<p class="admonition-title">Remove só o que uma análise completa prova</p>
+<p>Um <code>unreachable</code> sai do decorator só quando <strong>toda</strong> chamada e todo
+<code>raise</code> do fluxo da rota foram resolvidos. Rota que alcança um ponto
+dinâmico — <code>HANDLERS[key]()</code>, callable recebido por parâmetro,
+<code>self.x()</code> sobre atributo que guarda callable, <code>raise error</code> de uma
+variável — fica com o nome e entra no relatório como
+<code>kept (incomplete analysis: &lt;chamada&gt;)</code>. Nome num <code>Raises:</code> do fluxo
+conta como alcançável. O import sai junto só se nada mais no arquivo usa
+o nome. Um decorator que perde o último nome fica <code>error_responses()</code>, ainda
+válido. <code>--keep-unreachable</code> desliga a remoção (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1097" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1097">#1097</a>).</p>
+<p>Numa rodada sobre um router com as três categorias, o fim da saída é:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>  = src/api/routers/jobs.py  DELETE /{service_id}  kept (incomplete analysis: HOOKS[event]()): ServiceFullException
+</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>  ~ src/api/routers/jobs.py (2 route(s))
+</span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>Wrote 1 file(s). Review with `git diff`, undo with `git checkout -- .`.
+</span><span id="__span-35-4"><a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>Fixed:     1 undocumented added, 1 unreachable removed, 1 undefined imported
+</span><span id="__span-35-5"><a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>Remaining: 1 unreachable kept (incomplete analysis), 0 unresolved
+</span><span id="__span-35-6"><a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>Result:    1 problem(s) left — see above.
+</span></code></pre></div>
+<p>Verde só quando não sobra nada (<code>No drift — ...</code>), e o código de saída
+segue o <code>Result:</code> — <code>1</code> aqui, também no <code>--dry-run</code> (com
+<code>--allow-unreachable</code>, o <code>unreachable</code> mantido vira aviso e sai <code>0</code>). Nome <code>undefined</code> que
+não resolve sai do decorator: o arquivo nunca fica com nome solto. Cada
+arquivo reescrito é parseado e conferido antes de gravar
+(<code>tests/cli/test_openapi_fix_complete.py</code>).</p>
 </div>
 <div class="admonition check">
 <p class="admonition-title">Edições ancoradas na AST</p>
@@ -13646,38 +13664,25 @@ decorator quebrado em linhas carrega <strong>trailing comma</strong> (o formato 
 <code>SyntaxError</code>. Tokenizar é o que torna a checagem confiável: uma <code>,</code> ou um
 <code>#</code> dentro de string (<code>description="a, b"</code>) é token próprio, então varrer
 texto cru de trás para frente erraria. Corrigido em 0.168.3.</p>
-<p>O resultado passa por
-<code>ruff check --select I --fix</code> e <code>ruff format</code>, então o import novo cai na
-posição ordenada e o decorator quebrado em linhas sai formatado.</p>
-<p>A formatação usa <strong>a config do seu projeto</strong>, não os defaults do ruff: o
-arquivo temporário é criado ao lado do arquivo reescrito, e o ruff resolve
-settings subindo a árvore de diretórios. Seu <code>line-length</code> e suas seções de
-<code>isort</code> valem, então o que o comando escreve passa no <code>ruff format --check</code>
+<p>O resultado passa por <code>ruff check --select I --fix</code> e <code>ruff format</code> com
+<strong>a config do seu projeto</strong> (o arquivo temporário fica ao lado do
+reescrito, e o ruff resolve settings subindo a árvore), então o import
+novo cai ordenado e o que o comando escreve passa no <code>ruff format --check</code>
 do seu próprio CI.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Sem ruff, ele avisa em vez de fingir</p>
-<p>A normalização depende de um ruff que realmente rode — no <code>PATH</code>, importável
-no interpretador atual (<code>python -m ruff</code>), ou via <code>uv run ruff</code>. Cada
-candidato é testado com <code>--version</code> antes de ser usado. Não achando nenhum, a
-gravação acontece de todo jeito (o splice já é Python válido) e o comando diz
-o que ficou de fora:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>note: no working ruff found, so the new import stays where it was spliced
-</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>and a long decorator is not wrapped. Run `tempest fix` afterwards to sort
-</span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>and format.
-</span></code></pre></div>
-<p>Sem esse aviso você descobriria pelo <code>ruff check</code> do CI reclamando de um
-arquivo que o próprio comando acabou de escrever.</p>
+<p>O ruff é procurado no <code>PATH</code>, como <code>python -m ruff</code> e via <code>uv run ruff</code>,
+cada candidato testado com <code>--version</code>. Sem nenhum, a gravação acontece (o
+splice já é Python válido) e o comando imprime
+<code>note: no working ruff found, ...</code> mandando rodar <code>tempest fix</code> depois.</p>
 </div>
 <div class="admonition check">
 <p class="admonition-title">Árvore git limpa obrigatória</p>
 <p>Com a árvore limpa, <code>git diff</code> é a revisão e <code>git checkout</code> é o desfazer —
 a rede de segurança real de uma ferramenta que edita código que você
-escreveu. Com mudança pendente, o comando sai 1:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>error: the working tree has uncommitted changes. Commit or stash them
-</span><span id="__span-36-2"><a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a>first — with a clean tree, `git diff` reviews what this wrote and
-</span><span id="__span-36-3"><a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a>`git checkout` undoes it.
-</span></code></pre></div>
+escreveu. Com mudança pendente, o comando sai 1 com
+<code>error: the working tree has uncommitted changes. ...</code>.</p>
 <p><code>--dry-run</code> é somente leitura, então roda em árvore suja sem reclamar.</p>
 </div>
 <div class="admonition check">
@@ -13695,17 +13700,16 @@ antes, o nome era escrito no decorator sem import e o router caía com
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Uma exception que ele não consegue importar não é escrita</p>
-<p>Quando um nome não está no arquivo, não é uma classe do projeto com um
-único arquivo que a define dentro da raiz varrida, nem uma exceção de
-<code>tempest_fastapi_sdk.exceptions</code>, escrever o import seria adivinhar. O
-nome fica <strong>fora</strong> do decorator (os outros da mesma rota entram), a rota
-continua com drift, um arquivo sem nenhum nome resolvido não é tocado, e o
-comando sai <strong>1</strong> — também no <code>--dry-run</code> —, para a CI e o <code>make</code> não
-lerem a correção parcial como sucesso:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>  ! src/api/routers/legal.py: could not import DuplicateSlugException — left out of the declaration; import and declare it by hand.
-</span><span id="__span-37-2"><a id="__codelineno-37-2" name="__codelineno-37-2" href="#__codelineno-37-2"></a>Incomplete: 1 exception(s) could not be imported and stay undocumented (DuplicateSlugException).
+<p>Nome que não está no arquivo, não é classe do projeto definida num único
+arquivo da raiz varrida nem está em <code>tempest_fastapi_sdk.exceptions</code>
+pediria um import adivinhado. Ele fica <strong>fora</strong> do decorator (os outros da
+rota entram), a rota continua com drift e o comando sai <strong>1</strong> — também no
+<code>--dry-run</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>  ! src/api/routers/legal.py: could not import DuplicateSlugException — left out of the declaration; import and declare it by hand.
+</span><span id="__span-36-2"><a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a>Fixed:     0 undocumented added, 0 unreachable removed, 0 undefined imported
+</span><span id="__span-36-3"><a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a>Remaining: 0 unreachable kept (incomplete analysis), 1 unresolved
+</span><span id="__span-36-4"><a id="__codelineno-36-4" name="__codelineno-36-4" href="#__codelineno-36-4"></a>Result:    1 problem(s) left — see above.
 </span></code></pre></div>
-<p>Declare essa à mão.</p>
 </div>
 <p>Rode <code>--check</code> depois: a segunda passada deve reportar sincronia.</p>
 <h2 id="recapitulando">Recapitulando<a class="headerlink" href="#recapitulando" title="Permanent link">&para;</a></h2>
@@ -13719,9 +13723,10 @@ lerem a correção parcial como sucesso:</p>
    sem repetir o parâmetro.</li>
 <li><strong><code>tempest openapi-errors --check</code></strong> compara declaração e fluxo nas duas
    direções e serve de gate de CI.</li>
-<li><strong><code>tempest openapi-errors --fix</code></strong> grava o que falta — com <code>--dry-run</code> para
-   ver o diff antes, e exigindo árvore git limpa para que <code>git checkout</code> seja o
-   desfazer.</li>
+<li><strong><code>tempest openapi-errors --fix</code></strong> grava o que falta, remove o
+   <code>unreachable</code> que a análise completa prova e conserta o <code>undefined</code> — com
+   <code>--dry-run</code> para ver o diff antes, e exigindo árvore git limpa para que
+   <code>git checkout</code> seja o desfazer.</li>
 </ol>
 <p>Com os passos 1 e 2 o <code>openapi.json</code> passa a ser a fonte única, e o cliente
 gerado já vem com os codes. 🎉</p>
