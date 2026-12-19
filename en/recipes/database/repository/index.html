@@ -12846,7 +12846,7 @@ own:</p>
 <tbody>
 <tr>
 <td><code>create_conflict_exception</code></td>
-<td><code>add</code>, <code>save_with_outbox</code>, <code>add_audited</code></td>
+<td><code>add</code>, <code>save_with_outbox</code>, <code>add_audited</code>, <code>get_or_create</code>, <code>add_or_return</code></td>
 </tr>
 <tr>
 <td><code>update_conflict_exception</code></td>
@@ -13232,6 +13232,9 @@ through the instance's MRO).</p>
 (<code>bulk_update</code>, <code>bulk_create_values</code>, <code>bulk_upsert</code>, <code>delete_many</code>,
 <code>delete_batch</code>) issue a single SQL statement and <strong>bypass</strong> signals
 by design — they never materialize the affected rows.
+<code>get_or_create</code>/<code>add_or_return</code> skip signals too, but they are not a
+single statement: one <code>INSERT ... ON CONFLICT DO NOTHING</code> and, when the
+key already exists, <code>SELECT</code> to read the stored row.
 <code>soft_delete</code>/<code>restore</code> fire <code>PRE_SAVE</code>/<code>POST_SAVE</code> (they are an
 <code>UPDATE</code>), not the delete signals.</p>
 </div>

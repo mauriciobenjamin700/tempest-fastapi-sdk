@@ -152,7 +152,7 @@ class UserRepository(BaseRepository[UserModel]):
 
     | Kwarg | Covers |
     | --- | --- |
-    | `create_conflict_exception` | `add`, `save_with_outbox`, `add_audited` |
+    | `create_conflict_exception` | `add`, `save_with_outbox`, `add_audited`, `get_or_create`, `add_or_return` |
     | `update_conflict_exception` | `update`, `update_audited` |
     | `bulk_create_conflict_exception` | `add_all`, `bulk_create_values`, `bulk_upsert` |
     | `bulk_update_conflict_exception` | `update_many`, `bulk_update`, `update_returning` |
@@ -482,6 +482,9 @@ through the instance's MRO).
     (`bulk_update`, `bulk_create_values`, `bulk_upsert`, `delete_many`,
     `delete_batch`) issue a single SQL statement and **bypass** signals
     by design — they never materialize the affected rows.
+    `get_or_create`/`add_or_return` skip signals too, but they are not a
+    single statement: one `INSERT ... ON CONFLICT DO NOTHING` and, when the
+    key already exists, `SELECT` to read the stored row.
     `soft_delete`/`restore` fire `PRE_SAVE`/`POST_SAVE` (they are an
     `UPDATE`), not the delete signals.
 

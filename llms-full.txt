@@ -29981,7 +29981,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [2. Connect to the database](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/connection.md) | Use to open the engine and sessions with `AsyncDatabaseManager`: per-request session, lifespan, health check, use outside a request and SQLite (WAL, foreign keys). |
 | [3. The repository](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/repository.md) | Use for async CRUD with `BaseRepository`: direct or subclass mode, constraint errors, eager-loading, signals and `F`/`Q` expressions. |
 | [4. Convention-based filters](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/filters.md) | Use to filter with `field__operator` and know when a key or value is refused and how pagination inherits the operators. |
-| [5. Bulk operations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/bulk.md) | Use to write many rows at once, keeping or bypassing the unit of work, including idempotent inserts (ON CONFLICT DO NOTHING). |
+| [5. Bulk operations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/bulk.md) | Use to write many rows at once, keeping or bypassing the unit of work, including idempotent inserts (ON CONFLICT DO NOTHING) and create-or-return by natural key (`get_or_create`, `add_or_return`). |
 | [6. Soft-delete and auditing (mixins)](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/mixins.md) | Use to add soft-delete, `created_by`/`updated_by` and the user's preferred language through mixins. |
 | [7. Pagination](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/pagination.md) | Use to paginate by offset ("page 3 of 12") or by cursor (large tables) and restrict sortable columns and page size. |
 | [8. Alembic migrations](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/migrations.md) | Use to bootstrap Alembic, generate and apply revisions, block drift in CI and migrate constraints from the old convention. |
@@ -31162,7 +31162,7 @@ class UserRepository(BaseRepository[UserModel]):
 
     | Kwarg | Covers |
     | --- | --- |
-    | `create_conflict_exception` | `add`, `save_with_outbox`, `add_audited` |
+    | `create_conflict_exception` | `add`, `save_with_outbox`, `add_audited`, `get_or_create`, `add_or_return` |
     | `update_conflict_exception` | `update`, `update_audited` |
     | `bulk_create_conflict_exception` | `add_all`, `bulk_create_values`, `bulk_upsert` |
     | `bulk_update_conflict_exception` | `update_many`, `bulk_update`, `update_returning` |
@@ -31492,6 +31492,9 @@ through the instance's MRO).
     (`bulk_update`, `bulk_create_values`, `bulk_upsert`, `delete_many`,
     `delete_batch`) issue a single SQL statement and **bypass** signals
     by design — they never materialize the affected rows.
+    `get_or_create`/`add_or_return` skip signals too, but they are not a
+    single statement: one `INSERT ... ON CONFLICT DO NOTHING` and, when the
+    key already exists, `SELECT` to read the stored row.
     `soft_delete`/`restore` fire `PRE_SAVE`/`POST_SAVE` (they are an
     `UPDATE`), not the delete signals.
 
@@ -32294,6 +32297,144 @@ Piece by piece:
     back as `0`; only a driver that answers `-1` (count unknown) falls back
     to `len(rows)`.
 
+## Create or return the existing row (`get_or_create` / `add_or_return`)
+
+Use when a row has a natural key (favoriting a route, an N:N link, a tag by
+name, a counter per day) and you want the row back either way: created now
+or already there. Knowing which one happened is what lets you answer `201`
+instead of `200`, or publish the event exactly once.
+
+The obvious routes fail in different ways. `first()` followed by `add()`
+races: two requests both get past `first()`, and the second hits the
+conflict (`409`). And `bulk_upsert` with `on_conflict="nothing"` does not
+return the existing row:
+
+!!! warning "`DO NOTHING`'s `RETURNING` only yields inserted rows"
+    `bulk_upsert([...], on_conflict="nothing", returning="rows")` returns
+    `[]` when the key already exists: the database dropped the new row and
+    has nothing to return. With `on_conflict="update"` the row comes back,
+    but at the cost of an `UPDATE` on the existing one (row lock,
+    `onupdate`, triggers) and without telling you whether it was created.
+    The two methods below exist for this.
+
+`get_or_create` takes the values as a `dict`, like `bulk_upsert`;
+`add_or_return` takes the model instance, like `add`. Both return
+`(row, created)`:
+
+```python
+import asyncio
+
+from sqlalchemy import String, UniqueConstraint
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.pool import StaticPool
+from tempest_fastapi_sdk import BaseModel, BaseRepository
+
+
+class FavoriteModel(BaseModel):
+    """A route a user marked as favorite, once per pair."""
+
+    __tablename__ = "favorites"
+    __table_args__ = (UniqueConstraint("user_id", "route_id"),)
+
+    user_id: Mapped[str] = mapped_column(String(32))
+    route_id: Mapped[str] = mapped_column(String(32))
+    nickname: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+async def main() -> None:
+    """Favorite the same route twice, by dict and by instance."""
+    engine = create_async_engine("sqlite+aiosqlite://", poolclass=StaticPool)
+    async with engine.begin() as connection:
+        await connection.run_sync(BaseModel.metadata.create_all)
+
+    async with AsyncSession(engine) as session:
+        repository = BaseRepository(session, model=FavoriteModel)
+
+        favorite, created = await repository.get_or_create(
+            {"user_id": "ana", "route_id": "r-10"},
+            conflict_columns=["user_id", "route_id"],
+            defaults={"nickname": "home"},
+        )
+        print("first call:", created, favorite.nickname)
+
+        again, created = await repository.get_or_create(
+            {"user_id": "ana", "route_id": "r-10"},
+            conflict_columns=["user_id", "route_id"],
+            defaults={"nickname": "work"},
+        )
+        print("second call:", created, again.nickname, again.id == favorite.id)
+
+        incoming = FavoriteModel(user_id="ana", route_id="r-10", nickname="gym")
+        stored, created = await repository.add_or_return(incoming)
+        print("add_or_return:", created, stored.nickname, stored is incoming)
+        print("incoming left in the session:", incoming in session)
+        print("rows in the table:", await repository.count())
+
+    await engine.dispose()
+
+
+asyncio.run(main())
+```
+
+Running it prints:
+
+```text
+first call: True home
+second call: False home True
+add_or_return: False home False
+incoming left in the session: False
+rows in the table: 1
+```
+
+Piece by piece:
+
+* **One statement decides.** Both methods run
+  `INSERT ... ON CONFLICT (...) DO NOTHING RETURNING *`. If the row comes
+  back, it was created (`created=True`). If not, one `SELECT` by the key
+  reads the existing row (`created=False`).
+* **The existing row is not written.** No `UPDATE`: `updated_at` does not
+  change, the incoming `nickname` (`"work"`, `"gym"`) is ignored, and
+  `defaults` only go into a created row. To rewrite the row, use
+  `bulk_upsert` with `on_conflict="update"`.
+* **Concurrency.** Two sessions with the same key create one row, with no
+  exception: the second waits for the first one's `COMMIT`, skips the
+  insert and reads the row. One gets `created=True`, the other
+  `created=False`. Covered on PostgreSQL 16 and on SQLite (file) by
+  `tests/db/get_or_create/test_get_or_create.py` and
+  `tests/db/get_or_create/test_add_or_return.py`, which run under
+  `make test-docker`.
+* **The returned instance is loaded.** After the commit, reading an
+  attribute does not lazy-load (`MissingGreenlet`), in both cases.
+* **`commit=False` joins your transaction**, as in `bulk_upsert`: inside
+  `repository.transaction()`, the row is written when the block exits.
+* **`TenantScopedRepository` has both too.** The tenant goes into the
+  insert and into the `SELECT` filter, so a row of another tenant with the
+  same key is never returned: if the constraint does not include the
+  tenant, the method raises the repository's conflict exception.
+
+!!! tip "`dict` or instance?"
+    Holding loose values (from a payload, a composite key)?
+    `get_or_create(values, conflict_columns=..., defaults=...)`. Already built
+    the instance (`map_to_model`, a schema, a factory)? `add_or_return(model)`.
+    In `add_or_return`, `conflict_columns` is optional: it uses the only
+    `UniqueConstraint` (or `unique=True` column) outside the primary key.
+    With none, or more than one, it raises `ValueError` asking for explicit
+    `conflict_columns` instead of picking one.
+
+!!! danger "With `add_or_return`, always use the returned instance"
+    The instance you pass is **never** added to the session. On
+    `created=False` it is discarded: what counts is the database row the
+    method returned, and the values that differ on your instance are not
+    applied. That is what keeps the next flush from trying to insert it
+    again and hitting the conflict the method exists to avoid.
+
+!!! warning "Only the conflict on `conflict_columns` is resolved"
+    A violation of another constraint (another unique index, a foreign key,
+    `NOT NULL`) raises the repository's conflict exception, as `add` does.
+    `conflict_columns` must match a full `UNIQUE` constraint (or unique
+    index), as `ON CONFLICT` requires.
+
 ## Upsert with expressions, rows back and inside a transaction
 
 Use when copying the incoming value is not enough: a counter that adds up,
@@ -32430,6 +32571,9 @@ need to know which rows were created. Counters and escalation are `set_`
 with expressions; `returning="rows"` brings the updated row back;
 `commit=False` puts the upsert in your transaction; and `dialect_insert`
 covers the `ON CONFLICT` that `bulk_upsert` does not build.
+A row by natural key, created or already there, is `get_or_create`
+(`dict`) or `add_or_return` (instance), which return `(row, created)` with
+no `UPDATE`.
 
 
 ---
@@ -106032,6 +106176,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.1.0] — 2026-12-18
+
+### Added
+
+- **`BaseRepository.get_or_create` e `BaseRepository.add_or_return`
+  (#1092, #1093).** Criam a linha pela chave natural ou devolvem a que já
+  existe, como `(linha, created)`, de forma atômica e sem `UPDATE`:
+  `INSERT ... ON CONFLICT (conflict_columns) DO NOTHING RETURNING *` e, sem
+  linha de volta, um `SELECT` pela chave (o `RETURNING` do `DO NOTHING` só
+  traz linha inserida, então `bulk_upsert(on_conflict="nothing",
+  returning="rows")` devolvia `[]` para chave existente). `get_or_create`
+  recebe `values` (`dict`) e `defaults` aplicados só na criação;
+  `add_or_return` recebe a instância, infere `conflict_columns` da única
+  `UniqueConstraint`/coluna `unique=True` fora da PK (zero ou várias:
+  `ValueError`) e nunca põe a instância recebida na sessão. Os dois aceitam
+  `commit=False`, levantam a exceção de conflito para violação de outra
+  constraint e funcionam no `TenantScopedRepository` (tenant no insert e no
+  `SELECT`; linha de outro tenant com a mesma chave nunca é devolvida).
+  Duas sessões concorrentes com a mesma chave criam uma linha só, sem
+  exceção, no PostgreSQL 16 e no SQLite
+  (`tests/db/get_or_create/`, PostgreSQL via `make test-docker`). Receita:
+  `docs/recipes/database/bulk.md` (+ `.en.md`). O `tempest lint-layers`
+  reconhece os dois como métodos herdados e o `tempest openapi-errors`
+  atribui a eles o `create_conflict_exception` configurado.
 
 ## [1.0.0] — 2026-12-10
 

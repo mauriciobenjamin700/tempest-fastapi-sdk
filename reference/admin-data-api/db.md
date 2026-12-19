@@ -76,6 +76,8 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 - [`tempest_fastapi_sdk.db.repository.BaseRepository.update_returning`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.repository.BaseRepository.update_returning)
 - [`tempest_fastapi_sdk.db.repository.BaseRepository.bulk_create_values`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.repository.BaseRepository.bulk_create_values)
 - [`tempest_fastapi_sdk.db.repository.BaseRepository.bulk_upsert`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.repository.BaseRepository.bulk_upsert)
+- [`tempest_fastapi_sdk.db.repository.BaseRepository.get_or_create`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.repository.BaseRepository.get_or_create)
+- [`tempest_fastapi_sdk.db.repository.BaseRepository.add_or_return`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.repository.BaseRepository.add_or_return)
 - [`tempest_fastapi_sdk.db.repository.RepositoryModelProtocol`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.repository.RepositoryModelProtocol)
 - [`tempest_fastapi_sdk.db.repository.UpsertSet`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.repository.UpsertSet)
 - [`tempest_fastapi_sdk.db.pages.OffsetPageDict`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/db/#tempest_fastapi_sdk.db.pages.OffsetPageDict)

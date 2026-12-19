@@ -12844,7 +12844,7 @@ as escritas, ou cada escrita usa a sua:</p>
 <tbody>
 <tr>
 <td><code>create_conflict_exception</code></td>
-<td><code>add</code>, <code>save_with_outbox</code>, <code>add_audited</code></td>
+<td><code>add</code>, <code>save_with_outbox</code>, <code>add_audited</code>, <code>get_or_create</code>, <code>add_or_return</code></td>
 </tr>
 <tr>
 <td><code>update_conflict_exception</code></td>
@@ -13230,6 +13230,9 @@ pela MRO da instância).</p>
 (<code>bulk_update</code>, <code>bulk_create_values</code>, <code>bulk_upsert</code>, <code>delete_many</code>,
 <code>delete_batch</code>) emitem <strong>uma</strong> instrução SQL e <strong>fazem bypass</strong> dos
 signals por design — eles nunca materializam as linhas afetadas.
+<code>get_or_create</code>/<code>add_or_return</code> também não emitem signals, mas não são
+uma instrução só: um <code>INSERT ... ON CONFLICT DO NOTHING</code> e, quando a
+chave já existe, <code>SELECT</code> para ler a linha gravada.
 <code>soft_delete</code>/<code>restore</code> disparam <code>PRE_SAVE</code>/<code>POST_SAVE</code> (são um
 <code>UPDATE</code>), não os signals de delete.</p>
 </div>

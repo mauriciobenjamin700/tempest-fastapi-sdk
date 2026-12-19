@@ -9732,6 +9732,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.repository.BaseRepository.get_or_create" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;get_or_create
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.repository.BaseRepository.add_or_return" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;add_or_return
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -18800,7 +18822,7 @@ column is editable and the class is importable for refactors.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.db._repository_bulk._RepositoryBulk">_RepositoryBulk</span>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>, <span title="tempest_fastapi_sdk.db._repository_types.ResponseT">ResponseT</span>, <span title="tempest_fastapi_sdk.db._repository_types.PrimaryKeyT">PrimaryKeyT</span>]</code></p>
+              Bases: <code><span title="tempest_fastapi_sdk.db._repository_get_or_create._RepositoryGetOrCreate">_RepositoryGetOrCreate</span>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>, <span title="tempest_fastapi_sdk.db._repository_types.ResponseT">ResponseT</span>, <span title="tempest_fastapi_sdk.db._repository_types.PrimaryKeyT">PrimaryKeyT</span>]</code></p>
 
 
 
@@ -26839,6 +26861,463 @@ when <code>"update"</code> resolves to no column to update — use
 <code>"nothing"</code> for that; when <code>set_</code> is combined with
 <code>update_columns</code> or with <code>"nothing"</code>; or when
 <code>returning</code> is combined with <code>returning_ids=True</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.db.repository.BaseRepository.get_or_create" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">get_or_create</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.db.repository.BaseRepository.get_or_create" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_or_create</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">values</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="object">object</span></span><span class="p">],</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">conflict_columns</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">],</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">defaults</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="object">object</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">commit</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></span><span class="p">,</span> <span class="n"><span title="bool">bool</span></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Insert the row keyed by <code>conflict_columns</code>, or return the existing one.</p>
+<p>Runs <code>INSERT ... ON CONFLICT (conflict_columns) DO NOTHING
+RETURNING *</code>. A returned row was created by this call. No row
+means the key already exists, and one <code>SELECT</code> by the key reads
+it. The existing row is never written to: no <code>UPDATE</code>, so no
+row lock, no <code>onupdate</code> (<code>updated_at</code> keeps its value), no
+trigger.</p>
+<p>This is what <code>bulk_upsert(..., on_conflict="nothing",
+returning="rows")</code> cannot do alone: with <code>DO NOTHING</code> the
+<code>RETURNING</code> clause only yields <strong>inserted</strong> rows, so an existing
+key comes back as <code>[]</code>. And <code>first()</code> followed by <code>add()</code>
+races: two requests both miss in <code>first()</code> and the second fails
+on the unique constraint with the conflict exception. Here the
+database resolves the race — a concurrent session inserting the
+same key waits for the first to commit, then skips the insert and
+reads the row, so exactly one caller sees <code>created=True</code>.</p>
+<p>If the key conflicts but the <code>SELECT</code> finds nothing (the row
+was deleted in between), the round runs once more. When the
+second round finds nothing either, the conflict exception is
+raised instead of looping. That is also what happens when the
+conflicting row is outside this repository's scope: in a
+:class:<code>~tempest_fastapi_sdk.db.tenant.TenantScopedRepository</code>
+the tenant column is stamped on the insert and ANDed on the
+<code>SELECT</code>, so a row of another tenant with the same key (under a
+unique constraint that does not include the tenant column) is
+never returned.</p>
+<p>Only a conflict on <code>conflict_columns</code> is resolved. A violation
+of any other constraint (another unique index, a foreign key,
+<code>NOT NULL</code>) raises the repository's conflict exception, as
+:meth:<code>add</code> does. Repository signals are not emitted, as in
+:meth:<code>bulk_upsert</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>values</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="object">object</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Column name to value for the
+row, keyed by column name as in :meth:<code>bulk_upsert</code>.
+Every name in <code>conflict_columns</code> must be present: those
+values identify the row.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>conflict_columns</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The natural-key columns.
+They must match a full UNIQUE constraint or unique index
+(or the primary key), as <code>ON CONFLICT</code> requires.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>defaults</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Mapping">Mapping</span>[<span title="str">str</span>, <span title="object">object</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Columns written only
+when the row is created. An existing row keeps its
+values. A name may not appear in both <code>values</code> and
+<code>defaults</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>commit</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> (the default) ends the call the way
+every write method does. <code>False</code> only flushes, so the
+call joins the caller's open transaction and the caller
+commits.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>tuple[ModelType, bool]: The row, loaded (reading an attribute</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>after the commit does not hit the database lazily), and</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>, <span title="bool">bool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> when this call created it, <code>False</code> when it already</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>, <span title="bool">bool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>existed.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ConflictException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ConflictException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.conflict.ConflictException">ConflictException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On an integrity violation other than the
+resolved conflict, or when the conflicting row is not
+visible to this repository after two rounds (the
+<code>create_conflict_exception</code> of this instance).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="NotImplementedError">NotImplementedError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the dialect is neither PostgreSQL
+nor SQLite.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>conflict_columns</code> is empty, names a column
+missing from <code>values</code>, or when <code>values</code> and
+<code>defaults</code> share a name.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.db.repository.BaseRepository.add_or_return" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">add_or_return</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.db.repository.BaseRepository.add_or_return" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">add_or_return</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">model</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">conflict_columns</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">commit</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></span><span class="p">,</span> <span class="n"><span title="bool">bool</span></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Insert a new instance, or return the stored row with the same key.</p>
+<p>The instance-taking form of :meth:<code>get_or_create</code>, for the call
+site that already builds the model (from <code>map_to_model</code>, a
+schema or a factory) and would otherwise call :meth:<code>add</code> and get
+the conflict exception on a repeated key. The values of the
+columns set on <code>model</code> are inserted with the same atomic
+<code>INSERT ... ON CONFLICT DO NOTHING</code> and, when the key exists,
+the same <code>SELECT</code> by key.</p>
+<p><code>model</code> is never added to the session. Always use the returned
+instance: on <code>created=False</code> it is the row from the database
+and <code>model</code> is discarded, so it is not left pending for the
+next flush to insert (and fail on). Values on <code>model</code> that
+differ from the existing row are <strong>not</strong> applied — this is not an
+upsert; use :meth:<code>bulk_upsert</code> with <code>on_conflict="update"</code> to
+rewrite the row.</p>
+<p>A column whose attribute was never set, or is <code>None</code> while the
+column has a default or is part of the primary key, is left out
+of the insert, so its default (<code>id</code>, <code>created_at</code>) fills it
+as on a normal flush.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>model</code>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A transient instance, not yet in a session.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>conflict_columns</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The natural-key
+columns. <code>None</code> infers them from the table: its only
+UNIQUE constraint or full unique index outside the
+primary key (a <code>unique=True</code> column counts as one).
+Zero or several candidates raise <code>ValueError</code> instead
+of picking one.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>commit</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :meth:<code>get_or_create</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>tuple[ModelType, bool]: The persisted row and <code>True</code> when</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>this call created it; the stored row and <code>False</code> when the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="tempest_fastapi_sdk.db._repository_types.ModelType">ModelType</span>, <span title="bool">bool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>key already existed.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ConflictException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ConflictException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.conflict.ConflictException">ConflictException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>As in :meth:<code>get_or_create</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="NotImplementedError">NotImplementedError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the dialect is neither PostgreSQL
+nor SQLite.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>model</code> is already in a session or
+persisted, when <code>conflict_columns</code> is <code>None</code> and the
+table has zero or several unique constraints, or when a
+conflict column has no value on <code>model</code>.</p>
               </div>
             </td>
           </tr>
