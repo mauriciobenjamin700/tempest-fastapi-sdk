@@ -1,22 +1,30 @@
-"""Guard: the validation catalog covers exactly pydantic's error types.
+"""Guard: the validation catalog covers the installed pydantic's error types.
 
 The messages a 422 shows are keyed by the pydantic error *type*, not by
 field, which is what makes a new field on a schema translated the day it
-is added. That only holds while the key set matches the installed
-pydantic — and nothing type-checks a dictionary key.
+is added. That only holds while every type the installed pydantic raises
+has an entry — and nothing type-checks a dictionary key. A type upstream
+added and we do not translate would reach a Portuguese client in English,
+silently and looking deliberate.
 
-Both directions are failures:
-
-* a type upstream added and we do not translate would reach a Portuguese
-  client in English, silently and looking deliberate;
-* a key we carry that upstream removed is a rename nobody finished, and
-  it makes the count meaningless.
+Since #1104 the table is ``tempest-common``'s
+(``tempest_common.i18n.messages._PYDANTIC_ERROR_TYPES_PT_BR``, re-exported
+here). It carries the **union** of the pydantic versions the common
+supports (2.13.5 and 2.14.4), so it holds nine 2.14 types this repo's lock
+(2.13.5) does not declare. The *stale* direction — a key no supported
+pydantic declares — is guarded by ``tempest-common``'s own
+``tests/i18n/test_pydantic_error_types_guard.py``, which lists those
+version-specific types; run here against 2.13.5 it reported exactly the
+nine 2.14 types, which is why it left this file. What stays is what
+depends on this repo's lock: every type the installed pydantic declares is
+translated, every placeholder of those types is one ``ctx`` delivers, and
+the SDK's merged catalog answers in Portuguese.
 
 The set is derived from ``pydantic_core.ErrorType``, the public
 enumeration, cross-checked against ``list_all_errors()``. Portuguese is
 the only locale checked, and that is deliberate: pydantic's own ``msg``
 *is* the English message, so the handler falls back to it rather than
-this SDK keeping a copy that can drift from upstream wording.
+keeping a copy that can drift from upstream wording.
 
 Blind spot: the *quality* of a translation is a judgement call no guard
 makes. This proves coverage and placeholder validity, not wording.
@@ -95,13 +103,6 @@ class TestCoverage:
             + ", ".join(sorted(missing))
         )
 
-    def test_no_key_survives_its_removal_upstream(self) -> None:
-        stale = set(_PYDANTIC_ERROR_TYPES_PT_BR) - upstream_error_types()
-
-        assert not stale, (
-            f"pt-BR translates types pydantic no longer has: {sorted(stale)}"
-        )
-
     def test_every_exemption_carries_a_reason(self) -> None:
         assert all(reason.strip() for reason in EXEMPT.values())
 
@@ -109,7 +110,10 @@ class TestCoverage:
 class TestPlaceholdersAreOnesPydanticSupplies:
     """A template naming a param that never arrives ships literal braces."""
 
-    @pytest.mark.parametrize("error_type", sorted(_PYDANTIC_ERROR_TYPES_PT_BR))
+    @pytest.mark.parametrize(
+        "error_type",
+        sorted(set(_PYDANTIC_ERROR_TYPES_PT_BR) & upstream_error_types()),
+    )
     def test_each_placeholder_exists_in_the_context(self, error_type: str) -> None:
         template = _PYDANTIC_ERROR_TYPES_PT_BR[error_type]
         used = {field for _, field, _, _ in string.Formatter().parse(template) if field}
@@ -140,13 +144,6 @@ class TestTheGuardFires:
 
         assert "string_too_short" in uncovered
         assert len(uncovered) == len(upstream_error_types()) - 1
-
-    def test_a_stale_key_is_reported(self) -> None:
-        table = {**_PYDANTIC_ERROR_TYPES_PT_BR, "renamed_upstream": "..."}
-
-        stale = set(table) - upstream_error_types()
-
-        assert stale == {"renamed_upstream"}
 
 
 class TestTheShippedCatalogAnswersInPortuguese:

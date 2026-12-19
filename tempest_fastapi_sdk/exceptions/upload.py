@@ -1,10 +1,18 @@
 """File-upload related exceptions."""
 
+from tempest_common.errors import PayloadTooLargeError
+
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
-class FileTooLargeException(AppException):
-    """Raised when an uploaded file exceeds the configured size limit."""
+class FileTooLargeException(AppException, PayloadTooLargeError):  # noqa: N818
+    """Raised when an uploaded file exceeds the configured size limit.
+
+    Also a :class:`tempest_common.errors.PayloadTooLargeError` (#1104), so code
+    without a web framework catches it with ``except PayloadTooLargeError``, and
+    ``tempest_common.errors.make_error(PayloadTooLargeError, ...)`` builds this
+    class once :mod:`tempest_fastapi_sdk.exceptions` is imported.
+    """
 
     status_code: int = 413
     message: str = "File too large"

@@ -4,6 +4,14 @@ Requires the ``[upload]`` extra. The dependency is imported lazily so
 ``import tempest_fastapi_sdk`` keeps working when the extra is not
 installed — :class:`UploadUtils` raises :class:`ImportError` on first
 instantiation instead.
+
+The framework-free magic-byte sniffing (:func:`sniff_mime`,
+:data:`SNIFFABLE_MIMETYPES`, :data:`HEIC_BRANDS`,
+:data:`HEIF_STRUCTURAL_BRANDS`) is re-exported from
+:mod:`tempest_common.media.sniff` (``tempest-common``): every one of those
+names is the object defined there, not a copy. :class:`UploadUtils` and
+:func:`read_upload_capped` stay here because they read FastAPI's
+``UploadFile``.
 """
 
 from __future__ import annotations
@@ -26,153 +34,21 @@ except ImportError:  # pragma: no cover - guarded by extras
     _aiofiles = None
 
 from fastapi import UploadFile
+from tempest_common.media.sniff import _MAGIC_SIGNATURES as _MAGIC_SIGNATURES
+from tempest_common.media.sniff import _MIME_ALIASES as _MIME_ALIASES
+from tempest_common.media.sniff import HEIC_BRANDS as HEIC_BRANDS
+from tempest_common.media.sniff import (
+    HEIF_STRUCTURAL_BRANDS as HEIF_STRUCTURAL_BRANDS,
+)
+from tempest_common.media.sniff import SNIFFABLE_MIMETYPES as SNIFFABLE_MIMETYPES
+from tempest_common.media.sniff import _canonical_mime as _canonical_mime
+from tempest_common.media.sniff import _is_heic_ftyp as _is_heic_ftyp
+from tempest_common.media.sniff import sniff_mime as sniff_mime
 
 from tempest_fastapi_sdk.exceptions.upload import (
     InvalidFileTypeException,
     UploadTooLargeException,
 )
-
-# Magic-byte signatures, compared against the first bytes of an upload.
-# Used by :func:`sniff_mime` to detect what a file ACTUALLY is, so a
-# polyglot declared as a benign MIME (e.g. an HTML+JS payload sent with
-# ``Content-Type: image/jpeg``) can be rejected before it is trusted.
-_MAGIC_SIGNATURES: tuple[tuple[bytes, str], ...] = (
-    (b"\xff\xd8\xff", "image/jpeg"),
-    (b"\x89PNG\r\n\x1a\n", "image/png"),
-    (b"GIF87a", "image/gif"),
-    (b"GIF89a", "image/gif"),
-    (b"BM", "image/bmp"),
-    (b"%PDF-", "application/pdf"),
-)
-
-HEIC_BRANDS: frozenset[bytes] = frozenset(
-    {b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"hevm", b"hevs"},
-)
-"""ISO-BMFF ``ftyp`` brands of an HEVC-coded HEIF file (HEIC).
-
-Ported from libheif's ``heif_get_file_mime_type``
-(``libheif/api/libheif/heif_brands.cc``, commit ``1b2a9a8``), which maps
-``heic``/``heix``/``heim``/``heis`` to ``image/heic`` and
-``hevc``/``hevx``/``hevm``/``hevs`` to ``image/heic-sequence``: the
-HEVC-coded brands of HEIF (ISO/IEC 23008-12). :func:`sniff_mime` folds
-both groups into ``image/heic``, so an image sequence
-declared as ``image/heic`` is not refused as a contradiction.
-
-AV1 brands (``avif``, ``avis``) are deliberately absent: an AVIF file is
-a HEIF container too, but not HEIC.
-"""
-
-HEIF_STRUCTURAL_BRANDS: frozenset[bytes] = frozenset({b"mif1", b"msf1"})
-"""Codec-neutral HEIF brands (image item, image sequence).
-
-Ported from libheif's ``heif_get_file_mime_type``
-(``libheif/api/libheif/heif_brands.cc``, commit ``1b2a9a8``), which reports
-them as the generic ``image/heif``/``image/heif-sequence``. Some encoders
-write one of them as the major brand of an HEIC file, and others of an
-AVIF file, so on their own they do not say which codec is inside:
-:func:`sniff_mime` reports ``image/heic`` for them only when a compatible
-brand of the ``ftyp`` box is in :data:`HEIC_BRANDS`.
-"""
-
-SNIFFABLE_MIMETYPES: frozenset[str] = frozenset(
-    {mime for _signature, mime in _MAGIC_SIGNATURES} | {"image/webp", "image/heic"},
-)
-"""The MIME types :func:`sniff_mime` can recognize from the bytes.
-
-A type outside this set carries no signature to check — plain text, CSV,
-JSON, most office and archive formats — so "no signature found" says
-nothing about it. Membership is what lets
-``require_known_signature=False`` tell a contradiction (declared
-``image/jpeg``, no JPEG signature) apart from an unverifiable upload
-(declared ``text/csv``, and text has no magic bytes).
-"""
-
-# MIME aliases treated as equivalent when comparing a sniffed type
-# against the declared ``Content-Type`` (no ``allowed_mimetypes`` set).
-_MIME_ALIASES: dict[str, str] = {
-    "image/jpg": "image/jpeg",
-    "image/pjpeg": "image/jpeg",
-    "image/x-png": "image/png",
-}
-
-
-def _canonical_mime(mime: str) -> str:
-    """Return the canonical form of a MIME type, resolving known aliases.
-
-    Args:
-        mime (str): A (possibly lowercased) MIME type.
-
-    Returns:
-        str: The canonical MIME type (e.g. ``image/jpg`` → ``image/jpeg``).
-    """
-    return _MIME_ALIASES.get(mime, mime)
-
-
-def sniff_mime(prefix: bytes) -> str | None:
-    """Detect a file's MIME type from its leading bytes.
-
-    Performs magic-byte sniffing on the first bytes read from an upload
-    stream and returns the MIME the bytes actually represent — regardless
-    of the ``Content-Type`` the client declared. Compare the result with
-    the declared type (or an allow-list) to reject content/declaration
-    mismatches such as an HTML payload uploaded as ``image/jpeg``.
-
-    Recognizes JPEG, PNG, GIF, BMP, WebP, HEIC and PDF. Returns ``None``
-    for anything else (text, archives, office documents, audio/video
-    containers, AVIF, …) — absence of a match means "not one of the
-    sniffable binary formats", not "invalid".
-
-    HEIC is an ISO-BMFF ``ftyp`` box: ``prefix[4:8]`` is ``ftyp`` and
-    ``prefix[8:12]`` the major brand. A major brand in
-    :data:`HEIC_BRANDS` is HEIC; a codec-neutral one
-    (:data:`HEIF_STRUCTURAL_BRANDS`) is HEIC only when a compatible brand
-    of the box (from byte 16 up to the box size) is in
-    :data:`HEIC_BRANDS`. An AVIF file (major brand ``avif``, or ``mif1``
-    with only AV1 compatible brands) returns ``None``.
-
-    Args:
-        prefix (bytes): The first bytes of the file (≥32 bytes
-            recommended so the WebP ``RIFF…WEBP`` marker and the
-            compatible brands of an HEIF ``ftyp`` box can be checked;
-            shorter inputs still match the fixed-prefix signatures).
-
-    Returns:
-        str | None: The detected MIME type, or ``None`` when no known
-            signature matches.
-    """
-    for signature, mime in _MAGIC_SIGNATURES:
-        if prefix.startswith(signature):
-            return mime
-    if prefix[:4] == b"RIFF" and prefix[8:12] == b"WEBP":
-        return "image/webp"
-    if prefix[4:8] == b"ftyp" and _is_heic_ftyp(prefix):
-        return "image/heic"
-    return None
-
-
-def _is_heic_ftyp(prefix: bytes) -> bool:
-    """Tell whether an ISO-BMFF ``ftyp`` box declares an HEIC file.
-
-    Args:
-        prefix (bytes): The first bytes of the file, already known to
-            carry ``ftyp`` at ``prefix[4:8]``.
-
-    Returns:
-        bool: ``True`` when the major brand is in :data:`HEIC_BRANDS`, or
-        when it is in :data:`HEIF_STRUCTURAL_BRANDS` and a compatible
-        brand (read up to the box size, bounded by ``prefix``) is in
-        :data:`HEIC_BRANDS`.
-    """
-    major = prefix[8:12]
-    if major in HEIC_BRANDS:
-        return True
-    if major not in HEIF_STRUCTURAL_BRANDS:
-        return False
-    box_end = min(int.from_bytes(prefix[:4], "big"), len(prefix))
-    return any(
-        prefix[offset : offset + 4] in HEIC_BRANDS
-        for offset in range(16, box_end - 3, 4)
-    )
 
 
 class UploadUtils:

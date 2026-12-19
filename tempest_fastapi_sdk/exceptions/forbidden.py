@@ -1,10 +1,18 @@
 """403 Forbidden exception."""
 
+from tempest_common.errors import ForbiddenError
+
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
-class ForbiddenException(AppException):
-    """Raised when the caller is authenticated but lacks permission."""
+class ForbiddenException(AppException, ForbiddenError):  # noqa: N818
+    """Raised when the caller is authenticated but lacks permission.
+
+    Also a :class:`tempest_common.errors.ForbiddenError` (#1104), so code
+    without a web framework catches it with ``except ForbiddenError``, and
+    ``tempest_common.errors.make_error(ForbiddenError, ...)`` builds this
+    class once :mod:`tempest_fastapi_sdk.exceptions` is imported.
+    """
 
     status_code: int = 403
     message: str = "Forbidden"

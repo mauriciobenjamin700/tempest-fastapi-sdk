@@ -38,8 +38,8 @@ dependencies = [
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
-    "tempest-agents>=0.1.0",
-    "tempest-common>=0.2.0",
+    "tempest-agents>=0.1.1",
+    "tempest-common>=0.3.0",
 ]
 
 [project.optional-dependencies]
@@ -230,25 +230,25 @@ vision = [
 # the reason for each one (torch in [audio], six in [tts-coqui],
 # sherpa-onnx-core in [diarization]...) are written in its pyproject.toml.
 genai = [
-    "tempest-agents[local]>=0.1.0",
+    "tempest-agents[local]>=0.1.1",
 ]
 genai-quant = [
-    "tempest-agents[quant]>=0.1.0",
+    "tempest-agents[quant]>=0.1.1",
 ]
 genai-rag = [
-    "tempest-agents[rag]>=0.1.0",
+    "tempest-agents[rag]>=0.1.1",
     # pgvector stays here: PgVectorStore and PgChatMemory (SQLAlchemy) are
     # the SDK's edge, so tempest-agents[rag] does not carry it.
     "pgvector>=0.5.0",
 ]
 genai-audio = [
-    "tempest-agents[audio]>=0.1.0",
+    "tempest-agents[audio]>=0.1.1",
 ]
 genai-tts-coqui = [
-    "tempest-agents[tts-coqui]>=0.1.0",
+    "tempest-agents[tts-coqui]>=0.1.1",
 ]
 genai-diarization = [
-    "tempest-agents[diarization]>=0.1.0",
+    "tempest-agents[diarization]>=0.1.1",
 ]
 faces = [
     "onnxruntime>=1.29.0",
@@ -256,31 +256,31 @@ faces = [
     "numpy>=2.4.6",
 ]
 genai-ollama = [
-    "tempest-agents[ollama]>=0.1.0",
+    "tempest-agents[ollama]>=0.1.1",
 ]
 genai-hosted = [
-    "tempest-agents[hosted]>=0.1.0",
+    "tempest-agents[hosted]>=0.1.1",
 ]
 genai-chroma = [
-    "tempest-agents[chroma]>=0.1.0",
+    "tempest-agents[chroma]>=0.1.1",
 ]
 genai-structured = [
-    "tempest-agents[structured]>=0.1.0",
+    "tempest-agents[structured]>=0.1.1",
 ]
 genai-onnx = [
-    "tempest-agents[onnx]>=0.1.0",
+    "tempest-agents[onnx]>=0.1.1",
 ]
 genai-vlm = [
-    "tempest-agents[vlm]>=0.1.0",
+    "tempest-agents[vlm]>=0.1.1",
 ]
 genai-hub = [
-    "tempest-agents[hub]>=0.1.0",
+    "tempest-agents[hub]>=0.1.1",
 ]
 genai-image = [
-    "tempest-agents[image]>=0.1.0",
+    "tempest-agents[image]>=0.1.1",
 ]
 genai-sound = [
-    "tempest-agents[sound]>=0.1.0",
+    "tempest-agents[sound]>=0.1.1",
 ]
 modelops = [
     "psutil>=7.2.2",

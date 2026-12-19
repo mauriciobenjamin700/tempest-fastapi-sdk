@@ -2,10 +2,12 @@
 
 from typing import Any
 
+from tempest_common.errors import TooManyRequestsError
+
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
-class TooManyRequestsException(AppException):
+class TooManyRequestsException(AppException, TooManyRequestsError):  # noqa: N818
     """Raised when a client exceeds a rate limit or attempt budget.
 
     Carries an optional ``Retry-After`` header (seconds) and mirrors
@@ -13,6 +15,11 @@ class TooManyRequestsException(AppException):
     can back off without parsing headers. Used by
     :class:`tempest_fastapi_sdk.utils.AttemptThrottle` and suitable for
     any throttled flow (login, OTP, code verification).
+
+    Also a :class:`tempest_common.errors.TooManyRequestsError` (#1104), so code
+    without a web framework catches it with ``except TooManyRequestsError``, and
+    ``tempest_common.errors.make_error(TooManyRequestsError, ...)`` builds this
+    class once :mod:`tempest_fastapi_sdk.exceptions` is imported.
     """
 
     status_code: int = 429
@@ -26,6 +33,7 @@ class TooManyRequestsException(AppException):
         retry_after_seconds: int | None = None,
         details: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
+        code: str | None = None,
     ) -> None:
         """Initialize the exception.
 
@@ -38,6 +46,10 @@ class TooManyRequestsException(AppException):
             details (dict[str, Any] | None): Structured context.
             headers (dict[str, str] | None): Extra response headers;
                 merged with the ``Retry-After`` header when applicable.
+            code (str | None): Override the class-level ``code`` on this
+                instance only. Accepted so
+                ``tempest_common.errors.make_error``, which passes
+                ``code=`` and ``details=``, can build this class.
         """
         merged_details: dict[str, Any] = dict(details or {})
         merged_headers: dict[str, str] = dict(headers or {})
@@ -52,6 +64,7 @@ class TooManyRequestsException(AppException):
             )
         super().__init__(
             message=message,
+            code=code,
             details=merged_details,
             headers=merged_headers or None,
         )

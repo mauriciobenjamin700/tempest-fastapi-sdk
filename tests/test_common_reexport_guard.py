@@ -54,8 +54,82 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.utils.totp": "tempest_common.security.totp",
     "tempest_fastapi_sdk.utils.currency": "tempest_common.money.currency",
     "tempest_fastapi_sdk.wallet.money": "tempest_common.money.fees",
+    "tempest_fastapi_sdk.utils.media_types": "tempest_common.media.media_types",
+    "tempest_fastapi_sdk.utils.fields": "tempest_common.fields.types",
+    "tempest_fastapi_sdk.schemas.response": "tempest_common.schemas.response",
+    "tempest_fastapi_sdk.schemas.errors": "tempest_common.schemas.errors",
+    "tempest_fastapi_sdk.schemas.link_headers": "tempest_common.schemas.link_headers",
 }
 """Converted SDK module → the ``tempest-common`` module that defines its names."""
+
+PARTIAL_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "tempest_fastapi_sdk.utils.upload": (
+        "tempest_common.media.sniff",
+        ("HEIC_BRANDS", "HEIF_STRUCTURAL_BRANDS", "SNIFFABLE_MIMETYPES", "sniff_mime"),
+    ),
+    "tempest_fastapi_sdk.exceptions.i18n": (
+        "tempest_common.i18n",
+        (
+            "DEFAULT_LOCALE",
+            "VALIDATION_KEY_PREFIX",
+            "MessageCatalog",
+            "parse_accept_language",
+        ),
+    ),
+}
+"""SDK modules that re-export some public names and define others (#1104).
+
+``utils.upload`` keeps ``UploadUtils`` and ``read_upload_capped``, which read
+FastAPI's ``UploadFile``; ``exceptions.i18n`` keeps the SDK's own message
+table and :func:`default_message_catalog` (see :data:`OWN_NAMES`). The
+listed names must be the common objects; the rest of ``__all__`` is the
+SDK's.
+"""
+
+OWN_NAMES: dict[str, dict[str, str]] = {
+    "tempest_fastapi_sdk.exceptions.i18n": {
+        "default_message_catalog": (
+            "the SDK's own function: the common catalog merged with the codes "
+            "of the SDK exceptions (_SDK_TRANSLATIONS), so it is not the "
+            "common object; tests/test_i18n_coverage_guard.py checks that it "
+            "serves every key of both tables"
+        ),
+    },
+}
+"""Names a converted module defines on purpose under a name the common exports.
+
+Each entry carries the reason. Exempt from :func:`local_definitions` only;
+an entry that names no local definition fails as obsolete.
+"""
+
+PRIVATE_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "tempest_fastapi_sdk.utils.media_types": (
+        "tempest_common.media.media_types",
+        ("_IMAGE_EXTENSIONS", "_KNOWN_MEDIA_TYPES", "_MIME_ALIASES"),
+    ),
+    "tempest_fastapi_sdk.utils.upload": (
+        "tempest_common.media.sniff",
+        (
+            "_MAGIC_SIGNATURES",
+            "_MIME_ALIASES",
+            "_canonical_mime",
+            "_is_heic_ftyp",
+        ),
+    ),
+    "tempest_fastapi_sdk.schemas.response": (
+        "tempest_common.schemas.response",
+        ("IdT", "_UUID_ID_EXAMPLE", "_fit_id_example"),
+    ),
+    "tempest_fastapi_sdk.exceptions.i18n": (
+        "tempest_common.i18n.messages",
+        ("_PYDANTIC_ERROR_TYPES_PT_BR",),
+    ),
+}
+"""Names outside ``__all__`` that the SDK or its suite reads from the old path.
+
+``__all__`` does not list them, so the ``__all__`` check cannot see them; a
+copy would make a test that pins the table pin the wrong object.
+"""
 
 
 def not_shared(sdk: ModuleType, common: ModuleType) -> list[str]:
@@ -124,6 +198,77 @@ def test_no_local_copy_of_a_common_name(sdk_name: str, common_name: str) -> None
     exported: set[str] = set(getattr(common, "__all__", []))
 
     assert local_definitions(inspect.getsource(sdk), exported) == []
+
+
+@pytest.mark.parametrize(
+    ("sdk_name", "common_name", "names"),
+    sorted((sdk, common, names) for sdk, (common, names) in PARTIAL_REEXPORTS.items()),
+)
+def test_partial_reexports_are_the_common_objects(
+    sdk_name: str, common_name: str, names: tuple[str, ...]
+) -> None:
+    sdk: ModuleType = importlib.import_module(sdk_name)
+    common: ModuleType = importlib.import_module(common_name)
+
+    assert set(names) <= set(sdk.__all__)
+    assert [
+        name for name in names if getattr(sdk, name) is not getattr(common, name)
+    ] == []
+
+
+@pytest.mark.parametrize(
+    ("sdk_name", "common_name"),
+    sorted((sdk, common) for sdk, (common, _) in PARTIAL_REEXPORTS.items()),
+)
+def test_no_local_copy_in_a_partial_reexport(sdk_name: str, common_name: str) -> None:
+    sdk: ModuleType = importlib.import_module(sdk_name)
+    common: ModuleType = importlib.import_module(common_name)
+    exported: set[str] = set(getattr(common, "__all__", [])) - set(
+        OWN_NAMES.get(sdk_name, {})
+    )
+
+    assert local_definitions(inspect.getsource(sdk), exported) == []
+
+
+@pytest.mark.parametrize(("sdk_name", "names"), sorted(OWN_NAMES.items()))
+def test_own_names_are_real_definitions_with_a_reason(
+    sdk_name: str, names: dict[str, str]
+) -> None:
+    sdk: ModuleType = importlib.import_module(sdk_name)
+    common_name: str = PARTIAL_REEXPORTS[sdk_name][0]
+    common: ModuleType = importlib.import_module(common_name)
+    defined: list[str] = local_definitions(inspect.getsource(sdk), set(names))
+
+    assert sorted(defined) == sorted(names)
+    assert all(reason.strip() for reason in names.values())
+    assert all(getattr(sdk, name) is not getattr(common, name) for name in names)
+
+
+@pytest.mark.parametrize(
+    ("sdk_name", "common_name", "names"),
+    sorted((sdk, common, names) for sdk, (common, names) in PRIVATE_REEXPORTS.items()),
+)
+def test_private_reexports_are_the_common_objects(
+    sdk_name: str, common_name: str, names: tuple[str, ...]
+) -> None:
+    sdk: ModuleType = importlib.import_module(sdk_name)
+    common: ModuleType = importlib.import_module(common_name)
+
+    assert [
+        name for name in names if getattr(sdk, name) is not getattr(common, name)
+    ] == []
+
+
+def test_root_and_spreadsheet_names_are_the_common_objects() -> None:
+    """The root's ``BaseResponseSchema`` and ``spreadsheet.XLSX_MEDIA_TYPE``."""
+    from tempest_common.media import XLSX_MEDIA_TYPE
+    from tempest_common.schemas import BaseResponseSchema
+
+    import tempest_fastapi_sdk
+    from tempest_fastapi_sdk import spreadsheet
+
+    assert tempest_fastapi_sdk.BaseResponseSchema is BaseResponseSchema
+    assert spreadsheet.XLSX_MEDIA_TYPE is XLSX_MEDIA_TYPE
 
 
 def test_request_id_context_var_is_shared() -> None:
@@ -221,6 +366,14 @@ class TestGuardFires:
         assert local_definitions(source, set(common.__all__)) == ["BaseSchema"]
         assert not_shared(copied, common) == [
             "BaseSchema: not the tempest_common.schemas.base object"
+        ]
+
+    def test_own_name_without_an_entry_is_flagged(self) -> None:
+        source: str = "def default_message_catalog() -> None:\n    return None\n"
+        common: ModuleType = importlib.import_module("tempest_common.i18n")
+
+        assert local_definitions(source, set(common.__all__)) == [
+            "default_message_catalog"
         ]
 
     def test_missing_name_is_flagged(self) -> None:
