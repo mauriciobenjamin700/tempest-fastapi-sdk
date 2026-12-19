@@ -2,7 +2,8 @@
 
 Since 1.3.1 (#1099) the AI core lives in ``tempest-agents``, whose raise
 sites build their exception with ``make_error``. Unregistered, that is a
-``TempestAgentsError``, which FastAPI turns into a ``500``. The SDK
+``TempestError`` category (``TempestAgentsError`` is the same class since
+``tempest-agents`` 0.1.1), which FastAPI turns into a ``500``. The SDK
 registers its own classes (``tempest_fastapi_sdk/_agents_errors.py``), so a
 service on 1.3.0 behaviour keeps the same status **without**
 ``register_exception_handlers``, because ``ValidationException`` and
@@ -28,15 +29,16 @@ from tempest_agents.errors import (
     ErrorKindEnum,
     InvalidInputError,
     make_error,
-    register_error_factory,
 )
 
 from tempest_fastapi_sdk import AppException, register_exception_handlers
-from tempest_fastapi_sdk._agents_errors import SDK_ERROR_FACTORIES
 from tempest_fastapi_sdk.exceptions import (
+    ConflictException,
     FileTooLargeException,
     ForbiddenException,
     NotFoundException,
+    TooManyRequestsException,
+    UnauthorizedException,
     ValidationException,
 )
 from tempest_fastapi_sdk.genai import OpenAICompatSpeech
@@ -168,6 +170,9 @@ class TestRegistry:
             (ErrorKindEnum.NOT_FOUND, NotFoundException),
             (ErrorKindEnum.FORBIDDEN, ForbiddenException),
             (ErrorKindEnum.PAYLOAD_TOO_LARGE, FileTooLargeException),
+            (ErrorKindEnum.UNAUTHORIZED, UnauthorizedException),
+            (ErrorKindEnum.CONFLICT, ConflictException),
+            (ErrorKindEnum.TOO_MANY_REQUESTS, TooManyRequestsException),
         ],
     )
     def test_every_kind_builds_its_sdk_exception(
@@ -192,18 +197,29 @@ class TestRegistry:
 
 @pytest.fixture
 def unregistered() -> Iterator[None]:
-    """Remove the SDK factories for one test, then put them back.
+    """Remove every SDK registration for one test, then put it back.
+
+    Since ``tempest-agents`` 0.1.1 the registry is ``tempest_common.errors``'s,
+    and the SDK registers there twice: the lazy factories by kind and the
+    classes by category (``register_error_class``). Both are emptied, so
+    the core falls back to the framework-free category.
 
     Yields:
-        None: Control to the test, with no factory registered.
+        None: Control to the test, with nothing registered.
     """
-    for kind in SDK_ERROR_FACTORIES:
-        register_error_factory(kind, None)
+    from tempest_common.errors import factories
+
+    saved_factories = dict(factories._FACTORIES)
+    saved_classes = dict(factories._CLASS_FACTORIES)
+    factories._FACTORIES.clear()
+    factories._CLASS_FACTORIES.clear()
     try:
         yield
     finally:
-        for kind, factory in SDK_ERROR_FACTORIES.items():
-            register_error_factory(kind, factory)
+        factories._FACTORIES.clear()
+        factories._FACTORIES.update(saved_factories)
+        factories._CLASS_FACTORIES.clear()
+        factories._CLASS_FACTORIES.update(saved_classes)
 
 
 @pytest.mark.usefixtures("unregistered")
@@ -219,3 +235,22 @@ def test_without_the_registration_the_route_answers_500() -> None:
     client = TestClient(_app(), raise_server_exceptions=False)
 
     assert client.get("/long").status_code == 500
+
+
+def test_the_lazy_factory_alone_keeps_the_422() -> None:
+    """The factories are enough when the class registry is empty.
+
+    ``import tempest_fastapi_sdk.genai`` cannot import the exceptions (it is
+    framework-free), so before anything imports them only the lazy
+    factories stand between the core and a ``500``.
+    """
+    from tempest_common.errors import factories
+
+    saved_classes = dict(factories._CLASS_FACTORIES)
+    factories._CLASS_FACTORIES.clear()
+    try:
+        error = make_error(ErrorKindEnum.INVALID_INPUT, "boom")
+    finally:
+        factories._CLASS_FACTORIES.update(saved_classes)
+
+    assert type(error) is ValidationException

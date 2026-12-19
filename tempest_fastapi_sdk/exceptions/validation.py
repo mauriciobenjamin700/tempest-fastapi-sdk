@@ -3,14 +3,21 @@
 from collections.abc import Iterable
 from typing import Any, ClassVar
 
+from tempest_common.errors import InvalidInputError
+
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
-class ValidationException(AppException):
+class ValidationException(AppException, InvalidInputError):  # noqa: N818
     """Raised when input fails a business rule beyond Pydantic.
 
     Pydantic emits 422 automatically for schema validation; use this
     for downstream rules that only the service layer can enforce.
+
+    Also a :class:`tempest_common.errors.InvalidInputError` (#1104), so code
+    without a web framework catches it with ``except InvalidInputError``, and
+    ``tempest_common.errors.make_error(InvalidInputError, ...)`` builds this
+    class once :mod:`tempest_fastapi_sdk.exceptions` is imported.
     """
 
     status_code: int = 422

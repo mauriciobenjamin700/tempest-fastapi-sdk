@@ -272,14 +272,19 @@ def test_every_module_is_classified() -> None:
 
 
 def test_the_sdk_registers_its_exceptions_as_the_agents_factories() -> None:
+    """``tempest-agents`` 0.1.1 raises through the common registry (#1104)."""
     import tempest_agents.errors as errors
+    import tempest_common.errors as common
+    from tempest_common.errors import factories
 
     import tempest_fastapi_sdk.genai  # noqa: F401
     from tempest_fastapi_sdk._agents_errors import SDK_ERROR_FACTORIES
 
+    assert errors.make_error is common.make_error
+    assert errors.ErrorKindEnum is common.ErrorKindEnum
     assert set(SDK_ERROR_FACTORIES) == set(errors.ErrorKindEnum)
     assert {
-        kind: errors._FACTORIES.get(kind) for kind in errors.ErrorKindEnum
+        kind: factories._FACTORIES.get(kind) for kind in errors.ErrorKindEnum
     } == SDK_ERROR_FACTORIES
 
 

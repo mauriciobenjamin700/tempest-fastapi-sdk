@@ -201,3 +201,60 @@ def test_every_status_code_the_handler_maps_is_translated() -> None:
             f"{locale} has no message for status code(s) the HTTP handler "
             f"maps: {missing}"
         )
+
+
+def _repeated_keys(
+    sdk: dict[str, dict[str, str]], common: dict[str, dict[str, str]]
+) -> dict[str, list[str]]:
+    """Return, per locale, the keys of the SDK table ``tempest-common`` also has.
+
+    Args:
+        sdk (dict[str, dict[str, str]]): The SDK's own table.
+        common (dict[str, dict[str, str]]): The table of ``tempest-common``.
+
+    Returns:
+        dict[str, list[str]]: ``{locale: keys}``, only for locales with a
+        repeated key; empty when the two tables are disjoint.
+    """
+    return {
+        locale: sorted(set(table) & set(common.get(locale, {})))
+        for locale, table in sdk.items()
+        if set(table) & set(common.get(locale, {}))
+    }
+
+
+def test_the_sdk_table_repeats_no_key_of_tempest_common() -> None:
+    """The generic codes come from ``tempest-common``, once (#1104).
+
+    ``default_message_catalog`` merges the SDK's table over the common
+    catalog, so a repeated key would silently replace the common text —
+    the two copies would drift, and the merged catalog would answer with
+    whichever was written last.
+    """
+    from tempest_common.i18n.messages import _BUILTIN_TRANSLATIONS as COMMON
+
+    from tempest_fastapi_sdk.exceptions.i18n import _SDK_TRANSLATIONS
+
+    assert _repeated_keys(_SDK_TRANSLATIONS, COMMON) == {}
+
+
+def test_the_repeated_key_check_fires() -> None:
+    sdk = {"pt-BR": {"NOT_FOUND": "Recurso não encontrado", "X": "x"}}
+    common = {"pt-BR": {"NOT_FOUND": "Recurso não encontrado"}}
+
+    assert _repeated_keys(sdk, common) == {"pt-BR": ["NOT_FOUND"]}
+
+
+def test_the_catalog_is_the_common_catalog_plus_the_sdk_table() -> None:
+    """Every key of both tables resolves to the same text in the catalog."""
+    from tempest_common.i18n import default_message_catalog as common_catalog
+
+    sdk = default_message_catalog()
+    common = common_catalog()
+
+    for locale, table in _BUILTIN_TRANSLATIONS.items():
+        for key, text in table.items():
+            assert sdk.template(key, locale) == text
+    for locale in common.locales:
+        for key in common._translations[locale]:
+            assert sdk.template(key, locale) == common.template(key, locale)

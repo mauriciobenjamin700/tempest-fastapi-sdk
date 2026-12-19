@@ -1,5 +1,14 @@
-"""Application exception primitives exposed at module level."""
+"""Application exception primitives exposed at module level.
 
+Importing this package registers the SDK's category exceptions in
+``tempest_common.errors`` (``register_error_class``), so
+``tempest_common.errors.make_error`` builds them — see
+:mod:`tempest_fastapi_sdk.exceptions._common_errors`.
+"""
+
+from tempest_fastapi_sdk.exceptions._common_errors import (
+    register_common_error_classes,
+)
 from tempest_fastapi_sdk.exceptions.base import (
     AppException as AppException,
 )
@@ -273,6 +282,8 @@ from tempest_fastapi_sdk.exceptions.wallet import (
 from tempest_fastapi_sdk.exceptions.wallet import (
     PayoutUncertainException as PayoutUncertainException,
 )
+
+register_common_error_classes()
 
 __all__: list[str] = [
     "DEFAULT_CONFLICT_TEMPLATE",
