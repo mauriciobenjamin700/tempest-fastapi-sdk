@@ -1,5 +1,15 @@
 # AI agents
 
+!!! info "The core comes from `tempest-agents`"
+    Since 1.3.1, agents, RAG and providers live in
+    [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/),
+    a package without FastAPI or SQLAlchemy that the SDK installs and
+    re-exports. The `tempest_fastapi_sdk.genai` and
+    `tempest_fastapi_sdk.agents` imports on this page still work and serve the
+    same objects. Outside FastAPI, in a Django project for example, use
+    `tempest-agents` directly: its site has the
+    [recipe with the Django ORM](https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/).
+
 An **agent** takes a goal, decides what to do, calls tools, and reports what
 it did. That last part is what separates it from a chat: the run comes back
 with a **step-by-step trace** — arguments, outputs, timings, failures — plus
@@ -297,7 +307,7 @@ its own `config` wins field by field. `TextGenerator` takes the same
     correctly (3 of 3).
 
     The cut still raises no error, but it no longer leaves no trace:
-    `OllamaGenerator` logs a `WARNING` on `tempest_fastapi_sdk.genai.ollama`
+    `OllamaGenerator` logs a `WARNING` on `tempest_agents.genai.ollama`
     when `prompt_eval_count` lands where Ollama leaves a truncated prompt —
     see [Context window](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai/ollama.md#context-window-num_ctx). The warning
     points at the problem; `num_ctx` is what fixes it.
@@ -621,7 +631,7 @@ URL with the API key. Measured with a handler raising
 the model reads `tool failed: RuntimeError`, the step records
 `RuntimeError: the tool failed (details withheld)`, and the password is not in
 `run.model_dump_json()`. The full exception goes to the log
-(`tempest_fastapi_sdk.agents.agent`).
+(`tempest_agents.agents.agent`).
 
 So raise `AgentToolError` when the model needs to know **what** went wrong to
 try another path ("disk full", "that CEP does not exist"); the rest can escape

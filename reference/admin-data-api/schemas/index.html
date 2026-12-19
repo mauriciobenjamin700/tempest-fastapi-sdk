@@ -12997,7 +12997,7 @@ S(kind=Plain.GROUP).kind == Plain.GROUP  # False
 <p>Both failures type-check, run without error and simply never
 enter the branch, which is the worst shape a comparison can
 take. So: annotate schema fields with
-:class:<code>~tempest_fastapi_sdk.core.BaseStrEnum</code> (or another
+:class:<code>~tempest_common.enums.BaseStrEnum</code> (or another
 <code>str</code>-based enum) and compare with <code>==</code> / <code>in</code>, never
 <code>is</code>. <code>tests/test_enum_schema_guard.py</code> fails when a schema
 in this package annotates a field with a non-<code>str</code> enum.</p>
@@ -13008,7 +13008,8 @@ in this package annotates a field with a non-<code>str</code> enum.</p>
   <p><code>str_strip_whitespace=True</code> trims every <code>str</code> field, which is
 right for names and e-mails and corrupts content: a streaming delta
 <code>" mundo"</code> arrives as <code>"mundo"</code>. Annotate a content field with
-:data:<code>~tempest_fastapi_sdk.utils.RawTextField</code> to keep it exactly as
+<code>Annotated[str, StringConstraints(strip_whitespace=False)]</code>
+(<code>tempest_fastapi_sdk.utils.RawTextField</code>) to keep it exactly as
 sent; it overrides the setting for that field only.</p>
 </details>
 

@@ -422,7 +422,7 @@ nobody ever wrote.
 
 !!! check "A recall failure never stops the agent — and is not silent"
     If the vector store is down, `recall_prompt` logs a `WARNING` on the
-    `tempest_fastapi_sdk.agents.memory` logger, with the traceback, returns
+    `tempest_agents.agents.memory` logger, with the traceback, returns
     an empty string, and the run continues. Recall is an enhancement, not a
     requirement. A broken contract is different: an object without `search`
     (or whose `search` does not take `user_id`, `query` and `top_k`) raises

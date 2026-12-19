@@ -1,5 +1,15 @@
 # Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google)
 
+!!! info "The core comes from `tempest-agents`"
+    Since 1.3.1, agents, RAG and providers live in
+    [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/),
+    a package without FastAPI or SQLAlchemy that the SDK installs and
+    re-exports. The `tempest_fastapi_sdk.genai` and
+    `tempest_fastapi_sdk.agents` imports on this page still work and serve the
+    same objects. Outside FastAPI, in a Django project for example, use
+    `tempest-agents` directly: its site has the
+    [recipe with the Django ORM](https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/).
+
 The SDK's AI base runs local models — `TextGenerator` (transformers) or
 `OllamaGenerator` (daemon). Sometimes the number that matters is not RAM but
 **cost per token**, or you need a model that does not fit on your machine.

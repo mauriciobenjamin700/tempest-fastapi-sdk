@@ -13271,7 +13271,7 @@ com convicção algo que ninguém escreveu.</p>
 <div class="admonition check">
 <p class="admonition-title">Falha de recall não derruba o agente — e não passa calada</p>
 <p>Se o vector store estiver fora, <code>recall_prompt</code> registra um <code>WARNING</code> no
-logger <code>tempest_fastapi_sdk.agents.memory</code>, com o traceback, devolve
+logger <code>tempest_agents.agents.memory</code>, com o traceback, devolve
 string vazia e a execução segue. Recall é melhoria, não requisito. Erro
 de contrato é outra coisa: um objeto sem <code>search</code> (ou cujo <code>search</code> não
 aceita <code>user_id</code>, <code>query</code> e <code>top_k</code>) levanta <code>AttributeError</code> /

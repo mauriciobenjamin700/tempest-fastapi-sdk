@@ -13274,7 +13274,7 @@ nobody ever wrote.</p>
 <div class="admonition check">
 <p class="admonition-title">A recall failure never stops the agent — and is not silent</p>
 <p>If the vector store is down, <code>recall_prompt</code> logs a <code>WARNING</code> on the
-<code>tempest_fastapi_sdk.agents.memory</code> logger, with the traceback, returns
+<code>tempest_agents.agents.memory</code> logger, with the traceback, returns
 an empty string, and the run continues. Recall is an enhancement, not a
 requirement. A broken contract is different: an object without <code>search</code>
 (or whose <code>search</code> does not take <code>user_id</code>, <code>query</code> and <code>top_k</code>) raises

@@ -12795,6 +12795,17 @@
 
 
 <h1 id="agentes-de-ia">Agentes de IA<a class="headerlink" href="#agentes-de-ia" title="Permanent link">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">O núcleo vem do <code>tempest-agents</code></p>
+<p>Desde a 1.3.1, agentes, RAG e providers moram no
+<a href="https://mauriciobenjamin700.github.io/tempest-agents/"><code>tempest-agents</code></a>,
+um pacote sem FastAPI nem SQLAlchemy que o SDK instala e reexporta. Os
+imports de <code>tempest_fastapi_sdk.genai</code> e <code>tempest_fastapi_sdk.agents</code>
+desta página continuam valendo e servem os mesmos objetos. Fora do
+FastAPI, num projeto Django por exemplo, use o <code>tempest-agents</code> direto:
+o site dele tem a
+<a href="https://mauriciobenjamin700.github.io/tempest-agents/recipes/django/">receita com a ORM do Django</a>.</p>
+</div>
 <p>Um <strong>agente</strong> recebe um objetivo, decide o que fazer, chama ferramentas e
 conta o que fez. Essa última parte é o que o separa de um chat: a execução
 volta com o <strong>traço passo a passo</strong> — argumentos, saídas, tempos, falhas — e
@@ -13118,7 +13129,7 @@ processou 2 051 tokens, o modelo perdeu a pergunta e a execução terminou
 <code>completed</code> com a resposta errada (3 de 3 execuções); com
 <code>num_ctx=32768</code>, processou os 11 551 e respondeu certo (3 de 3).</p>
 <p>O corte continua sem erro, mas não mais sem rastro: o <code>OllamaGenerator</code>
-loga um <code>WARNING</code> em <code>tempest_fastapi_sdk.genai.ollama</code> quando o
+loga um <code>WARNING</code> em <code>tempest_agents.genai.ollama</code> quando o
 <code>prompt_eval_count</code> cai onde o Ollama deixa um prompt truncado — veja
 <a href="../genai/ollama/#janela-de-contexto-num_ctx">Janela de contexto</a>. O aviso
 aponta o problema; quem o resolve é o <code>num_ctx</code>.</p>
@@ -13446,7 +13457,7 @@ com um handler levantando
 o modelo lê <code>tool failed: RuntimeError</code>, o passo registra
 <code>RuntimeError: the tool failed (details withheld)</code>, e a senha não aparece no
 <code>run.model_dump_json()</code>. A exceção completa vai para o log
-(<code>tempest_fastapi_sdk.agents.agent</code>).</p>
+(<code>tempest_agents.agents.agent</code>).</p>
 <p>Por isso, levante <code>AgentToolError</code> quando o modelo precisa saber <strong>o que</strong>
 deu errado para tentar outro caminho ("disco cheio", "esse CEP não existe");
 o resto pode subir cru. Em desenvolvimento,

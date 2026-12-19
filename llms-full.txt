@@ -156,6 +156,10 @@ pip install tempest-fastapi-sdk
 
 Requires **Python 3.12+** (3.12, 3.13 and 3.14) and **FastAPI 0.166.0+**, the release that added lifespan dependencies ([recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/lifespan-dependencies.md)).
 
+Since 1.3.1 the base package brings [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/) (only `pydantic` and `httpx`), where `BaseSchema`, the enum bases, the request id, the `HTTPClient` with its retry and SSRF guard, `ModelLifecycle` and `tempest_fastapi_sdk.text` come from. The imports stay the same: `tempest_fastapi_sdk.schemas.base.BaseSchema` is the same object as `tempest_common.schemas.BaseSchema`.
+
+It also brings [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/) (only `pydantic`, `httpx` and `tempest-common`), where agents, RAG and providers live, without FastAPI or SQLAlchemy. `tempest_fastapi_sdk.genai` and `tempest_fastapi_sdk.agents` re-export the same objects from their usual paths, and each `[genai*]` extra installs the matching `tempest-agents` extra (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` plus `pgvector`, the others without the prefix).
+
 !!! tip "Use `uv` instead"
     `uv add tempest-fastapi-sdk` is faster and writes to `pyproject.toml` for you.
 
@@ -9767,6 +9771,16 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/age
 
 # AI agents
 
+!!! info "The core comes from `tempest-agents`"
+    Since 1.3.1, agents, RAG and providers live in
+    [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/),
+    a package without FastAPI or SQLAlchemy that the SDK installs and
+    re-exports. The `tempest_fastapi_sdk.genai` and
+    `tempest_fastapi_sdk.agents` imports on this page still work and serve the
+    same objects. Outside FastAPI, in a Django project for example, use
+    `tempest-agents` directly: its site has the
+    [recipe with the Django ORM](https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/).
+
 An **agent** takes a goal, decides what to do, calls tools, and reports what
 it did. That last part is what separates it from a chat: the run comes back
 with a **step-by-step trace** — arguments, outputs, timings, failures — plus
@@ -10064,7 +10078,7 @@ its own `config` wins field by field. `TextGenerator` takes the same
     correctly (3 of 3).
 
     The cut still raises no error, but it no longer leaves no trace:
-    `OllamaGenerator` logs a `WARNING` on `tempest_fastapi_sdk.genai.ollama`
+    `OllamaGenerator` logs a `WARNING` on `tempest_agents.genai.ollama`
     when `prompt_eval_count` lands where Ollama leaves a truncated prompt —
     see [Context window](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai/ollama.md#context-window-num_ctx). The warning
     points at the problem; `num_ctx` is what fixes it.
@@ -10388,7 +10402,7 @@ URL with the API key. Measured with a handler raising
 the model reads `tool failed: RuntimeError`, the step records
 `RuntimeError: the tool failed (details withheld)`, and the password is not in
 `run.model_dump_json()`. The full exception goes to the log
-(`tempest_fastapi_sdk.agents.agent`).
+(`tempest_agents.agents.agent`).
 
 So raise `AgentToolError` when the model needs to know **what** went wrong to
 try another path ("disk full", "that CEP does not exist"); the rest can escape
@@ -11316,7 +11330,7 @@ nobody ever wrote.
 
 !!! check "A recall failure never stops the agent — and is not silent"
     If the vector store is down, `recall_prompt` logs a `WARNING` on the
-    `tempest_fastapi_sdk.agents.memory` logger, with the traceback, returns
+    `tempest_agents.agents.memory` logger, with the traceback, returns
     an empty string, and the run continues. Recall is an enhancement, not a
     requirement. A broken contract is different: an object without `search`
     (or whose `search` does not take `user_id`, `query` and `top_k`) raises
@@ -14949,7 +14963,7 @@ next turn, taken from
 [`messages_seen`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/agents-testing.md#testing-what-a-tool-put-in-front-of-the-model).
 An exception that is not an `AgentToolError` takes its text to neither: the
 model reads only the type, the trace keeps only the type, and the whole
-exception goes to the log (`tempest_fastapi_sdk.agents.agent`). Its text was:
+exception goes to the log (`tempest_agents.agents.agent`). Its text was:
 
 ```text
 HTTPStatusError: Server error '503 Service Unavailable' for url 'https://cep.example.com/cep/64600000?apikey=s3cr3t'
@@ -42572,6 +42586,16 @@ tries again every 5 s. Enable it with
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/genai-hosted.md
 
 # Hosted generative AI (Anthropic, OpenAI, DeepSeek, Google)
+
+!!! info "The core comes from `tempest-agents`"
+    Since 1.3.1, agents, RAG and providers live in
+    [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/),
+    a package without FastAPI or SQLAlchemy that the SDK installs and
+    re-exports. The `tempest_fastapi_sdk.genai` and
+    `tempest_fastapi_sdk.agents` imports on this page still work and serve the
+    same objects. Outside FastAPI, in a Django project for example, use
+    `tempest-agents` directly: its site has the
+    [recipe with the Django ORM](https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/).
 
 The SDK's AI base runs local models — `TextGenerator` (transformers) or
 `OllamaGenerator` (daemon). Sometimes the number that matters is not RAM but
@@ -75083,6 +75107,16 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/gen
 
 # Self-hosted generative AI
 
+!!! info "The core comes from `tempest-agents`"
+    Since 1.3.1, agents, RAG and providers live in
+    [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/en/),
+    a package without FastAPI or SQLAlchemy that the SDK installs and
+    re-exports. The `tempest_fastapi_sdk.genai` and
+    `tempest_fastapi_sdk.agents` imports on this page still work and serve the
+    same objects. Outside FastAPI, in a Django project for example, use
+    `tempest-agents` directly: its site has the
+    [recipe with the Django ORM](https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/).
+
 Run HuggingFace models on **your own hardware** — no external API, no data
 leaving your servers. This page is the index of the
 `tempest_fastapi_sdk.genai` module: each task lives on a subpage, and the
@@ -78289,12 +78323,12 @@ two generators with different defaults never answer from each other's cache.
     own size (1243 at `num_ctx` 2048).
 
     So `OllamaGenerator` logs a `WARNING` on the
-    `tempest_fastapi_sdk.genai.ollama` logger when `prompt_eval_count` lands
+    `tempest_agents.genai.ollama` logger when `prompt_eval_count` lands
     between half the window and half plus 16 (or reaches the whole window),
     with the model, the count and the window in the text and in `extra`:
 
     ```text
-    WARNING tempest_fastapi_sdk.genai.ollama: Ollama model 'qwen2.5:0.5b'
+    WARNING tempest_agents.genai.ollama: Ollama model 'qwen2.5:0.5b'
     evaluated 2050 prompt tokens with a 4096-token context window: an
     overflowing prompt is cut to about half the window without an error, so
     this prompt was likely truncated. Raise num_ctx on the generator.
@@ -106228,6 +106262,71 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.3.1] — 2026-12-19
+
+### Changed
+
+- **`import tempest_fastapi_sdk.genai` não carrega mais o painel admin nem o
+  SQLAlchemy (#1099).** Logística interna, sem mudança de nome, objeto ou
+  comportamento HTTP: os `__init__` de `genai`, `genai.audio`, `agents`,
+  `chat` e `schemas` passaram a carregar cada nome no primeiro acesso, e
+  importar `genai`, `agents`, `genai.rag` ou `genai.providers` não carrega
+  mais `fastapi`, `starlette`, `sqlalchemy` nem `alembic` (antes carregava os
+  quatro). Guard: `tests/test_ai_core_framework_free_guard.py`.
+- **Utilitários sem framework passam a vir do `tempest-common` (#1099);
+  mesmos caminhos e objetos.** O pacote base ganhou `tempest-common>=0.1.0`
+  (só `pydantic` e `httpx`). `schemas.base`, `core.context`, `core.enums`,
+  `utils.http_client`, `utils.retry`, `utils.dict`, `utils.datetime`,
+  `text` e os módulos internos do guard de SSRF, do `ModelLifecycle` e do
+  decode de imagem viraram reexports: todo nome continua no mesmo caminho e
+  é o mesmo objeto do `tempest-common` (`is`), inclusive o `ContextVar` do
+  request id que o `RequestIDMiddleware` escreve e o `HTTPClient` lê. O
+  Pillow continua nos extras de hoje. Guard:
+  `tests/test_common_reexport_guard.py`.
+- **Os registros do retry saem com o logger `tempest_common.http.retry`.**
+  Antes saíam com `tempest_fastapi_sdk.utils.retry`; vale para o
+  `async_retry` sem `logger=` (o default). Filtro ou nível configurado pelo
+  nome antigo deixa de pegar esses registros: troque o nome, ou passe o seu
+  logger em `logger=`. Medido com um `async_retry` que falha duas vezes,
+  antes e depois da troca; fixado em `tests/test_common_reexport_guard.py`.
+- **O núcleo de IA passa a vir do `tempest-agents` (#1099); mesmos caminhos
+  e objetos.** O pacote base ganhou `tempest-agents>=0.1.0` (só `pydantic`,
+  `httpx` e `tempest-common`). Os módulos de `tempest_fastapi_sdk.genai` e
+  `tempest_fastapi_sdk.agents` que existem no `tempest-agents` viraram
+  reexports: todo nome continua no mesmo caminho e é o mesmo objeto
+  (`is`). Ficam no SDK os routers, `genai.admin`, `genai.usage`,
+  `genai.audio.profiles`, `agents.fact_stores`, `agents.storage`,
+  `genai.rag.pg_memory`, o `PgVectorStore` e o `municipality_search_tool`.
+  Cada extra `[genai*]` instala o extra correspondente do `tempest-agents`
+  (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` mais o `pgvector`, os
+  outros sem o prefixo), com o mesmo conjunto de pacotes de antes mais o
+  `tempest-agents`. O núcleo levanta as exceções do SDK
+  (`ValidationException`, `FileTooLargeException`...) porque o SDK as
+  registra no `tempest-agents` ao importar `genai`/`agents`: sem
+  `register_exception_handlers`, a rota continua respondendo `422`/`413`.
+  Guards: `tests/test_agents_reexport_guard.py` e
+  `tests/genai/test_agents_error_factories.py`.
+- **O `__module__` das classes e funções do núcleo passa a ser
+  `tempest_agents.<caminho>`.** `tempest_fastapi_sdk.genai.TextGenerator.__module__`
+  era `tempest_fastapi_sdk.genai.text` e agora é `tempest_agents.genai.text`,
+  com o mesmo sufixo em todo módulo; o nome dos loggers do núcleo muda junto
+  (`tempest_agents.genai.pipeline`...).
+- **As mensagens de `ImportError` de extra ausente no núcleo movido apontam
+  o `tempest-agents`.** (O código que fica no SDK, como `modelops`, segue
+  citando `tempest-fastapi-sdk[...]`.) Antes: `Install with: pip install
+  tempest-fastapi-sdk[genai]`; agora: `Install with: pip install
+  tempest-agents[local]` (e `[audio]`, `[rag]`... para os outros). Instalar o
+  extra `[genai*]` do SDK continua resolvendo, porque ele instala o mesmo.
+- **O User-Agent padrão do `ContentExtractor` passa a ser
+  `tempest-agents/genai`.** Antes era `tempest-fastapi-sdk/genai`; quem
+  precisa do valor antigo passa `user_agent=`.
+- **`ConversationTranscriber.transcribe(identify_with=...)` fica genérico.**
+  A anotação era `VoiceProfileService | None` com `session: AsyncSession |
+  None`; agora é `VoiceIdentifier[SessionT] | None` com `session: SessionT |
+  None`. O `VoiceProfileService` satisfaz `VoiceIdentifier[AsyncSession]`,
+  então a chamada de antes continua aceita pelo type-checker
+  (`tests/test_agents_reexport_guard.py` roda o `mypy --strict`).
 
 ## [1.3.0] — 2026-12-19
 

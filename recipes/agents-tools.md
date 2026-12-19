@@ -376,7 +376,7 @@ seguinte, tirada de
 [`messages_seen`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/agents-testing.md#testar-o-que-a-ferramenta-pos-na-frente-do-modelo).
 Exceção que não é `AgentToolError` não leva o texto para nenhum dos dois: o
 modelo lê só o tipo, o traço guarda só o tipo, e a exceção inteira vai para o
-log (`tempest_fastapi_sdk.agents.agent`). O texto dela era este:
+log (`tempest_agents.agents.agent`). O texto dela era este:
 
 ```text
 HTTPStatusError: Server error '503 Service Unavailable' for url 'https://cep.example.com/cep/64600000?apikey=s3cr3t'

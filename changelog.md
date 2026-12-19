@@ -7,6 +7,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-12-19
+
+### Changed
+
+- **`import tempest_fastapi_sdk.genai` não carrega mais o painel admin nem o
+  SQLAlchemy (#1099).** Logística interna, sem mudança de nome, objeto ou
+  comportamento HTTP: os `__init__` de `genai`, `genai.audio`, `agents`,
+  `chat` e `schemas` passaram a carregar cada nome no primeiro acesso, e
+  importar `genai`, `agents`, `genai.rag` ou `genai.providers` não carrega
+  mais `fastapi`, `starlette`, `sqlalchemy` nem `alembic` (antes carregava os
+  quatro). Guard: `tests/test_ai_core_framework_free_guard.py`.
+- **Utilitários sem framework passam a vir do `tempest-common` (#1099);
+  mesmos caminhos e objetos.** O pacote base ganhou `tempest-common>=0.1.0`
+  (só `pydantic` e `httpx`). `schemas.base`, `core.context`, `core.enums`,
+  `utils.http_client`, `utils.retry`, `utils.dict`, `utils.datetime`,
+  `text` e os módulos internos do guard de SSRF, do `ModelLifecycle` e do
+  decode de imagem viraram reexports: todo nome continua no mesmo caminho e
+  é o mesmo objeto do `tempest-common` (`is`), inclusive o `ContextVar` do
+  request id que o `RequestIDMiddleware` escreve e o `HTTPClient` lê. O
+  Pillow continua nos extras de hoje. Guard:
+  `tests/test_common_reexport_guard.py`.
+- **Os registros do retry saem com o logger `tempest_common.http.retry`.**
+  Antes saíam com `tempest_fastapi_sdk.utils.retry`; vale para o
+  `async_retry` sem `logger=` (o default). Filtro ou nível configurado pelo
+  nome antigo deixa de pegar esses registros: troque o nome, ou passe o seu
+  logger em `logger=`. Medido com um `async_retry` que falha duas vezes,
+  antes e depois da troca; fixado em `tests/test_common_reexport_guard.py`.
+- **O núcleo de IA passa a vir do `tempest-agents` (#1099); mesmos caminhos
+  e objetos.** O pacote base ganhou `tempest-agents>=0.1.0` (só `pydantic`,
+  `httpx` e `tempest-common`). Os módulos de `tempest_fastapi_sdk.genai` e
+  `tempest_fastapi_sdk.agents` que existem no `tempest-agents` viraram
+  reexports: todo nome continua no mesmo caminho e é o mesmo objeto
+  (`is`). Ficam no SDK os routers, `genai.admin`, `genai.usage`,
+  `genai.audio.profiles`, `agents.fact_stores`, `agents.storage`,
+  `genai.rag.pg_memory`, o `PgVectorStore` e o `municipality_search_tool`.
+  Cada extra `[genai*]` instala o extra correspondente do `tempest-agents`
+  (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` mais o `pgvector`, os
+  outros sem o prefixo), com o mesmo conjunto de pacotes de antes mais o
+  `tempest-agents`. O núcleo levanta as exceções do SDK
+  (`ValidationException`, `FileTooLargeException`...) porque o SDK as
+  registra no `tempest-agents` ao importar `genai`/`agents`: sem
+  `register_exception_handlers`, a rota continua respondendo `422`/`413`.
+  Guards: `tests/test_agents_reexport_guard.py` e
+  `tests/genai/test_agents_error_factories.py`.
+- **O `__module__` das classes e funções do núcleo passa a ser
+  `tempest_agents.<caminho>`.** `tempest_fastapi_sdk.genai.TextGenerator.__module__`
+  era `tempest_fastapi_sdk.genai.text` e agora é `tempest_agents.genai.text`,
+  com o mesmo sufixo em todo módulo; o nome dos loggers do núcleo muda junto
+  (`tempest_agents.genai.pipeline`...).
+- **As mensagens de `ImportError` de extra ausente no núcleo movido apontam
+  o `tempest-agents`.** (O código que fica no SDK, como `modelops`, segue
+  citando `tempest-fastapi-sdk[...]`.) Antes: `Install with: pip install
+  tempest-fastapi-sdk[genai]`; agora: `Install with: pip install
+  tempest-agents[local]` (e `[audio]`, `[rag]`... para os outros). Instalar o
+  extra `[genai*]` do SDK continua resolvendo, porque ele instala o mesmo.
+- **O User-Agent padrão do `ContentExtractor` passa a ser
+  `tempest-agents/genai`.** Antes era `tempest-fastapi-sdk/genai`; quem
+  precisa do valor antigo passa `user_agent=`.
+- **`ConversationTranscriber.transcribe(identify_with=...)` fica genérico.**
+  A anotação era `VoiceProfileService | None` com `session: AsyncSession |
+  None`; agora é `VoiceIdentifier[SessionT] | None` com `session: SessionT |
+  None`. O `VoiceProfileService` satisfaz `VoiceIdentifier[AsyncSession]`,
+  então a chamada de antes continua aceita pelo type-checker
+  (`tests/test_agents_reexport_guard.py` roda o `mypy --strict`).
+
 ## [1.3.0] — 2026-12-19
 
 ### Changed

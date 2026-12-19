@@ -12828,7 +12828,7 @@ over free-form passages lives in :mod:<code>tempest_fastapi_sdk.genai</code>
 
 
 <a href="#tempest_fastapi_sdk.text.FuzzyIndex" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FuzzyIndex</span><span class="p">(</span><span class="n">entries</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">]]</span> <span class="o">=</span> <span class="p">())</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FuzzyIndex</span><span class="p">(</span><span class="n">entries</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">]]</span> <span class="o">=</span> <span class="p">())</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12836,7 +12836,7 @@ over free-form passages lives in :mod:<code>tempest_fastapi_sdk.genai</code>
 
 
         <p>Names mapped to values, searchable exactly and with typos.</p>
-<p>Keys are normalized with :func:<code>~tempest_fastapi_sdk.text.normalize_text</code>
+<p>Keys are normalized with :func:<code>~tempest_common.text.normalize_text</code>
 on the way in and on every query, so <code>"São Paulo"</code>, <code>"sao paulo"</code>
 and <code>"SAO PAULO"</code> are one key. One key may hold several values (two
 towns with the same name); every value comes back.</p>
@@ -12864,7 +12864,7 @@ index.search("sao paolo")[0].value  # 1
                 <code>entries</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="tuple">tuple</span>[<span title="str">str</span>, <span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="tuple">tuple</span>[<span title="str">str</span>, <span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12907,7 +12907,7 @@ index.search("sao paolo")[0].value  # 1
 
 
 <a href="#tempest_fastapi_sdk.text.FuzzyIndex.add" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">add</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">add</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n"><span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12948,7 +12948,7 @@ an empty string is ignored.</p>
                 <code>value</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span></code>
+                  <code><span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12975,7 +12975,7 @@ an empty string is ignored.</p>
 
 
 <a href="#tempest_fastapi_sdk.text.FuzzyIndex.exact" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">exact</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">exact</span><span class="p">(</span><span class="n">query</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13025,7 +13025,7 @@ an empty string is ignored.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span>]</code>
+                  <code><span title="list">list</span>[<span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13056,7 +13056,7 @@ an empty string is ignored.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">]]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a></span><span class="p">[</span><span class="n"><span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span></span><span class="p">]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13144,7 +13144,7 @@ an empty string is ignored.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a>[<span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a>[<span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13159,7 +13159,7 @@ an empty string is ignored.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a>[<span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a>[<span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13174,7 +13174,7 @@ an empty string is ignored.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a>[<span title="tempest_fastapi_sdk.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.fuzzy.FuzzyMatch&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.FuzzyMatch">FuzzyMatch</a>[<span title="tempest_common.text.fuzzy.FuzzyIndex[T]">T</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13234,7 +13234,7 @@ an empty string is ignored.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.text.FuzzyMatch" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FuzzyMatch</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.text.fuzzy.FuzzyMatch[T]">T</span></span><span class="p">,</span> <span class="n">score</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FuzzyMatch</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">value</span><span class="p">:</span> <span class="n"><span title="tempest_common.text.fuzzy.FuzzyMatch[T]">T</span></span><span class="p">,</span> <span class="n">score</span><span class="p">:</span> <span class="n"><span title="float">float</span></span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13268,7 +13268,7 @@ an empty string is ignored.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.text.FuzzyMatch.value">value</span></code></td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.text.fuzzy.FuzzyMatch[T]">T</span></code>
+                  <code><span title="tempest_common.text.fuzzy.FuzzyMatch[T]">T</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13284,7 +13284,7 @@ an empty string is ignored.</p>
             <td>
               <div class="doc-md-description">
                 <p><code>1.0</code> for an exact match, lower for each edit
-(:func:<code>~tempest_fastapi_sdk.text.similarity</code>).</p>
+(:func:<code>~tempest_common.text.similarity</code>).</p>
               </div>
             </td>
           </tr>
@@ -13699,7 +13699,7 @@ its base and loses its accent; <code>"ç"</code> becomes <code>"c"</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a></span><span class="p">]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13754,7 +13754,7 @@ its base and loses its accent; <code>"ç"</code> becomes <code>"c"</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13769,7 +13769,7 @@ its base and loses its accent; <code>"ç"</code> becomes <code>"c"</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13784,7 +13784,7 @@ its base and loses its accent; <code>"ç"</code> becomes <code>"c"</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.text.normalize.Token&lt;/code&gt;)" href="#tempest_fastapi_sdk.text.Token">Token</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">

@@ -12644,6 +12644,17 @@
 
 
 <h1 id="self-hosted-generative-ai">Self-hosted generative AI<a class="headerlink" href="#self-hosted-generative-ai" title="Permanent link">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">The core comes from <code>tempest-agents</code></p>
+<p>Since 1.3.1, agents, RAG and providers live in
+<a href="https://mauriciobenjamin700.github.io/tempest-agents/en/"><code>tempest-agents</code></a>,
+a package without FastAPI or SQLAlchemy that the SDK installs and
+re-exports. The <code>tempest_fastapi_sdk.genai</code> and
+<code>tempest_fastapi_sdk.agents</code> imports on this page still work and serve the
+same objects. Outside FastAPI, in a Django project for example, use
+<code>tempest-agents</code> directly: its site has the
+<a href="https://mauriciobenjamin700.github.io/tempest-agents/en/recipes/django/">recipe with the Django ORM</a>.</p>
+</div>
 <p>Run HuggingFace models on <strong>your own hardware</strong> — no external API, no data
 leaving your servers. This page is the index of the
 <code>tempest_fastapi_sdk.genai</code> module: each task lives on a subpage, and the

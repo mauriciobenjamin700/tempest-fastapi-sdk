@@ -215,12 +215,12 @@ two generators with different defaults never answer from each other's cache.
     own size (1243 at `num_ctx` 2048).
 
     So `OllamaGenerator` logs a `WARNING` on the
-    `tempest_fastapi_sdk.genai.ollama` logger when `prompt_eval_count` lands
+    `tempest_agents.genai.ollama` logger when `prompt_eval_count` lands
     between half the window and half plus 16 (or reaches the whole window),
     with the model, the count and the window in the text and in `extra`:
 
     ```text
-    WARNING tempest_fastapi_sdk.genai.ollama: Ollama model 'qwen2.5:0.5b'
+    WARNING tempest_agents.genai.ollama: Ollama model 'qwen2.5:0.5b'
     evaluated 2050 prompt tokens with a 4096-token context window: an
     overflowing prompt is cut to about half the window without an error, so
     this prompt was likely truncated. Raise num_ctx on the generator.

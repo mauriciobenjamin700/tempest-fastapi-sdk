@@ -421,7 +421,7 @@ com convicção algo que ninguém escreveu.
 
 !!! check "Falha de recall não derruba o agente — e não passa calada"
     Se o vector store estiver fora, `recall_prompt` registra um `WARNING` no
-    logger `tempest_fastapi_sdk.agents.memory`, com o traceback, devolve
+    logger `tempest_agents.agents.memory`, com o traceback, devolve
     string vazia e a execução segue. Recall é melhoria, não requisito. Erro
     de contrato é outra coisa: um objeto sem `search` (ou cujo `search` não
     aceita `user_id`, `query` e `top_k`) levanta `AttributeError` /

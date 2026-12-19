@@ -13374,6 +13374,11 @@ per person (replaced, not stacked), a client-generated <code>client_id</code> th
 makes a retried send idempotent, a revoke that <strong>clears</strong> the body while
 keeping the row so replies still have something to quote, and a direct
 conversation that cannot be created twice for the same pair.</p>
+<p>Names load on first access (PEP 562) through :func:<code>__getattr__</code>, so
+importing this package does not import every submodule it re-exports:
+the models, the service and the router load only when one of their names is
+used, so the enums and the schemas import without SQLAlchemy. Type checkers
+read the names from the <code>TYPE_CHECKING</code> block.</p>
 
 
 

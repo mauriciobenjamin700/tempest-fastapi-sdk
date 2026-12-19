@@ -12930,10 +12930,10 @@ at the default 4096, 4098 at 8192 and 8194 at 16384; the 2026-11-26/27 study saw
 <code>ministral-3:14b</code>) at the default. A prompt that fits comes back with its
 own size (1243 at <code>num_ctx</code> 2048).</p>
 <p>So <code>OllamaGenerator</code> logs a <code>WARNING</code> on the
-<code>tempest_fastapi_sdk.genai.ollama</code> logger when <code>prompt_eval_count</code> lands
+<code>tempest_agents.genai.ollama</code> logger when <code>prompt_eval_count</code> lands
 between half the window and half plus 16 (or reaches the whole window),
 with the model, the count and the window in the text and in <code>extra</code>:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>WARNING tempest_fastapi_sdk.genai.ollama: Ollama model 'qwen2.5:0.5b'
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>WARNING tempest_agents.genai.ollama: Ollama model 'qwen2.5:0.5b'
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>evaluated 2050 prompt tokens with a 4096-token context window: an
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>overflowing prompt is cut to about half the window without an error, so
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>this prompt was likely truncated. Raise num_ctx on the generator.

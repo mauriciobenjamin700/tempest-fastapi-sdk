@@ -16727,7 +16727,7 @@ the client upload directly.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">failure_threshold</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">recovery_seconds</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">30.0</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">default_headers</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -16738,7 +16738,7 @@ the client upload directly.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.REQUEST_ID_HEADER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.REQUEST_ID_HEADER">REQUEST_ID_HEADER</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.REQUEST_ID_HEADER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.REQUEST_ID_HEADER">REQUEST_ID_HEADER</a></span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">transport</span><span class="p">:</span> <span class="n"><span title="httpx.AsyncBaseTransport">AsyncBaseTransport</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
 </span></code></pre></div>
@@ -16816,7 +16816,7 @@ Overridable per call.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16940,7 +16940,7 @@ decides where the id is read from.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.REQUEST_ID_HEADER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.REQUEST_ID_HEADER">REQUEST_ID_HEADER</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.REQUEST_ID_HEADER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.REQUEST_ID_HEADER">REQUEST_ID_HEADER</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -17068,19 +17068,19 @@ when <code>retry_policy.max_attempts</code> is below <code>1</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">content</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPRequestContent&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">files</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPRequestFiles&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">headers</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="httpx.Response">Response</span></span>
@@ -17177,7 +17177,7 @@ with <code>data</code>, <code>content</code> and <code>files</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17201,7 +17201,7 @@ body.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17224,7 +17224,7 @@ is neither JSON nor a form.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17329,7 +17329,7 @@ merged on top of <code>default_headers</code> + propagated
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CircuitOpenError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.CircuitOpenError&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.CircuitOpenError">CircuitOpenError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CircuitOpenError&lt;/span&gt; (&lt;code&gt;tempest_common.http.client.CircuitOpenError&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.CircuitOpenError">CircuitOpenError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17862,19 +17862,19 @@ the retries.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">content</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPRequestContent&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">files</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPRequestFiles&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">headers</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncGenerator">AsyncGenerator</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
@@ -17984,7 +17984,7 @@ away rather than at garbage collection.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18005,7 +18005,7 @@ away rather than at garbage collection.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18026,7 +18026,7 @@ away rather than at garbage collection.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18118,7 +18118,7 @@ top of the defaults + propagated <code>X-Request-ID</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CircuitOpenError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.CircuitOpenError&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.CircuitOpenError">CircuitOpenError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CircuitOpenError&lt;/span&gt; (&lt;code&gt;tempest_common.http.client.CircuitOpenError&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.CircuitOpenError">CircuitOpenError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18179,19 +18179,19 @@ error (the last exception is re-raised).</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">content</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPRequestContent&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">files</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPRequestFiles&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">headers</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">timeout</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncGenerator">AsyncGenerator</span></span><span class="p">[</span><span class="n"><span title="bytes">bytes</span></span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
@@ -18291,7 +18291,7 @@ stream, a file download. Chunks arrive as the server flushes them.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestData&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestData">HTTPRequestData</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18312,7 +18312,7 @@ stream, a file download. Chunks arrive as the server flushes them.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestContent">HTTPRequestContent</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18333,7 +18333,7 @@ stream, a file download. Chunks arrive as the server flushes them.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPRequestFiles&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPRequestFiles">HTTPRequestFiles</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18414,7 +18414,7 @@ stream, a file download. Chunks arrive as the server flushes them.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CircuitOpenError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.CircuitOpenError&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.CircuitOpenError">CircuitOpenError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;CircuitOpenError&lt;/span&gt; (&lt;code&gt;tempest_common.http.client.CircuitOpenError&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.CircuitOpenError">CircuitOpenError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18504,25 +18504,25 @@ error.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">|</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPFileContent&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span><span class="p">]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span><span class="p">]</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">|</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPFileContent&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">|</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPFileContent&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPFileContent&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFileContent">HTTPFileContent</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]]</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -18600,12 +18600,12 @@ error.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPFilePart&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFilePart">HTTPFilePart</a></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPFilePart&lt;/span&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPFilePart&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFilePart">HTTPFilePart</a></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;HTTPFilePart&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.http_client.HTTPFilePart&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFilePart">HTTPFilePart</a></span><span class="p">]]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.client.HTTPFilePart&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.http_client.HTTPFilePart">HTTPFilePart</a></span><span class="p">]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -18722,7 +18722,7 @@ branch on it (e.g. fall back to a cache or a queue).</p>
 when the budget runs out. Typing the parameter as
 <code>logging.Logger</code> named the <em>implementation</em> the SDK happens to
 use rather than that requirement — and excluded
-:class:<code>~tempest_fastapi_sdk.utils.LogUtils</code>, which is the logger this
+<code>tempest_fastapi_sdk.utils.LogUtils</code>, which is the logger this
 same SDK hands the service. A module that opens with
 <code>logger: LogUtils = LogUtils(__name__)</code> could not pass that
 <code>logger</code> to a decorator shipped alongside it: the call worked at
@@ -18992,7 +18992,7 @@ attempt.</p>
                 <p>HTTP status codes worth
 retrying. Defaults to common 5xx; <code>429</code> is included
 because it usually means "back off and try again". Read by
-:class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> only —
+:class:<code>~tempest_common.http.HTTPClient</code> only —
 :func:<code>async_retry</code> branches on exceptions instead.</p>
               </div>
             </td>
@@ -19005,7 +19005,7 @@ because it usually means "back off and try again". Read by
             <td>
               <div class="doc-md-description">
                 <p>Whether
-:class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code> retries a request
+:class:<code>~tempest_common.http.HTTPClient</code> retries a request
 whose response did not arrive within the read timeout.
 <code>True</code> (default) suits a call the server answers quickly,
 where a slow read means a stalled connection. Set it to
@@ -19014,9 +19014,9 @@ model generation: the server aborts the request when the
 client gives up, so every retry starts the same work from
 zero and times out again, and the failure arrives after
 <code>max_attempts</code> x the timeout instead of once. The
-generators in :mod:<code>tempest_fastapi_sdk.genai</code> default to
+generators in <code>tempest_fastapi_sdk.genai</code> default to
 <code>False</code>. <code>ConnectError</code> is retried either way, since no
-work started. Read by :class:<code>~tempest_fastapi_sdk.utils.HTTPClient</code>
+work started. Read by :class:<code>~tempest_common.http.HTTPClient</code>
 only.</p>
               </div>
             </td>
@@ -19141,18 +19141,18 @@ only.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">exceptions</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n"><span title="Exception">Exception</span></span><span class="p">,),</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">logger</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryLogger&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.retry.RetryLogger&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryLogger">RetryLogger</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.utils.retry.P">P</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.utils.retry.T">T</span></span><span class="p">]]],</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.utils.retry.P">P</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.utils.retry.T">T</span></span><span class="p">]]]</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">logger</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryLogger&lt;/span&gt; (&lt;code&gt;tempest_common.http.retry.RetryLogger&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryLogger">RetryLogger</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="n"><span title="tempest_common.http.retry.P">P</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="tempest_common.http.retry.T">T</span></span><span class="p">]]],</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[</span><span class="n"><span title="tempest_common.http.retry.P">P</span></span><span class="p">,</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="tempest_common.http.retry.T">T</span></span><span class="p">]]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Retry an async callable with the bounded backoff of <code>policy</code>.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.utils import RetryPolicy, async_retry
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_common.http import RetryPolicy, async_retry
 &gt;&gt;&gt;
 &gt;&gt;&gt; @async_retry(RetryPolicy(max_attempts=5), (ConnectionError,))
 ... async def connect(url: str) -&gt; None:
@@ -19190,7 +19190,7 @@ times is the same bug, later.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.http.retry.RetryPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryPolicy">RetryPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19227,14 +19227,14 @@ propagates immediately, without consuming an attempt.</p>
                 <code>logger</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryLogger&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.retry.RetryLogger&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryLogger">RetryLogger</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RetryLogger&lt;/span&gt; (&lt;code&gt;tempest_common.http.retry.RetryLogger&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.retry.RetryLogger">RetryLogger</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Where the retry and give-up
 records go. Anything with <code>warning</code> and <code>error</code> fits —
 a <code>logging.Logger</code>, or the
-:class:<code>~tempest_fastapi_sdk.utils.LogUtils</code> this SDK hands the
+<code>tempest_fastapi_sdk.utils.LogUtils</code> this SDK hands the
 service. <code>None</code> uses this module's logger.</p>
               </div>
             </td>
@@ -19257,7 +19257,7 @@ service. <code>None</code> uses this module's logger.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>Callable</code></td>            <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="collections.abc.Callable">Callable</span>[<span title="tempest_fastapi_sdk.utils.retry.P">P</span>, <span title="collections.abc.Awaitable">Awaitable</span>[<span title="tempest_fastapi_sdk.utils.retry.T">T</span>]]], <span title="collections.abc.Callable">Callable</span>[<span title="tempest_fastapi_sdk.utils.retry.P">P</span>, <span title="collections.abc.Awaitable">Awaitable</span>[<span title="tempest_fastapi_sdk.utils.retry.T">T</span>]]]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="collections.abc.Callable">Callable</span>[<span title="tempest_common.http.retry.P">P</span>, <span title="collections.abc.Awaitable">Awaitable</span>[<span title="tempest_common.http.retry.T">T</span>]]], <span title="collections.abc.Callable">Callable</span>[<span title="tempest_common.http.retry.P">P</span>, <span title="collections.abc.Awaitable">Awaitable</span>[<span title="tempest_common.http.retry.T">T</span>]]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -37567,10 +37567,10 @@ UTC tzinfo. Aware datetimes are converted to UTC.</p>
 
 <a href="#tempest_fastapi_sdk.utils.dict.modify_dict" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">modify_dict</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="tempest_common.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">exclude</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">include</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">include</span><span class="p">:</span> <span class="n"><span title="tempest_common.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_common.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -37596,7 +37596,7 @@ UTC tzinfo. Aware datetimes are converted to UTC.</p>
                 <code>data</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><span title="tempest_common.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -37628,7 +37628,7 @@ UTC tzinfo. Aware datetimes are converted to UTC.</p>
                 <code>include</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
+                  <code><span title="tempest_common.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -37655,7 +37655,7 @@ the output (these win over keys already in <code>data</code>).</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><span title="tempest_common.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">

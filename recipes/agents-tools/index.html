@@ -13094,7 +13094,7 @@ seguinte, tirada de
 <a href="../agents-testing/#testar-o-que-a-ferramenta-pos-na-frente-do-modelo"><code>messages_seen</code></a>.
 Exceção que não é <code>AgentToolError</code> não leva o texto para nenhum dos dois: o
 modelo lê só o tipo, o traço guarda só o tipo, e a exceção inteira vai para o
-log (<code>tempest_fastapi_sdk.agents.agent</code>). O texto dela era este:</p>
+log (<code>tempest_agents.agents.agent</code>). O texto dela era este:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>HTTPStatusError: Server error '503 Service Unavailable' for url 'https://cep.example.com/cep/64600000?apikey=s3cr3t'
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503
 </span></code></pre></div>

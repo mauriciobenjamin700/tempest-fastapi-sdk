@@ -15599,9 +15599,9 @@ would turn that annotation into a string.</p>
     <div class="doc doc-contents first">
 
         <p>Per-request correlation identifier.</p>
-<p>Set by :class:<code>tempest_fastapi_sdk.api.middlewares.RequestIDMiddleware</code>
+<p>Set by <code>tempest_fastapi_sdk.api.middlewares.RequestIDMiddleware</code>
 on every inbound HTTP request, consumed by
-:class:<code>tempest_fastapi_sdk.core.logging.JSONFormatter</code> so every log
+<code>tempest_fastapi_sdk.core.logging.JSONFormatter</code> so every log
 line carries the originating request ID.</p>
 
     </div>
@@ -15743,7 +15743,7 @@ the old name.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.core.enums._EnumHelpers">_EnumHelpers</span></code>, <code><span title="int">int</span></code>, <code><span title="enum.Enum">Enum</span></code></p>
+              Bases: <code><span title="tempest_common.enums.base._EnumHelpers">_EnumHelpers</span></code>, <code><span title="int">int</span></code>, <code><span title="enum.Enum">Enum</span></code></p>
 
 
 
@@ -15802,7 +15802,7 @@ format specs keep working (<code>f"{Priority.HIGH:03d}"</code> -&gt; <code>"002"
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="tempest_fastapi_sdk.core.enums._EnumHelpers">_EnumHelpers</span></code>, <code><span title="str">str</span></code>, <code><span title="enum.Enum">Enum</span></code></p>
+              Bases: <code><span title="tempest_common.enums.base._EnumHelpers">_EnumHelpers</span></code>, <code><span title="str">str</span></code>, <code><span title="enum.Enum">Enum</span></code></p>
 
 
 
@@ -15864,7 +15864,7 @@ the bare value (<code>"paid"</code>), never <code>"OrderStatus.PAID"</code> — 
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.base.BaseStrEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -15873,9 +15873,9 @@ the bare value (<code>"paid"</code>), never <code>"OrderStatus.PAID"</code> — 
 so a service never hard-codes a bare <code>"pt-BR"</code> string again. Each
 member's value is the BCP-47 tag itself, so members compare equal to and
 bind to a <code>String</code> column as that tag (e.g. <code>LocaleEnum.PT_BR == "pt-BR"</code>).</p>
-<p>Pair it with :class:<code>tempest_fastapi_sdk.db.LocaleColumnMixin</code> to add a
+<p>Pair it with <code>tempest_fastapi_sdk.db.LocaleColumnMixin</code> to add a
 <code>locale</code> column to a model, and with
-:class:<code>tempest_fastapi_sdk.exceptions.MessageCatalog</code> to resolve localized text.</p>
+<code>tempest_fastapi_sdk.exceptions.MessageCatalog</code> to resolve localized text.</p>
 
 
 <details class="note" open>
@@ -15922,7 +15922,7 @@ add the member upstream when it becomes common.</p>
 
 
 <a href="#tempest_fastapi_sdk.core.enums.normalize_locale_tag" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">normalize_locale_tag</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">normalize_locale_tag</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.base.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.base.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15932,7 +15932,7 @@ add the member upstream when it becomes common.</p>
 <code>"pt-br"</code> all resolve to :attr:<code>LocaleEnum.PT_BR</code> — and the bare primary
 subtag (<code>"pt"</code> -&gt; <code>PT_BR</code>, <code>"en"</code> -&gt; <code>EN_US</code>; the first member
 declared for that subtag wins). This is the normalizer behind
-:data:<code>tempest_fastapi_sdk.utils.LocaleField</code>, mirroring <code>normalize_uf</code> for
+<code>tempest_fastapi_sdk.utils.LocaleField</code>, mirroring <code>normalize_uf</code> for
 <code>UFField</code>.</p>
 
 
@@ -15952,7 +15952,7 @@ declared for that subtag wins). This is the normalizer behind
                 <code>value</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></code>
+                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.base.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15979,7 +15979,7 @@ returned unchanged.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>LocaleEnum</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LocaleEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.base.LocaleEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.enums.LocaleEnum">LocaleEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
