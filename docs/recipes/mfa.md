@@ -6,9 +6,6 @@ description: "Use para ligar 2FA por TOTP no auth do SDK; contém `MFAMixin`, re
 
 Desde **v0.35.0** o fluxo de auth bundled suporta **autenticação de dois fatores** com apps Authenticator (Google Authenticator, 1Password, Authy, etc.) seguindo o padrão **TOTP (RFC 6238)**. Você ganha quatro endpoints prontos, códigos de recuperação single-use, e um login de dois passos — tudo controlado por um kill-switch global.
 
-!!! info "O código vem do `tempest-common`"
-    `TOTPHelper`, os QR codes de cadastro e os tokens opacos são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/security/) e reexportados pelo SDK em `tempest_fastapi_sdk.utils`, como os mesmos objetos. O extra `[mfa]` continua sendo o que você instala.
-
 ## Conteúdo da receita
 
 1. **[Como funciona em 30 segundos](#como-funciona)** — o modelo mental do fluxo de dois passos.
@@ -42,7 +39,8 @@ O fluxo tem dois momentos:
 
 ## Setup
 
-Requer o extra `[mfa]` (instala `pyotp` e o `segno`, que desenha o QR code), por cima de `[auth]`:
+!!! info "Instalação e origem do código"
+    Requer o extra `[mfa]` (instala `pyotp` e o `segno`, que desenha o QR code), por cima de `[auth]`. `TOTPHelper`, os QR codes de cadastro e os tokens opacos são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/security/) e reexportados pelo SDK em `tempest_fastapi_sdk.utils`, como os mesmos objetos.
 
 ```bash
 uv add "tempest-fastapi-sdk[auth,mfa]>=0.151.1"
