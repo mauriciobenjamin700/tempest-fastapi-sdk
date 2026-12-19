@@ -12663,6 +12663,10 @@
 the user's JWT in clear text. This recipe shows why that happens even with
 Sentry's scrubber on, and how to close the hole with one line.</p>
 <div class="admonition info">
+<p class="admonition-title">The code comes from <code>tempest-common</code></p>
+<p><code>make_sentry_before_send</code> and <code>RedactionPolicy</code> are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/redaction/"><code>tempest-common</code></a> and re-exported by the SDK from <code>tempest_fastapi_sdk.core</code>, as the same objects.</p>
+</div>
+<div class="admonition info">
 <p class="admonition-title">Installation</p>
 <p>No extra. The SDK does not depend on <code>sentry-sdk</code>: the callback only
 knows the shape of the event, a <code>dict</code>. Install <code>sentry-sdk</code> in your

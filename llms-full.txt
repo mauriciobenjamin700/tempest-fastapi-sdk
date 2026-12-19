@@ -20105,6 +20105,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-
 
 Document validators (CPF, CNPJ, CEP) and phone number normalizer/validator for BR formats. Pure stdlib — no extra deps.
 
+!!! info "The code comes from `tempest-common`"
+    The BR validators, states and municipalities are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/br/), and Brazilian-real money in [`tempest_common.money`](https://mauriciobenjamin700.github.io/tempest-common/en/money/). The SDK re-exports the same objects from `tempest_fastapi_sdk.utils` and `tempest_fastapi_sdk.wallet`.
+
 ## CPF / CNPJ / phone
 
 
@@ -20326,7 +20329,7 @@ Imperative variants: `is_valid_cep(value)`, `normalize_cep(value)`, plus `CEP_PA
 Every Brazilian app eventually needs a state/city `<select>`, or to validate that the UF and municipality in a payload actually exist. The SDK bundles that table — **27 states and 5606 municipalities** — so you don't have to call the IBGE API or version a JSON per service.
 
 !!! info "Offline and dependency-free"
-    The data lives in `tempest_fastapi_sdk/utils/data/br_locations.json` and is loaded on first use, then cached for the whole process. Zero network, nothing extra to install.
+    The data lives in the `br_locations.json` shipped in the `tempest-common` wheel and is loaded on first use, then cached for the whole process. Zero network, nothing extra to install.
 
 The UF is a `StrEnum`, and every state knows its official IBGE macro-region:
 
@@ -51415,6 +51418,9 @@ In this recipe you set up structured JSON logs with per-request correlation, one
 
 `configure_logging` installs a JSON handler on the root logger that emits one-line JSON records carrying the active request ID. `LogUtils` is a thin facade that adds level methods accepting structured `**fields`.
 
+!!! info "The code comes from `tempest-common`"
+    `configure_logging`, `LogUtils`, `JSONFormatter` and redaction (`RedactionPolicy`, `RedactionFilter`) are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/logging/) and re-exported by the SDK under the same paths, as the same objects. Redaction has its own page there: [Redaction](https://mauriciobenjamin700.github.io/tempest-common/en/redaction/).
+
 ```python
 from tempest_fastapi_sdk.core import configure_logging
 from tempest_fastapi_sdk.utils import LogUtils
@@ -56259,7 +56265,8 @@ The flow has two moments:
 
 ## Setup
 
-Requires the `[mfa]` extra (installs `pyotp` and `segno`, which draws the QR code), on top of `[auth]`:
+!!! info "Installation and where the code lives"
+    Requires the `[mfa]` extra (installs `pyotp` and `segno`, which draws the QR code), on top of `[auth]`. `TOTPHelper`, the enrollment QR codes and the opaque tokens are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/security/) and re-exported by the SDK from `tempest_fastapi_sdk.utils`, as the same objects.
 
 ```bash
 uv add "tempest-fastapi-sdk[auth,mfa]>=0.151.1"
@@ -80219,6 +80226,9 @@ You turn Sentry on, a 500 happens, and the event lands in the dashboard with
 the user's JWT in clear text. This recipe shows why that happens even with
 Sentry's scrubber on, and how to close the hole with one line.
 
+!!! info "The code comes from `tempest-common`"
+    `make_sentry_before_send` and `RedactionPolicy` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/redaction/) and re-exported by the SDK from `tempest_fastapi_sdk.core`, as the same objects.
+
 !!! info "Installation"
     No extra. The SDK does not depend on `sentry-sdk`: the callback only
     knows the shape of the event, a `dict`. Install `sentry-sdk` in your
@@ -94127,6 +94137,9 @@ What the plugin does:
 - A plain `pydantic.BaseModel` and a schema with `use_enum_values=False` are
   left alone. The order of the two plugins in the list does not matter.
 
+!!! info "Without the SDK: `tempest_common.mypy`"
+    The plugin is defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/mypy/); `tempest_fastapi_sdk.mypy` re-exports the same one. A project that uses `tempest-common` without the SDK (a Django project, say) writes `plugins = ["pydantic.mypy", "tempest_common.mypy"]`.
+
 !!! check "A new project starts with it"
     `tempest new` writes both plugins since v0.345.0. Turned on in the SDK
     itself, the plugin found 7 schema-to-schema calls that only worked because
@@ -106262,6 +106275,47 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.3.2] — 2026-12-19
+
+### Changed
+
+- **Mais 15 módulos passam a vir do `tempest-common` 0.2.0 (#1104); mesmos
+  caminhos e objetos.** O piso do pacote base sobe para
+  `tempest-common>=0.2.0`, sem dependência nova (o `uv.lock` só troca a
+  versão do `tempest-common`; o extra `[mfa]` continua trazendo `pyotp` e
+  `segno`). Viraram reexports: `tempest_fastapi_sdk.mypy`, `_lazy`,
+  `core.redaction`, `core.sentry`, `core.logging`, `utils.log`,
+  `exceptions.value_errors`, `utils.regex`, `utils.locations`,
+  `utils.opaque_token`, `utils.totp`, `utils.currency`, `wallet.money` e os
+  internos `utils._constant_time` e `utils._signature`. Todo nome continua no
+  mesmo caminho e é o mesmo objeto do `tempest-common` (`is`). Guard:
+  `tests/test_common_reexport_guard.py`. O que muda de observável, medido
+  com `uv run python` sobre os nomes reexportados:
+  - o `__module__` desses nomes passa a ser o módulo do `tempest-common`
+    (`LogUtils.__module__ == "tempest_common.logging.log"`,
+    `is_valid_cpf.__module__ == "tempest_common.br.regex"`);
+  - o nome dos loggers não muda: nenhum dos 15 módulos loga com
+    `getLogger(__name__)`, e `LogUtils`/`configure_logging` continuam usando
+    o nome que você passa;
+  - quando o diretório de log não abre, o aviso começa com
+    `tempest_common: file logging disabled` (no stderr com `stdout=False`;
+    com o default, sai pelo logger, no campo `message` da linha JSON) (antes
+    `tempest_fastapi_sdk: file logging disabled`);
+  - o `ImportError` do TOTP sem `pyotp` diz
+    `TOTPHelper requires pyotp: install tempest-common[totp] (tempest-fastapi-sdk[mfa] brings it too).`
+    (antes `TOTPHelper requires the [mfa] extra. Install with ...`), e o dos
+    QR codes sem `segno`, `Provisioning QR codes require segno: install tempest-common[totp] (tempest-fastapi-sdk[mfa] brings it too).`;
+  - o `METADATA_KEY` do plugin do mypy passa de
+    `"tempest_fastapi_sdk.enum_values"` a `"tempest_common.enum_values"`. É a
+    chave sob a qual o plugin guarda, no `.mypy_cache`, o que decidiu por
+    classe; espere que a primeira execução depois da atualização recheque as
+    classes que o cache tinha gravado com a chave antiga. `plugins = ["pydantic.mypy", "tempest_fastapi_sdk.mypy"]`
+    continua valendo, e `tempest_common.mypy` serve para quem usa o common
+    sem o SDK;
+  - o JSON de estados e municípios (`br_locations.json`) sai da wheel do SDK
+    e vem na do `tempest-common`; `resources.files("tempest_fastapi_sdk.utils")`
+    não tem mais o diretório `data/`.
 
 ## [1.3.1] — 2026-12-19
 

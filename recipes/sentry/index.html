@@ -12661,6 +12661,10 @@
 usuário em texto puro. Esta receita mostra por que isso acontece mesmo com o
 scrubber do Sentry ligado, e como fechar o buraco com uma linha.</p>
 <div class="admonition info">
+<p class="admonition-title">O código vem do <code>tempest-common</code></p>
+<p><code>make_sentry_before_send</code> e a <code>RedactionPolicy</code> são definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/redaction/"><code>tempest-common</code></a> e reexportados pelo SDK em <code>tempest_fastapi_sdk.core</code>, como os mesmos objetos.</p>
+</div>
+<div class="admonition info">
 <p class="admonition-title">Instalação</p>
 <p>Nenhum extra. O SDK não depende do <code>sentry-sdk</code>: o callback só conhece o
 formato do evento, um <code>dict</code>. Instale o <code>sentry-sdk</code> no seu serviço como

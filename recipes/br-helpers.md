@@ -2,6 +2,9 @@
 
 Validadores de documentos (CPF, CNPJ, CEP) e normalizador/validador de telefone para formatos BR. Pura stdlib — sem deps extras.
 
+!!! info "O código vem do `tempest-common`"
+    Os validadores BR, estados e municípios são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/br/) e o dinheiro em real em [`tempest_common.money`](https://mauriciobenjamin700.github.io/tempest-common/money/). O SDK reexporta os mesmos objetos em `tempest_fastapi_sdk.utils` e `tempest_fastapi_sdk.wallet`.
+
 ## CPF / CNPJ / telefone
 
 
@@ -223,7 +226,7 @@ Variantes imperativas: `is_valid_cep(value)`, `normalize_cep(value)`, mais `CEP_
 Toda aplicação brasileira acaba precisando de um `<select>` de estado e cidade, ou de validar que a UF e o município que chegaram no payload existem de verdade. O SDK embute essa tabela — **27 estados e 5606 municípios** — então você não precisa chamar a API do IBGE nem versionar um JSON por serviço.
 
 !!! info "Offline e sem dependências"
-    Os dados moram em `tempest_fastapi_sdk/utils/data/br_locations.json` e são carregados sob demanda na primeira chamada, depois ficam em cache pelo processo todo. Zero rede, zero extra a instalar.
+    Os dados moram no `br_locations.json` que a wheel do `tempest-common` traz e são carregados sob demanda na primeira chamada, depois ficam em cache pelo processo todo. Zero rede, zero extra a instalar.
 
 A UF é uma `StrEnum` e cada estado conhece sua macro-região oficial do IBGE:
 

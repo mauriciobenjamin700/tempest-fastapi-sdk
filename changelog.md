@@ -7,6 +7,47 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-19
+
+### Changed
+
+- **Mais 15 módulos passam a vir do `tempest-common` 0.2.0 (#1104); mesmos
+  caminhos e objetos.** O piso do pacote base sobe para
+  `tempest-common>=0.2.0`, sem dependência nova (o `uv.lock` só troca a
+  versão do `tempest-common`; o extra `[mfa]` continua trazendo `pyotp` e
+  `segno`). Viraram reexports: `tempest_fastapi_sdk.mypy`, `_lazy`,
+  `core.redaction`, `core.sentry`, `core.logging`, `utils.log`,
+  `exceptions.value_errors`, `utils.regex`, `utils.locations`,
+  `utils.opaque_token`, `utils.totp`, `utils.currency`, `wallet.money` e os
+  internos `utils._constant_time` e `utils._signature`. Todo nome continua no
+  mesmo caminho e é o mesmo objeto do `tempest-common` (`is`). Guard:
+  `tests/test_common_reexport_guard.py`. O que muda de observável, medido
+  com `uv run python` sobre os nomes reexportados:
+  - o `__module__` desses nomes passa a ser o módulo do `tempest-common`
+    (`LogUtils.__module__ == "tempest_common.logging.log"`,
+    `is_valid_cpf.__module__ == "tempest_common.br.regex"`);
+  - o nome dos loggers não muda: nenhum dos 15 módulos loga com
+    `getLogger(__name__)`, e `LogUtils`/`configure_logging` continuam usando
+    o nome que você passa;
+  - quando o diretório de log não abre, o aviso começa com
+    `tempest_common: file logging disabled` (no stderr com `stdout=False`;
+    com o default, sai pelo logger, no campo `message` da linha JSON) (antes
+    `tempest_fastapi_sdk: file logging disabled`);
+  - o `ImportError` do TOTP sem `pyotp` diz
+    `TOTPHelper requires pyotp: install tempest-common[totp] (tempest-fastapi-sdk[mfa] brings it too).`
+    (antes `TOTPHelper requires the [mfa] extra. Install with ...`), e o dos
+    QR codes sem `segno`, `Provisioning QR codes require segno: install tempest-common[totp] (tempest-fastapi-sdk[mfa] brings it too).`;
+  - o `METADATA_KEY` do plugin do mypy passa de
+    `"tempest_fastapi_sdk.enum_values"` a `"tempest_common.enum_values"`. É a
+    chave sob a qual o plugin guarda, no `.mypy_cache`, o que decidiu por
+    classe; espere que a primeira execução depois da atualização recheque as
+    classes que o cache tinha gravado com a chave antiga. `plugins = ["pydantic.mypy", "tempest_fastapi_sdk.mypy"]`
+    continua valendo, e `tempest_common.mypy` serve para quem usa o common
+    sem o SDK;
+  - o JSON de estados e municípios (`br_locations.json`) sai da wheel do SDK
+    e vem na do `tempest-common`; `resources.files("tempest_fastapi_sdk.utils")`
+    não tem mais o diretório `data/`.
+
 ## [1.3.1] — 2026-12-19
 
 ### Changed

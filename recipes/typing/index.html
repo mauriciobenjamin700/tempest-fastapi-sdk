@@ -12889,6 +12889,10 @@ enum, então o mypy aceita código que o runtime recusa:</p>
 <li><code>pydantic.BaseModel</code> comum e schema com <code>use_enum_values=False</code> ficam como
   estão. A ordem dos dois plugins na lista não importa.</li>
 </ul>
+<div class="admonition info">
+<p class="admonition-title">Sem o SDK: <code>tempest_common.mypy</code></p>
+<p>O plugin é definido no <a href="https://mauriciobenjamin700.github.io/tempest-common/mypy/"><code>tempest-common</code></a>; <code>tempest_fastapi_sdk.mypy</code> reexporta o mesmo. Quem usa o <code>tempest-common</code> sem o SDK (num projeto Django, por exemplo) escreve <code>plugins = ["pydantic.mypy", "tempest_common.mypy"]</code>.</p>
+</div>
 <div class="admonition check">
 <p class="admonition-title">Projeto novo já nasce com isso</p>
 <p>O <code>tempest new</code> escreve os dois plugins desde a v0.345.0. Ligado no

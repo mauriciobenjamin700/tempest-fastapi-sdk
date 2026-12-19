@@ -4,6 +4,9 @@ You turn Sentry on, a 500 happens, and the event lands in the dashboard with
 the user's JWT in clear text. This recipe shows why that happens even with
 Sentry's scrubber on, and how to close the hole with one line.
 
+!!! info "The code comes from `tempest-common`"
+    `make_sentry_before_send` and `RedactionPolicy` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/redaction/) and re-exported by the SDK from `tempest_fastapi_sdk.core`, as the same objects.
+
 !!! info "Installation"
     No extra. The SDK does not depend on `sentry-sdk`: the callback only
     knows the shape of the event, a `dict`. Install `sentry-sdk` in your

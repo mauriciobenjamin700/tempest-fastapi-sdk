@@ -12827,6 +12827,10 @@
 
 <h1 id="brazilian-helpers">Brazilian helpers<a class="headerlink" href="#brazilian-helpers" title="Permanent link">&para;</a></h1>
 <p>Document validators (CPF, CNPJ, CEP) and phone number normalizer/validator for BR formats. Pure stdlib — no extra deps.</p>
+<div class="admonition info">
+<p class="admonition-title">The code comes from <code>tempest-common</code></p>
+<p>The BR validators, states and municipalities are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/br/"><code>tempest-common</code></a>, and Brazilian-real money in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/money/"><code>tempest_common.money</code></a>. The SDK re-exports the same objects from <code>tempest_fastapi_sdk.utils</code> and <code>tempest_fastapi_sdk.wallet</code>.</p>
+</div>
 <h2 id="cpf-cnpj-phone">CPF / CNPJ / phone<a class="headerlink" href="#cpf-cnpj-phone" title="Permanent link">&para;</a></h2>
 <p><code>tempest_fastapi_sdk.utils.regex</code> ships ready-to-use regex patterns, validators, normalizers and Pydantic types for the identity/contact fields that show up in almost every Brazilian API. No extra required — pure stdlib + Pydantic (already a core dependency).</p>
 <table>
@@ -13050,7 +13054,7 @@
 <p>Every Brazilian app eventually needs a state/city <code>&lt;select&gt;</code>, or to validate that the UF and municipality in a payload actually exist. The SDK bundles that table — <strong>27 states and 5606 municipalities</strong> — so you don't have to call the IBGE API or version a JSON per service.</p>
 <div class="admonition info">
 <p class="admonition-title">Offline and dependency-free</p>
-<p>The data lives in <code>tempest_fastapi_sdk/utils/data/br_locations.json</code> and is loaded on first use, then cached for the whole process. Zero network, nothing extra to install.</p>
+<p>The data lives in the <code>br_locations.json</code> shipped in the <code>tempest-common</code> wheel and is loaded on first use, then cached for the whole process. Zero network, nothing extra to install.</p>
 </div>
 <p>The UF is a <code>StrEnum</code>, and every state knows its official IBGE macro-region:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>

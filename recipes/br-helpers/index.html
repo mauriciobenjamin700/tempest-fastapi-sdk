@@ -12825,6 +12825,10 @@
 
 <h1 id="helpers-brasileiros">Helpers brasileiros<a class="headerlink" href="#helpers-brasileiros" title="Permanent link">&para;</a></h1>
 <p>Validadores de documentos (CPF, CNPJ, CEP) e normalizador/validador de telefone para formatos BR. Pura stdlib — sem deps extras.</p>
+<div class="admonition info">
+<p class="admonition-title">O código vem do <code>tempest-common</code></p>
+<p>Os validadores BR, estados e municípios são definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/br/"><code>tempest-common</code></a> e o dinheiro em real em <a href="https://mauriciobenjamin700.github.io/tempest-common/money/"><code>tempest_common.money</code></a>. O SDK reexporta os mesmos objetos em <code>tempest_fastapi_sdk.utils</code> e <code>tempest_fastapi_sdk.wallet</code>.</p>
+</div>
 <h2 id="cpf-cnpj-telefone">CPF / CNPJ / telefone<a class="headerlink" href="#cpf-cnpj-telefone" title="Permanent link">&para;</a></h2>
 <p><code>tempest_fastapi_sdk.utils.regex</code> traz padrões de regex prontos, validadores, normalizadores e tipos Pydantic para os campos de identidade/contato que aparecem em quase toda API brasileira. Sem extra — pura stdlib + Pydantic (já é uma dependência core).</p>
 <table>
@@ -13048,7 +13052,7 @@
 <p>Toda aplicação brasileira acaba precisando de um <code>&lt;select&gt;</code> de estado e cidade, ou de validar que a UF e o município que chegaram no payload existem de verdade. O SDK embute essa tabela — <strong>27 estados e 5606 municípios</strong> — então você não precisa chamar a API do IBGE nem versionar um JSON por serviço.</p>
 <div class="admonition info">
 <p class="admonition-title">Offline e sem dependências</p>
-<p>Os dados moram em <code>tempest_fastapi_sdk/utils/data/br_locations.json</code> e são carregados sob demanda na primeira chamada, depois ficam em cache pelo processo todo. Zero rede, zero extra a instalar.</p>
+<p>Os dados moram no <code>br_locations.json</code> que a wheel do <code>tempest-common</code> traz e são carregados sob demanda na primeira chamada, depois ficam em cache pelo processo todo. Zero rede, zero extra a instalar.</p>
 </div>
 <p>A UF é uma <code>StrEnum</code> e cada estado conhece sua macro-região oficial do IBGE:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>

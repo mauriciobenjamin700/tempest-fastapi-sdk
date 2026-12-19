@@ -21997,7 +21997,7 @@ helper holds only the <code>issuer</code> string shown in Authenticator
 apps next to the account name. Secrets and verification codes
 are passed in by the caller (typically loaded from the user
 row).</p>
-<p>Requires the <code>[mfa]</code> extra (<code>pyotp</code>).</p>
+<p>Requires the <code>[totp]</code> extra (<code>pyotp</code>).</p>
 <p>Example:</p>
 <div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; totp = TOTPHelper(issuer="My App")
 &gt;&gt;&gt; secret = totp.generate_secret()                   # base32
@@ -22150,7 +22150,7 @@ explicitly, so a change of its default does not change it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[mfa]</code> extra is not installed.</p>
+                <p>When the <code>[totp]</code> extra is not installed.</p>
               </div>
             </td>
           </tr>
@@ -22268,7 +22268,7 @@ in the user's Authenticator — typically the email.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[mfa]</code> extra is not installed.</p>
+                <p>When the <code>[totp]</code> extra is not installed.</p>
               </div>
             </td>
           </tr>
@@ -22298,8 +22298,8 @@ in the user's Authenticator — typically the email.</p>
 stays valid for the whole window, so the same 6 digits verify
 again until the window moves past it. A caller that needs
 single-use semantics compares :meth:<code>matching_step</code> against the
-last accepted step — which is what
-:meth:<code>~tempest_fastapi_sdk.auth.UserAuthService.mfa_verify</code> does.</p>
+last accepted step — which is what the MFA flow of
+<code>tempest-fastapi-sdk</code> (<code>UserAuthService.mfa_verify</code>) does.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -22438,7 +22438,7 @@ noticeably.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[mfa]</code> extra is not installed.</p>
+                <p>When the <code>[totp]</code> extra is not installed.</p>
               </div>
             </td>
           </tr>
@@ -22613,7 +22613,7 @@ dashes are stripped, as in :meth:<code>verify</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[mfa]</code> extra is not installed.</p>
+                <p>When the <code>[totp]</code> extra is not installed.</p>
               </div>
             </td>
           </tr>
@@ -22649,13 +22649,13 @@ dashes are stripped, as in :meth:<code>verify</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.ProvisioningQrBackground&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrBackground">ProvisioningQrBackground</a></span> <span class="o">=</span> <span class="s2">"dark"</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.ProvisioningQrBackground&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrBackground">ProvisioningQrBackground</a></span> <span class="o">=</span> <span class="s2">"dark"</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">border</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;PROVISIONING_QR_BORDER&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
@@ -22677,7 +22677,7 @@ modules get drawn depends on the background: on a dark terminal the
 the symbol read dark-on-light to the camera; on a light terminal the
 dark modules are drawn.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.utils import TOTPHelper, provisioning_qr_terminal
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_common.security import TOTPHelper, provisioning_qr_terminal
 &gt;&gt;&gt; totp = TOTPHelper(issuer="Tempest")
 &gt;&gt;&gt; uri = totp.provisioning_uri(totp.generate_secret(), "ana@example.com")
 &gt;&gt;&gt; print(provisioning_qr_terminal(uri))  # doctest: +SKIP
@@ -22722,7 +22722,7 @@ dark modules are drawn.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.ProvisioningQrBackground&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrBackground">ProvisioningQrBackground</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.ProvisioningQrBackground&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrBackground">ProvisioningQrBackground</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22753,7 +22753,7 @@ usual terminal) or <code>"light"</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></code>
             </td>
           </tr>
       </tbody>
@@ -22818,7 +22818,7 @@ usual terminal) or <code>"light"</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>segno</code> (the <code>[mfa]</code> extra) is missing.</p>
+                <p>When <code>segno</code> (the <code>[totp]</code> extra) is missing.</p>
               </div>
             </td>
           </tr>
@@ -22846,19 +22846,19 @@ usual terminal) or <code>"light"</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.ProvisioningQrKind&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrKind">ProvisioningQrKind</a></span> <span class="o">=</span> <span class="s2">"svg"</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.ProvisioningQrKind&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrKind">ProvisioningQrKind</a></span> <span class="o">=</span> <span class="s2">"svg"</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">scale</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;PROVISIONING_QR_SCALE&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_SCALE">PROVISIONING_QR_SCALE</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.PROVISIONING_QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_SCALE">PROVISIONING_QR_SCALE</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">border</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;PROVISIONING_QR_BORDER&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
@@ -22871,7 +22871,7 @@ the app shows the QR code without a QR library of its own. With
 95-character URI measured 3 642 to 4 062 characters across 500
 random secrets — the path length follows the module pattern.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.utils import TOTPHelper, provisioning_qr_data_uri
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_common.security import TOTPHelper, provisioning_qr_data_uri
 &gt;&gt;&gt; totp = TOTPHelper(issuer="Tempest")
 &gt;&gt;&gt; uri = totp.provisioning_uri(totp.generate_secret(), "ana@example.com")
 &gt;&gt;&gt; provisioning_qr_data_uri(uri).startswith("data:image/svg+xml;base64,")
@@ -22917,7 +22917,7 @@ True
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.ProvisioningQrKind&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrKind">ProvisioningQrKind</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.ProvisioningQrKind&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.ProvisioningQrKind">ProvisioningQrKind</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -22947,7 +22947,7 @@ True
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_SCALE">PROVISIONING_QR_SCALE</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.PROVISIONING_QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_SCALE">PROVISIONING_QR_SCALE</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -22969,7 +22969,7 @@ True
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.totp.PROVISIONING_QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.totp.PROVISIONING_QR_BORDER">PROVISIONING_QR_BORDER</a></code>
             </td>
           </tr>
       </tbody>
@@ -23035,7 +23035,7 @@ True
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>segno</code> (the <code>[mfa]</code> extra) is missing.</p>
+                <p>When <code>segno</code> (the <code>[totp]</code> extra) is missing.</p>
               </div>
             </td>
           </tr>
@@ -23114,9 +23114,9 @@ True
     <div class="doc doc-contents first">
 
         <p>Error-correction level of the provisioning QR code: <code>M</code> (15 %).</p>
-<p>The symbol is scanned off a screen, not off a creased voucher, so the
-recovery that :data:<code>tempest_fastapi_sdk.pdf.QR_ERROR_CORRECTION</code> buys
-with <code>H</code> is spent on modules the camera does not need. <code>segno</code> still
+<p>The symbol is scanned off a screen, not off a creased printed voucher,
+so the recovery that level <code>H</code> buys is spent on modules the camera
+does not need. <code>segno</code> still
 raises the level when the chosen version has room for it
 (<code>boost_error</code>), so the symbol is never denser than <code>M</code> requires.</p>
 
@@ -31564,13 +31564,13 @@ so the wall-clock cost is bounded by the slowest sample
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">backup_count</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LOG_BACKUP_COUNT&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">rotate_when</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">rotate_interval</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">scope</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"root"</span><span class="p">,</span> <span class="s2">"logger"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"root"</span><span class="p">,</span>
@@ -31581,8 +31581,8 @@ so the wall-clock cost is bounded by the slowest sample
 
 
 
-        <p>High-level logging facade used across SDK consumers.</p>
-<p>Wraps :func:<code>tempest_fastapi_sdk.core.configure_logging</code> so callers can
+        <p>High-level logging facade over :func:<code>configure_logging</code>.</p>
+<p>Wraps :func:<code>tempest_common.logging.configure_logging</code> so callers can
 obtain a fully configured JSON logger with one line, and exposes
 structured <code>info</code>/<code>warning</code>/<code>error</code>/<code>debug</code>/<code>exception</code>
 methods that forward <code>**fields</code> as top-level keys on the JSON
@@ -31778,7 +31778,7 @@ disables rotation.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -31799,7 +31799,7 @@ disables rotation.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -31907,13 +31907,13 @@ output.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">backup_count</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LOG_BACKUP_COUNT&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">rotate_when</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">rotate_interval</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="logging.Logger">Logger</span></span>
@@ -32058,7 +32058,7 @@ disables rotation.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -32079,7 +32079,7 @@ disables rotation.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -32924,11 +32924,11 @@ emission time.</p>
 
         <p>Emit an ERROR record routed to the dedicated <code>500.log</code>.</p>
 <p><code>configure_logging</code> writes a <code>500.log</code> and filters it on the
-:data:<code>~tempest_fastapi_sdk.core.logging.HTTP_500_MARKER</code> extra,
-but the only things that set that marker are this SDK's own
+:data:<code>~tempest_common.logging.HTTP_500_MARKER</code> extra,
+but the only things that set that marker are tempest-fastapi-sdk's
 exception handlers — so a service reporting a grave failure of
-its own had to import a private-looking constant from
-<code>core.logging</code> to reach a file the SDK already writes for it.</p>
+its own had to import a constant from <code>tempest_common.logging</code>
+to reach a file <code>configure_logging</code> already writes for it.</p>
 <p>The record also lands in <code>error.log</code> like any other ERROR. The
 isolated file exists so grave failures are not buried among the
 rest, not to remove them from the level stream.</p>
@@ -35534,7 +35534,7 @@ e-mail; prefix it with 'mailto:'</code>).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.utils.locations.StateBR.uf">uf</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35556,7 +35556,7 @@ e-mail; prefix it with 'mailto:'</code>).</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.utils.locations.StateBR.region">region</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RegionEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.RegionEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.RegionEnum">RegionEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RegionEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.RegionEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.RegionEnum">RegionEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35653,7 +35653,7 @@ sorted, in canonical proper case.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.utils.locations.CityBR.uf">uf</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35701,7 +35701,7 @@ sorted, in canonical proper case.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.list_states" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">list_states</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">list_states</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -35720,7 +35720,7 @@ sorted, in canonical proper case.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35744,7 +35744,7 @@ sorted, in canonical proper case.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.get_state" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_state</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_state</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -35768,7 +35768,7 @@ sorted, in canonical proper case.</p>
                 <code>uf</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35794,7 +35794,7 @@ sorted, in canonical proper case.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>StateBR</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35841,7 +35841,7 @@ sorted, in canonical proper case.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.cities_by_uf" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">cities_by_uf</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">cities_by_uf</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -35865,7 +35865,7 @@ sorted, in canonical proper case.</p>
                 <code>uf</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35938,7 +35938,7 @@ sorted, in canonical proper case.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.states_by_region" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">states_by_region</span><span class="p">(</span><span class="n">region</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RegionEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.RegionEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.RegionEnum">RegionEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">states_by_region</span><span class="p">(</span><span class="n">region</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RegionEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.RegionEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.RegionEnum">RegionEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -35962,7 +35962,7 @@ sorted, in canonical proper case.</p>
                 <code>region</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RegionEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.RegionEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.RegionEnum">RegionEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RegionEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.RegionEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.RegionEnum">RegionEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35988,7 +35988,7 @@ sorted, in canonical proper case.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;StateBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.StateBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.StateBR">StateBR</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36088,7 +36088,7 @@ so <code>"sp"</code> and <code>" SP "</code> are both accepted.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.normalize_uf" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">normalize_uf</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">normalize_uf</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -36138,7 +36138,7 @@ so <code>"sp"</code> and <code>" SP "</code> are both accepted.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>UFEnum</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36185,7 +36185,7 @@ so <code>"sp"</code> and <code>" SP "</code> are both accepted.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.is_valid_city" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">is_valid_city</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">,</span> <span class="n">city</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">is_valid_city</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">,</span> <span class="n">city</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -36211,7 +36211,7 @@ so <code>"sao paulo"</code> matches <code>"São Paulo"</code>.</p>
                 <code>uf</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36287,7 +36287,7 @@ so <code>"sao paulo"</code> matches <code>"São Paulo"</code>.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.normalize_city" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">normalize_city</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">,</span> <span class="n">city</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">normalize_city</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">,</span> <span class="n">city</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -36311,7 +36311,7 @@ so <code>"sao paulo"</code> matches <code>"São Paulo"</code>.</p>
                 <code>uf</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36400,7 +36400,7 @@ so <code>"sao paulo"</code> matches <code>"São Paulo"</code>.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.uf_choices" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">uf_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">uf_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -36422,7 +36422,7 @@ and what :data:<code>UFField</code> validates) and the full state name as
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36432,7 +36432,7 @@ and what :data:<code>UFField</code> validates) and the full state name as
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36456,7 +36456,7 @@ and what :data:<code>UFField</code> validates) and the full state name as
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.region_choices" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">region_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">region_choices</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -36477,7 +36477,7 @@ since that is the stored :class:<code>RegionEnum</code> value.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36501,7 +36501,7 @@ since that is the stored :class:<code>RegionEnum</code> value.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.locations.city_choices" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">city_choices</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">city_choices</span><span class="p">(</span><span class="n">uf</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -36527,7 +36527,7 @@ since that is the stored :class:<code>RegionEnum</code> value.</p>
                 <code>uf</code>
             </td>
             <td>
-                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
+                  <code><span title="str">str</span> | <a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -36553,7 +36553,7 @@ since that is the stored :class:<code>RegionEnum</code> value.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ChoiceBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.ChoiceBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.ChoiceBR">ChoiceBR</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -38722,7 +38722,7 @@ state name <code>"São Paulo"</code>).</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.locations.UFField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">UFField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">,</span> <span class="n"><span title="pydantic.BeforeValidator">BeforeValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_uf&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.locations.normalize_uf&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.normalize_uf">normalize_uf</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">UFField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UFEnum&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.UFEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.UFEnum">UFEnum</a></span><span class="p">,</span> <span class="n"><span title="pydantic.BeforeValidator">BeforeValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_uf&lt;/span&gt; (&lt;code&gt;tempest_common.br.locations.normalize_uf&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.locations.normalize_uf">normalize_uf</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -40188,7 +40188,7 @@ reported by the driver.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.opaque_token.generate_opaque_token" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">generate_opaque_token</span><span class="p">(</span><span class="n">nbytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.utils.opaque_token._DEFAULT_NBYTES">_DEFAULT_NBYTES</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">generate_opaque_token</span><span class="p">(</span><span class="n">nbytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_common.security.opaque_token._DEFAULT_NBYTES">_DEFAULT_NBYTES</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -40221,7 +40221,7 @@ to 32 (~43 characters), well above brute-force reach.</p>
               </div>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.opaque_token._DEFAULT_NBYTES">_DEFAULT_NBYTES</span></code>
+                  <code><span title="tempest_common.security.opaque_token._DEFAULT_NBYTES">_DEFAULT_NBYTES</span></code>
             </td>
           </tr>
       </tbody>
@@ -40457,7 +40457,7 @@ to the user once; persist only <code>token_hash</code>.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.regex.CEPField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CEPField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cep&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.normalize_cep&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cep">normalize_cep</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CEPField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cep&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.normalize_cep&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cep">normalize_cep</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -40507,7 +40507,7 @@ to the user once; persist only <code>token_hash</code>.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.regex.CNPJField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CNPJField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cnpj&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.normalize_cnpj&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cnpj">normalize_cnpj</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CNPJField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cnpj&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.normalize_cnpj&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cnpj">normalize_cnpj</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -40537,12 +40537,12 @@ to the user once; persist only <code>token_hash</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.CPF_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.CPF_PATTERN">CPF_PATTERN</a></span><span class="o">.</span><span class="n"><span title="tempest_fastapi_sdk.utils.regex.CPF_PATTERN.pattern">pattern</span></span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)|(?:</span><span class="si">{</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;CNPJ_PATTERN&lt;/span&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.CPF_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.CPF_PATTERN">CPF_PATTERN</a></span><span class="o">.</span><span class="n"><span title="tempest_common.br.regex.CPF_PATTERN.pattern">pattern</span></span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)|(?:</span><span class="si">{</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;CNPJ_PATTERN&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.CNPJ_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.CNPJ_PATTERN">CNPJ_PATTERN</a></span><span class="o">.</span><span class="n"><span title="tempest_fastapi_sdk.utils.regex.CNPJ_PATTERN.pattern">pattern</span></span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.CNPJ_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.CNPJ_PATTERN">CNPJ_PATTERN</a></span><span class="o">.</span><span class="n"><span title="tempest_common.br.regex.CNPJ_PATTERN.pattern">pattern</span></span><span class="p">[</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">)"</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -40591,7 +40591,7 @@ to the user once; persist only <code>token_hash</code>.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.regex.CPFField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CPFField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cpf&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.normalize_cpf&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cpf">normalize_cpf</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CPFField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cpf&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.normalize_cpf&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cpf">normalize_cpf</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -40615,7 +40615,7 @@ to the user once; persist only <code>token_hash</code>.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.regex.CPFOrCNPJField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CPFOrCNPJField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cpf_cnpj&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.normalize_cpf_cnpj&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cpf_cnpj">normalize_cpf_cnpj</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">CPFOrCNPJField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_cpf_cnpj&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.normalize_cpf_cnpj&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_cpf_cnpj">normalize_cpf_cnpj</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -40634,7 +40634,7 @@ to the user once; persist only <code>token_hash</code>.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.regex.detect_pix_key_type" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">detect_pix_key_type</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a></span> <span class="o">|</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">detect_pix_key_type</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a></span> <span class="o">|</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -40687,7 +40687,7 @@ between CPF and CNPJ.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -40697,7 +40697,7 @@ between CPF and CNPJ.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -40707,7 +40707,7 @@ between CPF and CNPJ.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixKeyType&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PixKeyType&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PixKeyType">PixKeyType</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -41310,7 +41310,7 @@ non-digits the remaining length must be 10 (landline) or 11
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.regex.MobilePhoneBRField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MobilePhoneBRField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_mobile_phone_br&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.normalize_mobile_phone_br&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_mobile_phone_br">normalize_mobile_phone_br</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">MobilePhoneBRField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_mobile_phone_br&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.normalize_mobile_phone_br&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_mobile_phone_br">normalize_mobile_phone_br</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -42094,7 +42094,7 @@ UUID.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.regex.parse_phone_br" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">parse_phone_br</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PhoneNumberBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PhoneNumberBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PhoneNumberBR">PhoneNumberBR</a></span> <span class="o">|</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">parse_phone_br</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PhoneNumberBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PhoneNumberBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PhoneNumberBR">PhoneNumberBR</a></span> <span class="o">|</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -42154,7 +42154,7 @@ without the <code>+55</code> country code.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PhoneNumberBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PhoneNumberBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PhoneNumberBR">PhoneNumberBR</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PhoneNumberBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PhoneNumberBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PhoneNumberBR">PhoneNumberBR</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -42164,7 +42164,7 @@ without the <code>+55</code> country code.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PhoneNumberBR&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.PhoneNumberBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PhoneNumberBR">PhoneNumberBR</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PhoneNumberBR&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.PhoneNumberBR&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.PhoneNumberBR">PhoneNumberBR</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -42219,7 +42219,7 @@ without the <code>+55</code> country code.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.regex.PhoneBRField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">PhoneBRField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_phone_br&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.normalize_phone_br&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_phone_br">normalize_phone_br</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">PhoneBRField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_phone_br&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.normalize_phone_br&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_phone_br">normalize_phone_br</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -42355,7 +42355,7 @@ question a WhatsApp/SMS delivery path actually asks.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.regex.PixKeyField" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">PixKeyField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_pix_key&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.regex.normalize_pix_key&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_pix_key">normalize_pix_key</a></span><span class="p">)]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">PixKeyField</span> <span class="o">=</span> <span class="n"><span title="typing.Annotated">Annotated</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.AfterValidator">AfterValidator</span></span><span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;normalize_pix_key&lt;/span&gt; (&lt;code&gt;tempest_common.br.regex.normalize_pix_key&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.regex.normalize_pix_key">normalize_pix_key</a></span><span class="p">)]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -42382,7 +42382,7 @@ raises <code>ValidationError</code> (HTTP 422) on anything else. Use
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 

@@ -15556,22 +15556,19 @@ ValidationException</code> keeps catching it and the HTTP status is 422.</p>
         <p>A <code>ValueError</code> that names its catalog key.</p>
 <p>Pydantic files everything a field validator raises under the single
 error type <code>value_error</code>, with the exception itself in
-<code>ctx["error"]</code>. The catalog localizes by error <em>type</em>, so every
-message the SDK's own BR validators wrote — <code>invalid CPF/CNPJ</code>,
-<code>invalid CEP</code>, <code>invalid PIX key</code> — reached the client in English
-inside a Portuguese template::</p>
-<div class="language-text highlight"><pre><span></span><code>Valor inválido: invalid CPF/CNPJ
-</code></pre></div>
-<p>A consumer could not fix that from outside: the only key the six
-cases share is <code>VALIDATION.value_error</code>, so translating them meant
-matching <strong>substrings</strong> of the SDK's English phrases — an
-unannounced coupling that breaks silently the day a phrase is
-reworded.</p>
-<p>Raising this instead attaches a stable <code>code</code> the validation
-handler resolves as <code>VALIDATION.&lt;code&gt;</code>, falling back to
-<code>VALIDATION.value_error</code> when the catalog does not know it. A
-plain <code>ValueError</code> raised by a consumer's own validator keeps
-behaving exactly as before.</p>
+<code>ctx["error"]</code>. A catalog that localizes by error <em>type</em> therefore
+sees every BR validator of :mod:<code>tempest_common.br</code> -- <code>invalid
+CPF/CNPJ</code>, <code>invalid CEP</code>, <code>invalid PIX key</code> -- as the same
+<code>value_error</code>, and translating them would mean matching
+<strong>substrings</strong> of English phrases: an unannounced coupling that
+breaks silently the day a phrase is reworded.</p>
+<p>Raising this instead attaches a stable <code>code</code>. A validation
+handler (<code>tempest-fastapi-sdk</code>'s, or a Django one you write) reads
+it from <code>ctx["error"]</code> and resolves <code>VALIDATION.&lt;code&gt;</code>, falling
+back to <code>VALIDATION.value_error</code> when its catalog does not know
+the code. A plain <code>ValueError</code> raised by a consumer's own
+validator keeps behaving exactly as before, and <code>str(exc)</code> stays
+the English phrase.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>

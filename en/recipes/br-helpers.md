@@ -2,6 +2,9 @@
 
 Document validators (CPF, CNPJ, CEP) and phone number normalizer/validator for BR formats. Pure stdlib — no extra deps.
 
+!!! info "The code comes from `tempest-common`"
+    The BR validators, states and municipalities are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/br/), and Brazilian-real money in [`tempest_common.money`](https://mauriciobenjamin700.github.io/tempest-common/en/money/). The SDK re-exports the same objects from `tempest_fastapi_sdk.utils` and `tempest_fastapi_sdk.wallet`.
+
 ## CPF / CNPJ / phone
 
 
@@ -223,7 +226,7 @@ Imperative variants: `is_valid_cep(value)`, `normalize_cep(value)`, plus `CEP_PA
 Every Brazilian app eventually needs a state/city `<select>`, or to validate that the UF and municipality in a payload actually exist. The SDK bundles that table — **27 states and 5606 municipalities** — so you don't have to call the IBGE API or version a JSON per service.
 
 !!! info "Offline and dependency-free"
-    The data lives in `tempest_fastapi_sdk/utils/data/br_locations.json` and is loaded on first use, then cached for the whole process. Zero network, nothing extra to install.
+    The data lives in the `br_locations.json` shipped in the `tempest-common` wheel and is loaded on first use, then cached for the whole process. Zero network, nothing extra to install.
 
 The UF is a `StrEnum`, and every state knows its official IBGE macro-region:
 

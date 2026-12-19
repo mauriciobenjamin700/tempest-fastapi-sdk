@@ -12978,7 +12978,10 @@
 </div>
 <hr />
 <h2 id="setup">Setup<a class="headerlink" href="#setup" title="Permanent link">&para;</a></h2>
-<p>Requires the <code>[mfa]</code> extra (installs <code>pyotp</code> and <code>segno</code>, which draws the QR code), on top of <code>[auth]</code>:</p>
+<div class="admonition info">
+<p class="admonition-title">Installation and where the code lives</p>
+<p>Requires the <code>[mfa]</code> extra (installs <code>pyotp</code> and <code>segno</code>, which draws the QR code), on top of <code>[auth]</code>. <code>TOTPHelper</code>, the enrollment QR codes and the opaque tokens are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/security/"><code>tempest-common</code></a> and re-exported by the SDK from <code>tempest_fastapi_sdk.utils</code>, as the same objects.</p>
+</div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[auth,mfa]&gt;=0.151.1"</span>
 </span></code></pre></div>
 <h3 id="columns-via-mfamixin">Columns via <code>MFAMixin</code><a class="headerlink" href="#columns-via-mfamixin" title="Permanent link">&para;</a></h3>

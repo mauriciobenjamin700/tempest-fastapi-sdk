@@ -13921,7 +13921,7 @@ accepted — this function is about the root logger.</p>
 <p><code>logging.config.fileConfig()</code> defaults to
 <code>disable_existing_loggers=True</code>, which sets <code>disabled = True</code> on
 every logger that already existed. Alembic calls it from the
-<code>env.py</code> this SDK ships, so a migration run silences the
+<code>env.py</code> tempest-fastapi-sdk ships, so a migration run silences the
 application's own loggers for the rest of the process — the records
 are dropped before any handler sees them, which looks like a logging
 configuration problem and is not one.</p>
@@ -13952,7 +13952,7 @@ The next :func:<code>configure_root_once</code> will re-attach handlers.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.DEFAULT_REDACT_KEYS&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.DEFAULT_REDACT_KEYS">DEFAULT_REDACT_KEYS</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.DEFAULT_REDACT_KEYS&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.DEFAULT_REDACT_KEYS">DEFAULT_REDACT_KEYS</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">extra_keys</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">exact_keys</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">patterns</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="re.Pattern">Pattern</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_REDACT_PATTERNS&lt;/span&gt;
@@ -13960,14 +13960,14 @@ The next :func:<code>configure_root_once</code> will re-attach handlers.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.DEFAULT_REDACT_PATTERNS&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.DEFAULT_REDACT_PATTERNS">DEFAULT_REDACT_PATTERNS</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.DEFAULT_REDACT_PATTERNS&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.DEFAULT_REDACT_PATTERNS">DEFAULT_REDACT_PATTERNS</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">extra_patterns</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="re.Pattern">Pattern</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">replacement</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;REDACTED&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.REDACTED&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.REDACTED">REDACTED</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.REDACTED&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.REDACTED">REDACTED</a></span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -13987,7 +13987,7 @@ The next :func:<code>configure_root_once</code> will re-attach handlers.</p>
 <li><strong>Text patterns</strong> — every string (message, traceback, stack, string
   values) has each of :attr:<code>patterns</code> / :attr:<code>extra_patterns</code>
   replaced. The defaults cover e-mail addresses, <code>Bearer</code> credentials
-  and JWTs, plus the token segment of the SDK's own capability routes
+  and JWTs, plus the token segment of tempest-fastapi-sdk's capability routes
   (:data:<code>CAPABILITY_PATH_PATTERN</code>).</li>
 </ul>
 <p>Use :attr:<code>extra_keys</code> / :attr:<code>extra_patterns</code> to add domain terms
@@ -14285,11 +14285,11 @@ turned into <code>_</code>. It matches when it equals one of
 
 <a href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_value" class="headerlink" title="Permanent link">&para;</a></h3>
           <div class="doc-overloads">
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_value</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="K">K</span></span><span class="p">,</span> <span class="n"><span title="object">object</span></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="K">K</span></span><span class="p">,</span> <span class="n"><span title="tempest_fastapi_sdk.core.redaction.RedactedValue">RedactedValue</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_value</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="K">K</span></span><span class="p">,</span> <span class="n"><span title="object">object</span></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="K">K</span></span><span class="p">,</span> <span class="n"><span title="tempest_common.redaction.policy.RedactedValue">RedactedValue</span></span><span class="p">]</span>
 </span></code></pre></div><div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_value</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">value</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="T">T</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="set">set</span></span><span class="p">[</span><span class="n"><span title="T">T</span></span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="object">object</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">|</span> <span class="n"><span title="frozenset">frozenset</span></span><span class="p">[</span><span class="n"><span title="object">object</span></span><span class="p">],</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.core.redaction.RedactedValue">RedactedValue</span></span><span class="p">]</span>
-</span></code></pre></div><div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_value</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="object">object</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.core.redaction.RedactedValue">RedactedValue</span></span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tempest_common.redaction.policy.RedactedValue">RedactedValue</span></span><span class="p">]</span>
+</span></code></pre></div><div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_value</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="object">object</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_common.redaction.policy.RedactedValue">RedactedValue</span></span>
 </span></code></pre></div>          </div>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_value</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="object">object</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="object">object</span></span>
 </span></code></pre></div>
@@ -14302,7 +14302,7 @@ redacted; lists, tuples and sets are redacted item by item (and
 come back as lists); strings go through :meth:<code>redact_text</code>;
 <code>bool</code>/<code>int</code>/<code>float</code>/<code>None</code> are kept. Anything else is
 rendered with <code>str</code> first — which is what
-:class:<code>~tempest_fastapi_sdk.core.JSONFormatter</code> would write for it
+:class:<code>~tempest_common.logging.JSONFormatter</code> would write for it
 anyway — so an object whose <code>repr</code> quotes an e-mail does not slip
 past.</p>
 
@@ -14393,7 +14393,7 @@ past.</p>
 
 
 <a href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_in_place" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_in_place</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_in_place[T]">T</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_in_place[T]">T</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">redact_in_place</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="n"><span title="tempest_common.redaction.policy.RedactionPolicy.redact_in_place[T]">T</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_common.redaction.policy.RedactionPolicy.redact_in_place[T]">T</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14442,7 +14442,7 @@ sensitive too).</p>
                 <code>value</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_in_place[T]">T</span></code>
+                  <code><span title="tempest_common.redaction.policy.RedactionPolicy.redact_in_place[T]">T</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14468,7 +14468,7 @@ sensitive too).</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>T</code></td>            <td>
-                  <code><span title="tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_in_place[T]">T</span></code>
+                  <code><span title="tempest_common.redaction.policy.RedactionPolicy.redact_in_place[T]">T</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14478,7 +14478,7 @@ sensitive too).</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><span title="tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_in_place[T]">T</span></code>
+                  <code><span title="tempest_common.redaction.policy.RedactionPolicy.redact_in_place[T]">T</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14488,7 +14488,7 @@ sensitive too).</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><span title="tempest_fastapi_sdk.core.redaction.RedactionPolicy.redact_in_place[T]">T</span></code>
+                  <code><span title="tempest_common.redaction.policy.RedactionPolicy.redact_in_place[T]">T</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14535,7 +14535,7 @@ sensitive too).</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14547,7 +14547,7 @@ sensitive too).</p>
         <p>Redact a log record in place before any formatter renders it.</p>
 <p>Attach it to a <strong>handler</strong>, not a logger: a logger's filters do not run
 for records propagated from its children, a handler's do.
-:func:<code>tempest_fastapi_sdk.core.configure_logging</code> does that for every
+:func:<code>tempest_common.logging.configure_logging</code> does that for every
 handler it installs when <code>redact</code> is set; attach it yourself to any
 handler you add on top (Sentry, a syslog sink).</p>
 <p>What it rewrites:</p>
@@ -14558,14 +14558,14 @@ handler you add on top (Sentry, a syslog sink).</p>
   replaced before rendering.</li>
 <li><code>exc_text</code> — the traceback is rendered from <code>exc_info</code> (unless a
   previous step already did) and redacted. Both the stdlib formatter
-  and :class:<code>~tempest_fastapi_sdk.core.JSONFormatter</code> prefer <code>exc_text</code>
+  and :class:<code>~tempest_common.logging.JSONFormatter</code> prefer <code>exc_text</code>
   over re-rendering <code>exc_info</code>.</li>
 <li><code>stack_info</code> — redacted as text.</li>
 <li>every <code>extra=</code> field — sensitive keys replaced whole, other values
   through :meth:<code>RedactionPolicy.redact_value</code>.</li>
 </ul>
 <p>The record is marked once redacted by a given policy, so the several
-handlers :func:<code>~tempest_fastapi_sdk.core.configure_logging</code> installs pay for
+handlers :func:<code>~tempest_common.logging.configure_logging</code> installs pay for
 it once per record. The filter never drops a record.</p>
 
 
@@ -14587,7 +14587,7 @@ it once per record. The filter never drops a record.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14622,7 +14622,7 @@ it once per record. The filter never drops a record.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14837,25 +14837,25 @@ compared by equality, instead.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.JWT_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.JWT_PATTERN">JWT_PATTERN</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.JWT_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.JWT_PATTERN">JWT_PATTERN</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;BEARER_PATTERN&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.BEARER_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.BEARER_PATTERN">BEARER_PATTERN</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.BEARER_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.BEARER_PATTERN">BEARER_PATTERN</a></span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;EMAIL_PATTERN&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.EMAIL_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.EMAIL_PATTERN">EMAIL_PATTERN</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.EMAIL_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.EMAIL_PATTERN">EMAIL_PATTERN</a></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;CAPABILITY_PATH_PATTERN&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.CAPABILITY_PATH_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.CAPABILITY_PATH_PATTERN">CAPABILITY_PATH_PATTERN</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.CAPABILITY_PATH_PATTERN&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.CAPABILITY_PATH_PATTERN">CAPABILITY_PATH_PATTERN</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -14967,7 +14967,7 @@ looks like.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.CAPABILITY_PATH_SEGMENTS&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.CAPABILITY_PATH_SEGMENTS">CAPABILITY_PATH_SEGMENTS</a></span><span class="p">)</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.CAPABILITY_PATH_SEGMENTS&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.CAPABILITY_PATH_SEGMENTS">CAPABILITY_PATH_SEGMENTS</a></span><span class="p">)</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">+</span> <span class="s2">")(?!(?:request|confirm)(?:[/?#</span><span class="se">\\</span><span class="s2">s]|$))[^/?#</span><span class="se">\\</span><span class="s2">s</span><span class="se">\\\"</span><span class="s2">']+"</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
 </span></code></pre></div>
@@ -15007,7 +15007,7 @@ not tokens and are left alone.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Path segments under which the SDK's own routes take a token in the URL.</p>
+        <p>Path segments under which tempest-fastapi-sdk's routes take a token in the URL.</p>
 <p><code>make_auth_router</code> mounts <code>/activate/{token}</code>,
 <code>/password-reset/{token}</code>, <code>/email-change/{token}</code> and
 <code>/email-verify/{token}</code>, and <code>make_auth_pages_router</code> mounts
@@ -15039,7 +15039,7 @@ credential: whoever reads it can redeem it.</p>
     <div class="doc doc-contents first">
 
         <p>A <code>signature=</code> or <code>*token=</code> parameter of a query string.</p>
-<p>Covers the <code>signature</code> that :func:<code>~tempest_fastapi_sdk.sign_url</code> appends
+<p>Covers the <code>signature</code> that <code>sign_url</code> (tempest-fastapi-sdk) appends
 and the <code>?token=</code> the default activation and reset link templates carry.</p>
 
     </div>
@@ -15059,16 +15059,16 @@ and the <code>?token=</code> the default activation and reset link templates car
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.REDACTED&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.REDACTED">REDACTED</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.REDACTED&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.REDACTED">REDACTED</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
-        <p>Hide the credentials the SDK itself puts in URLs.</p>
+        <p>Hide the credentials tempest-fastapi-sdk puts in URLs.</p>
 <p>Replaces the token segment of every :data:<code>CAPABILITY_PATH_SEGMENTS</code>
 route and the value of every <code>signature=</code> / <code>*token=</code> query
 parameter. Apply it separately to a path and to a query string, which
-is what :class:<code>~tempest_fastapi_sdk.api.AccessLogMiddleware</code> does by
+is what <code>AccessLogMiddleware</code> in tempest-fastapi-sdk does by
 default.</p>
 
 
@@ -15118,7 +15118,7 @@ default.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.REDACTED&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.REDACTED">REDACTED</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.REDACTED&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.REDACTED">REDACTED</a></code>
             </td>
           </tr>
       </tbody>
@@ -15184,7 +15184,7 @@ default.</p>
 <p>Covers the RevenueCat secret key (<code>sk_</code> and eight or more alphanumerics)
 and the Stripe secret and restricted keys (<code>sk_live_</code>, <code>sk_test_</code>,
 <code>rk_live_</code>, <code>rk_test_</code>). Not part of :data:<code>DEFAULT_REDACT_PATTERNS</code>;
-:func:<code>~tempest_fastapi_sdk.core.make_sentry_before_send</code> adds it to its default
+:func:<code>~tempest_common.redaction.make_sentry_before_send</code> adds it to its default
 policy, and a log policy opts in with <code>extra_patterns</code>.</p>
 
     </div>
@@ -15204,7 +15204,7 @@ policy, and a log policy opts in with <code>extra_patterns</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SentryBeforeSend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.sentry.SentryBeforeSend&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.sentry.SentryBeforeSend">SentryBeforeSend</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SentryBeforeSend&lt;/span&gt; (&lt;code&gt;tempest_common.redaction.sentry.SentryBeforeSend&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.sentry.SentryBeforeSend">SentryBeforeSend</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15243,12 +15243,12 @@ it.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>What to redact. <code>None</code> uses the
-default keys and patterns (e-mail, <code>Bearer</code>, JWT, the SDK's
+default keys and patterns (e-mail, <code>Bearer</code>, JWT, tempest-fastapi-sdk's
 capability URLs) plus :data:<code>SECRET_KEY_PATTERN</code>, written as
 :data:<code>SENTRY_FILTERED</code>.</p>
               </div>
@@ -15272,7 +15272,7 @@ capability URLs) plus :data:<code>SECRET_KEY_PATTERN</code>, written as
       <tbody>
           <tr class="doc-section-item">
 <td><code>SentryBeforeSend</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SentryBeforeSend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.sentry.SentryBeforeSend&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.sentry.SentryBeforeSend">SentryBeforeSend</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SentryBeforeSend&lt;/span&gt; (&lt;code&gt;tempest_common.redaction.sentry.SentryBeforeSend&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.sentry.SentryBeforeSend">SentryBeforeSend</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15282,7 +15282,7 @@ capability URLs) plus :data:<code>SECRET_KEY_PATTERN</code>, written as
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SentryBeforeSend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.sentry.SentryBeforeSend&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.sentry.SentryBeforeSend">SentryBeforeSend</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;SentryBeforeSend&lt;/span&gt; (&lt;code&gt;tempest_common.redaction.sentry.SentryBeforeSend&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.sentry.SentryBeforeSend">SentryBeforeSend</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16255,13 +16255,13 @@ lifespan dependency, so declaring it on several routes and in
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">backup_count</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_LOG_BACKUP_COUNT&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">rotate_when</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">rotate_interval</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 </span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">redact</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
@@ -16269,7 +16269,7 @@ lifespan dependency, so declaring it on several routes and in
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 </span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="logging.Logger">Logger</span></span>
 </span></code></pre></div>
 
@@ -16291,7 +16291,7 @@ level plus a dedicated <code>500.log</code>:</p>
   <code>500.log</code>.</li>
 </ul>
 <p>File handlers always emit JSON regardless of <code>json_output</code> so the
-:func:<code>tempest_fastapi_sdk.api.make_logs_router</code> endpoint can parse them.</p>
+<code>make_logs_router</code> endpoint of tempest-fastapi-sdk can parse them.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -16440,7 +16440,7 @@ exactly the one that fills the disk.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_MAX_BYTES&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_MAX_BYTES">DEFAULT_LOG_MAX_BYTES</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -16465,7 +16465,7 @@ current day plus the seven before it.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.logging.config.DEFAULT_LOG_BACKUP_COUNT&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.logging.DEFAULT_LOG_BACKUP_COUNT">DEFAULT_LOG_BACKUP_COUNT</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -16487,7 +16487,7 @@ never cut by size, so a burst of logging inside one period
 grows that period's file. Rotated files are named with the
 period's UTC start (<code>info.log.2026-10-20</code>, or
 <code>info.log.2026-10-20_13</code> for <code>"H"</code>) and are read by
-:func:<code>~tempest_fastapi_sdk.api.read_log_entries</code> like
+<code>read_log_entries</code> (tempest-fastapi-sdk) like
 <code>info.log.1</code> is. <code>None</code> or <code>""</code> (default) keeps
 size-based rotation.</p>
               </div>
@@ -16523,16 +16523,16 @@ period (default <code>1</code>). Must be at least <code>1</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.redaction.policy.RedactionPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>When truthy, attach a
-:class:<code>~tempest_fastapi_sdk.core.RedactionFilter</code> to <strong>every</strong>
+:class:<code>~tempest_common.redaction.RedactionFilter</code> to <strong>every</strong>
 handler installed here — on the handler and not on the logger,
 because a logger's filters do not run for records propagated
 from its children. <code>True</code> uses <code>RedactionPolicy()</code>; pass a
-:class:<code>~tempest_fastapi_sdk.core.RedactionPolicy</code> to add domain keys
+:class:<code>~tempest_common.redaction.RedactionPolicy</code> to add domain keys
 or patterns. <code>False</code> (default) installs no filter and leaves
 records untouched. Redaction rewrites the record in place
 (<code>msg</code> becomes the rendered, redacted message and <code>args</code> is
@@ -16698,7 +16698,7 @@ request <code>info.log</code> fills the host's disk. <code>0</code> opts out, fo
 
         <p><code>extra</code> key the 500 catch-all handler sets so grave failures can
 be routed to a dedicated <code>500.log</code> file. See
-:func:<code>tempest_fastapi_sdk.api.handlers.make_unhandled_exception_handler</code>.</p>
+<code>make_unhandled_exception_handler</code> in tempest-fastapi-sdk.</p>
 
     </div>
 
@@ -16734,7 +16734,7 @@ overhead. Any additional keyword passed to the logger via
 step already rendered it — the same precedence the stdlib
 :class:<code>logging.Formatter</code> uses — and from <code>exc_info</code> only
 otherwise. That is what lets a handler filter such as
-:class:<code>~tempest_fastapi_sdk.core.RedactionFilter</code> redact the traceback:
+:class:<code>~tempest_common.redaction.RedactionFilter</code> redact the traceback:
 rendering <code>exc_info</code> again would write the original text back over
 the redacted one.</p>
 
