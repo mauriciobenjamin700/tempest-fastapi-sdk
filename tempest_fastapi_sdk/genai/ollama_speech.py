@@ -33,6 +33,10 @@ Example:
     >>> wav = await speech.synthesize("Olá!", voice="female-portuguese")
     >>> result = await speech.transcribe(wav)
     >>> result.text
+
+The SDK exceptions raised here are imported at the ``raise``, not at the top
+of the module: :mod:`tempest_fastapi_sdk.exceptions` needs FastAPI, and this
+module imports without it (``tests/test_ai_core_framework_free_guard.py``).
 """
 
 from __future__ import annotations
@@ -44,7 +48,6 @@ from contextlib import aclosing
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.genai.audio.schemas import (
     Transcription,
     TranscriptionSegment,
@@ -117,6 +120,8 @@ def _refuse_language(language: str | None) -> None:
             ``details={"field": "language"}``).
     """
     if language is not None:
+        from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
         raise ValidationException(
             message=(
                 "This Ollama speech backend does not take a language: pick a "
@@ -147,6 +152,8 @@ def _refuse_transcription_hints(
     """
     for field, value in (("prompt", prompt), ("temperature", temperature)):
         if value is not None:
+            from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
             raise ValidationException(
                 message=(
                     f"This Ollama speech backend does not forward {field} to "
@@ -180,6 +187,8 @@ def _raise_for_response(model: str, response: httpx.Response) -> None:
         return
     detail = _error_detail(response)
     if response.status_code == 400:
+        from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
         raise ValidationException(
             message=detail,
             details={"backend": "ollama", "model": model},
@@ -395,6 +404,8 @@ class OllamaSpeech(_OllamaClientMixin):
         """
         _refuse_language(language)
         if voice is not None and speaker is not None and voice != speaker:
+            from tempest_fastapi_sdk.exceptions.validation import ValidationException
+
             raise ValidationException(
                 message="voice and speaker name different voices",
                 details={"field": "speaker"},
