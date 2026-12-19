@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] — 2026-12-19
+
 ### Changed
 
 - **Mais 15 módulos passam a vir do `tempest-common` 0.2.0 (#1104); mesmos
@@ -27,8 +29,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - o nome dos loggers não muda: nenhum dos 15 módulos loga com
     `getLogger(__name__)`, e `LogUtils`/`configure_logging` continuam usando
     o nome que você passa;
-  - quando o diretório de log não abre, o aviso no stderr começa com
-    `tempest_common: file logging disabled` (antes
+  - quando o diretório de log não abre, o aviso começa com
+    `tempest_common: file logging disabled` (no stderr com `stdout=False`;
+    com o default, sai pelo logger, no campo `message` da linha JSON) (antes
     `tempest_fastapi_sdk: file logging disabled`);
   - o `ImportError` do TOTP sem `pyotp` diz
     `TOTPHelper requires pyotp: install tempest-common[totp] (tempest-fastapi-sdk[mfa] brings it too).`

@@ -3712,7 +3712,7 @@ para domínio). O `JSONFormatter` passou a preferir `record.exc_text` a
 re-renderizar `exc_info` — antes ele escrevia o traceback original por cima do
 redigido. `LOG_REDACT` em `LogSettings`. Custo medido: ~+12 µs por linha de
 access log, ~+22 µs por `logger.exception`; com `redact=False` nada é
-instalado. Testes: `tests/core/test_redaction.py`.
+instalado. Testes: `tests/redaction/test_redaction.py` no repositório `tempest-common` (desde a 1.3.2).
 
 ## Rate limit por rota (0.309.0, #452)
 
@@ -5629,9 +5629,9 @@ no lugar, preservando tupla, named tuple, `frozenset`, `bytes` e `bytearray`,
 sem `str()` em objeto desconhecido. O `sentry-sdk` serializa o evento antes do
 `before_send` (bytes chegam como `"b'...'"`, tupla como lista), então dentro
 do Sentry o ganho é a profundidade e o redigir por valor. Receita:
-`docs/recipes/sentry.md`. Testes: `tests/core/test_sentry.py` (com o
+`docs/recipes/sentry.md`. Testes no repositório `tempest-common` (desde a 1.3.2): `tests/redaction/test_sentry.py` (com o
 `sentry-sdk` real e o controle sem callback provando o vazamento) e
-`tests/core/test_redaction_in_place.py`.
+`tests/redaction/test_redaction_in_place.py`.
 
 ## `make_zap_inbox_router`: webhook do zap-api sobre `ZapInbox` com resposta em background (#897)
 
@@ -5775,7 +5775,7 @@ produção monta só as colunas que tem:
 - `layer_timings_ctx`, `start_layer_timings`, `record_layer_timing`, `get_layer_timings` e `clear_layer_timings` (reexportados em `core` e na raiz `tempest_fastapi_sdk`).
 - `core/logging.py`: `JSONFormatter` lê `sys.modules.get("opentelemetry.trace")` (zero import / zero overhead sem `[otel]`) e anexa `trace_id` (32 hex) e `span_id` (16 hex) em minúsculas quando há span ativo gravando válido.
 - `api/middlewares/access_log.py`: `AccessLogMiddleware(..., include_layer_timings=False)` (opt-in) com `True` vincula o acumulador por requisição, garante reset no `finally` (mesmo em 500 não tratado) e inclui `layers: {"<layer>_ms": <rounded_ms>, ...}` em `extra` somente quando ao menos uma camada foi medida.
-- Testes: `tests/core/test_timing.py`, `tests/core/test_logging.py` e `tests/api/test_access_log.py`. Docs: `docs/recipes/layer-observability.md` (+ `.en.md`) e `docs/reference/admin-data-api/core.md`.
+- Testes: `tests/core/test_timing.py`, `tests/logging/test_config.py` no repositório `tempest-common` (desde a 1.3.2) e `tests/api/test_access_log.py`. Docs: `docs/recipes/layer-observability.md` (+ `.en.md`) e `docs/reference/admin-data-api/core.md`.
 
 ## Inserção sem round trip por linha e contagem sem `ORDER BY` (`BaseRepository`, #952)
 
@@ -6127,3 +6127,15 @@ métodos herdados com `inherited_members`.
   daqui: o `tempest-agents` roda os mesmos. Ficaram os de borda (router,
   Pg, admin, usage, fact stores) e os arquivos em que parte dos testes fixa
   comportamento HTTP.
+
+## Logging, redação, validadores BR, TOTP e moeda vêm do `tempest-common` (v1.3.2, #1104)
+
+Quinze módulos do SDK viram reexport do `tempest-common` 0.2.0, nos mesmos
+caminhos e com os mesmos objetos: `mypy`, `_lazy`, `core.redaction`,
+`core.sentry`, `core.logging`, `utils.log`, `exceptions.value_errors`,
+`utils.regex`, `utils.locations`, `utils._constant_time`, `utils._signature`,
+`utils.opaque_token`, `utils.totp`, `utils.currency` e `wallet.money`. A trava
+`_root_configured` do logging é estado compartilhado e mora só no common; o
+`br_locations.json` sai da wheel do SDK. Os testes desses módulos moraram
+para o `tempest-common`; ficam aqui os de framework, catálogo e reexport.
+Guard: `tests/test_common_reexport_guard.py`.
