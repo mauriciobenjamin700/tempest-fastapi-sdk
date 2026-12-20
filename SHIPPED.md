@@ -6210,3 +6210,25 @@ saíram do SDK para o repositório do `tempest-common` com os mesmos caminhos
 acima citam. Guards: `tests/test_common_050_reexport_guard.py` e
 `tests/test_common_error_registry_guard.py`.
 
+## Google Drive com OAuth de usuário (Gmail) e operações de pasta (v1.4.0, #1110)
+
+O `[google-drive]` passou a gravar no Meu Drive de uma conta Gmail pessoal,
+que a service account não alcança. `OAuthRefreshTokenProvider` (em
+`integrations/storage/google_drive/auth.py`) troca o refresh token, cacheia o
+access token sob lock e transforma `invalid_grant` em
+`GoogleDriveAuthRevokedException` (502, `GOOGLE_DRIVE_AUTH_REVOKED`), sem
+segredo em mensagem, `repr` ou log; `build_token_provider` e
+`GoogleDriveUploadStorage.from_oauth`/`from_settings` montam o provider pelo
+`GOOGLE_DRIVE_AUTH` (`service_account`, o padrão, ou `oauth`, com
+`GOOGLE_DRIVE_OAUTH_CLIENT_ID`/`_CLIENT_SECRET`/`_REFRESH_TOKEN`). O
+consentimento (`oauth.py`) monta a URL com escopo padrão `drive.file`,
+`access_type=offline`, `prompt=consent` e PKCE, troca o `code` e, em
+`make_google_drive_connect_router`, confere o `state` num cookie `HttpOnly` e
+entrega os tokens a um callback do serviço — o SDK não persiste o refresh
+token. O `GoogleDriveClient` ganhou `create_folder`, `find_folder`,
+`ensure_folder_path` (idempotente: a segunda chamada não faz `POST`),
+`list_children` (paginado, `[]` vazio) e `upload(parent_id=)`. Testes:
+`tests/integrations/storage/google_drive/test_oauth.py` e `test_folders.py`.
+Receita: `docs/recipes/google-drive-gmail-backup.md`; o roteiro contra o Google
+real está escrito, não executado.
+

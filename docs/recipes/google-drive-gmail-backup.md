@@ -9,9 +9,10 @@ no Google Drive de uma conta **Gmail pessoal**. A receita de
 [Google Drive (uploads)](google-drive.md) usa *service account*, que não serve
 aqui: segundo a [documentação de erros da API do Drive](https://developers.google.com/workspace/drive/api/guides/handle-errors)
 e a [documentação de Drives compartilhados](https://developers.google.com/workspace/drive/api/guides/about-shareddrives),
-contas de serviço não têm cota própria no Meu Drive e dependem de um Shared
-Drive (recurso de Google Workspace) — em conta Gmail pessoal o envio falha com
-`storageQuotaExceeded`.
+contas de serviço não têm cota própria nem podem ser donas de arquivos no Meu
+Drive, e dependem de um Shared Drive (recurso de Google Workspace). Numa conta
+Gmail pessoal, então, a expectativa é o envio falhar por falta de cota — isso
+vem da documentação do Google e **não foi medido** neste repositório.
 
 O caminho para Gmail é **OAuth 2.0 de usuário**: o dono da conta autoriza uma
 única vez, o seu serviço guarda o *refresh token* cifrado onde preferir, e o
@@ -61,10 +62,6 @@ uv add "tempest-fastapi-sdk[upload,google-drive]>=1.3.6"
     app). Esta regra vem da documentação do Google e **não foi medida** contra
     uma conta real neste repositório.
 
-    Para uso apenas da sua própria conta com o escopo não sensível
-    `drive.file`, você ainda verá a tela de aviso ao autorizar caso não submeta
-    o app à verificação do Google, mas não sofrerá a expiração de 7 dias do modo
-    *Testing*.
 
 ## Passo 2 — Exponha o fluxo de conexão (`GET /connect` e `GET /callback`)
 
@@ -174,7 +171,7 @@ existente. O padrão continua `"service_account"`.
 | `GOOGLE_DRIVE_OAUTH_CLIENT_ID` | Client ID do aplicativo Web no Google Cloud |
 | `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` | Client Secret (`SecretStr`, mascarado em `repr` e `model_dump`) |
 | `GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN` | Refresh token obtido no Passo 2 (`SecretStr`) |
-| `GOOGLE_DRIVE_FOLDER_ID` | ID da pasta raiz de backups no Meu Drive |
+| `GOOGLE_DRIVE_FOLDER_ID` | ID de uma pasta raiz **criada pelo próprio app** (veja o aviso abaixo) |
 
 ```bash
 GOOGLE_DRIVE_AUTH=oauth
@@ -183,6 +180,18 @@ GOOGLE_DRIVE_OAUTH_CLIENT_SECRET=GOCSPX-...
 GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN=1//0g...
 GOOGLE_DRIVE_FOLDER_ID=1AbCdEfGhIjKlMnOp
 ```
+
+!!! warning "Com `drive.file`, a raiz de backups precisa ser criada pelo app"
+    O escopo `drive.file` dá acesso **por arquivo**: só ao que o próprio app
+    criou ou abriu, segundo a
+    [documentação de escopos do Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth).
+    Uma pasta criada à mão no Drive, então, não deve ficar visível ao app, e
+    listar ou gravar nela deve falhar — expectativa tirada da doc, **não
+    medida** neste repositório. Crie a raiz pelo app: `ensure_folder_path`
+    sem `root_id` cria a pasta na raiz do Meu Drive, e o `id` que ela devolve é
+    o que vai em `GOOGLE_DRIVE_FOLDER_ID`. Para usar uma pasta que já existe,
+    peça o escopo maior `https://www.googleapis.com/auth/drive` por parâmetro
+    explícito (`scopes=`).
 
 ## Passo 4 — Grave backups em pastas (`<máquina>/<alvo>/<arquivo>`)
 
@@ -221,7 +230,7 @@ async def upload_backup(
     target: str,
     filename: str,
 ) -> GoogleDriveFile:
-    """Garante <máquina>/<alvo> sob a pasta raiz e envia o arquivo."""
+    """Garante tempest-backups/<máquina>/<alvo>, criadas pelo app, e envia o arquivo."""
     async with httpx.AsyncClient(timeout=60.0) as http:
         provider = OAuthRefreshTokenProvider(
             client_id=settings.GOOGLE_DRIVE_OAUTH_CLIENT_ID,
@@ -231,8 +240,7 @@ async def upload_backup(
         )
         client = GoogleDriveClient(token_provider=provider, http_client=http)
         folder: GoogleDriveFile = await client.ensure_folder_path(
-            [machine, target],
-            root_id=settings.GOOGLE_DRIVE_FOLDER_ID,
+            ["tempest-backups", machine, target],
         )
         return await client.upload(
             backup_stream(),
@@ -288,11 +296,12 @@ use-o ao homologar uma conta Gmail real:
    e um callback `on_tokens` que salve o `refresh_token` no seu ambiente local.
 3. Acesse `http://127.0.0.1:8000/api/drive/connect`, autorize com a conta Gmail
    e confirme que `on_tokens` recebeu um `refresh_token` não vazio.
-4. Crie uma pasta raiz no Meu Drive, copie o ID da URL para
-   `GOOGLE_DRIVE_FOLDER_ID` e preencha `GOOGLE_DRIVE_AUTH=oauth` com as demais
-   variáveis.
-5. Chame `ensure_folder_path(["teste-maquina", "teste-alvo"], root_id=...)` duas
-   vezes seguidas e confirme no Drive que existe apenas uma árvore de pastas.
+4. Preencha `GOOGLE_DRIVE_AUTH=oauth` com as demais variáveis e crie a raiz
+   pelo app: `ensure_folder_path(["teste-backups"])`; o `id` devolvido vai em
+   `GOOGLE_DRIVE_FOLDER_ID`. Confira também que uma pasta criada à mão no Drive
+   não aparece para o app (o aviso do Passo 3).
+5. Chame `ensure_folder_path(["teste-backups", "teste-maquina", "teste-alvo"])`
+   duas vezes seguidas e confirme no Drive que existe apenas uma árvore de pastas.
 6. Envie um arquivo pequeno com `upload(..., parent_id=folder.id)` e confira com
    `list_children(folder.id)` que ele aparece dentro da subpasta correta.
 7. Opcional: revogue o acesso do app em `https://myaccount.google.com/permissions`
@@ -301,8 +310,9 @@ use-o ao homologar uma conta Gmail real:
 
 ## Recap
 
-- Service account não tem cota no Meu Drive de contas Gmail pessoais; use
-  OAuth 2.0 de usuário (`GOOGLE_DRIVE_AUTH=oauth`).
+- Segundo a doc do Google, service account não tem cota no Meu Drive de contas
+  Gmail pessoais; use OAuth 2.0 de usuário (`GOOGLE_DRIVE_AUTH=oauth`).
+- Com `drive.file`, crie a raiz de backups pelo próprio app.
 - Publique o app (**In production**) na tela de consentimento para evitar a
   expiração de 7 dias dos *refresh tokens* em modo *Testing*.
 - O escopo padrão é `https://www.googleapis.com/auth/drive.file`; escopo maior

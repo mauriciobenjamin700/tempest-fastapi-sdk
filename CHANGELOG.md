@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **`OAuthRefreshTokenProvider` e `build_token_provider`** em
     `tempest_fastapi_sdk.integrations.storage.google_drive.auth`: troca
     `refresh_token` em `https://oauth2.googleapis.com/token`, cacheia o
-    *access token* até `TOKEN_REFRESH_MARGIN_SECONDS` antes de `expires_in`,
+    *access token* até `TOKEN_REFRESH_MARGIN_SECONDS` antes de `expires_in`
+    (no máximo metade de `expires_in`),
     serializa chamadas concorrentes com `asyncio.Lock` e redige segredos
     (inclusive literais de `client_secret`, `refresh_token` e access token)
     em mensagens, `repr` e logs.
