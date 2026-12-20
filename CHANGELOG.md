@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.4] — 2026-12-19
+
 ### Changed
 
 - **Senha, JWT, URL assinada, throttle, paginação, busca, authz, flags e
@@ -90,9 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   importa o `BaseModel` só no primeiro uso, então `import
   tempest_fastapi_sdk.authz` continua sem carregar SQLAlchemy e um model
   anotado é achado mesmo sem `db.model` importado antes
-  (`tests/authz/test_user_type.py`). Do common vem uma mudança: um guard
-  que devolve `bool` avisa e é ignorado também quando a camada de banco não
-  importa.
+  (`tests/authz/test_user_type.py`).
 - As docstrings das sete exceções específicas, de `TooManyRequestsException`
   e dos módulos convertidos citam a classe ou o módulo do common.
 

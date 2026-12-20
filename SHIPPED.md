@@ -6154,3 +6154,22 @@ reexport `utils.media_types`, `utils.fields`, o sniff de `utils.upload`,
 (`default_message_catalog()` mescla o catálogo do common com a tabela do SDK).
 Guards: `tests/test_common_error_registry_guard.py` e
 `tests/test_common_reexport_guard.py`.
+
+## Senha, JWT, signed URL, throttle, paginação, busca, authz, flags e eventsourcing vêm do `tempest-common` (v1.3.4, #1104)
+
+`utils.password`/`jwt`/`signed_url`/`throttle`, `schemas.pagination`/`search`,
+`authz.permissions`/`requires`, `flags.backends`/`service` e
+`eventsourcing.events`/`store`/`aggregate` viram reexport do `tempest-common`
+0.4.1, nos mesmos caminhos e com os mesmos objetos. As sete exceções
+específicas (`PasswordTooLongException`, `InvalidTokenException`,
+`ExpiredTokenException`, `InvalidSignedURLException`,
+`ExpiredSignedURLException`, `OrderByNotAllowedException`,
+`WrongExpectedVersionException`) herdam também da classe do common, aceitam a
+forma de construção do `make_error` além da antiga e são registradas com
+`register_error_class`; o `Retry-After` do 429 sai de `details` quando o
+keyword não vem, e o `AttemptThrottle` mantém a chamada da 1.3.3 para
+`exception=`. O `BaseModel` é registrado como tipo de usuário de forma lazy
+(`authz/_user_type.py`), sem o `import tempest_fastapi_sdk.authz` puxar
+SQLAlchemy (`tests/authz/test_user_type.py`). Guards:
+`tests/test_common_reexport_guard.py` e
+`tests/test_common_error_registry_guard.py`.
