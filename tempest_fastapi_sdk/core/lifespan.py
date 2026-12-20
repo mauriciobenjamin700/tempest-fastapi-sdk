@@ -32,8 +32,9 @@ Behaviour measured on FastAPI 0.166.0 by ``tests/core/test_lifespan.py``:
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from contextlib import AbstractAsyncContextManager
-from typing import TYPE_CHECKING, Generic, TypeVar
+from typing import TYPE_CHECKING, TypeVar
+
+from tempest_common.lifecycle import AsyncResourceLifecycle
 
 if TYPE_CHECKING:
     from fastapi import params
@@ -41,14 +42,16 @@ if TYPE_CHECKING:
 ResourceT = TypeVar("ResourceT")
 
 
-class LifespanDependencyMixin(Generic[ResourceT]):
+class LifespanDependencyMixin(AsyncResourceLifecycle[ResourceT]):
     """Give a manager a ``Depends(..., scope="lifespan")`` built from ``lifespan()``.
 
-    A subclass implements :meth:`lifespan` (an async context manager that
-    connects on entry, yields the resource and disconnects on exit) and
-    inherits :attr:`lifespan_dependency`. Use it either as an app-wide
-    dependency, which only opens and closes the resource, or inside an
-    ``Annotated`` alias, which also hands the resource to the route::
+    Extends :class:`tempest_common.lifecycle.AsyncResourceLifecycle` with the
+    FastAPI adapter :attr:`lifespan_dependency`. A subclass implements
+    :meth:`lifespan` (an async context manager that connects on entry, yields
+    the resource and disconnects on exit) and inherits
+    :attr:`lifespan_dependency`. Use it either as an app-wide dependency,
+    which only opens and closes the resource, or inside an ``Annotated``
+    alias, which also hands the resource to the route::
 
         from typing import Annotated
 
@@ -64,23 +67,6 @@ class LifespanDependencyMixin(Generic[ResourceT]):
     Requires FastAPI's lifespan to run: ``with TestClient(app)`` in
     tests, and the application must not be mounted under another one.
     """
-
-    def lifespan(self) -> AbstractAsyncContextManager[ResourceT]:
-        """Return the context manager that opens and closes the resource.
-
-        Every SDK manager that inherits the mixin overrides this.
-
-        Returns:
-            AbstractAsyncContextManager[ResourceT]: Connects on entry,
-            yields the resource and disconnects on exit.
-
-        Raises:
-            NotImplementedError: When a subclass does not override it.
-        """
-        raise NotImplementedError(
-            f"{type(self).__name__} must implement lifespan() to provide "
-            "a lifespan dependency.",
-        )
 
     async def _lifespan_resource(self) -> AsyncIterator[ResourceT]:
         """Run :meth:`lifespan` as a FastAPI ``yield`` dependency.

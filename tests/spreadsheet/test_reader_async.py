@@ -30,7 +30,6 @@ from tempest_fastapi_sdk.spreadsheet import (
     read_xlsx_async,
     read_xlsx_sheets,
     read_xlsx_sheets_async,
-    reader,
     workbook_to_bytes,
 )
 
@@ -194,8 +193,10 @@ class TestSemaphore:
 
     async def test_default_bound(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """Without a semaphore, at most the default number run at once."""
+        import tempest_common.spreadsheet.reader as common_reader
+
         fake = _Concurrency()
-        monkeypatch.setattr(reader, "read_xlsx", fake)
+        monkeypatch.setattr(common_reader, "read_xlsx", fake)
         await asyncio.gather(
             *(
                 read_xlsx_async(b"")
@@ -206,10 +207,12 @@ class TestSemaphore:
 
     async def test_caller_semaphore(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """A caller's semaphore replaces the default, across all three readers."""
+        import tempest_common.spreadsheet.reader as common_reader
+
         fake = _Concurrency()
-        monkeypatch.setattr(reader, "read_xlsx", fake)
-        monkeypatch.setattr(reader, "read_xlsx_sheets", fake)
-        monkeypatch.setattr(reader, "read_xlsx_as", fake)
+        monkeypatch.setattr(common_reader, "read_xlsx", fake)
+        monkeypatch.setattr(common_reader, "read_xlsx_sheets", fake)
+        monkeypatch.setattr(common_reader, "read_xlsx_as", fake)
         one: asyncio.Semaphore = asyncio.Semaphore(1)
         await asyncio.gather(
             read_xlsx_async(b"", semaphore=one),
@@ -227,8 +230,10 @@ class TestSemaphore:
         ``RuntimeError: ... is bound to a different event loop`` when
         contended in the next; the default semaphore is per loop.
         """
+        import tempest_common.spreadsheet.reader as common_reader
+
         fake = _Concurrency()
-        monkeypatch.setattr(reader, "read_xlsx", fake)
+        monkeypatch.setattr(common_reader, "read_xlsx", fake)
 
         async def contend() -> None:
             """Run more reads than the default bound at once."""

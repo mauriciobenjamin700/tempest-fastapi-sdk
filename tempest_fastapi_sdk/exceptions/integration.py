@@ -1,12 +1,14 @@
 """503s raised when an integration is switched off or cannot be reached."""
 
 import logging
-from typing import Any, ClassVar
+from typing import Any, ClassVar, overload
+
+from tempest_common.storage.errors import IntegrationDisabledError
 
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
-class IntegrationDisabledException(AppException):
+class IntegrationDisabledException(AppException, IntegrationDisabledError):  # noqa: N818
     """Raised when code uses an integration its ``<NAME>_ENABLED`` turned off.
 
     A deployment that ships in phases boots with some third-party
@@ -38,22 +40,71 @@ class IntegrationDisabledException(AppException):
     details_example: ClassVar[dict[str, Any]] = {"integration": "email"}
     log_level: ClassVar[int | None] = logging.WARNING
 
-    def __init__(self, integration: str, *, message: str | None = None) -> None:
-        """Initialize the exception.
+    @overload
+    def __init__(self, integration: str, *, message: str | None = None) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        integration: str | None = None,
+        *,
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        """Initialize the exception, in the SDK's form or in ``make_error``'s.
+
+        The SDK's form is ``(integration, *, message)``. The form
+        ``(message, /, *, code, details)`` is the one
+        :func:`tempest_common.errors.make_error` calls, and is chosen
+        whenever ``code`` or ``details`` is passed, or when no positional
+        argument is given; ``integration`` is then read from
+        ``details["integration"]``.
 
         Args:
-            integration (str): Name of the disabled integration, as listed
-                by ``disabled_integrations()``.
-            message (str | None): Override the message. ``None`` names the
-                integration: ``"The email integration is disabled in this
-                environment"``.
+            integration (str | None): Name of the disabled integration, as
+                listed by ``disabled_integrations()`` — or, in ``make_error``'s
+                form, the message override.
+            message (str | None): The SDK's form only: override the message.
+                ``None`` names the integration: ``"The email integration is
+                disabled in this environment"``.
+            code (str | None): ``make_error``'s form only: override the
+                class-level ``code`` on this instance.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                context dict carrying ``"integration"``.
         """
-        self.integration: str = integration
+        if code is None and details is None and integration is not None:
+            self.integration: str = integration
+            super().__init__(
+                message=message
+                or f"The {integration} integration is disabled in this environment",
+                details={"integration": integration},
+                message_params={"integration": integration},
+            )
+            return
+        context: dict[str, Any] = dict(details or {})
+        name: str = str(context.get("integration", ""))
+        self.integration = name
+        resolved_message: str | None = integration
+        if (
+            resolved_message is None
+            or resolved_message == IntegrationDisabledError.message
+        ) and name:
+            resolved_message = f"The {name} integration is disabled in this environment"
         super().__init__(
-            message=message
-            or f"The {integration} integration is disabled in this environment",
-            details={"integration": integration},
-            message_params={"integration": integration},
+            message=resolved_message,
+            code=code,
+            details=context,
+            message_params={"integration": name} if name else None,
         )
 
 

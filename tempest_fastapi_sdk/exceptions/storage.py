@@ -1,11 +1,18 @@
 """Errors raised by the object stores of :mod:`tempest_fastapi_sdk.storage`."""
 
-from typing import Any, ClassVar
+from typing import Any, ClassVar, overload
+
+from tempest_common.storage.errors import (
+    StorageError,
+    StorageIntegrityError,
+    StorageObjectNotFoundError,
+    StorageUnavailableError,
+)
 
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
-class StorageIntegrityException(AppException):
+class StorageIntegrityException(AppException, StorageIntegrityError):  # noqa: N818
     """Raised when an encrypted object cannot be authenticated or parsed.
 
     :class:`~tempest_fastapi_sdk.storage.LocalObjectStorageClient`, built
@@ -30,17 +37,54 @@ class StorageIntegrityException(AppException):
     code: str = "STORAGE_INTEGRITY_ERROR"
     details_example: ClassVar[dict[str, Any]] = {"reason": "authentication"}
 
-    def __init__(self, reason: str, *, message: str | None = None) -> None:
-        """Initialize the exception.
+    @overload
+    def __init__(self, reason: str, *, message: str | None = None) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        reason: str | None = None,
+        *,
+        message: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        """Initialize the exception, in the SDK's form or in ``make_error``'s.
+
+        The SDK's form is ``(reason, *, message)``. The form
+        ``(message, /, *, code, details)`` is the one
+        :func:`tempest_common.errors.make_error` calls, and is chosen
+        whenever ``code`` or ``details`` is passed, or when no positional
+        argument is given; ``reason`` is then read from
+        ``details["reason"]``.
 
         Args:
-            reason (str): Which check failed — ``"authentication"``,
-                ``"format"``, ``"unknown_key"`` or ``"plaintext"``.
-            message (str | None): Override the message, for the log. It is
-                never built from the object's name or contents.
+            reason (str | None): Which check failed — ``"authentication"``,
+                ``"format"``, ``"unknown_key"`` or ``"plaintext"`` — or, in
+                ``make_error``'s form, the message override.
+            message (str | None): The SDK's form only: override the message,
+                for the log. Never built from the object's name or contents.
+            code (str | None): ``make_error``'s form only: override the
+                class-level ``code`` on this instance.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                context dict carrying ``"reason"``.
         """
-        self.reason: str = reason
-        super().__init__(message=message, details={"reason": reason})
+        if code is None and details is None and reason is not None:
+            self.reason: str = reason
+            super().__init__(message=message, details={"reason": reason})
+            return
+        context: dict[str, Any] = dict(details or {})
+        self.reason = str(context.get("reason", ""))
+        super().__init__(message=reason, code=code, details=context)
 
 
 class PresignedUrlUnsupportedException(AppException):
@@ -75,7 +119,7 @@ class PresignedUrlUnsupportedException(AppException):
         super().__init__(message=message, details={"backend": backend})
 
 
-class StorageException(AppException):
+class StorageException(AppException, StorageError):  # noqa: N818
     """Raised when the object store refuses or fails an operation.
 
     :class:`~tempest_fastapi_sdk.storage.AsyncS3Client` (and
@@ -106,22 +150,50 @@ class StorageException(AppException):
     message: str = "The storage backend refused the request"
     code: str = "STORAGE_ERROR"
 
+    @overload
     def __init__(
         self, *, s3_code: str | None = None, message: str | None = None
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+        s3_code: str | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+        s3_code: str | None = None,
     ) -> None:
         """Initialize the exception.
 
+        Accepts both the SDK's keyword-only form
+        ``(s3_code=..., message=...)`` and ``make_error``'s form
+        ``(message, /, *, code, details)``. ``s3_code`` stays on the
+        instance only and is never added to ``details``.
+
         Args:
-            s3_code (str | None): The S3 error code, kept on the instance
-                and out of the response body.
             message (str | None): Override the message. Never built from
                 the bucket, the key or the upstream message.
+            code (str | None): Override the class-level ``code``.
+            details (dict[str, Any] | None): Context dict passed to the
+                base exception.
+            s3_code (str | None): The S3 error code, kept on the instance
+                and out of the response body.
         """
         self.s3_code: str | None = s3_code
-        super().__init__(message=message)
+        super().__init__(message=message, code=code, details=details)
 
 
-class StorageUnavailableException(StorageException):
+class StorageUnavailableException(StorageException, StorageUnavailableError):  # noqa: N818
     """Raised when the object store cannot be reached or is overloaded.
 
     A ``503``: the connection is refused, times out or drops (every
@@ -138,7 +210,7 @@ class StorageUnavailableException(StorageException):
     code: str = "STORAGE_UNAVAILABLE"
 
 
-class StorageObjectNotFoundException(StorageException, FileNotFoundError):  # noqa: N818
+class StorageObjectNotFoundException(StorageException, StorageObjectNotFoundError):  # noqa: N818
     """Raised when the object a call names is not in the bucket.
 
     A ``404`` for the S3 codes ``NoSuchKey``, ``NoSuchObject`` and

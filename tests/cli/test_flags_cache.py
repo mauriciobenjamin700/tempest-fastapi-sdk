@@ -42,7 +42,7 @@ def fake_redis(monkeypatch: pytest.MonkeyPatch) -> Any:
                 return aioredis.FakeRedis(server=server, **kwargs)
 
     monkeypatch.setattr(
-        "tempest_fastapi_sdk.cache.redis_manager._require_redis",
+        "tempest_common.cache.redis_manager._require_redis",
         lambda: _Driver,
     )
     monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")

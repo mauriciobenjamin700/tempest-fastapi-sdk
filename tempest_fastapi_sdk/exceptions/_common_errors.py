@@ -27,6 +27,9 @@ same call registers :class:`~tempest_fastapi_sdk.exceptions.AppException`
 as a denial type of the re-exported ``@requires``
 (:func:`tempest_common.authz.register_denial_type`), so a guard that raises
 it does not warn.
+
+Since ``tempest-common`` 0.5.0 the storage, integration, tus, PDF and
+spreadsheet errors are registered too.
 """
 
 from tempest_common.authz.requires import register_denial_type
@@ -42,6 +45,18 @@ from tempest_common.errors import (
     register_error_class,
 )
 from tempest_common.eventsourcing.errors import WrongExpectedVersionError
+from tempest_common.pdf.errors import (
+    AssetRefused as CommonAssetRefused,
+)
+from tempest_common.pdf.errors import (
+    PdfDecryptError as CommonPdfDecryptError,
+)
+from tempest_common.pdf.errors import (
+    PdfExtractError as CommonPdfExtractError,
+)
+from tempest_common.pdf.errors import (
+    TemplateNotFound as CommonTemplateNotFound,
+)
 from tempest_common.schemas.query_errors import OrderByNotAllowedError
 from tempest_common.security.errors import (
     ExpiredSignedURLError,
@@ -50,6 +65,32 @@ from tempest_common.security.errors import (
     InvalidTokenError,
     PasswordTooLongError,
 )
+from tempest_common.spreadsheet.errors import (
+    GoogleSheetAccessError as CommonGoogleSheetAccessError,
+)
+from tempest_common.spreadsheet.errors import (
+    GoogleSheetRowError as CommonGoogleSheetRowError,
+)
+from tempest_common.spreadsheet.errors import (
+    InvalidSpreadsheetError as CommonInvalidSpreadsheetError,
+)
+from tempest_common.spreadsheet.errors import (
+    SheetNotFoundError as CommonSheetNotFoundError,
+)
+from tempest_common.spreadsheet.errors import (
+    SpreadsheetRowError as CommonSpreadsheetRowError,
+)
+from tempest_common.spreadsheet.errors import (
+    SpreadsheetTooLargeError as CommonSpreadsheetTooLargeError,
+)
+from tempest_common.storage.errors import (
+    IntegrationDisabledError,
+    StorageError,
+    StorageIntegrityError,
+    StorageObjectNotFoundError,
+    StorageUnavailableError,
+    TusInvalidHeaderError,
+)
 
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.conflict import ConflictException
@@ -57,18 +98,42 @@ from tempest_fastapi_sdk.exceptions.eventsourcing import (
     WrongExpectedVersionException,
 )
 from tempest_fastapi_sdk.exceptions.forbidden import ForbiddenException
+from tempest_fastapi_sdk.exceptions.integration import (
+    IntegrationDisabledException,
+)
 from tempest_fastapi_sdk.exceptions.jwt import (
     ExpiredTokenException,
     InvalidTokenException,
 )
 from tempest_fastapi_sdk.exceptions.not_found import NotFoundException
+from tempest_fastapi_sdk.exceptions.pdf import (
+    AssetRefused,
+    PdfDecryptError,
+    PdfExtractError,
+    TemplateNotFound,
+)
 from tempest_fastapi_sdk.exceptions.signed_url import (
     ExpiredSignedURLException,
     InvalidSignedURLException,
 )
+from tempest_fastapi_sdk.exceptions.spreadsheet import (
+    GoogleSheetAccessError,
+    GoogleSheetRowError,
+    InvalidSpreadsheetError,
+    SheetNotFoundError,
+    SpreadsheetRowError,
+    SpreadsheetTooLargeError,
+)
+from tempest_fastapi_sdk.exceptions.storage import (
+    StorageException,
+    StorageIntegrityException,
+    StorageObjectNotFoundException,
+    StorageUnavailableException,
+)
 from tempest_fastapi_sdk.exceptions.too_many_requests import (
     TooManyRequestsException,
 )
+from tempest_fastapi_sdk.exceptions.tus import TusInvalidHeaderException
 from tempest_fastapi_sdk.exceptions.unauthorized import UnauthorizedException
 from tempest_fastapi_sdk.exceptions.upload import FileTooLargeException
 from tempest_fastapi_sdk.exceptions.validation import (
@@ -96,13 +161,29 @@ SPECIFIC_ERROR_CLASSES: dict[type[TempestError], type[TempestError]] = {
     ExpiredSignedURLError: ExpiredSignedURLException,
     OrderByNotAllowedError: OrderByNotAllowedException,
     WrongExpectedVersionError: WrongExpectedVersionException,
+    StorageError: StorageException,
+    StorageUnavailableError: StorageUnavailableException,
+    StorageObjectNotFoundError: StorageObjectNotFoundException,
+    StorageIntegrityError: StorageIntegrityException,
+    IntegrationDisabledError: IntegrationDisabledException,
+    TusInvalidHeaderError: TusInvalidHeaderException,
+    CommonAssetRefused: AssetRefused,
+    CommonTemplateNotFound: TemplateNotFound,
+    CommonPdfDecryptError: PdfDecryptError,
+    CommonPdfExtractError: PdfExtractError,
+    CommonInvalidSpreadsheetError: InvalidSpreadsheetError,
+    CommonSheetNotFoundError: SheetNotFoundError,
+    CommonSpreadsheetRowError: SpreadsheetRowError,
+    CommonSpreadsheetTooLargeError: SpreadsheetTooLargeError,
+    CommonGoogleSheetAccessError: GoogleSheetAccessError,
+    CommonGoogleSheetRowError: GoogleSheetRowError,
 }
 """The SDK class registered for each specific error of ``tempest-common``.
 
-From ``tempest_common.security.errors``, ``tempest_common.schemas.query_errors``
-and ``tempest_common.eventsourcing.errors`` (0.4.0). Each SDK class inherits
-from its own SDK category and from the common class, and accepts the
-``(message, /, *, code, details)`` form ``make_error`` calls.
+From ``security.errors``, ``schemas.query_errors``, ``eventsourcing.errors``
+(0.4.0), ``storage.errors``, ``pdf.errors`` and ``spreadsheet.errors`` (0.5.0).
+Each SDK class inherits from its own SDK category and from the common class,
+and accepts the ``(message, /, *, code, details)`` form ``make_error`` calls.
 """
 
 

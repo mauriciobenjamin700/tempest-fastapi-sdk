@@ -72,7 +72,7 @@ class TestRedisStoreFromProxy:
     ) -> None:
         """Built before the lifespan, counting once the lifespan ran."""
         monkeypatch.setattr(
-            "tempest_fastapi_sdk.cache.redis_manager._require_redis",
+            "tempest_common.cache.redis_manager._require_redis",
             _fake_redis_module,
         )
         manager = AsyncRedisManager("redis://fake:6379/0")

@@ -7,6 +7,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **O núcleo de `cache`, `storage`, `storage.tus`, `pdf`, `spreadsheet`,
+  `utils._url` e a base de `core.lifespan` passam a vir do `tempest-common`
+  0.5.0 (#1104); mesmos caminhos e objetos.** O piso do pacote base sobe
+  para `tempest-common>=0.5.0`, e os extras `[cache]`, `[s3]`,
+  `[storage-encryption]`, `[pdf]`, `[pdf-read]`, `[pdf-layout]` e
+  `[spreadsheet]` passam a declarar `tempest-common[<extra>]>=0.5.0`
+  (conferido com `uv pip compile pyproject.toml --extra <x>
+  --python-version 3.12` para a base e todos os 64 extras: a única
+  diferença entre 0.4.1 e 0.5.0 é `tempest-common==0.4.1` →
+  `tempest-common==0.5.0`).
+  - **B4 (`core.lifespan` e `utils._url`).** `LifespanDependencyMixin`
+    herda de `tempest_common.lifecycle.AsyncResourceLifecycle` e mantém só
+    `_lifespan_resource` e `lifespan_dependency`
+    (`Depends(..., scope="lifespan")`). `mask_url_password` reexporta de
+    `tempest_common.utils.url` (`mask_url_password.__module__ ==
+    "tempest_common.utils.url"`), sem o fallback de `sqlalchemy.engine.make_url`.
+  - **`cache`, `storage`, `storage.tus`, `pdf` e `spreadsheet`.**
+    Os módulos puros reexportam diretamente do `tempest-common`
+    (`cached.__module__ == "tempest_common.cache.decorator"`,
+    `CacheInvalidator.__module__ == "tempest_common.cache.invalidation"`,
+    `PresignedPost.__module__ == "tempest_common.storage.presign"`,
+    `LocalObjectCipher.__module__ == "tempest_common.storage.local_crypto"`,
+    `LocalTusStore.__module__ == "tempest_common.storage.tus.store"`,
+    `S3TusStore.__module__ == "tempest_common.storage.tus.s3_store"`,
+    `TusUpload.__module__ == "tempest_common.storage.tus.models"`,
+    `PdfRenderer.__module__ == "tempest_common.pdf.renderer"`,
+    `ReceiptDocument.__module__ == "tempest_common.pdf.documents"`,
+    `qr_data_uri.__module__ == "tempest_common.pdf.qr"`,
+    `extract_pdf_text.__module__ == "tempest_common.pdf.reader"`,
+    `SheetWriter.__module__ == "tempest_common.spreadsheet.writer"`,
+    `read_xlsx.__module__ == "tempest_common.spreadsheet.reader"`,
+    `read_google_sheet.__module__ == "tempest_common.spreadsheet.google"`).
+    `AsyncRedisManager`, `AsyncS3Client`, `LocalObjectStorageClient` e
+    `BucketRoutedS3Client` viram subclasses finas dos pares do common,
+    mantendo apenas os métodos FastAPI/Starlette. Os loggers passam a usar
+    o nome do common (`tempest_common.pdf.renderer` no lugar de
+    `tempest_fastapi_sdk.pdf.renderer`, observado em
+    `tests/pdf/test_renderer.py`). `pdf/__init__.py` e
+    `spreadsheet/__init__.py` passam a ser lazy (PEP 562). O semáforo por
+    loop `_READ_SEMAPHORES` é reexportado do common (`is`).
+  - **Exceções com herança dupla e registro em `exceptions/_common_errors.py`.**
+    As 16 exceções de storage (`StorageException`,
+    `StorageUnavailableException`, `StorageObjectNotFoundException`,
+    `StorageIntegrityException`), integração (`IntegrationDisabledException`),
+    tus (`TusInvalidHeaderException`), PDF (`AssetRefused`,
+    `TemplateNotFound`, `PdfDecryptError`, `PdfExtractError`) e planilhas
+    (`InvalidSpreadsheetError`, `SheetNotFoundError`, `SpreadsheetRowError`,
+    `SpreadsheetTooLargeError`, `GoogleSheetAccessError`,
+    `GoogleSheetRowError`) herdam da classe correspondente do common e são
+    registradas em `SPECIFIC_ERROR_CLASSES`. Comparado contra a wheel
+    1.3.5 do PyPI (`make_error(ClasseCommon, ...)`), `status_code`, `code`,
+    `message`, `message_key` e `message_params` não têm nenhuma diferença.
+  - **Wheel menor e templates de PDF fora do SDK.** `pdf/templates/`
+    (idêntico por `diff -rq` ao do `tempest-common` 0.5.0) saiu da wheel
+    do SDK. Medido com `uv build --wheel` contra a wheel 1.3.5 baixada do
+    PyPI: a wheel caiu de `3 467 958` para `3 339 346` bytes (`-128 612`
+    bytes); `cache/` foi de `33 461` para `2 703` bytes (4 arquivos),
+    `storage/` de `293 349` para `84 149` bytes (21 arquivos), `pdf/` de
+    `124 588` (17 arquivos) para `25 833` bytes (9 arquivos) e
+    `spreadsheet/` de `109 572` para `17 402` bytes (7 arquivos).
+  - **Guards e testes.** Novo `tests/test_common_050_reexport_guard.py`
+    (no roster de `tests/CLAUDE.md`) e `tests/test_common_error_registry_guard.py`
+    atualizado para os 23 pares específicos. Saíram 10 arquivos de teste
+    100% idênticos por AST aos do `tempest-common`.
+
 ## [1.3.5] — 2026-12-20
 
 ### Changed
