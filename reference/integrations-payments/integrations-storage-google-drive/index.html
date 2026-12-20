@@ -10634,6 +10634,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.storage.DEFAULT_HTTP_TIMEOUT_SECONDS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_HTTP_TIMEOUT_SECONDS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.storage.TEMPEST_KEY_PROPERTY" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10660,17 +10671,6 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;GOOGLE_DRIVE_BACKEND
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.storage.DEFAULT_HTTP_TIMEOUT_SECONDS" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_HTTP_TIMEOUT_SECONDS
       
     </span>
   </a>
@@ -10954,6 +10954,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.DEFAULT_HTTP_TIMEOUT_SECONDS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_HTTP_TIMEOUT_SECONDS
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveFile" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10992,6 +11003,28 @@
   
     <nav class="md-nav" aria-label=" GoogleDriveClient">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.from_settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.aclose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;aclose
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.list_files" class="md-nav__link">
@@ -11053,6 +11086,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;ensure_folder_path
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.find_folder_path" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;find_folder_path
       
     </span>
   </a>
@@ -11352,6 +11396,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;build_token_provider
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.token_provider_from_settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;token_provider_from_settings
       
     </span>
   </a>
@@ -13569,6 +13624,30 @@ match, and the next write replaces the first match.</p>
 
 
 
+<h3 id="tempest_fastapi_sdk.integrations.storage.google_drive.storage.DEFAULT_HTTP_TIMEOUT_SECONDS" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_HTTP_TIMEOUT_SECONDS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.integrations.storage.google_drive.storage.DEFAULT_HTTP_TIMEOUT_SECONDS" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_HTTP_TIMEOUT_SECONDS</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">60.0</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Timeout of the <code>httpx.AsyncClient</code> the <code>from_settings</code> factories build.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="tempest_fastapi_sdk.integrations.storage.google_drive.storage.TEMPEST_KEY_PROPERTY" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">TEMPEST_KEY_PROPERTY</span>
 
@@ -13636,30 +13715,6 @@ the API; not measured against the live service.</p>
     <div class="doc doc-contents ">
 
         <p>Backend name carried by :class:<code>PresignedUrlUnsupportedException</code>.</p>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h3 id="tempest_fastapi_sdk.integrations.storage.google_drive.storage.DEFAULT_HTTP_TIMEOUT_SECONDS" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_HTTP_TIMEOUT_SECONDS</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.integrations.storage.google_drive.storage.DEFAULT_HTTP_TIMEOUT_SECONDS" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_HTTP_TIMEOUT_SECONDS</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">60.0</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Timeout of the <code>httpx.AsyncClient</code> built by <code>from_service_account</code>.</p>
 
     </div>
 
@@ -14367,8 +14422,8 @@ and closes in :meth:<code>aclose</code>.</p>
 
         <p>Build the backend choosing service account or OAuth from <code>settings</code>.</p>
 <p>Reads <code>settings.GOOGLE_DRIVE_AUTH</code> (default <code>"service_account"</code>)
-and delegates token-provider construction to
-:func:<code>build_token_provider</code>.</p>
+and builds the client with :meth:<code>GoogleDriveClient.from_settings</code>,
+so the settings-to-client mapping lives in one place.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15812,6 +15867,30 @@ is raised at once.</p>
 
 </div>
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="tempest_fastapi_sdk.integrations.storage.google_drive.client.DEFAULT_HTTP_TIMEOUT_SECONDS" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_HTTP_TIMEOUT_SECONDS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.DEFAULT_HTTP_TIMEOUT_SECONDS" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_HTTP_TIMEOUT_SECONDS</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">60.0</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Timeout of the <code>httpx.AsyncClient</code> the <code>from_settings</code> factories build.</p>
+
+    </div>
+
+</div>
+
 
 
 <div class="doc doc-object doc-class">
@@ -16367,6 +16446,247 @@ attempts; tests inject a no-op.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.from_settings" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">from_settings</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.from_settings" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_settings</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">settings</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings&lt;/code&gt;)" href="../../admin-data-api/settings/#tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings">GoogleDriveSettings</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">http_client</span><span class="p">:</span> <span class="n"><span title="httpx.AsyncClient">AsyncClient</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">scopes</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DRIVE_SCOPE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE">DRIVE_SCOPE</a></span><span class="p">,),</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">token_uri</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;GOOGLE_TOKEN_URI&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI">GOOGLE_TOKEN_URI</a></span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">chunk_size</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_UPLOAD_CHUNK_SIZE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive._client_support.DEFAULT_UPLOAD_CHUNK_SIZE&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.DEFAULT_UPLOAD_CHUNK_SIZE">DEFAULT_UPLOAD_CHUNK_SIZE</a></span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient">GoogleDriveClient</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Build an authenticated client from <code>settings</code>, with no folder bound.</p>
+<p>Picks the token provider from <code>GOOGLE_DRIVE_AUTH</code> through
+:func:<code>~tempest_fastapi_sdk.integrations.storage.google_drive.auth.build_token_provider</code>
+and, for a service account, sets :attr:<code>principal_email</code> to the
+account's <code>client_email</code>, so a folder-not-found error names the
+account that needs access. <code>GOOGLE_DRIVE_FOLDER_ID</code> is not read:
+one client can back a
+:class:<code>~tempest_fastapi_sdk.integrations.storage.google_drive.GoogleDriveUploadStorage</code>
+per folder, all sharing it.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>settings</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings&lt;/code&gt;)" href="../../admin-data-api/settings/#tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings">GoogleDriveSettings</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Configured Drive settings.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>http_client</code>
+            </td>
+            <td>
+                  <code><span title="httpx.AsyncClient">AsyncClient</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Client for the token
+endpoint and the API, owned by the caller. <code>None</code> builds
+one with :data:<code>DEFAULT_HTTP_TIMEOUT_SECONDS</code> that this
+client owns and closes in :meth:<code>aclose</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>scopes</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>OAuth scopes for <code>service_account</code> mode.</p>
+              </div>
+            </td>
+            <td>
+                  <code>(<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DRIVE_SCOPE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE">DRIVE_SCOPE</a>,)</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>token_uri</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>OAuth 2.0 token endpoint for <code>oauth</code> mode.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;GOOGLE_TOKEN_URI&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI">GOOGLE_TOKEN_URI</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>chunk_size</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Resumable piece size, a multiple of 256 KiB.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_UPLOAD_CHUNK_SIZE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive._client_support.DEFAULT_UPLOAD_CHUNK_SIZE&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.DEFAULT_UPLOAD_CHUNK_SIZE">DEFAULT_UPLOAD_CHUNK_SIZE</a></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>GoogleDriveClient</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveClient&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient">GoogleDriveClient</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The client.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the auth mode is invalid or the selected mode's
+credentials are missing.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.aclose" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">aclose</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.aclose" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">aclose</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Close the HTTP client :meth:<code>from_settings</code> built, if it built one.</p>
+<p>A client constructed with an <code>http_client</code> leaves it to its owner,
+so closing one client never closes a connection pool other clients
+or storages share.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -17172,6 +17492,197 @@ the root of My Drive.</p>
             <td>
               <div class="doc-md-description">
                 <p><code>segments</code> is empty and <code>root_id</code> is given).</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>segments</code> is empty without <code>root_id</code>, or
+when any segment is empty or contains <code>"/"</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.integration.GoogleDriveException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.integration.GoogleDriveException">GoogleDriveException</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On an error answer.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.find_folder_path" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">find_folder_path</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveClient.find_folder_path" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">find_folder_path</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">segments</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">],</span> <span class="n">root_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">drive_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveFile&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive._client_support.GoogleDriveFile&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveFile">GoogleDriveFile</a></span> <span class="o">|</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Look up a folder path without creating anything.</p>
+<p>The read-only counterpart of :meth:<code>ensure_folder_path</code>: walks the
+segments with :meth:<code>find_folder</code> and stops at the first one that is
+missing. Deleting a file by path uses it to learn the file is not
+there without creating the folders on the way.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>segments</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Folder names from top to leaf.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>root_id</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Starting parent folder id, or <code>None</code> to
+start the lookup with no parent restriction.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>drive_id</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Shared Drive holding <code>root_id</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveFile&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive._client_support.GoogleDriveFile&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveFile">GoogleDriveFile</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>GoogleDriveFile | None: The leaf folder (or <code>root_id</code> itself</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveFile&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive._client_support.GoogleDriveFile&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveFile">GoogleDriveFile</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>when <code>segments</code> is empty and <code>root_id</code> is given), or <code>None</code></p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveFile&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive._client_support.GoogleDriveFile&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.client.GoogleDriveFile">GoogleDriveFile</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>when a segment is missing.</p>
               </div>
             </td>
           </tr>
@@ -19521,6 +20032,202 @@ the caller owns and closes it.</p>
               <div class="doc-md-description">
                 <p>When <code>auth_mode</code> is unknown or required credentials
 for the selected mode are missing.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.integrations.storage.google_drive.auth.token_provider_from_settings" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">token_provider_from_settings</span>
+
+
+<a href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.token_provider_from_settings" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">token_provider_from_settings</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">settings</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings&lt;/code&gt;)" href="../../admin-data-api/settings/#tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings">GoogleDriveSettings</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">http_client</span><span class="p">:</span> <span class="n"><span title="httpx.AsyncClient">AsyncClient</span></span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">scopes</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DRIVE_SCOPE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE">DRIVE_SCOPE</a></span><span class="p">,),</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">token_uri</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;GOOGLE_TOKEN_URI&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI">GOOGLE_TOKEN_URI</a></span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AccessTokenProvider&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.AccessTokenProvider&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.AccessTokenProvider">AccessTokenProvider</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Map <code>settings</code> onto :func:<code>build_token_provider</code> and name the account.</p>
+<p>Empty settings become <code>None</code> and the <code>SecretStr</code> values are
+unwrapped, so the mapping lives in one place for every factory that
+starts from :class:<code>~tempest_fastapi_sdk.settings.GoogleDriveSettings</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>settings</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;GoogleDriveSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings&lt;/code&gt;)" href="../../admin-data-api/settings/#tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings">GoogleDriveSettings</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Configured Drive settings.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>http_client</code>
+            </td>
+            <td>
+                  <code><span title="httpx.AsyncClient">AsyncClient</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Client used for token exchanges;
+the caller owns and closes it.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>scopes</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>OAuth scopes for <code>service_account</code> mode.</p>
+              </div>
+            </td>
+            <td>
+                  <code>(<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DRIVE_SCOPE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.DRIVE_SCOPE">DRIVE_SCOPE</a>,)</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>token_uri</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>OAuth 2.0 token endpoint for <code>oauth</code> mode.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;GOOGLE_TOKEN_URI&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.GOOGLE_TOKEN_URI">GOOGLE_TOKEN_URI</a></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AccessTokenProvider&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.AccessTokenProvider&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.AccessTokenProvider">AccessTokenProvider</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>tuple[AccessTokenProvider, str | None]: The provider, and the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>service account's <code>client_email</code> (<code>None</code> in <code>oauth</code> mode),</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tuple">tuple</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AccessTokenProvider&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.storage.google_drive.auth.AccessTokenProvider&lt;/code&gt;)" href="#tempest_fastapi_sdk.integrations.storage.google_drive.auth.AccessTokenProvider">AccessTokenProvider</a>, <span title="str">str</span> | None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>which folder-not-found messages name as the account needing access.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the auth mode is invalid or the selected mode's
+credentials are missing.</p>
               </div>
             </td>
           </tr>

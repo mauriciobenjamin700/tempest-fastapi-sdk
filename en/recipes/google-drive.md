@@ -486,6 +486,56 @@ When you need to organize files into subfolders (for example,
   `[]` when the folder is empty.
 - `upload(..., parent_id=folder.id)` uploads directly into the target
   subfolder without mutating `metadata`.
+- `find_folder_path(segments, root_id=None)` is the read-only version: it
+  returns the leaf folder, or `None` at the first missing segment, and
+  creates nothing. Without `root_id`, the lookup of the first segment is not
+  restricted to the root of My Drive (it is the same lookup
+  `ensure_folder_path` runs before creating there); pass `root_id` when the
+  name may repeat in another folder. Use it to delete a file by path without creating the
+  folders just to learn the file is not there.
+
+### One client, many folders
+
+`GoogleDriveUploadStorage.from_settings` requires `GOOGLE_DRIVE_FOLDER_ID`
+and binds the storage to it. To mirror each bucket into a different folder,
+build the client once with `GoogleDriveClient.from_settings` (which does not
+read the folder) and create one storage per folder on top of it. The
+settings mapping stays in the SDK, including the service account's
+`principal_email`, which the folder-not-found message uses to say who needs
+access.
+
+`settings.google_drive_configured` says whether the credentials of the
+selected `GOOGLE_DRIVE_AUTH` are filled in (for `oauth`, client id, secret
+and refresh token; for `service_account`, `CREDENTIALS_PATH` or
+`CREDENTIALS_JSON`). It checks presence only: an invalid credential shows up
+on the first token exchange.
+
+```python
+from tempest_fastapi_sdk.integrations.storage.google_drive import (
+    GoogleDriveClient,
+    GoogleDriveUploadStorage,
+)
+from tempest_fastapi_sdk.settings import GoogleDriveSettings
+
+
+async def mirror_buckets(settings: GoogleDriveSettings, buckets: list[str]) -> None:
+    if not settings.google_drive_configured:
+        return
+    client = GoogleDriveClient.from_settings(settings)
+    try:
+        for bucket in buckets:
+            folder = await client.ensure_folder_path(["tempest-bucket", bucket])
+            storage = GoogleDriveUploadStorage(client, folder_id=folder.id)
+            print(bucket, await storage.exists("readme.txt"))
+    finally:
+        await client.aclose()
+```
+
+Without `http_client=`, `from_settings` builds an `httpx.AsyncClient` and
+`client.aclose()` closes it; pass your own and `aclose()` leaves it open.
+Storages built on the client close nothing of it. Caching resolved folders
+stays with the consumer: `ensure_folder_path` looks every segment up on each
+call.
 
 ## Swapping the service account for another token
 

@@ -10824,6 +10824,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings.google_drive_configured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;google_drive_configured
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings.google_drive_kwargs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -29033,6 +29044,63 @@ Default: <code>""</code>.</p>
 
 
 
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings.google_drive_configured" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">google_drive_configured</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.settings.google_drive.GoogleDriveSettings.google_drive_configured" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">google_drive_configured</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether the credentials of the selected <code>GOOGLE_DRIVE_AUTH</code> are set.</p>
+<p><code>oauth</code> needs <code>GOOGLE_DRIVE_OAUTH_CLIENT_ID</code>,
+<code>GOOGLE_DRIVE_OAUTH_CLIENT_SECRET</code> and
+<code>GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN</code>; <code>service_account</code> needs
+<code>GOOGLE_DRIVE_CREDENTIALS_PATH</code> or <code>GOOGLE_DRIVE_CREDENTIALS_JSON</code>.
+Lets a service turn the feature on only when it can authenticate,
+without repeating the rule that <code>build_token_provider</code> enforces by
+raising. It checks presence only: whether the values are valid shows
+up on the first token exchange. <code>GOOGLE_DRIVE_FOLDER_ID</code> is not
+part of it, because :meth:<code>GoogleDriveClient.from_settings</code> needs no
+folder.</p>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>bool</code></td>            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> when the selected mode's credentials are filled.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+    </div>
+
+</div>
 
 
 
