@@ -258,3 +258,68 @@ class TestFolders:
 
         assert "parents" not in metadata
         assert fake.items[uploaded.id]["parents"] == [folder.id]
+
+
+class TestFindFolderPath:
+    """``find_folder_path`` looks a path up and never creates a folder (#1113)."""
+
+    async def test_missing_segment_returns_none_without_creating(self) -> None:
+        fake = FolderFakeDrive()
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(fake.handler)
+        ) as http:
+            client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
+            await client.ensure_folder_path(["maquina-a"], root_id="root-backups")
+            created = fake.folder_post_count()
+
+            found = await client.find_folder_path(
+                ["maquina-a", "postgres", "2026"], root_id="root-backups"
+            )
+
+            assert found is None
+            assert fake.folder_post_count() == created
+            assert all(request.method == "GET" for request in fake.requests[-2:])
+
+    async def test_existing_path_returns_the_leaf(self) -> None:
+        fake = FolderFakeDrive()
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(fake.handler)
+        ) as http:
+            client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
+            leaf = await client.ensure_folder_path(
+                ["maquina-a", "postgres"], root_id="root-backups"
+            )
+            created = fake.folder_post_count()
+
+            found = await client.find_folder_path(
+                ["maquina-a", "postgres"], root_id="root-backups"
+            )
+
+            assert found is not None
+            assert found.id == leaf.id
+            assert fake.folder_post_count() == created
+
+    async def test_validates_segments_like_ensure_folder_path(self) -> None:
+        fake = FolderFakeDrive()
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(fake.handler)
+        ) as http:
+            client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
+            with pytest.raises(ValueError, match="at least one segment"):
+                await client.find_folder_path([])
+            with pytest.raises(ValueError, match="Invalid folder segment"):
+                await client.find_folder_path(["a/b"])
+            assert fake.folder_post_count() == 0
+
+
+async def test_find_folder_path_without_root_is_not_restricted_to_the_root() -> None:
+    """Without ``root_id`` the first segment matches a nested folder too."""
+    fake = FolderFakeDrive()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)) as http:
+        client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
+        nested = await client.ensure_folder_path(["outra", "x"], root_id="root-a")
+
+        found = await client.find_folder_path(["x"])
+
+        assert found is not None
+        assert found.id == nested.id

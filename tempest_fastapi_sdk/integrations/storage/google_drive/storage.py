@@ -48,9 +48,9 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     OAuthRefreshTokenProvider,
     ServiceAccountCredentials,
     ServiceAccountTokenProvider,
-    build_token_provider,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
+    DEFAULT_HTTP_TIMEOUT_SECONDS,
     DEFAULT_UPLOAD_CHUNK_SIZE,
     UPLOAD_SESSION_NOT_FOUND_REASON,
     GoogleDriveClient,
@@ -76,9 +76,6 @@ the API; not measured against the live service.
 
 GOOGLE_DRIVE_BACKEND: str = "google_drive"
 """Backend name carried by :class:`PresignedUrlUnsupportedException`."""
-
-DEFAULT_HTTP_TIMEOUT_SECONDS: float = 60.0
-"""Timeout of the ``httpx.AsyncClient`` built by ``from_service_account``."""
 
 
 class GoogleDriveUploadStorage:
@@ -269,8 +266,8 @@ class GoogleDriveUploadStorage:
         """Build the backend choosing service account or OAuth from ``settings``.
 
         Reads ``settings.GOOGLE_DRIVE_AUTH`` (default ``"service_account"``)
-        and delegates token-provider construction to
-        :func:`build_token_provider`.
+        and builds the client with :meth:`GoogleDriveClient.from_settings`,
+        so the settings-to-client mapping lives in one place.
 
         Args:
             settings (GoogleDriveSettings): Configured Drive settings.
@@ -299,32 +296,11 @@ class GoogleDriveUploadStorage:
             owned = http = httpx.AsyncClient(timeout=DEFAULT_HTTP_TIMEOUT_SECONDS)
         else:
             http = http_client
-        provider = build_token_provider(
-            auth_mode=settings.GOOGLE_DRIVE_AUTH,
+        client = GoogleDriveClient.from_settings(
+            settings,
             http_client=http,
-            credentials_path=settings.GOOGLE_DRIVE_CREDENTIALS_PATH or None,
-            credentials_json=(
-                settings.GOOGLE_DRIVE_CREDENTIALS_JSON.get_secret_value() or None
-            ),
-            client_id=settings.GOOGLE_DRIVE_OAUTH_CLIENT_ID or None,
-            client_secret=(
-                settings.GOOGLE_DRIVE_OAUTH_CLIENT_SECRET.get_secret_value() or None
-            ),
-            refresh_token=(
-                settings.GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN.get_secret_value() or None
-            ),
-            token_uri=token_uri,
             scopes=scopes,
-        )
-        principal_email = (
-            provider.credentials.client_email
-            if isinstance(provider, ServiceAccountTokenProvider)
-            else None
-        )
-        client = GoogleDriveClient(
-            token_provider=provider,
-            http_client=http,
-            principal_email=principal_email,
+            token_uri=token_uri,
             chunk_size=chunk_size,
         )
         return cls(

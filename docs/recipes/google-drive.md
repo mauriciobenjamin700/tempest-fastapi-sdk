@@ -485,6 +485,55 @@ Quando você precisa organizar arquivos em subpastas (por exemplo,
   devolve `[]` quando a pasta está vazia.
 - `upload(..., parent_id=folder.id)` envia o arquivo direto para a subpasta
   desejada (sem mutar `metadata`).
+- `find_folder_path(segments, root_id=None)` é a versão que só lê: devolve
+  a pasta folha, ou `None` no primeiro segmento que falta, sem criar nada.
+  Sem `root_id`, a busca do primeiro segmento não fica restrita à raiz do
+  Meu Drive (é a mesma busca que o `ensure_folder_path` faz antes de criar
+  ali); passe `root_id` quando o nome pode se repetir em outra pasta.
+  Serve para apagar um arquivo por caminho sem criar as pastas só para
+  descobrir que ele não existe.
+
+### Um client, várias pastas
+
+`GoogleDriveUploadStorage.from_settings` exige `GOOGLE_DRIVE_FOLDER_ID` e
+prende o storage a ela. Para espelhar cada bucket numa pasta diferente,
+monte o client uma vez com `GoogleDriveClient.from_settings` (que não lê a
+pasta) e crie um storage por pasta sobre ele. O mapeamento das settings
+fica no SDK, inclusive o `principal_email` da service account, que a
+mensagem de pasta não encontrada usa para dizer quem precisa de acesso.
+
+`settings.google_drive_configured` diz se as credenciais do
+`GOOGLE_DRIVE_AUTH` escolhido estão preenchidas (no `oauth`, client id,
+secret e refresh token; no `service_account`, `CREDENTIALS_PATH` ou
+`CREDENTIALS_JSON`). Confere só presença: credencial inválida aparece na
+primeira troca de token.
+
+```python
+from tempest_fastapi_sdk.integrations.storage.google_drive import (
+    GoogleDriveClient,
+    GoogleDriveUploadStorage,
+)
+from tempest_fastapi_sdk.settings import GoogleDriveSettings
+
+
+async def mirror_buckets(settings: GoogleDriveSettings, buckets: list[str]) -> None:
+    if not settings.google_drive_configured:
+        return
+    client = GoogleDriveClient.from_settings(settings)
+    try:
+        for bucket in buckets:
+            folder = await client.ensure_folder_path(["tempest-bucket", bucket])
+            storage = GoogleDriveUploadStorage(client, folder_id=folder.id)
+            print(bucket, await storage.exists("leia-me.txt"))
+    finally:
+        await client.aclose()
+```
+
+Sem `http_client=`, o `from_settings` cria um `httpx.AsyncClient` e
+`client.aclose()` o fecha; passando um seu, o `aclose()` não o fecha. Os
+storages criados sobre o client não fecham nada dele. Cache das pastas
+resolvidas continua do consumidor: o `ensure_folder_path` busca cada
+segmento a cada chamada.
 
 ## Trocar a service account por outro token
 

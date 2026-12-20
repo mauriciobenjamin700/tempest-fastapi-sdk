@@ -6232,3 +6232,14 @@ token. O `GoogleDriveClient` ganhou `create_folder`, `find_folder`,
 Receita: `docs/recipes/google-drive-gmail-backup.md`; o roteiro contra o Google
 real está escrito, não executado.
 
+## Client do Google Drive pelas settings, flag de configurado e `find_folder_path` (#1113)
+
+`GoogleDriveClient.from_settings` monta o client sem pasta fixa, com o
+`principal_email` da service account, e `GoogleDriveClient.aclose()` fecha o
+`httpx.AsyncClient` que ele criou; `GoogleDriveUploadStorage.from_settings`
+delega a ele. `GoogleDriveSettings.google_drive_configured` responde se as
+credenciais do modo escolhido estão preenchidas. `find_folder_path` acha um
+caminho de pastas sem criar nada. Cache de pastas resolvidas fica com o
+consumidor. Testes: `tests/settings/test_google_drive_settings.py` e
+`tests/integrations/storage/google_drive/test_folders.py`. Receita:
+`docs/recipes/google-drive.md`, seção "Um client, várias pastas".
