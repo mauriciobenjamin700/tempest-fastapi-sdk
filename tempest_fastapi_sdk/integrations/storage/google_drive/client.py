@@ -101,8 +101,7 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     DRIVE_SCOPE,
     GOOGLE_TOKEN_URI,
     AccessTokenProvider,
-    ServiceAccountTokenProvider,
-    build_token_provider,
+    token_provider_from_settings,
 )
 
 if TYPE_CHECKING:
@@ -222,27 +221,8 @@ class GoogleDriveClient:
             owned = http = httpx.AsyncClient(timeout=DEFAULT_HTTP_TIMEOUT_SECONDS)
         else:
             http = http_client
-        provider = build_token_provider(
-            auth_mode=settings.GOOGLE_DRIVE_AUTH,
-            http_client=http,
-            credentials_path=settings.GOOGLE_DRIVE_CREDENTIALS_PATH or None,
-            credentials_json=(
-                settings.GOOGLE_DRIVE_CREDENTIALS_JSON.get_secret_value() or None
-            ),
-            client_id=settings.GOOGLE_DRIVE_OAUTH_CLIENT_ID or None,
-            client_secret=(
-                settings.GOOGLE_DRIVE_OAUTH_CLIENT_SECRET.get_secret_value() or None
-            ),
-            refresh_token=(
-                settings.GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN.get_secret_value() or None
-            ),
-            token_uri=token_uri,
-            scopes=scopes,
-        )
-        principal_email = (
-            provider.credentials.client_email
-            if isinstance(provider, ServiceAccountTokenProvider)
-            else None
+        provider, principal_email = token_provider_from_settings(
+            settings, http_client=http, scopes=scopes, token_uri=token_uri
         )
         client = cls(
             token_provider=provider,

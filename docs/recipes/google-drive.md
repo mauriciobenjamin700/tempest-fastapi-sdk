@@ -485,9 +485,11 @@ Quando você precisa organizar arquivos em subpastas (por exemplo,
   devolve `[]` quando a pasta está vazia.
 - `upload(..., parent_id=folder.id)` envia o arquivo direto para a subpasta
   desejada (sem mutar `metadata`).
-
 - `find_folder_path(segments, root_id=None)` é a versão que só lê: devolve
   a pasta folha, ou `None` no primeiro segmento que falta, sem criar nada.
+  Sem `root_id`, a busca do primeiro segmento não fica restrita à raiz do
+  Meu Drive (é a mesma busca que o `ensure_folder_path` faz antes de criar
+  ali); passe `root_id` quando o nome pode se repetir em outra pasta.
   Serve para apagar um arquivo por caminho sem criar as pastas só para
   descobrir que ele não existe.
 

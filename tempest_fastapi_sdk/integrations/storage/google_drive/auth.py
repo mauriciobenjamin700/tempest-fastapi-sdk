@@ -25,7 +25,7 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Literal, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Literal, Protocol, runtime_checkable
 
 import httpx
 
@@ -64,6 +64,9 @@ GOOGLE_DRIVE_EXTRA_HINT: str = (
 
 _REDACTION: RedactionPolicy = RedactionPolicy()
 """Redacts tokens, JWTs and e-mails out of upstream error text before it is raised."""
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.settings.google_drive import GoogleDriveSettings
 
 _logger: logging.Logger = logging.getLogger(__name__)
 
@@ -733,6 +736,60 @@ def build_token_provider(
     )
 
 
+def token_provider_from_settings(
+    settings: GoogleDriveSettings,
+    *,
+    http_client: httpx.AsyncClient,
+    scopes: Sequence[str] = (DRIVE_SCOPE,),
+    token_uri: str = GOOGLE_TOKEN_URI,
+) -> tuple[AccessTokenProvider, str | None]:
+    """Map ``settings`` onto :func:`build_token_provider` and name the account.
+
+    Empty settings become ``None`` and the ``SecretStr`` values are
+    unwrapped, so the mapping lives in one place for every factory that
+    starts from :class:`~tempest_fastapi_sdk.settings.GoogleDriveSettings`.
+
+    Args:
+        settings (GoogleDriveSettings): Configured Drive settings.
+        http_client (httpx.AsyncClient): Client used for token exchanges;
+            the caller owns and closes it.
+        scopes (Sequence[str]): OAuth scopes for ``service_account`` mode.
+        token_uri (str): OAuth 2.0 token endpoint for ``oauth`` mode.
+
+    Returns:
+        tuple[AccessTokenProvider, str | None]: The provider, and the
+        service account's ``client_email`` (``None`` in ``oauth`` mode),
+        which folder-not-found messages name as the account needing access.
+
+    Raises:
+        ValueError: When the auth mode is invalid or the selected mode's
+            credentials are missing.
+    """
+    provider = build_token_provider(
+        auth_mode=settings.GOOGLE_DRIVE_AUTH,
+        http_client=http_client,
+        credentials_path=settings.GOOGLE_DRIVE_CREDENTIALS_PATH or None,
+        credentials_json=(
+            settings.GOOGLE_DRIVE_CREDENTIALS_JSON.get_secret_value() or None
+        ),
+        client_id=settings.GOOGLE_DRIVE_OAUTH_CLIENT_ID or None,
+        client_secret=(
+            settings.GOOGLE_DRIVE_OAUTH_CLIENT_SECRET.get_secret_value() or None
+        ),
+        refresh_token=(
+            settings.GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN.get_secret_value() or None
+        ),
+        token_uri=token_uri,
+        scopes=scopes,
+    )
+    principal_email = (
+        provider.credentials.client_email
+        if isinstance(provider, ServiceAccountTokenProvider)
+        else None
+    )
+    return provider, principal_email
+
+
 __all__: list[str] = [
     "ASSERTION_LIFETIME_SECONDS",
     "DRIVE_FILE_SCOPE",
@@ -747,4 +804,5 @@ __all__: list[str] = [
     "ServiceAccountCredentials",
     "ServiceAccountTokenProvider",
     "build_token_provider",
+    "token_provider_from_settings",
 ]

@@ -300,3 +300,32 @@ def test_google_drive_configured_follows_the_selected_mode(
         monkeypatch.setenv(name, value)
 
     assert GoogleDriveSettings(_env_file=None).google_drive_configured is configured
+
+
+async def test_storage_on_a_built_client_leaves_its_http_client_open(
+    monkeypatch: pytest.MonkeyPatch, credentials_json: str
+) -> None:
+    """``storage.aclose()`` keeps the client's pool; ``client.aclose()`` closes it."""
+    monkeypatch.delenv("GOOGLE_DRIVE_AUTH", raising=False)
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS_JSON", credentials_json)
+    settings = GoogleDriveSettings(_env_file=None)
+
+    client = GoogleDriveClient.from_settings(settings)
+    owned = client._owned_http
+    assert owned is not None
+    storage = GoogleDriveUploadStorage(client, folder_id="folder-a")
+    await storage.aclose()
+    assert not owned.is_closed
+    await client.aclose()
+    assert owned.is_closed
+
+
+def test_default_http_timeout_is_one_object_on_every_path() -> None:
+    """The constant lives in ``client``; package and ``storage`` paths resolve."""
+    from tempest_fastapi_sdk.integrations.storage import google_drive
+    from tempest_fastapi_sdk.integrations.storage.google_drive import client, storage
+
+    assert google_drive.DEFAULT_HTTP_TIMEOUT_SECONDS == 60.0
+    expected = client.DEFAULT_HTTP_TIMEOUT_SECONDS
+    assert storage.DEFAULT_HTTP_TIMEOUT_SECONDS is expected
+    assert google_drive.DEFAULT_HTTP_TIMEOUT_SECONDS is expected

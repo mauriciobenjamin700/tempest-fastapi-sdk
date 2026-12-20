@@ -490,10 +490,12 @@ When you need to organize files into subfolders (for example,
   `[]` when the folder is empty.
 - `upload(..., parent_id=folder.id)` uploads directly into the target
   subfolder without mutating `metadata`.
-
 - `find_folder_path(segments, root_id=None)` is the read-only version: it
   returns the leaf folder, or `None` at the first missing segment, and
-  creates nothing. Use it to delete a file by path without creating the
+  creates nothing. Without `root_id`, the lookup of the first segment is not
+  restricted to the root of My Drive (it is the same lookup
+  `ensure_folder_path` runs before creating there); pass `root_id` when the
+  name may repeat in another folder. Use it to delete a file by path without creating the
   folders just to learn the file is not there.
 
 ### One client, many folders
