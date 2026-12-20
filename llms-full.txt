@@ -19185,6 +19185,9 @@ Requires:
 - `[auth]` (bcrypt + PyJWT) — always required.
 - `[email]` (aiosmtplib + Jinja2 + email-validator) — optional; when missing, the link lands in the response body instead of an email.
 
+!!! info "`PasswordUtils` and `JWTUtils` come from `tempest-common`"
+    `PasswordUtils`, `check_password_policy`, `generate_password` and `JWTUtils` are defined in `tempest-common` ([Passwords](https://mauriciobenjamin700.github.io/tempest-common/en/passwords/), [JWT](https://mauriciobenjamin700.github.io/tempest-common/en/jwt/)) and re-exported from `tempest_fastapi_sdk.utils`, as the same objects. A password above 72 bytes still raises `PasswordTooLongException` (422) and a refused token `InvalidTokenException`/`ExpiredTokenException` (401): each one also inherits from the common class (`PasswordTooLongError`, `InvalidTokenError`, `ExpiredTokenError`).
+
 ```bash
 uv add "tempest-fastapi-sdk[auth,email]>=0.386.0"
 ```
@@ -32780,6 +32783,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/dat
 
 Use to paginate by offset ("page 3 of 12") or by cursor (large tables) and restrict sortable columns and page size.
 
+!!! info "The pagination schemas come from `tempest-common`"
+    `BasePaginationFilterSchema`, `CursorPaginationFilterSchema`, the envelopes, `encode_cursor`/`decode_cursor` and `BaseSearchSchema` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/pagination/) and re-exported from `tempest_fastapi_sdk.schemas`. An `order_by` outside `orderable_columns` still raises `OrderByNotAllowedException` (422).
+
 Part of the [Database](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database.md) recipe.
 
 The SDK paginates two ways, **both built into the repository**. You almost
@@ -35799,6 +35805,9 @@ sequence that only grows. The state is the sum of the facts. You get the full
 history, an audit trail for free, and read models you can rebuild from
 scratch.
 
+!!! info "Events, the protocol and aggregates come from `tempest-common`"
+    `DomainEvent`, `EventRegistry`, `EventStore`, `Aggregate`, `AggregateRepository` and the `events` types are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/eventsourcing/) and re-exported from `tempest_fastapi_sdk.eventsourcing`. The SQL and KurrentDB backends, the tables and `ProjectionRunner` stay in the SDK; the conflict is still `WrongExpectedVersionException` (409), which also inherits from `WrongExpectedVersionError`.
+
 The SDK ships this in `tempest_fastapi_sdk.eventsourcing`, with **one
 protocol and two backends**:
 
@@ -37111,6 +37120,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/fea
 # Feature flags
 
 Turn features on and off **without a redeploy**: gradual rollouts, kill-switches, beta behind a flag. The SDK ships a `FeatureFlags` service over pluggable backends (static env, runtime Redis, or both layered) plus a FastAPI dependency that gates routes.
+
+!!! info "`FeatureFlags` and the backends come from `tempest-common`"
+    `FeatureFlags` and the memory, env, Redis and composite backends are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/flags/) and re-exported from `tempest_fastapi_sdk.flags`. The `make_flag_dependency` dependency (FastAPI) stays in the SDK.
 
 ## Quick start
 
@@ -61359,6 +61371,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/aut
 **Object**-based authorization — "may this user edit **this** order?" —
 rather than only "does this token carry the `orders:write` capability?".
 
+!!! info "The registry and `@requires` come from `tempest-common`"
+    `PermissionRegistry`, `has_perm`, `check_permission`, `default_registry` and `@requires` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/authz/) and re-exported from `tempest_fastapi_sdk.authz`, as the same objects: a rule registered through one package holds in the other. `make_permission_checker` (FastAPI) stays in the SDK, and the refusal is still `ForbiddenException`.
+
 !!! info "Authentication vs authorization"
     `tempest_fastapi_sdk.auth` handles **who** the user is (login, JWT,
     session). This module, `tempest_fastapi_sdk.authz`, handles **what
@@ -65131,6 +65146,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/per
 You already hold the user — it came from a dependency, or from a service
 parameter — and you want to assert an invariant before the function body runs:
 "must be active", "must own the order", "must be an admin".
+
+!!! info "`@requires` comes from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/authz/) and re-exported from `tempest_fastapi_sdk.authz`. The SDK registers its user models (`BaseModel`) and `AppException` when `tempest_fastapi_sdk.authz` and `tempest_fastapi_sdk.exceptions` are imported, so the user is still found by its annotation and a guard that raises `AppException` does not warn.
 
 `@requires` does that with plain functions: no framework, no registry, no magic
 strings. 🚀
@@ -74348,6 +74366,9 @@ Defensive primitives: rate-limit by failure (login/OTP), opaque single-use token
 ## Brute-force throttling
 
 `AttemptThrottle` counts failed attempts per key (typically `<endpoint>:<identifier>` — login email, password-reset target, IP, etc.). When the threshold is crossed, `raise_if_blocked` throws `TooManyRequestsException` directly; or you can read `status`/`hit` and decide what to do.
+
+!!! info "`AttemptThrottle` comes from `tempest-common`"
+    `AttemptThrottle`, `InMemoryThrottleBackend` and `login_throttle_key` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/throttle/) and re-exported from `tempest_fastapi_sdk.utils`. A block still raises `TooManyRequestsException` (or the class passed as `exception=`), with the `Retry-After` header.
 
 !!! tip "Using `make_auth_router`? Login is already limited"
     The auth router applies a per-e-mail `AttemptThrottle` to `/auth/login` by default, and accepts per-IP `login_ip_throttle` and `signup_throttle`. See [Login and signup attempt limits](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/endpoints.md#login-and-signup-attempt-limits). This section is for the flow you write by hand.
@@ -91735,6 +91756,9 @@ row by row, whether the value contains the term. That is why `search()`,
 parameter, also declare which columns a search may name — the same shape as
 `orderable_columns`:
 
+!!! info "`BaseSearchSchema` comes from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/pagination/) and re-exported from `tempest_fastapi_sdk.schemas`. A column outside `searchable_columns` still raises `ValidationException` (422).
+
 ```python
 from typing import ClassVar
 
@@ -96002,6 +96026,9 @@ password policy is unsatisfiable: max_bytes=6 is below the effective minimum len
 A download link that expires, with no token table: `sign_path` appends
 `expires` and `signature` to the path, and `verify_path` checks both in the
 route.
+
+!!! info "`sign_path` and `verify_path` come from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/signed-urls/) and re-exported from `tempest_fastapi_sdk.utils`, with the same derivation label: a URL signed by one package verifies in the other. The refusal is still `InvalidSignedURLException`/`ExpiredSignedURLException` (403).
 
 ```python
 from datetime import datetime, timedelta, timezone
@@ -106290,6 +106317,95 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.3.4] — 2026-12-19
+
+### Changed
+
+- **Senha, JWT, URL assinada, throttle, paginação, busca, authz, flags e
+  os tipos de eventsourcing passam a vir do `tempest-common` 0.4 (#1104);
+  mesmos caminhos e objetos.** O piso do pacote base sobe para
+  `tempest-common>=0.4.1`, sem pacote novo no ambiente (o `uv.lock` só
+  troca a versão do `tempest-common`). Viraram reexports `utils.password`,
+  `utils.jwt`, `utils.signed_url`, `utils.throttle`, `schemas.pagination`,
+  `schemas.search`, `authz.permissions`, `authz.requires`,
+  `flags.backends`, `flags.service`, `eventsourcing.events`,
+  `eventsourcing.store` e `eventsourcing.aggregate`; os backends SQL e
+  KurrentDB, as tabelas, o `ProjectionRunner`, `make_permission_checker` e
+  `make_flag_dependency` ficam no SDK. O `__module__` desses nomes passa a
+  ser o do common (`PasswordUtils.__module__ ==
+  "tempest_common.security.password"`, `BasePaginationFilterSchema.__module__
+  == "tempest_common.schemas.pagination"`, `requires.__module__ ==
+  "tempest_common.authz.requires"`, `DomainEvent.__module__ ==
+  "tempest_common.eventsourcing.events"`), medido com `uv run python -W
+  error` sobre os nomes importados dos caminhos do SDK. `default_registry`
+  e os registros de tipo de usuário e de recusa do `@requires` são os
+  objetos do common, então uma regra registrada por um pacote vale no
+  outro. Guard: `tests/test_common_reexport_guard.py`.
+- **As sete exceções específicas também herdam da classe do common, e o SDK
+  as registra lá.** `PasswordTooLongException` herda de
+  `PasswordTooLongError`, `InvalidTokenException` de `InvalidTokenError`,
+  `ExpiredTokenException` de `ExpiredTokenError`,
+  `InvalidSignedURLException` de `InvalidSignedURLError`,
+  `ExpiredSignedURLException` de `ExpiredSignedURLError`,
+  `OrderByNotAllowedException` de `OrderByNotAllowedError` e
+  `WrongExpectedVersionException` de `WrongExpectedVersionError`. O MRO
+  ganha a classe do common depois do `HTTPException` do Starlette
+  (`PasswordTooLongException, ValidationException, AppException,
+  HTTPException, HTTPException, PasswordTooLongError, InvalidInputError,
+  TempestError, ValueError, Exception, ...`); status, `code`, `message` e
+  `str()` não mudam. Importar `tempest_fastapi_sdk.exceptions`, ou qualquer
+  um dos módulos convertidos sozinho, chama `register_error_class` para as
+  sete (`SPECIFIC_ERROR_CLASSES` em `exceptions/_common_errors.py`), então
+  `make_error(PasswordTooLongError, ...)` devolve a
+  `PasswordTooLongException` e o código sem framework que captura a classe
+  do common pega a do SDK. O mesmo import registra `AppException` como tipo
+  de recusa do `@requires` (`register_denial_type`). Medido em
+  `tests/test_common_error_registry_guard.py`, que fixa status e `code` da
+  1.3.3 e importa cada módulo convertido sozinho num subprocesso.
+- **`PasswordTooLongException`, `OrderByNotAllowedException` e
+  `WrongExpectedVersionException` aceitam também a forma do `make_error`,
+  `(message, /, *, code, details)`.** Os atributos (`max_bytes`,
+  `length_bytes`, `message_params`; `order_by`; `stream_id`,
+  `expected_version`, `actual_version`) saem de `details`, e o estado fica
+  igual ao da forma antiga, que continua valendo e passando no `mypy
+  --strict` do consumidor (`OLD_FORM_CONSUMER` em
+  `tests/test_common_error_registry_guard.py`). A forma é escolhida pelo
+  primeiro argumento `int` (senha), por `code`/`details` (order by) ou por
+  `expected_version` (eventsourcing); `OrderByNotAllowedException` com
+  `allowed`/`reason` junto de `details` levanta `TypeError`.
+- **`TooManyRequestsException` tira o `Retry-After` de
+  `details["retry_after_seconds"]` quando o keyword `retry_after_seconds`
+  não vem**, que é como o `make_error` passa o cooldown. É o caminho do
+  `AttemptThrottle` sem `exception=`: com o helper desligado,
+  `tests/utils/test_throttle.py::TestRaiseIfBlocked::test_raises_when_blocked`
+  falha sem o header.
+- **O `AttemptThrottle` mantém a chamada da 1.3.3 para `exception=`.** A
+  classe passada é construída como
+  `exception(message=message, retry_after_seconds=n)` (tempest-common
+  0.4.1, daí o piso `tempest-common>=0.4.1`), então uma subclasse do
+  consumidor com `__init__(self, message=None, *, retry_after_seconds=None)`
+  continua respondendo 429 com `Retry-After`:
+  `tests/utils/test_throttle.py::TestTheOldConsumerShapeKeepsWorking`, que
+  falha com `TypeError: ... unexpected keyword argument 'code'` contra o
+  tempest-common 0.4.0.
+- **O `ImportError` sem `bcrypt` ou sem `PyJWT` cita os dois extras**:
+  `PasswordUtils requires bcrypt: install tempest-common[password]
+  (tempest-fastapi-sdk[auth] brings it too).` e `JWTUtils requires PyJWT:
+  install tempest-common[jwt] (tempest-fastapi-sdk[auth] brings it too).`,
+  no lugar do texto que citava só `[auth]` (`tests/utils/test_lazy_extras.py`).
+  O `[auth]` continua declarando `bcrypt>=5.0.0` e `pyjwt>=2.13.0` direto:
+  `uv pip compile` de `tempest-common[password,jwt]>=0.4.1` e de
+  `tempest-common>=0.4.1` + `bcrypt>=5.0.0` + `pyjwt>=2.13.0` resolve o
+  mesmo conjunto de pacotes.
+- **O `@requires` reconhece os models do SDK pelo registro do common.** O
+  SDK registra um substituto do `BaseModel` (`authz/_user_type.py`) que
+  importa o `BaseModel` só no primeiro uso, então `import
+  tempest_fastapi_sdk.authz` continua sem carregar SQLAlchemy e um model
+  anotado é achado mesmo sem `db.model` importado antes
+  (`tests/authz/test_user_type.py`).
+- As docstrings das sete exceções específicas, de `TooManyRequestsException`
+  e dos módulos convertidos citam a classe ou o módulo do common.
 
 ## [1.3.3] — 2026-12-19
 

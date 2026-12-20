@@ -101,6 +101,9 @@ linha, se o valor contém o termo. Por isso `search()`,
 declare também quais colunas a busca pode nomear — o mesmo formato do
 `orderable_columns`:
 
+!!! info "`BaseSearchSchema` vem do `tempest-common`"
+    Definido no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/pagination/) e reexportado em `tempest_fastapi_sdk.schemas`. A coluna fora de `searchable_columns` continua saindo como `ValidationException` (422).
+
 ```python
 from typing import ClassVar
 

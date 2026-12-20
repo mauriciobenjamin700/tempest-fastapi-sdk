@@ -6,6 +6,9 @@ Primitivos defensivos: rate-limit por falha (login/OTP), tokens opacos single-us
 
 `AttemptThrottle` conta tentativas falhas por chave (tipicamente `<endpoint>:<identificador>` — e-mail de login, alvo de reset de senha, IP, etc.). Quando o limite é cruzado, `raise_if_blocked` levanta `TooManyRequestsException` direto; ou você lê `status`/`hit` e decide o que fazer.
 
+!!! info "`AttemptThrottle` vem do `tempest-common`"
+    `AttemptThrottle`, `InMemoryThrottleBackend` e `login_throttle_key` são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/throttle/) e reexportados em `tempest_fastapi_sdk.utils`. O bloqueio continua saindo como `TooManyRequestsException` (ou a classe passada em `exception=`), com o header `Retry-After`.
+
 !!! tip "Usa o `make_auth_router`? O login já vem limitado"
     O router de auth aplica um `AttemptThrottle` por e-mail no `/auth/login` por padrão, e aceita `login_ip_throttle` e `signup_throttle` por IP. Veja [Limite de tentativas no login e no cadastro](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/endpoints.md#limite-de-tentativas-no-login-e-no-cadastro). Esta seção é para o fluxo que você escreve à mão.
 

@@ -12969,7 +12969,7 @@
 
 
 <a href="#tempest_fastapi_sdk.flags.service.FeatureFlags" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FeatureFlags</span><span class="p">(</span><span class="n">backend</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FeatureFlags</span><span class="p">(</span><span class="n">backend</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_common.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">default</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -12977,9 +12977,9 @@
 
 
         <p>Read and toggle boolean feature flags over a backend.</p>
-<p>Wrap any :class:<code>FeatureFlagBackend</code> and branch on flags in services
-or gate routes with
-:func:<code>tempest_fastapi_sdk.flags.make_flag_dependency</code>::</p>
+<p>Wrap any :class:<code>FeatureFlagBackend</code> and branch on flags in services.
+<code>tempest_fastapi_sdk.flags.make_flag_dependency</code> gates a FastAPI route
+on the same service::</p>
 <div class="language-text highlight"><pre><span></span><code>flags = FeatureFlags(RedisFeatureFlagBackend(redis.client))
 if await flags.is_enabled("new_checkout"):
     ...
@@ -13004,7 +13004,7 @@ if await flags.is_enabled("new_checkout"):
                 <code>backend</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_common.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14241,7 +14241,7 @@ read. Defaults to :data:<code>os.environ</code>.</p>
 
 
 <a href="#tempest_fastapi_sdk.flags.backends.RedisFeatureFlagBackend" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">RedisFeatureFlagBackend</span><span class="p">(</span><span class="n">redis</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.flags.backends._RedisHashClient">_RedisHashClient</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'feature_flags'</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">RedisFeatureFlagBackend</span><span class="p">(</span><span class="n">redis</span><span class="p">:</span> <span class="n"><span title="tempest_common.flags.backends._RedisHashClient">_RedisHashClient</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'feature_flags'</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14271,14 +14271,15 @@ instantly visible to every replica without a redeploy.</p>
                 <code>redis</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.flags.backends._RedisHashClient">_RedisHashClient</span></code>
+                  <code><span title="tempest_common.flags.backends._RedisHashClient">_RedisHashClient</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>An async Redis client (e.g.
-<code>redis.asyncio.Redis</code> or <code>AsyncRedisManager.client</code>).
-Pass <code>AsyncRedisManager.client_proxy</code> instead when the
-backend is built before the lifespan connects.</p>
+                <p>An async Redis client, such as
+<code>redis.asyncio.Redis</code> (or <code>tempest_fastapi_sdk</code>'s
+<code>AsyncRedisManager.client</code>). The backend only calls
+<code>hget</code>/<code>hset</code>/<code>hgetall</code> on it, so this package never
+imports <code>redis</code>.</p>
               </div>
             </td>
             <td>
@@ -14538,7 +14539,7 @@ backend is built before the lifespan connects.</p>
 
 
 <a href="#tempest_fastapi_sdk.flags.backends.CompositeFeatureFlagBackend" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">CompositeFeatureFlagBackend</span><span class="p">(</span><span class="n">backends</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a></span><span class="p">])</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">CompositeFeatureFlagBackend</span><span class="p">(</span><span class="n">backends</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_common.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a></span><span class="p">])</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14569,7 +14570,7 @@ to the first backend that accepts them (skipping read-only ones).</p>
                 <code>backends</code>
             </td>
             <td>
-                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a>]</code>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;FeatureFlagBackend&lt;/span&gt; (&lt;code&gt;tempest_common.flags.backends.FeatureFlagBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.flags.backends.FeatureFlagBackend">FeatureFlagBackend</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">

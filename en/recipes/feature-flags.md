@@ -2,6 +2,9 @@
 
 Turn features on and off **without a redeploy**: gradual rollouts, kill-switches, beta behind a flag. The SDK ships a `FeatureFlags` service over pluggable backends (static env, runtime Redis, or both layered) plus a FastAPI dependency that gates routes.
 
+!!! info "`FeatureFlags` and the backends come from `tempest-common`"
+    `FeatureFlags` and the memory, env, Redis and composite backends are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/flags/) and re-exported from `tempest_fastapi_sdk.flags`. The `make_flag_dependency` dependency (FastAPI) stays in the SDK.
+
 ## Quick start
 
 ```python

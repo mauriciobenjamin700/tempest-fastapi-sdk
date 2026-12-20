@@ -12706,6 +12706,10 @@ você guarda <strong>os fatos que aconteceram com ele</strong> — <code>order.p
 <code>order.shipped</code> — numa sequência que só cresce. O estado é a soma dos fatos.
 Você ganha histórico completo, auditoria de graça e read models que podem ser
 reconstruídos do zero.</p>
+<div class="admonition info">
+<p class="admonition-title">Os eventos, o protocolo e os agregados vêm do <code>tempest-common</code></p>
+<p><code>DomainEvent</code>, <code>EventRegistry</code>, <code>EventStore</code>, <code>Aggregate</code>, <code>AggregateRepository</code> e os tipos de <code>events</code> são definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/eventsourcing/"><code>tempest-common</code></a> e reexportados em <code>tempest_fastapi_sdk.eventsourcing</code>. Os backends SQL e KurrentDB, as tabelas e o <code>ProjectionRunner</code> ficam no SDK; o conflito continua sendo <code>WrongExpectedVersionException</code> (409), que também herda de <code>WrongExpectedVersionError</code>.</p>
+</div>
 <p>O SDK entrega isso em <code>tempest_fastapi_sdk.eventsourcing</code>, com <strong>um
 protocolo e dois backends</strong>:</p>
 <table>

@@ -12859,8 +12859,8 @@
 <a href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">PermissionRegistry</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">is_superuser</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.authz.permissions.SuperuserPredicate">SuperuserPredicate</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.authz.permissions._default_superuser">_default_superuser</span></span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">permission_resolver</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.authz.permissions.PermissionResolver">PermissionResolver</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.authz.permissions._default_resolver">_default_resolver</span></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">is_superuser</span><span class="p">:</span> <span class="n"><span title="tempest_common.authz.permissions.SuperuserPredicate">SuperuserPredicate</span></span> <span class="o">=</span> <span class="n"><span title="tempest_common.authz.permissions._default_superuser">_default_superuser</span></span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">permission_resolver</span><span class="p">:</span> <span class="n"><span title="tempest_common.authz.permissions.PermissionResolver">PermissionResolver</span></span> <span class="o">=</span> <span class="n"><span title="tempest_common.authz.permissions._default_resolver">_default_resolver</span></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -12888,7 +12888,7 @@ helpers.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.authz.permissions.PermissionRegistry.is_superuser">is_superuser</span></code></td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.authz.permissions.SuperuserPredicate">SuperuserPredicate</span></code>
+                  <code><span title="tempest_common.authz.permissions.SuperuserPredicate">SuperuserPredicate</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12899,7 +12899,7 @@ helpers.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.authz.permissions.PermissionRegistry.permission_resolver">permission_resolver</span></code></td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.authz.permissions.PermissionResolver">PermissionResolver</span></code>
+                  <code><span title="tempest_common.authz.permissions.PermissionResolver">PermissionResolver</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12930,7 +12930,7 @@ resolver used as the fallback.</p>
                 <code>is_superuser</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.authz.permissions.SuperuserPredicate">SuperuserPredicate</span></code>
+                  <code><span title="tempest_common.authz.permissions.SuperuserPredicate">SuperuserPredicate</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12939,7 +12939,7 @@ blanket bypass. Defaults to reading <code>user.is_admin</code>.</p>
               </div>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.authz.permissions._default_superuser">_default_superuser</span></code>
+                  <code><span title="tempest_common.authz.permissions._default_superuser">_default_superuser</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -12947,7 +12947,7 @@ blanket bypass. Defaults to reading <code>user.is_admin</code>.</p>
                 <code>permission_resolver</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.authz.permissions.PermissionResolver">PermissionResolver</span></code>
+                  <code><span title="tempest_common.authz.permissions.PermissionResolver">PermissionResolver</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -12957,7 +12957,7 @@ static permission set. Defaults to reading
               </div>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.authz.permissions._default_resolver">_default_resolver</span></code>
+                  <code><span title="tempest_common.authz.permissions._default_resolver">_default_resolver</span></code>
             </td>
           </tr>
       </tbody>
@@ -12992,7 +12992,7 @@ static permission set. Defaults to reading
 
 
 <a href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry.register" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">register</span><span class="p">(</span><span class="n">permission</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">check</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">register</span><span class="p">(</span><span class="n">permission</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">check</span><span class="p">:</span> <span class="n"><span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13032,7 +13032,7 @@ static permission set. Defaults to reading
                 <code>check</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span></code>
+                  <code><span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13083,7 +13083,7 @@ never leak into the next.</p>
 
 
 <a href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry.rule" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">rule</span><span class="p">(</span><span class="n">permission</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">],</span> <span class="n"><span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">rule</span><span class="p">(</span><span class="n">permission</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">],</span> <span class="n"><span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -13133,7 +13133,7 @@ never leak into the next.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13143,7 +13143,7 @@ never leak into the next.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13153,7 +13153,7 @@ never leak into the next.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13307,7 +13307,7 @@ answer: the static permission set is consulted as well.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Raise :class:<code>ForbiddenException</code> unless the permission holds.</p>
+        <p>Raise a forbidden error unless the permission holds.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -13400,11 +13400,14 @@ answer: the static permission set is consulted as well.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ForbiddenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException">ForbiddenException</a></code>
+                  <code><span title="tempest_common.errors.ForbiddenError">ForbiddenError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the permission is denied.</p>
+                <p>When the permission is denied. The instance is
+built by :func:<code>~tempest_common.errors.make_error</code>, so it is
+the class registered for <code>ForbiddenError</code> when there is
+one, with <code>code</code> <code>"FORBIDDEN"</code>.</p>
               </div>
             </td>
           </tr>
@@ -13441,7 +13444,7 @@ answer: the static permission set is consulted as well.</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">permission</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">obj</span><span class="p">:</span> <span class="n"><span title="object">object</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_common.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
 </span></code></pre></div>
 
@@ -13514,7 +13517,7 @@ answer: the static permission set is consulted as well.</p>
                 <code>registry</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_common.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13574,7 +13577,7 @@ uses :data:<code>default_registry</code>.</p>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">permission</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">obj</span><span class="p">:</span> <span class="n"><span title="object">object</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">*</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_common.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
@@ -13648,7 +13651,7 @@ uses :data:<code>default_registry</code>.</p>
                 <code>registry</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_common.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13691,11 +13694,12 @@ uses :data:<code>default_registry</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ForbiddenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException&lt;/code&gt;)" href="../exceptions/#tempest_fastapi_sdk.exceptions.forbidden.ForbiddenException">ForbiddenException</a></code>
+                  <code><span title="tempest_common.errors.ForbiddenError">ForbiddenError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the permission is denied.</p>
+                <p>When the permission is denied (or the class
+registered for it).</p>
               </div>
             </td>
           </tr>
@@ -13716,8 +13720,8 @@ uses :data:<code>default_registry</code>.</p>
 
 <a href="#tempest_fastapi_sdk.authz.permissions.permission" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">permission</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">perm</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">],</span> <span class="n"><span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">]</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">perm</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_common.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">],</span> <span class="n"><span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -13757,7 +13761,7 @@ uses :data:<code>default_registry</code>.</p>
                 <code>registry</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a> | None</code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_common.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13784,7 +13788,7 @@ uses :data:<code>default_registry</code>.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_fastapi_sdk.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>], <span title="tempest_common.authz.permissions.PermissionCheck">PermissionCheck</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13816,9 +13820,9 @@ uses :data:<code>default_registry</code>.</p>
 
 
         <p>Mixin adding <code>await user.has_perm(perm, obj=...)</code> to a model.</p>
-<p>Delegates to :data:<code>default_registry</code>. Mix into a user model
-alongside :class:<code>BaseUserModel</code> when you want the ergonomic
-<code>user.has_perm(...)</code> call site from the roadmap.</p>
+<p>Delegates to :data:<code>default_registry</code>. Mix into any user class (a
+<code>tempest_fastapi_sdk</code> <code>BaseUserModel</code>, a dataclass) when you want
+the ergonomic <code>user.has_perm(...)</code> call site.</p>
 
 
 
@@ -13956,7 +13960,7 @@ alongside :class:<code>BaseUserModel</code> when you want the ergonomic
   </span>
 
 <a href="#tempest_fastapi_sdk.authz.permissions.default_registry" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">default_registry</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span><span class="p">()</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">default_registry</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PermissionRegistry&lt;/span&gt; (&lt;code&gt;tempest_common.authz.permissions.PermissionRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.permissions.PermissionRegistry">PermissionRegistry</a></span><span class="p">()</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14171,32 +14175,32 @@ message.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">user_param</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">meta</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">include_args</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_fastapi_sdk.authz.requires.F">F</span></span><span class="p">],</span> <span class="n"><span title="tempest_fastapi_sdk.authz.requires.F">F</span></span><span class="p">]</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_common.authz.requires.F">F</span></span><span class="p">],</span> <span class="n"><span title="tempest_common.authz.requires.F">F</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Run permission guards on the user before the function body.</p>
 <p>Each guard receives the current user and either returns it (or
-<code>None</code> to leave it unchanged) or raises an
-:class:<code>~tempest_fastapi_sdk.exceptions.base.AppException</code> subclass to
-deny. Guards run left to right, and a guard's non-<code>None</code> return
-becomes the user the next guard — and the decorated function — sees,
-which is how the SDK's <code>require_*</code> guards narrow <code>UserT | None</code> to
-<code>UserT</code>.</p>
+<code>None</code> to leave it unchanged) or raises a
+:class:<code>~tempest_common.errors.TempestError</code> (or a registered denial
+type) to deny. Guards run left to right, and a guard's non-<code>None</code>
+return becomes the user the next guard (and the decorated function)
+sees, which is how a guard narrows <code>UserT | None</code> to <code>UserT</code>.</p>
 <p>The user parameter is found by annotation: the single parameter typed
-as a <code>BaseModel</code> / <code>BaseUserModel</code> subclass. Pass <code>user_param</code>
-to name it explicitly, which is also the way to disambiguate a
-function taking two user models.</p>
-<p>Works on route handlers, controller and service methods, sync or
-<code>async</code>. The wrapper keeps the decorated signature, so FastAPI's
-dependency injection and the OpenAPI schema are untouched — place it
-<strong>below</strong> the route decorator so the router registers the guarded
-function.</p>
+as a subclass of a class passed to :func:<code>register_user_type</code>, then
+the name fallback of :data:<code>USER_PARAM_NAMES</code>. Pass <code>user_param</code> to
+name it explicitly, which is also the way to disambiguate a function
+taking two users.</p>
+<p>Works on views, route handlers, controller and service methods, sync
+or <code>async</code>. The wrapper keeps the decorated signature, so a
+framework's dependency injection and an OpenAPI schema are untouched;
+under a route decorator, place it <strong>below</strong> it so the router registers
+the guarded function.</p>
 <p>A guard may declare an optional <strong>second parameter</strong> to receive a
 <code>dict[str, Any]</code> of metadata, which is what turns one generic guard
 into a specific check per call site: <code>meta</code> carries the literals
@@ -14209,27 +14213,14 @@ that declare one parameter are called exactly as before.</p>
 
 <details class="example" open>
   <summary>Example</summary>
-  <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nd">@router</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="s2">"/orders/</span><span class="si">{order_id}</span><span class="s2">"</span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">responses</span><span class="o">=</span><span class="n">error_responses</span><span class="p">(</span><span class="n">ForbiddenException</span><span class="p">),</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="p">)</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nd">@requires</span><span class="p">(</span><span class="n">require_active</span><span class="p">,</span> <span class="n">order_owner</span><span class="p">,</span> <span class="n">include_args</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">delete_order</span><span class="p">(</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">order_id</span><span class="p">:</span> <span class="n">UUID</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">user</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_current_user</span><span class="p">),</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
-</span></code></pre></div>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_role</span><span class="p">(</span><span class="n">user</span><span class="p">:</span> <span class="n">UserModel</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">UserModel</span><span class="p">:</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>    <span class="c1"># Raises ForbiddenException when the declared role is missing.</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"role"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">user</span><span class="o">.</span><span class="n">roles</span><span class="p">:</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>        <span class="k">raise</span> <span class="n">ForbiddenException</span><span class="p">(</span><span class="n">message</span><span class="o">=</span><span class="s2">"Role required"</span><span class="p">)</span>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="k">return</span> <span class="n">user</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nd">@requires</span><span class="p">(</span><span class="n">has_role</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"manager"</span><span class="p">})</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">close_month</span><span class="p">(</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>    <span class="n">user</span><span class="p">:</span> <span class="n">UserModel</span> <span class="o">=</span> <span class="n">Depends</span><span class="p">(</span><span class="n">get_current_user</span><span class="p">),</span>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+  <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">has_role</span><span class="p">(</span><span class="n">user</span><span class="p">:</span> <span class="n">User</span><span class="p">,</span> <span class="n">meta</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">User</span><span class="p">:</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="k">if</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"role"</span><span class="p">]</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">user</span><span class="o">.</span><span class="n">roles</span><span class="p">:</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>        <span class="k">raise</span> <span class="n">make_error</span><span class="p">(</span><span class="n">ForbiddenError</span><span class="p">,</span> <span class="s2">"Role required"</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="k">return</span> <span class="n">user</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nd">@requires</span><span class="p">(</span><span class="n">has_role</span><span class="p">,</span> <span class="n">meta</span><span class="o">=</span><span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"manager"</span><span class="p">})</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">close_month</span><span class="p">(</span><span class="n">user</span><span class="p">:</span> <span class="n">User</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
 </span></code></pre></div>
 </details>
 
@@ -14254,7 +14245,7 @@ that declare one parameter are called exactly as before.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14294,7 +14285,7 @@ that declare one parameter are called exactly as before.</p>
                 <p>Literal metadata handed to every
 guard that declares a second parameter. Copied at decoration
 time, so a later mutation of the passed mapping cannot change
-what the route enforces.</p>
+what the call site enforces.</p>
               </div>
             </td>
             <td>
@@ -14335,7 +14326,7 @@ since the decoration is the explicit declaration.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.authz.requires.F">F</span>], <span title="tempest_fastapi_sdk.authz.requires.F">F</span>]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.authz.requires.F">F</span>], <span title="tempest_common.authz.requires.F">F</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14345,7 +14336,7 @@ since the decoration is the explicit declaration.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.authz.requires.F">F</span>], <span title="tempest_fastapi_sdk.authz.requires.F">F</span>]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.authz.requires.F">F</span>], <span title="tempest_common.authz.requires.F">F</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14368,7 +14359,7 @@ since the decoration is the explicit declaration.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TempestPermissionError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.requires.TempestPermissionError&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.TempestPermissionError">TempestPermissionError</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TempestPermissionError&lt;/span&gt; (&lt;code&gt;tempest_common.authz.requires.TempestPermissionError&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.TempestPermissionError">TempestPermissionError</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14400,8 +14391,8 @@ second parameter to receive it.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>At call time when a guard raises a
-non-:class:<code>AppException</code> error or returns a non-user value.</p>
+                <p>At call time when a guard raises outside the
+denial types or returns a non-user value.</p>
               </div>
             </td>
           </tr>
@@ -14412,8 +14403,8 @@ non-:class:<code>AppException</code> error or returns a non-user value.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <p>Runtime validation cannot see a guard that is never wired or a
-dynamic <code>raise</code>. Run <code>tempest permissions --check</code> in CI for
-the static half of the same contract.</p>
+dynamic <code>raise</code>. <code>tempest_fastapi_sdk</code> ships the static half of
+the same contract as <code>tempest permissions --check</code>.</p>
 </details>
 
     </div>
@@ -14444,8 +14435,8 @@ the static half of the same contract.</p>
 the metadata :func:<code>requires</code> was configured with (<code>meta=</code> literals plus,
 under <code>include_args=True</code>, the arguments of the call), which is how one
 generic guard becomes a specific check per call site.</p>
-<p>Denial is expressed by raising an :class:<code>AppException</code> subclass, never
-by returning a falsy value.</p>
+<p>Denial is expressed by raising a :class:<code>~tempest_common.errors.TempestError</code>
+(or a registered denial type), never by returning a falsy value.</p>
 
     </div>
 
@@ -14464,16 +14455,14 @@ by returning a falsy value.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Return the guards :func:<code>requires</code> attached to a function.</p>
-<p>The counterpart of
-:func:<code>tempest_fastapi_sdk.api.error_docs.declared_raises</code>: it lets a
-test, a router audit or an admin page read a route's authorization
-without calling it.</p>
+<p>It lets a test, a router audit or an admin page read a function's
+authorization without calling it.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -14523,7 +14512,7 @@ without calling it.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.authz.requires.Guard&lt;/code&gt;)" href="#tempest_fastapi_sdk.authz.requires.Guard">Guard</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14740,7 +14729,7 @@ read from the function object.</p>
         <p>Raised when :func:<code>requires</code> is used incorrectly.</p>
 <p>A programming error, not an application error: it fires while the
 module is being imported (or on a call that cannot supply the user),
-so it must not be caught and converted into an HTTP response. It is a
+so it must not be caught and converted into an error response. It is a
 :class:<code>TypeError</code> because every case it reports is a signature or
 contract mismatch.</p>
 
@@ -14776,9 +14765,9 @@ contract mismatch.</p>
         <p>Warns that a guard broke its contract at runtime.</p>
 <p>Two cases, both of which would otherwise be silent:</p>
 <ul>
-<li>the guard raised an exception outside the :class:<code>AppException</code>
-  hierarchy, which the API layer answers as HTTP 500 with no error
-  <code>code</code>;</li>
+<li>the guard raised an exception outside <code>TempestError</code> and the
+  registered denial types, which a web layer answers as HTTP 500 with
+  no error <code>code</code>;</li>
 <li>the guard returned a value that is not a user model and not
   <code>None</code> — almost always a predicate-style <code>return False</code>, whose
   denial :func:<code>requires</code> cannot honor, since guards deny by raising.</li>

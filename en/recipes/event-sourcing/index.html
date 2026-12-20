@@ -12708,6 +12708,10 @@
 sequence that only grows. The state is the sum of the facts. You get the full
 history, an audit trail for free, and read models you can rebuild from
 scratch.</p>
+<div class="admonition info">
+<p class="admonition-title">Events, the protocol and aggregates come from <code>tempest-common</code></p>
+<p><code>DomainEvent</code>, <code>EventRegistry</code>, <code>EventStore</code>, <code>Aggregate</code>, <code>AggregateRepository</code> and the <code>events</code> types are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/eventsourcing/"><code>tempest-common</code></a> and re-exported from <code>tempest_fastapi_sdk.eventsourcing</code>. The SQL and KurrentDB backends, the tables and <code>ProjectionRunner</code> stay in the SDK; the conflict is still <code>WrongExpectedVersionException</code> (409), which also inherits from <code>WrongExpectedVersionError</code>.</p>
+</div>
 <p>The SDK ships this in <code>tempest_fastapi_sdk.eventsourcing</code>, with <strong>one
 protocol and two backends</strong>:</p>
 <table>

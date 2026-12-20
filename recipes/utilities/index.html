@@ -12940,6 +12940,10 @@ passa sempre.</p>
 <h2 id="url-assinada-sign_path-verify_path">URL assinada: <code>sign_path</code> / <code>verify_path</code><a class="headerlink" href="#url-assinada-sign_path-verify_path" title="Permanent link">&para;</a></h2>
 <p>Um link de download que expira, sem tabela de token: <code>sign_path</code> anexa
 <code>expires</code> e <code>signature</code> ao caminho, e <code>verify_path</code> confere os dois na rota.</p>
+<div class="admonition info">
+<p class="admonition-title"><code>sign_path</code> e <code>verify_path</code> vêm do <code>tempest-common</code></p>
+<p>Definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/signed-urls/"><code>tempest-common</code></a> e reexportados em <code>tempest_fastapi_sdk.utils</code>, com o mesmo rótulo de derivação: a URL assinada por um pacote confere no outro. A recusa continua sendo <code>InvalidSignedURLException</code>/<code>ExpiredSignedURLException</code> (403).</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_qs</span><span class="p">,</span> <span class="n">urlsplit</span>
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>

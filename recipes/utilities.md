@@ -253,6 +253,9 @@ password policy is unsatisfiable: max_bytes=6 is below the effective minimum len
 Um link de download que expira, sem tabela de token: `sign_path` anexa
 `expires` e `signature` ao caminho, e `verify_path` confere os dois na rota.
 
+!!! info "`sign_path` e `verify_path` vêm do `tempest-common`"
+    Definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/signed-urls/) e reexportados em `tempest_fastapi_sdk.utils`, com o mesmo rótulo de derivação: a URL assinada por um pacote confere no outro. A recusa continua sendo `InvalidSignedURLException`/`ExpiredSignedURLException` (403).
+
 ```python
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit

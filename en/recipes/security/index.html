@@ -12801,6 +12801,10 @@
 <p>Defensive primitives: rate-limit by failure (login/OTP), opaque single-use tokens, hardened static-file serving with security headers, HttpOnly/Secure/SameSite cookie helpers, and a client-IP resolver scoped to trusted proxy headers.</p>
 <h2 id="brute-force-throttling">Brute-force throttling<a class="headerlink" href="#brute-force-throttling" title="Permanent link">&para;</a></h2>
 <p><code>AttemptThrottle</code> counts failed attempts per key (typically <code>&lt;endpoint&gt;:&lt;identifier&gt;</code> — login email, password-reset target, IP, etc.). When the threshold is crossed, <code>raise_if_blocked</code> throws <code>TooManyRequestsException</code> directly; or you can read <code>status</code>/<code>hit</code> and decide what to do.</p>
+<div class="admonition info">
+<p class="admonition-title"><code>AttemptThrottle</code> comes from <code>tempest-common</code></p>
+<p><code>AttemptThrottle</code>, <code>InMemoryThrottleBackend</code> and <code>login_throttle_key</code> are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/throttle/"><code>tempest-common</code></a> and re-exported from <code>tempest_fastapi_sdk.utils</code>. A block still raises <code>TooManyRequestsException</code> (or the class passed as <code>exception=</code>), with the <code>Retry-After</code> header.</p>
+</div>
 <div class="admonition tip">
 <p class="admonition-title">Using <code>make_auth_router</code>? Login is already limited</p>
 <p>The auth router applies a per-e-mail <code>AttemptThrottle</code> to <code>/auth/login</code> by default, and accepts per-IP <code>login_ip_throttle</code> and <code>signup_throttle</code>. See <a href="../auth-flow/endpoints/#login-and-signup-attempt-limits">Login and signup attempt limits</a>. This section is for the flow you write by hand.</p>

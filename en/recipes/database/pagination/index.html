@@ -12656,6 +12656,10 @@
 
 <h1 id="7-pagination">7. Pagination<a class="headerlink" href="#7-pagination" title="Permanent link">&para;</a></h1>
 <p>Use to paginate by offset ("page 3 of 12") or by cursor (large tables) and restrict sortable columns and page size.</p>
+<div class="admonition info">
+<p class="admonition-title">The pagination schemas come from <code>tempest-common</code></p>
+<p><code>BasePaginationFilterSchema</code>, <code>CursorPaginationFilterSchema</code>, the envelopes, <code>encode_cursor</code>/<code>decode_cursor</code> and <code>BaseSearchSchema</code> are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/pagination/"><code>tempest-common</code></a> and re-exported from <code>tempest_fastapi_sdk.schemas</code>. An <code>order_by</code> outside <code>orderable_columns</code> still raises <code>OrderByNotAllowedException</code> (422).</p>
+</div>
 <p>Part of the <a href="../">Database</a> recipe.</p>
 <p>The SDK paginates two ways, <strong>both built into the repository</strong>. You almost
 never write the pagination query by hand.</p>

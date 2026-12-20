@@ -12650,6 +12650,10 @@
 <li><code>[auth]</code> (bcrypt + PyJWT) — obrigatório, sempre.</li>
 <li><code>[email]</code> (aiosmtplib + Jinja2 + email-validator) — opcional; quando ausente, os links vão no body da resposta em vez de e-mail.</li>
 </ul>
+<div class="admonition info">
+<p class="admonition-title"><code>PasswordUtils</code> e <code>JWTUtils</code> vêm do <code>tempest-common</code></p>
+<p><code>PasswordUtils</code>, <code>check_password_policy</code>, <code>generate_password</code> e <code>JWTUtils</code> são definidos no <code>tempest-common</code> (<a href="https://mauriciobenjamin700.github.io/tempest-common/passwords/">Senhas</a>, <a href="https://mauriciobenjamin700.github.io/tempest-common/jwt/">JWT</a>) e reexportados em <code>tempest_fastapi_sdk.utils</code>, como os mesmos objetos. A senha acima de 72 bytes continua saindo como <code>PasswordTooLongException</code> (422) e o token recusado como <code>InvalidTokenException</code>/<code>ExpiredTokenException</code> (401): cada uma também herda da classe do common (<code>PasswordTooLongError</code>, <code>InvalidTokenError</code>, <code>ExpiredTokenError</code>).</p>
+</div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[auth,email]&gt;=0.386.0"</span>
 </span></code></pre></div>
 <p>São dois arquivos, e a ordem entre eles importa. Os objetos compartilhados

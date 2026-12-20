@@ -3,6 +3,9 @@
 Autorização baseada em **objeto** — "esse usuário pode editar **esse**
 pedido?" — em vez de só "esse token tem a capability `orders:write`?".
 
+!!! info "O registry e o `@requires` vêm do `tempest-common`"
+    `PermissionRegistry`, `has_perm`, `check_permission`, `default_registry` e `@requires` são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/authz/) e reexportados em `tempest_fastapi_sdk.authz`, como os mesmos objetos: uma regra registrada por um pacote vale no outro. `make_permission_checker` (FastAPI) fica no SDK, e a recusa continua sendo `ForbiddenException`.
+
 !!! info "Autenticação x autorização"
     `tempest_fastapi_sdk.auth` cuida de **quem é** o usuário (login, JWT,
     sessão). Este módulo, `tempest_fastapi_sdk.authz`, cuida do **que ele

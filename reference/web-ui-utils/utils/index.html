@@ -19535,7 +19535,8 @@ always refuses inputs over 72 bytes. Defaults to
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[auth]</code> extra is not installed.</p>
+                <p>When <code>bcrypt</code> is not installed (the
+<code>[password]</code> extra).</p>
               </div>
             </td>
           </tr>
@@ -19581,14 +19582,13 @@ always refuses inputs over 72 bytes. Defaults to
 characters, so an emoji costs four and an accented Latin letter
 two. The length is checked here, before bcrypt sees the input,
 and a longer password raises
-:class:<code>~tempest_fastapi_sdk.exceptions.PasswordTooLongException</code>: under
-:func:<code>~tempest_fastapi_sdk.register_exception_handlers</code> that is
-the same <code>422</code> (catalog key <code>PASSWORD_TOO_LONG</code>) that
-:class:<code>~tempest_fastapi_sdk.auth.UserAuthService</code> answers, not a
-<code>500</code>. The exception also subclasses :class:<code>ValueError</code>, the
-type bcrypt raised before, so an existing <code>except ValueError</code>
-keeps catching it. This method never truncates, even when
-:attr:<code>truncate_legacy_bcrypt</code> is <code>True</code>.</p>
+:class:<code>~tempest_common.security.PasswordTooLongError</code> (built
+through :func:<code>~tempest_common.errors.make_error</code>, so a web layer's
+registered subclass answers its <code>422</code>), with <code>max_bytes</code> and
+<code>length_bytes</code> in <code>details</code>. The error also subclasses
+:class:<code>ValueError</code>, the type bcrypt raises, so an existing
+<code>except ValueError</code> keeps catching it. This method never
+truncates, even when :attr:<code>truncate_legacy_bcrypt</code> is <code>True</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -19666,12 +19666,11 @@ keeps catching it. This method never truncates, even when
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordTooLongException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException">PasswordTooLongException</a></code>
+                  <code><span title="tempest_common.security.errors.PasswordTooLongError">PasswordTooLongError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>plain</code> exceeds 72 UTF-8
-bytes.</p>
+                <p>When <code>plain</code> exceeds 72 UTF-8 bytes.</p>
               </div>
             </td>
           </tr>
@@ -19969,13 +19968,13 @@ default executor.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordTooLongException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.validation.PasswordTooLongException">PasswordTooLongException</a></code>
+                  <code><span title="tempest_common.security.errors.PasswordTooLongError">PasswordTooLongError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>plain</code> exceeds 72 UTF-8
-bytes, raised from the worker thread exactly as
-:meth:<code>hash</code> raises it.</p>
+                <p>When <code>plain</code> exceeds 72 UTF-8 bytes,
+raised from the worker thread exactly as :meth:<code>hash</code>
+raises it.</p>
               </div>
             </td>
           </tr>
@@ -20200,7 +20199,7 @@ still spend the full cost.</p>
 
 
         <p>The length + complexity rules a plaintext password must satisfy.</p>
-<p>The same three numbers <code>AuthSettings</code> declares
+<p>The same three numbers <code>tempest-fastapi-sdk</code>'s <code>AuthSettings</code> declares
 (<code>AUTH_PASSWORD_MIN_LENGTH</code>, <code>AUTH_PASSWORD_MAX_BYTES</code>,
 <code>AUTH_PASSWORD_REQUIRE_COMPLEXITY</code>), in a value object any caller
 can build — so a surface that takes a password but has no settings
@@ -20292,12 +20291,12 @@ effective length floor to at least 8.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.utils.password.PasswordPolicy.from_settings" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordSettingsLike&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordSettingsLike&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordSettingsLike">PasswordSettingsLike</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordPolicy&lt;/span&gt;
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_settings</span><span class="p">(</span><span class="n">settings</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordSettingsLike&lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordSettingsLike&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordSettingsLike">PasswordSettingsLike</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordPolicy&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -20321,7 +20320,7 @@ effective length floor to at least 8.</p>
                 <code>settings</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordSettingsLike&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordSettingsLike&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordSettingsLike">PasswordSettingsLike</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordSettingsLike&lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordSettingsLike&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordSettingsLike">PasswordSettingsLike</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20354,7 +20353,7 @@ own <code>Settings</code> composed from <code>AuthSettings</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20396,9 +20395,9 @@ own <code>Settings</code> composed from <code>AuthSettings</code>.</p>
 
 
         <p>The three settings fields :meth:<code>PasswordPolicy.from_settings</code> reads.</p>
-<p>Declared as read-only properties so frozen
-:class:<code>~tempest_fastapi_sdk.settings.AuthSettings</code> subclasses and plain
-objects with ordinary attributes are both accepted.</p>
+<p>Declared as read-only properties so frozen settings classes (such as
+<code>tempest-fastapi-sdk</code>'s <code>AuthSettings</code>) and plain objects with
+ordinary attributes are both accepted.</p>
 
 
 
@@ -20515,7 +20514,7 @@ objects with ordinary attributes are both accepted.</p>
 
 <a href="#tempest_fastapi_sdk.utils.password.PasswordPolicyViolation" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">PasswordPolicyViolation</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">details</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="n">code</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordViolationCodeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordViolationCodeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordViolationCodeEnum">PasswordViolationCodeEnum</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">details</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="n">code</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordViolationCodeEnum&lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordViolationCodeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordViolationCodeEnum">PasswordViolationCodeEnum</a></span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -20550,7 +20549,7 @@ objects with ordinary attributes are both accepted.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.utils.password.PasswordPolicyViolation.details">details</span></code></td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20562,7 +20561,7 @@ was crossed, or the character classes that were missing.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.utils.password.PasswordPolicyViolation.code">code</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordViolationCodeEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordViolationCodeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordViolationCodeEnum">PasswordViolationCodeEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordViolationCodeEnum&lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordViolationCodeEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordViolationCodeEnum">PasswordViolationCodeEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20616,15 +20615,14 @@ across releases and locales.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
         <p>Which rule of a :class:<code>PasswordPolicy</code> a password broke.</p>
 <p>Stable identifiers a client can branch on and a message catalog can
-translate: <code>UserAuthService</code> raises with the value as
-<code>message_key</code>, and the default catalog carries all three in pt-BR
-and en-US.</p>
+translate: <code>tempest-fastapi-sdk</code>'s <code>UserAuthService</code> raises with
+the value as <code>message_key</code>.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -20715,13 +20713,13 @@ complexity mode.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PasswordPolicyViolation&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordPolicyViolation&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicyViolation">PasswordPolicyViolation</a></span> <span class="o">|</span> <span class="kc">None</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordPolicyViolation&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicyViolation">PasswordPolicyViolation</a></span> <span class="o">|</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -20729,11 +20727,10 @@ complexity mode.</p>
         <p>Check a plaintext password against a policy.</p>
 <p>Returns the violation instead of raising, so a form can put the
 message next to the field while a service turns the same value into
-a <code>ValidationException</code>. That split is the reason this lives here
-and not inside the auth service: the rule was private to
-<code>UserAuthService</code>, so every other surface that accepts a password
-— the admin panel's create form, a provisioning script — either
-skipped it or wrote its own.</p>
+a validation error. That split is the reason this is a function and
+not part of an auth service: when the rule was private to one, every
+other surface that accepts a password — an admin form, a provisioning
+script — either skipped it or wrote its own.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -20773,7 +20770,7 @@ skipped it or wrote its own.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicy">PasswordPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20805,7 +20802,7 @@ uses the <code>AuthSettings</code> defaults.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordPolicyViolation&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicyViolation">PasswordPolicyViolation</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordPolicyViolation&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicyViolation">PasswordPolicyViolation</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20820,7 +20817,7 @@ uses the <code>AuthSettings</code> defaults.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.password.PasswordPolicyViolation&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicyViolation">PasswordPolicyViolation</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.password.PasswordPolicyViolation&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.password.PasswordPolicyViolation">PasswordPolicyViolation</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -20859,7 +20856,9 @@ their own through the ordinary reset flow; this one only has to be
 unguessable and <em>accepted</em>.</p>
 <p><strong>Compliance is by construction, not by retry.</strong> Drawing from one
 flat alphabet and hoping is the defect this function exists to
-avoid: fed to <code>UserAuthService._enforce_password_policy</code> with
+avoid: fed to <code>tempest-fastapi-sdk</code>'s
+<code>UserAuthService._enforce_password_policy</code> (the same rule as
+:func:<code>check_password_policy</code>) with
 complexity on and a 12-character floor, 200 000 samples
 each, <code>secrets.token_urlsafe(16)</code> was rejected 53.01% of the
 time, <code>secrets.token_urlsafe(32)</code> 26.54%, and
@@ -21200,7 +21199,8 @@ match (i.e. domain-level isolation).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the <code>[auth]</code> extra is not installed.</p>
+                <p>When <code>PyJWT</code> is not installed (the <code>[jwt]</code>
+extra).</p>
               </div>
             </td>
           </tr>
@@ -21236,7 +21236,7 @@ match (i.e. domain-level isolation).</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.jwt.JWTUtils.encode" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">encode</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">ttl</span><span class="p">:</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">encode</span><span class="p">(</span><span class="n">payload</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">],</span> <span class="o">*</span><span class="p">,</span> <span class="n">ttl</span><span class="p">:</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21260,7 +21260,7 @@ match (i.e. domain-level isolation).</p>
                 <code>payload</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21331,7 +21331,7 @@ refuses as expired.</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.jwt.JWTUtils.decode" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">decode</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">decode</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21381,7 +21381,7 @@ refuses as expired.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21404,7 +21404,7 @@ refuses as expired.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ExpiredTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.jwt.ExpiredTokenException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.jwt.ExpiredTokenException">ExpiredTokenException</a></code>
+                  <code><span title="tempest_common.security.errors.ExpiredTokenError">ExpiredTokenError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21414,13 +21414,13 @@ refuses as expired.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidTokenException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.jwt.InvalidTokenException">InvalidTokenException</a></code>
+                  <code><span title="tempest_common.security.errors.InvalidTokenError">InvalidTokenError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>For every other validation
-failure (bad signature, wrong issuer, missing claim,
-malformed payload, etc.).</p>
+                <p>For every other validation failure (bad
+signature, wrong issuer, missing claim, malformed
+payload, etc.).</p>
               </div>
             </td>
           </tr>
@@ -21440,7 +21440,7 @@ malformed payload, etc.).</p>
 
 
 <a href="#tempest_fastapi_sdk.utils.jwt.JWTUtils.decode_or_none" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">decode_or_none</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tempest_fastapi_sdk.utils.dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">decode_or_none</span><span class="p">(</span><span class="n">token</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21493,7 +21493,7 @@ is missing/bad).</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -21503,7 +21503,7 @@ is missing/bad).</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="tempest_fastapi_sdk.utils.dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -33360,7 +33360,7 @@ emission time.</p>
 
 <a href="#tempest_fastapi_sdk.utils.throttle.AttemptThrottle" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">AttemptThrottle</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">backend</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ThrottleBackend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleBackend">ThrottleBackend</a></span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">backend</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ThrottleBackend&lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleBackend">ThrottleBackend</a></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">max_attempts</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">window_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span>
@@ -33394,7 +33394,7 @@ emission time.</p>
                 <code>backend</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ThrottleBackend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleBackend">ThrottleBackend</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ThrottleBackend&lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleBackend&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleBackend">ThrottleBackend</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -33539,7 +33539,7 @@ outage must not lock every user out.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -33594,7 +33594,7 @@ outage must not lock every user out.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -33629,7 +33629,7 @@ unblocked status.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -33686,7 +33686,7 @@ applies the TTL so the window expires on its own.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -33774,13 +33774,13 @@ error with <code>fail_open</code> set, an empty, unblocked status.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">exception</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">exception</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ThrottleStatus&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -33846,15 +33846,19 @@ while blocked stays blocked until the window ends.</p>
                 <code>exception</code>
             </td>
             <td>
-                  <code><span title="type">type</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a>]</code>
+                  <code><span title="type">type</span>[<span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The class to raise.</p>
+                <p>The class to raise.
+The default goes through
+:func:<code>~tempest_common.errors.make_error</code>; any other class
+is built as <code>exception(message=message,
+retry_after_seconds=n)</code> (see :func:<code>_refusal</code>).</p>
               </div>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></code>
+                  <code><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></code>
             </td>
           </tr>
       </tbody>
@@ -33877,7 +33881,7 @@ while blocked stays blocked until the window ends.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -33892,7 +33896,7 @@ while blocked stays blocked until the window ends.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -33907,7 +33911,7 @@ while blocked stays blocked until the window ends.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -33930,12 +33934,13 @@ while blocked stays blocked until the window ends.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></code>
+                  <code><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>When the reservation exceeds
-<code>max_attempts</code>; carries <code>Retry-After</code>.</p>
+<code>max_attempts</code>; <code>details["retry_after_seconds"]</code>
+carries the cooldown.</p>
               </div>
             </td>
           </tr>
@@ -34023,18 +34028,18 @@ which errs towards throttling.</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">exception</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">exception</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ThrottleStatus&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Raise :class:<code>TooManyRequestsException</code> when <code>key</code> is blocked.</p>
+        <p>Raise :class:<code>~tempest_common.errors.TooManyRequestsError</code> when blocked.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -34085,18 +34090,22 @@ which errs towards throttling.</p>
                 <code>exception</code>
             </td>
             <td>
-                  <code><span title="type">type</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a>]</code>
+                  <code><span title="type">type</span>[<span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The class to raise —
-a subclass carrying its own <code>code</code> (<code>LOGIN_THROTTLED</code>)
-keeps the status and the <code>Retry-After</code> and lets the client
-tell this refusal from any other 429.</p>
+                <p>The class to raise.
+The default goes through
+:func:<code>~tempest_common.errors.make_error</code>; any other class
+is built as <code>exception(message=message,
+retry_after_seconds=n)</code> (see :func:<code>_refusal</code>) — a
+subclass carrying its own <code>code</code> (<code>LOGIN_THROTTLED</code>)
+keeps the status and the cooldown and lets the client tell
+this refusal from any other 429.</p>
               </div>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></code>
+                  <code><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></code>
             </td>
           </tr>
       </tbody>
@@ -34122,7 +34131,7 @@ slow verification it does not bound concurrent attempts; use
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.security.throttle.ThrottleStatus&lt;/code&gt;)" href="#tempest_fastapi_sdk.utils.throttle.ThrottleStatus">ThrottleStatus</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -34145,12 +34154,13 @@ slow verification it does not bound concurrent attempts; use
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRequestsException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.too_many_requests.TooManyRequestsException">TooManyRequestsException</a></code>
+                  <code><span title="tempest_common.errors.base.TooManyRequestsError">TooManyRequestsError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the attempt budget for <code>key</code>
-is exhausted; carries <code>Retry-After</code>.</p>
+                <p>When the attempt budget for <code>key</code> is
+exhausted; <code>details["retry_after_seconds"]</code> carries the
+cooldown.</p>
               </div>
             </td>
           </tr>
@@ -35120,7 +35130,7 @@ read as UTC.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;InvalidSignedURLException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.signed_url.InvalidSignedURLException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.signed_url.InvalidSignedURLException">InvalidSignedURLException</a></code>
+                  <code><span title="tempest_common.security.errors.InvalidSignedURLError">InvalidSignedURLError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -35131,7 +35141,7 @@ the path, <code>expires</code>, <code>purpose</code> and secret.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ExpiredSignedURLException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.signed_url.ExpiredSignedURLException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.signed_url.ExpiredSignedURLException">ExpiredSignedURLException</a></code>
+                  <code><span title="tempest_common.security.errors.ExpiredSignedURLError">ExpiredSignedURLError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -43254,8 +43264,9 @@ handles both forms the same way.</p>
 <p><code>"login:&lt;sha256 of the stripped, lowercased identifier&gt;"</code> — hashed so
 the throttle backend (often a shared Redis) never stores the address,
 and normalized so <code>Root@Example.com</code> and <code>root@example.com</code> spend
-one budget. Shared by <code>POST /auth/login</code> and <code>POST /admin/login</code>,
-which is what keeps the two from drifting into two key shapes.</p>
+one budget. Shared by <code>tempest-fastapi-sdk</code>'s <code>POST /auth/login</code> and
+<code>POST /admin/login</code>, which is what keeps the two from drifting into
+two key shapes.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>

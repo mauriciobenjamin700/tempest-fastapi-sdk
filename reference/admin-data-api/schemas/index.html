@@ -13627,7 +13627,7 @@ of mapping (and, often, presigning) every row on the way out.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -13635,7 +13635,7 @@ of mapping (and, often, presigning) every row on the way out.</p>
 <p>Subclass it to add domain-specific filter fields. The base
 <code>get_conditions</code> method returns every populated field except
 the pagination/sort keys, which is the contract expected by
-:class:<code>tempest_fastapi_sdk.db.repository.BaseRepository.paginate</code>.</p>
+<code>tempest-fastapi-sdk</code>'s <code>BaseRepository.paginate</code>.</p>
 <p>Field names and defaults mirror the <code>BaseRepository.paginate</code>
 keyword arguments so passing the schema straight through works
 without renaming:</p>
@@ -13729,8 +13729,9 @@ returns both active and inactive rows.</p>
                 <p>The columns
 <code>order_by</code> accepts. <code>None</code> (the default) accepts any value
 and leaves the check to the repository; a declared set turns
-every other value into :class:<code>OrderByNotAllowedException</code>
-(422, <code>details["allowed"]</code> listing only this set). An empty
+every other value into :class:<code>OrderByNotAllowedError</code>
+(422, <code>details["allowed"]</code> listing only this set), built
+through :func:<code>~tempest_common.errors.make_error</code>. An empty
 <code>order_by</code> means "absent" and is never refused.</p>
               </div>
             </td>
@@ -13746,7 +13747,7 @@ every other value into :class:<code>OrderByNotAllowedException</code>
 <code>page_size</code> (default :data:<code>DEFAULT_MAX_PAGE_SIZE</code>).
 Declaring it on a subclass rewrites the field's <code>le=</code> bound,
 so the refusal is pydantic's own <code>less_than_equal</code> and the
-OpenAPI parameter shows the <code>maximum</code>. <code>None</code> removes the
+JSON schema shows the <code>maximum</code>. <code>None</code> removes the
 ceiling. A subclass that redeclares <code>page_size</code> without
 declaring <code>max_page_size</code> keeps the bound it wrote.</p>
               </div>
@@ -13802,7 +13803,7 @@ the ready-made case.</p>
         <p>Return the dict of filter conditions for the repository.</p>
 <p>Strips the pagination and sort keys so the resulting mapping
 contains only domain-level filters consumable by
-:meth:<code>BaseRepository.paginate</code>.</p>
+<code>BaseRepository.paginate</code>.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -13850,7 +13851,7 @@ contains only domain-level filters consumable by
 pagination keys to expose the domain filters, this one keeps only
 the pagination keys (<code>page</code>, <code>page_size</code>, <code>order_by</code>,
 <code>ascending</code>). Together they let a service forward a filter
-schema to :meth:<code>BaseRepository.paginate</code> without manually
+schema to <code>BaseRepository.paginate</code> without manually
 unpacking the model, which would also leak domain filters such as
 <code>is_active</code> into kwargs the repository does not accept:</p>
 <p>.. code-block:: python</p>
@@ -13909,7 +13910,7 @@ unpacking the model, which would also leak domain filters such as
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_common.schemas.pagination.T">T</span>]</code></p>
 
 
 
@@ -13934,7 +13935,7 @@ renames.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.schemas.pagination.BasePaginationSchema.items">items</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code>
+                  <code><span title="list">list</span>[<span title="tempest_common.schemas.pagination.T">T</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13993,7 +13994,7 @@ wire by redeclaring it with an alias and still construct the model
 by its Python name. See :class:<code>CompactPaginationSchema</code> for the
 ready-made case.</p>
 <p>The repository is unaffected either way:
-:meth:<code>tempest_fastapi_sdk.db.repository.BaseRepository.paginate</code>
+<code>tempest-fastapi-sdk</code>'s <code>BaseRepository.paginate</code>
 returns <code>{"items", "total", "page", "page_size", "pages"}</code> whatever
 the envelope publishes, because the rename lives in the schema and
 nowhere else.</p>
@@ -14040,7 +14041,7 @@ nowhere else.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -14234,7 +14235,7 @@ field's <code>le=</code> the same way <code>max_page_size</code> is.</p>
 pagination keys to expose the domain filters, this one keeps only
 the pagination keys (<code>cursor</code>, <code>limit</code>, <code>order_by</code>,
 <code>ascending</code>). Together they let a service forward a filter
-schema to :meth:<code>BaseRepository.cursor_paginate</code> without manually
+schema to <code>BaseRepository.cursor_paginate</code> without manually
 unpacking the model, which would also leak domain filters into
 kwargs the repository does not accept:</p>
 <p>.. code-block:: python</p>
@@ -14293,7 +14294,7 @@ kwargs the repository does not accept:</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_common.schemas.pagination.T">T</span>]</code></p>
 
 
 
@@ -14313,7 +14314,7 @@ kwargs the repository does not accept:</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.schemas.pagination.CursorPaginationSchema.items">items</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code>
+                  <code><span title="list">list</span>[<span title="tempest_common.schemas.pagination.T">T</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14400,13 +14401,13 @@ or <code>None</code> when no more results exist.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
         <p>Request filter for delta-sync (offline-first) pull endpoints.</p>
 <p>Mirrors the keyword arguments of
-:meth:<code>tempest_fastapi_sdk.db.repository.BaseRepository.changes_since</code>
+<code>tempest-fastapi-sdk</code>'s <code>BaseRepository.changes_since</code>
 so the schema passes straight through. An offline client persists
 the <code>server_time</code> from the previous :class:<code>SyncPaginationSchema</code>
 response and sends it back here as <code>since</code> on the next pull.</p>
@@ -14540,7 +14541,7 @@ to the client.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -14549,11 +14550,10 @@ to the client.</p>
 whether each row's value contains the term), so a service that takes
 <code>fields</code> from the request should declare <code>searchable_columns</code> on the
 repository <strong>and</strong> here. The repository refusal is the boundary; this
-one refuses earlier and documents the accepted columns. The refusal is a
-:class:<code>~tempest_fastapi_sdk.exceptions.ValidationException</code>, not a
-pydantic <code>ValueError</code>, so it reaches the client as the SDK's <code>422</code>
-envelope only with
-:func:<code>~tempest_fastapi_sdk.register_exception_handlers</code> installed. Only
+one refuses earlier and documents the accepted columns. The refusal is an
+:class:<code>~tempest_common.errors.InvalidInputError</code> (or the class a web
+layer registered for it), not a pydantic <code>ValueError</code>, so it is not
+folded into a <code>ValidationError</code> and keeps its <code>details</code>. Only
 the class-level <code>searchable_columns</code> of a repository can be mirrored:
 one passed to the repository's constructor has to be repeated here.</p>
 <p>Declare the same set on both sides:</p>
@@ -14612,10 +14612,10 @@ its default.</p>
                 <p>The columns
 <code>fields</code> accepts. <code>None</code> (the default) leaves the check to
 the repository; a declared set refuses every other name with a
-<code>ValidationException</code> (422, <code>details={"field": &lt;name&gt;,
-"allowed": [...]}</code>), the envelope
-:meth:<code>BaseRepository.search
-&lt;tempest_fastapi_sdk.BaseRepository.search&gt;</code> uses.</p>
+:class:<code>~tempest_common.errors.InvalidInputError</code> (422,
+<code>code="VALIDATION_ERROR"</code>, <code>details={"field": &lt;name&gt;,
+"allowed": [...]}</code>), the envelope <code>tempest-fastapi-sdk</code>'s
+<code>BaseRepository.search</code> uses.</p>
               </div>
             </td>
           </tr>
@@ -14664,7 +14664,7 @@ the repository; a declared set refuses every other name with a
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.base.BaseSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_common.schemas.pagination.T">T</span>]</code></p>
 
 
 
@@ -14689,7 +14689,7 @@ keeps the watermark immune to device clock skew.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.schemas.pagination.SyncPaginationSchema.items">items</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code>
+                  <code><span title="list">list</span>[<span title="tempest_common.schemas.pagination.T">T</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15348,7 +15348,7 @@ Defaults to <code>"page_size"</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BasePaginationFilterSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.pagination.BasePaginationFilterSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.pagination.BasePaginationFilterSchema">BasePaginationFilterSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BasePaginationFilterSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.pagination.BasePaginationFilterSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.pagination.BasePaginationFilterSchema">BasePaginationFilterSchema</a></code></p>
 
 
 
@@ -15359,13 +15359,11 @@ spelled differently. Use it when a service already published
 <code>?size=</code> and cannot rename it — an app in a store cannot be asked
 to update in lockstep with the backend.</p>
 <p>The Python name stays <code>page_size</code>, so
-:meth:<code>BaseRepository.paginate</code> still takes it without a rename, and
+<code>BaseRepository.paginate</code> still takes it without a rename, and
 switching a service between the two envelopes touches the schema and
 nothing else.</p>
 <p>.. code-block:: python</p>
-<div class="language-text highlight"><pre><span></span><code>from fastapi import Depends
-
-from tempest_fastapi_sdk.schemas import CompactPaginationFilterSchema
+<div class="language-text highlight"><pre><span></span><code>from tempest_common.schemas import CompactPaginationFilterSchema
 
 # GET /users?size=50
 filters = CompactPaginationFilterSchema.model_validate({"size": 50})
@@ -15439,21 +15437,21 @@ filters.page_size   # 50
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BasePaginationSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.pagination.BasePaginationSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.pagination.BasePaginationSchema">BasePaginationSchema</a>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.schemas.pagination.T">T</span>]</code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BasePaginationSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.pagination.BasePaginationSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.schemas.pagination.BasePaginationSchema">BasePaginationSchema</a>[<span title="tempest_common.schemas.pagination.T">T</span>]</code>, <code><span title="typing.Generic">Generic</span>[<span title="tempest_common.schemas.pagination.T">T</span>]</code></p>
 
 
 
         <p>Envelope that publishes the page size as <code>size</code>.</p>
 <p>The counterpart of :class:<code>CompactPaginationFilterSchema</code> on the way
 out: <code>{"items", "total", "page", "size", "pages"}</code>. Adopting the
-SDK's envelope in a service that already published that shape is
+Tempest envelope in a service that already published that shape is
 otherwise a break on every paginated endpoint at once.</p>
-<p>FastAPI serialises a response model with <code>by_alias=True</code>, so
-declaring this as <code>response_model</code> is all it takes. A direct
+<p>A web framework that serialises a response model with
+<code>by_alias=True</code> (FastAPI does) needs nothing else. A direct
 <code>model_dump()</code> still answers <code>page_size</code> — pass
 <code>by_alias=True</code> to see the wire name.</p>
 <p>.. code-block:: python</p>
-<div class="language-text highlight"><pre><span></span><code>from tempest_fastapi_sdk.schemas import CompactPaginationSchema
+<div class="language-text highlight"><pre><span></span><code>from tempest_common.schemas import CompactPaginationSchema
 
 page = CompactPaginationSchema[int](
     items=[1], total=1, page=1, page_size=20, pages=1

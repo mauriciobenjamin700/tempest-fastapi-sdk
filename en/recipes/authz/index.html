@@ -12723,6 +12723,10 @@
 <p><strong>Object</strong>-based authorization — "may this user edit <strong>this</strong> order?" —
 rather than only "does this token carry the <code>orders:write</code> capability?".</p>
 <div class="admonition info">
+<p class="admonition-title">The registry and <code>@requires</code> come from <code>tempest-common</code></p>
+<p><code>PermissionRegistry</code>, <code>has_perm</code>, <code>check_permission</code>, <code>default_registry</code> and <code>@requires</code> are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/authz/"><code>tempest-common</code></a> and re-exported from <code>tempest_fastapi_sdk.authz</code>, as the same objects: a rule registered through one package holds in the other. <code>make_permission_checker</code> (FastAPI) stays in the SDK, and the refusal is still <code>ForbiddenException</code>.</p>
+</div>
+<div class="admonition info">
 <p class="admonition-title">Authentication vs authorization</p>
 <p><code>tempest_fastapi_sdk.auth</code> handles <strong>who</strong> the user is (login, JWT,
 session). This module, <code>tempest_fastapi_sdk.authz</code>, handles <strong>what

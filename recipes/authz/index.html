@@ -12721,6 +12721,10 @@
 <p>Autorização baseada em <strong>objeto</strong> — "esse usuário pode editar <strong>esse</strong>
 pedido?" — em vez de só "esse token tem a capability <code>orders:write</code>?".</p>
 <div class="admonition info">
+<p class="admonition-title">O registry e o <code>@requires</code> vêm do <code>tempest-common</code></p>
+<p><code>PermissionRegistry</code>, <code>has_perm</code>, <code>check_permission</code>, <code>default_registry</code> e <code>@requires</code> são definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/authz/"><code>tempest-common</code></a> e reexportados em <code>tempest_fastapi_sdk.authz</code>, como os mesmos objetos: uma regra registrada por um pacote vale no outro. <code>make_permission_checker</code> (FastAPI) fica no SDK, e a recusa continua sendo <code>ForbiddenException</code>.</p>
+</div>
+<div class="admonition info">
 <p class="admonition-title">Autenticação x autorização</p>
 <p><code>tempest_fastapi_sdk.auth</code> cuida de <strong>quem é</strong> o usuário (login, JWT,
 sessão). Este módulo, <code>tempest_fastapi_sdk.authz</code>, cuida do <strong>que ele

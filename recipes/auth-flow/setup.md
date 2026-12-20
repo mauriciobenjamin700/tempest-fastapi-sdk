@@ -11,6 +11,9 @@ Requer:
 - `[auth]` (bcrypt + PyJWT) — obrigatório, sempre.
 - `[email]` (aiosmtplib + Jinja2 + email-validator) — opcional; quando ausente, os links vão no body da resposta em vez de e-mail.
 
+!!! info "`PasswordUtils` e `JWTUtils` vêm do `tempest-common`"
+    `PasswordUtils`, `check_password_policy`, `generate_password` e `JWTUtils` são definidos no `tempest-common` ([Senhas](https://mauriciobenjamin700.github.io/tempest-common/passwords/), [JWT](https://mauriciobenjamin700.github.io/tempest-common/jwt/)) e reexportados em `tempest_fastapi_sdk.utils`, como os mesmos objetos. A senha acima de 72 bytes continua saindo como `PasswordTooLongException` (422) e o token recusado como `InvalidTokenException`/`ExpiredTokenException` (401): cada uma também herda da classe do common (`PasswordTooLongError`, `InvalidTokenError`, `ExpiredTokenError`).
+
 ```bash
 uv add "tempest-fastapi-sdk[auth,email]>=0.386.0"
 ```

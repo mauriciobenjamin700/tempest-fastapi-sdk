@@ -12944,6 +12944,10 @@ always passes.</p>
 <p>A download link that expires, with no token table: <code>sign_path</code> appends
 <code>expires</code> and <code>signature</code> to the path, and <code>verify_path</code> checks both in the
 route.</p>
+<div class="admonition info">
+<p class="admonition-title"><code>sign_path</code> and <code>verify_path</code> come from <code>tempest-common</code></p>
+<p>Defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/signed-urls/"><code>tempest-common</code></a> and re-exported from <code>tempest_fastapi_sdk.utils</code>, with the same derivation label: a URL signed by one package verifies in the other. The refusal is still <code>InvalidSignedURLException</code>/<code>ExpiredSignedURLException</code> (403).</p>
+</div>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_qs</span><span class="p">,</span> <span class="n">urlsplit</span>
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>

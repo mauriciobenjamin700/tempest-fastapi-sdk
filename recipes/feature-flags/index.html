@@ -12664,6 +12664,10 @@
 
 <h1 id="feature-flags">Feature flags<a class="headerlink" href="#feature-flags" title="Permanent link">&para;</a></h1>
 <p>Ligue e desligue funcionalidades <strong>sem redeploy</strong>: rollouts graduais, kill-switches, beta por trás de um flag. O SDK traz um serviço <code>FeatureFlags</code> sobre backends plugáveis (env estático, Redis em runtime, ou os dois em camadas) e uma dependência FastAPI que protege rotas.</p>
+<div class="admonition info">
+<p class="admonition-title"><code>FeatureFlags</code> e os backends vêm do <code>tempest-common</code></p>
+<p><code>FeatureFlags</code> e os backends de memória, ambiente, Redis e composto são definidos no <a href="https://mauriciobenjamin700.github.io/tempest-common/flags/"><code>tempest-common</code></a> e reexportados em <code>tempest_fastapi_sdk.flags</code>. A dependência <code>make_flag_dependency</code> (FastAPI) fica no SDK.</p>
+</div>
 <h2 id="comeco-rapido">Começo rápido<a class="headerlink" href="#comeco-rapido" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>

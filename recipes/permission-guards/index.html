@@ -12832,6 +12832,10 @@
 <p>Você já tem o usuário na mão — veio de uma dependência, de um parâmetro de
 serviço — e quer garantir uma invariante antes de rodar o corpo da função:
 "tem que estar ativo", "tem que ser o dono do pedido", "tem que ser admin".</p>
+<div class="admonition info">
+<p class="admonition-title"><code>@requires</code> vem do <code>tempest-common</code></p>
+<p>Definido no <a href="https://mauriciobenjamin700.github.io/tempest-common/authz/"><code>tempest-common</code></a> e reexportado em <code>tempest_fastapi_sdk.authz</code>. O SDK registra os seus models de usuário (<code>BaseModel</code>) e o <code>AppException</code> no import de <code>tempest_fastapi_sdk.authz</code> e de <code>tempest_fastapi_sdk.exceptions</code>, então o usuário continua sendo achado pela anotação e um guard que levanta <code>AppException</code> não avisa.</p>
+</div>
 <p>O <code>@requires</code> faz isso com funções normais, sem framework, sem registry, sem
 string mágica. 🚀</p>
 <h2 id="o-problema">O problema<a class="headerlink" href="#o-problema" title="Permanent link">&para;</a></h2>
