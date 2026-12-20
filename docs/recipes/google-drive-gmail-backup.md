@@ -19,7 +19,7 @@ O caminho para Gmail é **OAuth 2.0 de usuário**: o dono da conta autoriza uma
 `OAuthRefreshTokenProvider` renova o *access token* automaticamente.
 
 ```bash
-uv add "tempest-fastapi-sdk[upload,google-drive]>=1.3.6"
+uv add "tempest-fastapi-sdk[upload,google-drive]>=1.4.0"
 ```
 
 ## O que esta receita usa

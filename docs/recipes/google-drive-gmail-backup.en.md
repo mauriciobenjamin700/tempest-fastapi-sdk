@@ -20,7 +20,7 @@ your service stores the refresh token encrypted wherever it prefers, and
 `OAuthRefreshTokenProvider` refreshes the access token automatically.
 
 ```bash
-uv add "tempest-fastapi-sdk[upload,google-drive]>=1.3.6"
+uv add "tempest-fastapi-sdk[upload,google-drive]>=1.4.0"
 ```
 
 ## What this recipe uses
