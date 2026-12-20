@@ -6232,7 +6232,7 @@ token. O `GoogleDriveClient` ganhou `create_folder`, `find_folder`,
 Receita: `docs/recipes/google-drive-gmail-backup.md`; o roteiro contra o Google
 real está escrito, não executado.
 
-## Client do Google Drive pelas settings, flag de configurado e `find_folder_path` (#1113)
+## Client do Google Drive pelas settings, flag de configurado e `find_folder_path` (v1.5.0, #1113)
 
 `GoogleDriveClient.from_settings` monta o client sem pasta fixa, com o
 `principal_email` da service account, e `GoogleDriveClient.aclose()` fecha o
