@@ -9,6 +9,13 @@ The backend is `GoogleDriveUploadStorage`. It implements the same
 `UploadStorage` protocol as the local disk and S3, so your upload route
 does not change at all: only the object passed as `backend=`.
 
+!!! tip "Using a personal Gmail account?"
+    To store backups in My Drive of a **personal Gmail** account (no Shared
+    Drive), follow the
+    [Backup to Google Drive with Gmail](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/google-drive-gmail-backup.md) recipe,
+    which uses user OAuth 2.0 (`OAuthRefreshTokenProvider` and
+    `make_google_drive_connect_router`).
+
 ```bash
 uv add "tempest-fastapi-sdk[upload,google-drive]>=0.373.0"
 ```
@@ -461,11 +468,33 @@ Per the [error-handling guide](https://developers.google.com/workspace/drive/api
 folder that does not exist and for one the account cannot see (not measured
 here), so the message talks about the common case: sharing.
 
+## Folder operations on `GoogleDriveClient`
+
+When you need to organize files into subfolders (for example,
+`<machine>/<target>/<file>`), call the folder methods directly on
+`GoogleDriveClient`:
+
+- `create_folder(name, parent_id=None)` creates a folder with
+  `mimeType = application/vnd.google-apps.folder`.
+- `find_folder(name, parent_id=None)` finds a non-trashed folder
+  (`trashed = false`), escaping quotes and backslashes with
+  `escape_query_value`.
+- `ensure_folder_path(segments, root_id=None)` creates only missing segments;
+  calling it again with the same path is idempotent and sends no `POST`
+  requests.
+- `list_children(folder_id)` follows every page (`nextPageToken`) and returns
+  `[]` when the folder is empty.
+- `upload(..., parent_id=folder.id)` uploads directly into the target
+  subfolder without mutating `metadata`.
+
 ## Swapping the service account for another token
 
 The token exchange sits behind the `AccessTokenProvider` protocol, a single
-method (`async def access_token(self) -> str`). A user OAuth token provider
-replaces `ServiceAccountTokenProvider` without touching the client:
+method (`async def access_token(self) -> str`). For user OAuth 2.0 on a
+personal Gmail account, the SDK ships `OAuthRefreshTokenProvider` (see
+[Backup to Google Drive with Gmail](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/google-drive-gmail-backup.md)); a custom
+provider also replaces `ServiceAccountTokenProvider` without touching the
+client:
 
 ```python
 import httpx
