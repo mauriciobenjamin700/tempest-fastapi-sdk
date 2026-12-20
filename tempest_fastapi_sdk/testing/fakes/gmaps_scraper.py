@@ -12,10 +12,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from pydantic import JsonValue
+from tempest_geo.distance import haversine_km
+from tempest_geo.places import PlaceSchema
+from tempest_geo.schemas import Coordinate
 
-from tempest_fastapi_sdk.geo.distance import haversine_km
-from tempest_fastapi_sdk.geo.places import PlaceSchema
-from tempest_fastapi_sdk.geo.schemas import Coordinate
 from tempest_fastapi_sdk.integrations.places.gmaps_scraper.client import (
     MIN_GMAPS_MAX_TIME_SECONDS,
     GmapsScraperClient,

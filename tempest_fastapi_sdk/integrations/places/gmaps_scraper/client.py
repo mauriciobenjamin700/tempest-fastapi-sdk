@@ -32,10 +32,10 @@ from typing import TYPE_CHECKING, Final
 from urllib.parse import quote
 
 from pydantic import JsonValue
+from tempest_geo.places import PlaceSchema
+from tempest_geo.schemas import Coordinate
 
 from tempest_fastapi_sdk.exceptions.integration import GmapsScraperJobError
-from tempest_fastapi_sdk.geo.places import PlaceSchema
-from tempest_fastapi_sdk.geo.schemas import Coordinate
 from tempest_fastapi_sdk.integrations.places.gmaps_scraper.parser import (
     parse_gmaps_csv,
 )

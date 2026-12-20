@@ -79,9 +79,6 @@ _FILTERS_DICT: str = (
 _GEO_MIXIN: str = (
     "mixin sem tipo de linha (self não é BaseRepository); exige mixin genérico"
 )
-_GEOJSON: str = (
-    "documento GeoJSON/serialização de grafo para JSON, consumido por mapa/cliente"
-)
 _HEADERS: str = "headers de mensagem do broker, valores heterogêneos por transporte"
 _CONSUMER_USER: str = (
     "usuário do consumidor: o UserAuthService não é genérico no model, o único "
@@ -281,10 +278,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/geo/db.py::GeoRepositoryMixin.paginate_nearby": _GEO_MIXIN,
     "tempest_fastapi_sdk/geo/db.py::PostGISRepositoryMixin.nearby": _GEO_MIXIN,
     "tempest_fastapi_sdk/geo/db.py::make_geo_point_model": _GEO_MIXIN,
-    "tempest_fastapi_sdk/geo/road_graph.py::RoadEdge.to_dict": _GEOJSON,
-    "tempest_fastapi_sdk/geo/road_graph.py::RoadGraph.to_dict": _GEOJSON,
-    "tempest_fastapi_sdk/geo/road_inference.py::OffRoadDensity.to_dict": _GEOJSON,
-    "tempest_fastapi_sdk/geo/road_inference.py::road_candidates_geojson": _GEOJSON,
     (
         "tempest_fastapi_sdk/integrations/payment/adapters/mercado_pago_simulation.py::"
         "MercadoPagoSimulationBackend.list_orders"

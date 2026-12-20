@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **O núcleo de `tempest_fastapi_sdk.geo` passa a vir do `tempest-geo`
+  0.1.0 (#1104); mesmos caminhos e objetos.** O pacote base ganha
+  `tempest-geo>=0.1.0`, porque `tempest_fastapi_sdk.testing` já importava
+  `geo` na instalação base (medido com `uv run --isolated --no-project
+  --with tempest-fastapi-sdk==1.3.4`: `import tempest_fastapi_sdk.testing`
+  carrega `tempest_fastapi_sdk.geo.distance`). O `tempest-geo` só depende
+  de `pydantic`, `httpx` e `tempest-common`, que a base já tinha: com `uv
+  pip compile pyproject.toml --extra <x> --python-version 3.12` antes e
+  depois, a base e cada um dos 65 extras ganham exatamente um pacote, o
+  `tempest-geo`. O extra `[geo]` passa de `httpx` para `tempest-geo>=0.1.0`
+  e o `[all]` também o lista. Viraram reexport os 23 módulos puros
+  (`distance`, `geometry`, `polyline`, `grid`, `estimate`, `routing`,
+  `geocoding`, `osm`, `cache`, `map_matching`, `match_quality`,
+  `road_graph`, `road_inference`, `places`, `trip_intent`,
+  `trip_vocabulary`, `municipalities`, `br`, `br_map`, `enums`, `schemas`,
+  `live`, `traffic`); `location` reexporta os schemas,
+  `UnknownMunicipalityError` e `resolve_br_municipality` e mantém
+  `BRLocationMixin` e `br_location_distribution`; `db`, `live_router` e
+  `traffic_router` ficam no SDK. O `__module__` desses nomes passa a ser o
+  do `tempest-geo` (`haversine_km.__module__ == "tempest_geo.distance"`,
+  `LivePositionStore.__module__ == "tempest_geo.live"`, `NominatimBackend.__module__
+  == "tempest_geo.geocoding"`, `BRLocationSchema.__module__ ==
+  "tempest_geo.location"`), medido com `uv run python -W error` sobre os
+  nomes importados de `tempest_fastapi_sdk.geo`. Os caches (`lru_cache` dos
+  municípios, da intenção de viagem e do mapa, o `osm._cache`) e as
+  tabelas de módulo (`UF_CENTROIDS`, `BR_CITY_NICKNAMES`...) são os do
+  `tempest-geo`: limpar um cache pelo caminho do SDK limpa o do pacote. O
+  `user_agent` padrão do `NominatimBackend` continua
+  `"tempest-fastapi-sdk"`. Guard: `tests/test_geo_reexport_guard.py`.
+- **O parâmetro `broker` de `LivePositionStore` e `TrafficAggregator` é
+  anotado como `tempest_geo.EventPublisher`**, um `Protocol` com só o
+  `publish(channel, data, /, *, event=None)`, em vez de `SSEBroker | None`
+  (lido de `inspect.signature` na 1.3.4 do PyPI e no branch). O
+  `SSEBroker` do SDK cumpre o protocolo como está, provado com `mypy
+  --strict` em `tests/test_geo_reexport_guard.py`, então quem passa
+  `broker=SSEBroker(...)` não muda nada.
+- **`import tempest_fastapi_sdk.geo` ficou preguiçoso**: até a 1.3.4 o
+  `__init__` importava todos os submódulos, SQLAlchemy e a tabela de
+  municípios inclusive; agora cada nome carrega no primeiro acesso, com o
+  mesmo `__all__`. Medido num subprocesso em
+  `tests/test_geo_reexport_guard.py`: nenhum submódulo de `geo` nem do
+  `tempest_geo` carregado depois do import.
+- **Os dados do Brasil saíram da wheel do SDK.**
+  `geo/_br_municipalities_data.py` (253 208 bytes) e
+  `geo/_br_states_geometry_data.py` (86 536 bytes) agora vêm na wheel do
+  `tempest-geo`. Com `uv build --wheel`, os arquivos de
+  `tempest_fastapi_sdk/geo/` na wheel passam de 30 (802 405 bytes) para 28
+  (112 676 bytes), e a wheel de 3 702 192 para 3 467 959 bytes, contra a
+  wheel da 1.3.4 baixada do PyPI.
+- **Os scripts `scripts/regen_br_municipalities.py`,
+  `scripts/regen_br_states_geometry.py` e
+  `scripts/map_matching_parity_fixture.mjs` saíram do SDK**: escreviam
+  arquivos que agora moram no `tempest-geo` (os dados do Brasil e o
+  fixture de paridade do map-matching), e o repositório dele tem cópias
+  idênticas (conferido com `diff`). Saíram junto os testes de `tests/geo/`
+  que o `tempest-geo` tem com o mesmo nome e o mesmo corpo; ficam os de
+  banco, de router, o de `location` (FastAPI e SQLAlchemy) e o do
+  `SSEBroker` real entregando o frame.
+
 ## [1.3.4] — 2026-12-19
 
 ### Changed

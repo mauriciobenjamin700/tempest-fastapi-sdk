@@ -16,16 +16,18 @@ schemas:
   [OSRM](https://project-osrm.org/) server (open-source, free, self-hostable
   or the public demo server). Gives true road geometry.
 
-Everything imports **without** the extra. Only `OSRMBackend` needs `httpx`:
+!!! info "The core comes from `tempest-geo`"
+    Since 1.3.5 it lives in [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/en/), which the SDK installs (`httpx` included) and
+    re-exports: these imports serve the same objects. Outside FastAPI, in Django or a script, use it
+    directly ([Django recipe](https://mauriciobenjamin700.github.io/tempest-geo/en/recipes/django/)). The `[geo]` extra records the intent:
 
 ```bash
 uv add "tempest-fastapi-sdk[geo]"
 ```
 
 !!! info "No paid API"
-    The offline layer makes no network calls at all. OSRM is free software —
-    use the public demo server or run your own
-    (`docker run osrm/osrm-backend`). No paid key on either path.
+    The offline layer makes no network calls at all. OSRM is free software — use the public demo
+    server or run your own (`docker run osrm/osrm-backend`). No paid key on either path.
 
 ## Straight-line distance
 

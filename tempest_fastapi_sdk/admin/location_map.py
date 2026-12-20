@@ -19,13 +19,14 @@ from collections.abc import Callable
 from dataclasses import KW_ONLY, dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from tempest_fastapi_sdk.geo.br_map import BRMapPoint, br_map_legend, render_br_map_svg
+from tempest_geo.br_map import BRMapPoint, br_map_legend, render_br_map_svg
+from tempest_geo.schemas import Coordinate
+
 from tempest_fastapi_sdk.geo.location import (
     BRLocationDistributionSchema,
     BRLocationMixin,
     br_location_distribution,
 )
-from tempest_fastapi_sdk.geo.schemas import Coordinate
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession

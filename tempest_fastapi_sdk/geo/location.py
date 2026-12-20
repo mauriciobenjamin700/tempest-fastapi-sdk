@@ -12,79 +12,35 @@
 
 Brazil only: the state is one of the 27 federative units and the city one
 of the 5571 municipalities. Nothing here makes a request.
+
+Since 1.3.5 (#1104) the schemas, :class:`UnknownMunicipalityError` and
+:func:`resolve_br_municipality` are re-exported from
+:mod:`tempest_geo.location` (the same objects); the SQLAlchemy edge —
+:class:`BRLocationMixin` and :func:`br_location_distribution` — stays here.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any
 
-from pydantic import Field, model_validator
 from sqlalchemy import Integer, String, func, select
 from sqlalchemy.orm import Mapped, mapped_column
-
-from tempest_fastapi_sdk.geo.municipalities import (
-    Municipality,
-    municipality_by_ibge_code,
-    municipality_by_name,
+from tempest_geo.location import BR_CITY_MAX_LENGTH as BR_CITY_MAX_LENGTH
+from tempest_geo.location import BRCityCountSchema as BRCityCountSchema
+from tempest_geo.location import (
+    BRLocationDistributionSchema as BRLocationDistributionSchema,
 )
-from tempest_fastapi_sdk.schemas import BaseSchema
+from tempest_geo.location import BRLocationSchema as BRLocationSchema
+from tempest_geo.location import BRStateCountSchema as BRStateCountSchema
+from tempest_geo.location import UnknownMunicipalityError as UnknownMunicipalityError
+from tempest_geo.location import resolve_br_municipality as resolve_br_municipality
+from tempest_geo.municipalities import Municipality, municipality_by_ibge_code
+
 from tempest_fastapi_sdk.utils.locations import UFEnum
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
     from sqlalchemy.sql.elements import ColumnElement
-
-BR_CITY_MAX_LENGTH: int = 64
-"""Width of the ``city`` column; the longest IBGE name has 32 characters."""
-
-
-class UnknownMunicipalityError(ValueError):
-    """The state has no municipality by that name.
-
-    Attributes:
-        city (str): The name that was looked up.
-        state (str): The state it was looked up in.
-    """
-
-    def __init__(self, city: str, state: str) -> None:
-        """Build the error.
-
-        Args:
-            city (str): The name that was looked up.
-            state (str): The state it was looked up in.
-        """
-        super().__init__(f"{state} has no municipality named {city!r}")
-        self.city: str = city
-        self.state: str = state
-
-
-def resolve_br_municipality(
-    city: str, state: UFEnum | str, *, typo_cutoff: float | None = None
-) -> Municipality:
-    """Return the municipality a city name and a state point at.
-
-    Case, accents and punctuation do not matter (``"sao paulo"``,
-    ``"SÃO PAULO"``), and older IBGE spellings count.
-
-    Args:
-        city (str): The city name.
-        state (UFEnum | str): The state, as enum or acronym.
-        typo_cutoff (float | None): Accept the most similar name in the
-            state at this similarity or above when no name matches exactly
-            (see :func:`~tempest_fastapi_sdk.geo.municipality_by_name`).
-            ``None`` (default) is exact only.
-
-    Returns:
-        Municipality: The municipality.
-
-    Raises:
-        UnknownMunicipalityError: When the state has no such municipality,
-            or ``state`` is not a Brazilian state.
-    """
-    found = municipality_by_name(city, state, typo_cutoff=typo_cutoff)
-    if found is None:
-        raise UnknownMunicipalityError(city, str(state))
-    return found
 
 
 class BRLocationMixin:
@@ -170,103 +126,6 @@ class BRLocationMixin:
         if self.city_ibge_code is None:
             return None
         return municipality_by_ibge_code(self.city_ibge_code)
-
-
-class BRLocationSchema(BaseSchema):
-    """A Brazilian city and state, checked at the API edge.
-
-    The city must exist in the state; an unknown one fails validation, so a
-    FastAPI route answers ``422`` before the handler runs. On success
-    ``city`` holds the official spelling and ``city_ibge_code`` is filled.
-
-    Attributes:
-        city (str): The city; replaced by its official IBGE name.
-        state (UFEnum): The state.
-        city_ibge_code (int | None): Filled by validation; any value sent is
-            overwritten.
-    """
-
-    city: str = Field(min_length=1, max_length=BR_CITY_MAX_LENGTH)
-    state: UFEnum
-    city_ibge_code: int | None = None
-
-    @model_validator(mode="after")
-    def _resolve(self) -> Self:
-        """Resolve the city in the state and store its official form.
-
-        Returns:
-            Self: The schema, with ``city`` and ``city_ibge_code`` set.
-
-        Raises:
-            ValueError: When the state has no municipality by that name.
-        """
-        municipality = resolve_br_municipality(self.city, self.state)
-        object.__setattr__(self, "city", municipality.name)
-        object.__setattr__(self, "city_ibge_code", municipality.ibge_code)
-        return self
-
-
-class BRStateCountSchema(BaseSchema):
-    """How many rows one state has.
-
-    Attributes:
-        state (str): The state's acronym.
-        count (int): Rows with that state.
-    """
-
-    state: str
-    count: int
-
-
-class BRCityCountSchema(BaseSchema):
-    """How many rows one city has.
-
-    Attributes:
-        city_ibge_code (int): The city's IBGE code.
-        city (str): Its official name.
-        state (str): Its state's acronym.
-        latitude (float): Its municipal seat, or the territory centroid for
-            the five municipalities whose source seat lies outside their
-            territory.
-        longitude (float): Same point as ``latitude``.
-        count (int): Rows with that city.
-    """
-
-    city_ibge_code: int
-    city: str
-    state: str
-    latitude: float
-    longitude: float
-    count: int
-
-
-class BRLocationDistributionSchema(BaseSchema):
-    """Rows of a model per state and per city.
-
-    Attributes:
-        total (int): Rows counted.
-        located (int): Rows with a state.
-        unlocated (int): Rows with no state.
-        states (list[BRStateCountSchema]): One entry per state with rows,
-            largest first.
-        cities (list[BRCityCountSchema]): One entry per city with rows,
-            largest first; a row with a state and no IBGE code counts in
-            ``states`` only.
-    """
-
-    total: int
-    located: int
-    unlocated: int
-    states: list[BRStateCountSchema] = Field(default_factory=list)
-    cities: list[BRCityCountSchema] = Field(default_factory=list)
-
-    def state_counts(self) -> dict[str, int]:
-        """Return the count of each state, for the map.
-
-        Returns:
-            dict[str, int]: ``{"SP": 840, ...}``.
-        """
-        return {entry.state: entry.count for entry in self.states}
 
 
 async def br_location_distribution(

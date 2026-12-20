@@ -19,9 +19,8 @@ from collections.abc import Mapping
 from typing import Final
 
 from pydantic import JsonValue
-
-from tempest_fastapi_sdk.geo.places import PlaceSchema
-from tempest_fastapi_sdk.geo.schemas import Coordinate
+from tempest_geo.places import PlaceSchema
+from tempest_geo.schemas import Coordinate
 
 GMAPS_SCRAPER_SOURCE: Final[str] = "gmaps_scraper"
 """Provider identifier stamped onto :attr:`PlaceSchema.source`."""

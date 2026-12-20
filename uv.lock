@@ -6872,6 +6872,7 @@ dependencies = [
     { name = "sqlalchemy", extra = ["asyncio"] },
     { name = "tempest-agents" },
     { name = "tempest-common" },
+    { name = "tempest-geo" },
 ]
 
 [package.optional-dependencies]
@@ -6929,6 +6930,7 @@ all = [
     { name = "taskiq-aio-pika" },
     { name = "taskiq-redis" },
     { name = "tempest-cli" },
+    { name = "tempest-geo" },
     { name = "tempestweb" },
     { name = "typer" },
     { name = "weasyprint" },
@@ -7013,7 +7015,7 @@ genai-vlm = [
     { name = "tempest-agents", extra = ["vlm"] },
 ]
 geo = [
-    { name = "httpx" },
+    { name = "tempest-geo" },
 ]
 google-drive = [
     { name = "cryptography" },
@@ -7263,7 +7265,6 @@ requires-dist = [
     { name = "firebase-admin", marker = "extra == 'firebase'", specifier = ">=7.5.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'all'", specifier = ">=0.28.1" },
-    { name = "httpx", marker = "extra == 'geo'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'google-drive'", specifier = ">=0.28.1" },
     { name = "httpx", marker = "extra == 'http'", specifier = ">=0.28.1" },
     { name = "itsdangerous", marker = "extra == 'admin'", specifier = ">=2.2.0" },
@@ -7374,6 +7375,9 @@ requires-dist = [
     { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
     { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
     { name = "tempest-common", specifier = ">=0.4.1" },
+    { name = "tempest-geo", specifier = ">=0.1.0" },
+    { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.1.0" },
+    { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.1.0" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.141.1" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.141.1" },
     { name = "typer", marker = "extra == 'all'", specifier = ">=0.27.2" },
@@ -7456,6 +7460,20 @@ docs = [
     { name = "mkdocs-static-i18n", specifier = ">=1.3.1" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.6" },
     { name = "pymdown-extensions", specifier = ">=11.0.2" },
+]
+
+[[package]]
+name = "tempest-geo"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "tempest-common" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/f6/c6/ac41d066af8abb419337c33200bfc549450e073172d35472056ff6a259c8/tempest_geo-0.1.0.tar.gz", hash = "sha256:9acadb9d0c78454bd41ede68119e0601b1abdef6f7e9afde80c766cbec7d7be1", size = 507218, upload-time = "2026-12-20T11:00:38.968Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/dd/cb/ae2d2541a3a90933f129b11e1c2a7370cd28502f03bd380ee4c302562f3a/tempest_geo-0.1.0-py3-none-any.whl", hash = "sha256:ea4ff083a04d9458d667776274502361d889bdea87decf3fb5b76254a97d78ad", size = 262207, upload-time = "2026-12-20T11:00:37.115Z" },
 ]
 
 [[package]]

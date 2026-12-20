@@ -24,14 +24,14 @@ from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import Field
-
-from tempest_fastapi_sdk.api.route_docs import RouteDocs
-from tempest_fastapi_sdk.exceptions.conflict import ConflictException
-from tempest_fastapi_sdk.geo.live import LivePositionSchema, LivePositionStore
-from tempest_fastapi_sdk.geo.traffic import (
+from tempest_geo.live import LivePositionSchema, LivePositionStore
+from tempest_geo.traffic import (
     TrafficAggregator,
     TrafficDimensionsResolver,
 )
+
+from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.exceptions.conflict import ConflictException
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
 logger: logging.Logger = logging.getLogger(__name__)

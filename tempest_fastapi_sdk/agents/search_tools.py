@@ -57,10 +57,11 @@ def municipality_search_tool(
     Returns:
         AgentTool: The municipality tool.
     """
-    from tempest_fastapi_sdk.geo import (
+    from tempest_geo.municipalities import (
         find_municipalities_in_text,
         search_municipalities,
     )
+
     from tempest_fastapi_sdk.utils.locations import UFEnum
 
     async def handler(arguments: dict[str, Any], _context: AgentContext) -> str:

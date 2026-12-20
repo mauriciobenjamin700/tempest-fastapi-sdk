@@ -63,16 +63,28 @@ import tempfile
 from pathlib import Path
 
 import pytest
+import tempest_geo
 
 PACKAGE_ROOT: Path = Path(__file__).resolve().parent.parent / "tempest_fastapi_sdk"
 """The package this guard walks."""
+
+GEO_ROOT: Path = Path(tempest_geo.__file__).resolve().parent
+"""The installed ``tempest-geo``, walked too.
+
+Since 1.3.5 (#1104) ``tempest_fastapi_sdk.geo`` re-exports it, so the two
+Redis client protocols the geo stores take (``_GeocodeRedisClient``,
+``_LivePositionRedisClient``) are defined there. The SDK still hands those
+stores to its consumers' ``redis.asyncio.Redis``, and ``tempest-geo`` has
+no protocol-shape guard of its own, so dropping them from the walk would
+stop checking them.
+"""
 
 SKIP_MARKER: str = "protocol-shape-guard: skip"
 """Comment opting one member out, for a case that is genuinely not this."""
 
 THIRD_PARTY_CLIENT_PROTOCOLS: dict[str, str] = {
-    "_GeocodeRedisClient": "tempest_fastapi_sdk/geo/cache.py",
-    "_LivePositionRedisClient": "tempest_fastapi_sdk/geo/live.py",
+    "_GeocodeRedisClient": "tempest_geo/cache.py",
+    "_LivePositionRedisClient": "tempest_geo/live.py",
     "RedisLike": "tempest_fastapi_sdk/api/middlewares/rate_limit.py",
     "RedisLockClient": "tempest_fastapi_sdk/tasks/lock.py",
     "RedisLockHandle": "tempest_fastapi_sdk/tasks/lock.py",
@@ -235,6 +247,31 @@ def _named_parameters(path: Path) -> list[str]:
     return problems
 
 
+def _walked_files() -> list[Path]:
+    """List every module this guard reads.
+
+    Returns:
+        list[Path]: The SDK's modules, then ``tempest-geo``'s
+        (:data:`GEO_ROOT`).
+    """
+    return [*sorted(PACKAGE_ROOT.rglob("*.py")), *sorted(GEO_ROOT.rglob("*.py"))]
+
+
+def _listed_path(path: str) -> Path:
+    """Resolve a :data:`THIRD_PARTY_CLIENT_PROTOCOLS` path to a file.
+
+    Args:
+        path (str): ``tempest_fastapi_sdk/...`` or ``tempest_geo/...``.
+
+    Returns:
+        Path: The file, under this repository or the installed
+        ``tempest-geo``.
+    """
+    if path.startswith("tempest_geo/"):
+        return GEO_ROOT.parent / path
+    return PACKAGE_ROOT.parent / path
+
+
 def _label(path: Path) -> str:
     """Render a path for the failure message.
 
@@ -245,16 +282,16 @@ def _label(path: Path) -> str:
         str: A repo-relative path when possible, the absolute one otherwise
         — this guard's own tests point it at a temporary directory.
     """
-    try:
-        return str(path.relative_to(PACKAGE_ROOT.parent))
-    except ValueError:
-        return str(path)
+    for root in (PACKAGE_ROOT.parent, GEO_ROOT.parent):
+        if path.is_relative_to(root):
+            return str(path.relative_to(root))
+    return str(path)
 
 
 def test_no_protocol_member_returns_an_erased_type() -> None:
     """Every protocol member states the contract its callers rely on."""
     problems: list[str] = []
-    for path in sorted(PACKAGE_ROOT.rglob("*.py")):
+    for path in _walked_files():
         problems.extend(_erased_protocol_members(path))
     assert not problems, (
         "a `Protocol` member returning `Any` lets every call site declare "
@@ -266,7 +303,7 @@ def test_no_protocol_member_returns_an_erased_type() -> None:
 def test_third_party_client_protocols_are_positional_only() -> None:
     """We never dictate what ``redis-py`` calls its parameters."""
     problems: list[str] = []
-    for path in sorted(PACKAGE_ROOT.rglob("*.py")):
+    for path in _walked_files():
         problems.extend(_named_parameters(path))
     assert not problems, (
         "a protocol member that names its parameters forces the implementer "
@@ -279,7 +316,7 @@ def test_every_listed_protocol_still_exists() -> None:
     """The list is only worth something while it points at real classes."""
     missing: list[str] = []
     for name, path in THIRD_PARTY_CLIENT_PROTOCOLS.items():
-        module = PACKAGE_ROOT.parent / path
+        module = _listed_path(path)
         found = any(
             isinstance(node, ast.ClassDef)
             and node.name == name
@@ -522,7 +559,7 @@ def _named_call_parameters(path: Path) -> list[str]:
 def test_callback_protocols_are_positional_only() -> None:
     """A consumer's sink is accepted whatever it calls its parameter (#555)."""
     problems: list[str] = []
-    for path in sorted(PACKAGE_ROOT.rglob("*.py")):
+    for path in _walked_files():
         problems.extend(_named_call_parameters(path))
     assert not problems, (
         "a callback protocol whose `__call__` names its parameters rejects "
