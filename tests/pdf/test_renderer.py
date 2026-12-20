@@ -508,7 +508,6 @@ class _ForcedInterleaving:
         Args:
             monkeypatch (pytest.MonkeyPatch): Undoes the patch afterwards.
         """
-        from tempest_fastapi_sdk.pdf import renderer as renderer_module
         from tempest_fastapi_sdk.pdf.assets import build_url_fetcher
 
         self.b_started: threading.Event = threading.Event()
@@ -553,7 +552,9 @@ class _ForcedInterleaving:
             _fetch._fail_on_errors = inner._fail_on_errors  # type: ignore[attr-defined]
             return _fetch
 
-        monkeypatch.setattr(renderer_module, "build_url_fetcher", _build)
+        import tempest_common.pdf.renderer as common_renderer
+
+        monkeypatch.setattr(common_renderer, "build_url_fetcher", _build)
 
     async def run(
         self,
@@ -622,9 +623,7 @@ class TestPerRenderRefusals:
     ) -> None:
         """With ``strict_assets=False`` no render's hole goes unrecorded."""
         forced = _ForcedInterleaving(monkeypatch)
-        with caplog.at_level(
-            logging.WARNING, logger="tempest_fastapi_sdk.pdf.renderer"
-        ):
+        with caplog.at_level(logging.WARNING, logger="tempest_common.pdf.renderer"):
             outcome_a, outcome_b = await forced.run(
                 PdfRenderer(max_concurrent=2, strict_assets=False)
             )
@@ -635,7 +634,7 @@ class TestPerRenderRefusals:
         lines = [
             record.getMessage()
             for record in caplog.records
-            if record.name == "tempest_fastapi_sdk.pdf.renderer"
+            if record.name == "tempest_common.pdf.renderer"
         ]
         assert len(lines) == 2
         assert sum(_OWN_URL in line and _OTHER_URL not in line for line in lines) == 1

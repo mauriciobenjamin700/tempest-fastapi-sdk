@@ -32,17 +32,17 @@ from typing import Any, Final
 import httpx
 import pytest
 from pydantic import BaseModel
+from tempest_common.spreadsheet import google as common_google
+from tempest_common.spreadsheet import reader as common_reader
 
 from tempest_fastapi_sdk.spreadsheet import (
     XLSX_MEDIA_TYPE,
-    google,
     read_google_sheet,
     read_google_sheet_as,
     read_google_sheet_xlsx,
     read_xlsx_as_async,
     read_xlsx_async,
     read_xlsx_sheets_async,
-    reader,
 )
 
 pytest.importorskip("openpyxl")
@@ -215,37 +215,37 @@ class Case:
 CASES: Final[tuple[Case, ...]] = (
     Case(
         "read_xlsx_async",
-        ((reader, "read_xlsx"),),
+        ((common_reader, "read_xlsx"),),
         [],
         lambda: read_xlsx_async(b""),
     ),
     Case(
         "read_xlsx_sheets_async",
-        ((reader, "read_xlsx_sheets"),),
+        ((common_reader, "read_xlsx_sheets"),),
         {},
         lambda: read_xlsx_sheets_async(b""),
     ),
     Case(
         "read_xlsx_as_async",
-        ((reader, "read_xlsx_as"),),
+        ((common_reader, "read_xlsx_as"),),
         [],
         lambda: read_xlsx_as_async(b"", Item),
     ),
     Case(
         "read_google_sheet-csv-parse",
-        ((google, "_parse_csv"),),
+        ((common_google, "_parse_csv"),),
         [],
         _google_csv,
     ),
     Case(
         "read_google_sheet_as-validation",
-        ((google, "_validate_rows"),),
+        ((common_google, "_validate_rows"),),
         [],
         _google_csv_as,
     ),
     Case(
         "read_google_sheet_xlsx-parse",
-        ((reader, "read_xlsx_sheets"), (google, "read_xlsx_sheets")),
+        ((common_reader, "read_xlsx_sheets"), (common_google, "read_xlsx_sheets")),
         {},
         _google_xlsx,
     ),
@@ -310,7 +310,7 @@ class TestGuardFires:
     ) -> None:
         """The pre-#432 body of ``read_google_sheet_xlsx`` blocks the loop."""
         probe = _LoopProbe({})
-        monkeypatch.setattr(reader, "read_xlsx_sheets", probe)
+        monkeypatch.setattr(common_reader, "read_xlsx_sheets", probe)
 
         async def pre_fix() -> object:
             """Parse inline, as ``read_google_sheet_xlsx`` did before #432.
@@ -318,7 +318,7 @@ class TestGuardFires:
             Returns:
                 object: The tabs.
             """
-            return reader.read_xlsx_sheets(b"")
+            return common_reader.read_xlsx_sheets(b"")
 
         assert await _loop_free_during(probe, pre_fix) is False
 

@@ -6829,21 +6829,44 @@ wheels = [
 
 [[package]]
 name = "tempest-common"
-version = "0.4.1"
+version = "0.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f4/5b/41bc63306d5fddc173ee540088cd6878d9bf8a6589592993ca8a7ad74e75/tempest_common-0.4.1.tar.gz", hash = "sha256:7c816a0c3b21ee9f4df092a40d7f0724e99b6ddffc6d3ba2298eb14225a4e821", size = 492406, upload-time = "2026-12-20T00:20:56.592Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/f6/22f11d7bc407472355106248aeb8ecce0395f38c90ba32469e1dacd677b7/tempest_common-0.5.0.tar.gz", hash = "sha256:461ee6e4d39086f8091ed12089786a50081573806666a06968ff629e1f79e162", size = 745754, upload-time = "2026-12-20T12:41:44.883Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6e/06/1600a5c831e46eee333cee5ab0eaffee5298c4c269cc27fd6a9a7b98c0cf/tempest_common-0.4.1-py3-none-any.whl", hash = "sha256:b2bf7040b422ee902527bea8c669d29ce4693b65f584f91a169455208fbde7dd", size = 237159, upload-time = "2026-12-20T00:20:54.784Z" },
+    { url = "https://files.pythonhosted.org/packages/24/f8/e2a32ebd72d30d6a3683bf1a5cc5dd60e5e4527d68e53c833e5b77d6d19c/tempest_common-0.5.0-py3-none-any.whl", hash = "sha256:6728a90d8b1a1934c56e73b1d4c450834802d29f9af491f88819a590a82c16df", size = 387869, upload-time = "2026-12-20T12:41:42.929Z" },
 ]
 
 [package.optional-dependencies]
 image = [
     { name = "pillow" },
+]
+pdf = [
+    { name = "jinja2" },
+    { name = "segno" },
+    { name = "weasyprint" },
+]
+pdf-layout = [
+    { name = "pdfplumber" },
+]
+pdf-read = [
+    { name = "pypdf" },
+]
+redis = [
+    { name = "redis" },
+]
+s3 = [
+    { name = "minio" },
+]
+spreadsheet = [
+    { name = "openpyxl" },
+]
+storage-encryption = [
+    { name = "cryptography" },
 ]
 
 [[package]]
@@ -6941,7 +6964,7 @@ auth = [
     { name = "pyjwt" },
 ]
 cache = [
-    { name = "redis" },
+    { name = "tempest-common", extra = ["redis"] },
 ]
 cli = [
     { name = "click" },
@@ -7070,15 +7093,13 @@ otel = [
     { name = "opentelemetry-sdk" },
 ]
 pdf = [
-    { name = "jinja2" },
-    { name = "segno" },
-    { name = "weasyprint" },
+    { name = "tempest-common", extra = ["pdf"] },
 ]
 pdf-layout = [
-    { name = "pdfplumber" },
+    { name = "tempest-common", extra = ["pdf-layout"] },
 ]
 pdf-read = [
-    { name = "pypdf" },
+    { name = "tempest-common", extra = ["pdf-read"] },
 ]
 postgres = [
     { name = "asyncpg" },
@@ -7100,7 +7121,7 @@ queue-redis = [
     { name = "faststream", extra = ["redis"] },
 ]
 s3 = [
-    { name = "minio" },
+    { name = "tempest-common", extra = ["s3"] },
 ]
 slides = [
     { name = "jinja2" },
@@ -7113,7 +7134,7 @@ slides-mermaid = [
     { name = "playwright" },
 ]
 spreadsheet = [
-    { name = "openpyxl" },
+    { name = "tempest-common", extra = ["spreadsheet"] },
 ]
 sqlite = [
     { name = "aiosqlite" },
@@ -7122,7 +7143,7 @@ ssr = [
     { name = "tempestweb" },
 ]
 storage-encryption = [
-    { name = "cryptography" },
+    { name = "tempest-common", extra = ["storage-encryption"] },
 ]
 tasks = [
     { name = "taskiq" },
@@ -7248,7 +7269,6 @@ requires-dist = [
     { name = "cryptography", marker = "extra == 'all'", specifier = ">=50.0.1" },
     { name = "cryptography", marker = "extra == 'google-drive'", specifier = ">=50.0.1" },
     { name = "cryptography", marker = "extra == 'oidc'", specifier = ">=50.0.1" },
-    { name = "cryptography", marker = "extra == 'storage-encryption'", specifier = ">=50.0.1" },
     { name = "cryptography", marker = "extra == 'webpush'", specifier = ">=50.0.1" },
     { name = "email-validator", specifier = ">=2.3.0" },
     { name = "email-validator", marker = "extra == 'all'", specifier = ">=2.3.0" },
@@ -7272,14 +7292,12 @@ requires-dist = [
     { name = "jinja2", marker = "extra == 'admin'", specifier = ">=3.1.6" },
     { name = "jinja2", marker = "extra == 'all'", specifier = ">=3.1.6" },
     { name = "jinja2", marker = "extra == 'email'", specifier = ">=3.1.6" },
-    { name = "jinja2", marker = "extra == 'pdf'", specifier = ">=3.1.6" },
     { name = "jinja2", marker = "extra == 'slides'", specifier = ">=3.1.6" },
     { name = "kurrentdbclient", marker = "extra == 'all'", specifier = ">=1.3.0" },
     { name = "kurrentdbclient", marker = "extra == 'kurrentdb'", specifier = ">=1.3.0" },
     { name = "markdown", marker = "extra == 'all'", specifier = ">=3.11.2" },
     { name = "markdown", marker = "extra == 'slides'", specifier = ">=3.11.2" },
     { name = "minio", marker = "extra == 'all'", specifier = ">=7.2.20" },
-    { name = "minio", marker = "extra == 's3'", specifier = ">=7.2.20" },
     { name = "numpy", marker = "extra == 'faces'", specifier = ">=2.4.6" },
     { name = "numpy", marker = "extra == 'modelops'", specifier = ">=2.4.6" },
     { name = "nvidia-ml-py", marker = "extra == 'all'", specifier = ">=13.610.43" },
@@ -7290,7 +7308,6 @@ requires-dist = [
     { name = "onnxruntime", marker = "extra == 'faces'", specifier = ">=1.29.0" },
     { name = "onnxruntime", marker = "extra == 'modelops-onnx'", specifier = ">=1.29.0" },
     { name = "openpyxl", marker = "extra == 'all'", specifier = ">=3.1.5" },
-    { name = "openpyxl", marker = "extra == 'spreadsheet'", specifier = ">=3.1.5" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'all'", specifier = ">=1.44.0" },
     { name = "opentelemetry-exporter-otlp-proto-grpc", marker = "extra == 'otel'", specifier = ">=1.44.0" },
     { name = "opentelemetry-instrumentation-fastapi", marker = "extra == 'all'", specifier = ">=0.65b0" },
@@ -7305,7 +7322,6 @@ requires-dist = [
     { name = "ort-vision-sdk", extras = ["compose"], marker = "extra == 'all'", specifier = ">=0.12.0" },
     { name = "ort-vision-sdk", extras = ["compose"], marker = "extra == 'modelops-compose'", specifier = ">=0.12.0" },
     { name = "pdfplumber", marker = "extra == 'all'", specifier = ">=0.11.7" },
-    { name = "pdfplumber", marker = "extra == 'pdf-layout'", specifier = ">=0.11.7" },
     { name = "pgvector", marker = "extra == 'genai-rag'", specifier = ">=0.5.0" },
     { name = "pillow", marker = "extra == 'all'", specifier = ">=13.0.0" },
     { name = "pillow", marker = "extra == 'faces'", specifier = ">=13.0.0" },
@@ -7325,7 +7341,6 @@ requires-dist = [
     { name = "pyotp", marker = "extra == 'all'", specifier = ">=2.10.0" },
     { name = "pyotp", marker = "extra == 'mfa'", specifier = ">=2.10.0" },
     { name = "pypdf", marker = "extra == 'all'", specifier = ">=6.21.4" },
-    { name = "pypdf", marker = "extra == 'pdf-read'", specifier = ">=6.21.4" },
     { name = "pytest", marker = "extra == 'tests'", specifier = ">=9.1.1" },
     { name = "pytest-asyncio", marker = "extra == 'tests'", specifier = ">=1.4.0" },
     { name = "pytest-xdist", marker = "extra == 'tests'", specifier = ">=3.8.0" },
@@ -7341,11 +7356,9 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'all'", specifier = ">=6.0.3" },
     { name = "pyyaml", marker = "extra == 'openapi'", specifier = ">=6.0.3" },
     { name = "redis", marker = "extra == 'all'", specifier = ">=8.1.0" },
-    { name = "redis", marker = "extra == 'cache'", specifier = ">=8.1.0" },
     { name = "segno", marker = "extra == 'all'", specifier = ">=1.6.6" },
     { name = "segno", marker = "extra == 'image'", specifier = ">=1.6.6" },
     { name = "segno", marker = "extra == 'mfa'", specifier = ">=1.6.6" },
-    { name = "segno", marker = "extra == 'pdf'", specifier = ">=1.6.6" },
     { name = "skl2onnx", marker = "extra == 'modelops-sklearn'", specifier = ">=1.20.0" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.52" },
     { name = "sqlglot", marker = "extra == 'admin-sql'", specifier = ">=30.17.0" },
@@ -7374,7 +7387,14 @@ requires-dist = [
     { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", specifier = ">=0.1.1" },
     { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
     { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
-    { name = "tempest-common", specifier = ">=0.4.1" },
+    { name = "tempest-common", specifier = ">=0.5.0" },
+    { name = "tempest-common", extras = ["pdf"], marker = "extra == 'pdf'", specifier = ">=0.5.0" },
+    { name = "tempest-common", extras = ["pdf-layout"], marker = "extra == 'pdf-layout'", specifier = ">=0.5.0" },
+    { name = "tempest-common", extras = ["pdf-read"], marker = "extra == 'pdf-read'", specifier = ">=0.5.0" },
+    { name = "tempest-common", extras = ["redis"], marker = "extra == 'cache'", specifier = ">=0.5.0" },
+    { name = "tempest-common", extras = ["s3"], marker = "extra == 's3'", specifier = ">=0.5.0" },
+    { name = "tempest-common", extras = ["spreadsheet"], marker = "extra == 'spreadsheet'", specifier = ">=0.5.0" },
+    { name = "tempest-common", extras = ["storage-encryption"], marker = "extra == 'storage-encryption'", specifier = ">=0.5.0" },
     { name = "tempest-geo", specifier = ">=0.1.0" },
     { name = "tempest-geo", marker = "extra == 'all'", specifier = ">=0.1.0" },
     { name = "tempest-geo", marker = "extra == 'geo'", specifier = ">=0.1.0" },
@@ -7384,7 +7404,6 @@ requires-dist = [
     { name = "typer", marker = "extra == 'cli'", specifier = ">=0.27.2" },
     { name = "typer", marker = "extra == 'cli-ops'", specifier = ">=0.27.2" },
     { name = "weasyprint", marker = "extra == 'all'", specifier = ">=69.0" },
-    { name = "weasyprint", marker = "extra == 'pdf'", specifier = ">=69.0" },
     { name = "weasyprint", marker = "extra == 'slides'", specifier = ">=69.0" },
     { name = "websockets", marker = "extra == 'all'", specifier = ">=17.1" },
     { name = "websockets", marker = "extra == 'websocket'", specifier = ">=17.1" },

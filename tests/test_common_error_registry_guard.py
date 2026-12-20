@@ -73,12 +73,18 @@ from tempest_fastapi_sdk.exceptions import (
     ExpiredTokenException,
     FileTooLargeException,
     ForbiddenException,
+    IntegrationDisabledException,
     InvalidSignedURLException,
     InvalidTokenException,
     NotFoundException,
     OrderByNotAllowedException,
     PasswordTooLongException,
+    StorageException,
+    StorageIntegrityException,
+    StorageObjectNotFoundException,
+    StorageUnavailableException,
     TooManyRequestsException,
+    TusInvalidHeaderException,
     UnauthorizedException,
     ValidationException,
     WrongExpectedVersionException,
@@ -87,6 +93,21 @@ from tempest_fastapi_sdk.exceptions._common_errors import (
     COMMON_ERROR_CLASSES,
     SPECIFIC_ERROR_CLASSES,
     register_common_error_classes,
+)
+from tempest_fastapi_sdk.exceptions.base import AppException
+from tempest_fastapi_sdk.exceptions.pdf import (
+    AssetRefused,
+    PdfDecryptError,
+    PdfExtractError,
+    TemplateNotFound,
+)
+from tempest_fastapi_sdk.exceptions.spreadsheet import (
+    GoogleSheetAccessError,
+    GoogleSheetRowError,
+    InvalidSpreadsheetError,
+    SheetNotFoundError,
+    SpreadsheetRowError,
+    SpreadsheetTooLargeError,
 )
 
 ROOT: Path = Path(__file__).resolve().parent.parent
@@ -114,8 +135,28 @@ PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]]
         "EVENTSOURCING_WRONG_EXPECTED_VERSION",
         ConflictException,
     ),
+    StorageException: (502, "STORAGE_ERROR", AppException),
+    StorageUnavailableException: (503, "STORAGE_UNAVAILABLE", StorageException),
+    StorageObjectNotFoundException: (
+        404,
+        "STORAGE_OBJECT_NOT_FOUND",
+        StorageException,
+    ),
+    StorageIntegrityException: (500, "STORAGE_INTEGRITY_ERROR", AppException),
+    IntegrationDisabledException: (503, "INTEGRATION_DISABLED", AppException),
+    TusInvalidHeaderException: (400, "TUS_HEADER_INVALID", AppException),
+    AssetRefused: (422, "PDF_ASSET_REFUSED", ValidationException),
+    TemplateNotFound: (404, "PDF_TEMPLATE_NOT_FOUND", NotFoundException),
+    PdfDecryptError: (400, "PDF_DECRYPT_FAILED", ValidationException),
+    PdfExtractError: (422, "PDF_EXTRACT_FAILED", AppException),
+    InvalidSpreadsheetError: (422, "SPREADSHEET_INVALID", AppException),
+    SheetNotFoundError: (422, "SPREADSHEET_SHEET_NOT_FOUND", AppException),
+    SpreadsheetRowError: (422, "SPREADSHEET_ROW_INVALID", AppException),
+    SpreadsheetTooLargeError: (413, "SPREADSHEET_TOO_LARGE", FileTooLargeException),
+    GoogleSheetAccessError: (502, "GOOGLE_SHEET_UNAVAILABLE", AppException),
+    GoogleSheetRowError: (422, "GOOGLE_SHEET_ROW_INVALID", SpreadsheetRowError),
 }
-"""Status, ``code`` and SDK parent of each specific SDK exception, as of 1.3.3."""
+"""Status, ``code`` and SDK parent of each specific SDK exception."""
 
 ALL_REGISTERED: dict[type[TempestError], type[TempestError]] = {
     **COMMON_ERROR_CLASSES,
@@ -151,12 +192,13 @@ def common_categories() -> set[type[TempestError]]:
 
     Returns:
         set[type[TempestError]]: The values of ``DEFAULT_ERRORS`` plus the
-        direct ``TempestError`` subclasses defined inside ``tempest_common``.
+        direct ``TempestError`` subclasses defined inside
+        ``tempest_common.errors``.
     """
     direct: set[type[TempestError]] = {
         cls
         for cls in TempestError.__subclasses__()
-        if cls.__module__.startswith("tempest_common.")
+        if cls.__module__.startswith("tempest_common.errors")
     }
     return set(DEFAULT_ERRORS.values()) | direct
 
@@ -335,6 +377,114 @@ def test_wrong_expected_version_reaches_the_same_state_in_both_forms(
     )
 
     assert _state(new) == _state(old)
+
+
+def test_storage_exception_keeps_s3_code_out_of_details() -> None:
+    from tempest_common.storage.errors import StorageError
+
+    old = StorageException(s3_code="AccessDenied", message="denied")
+    new = make_error(StorageError, "denied", details={})
+    new.s3_code = "AccessDenied"
+    assert _state(new) == _state(old)
+    assert "s3_code" not in old.details
+    assert "s3_code" not in new.details
+
+
+def test_storage_object_not_found_is_file_not_found() -> None:
+    from tempest_common.errors import NotFoundError
+    from tempest_common.storage.errors import StorageObjectNotFoundError
+
+    err = make_error(StorageObjectNotFoundError)
+    assert isinstance(err, StorageObjectNotFoundException)
+    assert isinstance(err, FileNotFoundError)
+    assert isinstance(err, NotFoundError)
+
+
+def test_storage_integrity_reaches_same_state_in_both_forms() -> None:
+    from tempest_common.storage.errors import StorageIntegrityError
+
+    old = StorageIntegrityException("format", message="bad header")
+    new = make_error(StorageIntegrityError, "bad header", details={"reason": "format"})
+    assert old.reason == "format"
+    assert new.reason == "format"
+    assert old.details == new.details == {"reason": "format"}
+    assert old.message == new.message == "bad header"
+
+
+def test_integration_disabled_reaches_same_state_in_both_forms() -> None:
+    from tempest_common.storage.errors import IntegrationDisabledError
+
+    old = IntegrationDisabledException("storage")
+    new = make_error(IntegrationDisabledError, details={"integration": "storage"})
+    assert old.integration == new.integration == "storage"
+    assert old.details == new.details == {"integration": "storage"}
+    assert old.message == new.message
+    assert old.message_params == new.message_params == {"integration": "storage"}
+
+
+def test_pdf_and_spreadsheet_i18n_derived_from_details() -> None:
+    from tempest_common.pdf.errors import PdfExtractError as CommonPdfExtract
+    from tempest_common.spreadsheet.errors import (
+        GoogleSheetRowError as CommonGoogleRow,
+    )
+    from tempest_common.spreadsheet.errors import (
+        SheetNotFoundError as CommonSheetNotFound,
+    )
+    from tempest_common.spreadsheet.errors import (
+        SpreadsheetRowError as CommonRow,
+    )
+
+    pdf_err = make_error(CommonPdfExtract, details={"page": 3, "reason": "boom"})
+    assert type(pdf_err) is PdfExtractError
+    assert pdf_err.message_key == "PDF_PAGE_EXTRACT_FAILED"
+    assert pdf_err.message_params == {"page": 3}
+
+    sheet_err = make_error(
+        CommonSheetNotFound, details={"sheet": "Aba1", "available": ["Aba2"]}
+    )
+    assert type(sheet_err) is SheetNotFoundError
+    assert sheet_err.message_params == {"sheet": "Aba1"}
+    assert sheet_err.details == {"sheet": "Aba1", "available": ["Aba2"]}
+
+    row_err = make_error(
+        CommonRow, details={"row": 2, "sheet": "Aba1", "errors": [{"loc": ["a"]}]}
+    )
+    assert type(row_err) is SpreadsheetRowError
+    assert row_err.message_params == {"row": 2, "sheet": "Aba1"}
+
+    grow_err = make_error(
+        CommonGoogleRow, details={"row": 5, "errors": [{"loc": ["b"]}]}
+    )
+    assert type(grow_err) is GoogleSheetRowError
+    assert grow_err.message_params == {"row": 5}
+
+
+def test_old_constructors_of_050_exceptions_work() -> None:
+    assert StorageException(s3_code="NoSuchBucket").s3_code == "NoSuchBucket"
+    assert StorageUnavailableException(s3_code="SlowDown").status_code == 503
+    assert StorageObjectNotFoundException(s3_code="NoSuchKey").status_code == 404
+    assert StorageIntegrityException("unknown_key").reason == "unknown_key"
+    assert IntegrationDisabledException("email").integration == "email"
+    assert (
+        TusInvalidHeaderException(details={"header": "Upload-Offset"}).status_code
+        == 400
+    )
+    assert AssetRefused("blocked").status_code == 422
+    assert TemplateNotFound("missing").status_code == 404
+    assert PdfDecryptError(details={"reason": "pw"}).status_code == 400
+    assert PdfExtractError(details={"page": 1}).message_key == "PDF_PAGE_EXTRACT_FAILED"
+    assert InvalidSpreadsheetError(details={"reason": "zip"}).status_code == 422
+    assert SheetNotFoundError(
+        details={"sheet": "x", "available": []}
+    ).message_params == {"sheet": "x"}
+    assert SpreadsheetRowError(
+        details={"row": 2, "sheet": "s", "errors": []}
+    ).message_params == {"row": 2, "sheet": "s"}
+    assert SpreadsheetTooLargeError(details={"limit": "rows"}).status_code == 413
+    assert GoogleSheetAccessError(details={"status_code": 403}).status_code == 502
+    assert GoogleSheetRowError(details={"row": 3, "errors": []}).message_params == {
+        "row": 3
+    }
 
 
 ALONE: dict[str, tuple[str, str]] = {

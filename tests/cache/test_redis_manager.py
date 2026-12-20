@@ -73,7 +73,7 @@ def reconnectable(
 ) -> tuple[AsyncRedisManager, _FakeRedisModule]:
     module = _FakeRedisModule()
     monkeypatch.setattr(
-        "tempest_fastapi_sdk.cache.redis_manager._require_redis",
+        "tempest_common.cache.redis_manager._require_redis",
         lambda: module,
     )
     return AsyncRedisManager("redis://fake:6379/0"), module

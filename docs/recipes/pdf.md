@@ -4,6 +4,9 @@ description: "Use para emitir e ler PDFs; contém payload tipado, cinco document
 
 # PDFs
 
+!!! info "Núcleo compartilhado"
+    O núcleo sem framework vem do [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/pdf/); fora do FastAPI (ex.: Django ou scripts), importe `tempest_common.pdf` direto.
+
 Todo serviço acaba precisando emitir um documento: recibo, orçamento,
 relatório, contrato, comprovante. O caminho comum é montar HTML na mão e
 mandar para alguma biblioteca — e o que quebra nunca é a renderização, é o

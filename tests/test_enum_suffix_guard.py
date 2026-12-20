@@ -130,7 +130,6 @@ def test_the_scan_sees_the_package_enums() -> None:
     """A clean result is not vacuous: the scan finds the renamed enums."""
     sources = _package_sources()
     renamed = (
-        "class PdfExtractorEnum(BaseStrEnum)",
         "class JobStatusEnum(",
         "class AdminPermissionEnum(",
     )

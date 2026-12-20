@@ -4,6 +4,9 @@ description: "Use to store objects in S3 with `AsyncS3Client`; covers settings, 
 
 # Object storage — S3
 
+!!! info "Shared core"
+    The framework-free core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/storage/); outside FastAPI (e.g. Django or scripts), import `tempest_common.storage` directly.
+
 `AsyncS3Client` is an async facade over the official `minio` package. It covers what a typical FastAPI service actually needs: buckets (ensure / exists / list / remove), object I/O (put / get / stream / stat / list / remove / copy) and presigned URLs (GET / PUT). Advanced operations (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) are reachable via the underlying `.client` attribute.
 
 !!! tip "Why the wrapper exists"

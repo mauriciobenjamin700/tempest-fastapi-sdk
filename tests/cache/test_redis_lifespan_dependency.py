@@ -4,10 +4,10 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import pytest
+import tempest_common.cache.redis_manager as redis_manager
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-import tempest_fastapi_sdk.cache.redis_manager as redis_manager
 from tempest_fastapi_sdk.cache import AsyncRedisManager
 
 fakeredis = pytest.importorskip("fakeredis")

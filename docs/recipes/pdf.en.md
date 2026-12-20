@@ -4,6 +4,9 @@ description: "Use to issue and read PDFs; covers typed payloads, five ready docu
 
 # PDFs
 
+!!! info "Shared core"
+    The framework-free core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/pdf/); outside FastAPI (e.g. Django or scripts), import `tempest_common.pdf` directly.
+
 Every service eventually has to issue a document: a receipt, a quote, a report,
 a contract, a payment slip. The usual path is to assemble HTML by hand and hand
 it to some library — and what breaks is never the rendering, it is everything

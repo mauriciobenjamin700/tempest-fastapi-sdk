@@ -39,7 +39,7 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
     "tempest-agents>=0.1.1",
-    "tempest-common>=0.4.1",
+    "tempest-common>=0.5.0",
     "tempest-geo>=0.1.0",
 ]
 
@@ -73,7 +73,7 @@ upload = [
     "python-multipart>=0.0.32",
 ]
 cache = [
-    "redis>=8.1.0",
+    "tempest-common[redis]>=0.5.0",
 ]
 websocket = [
     "websockets>=17.1",
@@ -126,13 +126,13 @@ admin-sql = [
 # `S3TusStore`): the client library is MinIO's `minio`, which speaks the S3
 # API to AWS S3, MinIO, R2, B2 and the others.
 s3 = [
-    "minio>=7.2.20",
+    "tempest-common[s3]>=0.5.0",
 ]
 # Encryption at rest of the local object store (`encryption_keys` on
 # `LocalObjectStorageClient`): AES-256-GCM from `cryptography`, imported on
 # first use. The store itself needs no extra.
 storage-encryption = [
-    "cryptography>=50.0.1",
+    "tempest-common[storage-encryption]>=0.5.0",
 ]
 http = [
     "httpx>=0.28.1",
@@ -176,19 +176,17 @@ fastmcp = [
     "fastmcp>=4.1.0",
 ]
 pdf = [
-    "weasyprint>=69.0",
-    "jinja2>=3.1.6",
-    "segno>=1.6.6",
+    "tempest-common[pdf]>=0.5.0",
 ]
 pdf-read = [
-    "pypdf>=6.21.4",
+    "tempest-common[pdf-read]>=0.5.0",
 ]
 pdf-layout = [
     # Layout-aware extraction: columns recovered, tables recovered as grids.
     # Separate from [pdf-read] because it is markedly slower and pulls
     # pdfminer.six, and a service that only needs a document's prose should
     # not carry either.
-    "pdfplumber>=0.11.7",
+    "tempest-common[pdf-layout]>=0.5.0",
 ]
 slides = [
     # Slide decks and answer keys parsed from structured text, rendered to
@@ -210,7 +208,7 @@ slides-mermaid = [
     "playwright>=1.64.1",
 ]
 spreadsheet = [
-    "openpyxl>=3.1.5",
+    "tempest-common[spreadsheet]>=0.5.0",
 ]
 image = [
     # Re-encoding a user image without its metadata (strip_image_metadata),

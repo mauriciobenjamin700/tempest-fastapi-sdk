@@ -9,6 +9,8 @@ every one of them, which the tus 1.0.0 spec asks of every response except to
 
 from typing import Any, ClassVar
 
+from tempest_common.storage.errors import TusInvalidHeaderError
+
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
@@ -74,7 +76,7 @@ class TusContentTypeException(AppException):
     code: str = "TUS_CONTENT_TYPE_INVALID"
 
 
-class TusInvalidHeaderException(AppException):
+class TusInvalidHeaderException(AppException, TusInvalidHeaderError):  # noqa: N818
     """Raised when a tus header is missing or malformed.
 
     Covers ``Upload-Length`` (absent, not a non-negative integer),
