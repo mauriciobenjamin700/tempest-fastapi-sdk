@@ -504,6 +504,7 @@ come back here to plug in each capability as you need it.
 | **[App error reports »](app-errors.md)** | `make_app_error_model` (nullable user FK, `SET NULL`, indexed `created_at`), `AppErrorService` (truncate-never-refuse), opt-in admin listing, half-open date range |
 | **[Audit trail »](audit-trail.md)** | `BaseAuditLogModel`, `add_audited` / `update_audited` / `delete_audited`, `snapshot_model` / `diff_snapshots` |
 | **[Auth flow (signup/reset) »](auth-flow.md)** | `UserAuthService`, `make_auth_router` — signup / activation / login / password reset, token delivery (bearer/cookie/both), `BaseUserModel` |
+| **[Backup to Google Drive with Gmail »](google-drive-gmail-backup.md)** | `OAuthRefreshTokenProvider`, `GoogleDriveAuthRevokedException` (`invalid_grant`), `build_google_drive_authorize_url` / `exchange_google_drive_code` (`drive.file` + PKCE), `make_google_drive_connect_router`, folder operations (`create_folder`, `find_folder`, `ensure_folder_path`, `list_children`) and `upload(..., parent_id=...)` |
 | **[Brazilian helpers »](br-helpers.md)** | CPF / CNPJ / CEP / phone validation + normalization, including mobile-only (`is_valid_mobile_phone_br`, `MobilePhoneBRField`) and `parse_phone_br` (area code, number, E.164) |
 | **[Cache »](cache.md)** | `AsyncRedisManager` (+ `client_proxy`, for stores built at import time), `@cached` decorator, `CacheInvalidator` (tag/namespace) |
 | **[Chat (conversations + messages) »](chat.md)** | `ChatService`, `make_chat_router`, base tables + real-time fan-out via `SSEBroker` |

@@ -25,12 +25,15 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Protocol, runtime_checkable
+from typing import Literal, Protocol, runtime_checkable
 
 import httpx
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
-from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+from tempest_fastapi_sdk.exceptions.integration import (
+    GoogleDriveAuthRevokedException,
+    GoogleDriveException,
+)
 
 GOOGLE_TOKEN_URI: str = "https://oauth2.googleapis.com/token"
 """Google's OAuth 2.0 token endpoint, the ``token_uri`` of a service-account file."""
@@ -43,6 +46,9 @@ DRIVE_FILE_SCOPE: str = "https://www.googleapis.com/auth/drive.file"
 
 JWT_BEARER_GRANT_TYPE: str = "urn:ietf:params:oauth:grant-type:jwt-bearer"
 """The ``grant_type`` of the JWT bearer exchange (RFC 7523, section 2.1)."""
+
+OAUTH_REFRESH_GRANT_TYPE: str = "refresh_token"
+"""The ``grant_type`` of the OAuth 2.0 refresh-token exchange (RFC 6749)."""
 
 ASSERTION_LIFETIME_SECONDS: int = 3600
 """Lifetime of the signed assertion; Google refuses an ``exp`` over one hour."""
@@ -60,6 +66,59 @@ _REDACTION: RedactionPolicy = RedactionPolicy()
 """Redacts tokens, JWTs and e-mails out of upstream error text before it is raised."""
 
 _logger: logging.Logger = logging.getLogger(__name__)
+
+
+def _redact_secret_values(text: str, *secrets: str) -> str:
+    """Redact both patterned secrets and exact known secret literals.
+
+    Args:
+        text (str): Raw upstream text.
+        *secrets (str): Secret values belonging to the caller (client secret,
+            refresh token, access token) that must never appear verbatim even
+            if they do not match a token pattern.
+
+    Returns:
+        str: Redacted text.
+    """
+    redacted = text
+    for secret in secrets:
+        if secret:
+            redacted = redacted.replace(secret, "[REDACTED]")
+    return _REDACTION.redact_text(redacted)
+
+
+def _parse_token_error(
+    response: httpx.Response,
+    *,
+    summary_prefix: str,
+    secrets: tuple[str, ...] = (),
+) -> tuple[str | None, str]:
+    """Extract and redact OAuth error details from a token-endpoint response.
+
+    Args:
+        response (httpx.Response): Non-200 response from the token endpoint.
+        summary_prefix (str): Human-readable description of the refused flow.
+        secrets (tuple[str, ...]): Literal secret strings to scrub.
+
+    Returns:
+        tuple[str | None, str]: The OAuth ``error`` string (if present) and
+        the redacted error message.
+    """
+    body: object
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    reason: str | None = None
+    description = ""
+    if isinstance(body, dict):
+        error = body.get("error")
+        reason = error if isinstance(error, str) else None
+        detail = body.get("error_description")
+        description = detail if isinstance(detail, str) else ""
+    summary = f"{summary_prefix} ({response.status_code} {reason or 'unknown'})"
+    raw_message = f"{summary}: {description}" if description else summary
+    return reason, _redact_secret_values(raw_message, *secrets)
 
 
 @runtime_checkable
@@ -427,6 +486,253 @@ class ServiceAccountTokenProvider:
         return token, lifetime
 
 
+class OAuthRefreshTokenProvider:
+    """Access tokens from a user's OAuth 2.0 refresh token.
+
+    Implements :class:`AccessTokenProvider` with the same caching and
+    concurrency contract as :class:`ServiceAccountTokenProvider`: each
+    exchange posts ``grant_type=refresh_token`` to Google's token endpoint
+    (https://developers.google.com/identity/protocols/oauth2/web-server#offline),
+    caches the returned ``access_token`` until
+    :data:`TOKEN_REFRESH_MARGIN_SECONDS` before ``expires_in``, and guards
+    the exchange with an :class:`asyncio.Lock` so concurrent callers share
+    one request.
+
+    An ``invalid_grant`` answer (revoked or expired refresh token, such as
+    after 7 days while the OAuth consent screen is in *Testing* mode)
+    raises :class:`GoogleDriveAuthRevokedException` with an actionable
+    message telling the operator to reconnect Google Drive. Neither
+    ``client_secret``, ``refresh_token`` nor the access token ever appears
+    in ``repr``, logs or exception messages.
+    """
+
+    def __init__(
+        self,
+        *,
+        client_id: str,
+        client_secret: str,
+        refresh_token: str,
+        http_client: httpx.AsyncClient,
+        token_uri: str = GOOGLE_TOKEN_URI,
+        refresh_margin_seconds: float = TOKEN_REFRESH_MARGIN_SECONDS,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        """Initialize the provider.
+
+        Args:
+            client_id (str): OAuth 2.0 client ID from Google Cloud.
+            client_secret (str): OAuth 2.0 client secret.
+            refresh_token (str): Stored refresh token obtained with
+                ``access_type=offline``.
+            http_client (httpx.AsyncClient): Client used for the token
+                endpoint; the caller owns and closes it.
+            token_uri (str): Google's OAuth 2.0 token endpoint.
+            refresh_margin_seconds (float): How long before expiry the
+                cached token is replaced.
+            clock (Callable[[], float]): Wall clock in epoch seconds; tests
+                inject a fake.
+
+        Raises:
+            ValueError: When ``client_id``, ``client_secret`` or
+                ``refresh_token`` is empty.
+        """
+        if not client_id:
+            raise ValueError(
+                "OAuthRefreshTokenProvider needs a client_id "
+                "(GOOGLE_DRIVE_OAUTH_CLIENT_ID)."
+            )
+        if not client_secret:
+            raise ValueError(
+                "OAuthRefreshTokenProvider needs a client_secret "
+                "(GOOGLE_DRIVE_OAUTH_CLIENT_SECRET)."
+            )
+        if not refresh_token:
+            raise ValueError(
+                "OAuthRefreshTokenProvider needs a refresh_token "
+                "(GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN)."
+            )
+        self.client_id: str = client_id
+        self.token_uri: str = token_uri
+        self._client_secret: str = client_secret
+        self._refresh_token: str = refresh_token
+        self._http: httpx.AsyncClient = http_client
+        self._margin: float = refresh_margin_seconds
+        self._clock: Callable[[], float] = clock
+        self._token: str | None = None
+        self._expires_at: float = 0.0
+        self._lock: asyncio.Lock = asyncio.Lock()
+
+    def __repr__(self) -> str:
+        """Return a safe representation without secrets or tokens."""
+        return (
+            f"OAuthRefreshTokenProvider(client_id={self.client_id!r}, "
+            f"token_uri={self.token_uri!r})"
+        )
+
+    def _fresh(self) -> str | None:
+        """Return the cached token when it is still outside the refresh margin."""
+        if self._token is not None and self._clock() < self._expires_at:
+            return self._token
+        return None
+
+    async def access_token(self) -> str:
+        """Return a cached token, exchanging the refresh token when stale.
+
+        Returns:
+            str: The access token.
+
+        Raises:
+            GoogleDriveAuthRevokedException: When Google answers
+                ``invalid_grant``.
+            GoogleDriveException: When the token endpoint refuses with
+                another error, returns no ``access_token``, or cannot be
+                reached.
+        """
+        cached = self._fresh()
+        if cached is not None:
+            return cached
+        async with self._lock:
+            cached = self._fresh()
+            if cached is not None:
+                return cached
+            issued_at = self._clock()
+            token, expires_in = await self._exchange()
+            margin = min(self._margin, expires_in / 2)
+            self._token = token
+            self._expires_at = issued_at + expires_in - margin
+            return token
+
+    async def _exchange(self) -> tuple[str, float]:
+        """Post the refresh token to the token endpoint.
+
+        Returns:
+            tuple[str, float]: The access token and its ``expires_in``.
+
+        Raises:
+            GoogleDriveAuthRevokedException: On ``invalid_grant``.
+            GoogleDriveException: On any other non-200 answer, an answer
+                without an access token, or a transport failure.
+        """
+        try:
+            response = await self._http.post(
+                self.token_uri,
+                data={
+                    "grant_type": OAUTH_REFRESH_GRANT_TYPE,
+                    "client_id": self.client_id,
+                    "client_secret": self._client_secret,
+                    "refresh_token": self._refresh_token,
+                },
+                headers={"Accept": "application/json"},
+            )
+        except httpx.TransportError as exc:
+            _logger.warning("Google token endpoint unreachable: %s", type(exc).__name__)
+            raise GoogleDriveException(
+                upstream_status=None,
+                reason="token_endpoint_unreachable",
+                message="Could not reach Google's token endpoint.",
+            ) from exc
+        if response.status_code != 200:
+            reason, message = _parse_token_error(
+                response,
+                summary_prefix="Google refused the OAuth refresh token",
+                secrets=(
+                    self._client_secret,
+                    self._refresh_token,
+                    self._token or "",
+                ),
+            )
+            if reason == "invalid_grant":
+                raise GoogleDriveAuthRevokedException(
+                    upstream_status=response.status_code,
+                    reason=reason,
+                    message=(
+                        f"{message} Reconnect Google Drive to obtain a new "
+                        "refresh token (reconecte o Drive)."
+                    ),
+                )
+            raise GoogleDriveException(
+                upstream_status=response.status_code,
+                reason=reason,
+                message=message,
+            )
+        body: object
+        try:
+            body = response.json()
+        except ValueError:
+            body = None
+        token = body.get("access_token") if isinstance(body, dict) else None
+        expires_in = body.get("expires_in") if isinstance(body, dict) else None
+        if not isinstance(token, str) or not token:
+            raise GoogleDriveException(
+                upstream_status=response.status_code,
+                reason="no_access_token",
+                message="Google's token endpoint answered without an access_token.",
+            )
+        lifetime = (
+            float(expires_in)
+            if isinstance(expires_in, int | float) and expires_in > 0
+            else float(ASSERTION_LIFETIME_SECONDS)
+        )
+        return token, lifetime
+
+
+def build_token_provider(
+    *,
+    auth_mode: Literal["service_account", "oauth"],
+    http_client: httpx.AsyncClient,
+    credentials_path: str | Path | None = None,
+    credentials_json: str | None = None,
+    client_id: str | None = None,
+    client_secret: str | None = None,
+    refresh_token: str | None = None,
+    token_uri: str = GOOGLE_TOKEN_URI,
+    scopes: Sequence[str] = (DRIVE_SCOPE,),
+) -> AccessTokenProvider:
+    """Build the Drive token provider matching ``auth_mode``.
+
+    Args:
+        auth_mode (Literal["service_account", "oauth"]): Authentication
+            mode selected by ``GOOGLE_DRIVE_AUTH``.
+        http_client (httpx.AsyncClient): Client used for token exchanges;
+            the caller owns and closes it.
+        credentials_path (str | Path | None): Service-account JSON file.
+        credentials_json (str | None): Service-account JSON inline.
+        client_id (str | None): OAuth 2.0 client id.
+        client_secret (str | None): OAuth 2.0 client secret.
+        refresh_token (str | None): OAuth 2.0 refresh token.
+        token_uri (str): OAuth 2.0 token endpoint for ``oauth`` mode.
+        scopes (Sequence[str]): OAuth scopes for ``service_account`` mode.
+
+    Returns:
+        AccessTokenProvider: :class:`ServiceAccountTokenProvider` or
+        :class:`OAuthRefreshTokenProvider`.
+
+    Raises:
+        ValueError: When ``auth_mode`` is unknown or required credentials
+            for the selected mode are missing.
+    """
+    if auth_mode == "service_account":
+        credentials = ServiceAccountCredentials.load(
+            credentials_path=credentials_path,
+            credentials_json=credentials_json,
+        )
+        return ServiceAccountTokenProvider(
+            credentials, http_client=http_client, scopes=scopes
+        )
+    if auth_mode == "oauth":
+        return OAuthRefreshTokenProvider(
+            client_id=client_id or "",
+            client_secret=client_secret or "",
+            refresh_token=refresh_token or "",
+            http_client=http_client,
+            token_uri=token_uri,
+        )
+    raise ValueError(
+        f"Unsupported Google Drive auth mode: {auth_mode!r}. "
+        'Expected "service_account" or "oauth".'
+    )
+
+
 __all__: list[str] = [
     "ASSERTION_LIFETIME_SECONDS",
     "DRIVE_FILE_SCOPE",
@@ -434,8 +740,11 @@ __all__: list[str] = [
     "GOOGLE_DRIVE_EXTRA_HINT",
     "GOOGLE_TOKEN_URI",
     "JWT_BEARER_GRANT_TYPE",
+    "OAUTH_REFRESH_GRANT_TYPE",
     "TOKEN_REFRESH_MARGIN_SECONDS",
     "AccessTokenProvider",
+    "OAuthRefreshTokenProvider",
     "ServiceAccountCredentials",
     "ServiceAccountTokenProvider",
+    "build_token_provider",
 ]

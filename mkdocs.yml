@@ -150,6 +150,7 @@ plugins:
                   - "Settings: environment variables": recipes/auth-flow/settings.md
                   - "Token delivery: bearer, cookie or both": recipes/auth-flow/token-delivery.md
                   - "Your product's error codes": recipes/auth-flow/errors.md
+              - "Backup to Google Drive with Gmail": recipes/google-drive-gmail-backup.md
               - Brazilian helpers: recipes/br-helpers.md
               - Cache: recipes/cache.md
               - Chat (conversations + messages): recipes/chat.md
@@ -565,6 +566,7 @@ plugins:
             "Exemplos de GenAI (fluxos)": "GenAI examples (flows)"
             "Arquivo no serviço (mixin)": "File in the service (mixin)"
             "Auth por introspecção (resource server)": "Introspection auth (resource server)"
+            "Backup no Google Drive com conta Gmail": "Backup to Google Drive with Gmail"
             "Permissões object-level": "Object-level permissions"
             "Guards de permissão (@requires)": "Permission guards (@requires)"
             "Campos validados (tipos prontos)": "Validated fields (ready-made types)"
@@ -700,6 +702,7 @@ nav:
           - "Só o backend: do cadastro à rota protegida": recipes/auth-flow/backend-only.md
           - "Trocar e recuperar e-mail": recipes/auth-flow/email-change.md
       - "Auth por introspecção (resource server)": recipes/introspection-auth.md
+      - "Backup no Google Drive com conta Gmail": recipes/google-drive-gmail-backup.md
       - Banco de dados:
           - "Índice": recipes/database.md
           - "1. O modelo base": recipes/database/models.md

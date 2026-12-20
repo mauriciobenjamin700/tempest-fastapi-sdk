@@ -40,299 +40,67 @@ from collections.abc import (
     Awaitable,
     Callable,
     Mapping,
+    Sequence,
 )
-from dataclasses import dataclass, field
 from urllib.parse import quote
 
 import httpx
 
-from tempest_fastapi_sdk.core.redaction import RedactionPolicy
 from tempest_fastapi_sdk.exceptions.integration import GoogleDriveException
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    DEFAULT_MAX_RETRIES as DEFAULT_MAX_RETRIES,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    DEFAULT_UPLOAD_CHUNK_SIZE as DEFAULT_UPLOAD_CHUNK_SIZE,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    DRIVE_API_BASE_URL as DRIVE_API_BASE_URL,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    DRIVE_FOLDER_MIME_TYPE as DRIVE_FOLDER_MIME_TYPE,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    DRIVE_UPLOAD_BASE_URL as DRIVE_UPLOAD_BASE_URL,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    FILE_FIELDS as FILE_FIELDS,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    RATE_LIMIT_REASONS as RATE_LIMIT_REASONS,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    RESUME_INCOMPLETE as RESUME_INCOMPLETE,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    RETRY_AFTER_STATUSES as RETRY_AFTER_STATUSES,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    RETRYABLE_STATUSES as RETRYABLE_STATUSES,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    UPLOAD_CHUNK_GRANULARITY as UPLOAD_CHUNK_GRANULARITY,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    UPLOAD_SESSION_NOT_FOUND_REASON as UPLOAD_SESSION_NOT_FOUND_REASON,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    GoogleDriveFile as GoogleDriveFile,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    _committed_bytes,
+    _error_from_response,
+    _is_retryable,
+    _retry_after,
+    _session_not_found,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
+    escape_query_value as escape_query_value,
+)
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     AccessTokenProvider,
 )
 
-DRIVE_API_BASE_URL: str = "https://www.googleapis.com/drive/v3"
-"""Base URL of the Drive API v3 metadata endpoints."""
-
-DRIVE_UPLOAD_BASE_URL: str = "https://www.googleapis.com/upload/drive/v3"
-"""Base URL of the Drive API v3 media upload endpoints."""
-
-UPLOAD_CHUNK_GRANULARITY: int = 256 * 1024
-"""Every piece but the last must be a multiple of this (256 KiB)."""
-
-DEFAULT_UPLOAD_CHUNK_SIZE: int = 32 * UPLOAD_CHUNK_GRANULARITY
-"""Default piece size of a resumable upload: 8 MiB."""
-
-DEFAULT_MAX_RETRIES: int = 5
-"""How many times one request or one piece is retried on a transient error."""
-
-RETRYABLE_STATUSES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
-"""Statuses retried with backoff; every other error but a rate-limit ``403``
-is raised at once."""
-
-RATE_LIMIT_REASONS: frozenset[str] = frozenset(
-    {"rateLimitExceeded", "userRateLimitExceeded"}
-)
-"""``error.errors[].reason`` values that make a ``403`` retryable.
-
-Drive reports per-user and per-project quota as ``403`` with one of these
-reasons (https://developers.google.com/workspace/drive/api/guides/handle-errors).
-"""
-
-RETRY_AFTER_STATUSES: frozenset[int] = frozenset({429, 503})
-"""Statuses whose ``Retry-After`` (in seconds) replaces the backoff delay."""
-
-UPLOAD_SESSION_NOT_FOUND_REASON: str = "upload_session_not_found"
-"""``reason`` of the error raised when a resumable session answers ``404``."""
-
-FILE_FIELDS: str = "id,name,mimeType,size,webViewLink,appProperties"
-"""The ``fields`` mask requested for every file resource."""
-
-RESUME_INCOMPLETE: int = 308
-"""Status of a resumable session that has not received the whole file yet."""
-
-_REDACTION: RedactionPolicy = RedactionPolicy()
-"""Redacts tokens and e-mails out of upstream error text before it is raised."""
-
 _logger: logging.Logger = logging.getLogger(__name__)
-
-
-def escape_query_value(value: str) -> str:
-    """Escape a value for a single-quoted string in a Drive ``q`` query.
-
-    The Drive search syntax
-    (https://developers.google.com/workspace/drive/api/guides/ref-search-terms)
-    delimits strings with ``'`` and escapes ``'`` and ``\\`` with a
-    backslash. The backslash is escaped first, so the backslash added in
-    front of a quote is not doubled again.
-
-    Args:
-        value (str): The raw value.
-
-    Returns:
-        str: The value, safe between single quotes.
-    """
-    return value.replace("\\", "\\\\").replace("'", "\\'")
-
-
-@dataclass(frozen=True, slots=True)
-class GoogleDriveFile:
-    """The parts of a Drive ``File`` resource this client reads.
-
-    Attributes:
-        id (str): The file id.
-        name (str): The display name.
-        mime_type (str | None): The stored MIME type.
-        size (int | None): Size in bytes; Drive sends it as a string and
-            omits it for Google Docs-type files.
-        web_view_link (str | None): The link that opens the file in Drive,
-            for someone with access to it. Not a download URL and not
-            temporary.
-        app_properties (dict[str, str]): Private properties set by this
-            app.
-    """
-
-    id: str
-    name: str
-    mime_type: str | None = None
-    size: int | None = None
-    web_view_link: str | None = None
-    app_properties: dict[str, str] = field(default_factory=dict)
-
-    @classmethod
-    def from_resource(cls, resource: Mapping[str, object]) -> GoogleDriveFile:
-        """Parse a ``File`` resource as returned by the API.
-
-        Args:
-            resource (Mapping[str, object]): The decoded JSON object.
-
-        Returns:
-            GoogleDriveFile: The parsed file.
-
-        Raises:
-            GoogleDriveException: When the resource has no ``id``.
-        """
-        file_id = resource.get("id")
-        if not isinstance(file_id, str) or not file_id:
-            raise GoogleDriveException(
-                upstream_status=None,
-                reason="malformed_response",
-                message="Google Drive answered a file resource without an id.",
-            )
-        name = resource.get("name")
-        mime_type = resource.get("mimeType")
-        size = resource.get("size")
-        link = resource.get("webViewLink")
-        raw_properties = resource.get("appProperties")
-        properties: dict[str, str] = {}
-        if isinstance(raw_properties, dict):
-            properties = {str(key): str(value) for key, value in raw_properties.items()}
-        return cls(
-            id=file_id,
-            name=name if isinstance(name, str) else "",
-            mime_type=mime_type if isinstance(mime_type, str) else None,
-            size=int(size)
-            if isinstance(size, int) or (isinstance(size, str) and size.isdigit())
-            else None,
-            web_view_link=link if isinstance(link, str) else None,
-            app_properties=properties,
-        )
-
-
-def _error_from_response(response: httpx.Response) -> GoogleDriveException:
-    """Map a Drive error answer onto :class:`GoogleDriveException`.
-
-    Reads ``error.errors[0].reason`` and ``error.message`` from the
-    standard Google error body; the message is redacted before it is
-    quoted.
-
-    Args:
-        response (httpx.Response): The failed response.
-
-    Returns:
-        GoogleDriveException: The exception to raise.
-    """
-    reason: str | None = None
-    upstream_message = ""
-    body: object
-    try:
-        body = response.json()
-    except ValueError:
-        body = None
-    error = body.get("error") if isinstance(body, dict) else None
-    if isinstance(error, dict):
-        message = error.get("message")
-        upstream_message = message if isinstance(message, str) else ""
-        errors = error.get("errors")
-        if isinstance(errors, list) and errors and isinstance(errors[0], dict):
-            first_reason = errors[0].get("reason")
-            reason = first_reason if isinstance(first_reason, str) else None
-        if reason is None:
-            status = error.get("status")
-            reason = status if isinstance(status, str) else None
-    summary = f"Google Drive answered {response.status_code} {reason or 'error'}"
-    return GoogleDriveException(
-        upstream_status=response.status_code,
-        reason=reason,
-        message=_REDACTION.redact_text(
-            f"{summary}: {upstream_message}" if upstream_message else summary
-        ),
-    )
-
-
-def _error_reasons(response: httpx.Response) -> set[str]:
-    """Return every ``error.errors[].reason`` of a Google error body.
-
-    Args:
-        response (httpx.Response): The failed response.
-
-    Returns:
-        set[str]: The reasons; empty when the body has none.
-    """
-    try:
-        body: object = response.json()
-    except ValueError:
-        return set()
-    error = body.get("error") if isinstance(body, dict) else None
-    errors = error.get("errors") if isinstance(error, dict) else None
-    if not isinstance(errors, list):
-        return set()
-    return {
-        item["reason"]
-        for item in errors
-        if isinstance(item, dict) and isinstance(item.get("reason"), str)
-    }
-
-
-def _is_retryable(response: httpx.Response) -> bool:
-    """Return whether an error answer is worth retrying.
-
-    ``429`` and ``5xx`` in :data:`RETRYABLE_STATUSES` are; so is a ``403``
-    whose reasons include one of :data:`RATE_LIMIT_REASONS`.
-
-    Args:
-        response (httpx.Response): The answer.
-
-    Returns:
-        bool: ``True`` when the call should be retried.
-    """
-    if response.status_code in RETRYABLE_STATUSES:
-        return True
-    return response.status_code == 403 and bool(
-        _error_reasons(response) & RATE_LIMIT_REASONS
-    )
-
-
-def _retry_after(response: httpx.Response) -> float | None:
-    """Read ``Retry-After`` as seconds from a ``429``/``503``.
-
-    The HTTP-date form is not parsed: the caller falls back to its backoff.
-
-    Args:
-        response (httpx.Response): The answer.
-
-    Returns:
-        float | None: The non-negative delay, or ``None`` when the status
-        does not carry one or the header is absent or not a number.
-    """
-    if response.status_code not in RETRY_AFTER_STATUSES:
-        return None
-    header = response.headers.get("Retry-After")
-    if header is None:
-        return None
-    try:
-        seconds = float(header.strip())
-    except ValueError:
-        return None
-    return seconds if seconds >= 0 else None
-
-
-def _session_not_found(response: httpx.Response) -> GoogleDriveException:
-    """Build the error for a resumable session that answered ``404``.
-
-    Args:
-        response (httpx.Response): The ``404`` answer.
-
-    Returns:
-        GoogleDriveException: Reason :data:`UPLOAD_SESSION_NOT_FOUND_REASON`.
-    """
-    return GoogleDriveException(
-        upstream_status=response.status_code,
-        reason=UPLOAD_SESSION_NOT_FOUND_REASON,
-        message=(
-            "The Google Drive resumable upload session was not found: it "
-            "expired or was lost. Nothing was created; upload the file again."
-        ),
-    )
-
-
-def _committed_bytes(response: httpx.Response) -> int:
-    """Read how many bytes a ``308`` says the session holds.
-
-    Args:
-        response (httpx.Response): A ``308 Resume Incomplete`` answer.
-
-    Returns:
-        int: ``last + 1`` from ``Range: bytes=0-<last>``, or ``0`` when the
-        header is absent (nothing received yet).
-
-    Raises:
-        GoogleDriveException: When the header is present but unparsable.
-    """
-    header = response.headers.get("Range")
-    if not header:
-        return 0
-    _, _, span = header.partition("=")
-    _, _, last = span.partition("-")
-    try:
-        return int(last) + 1
-    except ValueError:
-        raise GoogleDriveException(
-            upstream_status=response.status_code,
-            reason="malformed_range",
-            message="Google Drive answered an unparsable Range header.",
-        ) from None
 
 
 class GoogleDriveClient:
@@ -588,6 +356,166 @@ class GoogleDriveClient:
             return False
         raise _error_from_response(response)
 
+    async def create_folder(
+        self,
+        name: str,
+        parent_id: str | None = None,
+    ) -> GoogleDriveFile:
+        """Create a Drive folder via ``files.create``.
+
+        Follows https://developers.google.com/workspace/drive/api/guides/folder
+        using ``mimeType = application/vnd.google-apps.folder``.
+
+        Args:
+            name (str): Display name of the folder.
+            parent_id (str | None): Parent folder id, or ``None`` to create
+                at the root of My Drive.
+
+        Returns:
+            GoogleDriveFile: The created folder resource.
+
+        Raises:
+            ValueError: When ``name`` is empty.
+            GoogleDriveException: On an error answer.
+        """
+        if not name:
+            raise ValueError("Folder name must not be empty.")
+        body: dict[str, object] = {
+            "name": name,
+            "mimeType": DRIVE_FOLDER_MIME_TYPE,
+        }
+        if parent_id is not None:
+            body["parents"] = [parent_id]
+        response = await self._request(
+            "POST",
+            f"{self._api}/files",
+            params={"fields": FILE_FIELDS, "supportsAllDrives": "true"},
+            json_body=body,
+        )
+        if response.status_code not in (200, 201):
+            raise _error_from_response(response)
+        return GoogleDriveFile.from_resource(response.json())
+
+    async def find_folder(
+        self,
+        name: str,
+        parent_id: str | None = None,
+        *,
+        drive_id: str | None = None,
+    ) -> GoogleDriveFile | None:
+        """Find a non-trashed folder by ``name`` (optionally under ``parent_id``).
+
+        Escapes ``name`` and ``parent_id`` with :func:`escape_query_value` so
+        names containing single quotes or backslashes cannot break the query.
+
+        Args:
+            name (str): Display name of the folder.
+            parent_id (str | None): Restrict the lookup to children of this
+                folder.
+            drive_id (str | None): Restrict the search to this Shared Drive.
+
+        Returns:
+            GoogleDriveFile | None: The first matching folder, or ``None``
+            when none exists.
+
+        Raises:
+            GoogleDriveException: On an error answer.
+        """
+        escaped_name = escape_query_value(name)
+        parts: list[str] = [
+            f"mimeType = '{DRIVE_FOLDER_MIME_TYPE}'",
+            f"name = '{escaped_name}'",
+            "trashed = false",
+        ]
+        if parent_id is not None:
+            parts.append(f"'{escape_query_value(parent_id)}' in parents")
+        matches = await self.list_files(" and ".join(parts), drive_id=drive_id)
+        return matches[0] if matches else None
+
+    async def ensure_folder_path(
+        self,
+        segments: Sequence[str],
+        root_id: str | None = None,
+        *,
+        drive_id: str | None = None,
+    ) -> GoogleDriveFile:
+        """Ensure every folder segment exists under ``root_id`` and return the leaf.
+
+        Idempotent: each segment is looked up with :meth:`find_folder` first,
+        and :meth:`create_folder` is only called when it is missing. Running
+        the same path a second time issues no ``POST`` requests.
+
+        Args:
+            segments (Sequence[str]): Folder names from top to leaf (for
+                example ``["machine-a", "postgres"]``).
+            root_id (str | None): Starting parent folder id, or ``None`` for
+                the root of My Drive.
+            drive_id (str | None): Shared Drive holding ``root_id``.
+
+        Returns:
+            GoogleDriveFile: The leaf folder (or ``root_id`` itself when
+            ``segments`` is empty and ``root_id`` is given).
+
+        Raises:
+            ValueError: When ``segments`` is empty without ``root_id``, or
+                when any segment is empty or contains ``"/"``.
+            GoogleDriveException: On an error answer.
+        """
+        if not segments:
+            if root_id is None:
+                raise ValueError(
+                    "ensure_folder_path needs at least one segment or a root_id."
+                )
+            return await self.get_file(root_id)
+        current_parent: str | None = root_id
+        current: GoogleDriveFile | None = None
+        for segment in segments:
+            if not segment or "/" in segment:
+                raise ValueError(
+                    f"Invalid folder segment {segment!r}: must be non-empty "
+                    "and must not contain '/'."
+                )
+            existing = await self.find_folder(
+                segment, parent_id=current_parent, drive_id=drive_id
+            )
+            if existing is None:
+                current = await self.create_folder(segment, parent_id=current_parent)
+            else:
+                current = existing
+            current_parent = current.id
+        assert current is not None
+        return current
+
+    async def list_children(
+        self,
+        folder_id: str,
+        *,
+        drive_id: str | None = None,
+        page_size: int = 100,
+    ) -> list[GoogleDriveFile]:
+        """List every non-trashed direct child of ``folder_id``.
+
+        Follows ``nextPageToken`` across all pages and returns ``[]`` when
+        the folder is empty.
+
+        Args:
+            folder_id (str): Parent folder id.
+            drive_id (str | None): Shared Drive holding ``folder_id``.
+            page_size (int): Page size requested per API call.
+
+        Returns:
+            list[GoogleDriveFile]: All direct children; ``[]`` when empty.
+
+        Raises:
+            GoogleDriveException: On an error answer.
+        """
+        escaped_folder = escape_query_value(folder_id)
+        return await self.list_files(
+            f"'{escaped_folder}' in parents and trashed = false",
+            drive_id=drive_id,
+            page_size=page_size,
+        )
+
     async def upload(
         self,
         chunks: AsyncIterator[bytes],
@@ -595,6 +523,7 @@ class GoogleDriveClient:
         metadata: Mapping[str, object],
         content_type: str,
         file_id: str | None = None,
+        parent_id: str | None = None,
     ) -> GoogleDriveFile:
         """Stream ``chunks`` through a resumable session.
 
@@ -626,19 +555,31 @@ class GoogleDriveClient:
             content_type (str): MIME type of the payload.
             file_id (str | None): Replace the content of this existing file
                 (``files.update``, same id) instead of creating one.
+            parent_id (str | None): Folder id where a new file is placed.
+                Sets ``metadata["parents"] = [parent_id]`` on a shallow copy
+                of ``metadata``. Cannot be combined with ``file_id``.
 
         Returns:
             GoogleDriveFile: The created or updated file.
 
         Raises:
+            ValueError: When both ``file_id`` and ``parent_id`` are passed.
             GoogleDriveException: On an error answer, when retries run
                 out, when the session stalls or loses bytes, or when the
                 session answers ``404`` (reason
                 :data:`UPLOAD_SESSION_NOT_FOUND_REASON`).
         """
+        if file_id is not None and parent_id is not None:
+            raise ValueError("Pass file_id or parent_id, not both.")
+        effective_metadata: Mapping[str, object] = metadata
+        if parent_id is not None:
+            effective_metadata = {**metadata, "parents": [parent_id]}
         try:
             return await self._run_upload(
-                chunks, metadata=metadata, content_type=content_type, file_id=file_id
+                chunks,
+                metadata=effective_metadata,
+                content_type=content_type,
+                file_id=file_id,
             )
         except BaseException:
             if isinstance(chunks, AsyncGenerator):
@@ -901,6 +842,7 @@ __all__: list[str] = [
     "DEFAULT_MAX_RETRIES",
     "DEFAULT_UPLOAD_CHUNK_SIZE",
     "DRIVE_API_BASE_URL",
+    "DRIVE_FOLDER_MIME_TYPE",
     "DRIVE_UPLOAD_BASE_URL",
     "FILE_FIELDS",
     "RATE_LIMIT_REASONS",

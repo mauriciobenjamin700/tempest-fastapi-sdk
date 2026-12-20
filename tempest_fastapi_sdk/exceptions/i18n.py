@@ -261,6 +261,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "PRESIGNED_URL_UNSUPPORTED": (
             "Este backend de armazenamento não gera URL pré-assinada"
         ),
+        "GOOGLE_DRIVE_AUTH_REVOKED": (
+            "A autorização do Google Drive foi revogada ou expirou; reconecte o Drive"
+        ),
         "GOOGLE_DRIVE_ERROR": "O Google Drive recusou a requisição",
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "A pasta configurada do Google Drive não foi encontrada"
@@ -443,6 +446,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
         "STORAGE_UNAVAILABLE": "The storage backend is unavailable; try again later",
         "STORAGE_OBJECT_NOT_FOUND": "The requested object was not found",
         "PRESIGNED_URL_UNSUPPORTED": "This storage backend cannot mint presigned URLs",
+        "GOOGLE_DRIVE_AUTH_REVOKED": (
+            "Google Drive authorization was revoked or expired; reconnect Google Drive"
+        ),
         "GOOGLE_DRIVE_ERROR": "Google Drive refused the request",
         "GOOGLE_DRIVE_FOLDER_NOT_FOUND": (
             "The configured Google Drive folder was not found"

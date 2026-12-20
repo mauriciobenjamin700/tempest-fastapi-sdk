@@ -13,6 +13,13 @@ O backend é o `GoogleDriveUploadStorage`. Ele implementa o mesmo protocolo
 `UploadStorage` do disco local e do S3, então a sua rota de upload não
 muda nada: só o objeto passado em `backend=`.
 
+!!! tip "Conta Gmail pessoal?"
+    Para gravar backups no Meu Drive de uma conta **Gmail pessoal** (sem
+    Shared Drive), siga a receita
+    [Backup no Google Drive com conta Gmail](google-drive-gmail-backup.md),
+    que usa OAuth 2.0 de usuário (`OAuthRefreshTokenProvider` e
+    `make_google_drive_connect_router`).
+
 ```bash
 uv add "tempest-fastapi-sdk[upload,google-drive]>=0.373.0"
 ```
@@ -460,11 +467,33 @@ Pela [documentação de erros](https://developers.google.com/workspace/drive/api
 para pasta inexistente quanto para pasta que a conta não enxerga (não medido
 aqui), por isso a mensagem fala do caso mais comum: compartilhar.
 
+## Operações de pasta no `GoogleDriveClient`
+
+Quando você precisa organizar arquivos em subpastas (por exemplo,
+`<máquina>/<alvo>/<arquivo>`), use os métodos de pasta direto no
+`GoogleDriveClient`:
+
+- `create_folder(name, parent_id=None)` cria uma pasta com
+  `mimeType = application/vnd.google-apps.folder`.
+- `find_folder(name, parent_id=None)` busca uma pasta não enviada para a
+  lixeira (`trashed = false`), escapando aspas e barra invertida via
+  `escape_query_value`.
+- `ensure_folder_path(segments, root_id=None)` cria apenas os segmentos que
+  faltam; a segunda chamada com o mesmo caminho é idempotente e não faz nenhum
+  `POST`.
+- `list_children(folder_id)` percorre todas as páginas (`nextPageToken`) e
+  devolve `[]` quando a pasta está vazia.
+- `upload(..., parent_id=folder.id)` envia o arquivo direto para a subpasta
+  desejada (sem mutar `metadata`).
+
 ## Trocar a service account por outro token
 
 A troca de token fica atrás do protocolo `AccessTokenProvider`, um método só
-(`async def access_token(self) -> str`). Um provedor de token OAuth de
-usuário entra no lugar do `ServiceAccountTokenProvider` sem mudar o cliente:
+(`async def access_token(self) -> str`). Para OAuth 2.0 de usuário em conta
+Gmail pessoal, o SDK já traz `OAuthRefreshTokenProvider` (veja
+[Backup no Google Drive com conta Gmail](google-drive-gmail-backup.md)); um
+provedor próprio também entra no lugar do `ServiceAccountTokenProvider` sem
+mudar o cliente:
 
 ```python
 import httpx

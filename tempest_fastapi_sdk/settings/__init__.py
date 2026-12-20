@@ -34,6 +34,9 @@ from tempest_fastapi_sdk.settings.gmaps_scraper import (
     GmapsScraperSettings as GmapsScraperSettings,
 )
 from tempest_fastapi_sdk.settings.google_drive import (
+    GoogleDriveOAuthStorageKwargs as GoogleDriveOAuthStorageKwargs,
+)
+from tempest_fastapi_sdk.settings.google_drive import (
     GoogleDriveSettings as GoogleDriveSettings,
 )
 from tempest_fastapi_sdk.settings.google_drive import (
@@ -172,6 +175,7 @@ __all__: list[str] = [
     "GitHubOAuthKwargs",
     "GmapsScraperHTTPKwargs",
     "GmapsScraperSettings",
+    "GoogleDriveOAuthStorageKwargs",
     "GoogleDriveSettings",
     "GoogleDriveStorageKwargs",
     "GoogleOAuthKwargs",

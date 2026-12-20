@@ -79,6 +79,9 @@ from tempest_fastapi_sdk.exceptions.integration import (
     GmapsScraperJobError as GmapsScraperJobError,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
+    GoogleDriveAuthRevokedException as GoogleDriveAuthRevokedException,
+)
+from tempest_fastapi_sdk.exceptions.integration import (
     GoogleDriveException as GoogleDriveException,
 )
 from tempest_fastapi_sdk.exceptions.integration import (
@@ -302,6 +305,7 @@ __all__: list[str] = [
     "FileTooSmallException",
     "ForbiddenException",
     "GmapsScraperJobError",
+    "GoogleDriveAuthRevokedException",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "GooglePlacesException",
