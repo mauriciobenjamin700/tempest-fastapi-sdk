@@ -71,8 +71,6 @@ SKIP_MARKER: str = "protocol-shape-guard: skip"
 """Comment opting one member out, for a case that is genuinely not this."""
 
 THIRD_PARTY_CLIENT_PROTOCOLS: dict[str, str] = {
-    "ThrottleBackend": "tempest_fastapi_sdk/utils/throttle.py",
-    "_RedisHashClient": "tempest_fastapi_sdk/flags/backends.py",
     "_GeocodeRedisClient": "tempest_fastapi_sdk/geo/cache.py",
     "_LivePositionRedisClient": "tempest_fastapi_sdk/geo/live.py",
     "RedisLike": "tempest_fastapi_sdk/api/middlewares/rate_limit.py",
@@ -301,6 +299,10 @@ def test_the_positional_guard_fires_on_the_shape_that_shipped(
 ) -> None:
     """basedpyright rejected both Redis clients on exactly this signature.
 
+    The signature is the one ``ThrottleBackend`` shipped; the protocol lives
+    in ``tempest-common`` since 1.3.4 (#1104), so the sample takes the name of
+    a protocol this package still lists.
+
     Args:
         tmp_path (Path): pytest's per-test temporary directory.
     """
@@ -308,7 +310,7 @@ def test_the_positional_guard_fires_on_the_shape_that_shipped(
     module.write_text(
         "from collections.abc import Awaitable\n"
         "from typing import Protocol\n\n\n"
-        "class ThrottleBackend(Protocol):\n"
+        "class RedisLike(Protocol):\n"
         "    def expire(self, name: str, seconds: int) -> Awaitable[object]:\n"
         '        """Set a TTL on ``name``."""\n'
         "        ...\n",
@@ -316,8 +318,8 @@ def test_the_positional_guard_fires_on_the_shape_that_shipped(
     )
 
     assert _named_parameters(module) == [
-        f"{module}:6 ThrottleBackend.expire(name)",
-        f"{module}:6 ThrottleBackend.expire(seconds)",
+        f"{module}:6 RedisLike.expire(name)",
+        f"{module}:6 RedisLike.expire(seconds)",
     ]
 
 
@@ -331,7 +333,7 @@ def test_the_positional_form_passes(tmp_path: Path) -> None:
     module.write_text(
         "from collections.abc import Awaitable\n"
         "from typing import Protocol\n\n\n"
-        "class ThrottleBackend(Protocol):\n"
+        "class RedisLike(Protocol):\n"
         "    def expire(self, name: str, seconds: int, /) -> Awaitable[object]:\n"
         '        """Set a TTL on ``name``."""\n'
         "        ...\n",

@@ -6,9 +6,7 @@ import pytest
 
 from tempest_fastapi_sdk import AsyncDatabaseManager
 from tempest_fastapi_sdk.eventsourcing import (
-    Aggregate,
     AggregateRepository,
-    DomainEvent,
     EventMetadata,
 )
 from tempest_fastapi_sdk.exceptions.eventsourcing import WrongExpectedVersionException
@@ -104,23 +102,3 @@ async def test_snapshot_marks_crossed_by_one_append(db: AsyncDatabaseManager) ->
     snapshot = await store.load_snapshot("b")
     assert snapshot is not None
     assert snapshot.version == 4
-
-
-def test_invalid_snapshot_every() -> None:
-    """``snapshot_every`` must be positive."""
-    with pytest.raises(ValueError):
-        AggregateRepository(object(), Order, snapshot_every=0)  # type: ignore[arg-type]
-
-
-def test_base_aggregate_requires_apply_and_restore() -> None:
-    """The base class names what a subclass must implement."""
-
-    class Bare(Aggregate):
-        pass
-
-    bare = Bare("x")
-    assert bare.snapshot() is None
-    with pytest.raises(NotImplementedError, match="apply"):
-        bare.record(DomainEvent())
-    with pytest.raises(NotImplementedError, match="restore"):
-        bare.restore({})

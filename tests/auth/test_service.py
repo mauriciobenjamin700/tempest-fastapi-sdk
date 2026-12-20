@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
+import bcrypt
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -24,7 +25,6 @@ from tempest_fastapi_sdk.exceptions import (
     UnauthorizedException,
     ValidationException,
 )
-from tempest_fastapi_sdk.utils import password as _password_module
 from tests.auth.service_world import (
     _service,
     _service_complexity,
@@ -406,13 +406,13 @@ class TestLogin:
             password="strong-pass-12-chars",
         )
         calls: list[str] = []
-        real_checkpw = _password_module._bcrypt.checkpw
+        real_checkpw = bcrypt.checkpw
 
         def _counting_checkpw(plain: bytes, hashed: bytes) -> bool:
             calls.append("checkpw")
             return bool(real_checkpw(plain, hashed))
 
-        monkeypatch.setattr(_password_module._bcrypt, "checkpw", _counting_checkpw)
+        monkeypatch.setattr(bcrypt, "checkpw", _counting_checkpw)
         with pytest.raises(UnauthorizedException):
             await service.login(
                 session,
@@ -442,13 +442,13 @@ class TestLogin:
             password="strong-pass-12-chars",
         )
         calls: list[str] = []
-        real_checkpw = _password_module._bcrypt.checkpw
+        real_checkpw = bcrypt.checkpw
 
         def _counting_checkpw(plain: bytes, hashed: bytes) -> bool:
             calls.append("checkpw")
             return bool(real_checkpw(plain, hashed))
 
-        monkeypatch.setattr(_password_module._bcrypt, "checkpw", _counting_checkpw)
+        monkeypatch.setattr(bcrypt, "checkpw", _counting_checkpw)
         with pytest.raises(UnauthorizedException):
             await service.login(
                 session,

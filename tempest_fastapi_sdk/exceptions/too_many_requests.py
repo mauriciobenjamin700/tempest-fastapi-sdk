@@ -7,6 +7,22 @@ from tempest_common.errors import TooManyRequestsError
 from tempest_fastapi_sdk.exceptions.base import AppException
 
 
+def _retry_after_from(details: dict[str, Any]) -> int | None:
+    """Read the cooldown ``make_error`` carries in ``details``.
+
+    Args:
+        details (dict[str, Any]): The exception's context.
+
+    Returns:
+        int | None: ``details["retry_after_seconds"]`` when it is an
+        integer (a ``bool`` is not), else ``None``.
+    """
+    value: object = details.get("retry_after_seconds")
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return None
+
+
 class TooManyRequestsException(AppException, TooManyRequestsError):  # noqa: N818
     """Raised when a client exceeds a rate limit or attempt budget.
 
@@ -42,7 +58,14 @@ class TooManyRequestsException(AppException, TooManyRequestsError):  # noqa: N81
             retry_after_seconds (int | None): Cooldown in seconds. When
                 given, sets the ``Retry-After`` header and adds
                 ``retry_after_seconds`` to ``details`` (unless already
-                provided by the caller).
+                provided by the caller). When omitted, an integer
+                ``details["retry_after_seconds"]`` sets the header instead:
+                that is the only way ``tempest_common.errors.make_error``
+                passes the cooldown, and the attempt throttle of
+                ``tempest-common`` (re-exported as
+                :class:`~tempest_fastapi_sdk.utils.AttemptThrottle`) raises
+                through it, this class or the subclass given as
+                ``exception=``.
             details (dict[str, Any] | None): Structured context.
             headers (dict[str, str] | None): Extra response headers;
                 merged with the ``Retry-After`` header when applicable.
@@ -53,6 +76,8 @@ class TooManyRequestsException(AppException, TooManyRequestsError):  # noqa: N81
         """
         merged_details: dict[str, Any] = dict(details or {})
         merged_headers: dict[str, str] = dict(headers or {})
+        if retry_after_seconds is None:
+            retry_after_seconds = _retry_after_from(merged_details)
         if retry_after_seconds is not None:
             merged_details.setdefault(
                 "retry_after_seconds",

@@ -11,11 +11,10 @@ from __future__ import annotations
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 from tempest_fastapi_sdk import register_exception_handlers
 from tempest_fastapi_sdk.exceptions import ValidationException
-from tempest_fastapi_sdk.schemas import DEFAULT_MAX_SEARCH_TERM, BaseSearchSchema
+from tempest_fastapi_sdk.schemas import BaseSearchSchema
 
 
 class _ProductSearch(BaseSearchSchema):
@@ -24,19 +23,7 @@ class _ProductSearch(BaseSearchSchema):
     searchable_columns = frozenset({"name", "sku"})
 
 
-class _OtherSearch(BaseSearchSchema):
-    """A second subclass with its own set."""
-
-    searchable_columns = frozenset({"title"})
-
-
 class TestValidation:
-    def test_listed_fields_pass(self) -> None:
-        assert _ProductSearch(q="x", fields=["name", "sku"]).fields == ["name", "sku"]
-
-    def test_empty_fields_default_to_a_list(self) -> None:
-        assert _ProductSearch(q="x").fields == []
-
     def test_an_unlisted_field_is_refused_with_the_repository_envelope(self) -> None:
         with pytest.raises(ValidationException) as caught:
             _ProductSearch(q="x", fields=["hashed_password"])
@@ -44,26 +31,6 @@ class TestValidation:
             "field": "hashed_password",
             "allowed": ["name", "sku"],
         }
-
-    def test_without_a_declared_set_any_name_passes(self) -> None:
-        assert BaseSearchSchema(q="x", fields=["anything"]).fields == ["anything"]
-
-    @pytest.mark.parametrize("term", ["", "x" * (DEFAULT_MAX_SEARCH_TERM + 1)])
-    def test_term_length_is_bounded(self, term: str) -> None:
-        with pytest.raises(ValidationError):
-            BaseSearchSchema(q=term)
-
-
-class TestOpenAPI:
-    def test_declared_set_is_published_as_an_enum(self) -> None:
-        items = _ProductSearch.model_json_schema()["properties"]["fields"]["items"]
-        assert items == {"type": "string", "enum": ["name", "sku"]}
-
-    def test_subclasses_do_not_share_the_enum(self) -> None:
-        items = _OtherSearch.model_json_schema()["properties"]["fields"]["items"]
-        assert items["enum"] == ["title"]
-        base = BaseSearchSchema.model_json_schema()["properties"]["fields"]["items"]
-        assert "enum" not in base
 
 
 class TestInheritance:

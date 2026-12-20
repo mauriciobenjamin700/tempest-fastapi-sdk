@@ -1,12 +1,12 @@
 """Tests for tempest_fastapi_sdk.admin.auth."""
 
+import bcrypt
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.admin import AdminAuthError, UserModelAuthBackend
 from tempest_fastapi_sdk.db import BaseUserModel
 from tempest_fastapi_sdk.db.model import BaseModel
-from tempest_fastapi_sdk.utils import password as _password_module
 
 
 class AdminUser(BaseUserModel):
@@ -180,12 +180,12 @@ class TestNoAccountEnumeration:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         calls: list[str] = []
-        real_checkpw = _password_module._bcrypt.checkpw
+        real_checkpw = bcrypt.checkpw
 
         def _counting_checkpw(plain: bytes, hashed: bytes) -> bool:
             calls.append("checkpw")
             return bool(real_checkpw(plain, hashed))
 
-        monkeypatch.setattr(_password_module._bcrypt, "checkpw", _counting_checkpw)
+        monkeypatch.setattr(bcrypt, "checkpw", _counting_checkpw)
         await self._message(session, "nobody@example.com", "pw")
         assert calls == ["checkpw"]

@@ -3,8 +3,13 @@
 Re-exports use the PEP 484 ``from x import Y as Y`` explicit
 re-export form together with ``__all__`` so every type-checker accepts
 ``from tempest_fastapi_sdk.authz import has_perm`` without a diagnostic.
+
+Importing this package registers the SDK's user models with the
+``@requires`` re-exported from ``tempest-common`` (see
+:mod:`tempest_fastapi_sdk.authz._user_type`), without importing SQLAlchemy.
 """
 
+from tempest_fastapi_sdk.authz._user_type import register_sdk_user_type
 from tempest_fastapi_sdk.authz.dependencies import (
     make_permission_checker as make_permission_checker,
 )
@@ -35,6 +40,8 @@ from tempest_fastapi_sdk.authz.requires import declared_guards as declared_guard
 from tempest_fastapi_sdk.authz.requires import guard_metadata as guard_metadata
 from tempest_fastapi_sdk.authz.requires import guarded_user_param as guarded_user_param
 from tempest_fastapi_sdk.authz.requires import requires as requires
+
+register_sdk_user_type()
 
 __all__: list[str] = [
     "USER_PARAM_NAMES",

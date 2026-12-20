@@ -59,6 +59,21 @@ REEXPORTS: dict[str, str] = {
     "tempest_fastapi_sdk.schemas.response": "tempest_common.schemas.response",
     "tempest_fastapi_sdk.schemas.errors": "tempest_common.schemas.errors",
     "tempest_fastapi_sdk.schemas.link_headers": "tempest_common.schemas.link_headers",
+    "tempest_fastapi_sdk.utils.password": "tempest_common.security.password",
+    "tempest_fastapi_sdk.utils.jwt": "tempest_common.security.jwt",
+    "tempest_fastapi_sdk.utils.signed_url": "tempest_common.security.signed_url",
+    "tempest_fastapi_sdk.utils.throttle": "tempest_common.security.throttle",
+    "tempest_fastapi_sdk.schemas.pagination": "tempest_common.schemas.pagination",
+    "tempest_fastapi_sdk.schemas.search": "tempest_common.schemas.search",
+    "tempest_fastapi_sdk.authz.permissions": "tempest_common.authz.permissions",
+    "tempest_fastapi_sdk.authz.requires": "tempest_common.authz.requires",
+    "tempest_fastapi_sdk.flags.backends": "tempest_common.flags.backends",
+    "tempest_fastapi_sdk.flags.service": "tempest_common.flags.service",
+    "tempest_fastapi_sdk.eventsourcing.events": "tempest_common.eventsourcing.events",
+    "tempest_fastapi_sdk.eventsourcing.store": "tempest_common.eventsourcing.store",
+    "tempest_fastapi_sdk.eventsourcing.aggregate": (
+        "tempest_common.eventsourcing.aggregate"
+    ),
 }
 """Converted SDK module → the ``tempest-common`` module that defines its names."""
 
@@ -123,6 +138,18 @@ PRIVATE_REEXPORTS: dict[str, tuple[str, tuple[str, ...]]] = {
     "tempest_fastapi_sdk.exceptions.i18n": (
         "tempest_common.i18n.messages",
         ("_PYDANTIC_ERROR_TYPES_PT_BR",),
+    ),
+    "tempest_fastapi_sdk.utils.signed_url": (
+        "tempest_common.security.signed_url",
+        ("_require_material",),
+    ),
+    "tempest_fastapi_sdk.schemas.pagination": (
+        "tempest_common.schemas.pagination",
+        ("CompactPaginationFilterSchema", "CompactPaginationSchema"),
+    ),
+    "tempest_fastapi_sdk.eventsourcing.events": (
+        "tempest_common.eventsourcing.events",
+        ("_check_expected_version", "_expected_version_label"),
     ),
 }
 """Names outside ``__all__`` that the SDK or its suite reads from the old path.
@@ -269,6 +296,28 @@ def test_root_and_spreadsheet_names_are_the_common_objects() -> None:
 
     assert tempest_fastapi_sdk.BaseResponseSchema is BaseResponseSchema
     assert spreadsheet.XLSX_MEDIA_TYPE is XLSX_MEDIA_TYPE
+
+
+def test_authz_process_state_is_the_common_objects() -> None:
+    """``default_registry`` and the two ``@requires`` registries are shared.
+
+    The common 0.4.0 keeps them per process; a copy in the SDK would split
+    the rules a route registered from the rules ``has_perm`` reads.
+    """
+    from tempest_fastapi_sdk.authz import default_registry, requires
+    from tempest_fastapi_sdk.authz._user_type import LazyUserBase
+    from tempest_fastapi_sdk.exceptions import AppException
+
+    common_permissions = importlib.import_module("tempest_common.authz.permissions")
+    common_requires = importlib.import_module("tempest_common.authz.requires")
+    sdk_requires = importlib.import_module("tempest_fastapi_sdk.authz.requires")
+
+    assert default_registry is common_permissions.default_registry
+    assert requires is common_requires.requires
+    assert LazyUserBase in common_requires._USER_TYPES
+    assert AppException in common_requires._DENIAL_TYPES
+    assert not hasattr(sdk_requires, "_USER_TYPES")
+    assert not hasattr(sdk_requires, "_DENIAL_TYPES")
 
 
 def test_request_id_context_var_is_shared() -> None:
