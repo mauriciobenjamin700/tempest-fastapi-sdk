@@ -10,9 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Senha, JWT, URL assinada, throttle, paginação, busca, authz, flags e
-  os tipos de eventsourcing passam a vir do `tempest-common` 0.4.0 (#1104);
+  os tipos de eventsourcing passam a vir do `tempest-common` 0.4 (#1104);
   mesmos caminhos e objetos.** O piso do pacote base sobe para
-  `tempest-common>=0.4.0`, sem pacote novo no ambiente (o `uv.lock` só
+  `tempest-common>=0.4.1`, sem pacote novo no ambiente (o `uv.lock` só
   troca a versão do `tempest-common`). Viraram reexports `utils.password`,
   `utils.jwt`, `utils.signed_url`, `utils.throttle`, `schemas.pagination`,
   `schemas.search`, `authz.permissions`, `authz.requires`,
@@ -63,23 +63,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `allowed`/`reason` junto de `details` levanta `TypeError`.
 - **`TooManyRequestsException` tira o `Retry-After` de
   `details["retry_after_seconds"]` quando o keyword `retry_after_seconds`
-  não vem**, que é como o `make_error` passa o cooldown. Vale também para
-  as subclasses passadas em `exception=` do `AttemptThrottle`
-  (`LoginThrottledException`...). Sem isso, o login travado pelo orçamento
-  por IP respondia 429 sem `Retry-After`: com o helper desligado,
-  `uv run pytest tests/auth/test_login_throttle.py` falha em
-  `test_the_ip_budget_answers_login_throttled_too`. O `AttemptThrottle`
-  agora constrói a classe de `exception=` como `exception(message,
-  code=..., details=...)`; uma subclasse do consumidor com `__init__`
-  próprio precisa aceitar essa forma.
+  não vem**, que é como o `make_error` passa o cooldown. É o caminho do
+  `AttemptThrottle` sem `exception=`: com o helper desligado,
+  `tests/utils/test_throttle.py::TestRaiseIfBlocked::test_raises_when_blocked`
+  falha sem o header.
+- **O `AttemptThrottle` mantém a chamada da 1.3.3 para `exception=`.** A
+  classe passada é construída como
+  `exception(message=message, retry_after_seconds=n)` (tempest-common
+  0.4.1, daí o piso `tempest-common>=0.4.1`), então uma subclasse do
+  consumidor com `__init__(self, message=None, *, retry_after_seconds=None)`
+  continua respondendo 429 com `Retry-After`:
+  `tests/utils/test_throttle.py::TestTheOldConsumerShapeKeepsWorking`, que
+  falha com `TypeError: ... unexpected keyword argument 'code'` contra o
+  tempest-common 0.4.0.
 - **O `ImportError` sem `bcrypt` ou sem `PyJWT` cita os dois extras**:
   `PasswordUtils requires bcrypt: install tempest-common[password]
   (tempest-fastapi-sdk[auth] brings it too).` e `JWTUtils requires PyJWT:
   install tempest-common[jwt] (tempest-fastapi-sdk[auth] brings it too).`,
   no lugar do texto que citava só `[auth]` (`tests/utils/test_lazy_extras.py`).
   O `[auth]` continua declarando `bcrypt>=5.0.0` e `pyjwt>=2.13.0` direto:
-  `uv pip compile` de `tempest-common[password,jwt]>=0.4.0` e de
-  `tempest-common>=0.4.0` + `bcrypt>=5.0.0` + `pyjwt>=2.13.0` resolve o
+  `uv pip compile` de `tempest-common[password,jwt]>=0.4.1` e de
+  `tempest-common>=0.4.1` + `bcrypt>=5.0.0` + `pyjwt>=2.13.0` resolve o
   mesmo conjunto de pacotes.
 - **O `@requires` reconhece os models do SDK pelo registro do common.** O
   SDK registra um substituto do `BaseModel` (`authz/_user_type.py`) que

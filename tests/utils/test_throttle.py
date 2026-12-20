@@ -138,3 +138,74 @@ class TestReserve:
         await throttle.release("k")
         with pytest.raises(TooManyRequestsException):
             await throttle.reserve("k")
+
+
+class OtpThrottledException(TooManyRequestsException):
+    """A consumer subclass in the shape ``tempest-fastapi-sdk`` 1.3.3 accepted.
+
+    Its ``__init__`` takes only ``message`` and ``retry_after_seconds``: no
+    ``code=``/``details=``, so building it through ``make_error`` would raise
+    ``TypeError``.
+    """
+
+    code: str = "OTP_THROTTLED"
+
+    def __init__(
+        self,
+        message: str | None = None,
+        *,
+        retry_after_seconds: int | None = None,
+    ) -> None:
+        """Initialize the exception.
+
+        Args:
+            message (str | None): Override the class-level message.
+            retry_after_seconds (int | None): Cooldown in seconds.
+        """
+        super().__init__(message, retry_after_seconds=retry_after_seconds)
+
+
+class TestTheOldConsumerShapeKeepsWorking:
+    """``exception=`` is called as the 1.3.3 throttle called it (common 0.4.1)."""
+
+    async def test_both_methods_raise_the_consumer_class(self) -> None:
+        throttle = _throttle(FakeRedis(), max_attempts=1)
+        await throttle.hit("k")
+
+        with pytest.raises(OtpThrottledException) as blocked:
+            await throttle.raise_if_blocked(
+                "k", message="wait", exception=OtpThrottledException
+            )
+        with pytest.raises(OtpThrottledException) as reserved:
+            await throttle.reserve("k", exception=OtpThrottledException)
+
+        assert blocked.value.message == "wait"
+        assert blocked.value.code == "OTP_THROTTLED"
+        assert (blocked.value.headers or {}).get("Retry-After") == "900"
+        assert reserved.value.details["retry_after_seconds"] == 900
+
+    def test_the_route_answers_429_with_retry_after(self) -> None:
+        from fastapi import FastAPI
+        from fastapi.testclient import TestClient
+
+        from tempest_fastapi_sdk import register_exception_handlers
+
+        throttle = AttemptThrottle(
+            InMemoryThrottleBackend(), max_attempts=1, window_seconds=900
+        )
+        app = FastAPI()
+        register_exception_handlers(app)
+
+        @app.post("/otp")
+        async def otp() -> dict[str, str]:
+            await throttle.reserve("otp:u", exception=OtpThrottledException)
+            return {"status": "sent"}
+
+        with TestClient(app) as client:
+            first = client.post("/otp")
+            second = client.post("/otp")
+
+        assert first.status_code == 200
+        assert second.status_code == 429
+        assert second.headers["Retry-After"] == "900"
+        assert second.json()["code"] == "OTP_THROTTLED"

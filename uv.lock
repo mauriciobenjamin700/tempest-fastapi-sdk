@@ -6829,16 +6829,16 @@ wheels = [
 
 [[package]]
 name = "tempest-common"
-version = "0.4.0"
+version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6a/18/153c2b466b2f44c7956df31b0c5652d803f76fb6e98f3de06ddffc2336bb/tempest_common-0.4.0.tar.gz", hash = "sha256:602afdd77b09cf01c3baaafe639349d4ae07b76b5f792eac93c927a65bca372c", size = 490313, upload-time = "2026-12-19T23:36:13.069Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/5b/41bc63306d5fddc173ee540088cd6878d9bf8a6589592993ca8a7ad74e75/tempest_common-0.4.1.tar.gz", hash = "sha256:7c816a0c3b21ee9f4df092a40d7f0724e99b6ddffc6d3ba2298eb14225a4e821", size = 492406, upload-time = "2026-12-20T00:20:56.592Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/54/d3/36ba5a7fb54e8c0d10e35141d76c3869d40de50ffe924a70b71fd07b197e/tempest_common-0.4.0-py3-none-any.whl", hash = "sha256:f5383754657022e5abf1bee11ab9a121861519b754ed26e52297a5ea2cca30f6", size = 236434, upload-time = "2026-12-19T23:36:11.512Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/06/1600a5c831e46eee333cee5ab0eaffee5298c4c269cc27fd6a9a7b98c0cf/tempest_common-0.4.1-py3-none-any.whl", hash = "sha256:b2bf7040b422ee902527bea8c669d29ce4693b65f584f91a169455208fbde7dd", size = 237159, upload-time = "2026-12-20T00:20:54.784Z" },
 ]
 
 [package.optional-dependencies]
@@ -7373,7 +7373,7 @@ requires-dist = [
     { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", specifier = ">=0.1.1" },
     { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
     { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
-    { name = "tempest-common", specifier = ">=0.4.0" },
+    { name = "tempest-common", specifier = ">=0.4.1" },
     { name = "tempestweb", marker = "extra == 'all'", specifier = ">=0.141.1" },
     { name = "tempestweb", marker = "extra == 'ssr'", specifier = ">=0.141.1" },
     { name = "typer", marker = "extra == 'all'", specifier = ">=0.27.2" },
