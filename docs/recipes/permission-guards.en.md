@@ -8,6 +8,9 @@ You already hold the user — it came from a dependency, or from a service
 parameter — and you want to assert an invariant before the function body runs:
 "must be active", "must own the order", "must be an admin".
 
+!!! info "`@requires` comes from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/authz/) and re-exported from `tempest_fastapi_sdk.authz`. The SDK registers its user models (`BaseModel`) and `AppException` when `tempest_fastapi_sdk.authz` and `tempest_fastapi_sdk.exceptions` are imported, so the user is still found by its annotation and a guard that raises `AppException` does not warn.
+
 `@requires` does that with plain functions: no framework, no registry, no magic
 strings. 🚀
 

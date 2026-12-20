@@ -6,6 +6,9 @@ description: "Use to paginate in the repository by offset (page 3 of 12) or by c
 
 Use to paginate by offset ("page 3 of 12") or by cursor (large tables) and restrict sortable columns and page size.
 
+!!! info "The pagination schemas come from `tempest-common`"
+    `BasePaginationFilterSchema`, `CursorPaginationFilterSchema`, the envelopes, `encode_cursor`/`decode_cursor` and `BaseSearchSchema` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/pagination/) and re-exported from `tempest_fastapi_sdk.schemas`. An `order_by` outside `orderable_columns` still raises `OrderByNotAllowedException` (422).
+
 Part of the [Database](../database.md) recipe.
 
 The SDK paginates two ways, **both built into the repository**. You almost

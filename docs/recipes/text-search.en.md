@@ -104,6 +104,9 @@ row by row, whether the value contains the term. That is why `search()`,
 parameter, also declare which columns a search may name — the same shape as
 `orderable_columns`:
 
+!!! info "`BaseSearchSchema` comes from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/pagination/) and re-exported from `tempest_fastapi_sdk.schemas`. A column outside `searchable_columns` still raises `ValidationException` (422).
+
 ```python
 from typing import ClassVar
 

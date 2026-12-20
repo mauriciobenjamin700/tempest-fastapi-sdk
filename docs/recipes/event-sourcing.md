@@ -10,6 +10,9 @@ você guarda **os fatos que aconteceram com ele** — `order.placed`,
 Você ganha histórico completo, auditoria de graça e read models que podem ser
 reconstruídos do zero.
 
+!!! info "Os eventos, o protocolo e os agregados vêm do `tempest-common`"
+    `DomainEvent`, `EventRegistry`, `EventStore`, `Aggregate`, `AggregateRepository` e os tipos de `events` são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/eventsourcing/) e reexportados em `tempest_fastapi_sdk.eventsourcing`. Os backends SQL e KurrentDB, as tabelas e o `ProjectionRunner` ficam no SDK; o conflito continua sendo `WrongExpectedVersionException` (409), que também herda de `WrongExpectedVersionError`.
+
 O SDK entrega isso em `tempest_fastapi_sdk.eventsourcing`, com **um
 protocolo e dois backends**:
 
