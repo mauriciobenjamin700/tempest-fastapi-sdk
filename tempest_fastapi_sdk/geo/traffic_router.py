@@ -24,19 +24,19 @@ from typing import Any, Final
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import Field
-
-from tempest_fastapi_sdk.api.route_docs import RouteDocs
-from tempest_fastapi_sdk.exceptions.validation import ValidationException
-from tempest_fastapi_sdk.geo.match_quality import (
+from tempest_geo.match_quality import (
     MATCH_QUALITY_REFERENCES,
     MatchQualityReportSchema,
 )
-from tempest_fastapi_sdk.geo.road_graph import RoadGraph
-from tempest_fastapi_sdk.geo.schemas import BoundingBox, Coordinate
-from tempest_fastapi_sdk.geo.traffic import (
+from tempest_geo.road_graph import RoadGraph
+from tempest_geo.schemas import BoundingBox, Coordinate
+from tempest_geo.traffic import (
     TrafficSnapshotSchema,
     TrafficSnapshotStore,
 )
+
+from tempest_fastapi_sdk.api.route_docs import RouteDocs
+from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 
 TRAFFIC_INVALID_BBOX_ERROR: Final[str] = (

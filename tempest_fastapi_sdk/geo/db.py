@@ -33,10 +33,9 @@ from sqlalchemy import (
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 from sqlalchemy.sql.elements import ColumnElement
-
-from tempest_fastapi_sdk.geo.distance import EARTH_RADIUS_KM, haversine_km
-from tempest_fastapi_sdk.geo.geometry import bounding_box
-from tempest_fastapi_sdk.geo.schemas import Coordinate
+from tempest_geo.distance import EARTH_RADIUS_KM, haversine_km
+from tempest_geo.geometry import bounding_box
+from tempest_geo.schemas import Coordinate
 
 if TYPE_CHECKING:
     from sqlalchemy import Select

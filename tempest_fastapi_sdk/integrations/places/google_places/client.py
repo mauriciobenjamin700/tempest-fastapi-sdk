@@ -23,11 +23,11 @@ from urllib.parse import quote
 
 import httpx
 from pydantic import JsonValue
+from tempest_geo.places import PlaceSchema
+from tempest_geo.schemas import Coordinate
 
 from tempest_fastapi_sdk.core.redaction import RedactionPolicy
 from tempest_fastapi_sdk.exceptions.integration import GooglePlacesException
-from tempest_fastapi_sdk.geo.places import PlaceSchema
-from tempest_fastapi_sdk.geo.schemas import Coordinate
 from tempest_fastapi_sdk.settings.google_places import (
     DEFAULT_GOOGLE_PLACES_BASE_URL as _DEFAULT_GOOGLE_PLACES_BASE_URL,
 )

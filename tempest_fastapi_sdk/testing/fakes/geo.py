@@ -12,11 +12,11 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from itertools import pairwise
 
-from tempest_fastapi_sdk.geo.distance import haversine_km
-from tempest_fastapi_sdk.geo.enums import TravelModeEnum
-from tempest_fastapi_sdk.geo.estimate import estimate_travel
-from tempest_fastapi_sdk.geo.places import PlaceSchema
-from tempest_fastapi_sdk.geo.schemas import (
+from tempest_geo.distance import haversine_km
+from tempest_geo.enums import TravelModeEnum
+from tempest_geo.estimate import estimate_travel
+from tempest_geo.places import PlaceSchema
+from tempest_geo.schemas import (
     BoundingBox,
     Coordinate,
     DistanceMatrix,
@@ -24,6 +24,7 @@ from tempest_fastapi_sdk.geo.schemas import (
     RouteThroughResult,
     TravelEstimate,
 )
+
 from tempest_fastapi_sdk.testing.fakes._control import _Steerable
 
 

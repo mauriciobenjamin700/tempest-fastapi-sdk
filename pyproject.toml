@@ -40,6 +40,7 @@ dependencies = [
     "sqlalchemy[asyncio]>=2.0.52",
     "tempest-agents>=0.1.1",
     "tempest-common>=0.4.1",
+    "tempest-geo>=0.1.0",
 ]
 
 [project.optional-dependencies]
@@ -297,8 +298,11 @@ modelops-onnx = [
 modelops-sklearn = [
     "skl2onnx>=1.20.0",
 ]
+# The framework-free geolocation core (`tempest_fastapi_sdk.geo` re-exports
+# it). Already in the base, because `tempest_fastapi_sdk.testing` imports the
+# geo fakes; the extra stays so a service can declare the intent.
 geo = [
-    "httpx>=0.28.1",
+    "tempest-geo>=0.1.0",
 ]
 # Google Drive upload backend (`integrations.storage.google_drive`). The
 # service-account token is one RS256 JWT and one form post, so this is pyjwt +
@@ -398,6 +402,7 @@ all = [
     "opentelemetry-instrumentation-httpx>=0.65b0",
     "ort-vision-sdk[compose]>=0.12.0",
     "tempestweb>=0.141.1",
+    "tempest-geo>=0.1.0",
     "chromadb>=1.5.9",
     "pyyaml>=6.0.3",
     "onnx>=1.22.0",
