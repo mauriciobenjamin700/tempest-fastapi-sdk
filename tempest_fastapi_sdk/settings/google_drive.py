@@ -159,6 +159,35 @@ class GoogleDriveSettings(BaseAppSettings):
         examples=["", "0AbCdEfGhIjKlUk9PVA"],
     )
 
+    @property
+    def google_drive_configured(self) -> bool:
+        """Whether the credentials of the selected ``GOOGLE_DRIVE_AUTH`` are set.
+
+        ``oauth`` needs ``GOOGLE_DRIVE_OAUTH_CLIENT_ID``,
+        ``GOOGLE_DRIVE_OAUTH_CLIENT_SECRET`` and
+        ``GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN``; ``service_account`` needs
+        ``GOOGLE_DRIVE_CREDENTIALS_PATH`` or ``GOOGLE_DRIVE_CREDENTIALS_JSON``.
+        Lets a service turn the feature on only when it can authenticate,
+        without repeating the rule that ``build_token_provider`` enforces by
+        raising. It checks presence only: whether the values are valid shows
+        up on the first token exchange. ``GOOGLE_DRIVE_FOLDER_ID`` is not
+        part of it, because :meth:`GoogleDriveClient.from_settings` needs no
+        folder.
+
+        Returns:
+            bool: ``True`` when the selected mode's credentials are filled.
+        """
+        if self.GOOGLE_DRIVE_AUTH == "oauth":
+            return bool(
+                self.GOOGLE_DRIVE_OAUTH_CLIENT_ID
+                and self.GOOGLE_DRIVE_OAUTH_CLIENT_SECRET.get_secret_value()
+                and self.GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN.get_secret_value()
+            )
+        return bool(
+            self.GOOGLE_DRIVE_CREDENTIALS_PATH
+            or self.GOOGLE_DRIVE_CREDENTIALS_JSON.get_secret_value()
+        )
+
     def google_drive_kwargs(self) -> GoogleDriveStorageKwargs:
         """Map these settings onto ``GoogleDriveUploadStorage.from_service_account``.
 

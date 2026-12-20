@@ -6,9 +6,11 @@ import inspect
 import json
 from typing import get_type_hints
 
+import httpx
 import pytest
 
 from tempest_fastapi_sdk.integrations.storage.google_drive import (
+    GoogleDriveClient,
     GoogleDriveUploadStorage,
     OAuthRefreshTokenProvider,
     ServiceAccountTokenProvider,
@@ -170,3 +172,131 @@ async def test_kwargs_splat_into_the_factory(
         )
     finally:
         await storage.aclose()
+
+
+async def test_client_from_settings_names_the_service_account(
+    monkeypatch: pytest.MonkeyPatch, credentials_json: str
+) -> None:
+    """``GoogleDriveClient.from_settings`` fills ``principal_email`` (#1113)."""
+    monkeypatch.delenv("GOOGLE_DRIVE_AUTH", raising=False)
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS_JSON", credentials_json)
+    monkeypatch.delenv("GOOGLE_DRIVE_FOLDER_ID", raising=False)
+    settings = GoogleDriveSettings(_env_file=None)
+
+    client = GoogleDriveClient.from_settings(settings)
+    try:
+        assert isinstance(client.token_provider, ServiceAccountTokenProvider)
+        assert client.principal_email == json.loads(credentials_json)["client_email"]
+    finally:
+        await client.aclose()
+
+
+async def test_client_from_settings_builds_the_oauth_provider(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """In ``oauth`` mode the client gets the refresh-token provider, no email."""
+    monkeypatch.setenv("GOOGLE_DRIVE_AUTH", "oauth")
+    monkeypatch.setenv("GOOGLE_DRIVE_OAUTH_CLIENT_ID", "cid-123")
+    monkeypatch.setenv("GOOGLE_DRIVE_OAUTH_CLIENT_SECRET", "csec-123")
+    monkeypatch.setenv("GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN", "rtok-123")
+    settings = GoogleDriveSettings(_env_file=None)
+
+    client = GoogleDriveClient.from_settings(settings)
+    try:
+        assert isinstance(client.token_provider, OAuthRefreshTokenProvider)
+        assert client.principal_email is None
+    finally:
+        await client.aclose()
+
+
+async def test_client_aclose_closes_only_the_client_it_built(
+    monkeypatch: pytest.MonkeyPatch, credentials_json: str
+) -> None:
+    """A built ``httpx.AsyncClient`` is closed; a caller's one is left open."""
+    monkeypatch.delenv("GOOGLE_DRIVE_AUTH", raising=False)
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS_JSON", credentials_json)
+    settings = GoogleDriveSettings(_env_file=None)
+
+    built = GoogleDriveClient.from_settings(settings)
+    owned = built._owned_http
+    assert owned is not None
+    await built.aclose()
+    assert owned.is_closed
+
+    async with httpx.AsyncClient() as shared:
+        first = GoogleDriveClient.from_settings(settings, http_client=shared)
+        second = GoogleDriveClient.from_settings(settings, http_client=shared)
+        await first.aclose()
+        await second.aclose()
+        assert not shared.is_closed
+
+
+async def test_storage_from_settings_keeps_the_principal_email(
+    monkeypatch: pytest.MonkeyPatch, credentials_json: str
+) -> None:
+    """The storage factory delegating to the client one still names the account."""
+    monkeypatch.delenv("GOOGLE_DRIVE_AUTH", raising=False)
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS_JSON", credentials_json)
+    monkeypatch.setenv("GOOGLE_DRIVE_FOLDER_ID", "folder-sa")
+    settings = GoogleDriveSettings(_env_file=None)
+
+    storage = GoogleDriveUploadStorage.from_settings(settings)
+    try:
+        assert (
+            storage.client.principal_email
+            == json.loads(credentials_json)["client_email"]
+        )
+    finally:
+        await storage.aclose()
+
+
+@pytest.mark.parametrize(
+    ("env", "configured"),
+    [
+        ({}, False),
+        ({"GOOGLE_DRIVE_CREDENTIALS_PATH": "/run/secrets/drive.json"}, True),
+        ({"GOOGLE_DRIVE_CREDENTIALS_JSON": "{}"}, True),
+        ({"GOOGLE_DRIVE_AUTH": "oauth"}, False),
+        (
+            {
+                "GOOGLE_DRIVE_AUTH": "oauth",
+                "GOOGLE_DRIVE_OAUTH_CLIENT_ID": "cid",
+                "GOOGLE_DRIVE_OAUTH_CLIENT_SECRET": "csec",
+            },
+            False,
+        ),
+        (
+            {
+                "GOOGLE_DRIVE_AUTH": "oauth",
+                "GOOGLE_DRIVE_OAUTH_CLIENT_ID": "cid",
+                "GOOGLE_DRIVE_OAUTH_CLIENT_SECRET": "csec",
+                "GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN": "rtok",
+            },
+            True,
+        ),
+        (
+            {
+                "GOOGLE_DRIVE_AUTH": "oauth",
+                "GOOGLE_DRIVE_CREDENTIALS_JSON": "{}",
+            },
+            False,
+        ),
+    ],
+)
+def test_google_drive_configured_follows_the_selected_mode(
+    monkeypatch: pytest.MonkeyPatch, env: dict[str, str], configured: bool
+) -> None:
+    """``google_drive_configured`` checks the selected mode's credentials (#1113)."""
+    for name in (
+        "GOOGLE_DRIVE_AUTH",
+        "GOOGLE_DRIVE_CREDENTIALS_PATH",
+        "GOOGLE_DRIVE_CREDENTIALS_JSON",
+        "GOOGLE_DRIVE_OAUTH_CLIENT_ID",
+        "GOOGLE_DRIVE_OAUTH_CLIENT_SECRET",
+        "GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+
+    assert GoogleDriveSettings(_env_file=None).google_drive_configured is configured

@@ -72,6 +72,9 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     build_token_provider as build_token_provider,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
+    DEFAULT_HTTP_TIMEOUT_SECONDS as DEFAULT_HTTP_TIMEOUT_SECONDS,
+)
+from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
     DEFAULT_MAX_RETRIES as DEFAULT_MAX_RETRIES,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
@@ -148,9 +151,6 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.oauth import (
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.storage import (
     APP_PROPERTY_MAX_BYTES as APP_PROPERTY_MAX_BYTES,
-)
-from tempest_fastapi_sdk.integrations.storage.google_drive.storage import (
-    DEFAULT_HTTP_TIMEOUT_SECONDS as DEFAULT_HTTP_TIMEOUT_SECONDS,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.storage import (
     GOOGLE_DRIVE_BACKEND as GOOGLE_DRIVE_BACKEND,

@@ -42,6 +42,7 @@ from collections.abc import (
     Mapping,
     Sequence,
 )
+from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 import httpx
@@ -97,8 +98,18 @@ from tempest_fastapi_sdk.integrations.storage.google_drive._client_support impor
     escape_query_value as escape_query_value,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
+    DRIVE_SCOPE,
+    GOOGLE_TOKEN_URI,
     AccessTokenProvider,
+    ServiceAccountTokenProvider,
+    build_token_provider,
 )
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.settings.google_drive import GoogleDriveSettings
+
+DEFAULT_HTTP_TIMEOUT_SECONDS: float = 60.0
+"""Timeout of the ``httpx.AsyncClient`` the ``from_settings`` factories build."""
 
 _logger: logging.Logger = logging.getLogger(__name__)
 
@@ -166,6 +177,91 @@ class GoogleDriveClient:
         self._sleep: Callable[[float], Awaitable[None]] = sleep
         self._api: str = api_base_url.rstrip("/")
         self._upload: str = upload_base_url.rstrip("/")
+        self._owned_http: httpx.AsyncClient | None = None
+
+    @classmethod
+    def from_settings(
+        cls,
+        settings: GoogleDriveSettings,
+        *,
+        http_client: httpx.AsyncClient | None = None,
+        scopes: Sequence[str] = (DRIVE_SCOPE,),
+        token_uri: str = GOOGLE_TOKEN_URI,
+        chunk_size: int = DEFAULT_UPLOAD_CHUNK_SIZE,
+    ) -> GoogleDriveClient:
+        """Build an authenticated client from ``settings``, with no folder bound.
+
+        Picks the token provider from ``GOOGLE_DRIVE_AUTH`` through
+        :func:`~tempest_fastapi_sdk.integrations.storage.google_drive.auth.build_token_provider`
+        and, for a service account, sets :attr:`principal_email` to the
+        account's ``client_email``, so a folder-not-found error names the
+        account that needs access. ``GOOGLE_DRIVE_FOLDER_ID`` is not read:
+        one client can back a
+        :class:`~tempest_fastapi_sdk.integrations.storage.google_drive.GoogleDriveUploadStorage`
+        per folder, all sharing it.
+
+        Args:
+            settings (GoogleDriveSettings): Configured Drive settings.
+            http_client (httpx.AsyncClient | None): Client for the token
+                endpoint and the API, owned by the caller. ``None`` builds
+                one with :data:`DEFAULT_HTTP_TIMEOUT_SECONDS` that this
+                client owns and closes in :meth:`aclose`.
+            scopes (Sequence[str]): OAuth scopes for ``service_account`` mode.
+            token_uri (str): OAuth 2.0 token endpoint for ``oauth`` mode.
+            chunk_size (int): Resumable piece size, a multiple of 256 KiB.
+
+        Returns:
+            GoogleDriveClient: The client.
+
+        Raises:
+            ValueError: When the auth mode is invalid or the selected mode's
+                credentials are missing.
+        """
+        owned: httpx.AsyncClient | None = None
+        if http_client is None:
+            owned = http = httpx.AsyncClient(timeout=DEFAULT_HTTP_TIMEOUT_SECONDS)
+        else:
+            http = http_client
+        provider = build_token_provider(
+            auth_mode=settings.GOOGLE_DRIVE_AUTH,
+            http_client=http,
+            credentials_path=settings.GOOGLE_DRIVE_CREDENTIALS_PATH or None,
+            credentials_json=(
+                settings.GOOGLE_DRIVE_CREDENTIALS_JSON.get_secret_value() or None
+            ),
+            client_id=settings.GOOGLE_DRIVE_OAUTH_CLIENT_ID or None,
+            client_secret=(
+                settings.GOOGLE_DRIVE_OAUTH_CLIENT_SECRET.get_secret_value() or None
+            ),
+            refresh_token=(
+                settings.GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN.get_secret_value() or None
+            ),
+            token_uri=token_uri,
+            scopes=scopes,
+        )
+        principal_email = (
+            provider.credentials.client_email
+            if isinstance(provider, ServiceAccountTokenProvider)
+            else None
+        )
+        client = cls(
+            token_provider=provider,
+            http_client=http,
+            principal_email=principal_email,
+            chunk_size=chunk_size,
+        )
+        client._owned_http = owned
+        return client
+
+    async def aclose(self) -> None:
+        """Close the HTTP client :meth:`from_settings` built, if it built one.
+
+        A client constructed with an ``http_client`` leaves it to its owner,
+        so closing one client never closes a connection pool other clients
+        or storages share.
+        """
+        if self._owned_http is not None:
+            await self._owned_http.aclose()
 
     def _delay(self, attempt: int, response: httpx.Response | None = None) -> float:
         """Return the wait before retry number ``attempt`` (1-based).
@@ -484,6 +580,58 @@ class GoogleDriveClient:
                 current = existing
             current_parent = current.id
         assert current is not None
+        return current
+
+    async def find_folder_path(
+        self,
+        segments: Sequence[str],
+        root_id: str | None = None,
+        *,
+        drive_id: str | None = None,
+    ) -> GoogleDriveFile | None:
+        """Look up a folder path without creating anything.
+
+        The read-only counterpart of :meth:`ensure_folder_path`: walks the
+        segments with :meth:`find_folder` and stops at the first one that is
+        missing. Deleting a file by path uses it to learn the file is not
+        there without creating the folders on the way.
+
+        Args:
+            segments (Sequence[str]): Folder names from top to leaf.
+            root_id (str | None): Starting parent folder id, or ``None`` to
+                start the lookup with no parent restriction.
+            drive_id (str | None): Shared Drive holding ``root_id``.
+
+        Returns:
+            GoogleDriveFile | None: The leaf folder (or ``root_id`` itself
+            when ``segments`` is empty and ``root_id`` is given), or ``None``
+            when a segment is missing.
+
+        Raises:
+            ValueError: When ``segments`` is empty without ``root_id``, or
+                when any segment is empty or contains ``"/"``.
+            GoogleDriveException: On an error answer.
+        """
+        if not segments:
+            if root_id is None:
+                raise ValueError(
+                    "find_folder_path needs at least one segment or a root_id."
+                )
+            return await self.get_file(root_id)
+        current_parent: str | None = root_id
+        current: GoogleDriveFile | None = None
+        for segment in segments:
+            if not segment or "/" in segment:
+                raise ValueError(
+                    f"Invalid folder segment {segment!r}: must be non-empty "
+                    "and must not contain '/'."
+                )
+            current = await self.find_folder(
+                segment, parent_id=current_parent, drive_id=drive_id
+            )
+            if current is None:
+                return None
+            current_parent = current.id
         return current
 
     async def list_children(
