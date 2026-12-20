@@ -1,5 +1,8 @@
 # Cache
 
+!!! info "Núcleo compartilhado"
+    O núcleo sem framework vem do [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/cache/); fora do FastAPI (ex.: Django ou scripts), importe `tempest_common.cache` direto.
+
 Bater no banco repetidamente para os mesmos dados caros custa latência e carga. Esta receita entrega três blocos apoiados em Redis: um cliente gerenciado (`AsyncRedisManager`) com lifespan e health-check, um decorator de memoização (`@cached`) que guarda o retorno de funções async, e a invalidação por tag/namespace (`CacheInvalidator`) para derrubar entradas antes do TTL. Os blocos aparecem nessa ordem — primeiro o cliente, depois a memoização, depois a invalidação. Requer o extra `[cache]`.
 
 ## AsyncRedisManager

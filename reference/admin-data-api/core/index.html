@@ -9407,17 +9407,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin.lifespan" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;lifespan
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -16031,16 +16020,18 @@ returned unchanged.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><span title="typing.Generic">Generic</span>[<span title="tempest_fastapi_sdk.core.lifespan.ResourceT">ResourceT</span>]</code></p>
+              Bases: <code><span title="tempest_common.lifecycle.AsyncResourceLifecycle">AsyncResourceLifecycle</span>[<span title="tempest_fastapi_sdk.core.lifespan.ResourceT">ResourceT</span>]</code></p>
 
 
 
         <p>Give a manager a <code>Depends(..., scope="lifespan")</code> built from <code>lifespan()</code>.</p>
-<p>A subclass implements :meth:<code>lifespan</code> (an async context manager that
-connects on entry, yields the resource and disconnects on exit) and
-inherits :attr:<code>lifespan_dependency</code>. Use it either as an app-wide
-dependency, which only opens and closes the resource, or inside an
-<code>Annotated</code> alias, which also hands the resource to the route::</p>
+<p>Extends :class:<code>tempest_common.lifecycle.AsyncResourceLifecycle</code> with the
+FastAPI adapter :attr:<code>lifespan_dependency</code>. A subclass implements
+:meth:<code>lifespan</code> (an async context manager that connects on entry, yields
+the resource and disconnects on exit) and inherits
+:attr:<code>lifespan_dependency</code>. Use it either as an app-wide dependency,
+which only opens and closes the resource, or inside an <code>Annotated</code>
+alias, which also hands the resource to the route::</p>
 <div class="language-text highlight"><pre><span></span><code>from typing import Annotated
 
 from fastapi import FastAPI
@@ -16148,83 +16139,6 @@ lifespan dependency, so declaring it on several routes and in
 
 
 
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin.lifespan" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">lifespan</span>
-
-
-<a href="#tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin.lifespan" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">lifespan</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="contextlib.AbstractAsyncContextManager">AbstractAsyncContextManager</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.core.lifespan.ResourceT">ResourceT</span></span><span class="p">]</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Return the context manager that opens and closes the resource.</p>
-<p>Every SDK manager that inherits the mixin overrides this.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="contextlib.AbstractAsyncContextManager">AbstractAsyncContextManager</span>[<span title="tempest_fastapi_sdk.core.lifespan.ResourceT">ResourceT</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>AbstractAsyncContextManager[ResourceT]: Connects on entry,</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="contextlib.AbstractAsyncContextManager">AbstractAsyncContextManager</span>[<span title="tempest_fastapi_sdk.core.lifespan.ResourceT">ResourceT</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>yields the resource and disconnects on exit.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="NotImplementedError">NotImplementedError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>When a subclass does not override it.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
 
 
 

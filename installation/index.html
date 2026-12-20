@@ -12730,7 +12730,7 @@
 </tr>
 <tr>
 <td><code>[cache]</code></td>
-<td><code>redis</code></td>
+<td><code>tempest-common[redis]</code> (<code>redis</code>)</td>
 <td><code>AsyncRedisManager</code> + <code>@cached</code> + <code>RedisIdempotencyStore</code></td>
 </tr>
 <tr>
@@ -12765,17 +12765,17 @@
 </tr>
 <tr>
 <td><code>[pdf-read]</code></td>
-<td><code>pypdf</code></td>
+<td><code>tempest-common[pdf-read]</code> (<code>pypdf</code>)</td>
 <td><strong>ler</strong> PDF (extrair texto/páginas); o <code>[pdf]</code> é para <strong>gerar</strong></td>
 </tr>
 <tr>
 <td><code>[pdf-layout]</code></td>
-<td><code>pdfplumber</code></td>
+<td><code>tempest-common[pdf-layout]</code> (<code>pdfplumber</code>)</td>
 <td>ler PDF <strong>com layout e tabelas</strong> (coluna recuperada, tabela como grade); mais lento que o <code>[pdf-read]</code></td>
 </tr>
 <tr>
 <td><code>[spreadsheet]</code></td>
-<td><code>openpyxl</code></td>
+<td><code>tempest-common[spreadsheet]</code> (<code>openpyxl</code>)</td>
 <td>planilhas <code>.xlsx</code>: leitura tipada, escrita e import em massa</td>
 </tr>
 <tr>
@@ -12900,7 +12900,7 @@
 </tr>
 <tr>
 <td><code>[s3]</code> (até a 0.392.x: <code>[minio]</code>)</td>
-<td><code>minio</code></td>
+<td><code>tempest-common[s3]</code> (<code>minio</code>)</td>
 <td><code>AsyncS3Client</code>, <code>BucketRoutedS3Client</code>, <code>S3UploadStorage</code></td>
 </tr>
 <tr>
@@ -12935,7 +12935,7 @@
 </tr>
 <tr>
 <td><code>[pdf]</code></td>
-<td><code>weasyprint</code>, <code>jinja2</code>, <code>segno</code></td>
+<td><code>tempest-common[pdf]</code> (<code>weasyprint</code>, <code>jinja2</code>, <code>segno</code>)</td>
 <td>geração de PDF a partir de templates HTML: <code>PdfRenderer</code>, cinco documentos prontos com schema tipado, <code>make_pdf_router</code>, <code>tempest pdf</code>. <strong>Exige Pango + fontconfig no sistema</strong> — veja a receita</td>
 </tr>
 <tr>
@@ -12990,7 +12990,7 @@
 </tr>
 <tr>
 <td><code>[storage-encryption]</code></td>
-<td><code>cryptography</code></td>
+<td><code>tempest-common[storage-encryption]</code> (<code>cryptography</code>)</td>
 <td>cifra em repouso do <code>LocalObjectStorageClient</code> (<code>encryption_keys</code>, <code>STORAGE_LOCAL_ENCRYPTION_KEYS</code>) e os comandos <code>tempest storage encrypt-local</code> / <code>reencrypt-local</code>. <a href="../recipes/local-storage/#cifra-em-repouso">Receita</a></td>
 </tr>
 <tr>

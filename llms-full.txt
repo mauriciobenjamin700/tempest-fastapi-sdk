@@ -180,16 +180,16 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[admin]` | `jinja2`, `itsdangerous` | `AdminSite`, `AdminModel`, `make_admin_router` |
 | `[admin-sql]` | `sqlglot` | admin SQL console: `SqlShellService` + `SqlShellPolicy` (capabilities, allowed/denied tables, row cap), real statement parsing, every attempt audited |
 | `[auth]` | `bcrypt`, `PyJWT` | `PasswordUtils`, `JWTUtils`, bundled `UserAuthService` + `make_auth_router` flow |
-| `[cache]` | `redis` | `AsyncRedisManager` + `@cached` + `RedisIdempotencyStore` |
+| `[cache]` | `tempest-common[redis]` (`redis`) | `AsyncRedisManager` + `@cached` + `RedisIdempotencyStore` |
 | `[cli]` | `tempest-cli` (which requires `ruff`), `typer`, `click` | the whole `tempest` command (`new`, `check`, `db`, …), quality gate included. Dev tooling: `uv add --dev "tempest-fastapi-sdk[cli]"` or `uv tool install "tempest-fastapi-sdk[cli]"`. Without it or `[cli-ops]`, `tempest` prints the install line and exits with code 2. Included in `[all]`. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli.md) |
 | `[cli-ops]` | `typer`, `click` | the `tempest` command without the gate, for a server: `doctor`, `db`, `shell`, `user`, `routes` and `[tool.tempest] commands` run; `tempest lint` and the other gate commands exit 2 naming `[cli]`. No `tempest-cli`, no `ruff`. `[cli]` contains it. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cli/new-service.md#server-vs-development-cli-ops-and-cli) |
 | `[genai-onnx]` | `onnxruntime`, `tokenizers` | Local-model inference from an ONNX export, with no PyTorch at runtime |
 | `[genai-structured]` | `lm-format-enforcer` | Grammar-enforced structured output: the local model can only emit JSON matching the schema |
 | `[genai-vlm]` | `pillow`, `torchvision` | Local vision-language model: describe an image, answer a question about one |
 | `[openapi]` | `pyyaml` | Read a YAML OpenAPI spec for `tempest openapi-client` / `tempest openapi-errors` |
-| `[pdf-read]` | `pypdf` | **Read** PDFs (extract text/pages); `[pdf]` is for **generating** them |
-| `[pdf-layout]` | `pdfplumber` | Read PDFs **with layout and tables** (columns recovered, tables as grids); slower than `[pdf-read]` |
-| `[spreadsheet]` | `openpyxl` | `.xlsx` spreadsheets: typed reading, writing and bulk import |
+| `[pdf-read]` | `tempest-common[pdf-read]` (`pypdf`) | **Read** PDFs (extract text/pages); `[pdf]` is for **generating** them |
+| `[pdf-layout]` | `tempest-common[pdf-layout]` (`pdfplumber`) | Read PDFs **with layout and tables** (columns recovered, tables as grids); slower than `[pdf-read]` |
+| `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | `.xlsx` spreadsheets: typed reading, writing and bulk import |
 | `[websocket]` | `websockets` | Protocol driver for `make_websocket_router` — without it the handshake 404s |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (with `render_template` + Jinja2 templates) |
 | `[faces]` | `onnxruntime`, `pillow`, `numpy` | Face recognition on ONNX Runtime, no opencv and no torch: `FaceRecognizer` (detect/embed/compare), `compare_faces`. 16 MB models fetched by `ensure_models()`. **No system libraries** |
@@ -214,14 +214,14 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | KurrentDB (formerly EventStoreDB) backend of the event store: `KurrentDBEventStore`. The SQL backend (`SqlEventStore`) needs no extra. Included in `[all]`. Weighs 34 MB in a clean venv (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7.9 MB, `setuptools` 3.9 MB), because the client asks for `grpcio[protobuf]`; `pip-audit` found no advisory in the 2026-11-12 resolution. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/event-sourcing.md) |
 | `[metrics]` | `psutil`, `nvidia-ml-py` | `MetricsUtils` |
 | `[mfa]` | `pyotp`, `segno` | `TOTPHelper` + MFA/2FA (TOTP) endpoints on the bundled auth flow + enrollment QR code (`provisioning_qr_terminal`, `provisioning_qr_data_uri`) |
-| `[s3]` (through 0.392.x: `[minio]`) | `minio` | `AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage` |
+| `[s3]` (through 0.392.x: `[minio]`) | `tempest-common[s3]` (`minio`) | `AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage` |
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark any callable: latency, RAM, GPU and energy (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); drift monitoring (`baseline_from_samples`, `PredictionMonitor`) and reading the compact format (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fuse a detector and a classifier into one `.onnx`: `fuse_detect_classify`. Running the fused graph is `[vision]` (`DetectClassify`), which pulls no `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | static analysis, ONNX benchmarking, `.onnx` → `.ort`, graph optimization and quantization — of raw graphs (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) and of transformers exports (`optimize_hf_onnx`, `quantize_hf_onnx`) |
 | `[modelops-sklearn]` | `skl2onnx` | export scikit-learn models to ONNX for the edge: `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
 | `[oidc]` | `PyJWT`, `cryptography` | offline verification of OIDC realm access tokens (Keycloak, Auth0, Okta …): `OIDCTokenVerifier`, and `OIDCProvider(token_verifier=...)` for social login |
 | `[otel]` | `opentelemetry-sdk`, OTLP exporter + FastAPI/SQLAlchemy/httpx instrumentations | OpenTelemetry instrumentation via `setup_tracing` |
-| `[pdf]` | `weasyprint`, `jinja2`, `segno` | PDF generation from HTML templates: `PdfRenderer`, five bundled typed documents, `make_pdf_router`, `tempest pdf`. **Needs Pango + fontconfig on the system** — see the recipe |
+| `[pdf]` | `tempest-common[pdf]` (`weasyprint`, `jinja2`, `segno`) | PDF generation from HTML templates: `PdfRenderer`, five bundled typed documents, `make_pdf_router`, `tempest pdf`. **Needs Pango + fontconfig on the system** — see the recipe |
 | `[postgres]` | `asyncpg` | PostgreSQL async driver for `postgresql+asyncpg://` URLs (production) |
 | `[prometheus]` | `prometheus-client` | `PrometheusMiddleware`, `make_prometheus_router`, `make_prometheus_registry` |
 | `[queue]` | `faststream[rabbit]` | `MessageBroker.rabbitmq`, `AsyncQueueManager` |
@@ -232,7 +232,7 @@ Feature-rich helpers pull in third-party dependencies that you only need when yo
 | `[slides-mermaid]` | `playwright` | Drawing `` ```mermaid `` blocks in `MarkdownPdfRenderer` (`render_mermaid=True`). Needs `playwright install chromium`; that is why it stays **out of `[all]`** |
 | `[sqlite]` | `aiosqlite` | SQLite async driver for `sqlite+aiosqlite://` URLs (dev default) |
 | `[ssr]` | `tempestweb` | HTMX-based SSR: `build_web_app`, `make_htmx_router`, `Page`, the `htmx` helper |
-| `[storage-encryption]` | `cryptography` | Encryption at rest of `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) and the `tempest storage encrypt-local` / `reencrypt-local` commands. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md#encryption-at-rest) |
+| `[storage-encryption]` | `tempest-common[storage-encryption]` (`cryptography`) | Encryption at rest of `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) and the `tempest storage encrypt-local` / `reencrypt-local` commands. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/local-storage.md#encryption-at-rest) |
 | `[tasks]` | `taskiq`, `taskiq-aio-pika` | `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `[tasks-redis]` | `taskiq`, `taskiq-redis` | `TaskQueue.redis` / `TaskQueue.from_settings` over Redis Streams, the result backend and the scheduler lease |
 | `[tests]` | `pytest`, `pytest-asyncio`, `pytest-xdist` | the service's suite and `tempest test` in parallel (the default since `tempest-cli` 0.6.0). No bound of its own; inherits `pytest<10` from `pytest-asyncio` and `pluggy<2` from `pytest`. Test tooling, not a helper — kept **out of `[all]`**. [Recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/testing/parallel.md#the-suite-in-parallel-the-tempest-test-default) |
@@ -20676,6 +20676,9 @@ Every helper has its own recipe — this section is the quick map:
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/cache.md
 
 # Cache
+
+!!! info "Shared core"
+    The framework-free core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/cache/); outside FastAPI (e.g. Django or scripts), import `tempest_common.cache` directly.
 
 Hitting the database over and over for the same expensive data costs latency and load. This recipe delivers three Redis-backed blocks: a managed client (`AsyncRedisManager`) with lifespan and health-check, a memoization decorator (`@cached`) that stores async function results, and tag/namespace invalidation (`CacheInvalidator`) to drop entries before their TTL. The blocks appear in that order — the client first, then memoization, then invalidation. Requires the `[cache]` extra.
 
@@ -64210,6 +64213,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/pdf
 
 # PDFs
 
+!!! info "Shared core"
+    The framework-free core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/pdf/); outside FastAPI (e.g. Django or scripts), import `tempest_common.pdf` directly.
+
 Every service eventually has to issue a document: a receipt, a quote, a report,
 a contract, a payment slip. The usual path is to assemble HTML by hand and hand
 it to some library — and what breaks is never the rendering, it is everything
@@ -84991,6 +84997,9 @@ Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/spr
 
 # Spreadsheets (.xlsx)
 
+!!! info "Shared core"
+    The framework-free core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/spreadsheet/); outside FastAPI (e.g. Django or scripts), import `tempest_common.spreadsheet` directly.
+
 A PDF is what you send when the numbers are final. A spreadsheet is what you
 send when **the recipient has to work with them**: sort, filter, re-total,
 check line by line. A budget, a price table, a reconciliation, a report
@@ -87569,6 +87578,9 @@ the response changes:
 Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/storage.md
 
 # Object storage — S3
+
+!!! info "Shared core"
+    The framework-free core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/storage/); outside FastAPI (e.g. Django or scripts), import `tempest_common.storage` directly.
 
 `AsyncS3Client` is an async facade over the official `minio` package. It covers what a typical FastAPI service actually needs: buckets (ensure / exists / list / remove), object I/O (put / get / stream / stat / list / remove / copy) and presigned URLs (GET / PUT). Advanced operations (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) are reachable via the underlying `.client` attribute.
 
@@ -106323,6 +106335,78 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.3.6] — 2026-12-20
+
+### Changed
+
+- **O núcleo de `cache`, `storage`, `storage.tus`, `pdf`, `spreadsheet`,
+  `utils._url` e a base de `core.lifespan` passam a vir do `tempest-common`
+  0.5.0 (#1104); mesmos caminhos e objetos.** O piso do pacote base sobe
+  para `tempest-common>=0.5.0`, e os extras `[cache]`, `[s3]`,
+  `[storage-encryption]`, `[pdf]`, `[pdf-read]`, `[pdf-layout]` e
+  `[spreadsheet]` passam a declarar `tempest-common[<extra>]>=0.5.0`
+  (conferido com `uv pip compile pyproject.toml --extra <x>
+  --python-version 3.12` para a base e todos os 64 extras: a única
+  diferença entre 0.4.1 e 0.5.0 é `tempest-common==0.4.1` →
+  `tempest-common==0.5.0`).
+  - **B4 (`core.lifespan` e `utils._url`).** `LifespanDependencyMixin`
+    herda de `tempest_common.lifecycle.AsyncResourceLifecycle` e mantém só
+    `_lifespan_resource` e `lifespan_dependency`
+    (`Depends(..., scope="lifespan")`). `mask_url_password` reexporta de
+    `tempest_common.utils.url` (`mask_url_password.__module__ ==
+    "tempest_common.utils.url"`), sem o fallback de `sqlalchemy.engine.make_url`.
+  - **`cache`, `storage`, `storage.tus`, `pdf` e `spreadsheet`.**
+    Os módulos puros reexportam diretamente do `tempest-common`
+    (`cached.__module__ == "tempest_common.cache.decorator"`,
+    `CacheInvalidator.__module__ == "tempest_common.cache.invalidation"`,
+    `PresignedPost.__module__ == "tempest_common.storage.presign"`,
+    `LocalObjectCipher.__module__ == "tempest_common.storage.local_crypto"`,
+    `LocalTusStore.__module__ == "tempest_common.storage.tus.store"`,
+    `S3TusStore.__module__ == "tempest_common.storage.tus.s3_store"`,
+    `TusUpload.__module__ == "tempest_common.storage.tus.models"`,
+    `PdfRenderer.__module__ == "tempest_common.pdf.renderer"`,
+    `ReceiptDocument.__module__ == "tempest_common.pdf.documents"`,
+    `qr_data_uri.__module__ == "tempest_common.pdf.qr"`,
+    `extract_pdf_text.__module__ == "tempest_common.pdf.reader"`,
+    `SheetWriter.__module__ == "tempest_common.spreadsheet.writer"`,
+    `read_xlsx.__module__ == "tempest_common.spreadsheet.reader"`,
+    `read_google_sheet.__module__ == "tempest_common.spreadsheet.google"`).
+    `AsyncRedisManager`, `AsyncS3Client`, `LocalObjectStorageClient` e
+    `BucketRoutedS3Client` viram subclasses finas dos pares do common,
+    mantendo apenas os métodos FastAPI/Starlette. Os loggers passam a usar
+    o nome do common (`tempest_common.pdf.renderer` no lugar de
+    `tempest_fastapi_sdk.pdf.renderer`, observado em
+    `tests/pdf/test_renderer.py`). `pdf/__init__.py` e
+    `spreadsheet/__init__.py` passam a ser lazy (PEP 562). O semáforo por
+    loop `_READ_SEMAPHORES` é reexportado do common (`is`).
+  - **Exceções com herança dupla e registro em `exceptions/_common_errors.py`.**
+    As 16 exceções de storage (`StorageException`,
+    `StorageUnavailableException`, `StorageObjectNotFoundException`,
+    `StorageIntegrityException`), integração (`IntegrationDisabledException`),
+    tus (`TusInvalidHeaderException`), PDF (`AssetRefused`,
+    `TemplateNotFound`, `PdfDecryptError`, `PdfExtractError`) e planilhas
+    (`InvalidSpreadsheetError`, `SheetNotFoundError`, `SpreadsheetRowError`,
+    `SpreadsheetTooLargeError`, `GoogleSheetAccessError`,
+    `GoogleSheetRowError`) herdam da classe correspondente do common e são
+    registradas em `SPECIFIC_ERROR_CLASSES`. Comparado contra a wheel
+    1.3.5 do PyPI (`make_error(ClasseCommon, ...)`), os atributos de classe
+    `status_code`, `code`, `message`, `message_key` e `message_params` não
+    têm nenhuma diferença. Os caminhos de import antigos continuam
+    resolvendo, mas o `__module__` das 10 exceções de PDF e planilha passa a
+    `tempest_fastapi_sdk.exceptions.pdf` / `tempest_fastapi_sdk.exceptions.spreadsheet`
+    (era o módulo de `pdf/` ou `spreadsheet/` que as definia).
+  - **Wheel menor e templates de PDF fora do SDK.** `pdf/templates/`
+    (idêntico por `diff -rq` ao do `tempest-common` 0.5.0) saiu da wheel
+    do SDK. Medido com `uv build --wheel` contra a wheel 1.3.5 baixada do
+    PyPI: a wheel (compactada) caiu de cerca de 3,47 MB para 3,34 MB; somando
+    o tamanho descompactado dos arquivos, `cache/` foi de 33,5 kB para
+    2,7 kB, `storage/` de 293 kB para 84 kB, `pdf/` de 125 kB (17 arquivos)
+    para 26 kB (9 arquivos) e `spreadsheet/` de 110 kB para 17 kB.
+  - **Guards e testes.** Novo `tests/test_common_050_reexport_guard.py`
+    (no roster de `tests/CLAUDE.md`) e `tests/test_common_error_registry_guard.py`
+    atualizado para os 23 pares específicos. Saíram 10 arquivos de teste
+    100% idênticos por AST aos do `tempest-common`.
 
 ## [1.3.5] — 2026-12-20
 

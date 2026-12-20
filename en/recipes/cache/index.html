@@ -12721,6 +12721,10 @@
 
 
 <h1 id="cache">Cache<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Shared core</p>
+<p>The framework-free core comes from <a href="https://mauriciobenjamin700.github.io/tempest-common/en/cache/"><code>tempest-common</code></a>; outside FastAPI (e.g. Django or scripts), import <code>tempest_common.cache</code> directly.</p>
+</div>
 <p>Hitting the database over and over for the same expensive data costs latency and load. This recipe delivers three Redis-backed blocks: a managed client (<code>AsyncRedisManager</code>) with lifespan and health-check, a memoization decorator (<code>@cached</code>) that stores async function results, and tag/namespace invalidation (<code>CacheInvalidator</code>) to drop entries before their TTL. The blocks appear in that order — the client first, then memoization, then invalidation. Requires the <code>[cache]</code> extra.</p>
 <h2 id="asyncredismanager">AsyncRedisManager<a class="headerlink" href="#asyncredismanager" title="Permanent link">&para;</a></h2>
 <p><code>AsyncRedisManager</code> wraps <code>redis.asyncio</code> with the same connect/disconnect/health-check surface as <code>AsyncDatabaseManager</code>. Install with <code>[cache]</code>.</p>

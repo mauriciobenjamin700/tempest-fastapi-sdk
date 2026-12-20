@@ -12732,7 +12732,7 @@
 </tr>
 <tr>
 <td><code>[cache]</code></td>
-<td><code>redis</code></td>
+<td><code>tempest-common[redis]</code> (<code>redis</code>)</td>
 <td><code>AsyncRedisManager</code> + <code>@cached</code> + <code>RedisIdempotencyStore</code></td>
 </tr>
 <tr>
@@ -12767,17 +12767,17 @@
 </tr>
 <tr>
 <td><code>[pdf-read]</code></td>
-<td><code>pypdf</code></td>
+<td><code>tempest-common[pdf-read]</code> (<code>pypdf</code>)</td>
 <td><strong>Read</strong> PDFs (extract text/pages); <code>[pdf]</code> is for <strong>generating</strong> them</td>
 </tr>
 <tr>
 <td><code>[pdf-layout]</code></td>
-<td><code>pdfplumber</code></td>
+<td><code>tempest-common[pdf-layout]</code> (<code>pdfplumber</code>)</td>
 <td>Read PDFs <strong>with layout and tables</strong> (columns recovered, tables as grids); slower than <code>[pdf-read]</code></td>
 </tr>
 <tr>
 <td><code>[spreadsheet]</code></td>
-<td><code>openpyxl</code></td>
+<td><code>tempest-common[spreadsheet]</code> (<code>openpyxl</code>)</td>
 <td><code>.xlsx</code> spreadsheets: typed reading, writing and bulk import</td>
 </tr>
 <tr>
@@ -12902,7 +12902,7 @@
 </tr>
 <tr>
 <td><code>[s3]</code> (through 0.392.x: <code>[minio]</code>)</td>
-<td><code>minio</code></td>
+<td><code>tempest-common[s3]</code> (<code>minio</code>)</td>
 <td><code>AsyncS3Client</code>, <code>BucketRoutedS3Client</code>, <code>S3UploadStorage</code></td>
 </tr>
 <tr>
@@ -12937,7 +12937,7 @@
 </tr>
 <tr>
 <td><code>[pdf]</code></td>
-<td><code>weasyprint</code>, <code>jinja2</code>, <code>segno</code></td>
+<td><code>tempest-common[pdf]</code> (<code>weasyprint</code>, <code>jinja2</code>, <code>segno</code>)</td>
 <td>PDF generation from HTML templates: <code>PdfRenderer</code>, five bundled typed documents, <code>make_pdf_router</code>, <code>tempest pdf</code>. <strong>Needs Pango + fontconfig on the system</strong> — see the recipe</td>
 </tr>
 <tr>
@@ -12992,7 +12992,7 @@
 </tr>
 <tr>
 <td><code>[storage-encryption]</code></td>
-<td><code>cryptography</code></td>
+<td><code>tempest-common[storage-encryption]</code> (<code>cryptography</code>)</td>
 <td>Encryption at rest of <code>LocalObjectStorageClient</code> (<code>encryption_keys</code>, <code>STORAGE_LOCAL_ENCRYPTION_KEYS</code>) and the <code>tempest storage encrypt-local</code> / <code>reencrypt-local</code> commands. <a href="../recipes/local-storage/#encryption-at-rest">Recipe</a></td>
 </tr>
 <tr>

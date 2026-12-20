@@ -1,5 +1,8 @@
 # Spreadsheets (.xlsx)
 
+!!! info "Shared core"
+    The framework-free core comes from [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/spreadsheet/); outside FastAPI (e.g. Django or scripts), import `tempest_common.spreadsheet` directly.
+
 A PDF is what you send when the numbers are final. A spreadsheet is what you
 send when **the recipient has to work with them**: sort, filter, re-total,
 check line by line. A budget, a price table, a reconciliation, a report

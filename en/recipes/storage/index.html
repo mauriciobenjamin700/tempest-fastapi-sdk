@@ -12975,6 +12975,10 @@
 
 
 <h1 id="object-storage-s3">Object storage — S3<a class="headerlink" href="#object-storage-s3" title="Permanent link">&para;</a></h1>
+<div class="admonition info">
+<p class="admonition-title">Shared core</p>
+<p>The framework-free core comes from <a href="https://mauriciobenjamin700.github.io/tempest-common/en/storage/"><code>tempest-common</code></a>; outside FastAPI (e.g. Django or scripts), import <code>tempest_common.storage</code> directly.</p>
+</div>
 <p><code>AsyncS3Client</code> is an async facade over the official <code>minio</code> package. It covers what a typical FastAPI service actually needs: buckets (ensure / exists / list / remove), object I/O (put / get / stream / stat / list / remove / copy) and presigned URLs (GET / PUT). Advanced operations (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) are reachable via the underlying <code>.client</code> attribute.</p>
 <div class="admonition tip">
 <p class="admonition-title">Why the wrapper exists</p>

@@ -32,16 +32,16 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[admin]` | `jinja2`, `itsdangerous` | `AdminSite`, `AdminModel`, `make_admin_router` |
 | `[admin-sql]` | `sqlglot` | console SQL do admin: `SqlShellService` + `SqlShellPolicy` (capacidades, tabelas permitidas/negadas, teto de linhas), análise real do statement, auditoria de toda tentativa |
 | `[auth]` | `bcrypt`, `PyJWT` | `PasswordUtils`, `JWTUtils`, fluxo bundled `UserAuthService` + `make_auth_router` |
-| `[cache]` | `redis` | `AsyncRedisManager` + `@cached` + `RedisIdempotencyStore` |
+| `[cache]` | `tempest-common[redis]` (`redis`) | `AsyncRedisManager` + `@cached` + `RedisIdempotencyStore` |
 | `[cli]` | `tempest-cli` (que exige `ruff`), `typer`, `click` | o comando `tempest` inteiro (`new`, `check`, `db`, …), gate de qualidade incluído. Ferramenta de dev: `uv add --dev "tempest-fastapi-sdk[cli]"` ou `uv tool install "tempest-fastapi-sdk[cli]"`. Sem ele nem o `[cli-ops]`, o `tempest` imprime a instrução de instalação e sai com código 2. Entra no `[all]`. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/cli.md) |
 | `[cli-ops]` | `typer`, `click` | o comando `tempest` sem o gate, para o servidor: `doctor`, `db`, `shell`, `user`, `routes` e os `[tool.tempest] commands` rodam; `tempest lint` e os outros comandos do gate saem com código 2 apontando o `[cli]`. Sem `tempest-cli`, sem `ruff`. O `[cli]` já o contém. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/cli/new-service.md#servidor-x-desenvolvimento-cli-ops-e-cli) |
 | `[genai-onnx]` | `onnxruntime`, `tokenizers` | inferência de modelo local exportado para ONNX, sem PyTorch no runtime |
 | `[genai-structured]` | `lm-format-enforcer` | saída estruturada garantida por gramática: o modelo local só consegue emitir JSON que casa com o schema |
 | `[genai-vlm]` | `pillow`, `torchvision` | modelo de visão-linguagem local: descrever imagem, responder pergunta sobre imagem |
 | `[openapi]` | `pyyaml` | ler spec OpenAPI em YAML para `tempest openapi-client` / `tempest openapi-errors` |
-| `[pdf-read]` | `pypdf` | **ler** PDF (extrair texto/páginas); o `[pdf]` é para **gerar** |
-| `[pdf-layout]` | `pdfplumber` | ler PDF **com layout e tabelas** (coluna recuperada, tabela como grade); mais lento que o `[pdf-read]` |
-| `[spreadsheet]` | `openpyxl` | planilhas `.xlsx`: leitura tipada, escrita e import em massa |
+| `[pdf-read]` | `tempest-common[pdf-read]` (`pypdf`) | **ler** PDF (extrair texto/páginas); o `[pdf]` é para **gerar** |
+| `[pdf-layout]` | `tempest-common[pdf-layout]` (`pdfplumber`) | ler PDF **com layout e tabelas** (coluna recuperada, tabela como grade); mais lento que o `[pdf-read]` |
+| `[spreadsheet]` | `tempest-common[spreadsheet]` (`openpyxl`) | planilhas `.xlsx`: leitura tipada, escrita e import em massa |
 | `[websocket]` | `websockets` | Driver de protocolo do `make_websocket_router` — sem ele o handshake devolve 404 |
 | `[email]` | `aiosmtplib`, `jinja2`, `email-validator` | `EmailUtils` (com `render_template` + templates Jinja2) |
 | `[faces]` | `onnxruntime`, `pillow`, `numpy` | reconhecimento facial em ONNX Runtime, sem opencv e sem torch: `FaceRecognizer` (detectar/embutir/comparar), `compare_faces`. Modelos de 16 MB baixados por `ensure_models()`. **Nenhuma biblioteca de sistema** |
@@ -66,14 +66,14 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[kurrentdb]` | `kurrentdbclient` (+ `grpcio`, `grpcio-tools`, `setuptools`, `protobuf`) | backend KurrentDB (antigo EventStoreDB) do event store: `KurrentDBEventStore`. O backend SQL (`SqlEventStore`) não precisa de extra. Entra no `[all]`. Pesa 34 MB numa venv limpa (`kurrentdbclient` 1.3.6: `grpc` 18 MB, `grpc_tools` 7,9 MB, `setuptools` 3,9 MB), porque o cliente pede `grpcio[protobuf]`; `pip-audit` sem advisory na resolução de 2026-11-12. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/event-sourcing.md) |
 | `[metrics]` | `psutil`, `nvidia-ml-py` | `MetricsUtils` |
 | `[mfa]` | `pyotp`, `segno` | `TOTPHelper` + endpoints MFA/2FA (TOTP) do fluxo bundled de auth + QR code do cadastro (`provisioning_qr_terminal`, `provisioning_qr_data_uri`) |
-| `[s3]` (até a 0.392.x: `[minio]`) | `minio` | `AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage` |
+| `[s3]` (até a 0.392.x: `[minio]`) | `tempest-common[s3]` (`minio`) | `AsyncS3Client`, `BucketRoutedS3Client`, `S3UploadStorage` |
 | `[modelops]` | `psutil`, `nvidia-ml-py`, `numpy` | benchmark de qualquer callable: latência, RAM, GPU e energia (`benchmark`, `NvmlPowerSampler`, `RaplEnergySampler`); monitoramento de deriva (`baseline_from_samples`, `PredictionMonitor`) e leitura do formato compacto (`read_compact`, `predict_compact`) |
 | `[modelops-compose]` | `ort-vision-sdk[compose]` | fundir um detector e um classificador num único `.onnx`: `fuse_detect_classify`. Rodar o grafo fundido é `[vision]` (`DetectClassify`), que não puxa `onnx` |
 | `[modelops-onnx]` | `onnx`, `onnxruntime` | análise estática, benchmark ONNX, `.onnx` → `.ort`, otimização de grafo e quantização — de grafos crus (`analyze_onnx`, `benchmark_onnx`, `export_onnx_to_ort`, `quantize_onnx_dynamic`) e de exports transformers (`optimize_hf_onnx`, `quantize_hf_onnx`) |
 | `[modelops-sklearn]` | `skl2onnx` | exportar modelos scikit-learn para ONNX (borda): `export_sklearn_to_onnx`, `verify_sklearn_onnx`, `edge_bundle` |
 | `[oidc]` | `PyJWT`, `cryptography` | verificação offline de access token de realm OIDC (Keycloak, Auth0, Okta …): `OIDCTokenVerifier`, e `OIDCProvider(token_verifier=...)` no login social |
 | `[otel]` | `opentelemetry-sdk`, exporter OTLP + instrumentações FastAPI/SQLAlchemy/httpx | instrumentação OpenTelemetry via `setup_tracing` |
-| `[pdf]` | `weasyprint`, `jinja2`, `segno` | geração de PDF a partir de templates HTML: `PdfRenderer`, cinco documentos prontos com schema tipado, `make_pdf_router`, `tempest pdf`. **Exige Pango + fontconfig no sistema** — veja a receita |
+| `[pdf]` | `tempest-common[pdf]` (`weasyprint`, `jinja2`, `segno`) | geração de PDF a partir de templates HTML: `PdfRenderer`, cinco documentos prontos com schema tipado, `make_pdf_router`, `tempest pdf`. **Exige Pango + fontconfig no sistema** — veja a receita |
 | `[postgres]` | `asyncpg` | driver async PostgreSQL para URLs `postgresql+asyncpg://` (produção) |
 | `[prometheus]` | `prometheus-client` | `PrometheusMiddleware`, `make_prometheus_router`, `make_prometheus_registry` |
 | `[queue]` | `faststream[rabbit]` | `MessageBroker.rabbitmq`, `AsyncQueueManager` |
@@ -84,7 +84,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[slides-mermaid]` | `playwright` | desenhar blocos `` ```mermaid `` no `MarkdownPdfRenderer` (`render_mermaid=True`). Exige `playwright install chromium`; por isso fica **fora do `[all]`** |
 | `[sqlite]` | `aiosqlite` | driver async SQLite para URLs `sqlite+aiosqlite://` (default de dev) |
 | `[ssr]` | `tempestweb` | SSR com HTMX: `build_web_app`, `make_htmx_router`, `Page`, helper `htmx` |
-| `[storage-encryption]` | `cryptography` | cifra em repouso do `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) e os comandos `tempest storage encrypt-local` / `reencrypt-local`. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/local-storage.md#cifra-em-repouso) |
+| `[storage-encryption]` | `tempest-common[storage-encryption]` (`cryptography`) | cifra em repouso do `LocalObjectStorageClient` (`encryption_keys`, `STORAGE_LOCAL_ENCRYPTION_KEYS`) e os comandos `tempest storage encrypt-local` / `reencrypt-local`. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/local-storage.md#cifra-em-repouso) |
 | `[tasks]` | `taskiq`, `taskiq-aio-pika` | `AsyncTaskBrokerManager`, `AsyncTaskScheduler` |
 | `[tasks-redis]` | `taskiq`, `taskiq-redis` | `TaskQueue.redis` / `TaskQueue.from_settings` sobre Redis Streams, result backend e o lease do scheduler |
 | `[tests]` | `pytest`, `pytest-asyncio`, `pytest-xdist` | a suíte do serviço e o `tempest test` em paralelo (o padrão desde o `tempest-cli` 0.6.0). Sem teto próprio; herda `pytest<10` do `pytest-asyncio` e `pluggy<2` do `pytest`. Ferramenta de teste, não helper — fica **fora do `[all]`**. [Receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/testing/parallel.md#a-suite-em-paralelo-o-padrao-do-tempest-test) |

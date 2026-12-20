@@ -1,5 +1,8 @@
 # Object storage — S3
 
+!!! info "Núcleo compartilhado"
+    O núcleo sem framework vem do [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/storage/); fora do FastAPI (ex.: Django ou scripts), importe `tempest_common.storage` direto.
+
 `AsyncS3Client` é uma fachada async sobre o pacote oficial `minio`. Cobre o que serviço FastAPI típico precisa: bucket (ensure/exists/list/remove), object I/O (put/get/stream/stat/list/remove/copy) e presigned URLs (GET/PUT). Operações avançadas (versioning, lifecycle XML, SSE-KMS, multipart fine-tuning) ficam acessíveis via atributo `.client`.
 
 !!! tip "Por que esse wrapper existe"

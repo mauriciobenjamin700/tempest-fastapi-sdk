@@ -13461,14 +13461,14 @@
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">strict_assets</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">max_concurrent</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_MAX_CONCURRENT_RENDERS&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS">DEFAULT_MAX_CONCURRENT_RENDERS</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS">DEFAULT_MAX_CONCURRENT_RENDERS</a></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
 </span></code></pre></div>
 
@@ -13479,9 +13479,7 @@
         <p>Renders HTML into PDF bytes.</p>
 <p>The Jinja environment looks in the project's <code>template_dir</code> first
 and falls back to the bundled templates, so a project overrides
-<code>receipt.html</code> by dropping a file of that name next to its own —
-the same shadowing rule
-:class:<code>~tempest_fastapi_sdk.utils.email.EmailUtils</code> uses.</p>
+<code>receipt.html</code> by dropping a file of that name next to its own.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -13513,14 +13511,14 @@ the same shadowing rule
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>What a template may load. The default
 denies every fetch. Only its rules are shared between
 renders: each render collects refusals in its own
-:meth:<code>~tempest_fastapi_sdk.pdf.AssetPolicy.for_render</code> copy,
+:meth:<code>~tempest_common.pdf.AssetPolicy.for_render</code> copy,
 so this instance's <code>refusals</code> is never read or cleared.</p>
               </div>
             </td>
@@ -13581,13 +13579,13 @@ set.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>What templates may load.
 <code>None</code> builds a policy that denies every fetch, which
-is enough for the bundled templates — their CSS is
+is enough for the bundled templates -- their CSS is
 inlined and images arrive as <code>data:</code> URIs. Safe to
 share across concurrent renders: each one collects its
 refusals in a private copy and reports them on its own
@@ -13636,7 +13634,7 @@ answer for an invoice.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS">DEFAULT_MAX_CONCURRENT_RENDERS</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.renderer.DEFAULT_MAX_CONCURRENT_RENDERS">DEFAULT_MAX_CONCURRENT_RENDERS</a></code>
             </td>
           </tr>
       </tbody>
@@ -13746,7 +13744,7 @@ PDF endpoint is frequently not the person the data came from.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When Jinja2 is missing — install the <code>[pdf]</code>
+                <p>When Jinja2 is missing -- install the <code>[pdf]</code>
 extra.</p>
               </div>
             </td>
@@ -13860,11 +13858,11 @@ without paying for layout.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TemplateNotFound&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.renderer.TemplateNotFound&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.renderer.TemplateNotFound">TemplateNotFound</a></code>
+                  <code><span title="tempest_common.pdf.errors.TemplateNotFound">TemplateNotFound</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When neither the project nor the SDK has
+                <p>When neither the project nor the package has
 a template by that name.</p>
               </div>
             </td>
@@ -13954,7 +13952,7 @@ widens nothing on its own.</p>
             <td>
               <div class="doc-md-description">
                 <p>Extra <code>write_pdf</code>
-options (<code>pdf_identifier</code>, <code>custom_metadata</code>, …).
+options (<code>pdf_identifier</code>, <code>custom_metadata</code>, ...).
 Passing any of these generally makes the output stop
 being byte-identical between runs.</p>
               </div>
@@ -14001,7 +13999,7 @@ being byte-identical between runs.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AssetRefused&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetRefused&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetRefused">AssetRefused</a></code>
+                  <code><span title="tempest_common.pdf.assets.AssetRefused">AssetRefused</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14151,7 +14149,7 @@ options.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TemplateNotFound&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.renderer.TemplateNotFound&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.renderer.TemplateNotFound">TemplateNotFound</a></code>
+                  <code><span title="tempest_common.pdf.errors.TemplateNotFound">TemplateNotFound</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14180,7 +14178,7 @@ options.</p>
 
 <a href="#tempest_fastapi_sdk.pdf.renderer.PdfRenderer.render_document" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">render_document</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">document</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">metadata</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">document</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">metadata</span><span class="p">:</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bytes">bytes</span></span>
 </span></code></pre></div>
 
@@ -14207,7 +14205,7 @@ second argument to keep in sync with it.</p>
                 <code>document</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14273,12 +14271,12 @@ options.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>
+                  <code><span title="tempest_common.errors.InvalidInputError">InvalidInputError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>When <code>document</code> is a
-:class:<code>PdfDocument</code> subclass that names no template —
+:class:<code>PdfDocument</code> subclass that names no template --
 the base class itself, or a subclass that forgot to set
 one.</p>
               </div>
@@ -14324,7 +14322,7 @@ one.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.NotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.not_found.NotFoundException">NotFoundException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;NotFoundException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.not_found.NotFoundException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.not_found.NotFoundException">NotFoundException</a></code>, <code><span title="tempest_common.pdf.errors.TemplateNotFound">TemplateNotFound</span></code></p>
 
 
 
@@ -14390,17 +14388,7 @@ one.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>list[str]: Names accepted by <code>tempest pdf render</code> and the</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>router, sorted.</p>
+                <p>list[str]: Names accepted by the CLI and the SDK router, sorted.</p>
               </div>
             </td>
           </tr>
@@ -14420,7 +14408,7 @@ one.</p>
 
 
 <a href="#tempest_fastapi_sdk.pdf.renderer.document_schema" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">document_schema</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">document_schema</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -14470,7 +14458,7 @@ one.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="type">type</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a>]</code>
+                  <code><span title="type">type</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14493,7 +14481,7 @@ one.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TemplateNotFound&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.renderer.TemplateNotFound&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.renderer.TemplateNotFound">TemplateNotFound</a></code>
+                  <code><span title="tempest_common.pdf.errors.TemplateNotFound">TemplateNotFound</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14529,7 +14517,7 @@ away from fixed.</p>
 
     <div class="doc doc-contents first">
 
-        <p>Directory holding the templates shipped with the SDK.</p>
+        <p>Directory holding the templates shipped with the package.</p>
 
     </div>
 
@@ -14584,13 +14572,13 @@ matches the container sizes services here actually run on; raise it with
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.DEFAULT_REMOTE_TIMEOUT&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.DEFAULT_REMOTE_TIMEOUT">DEFAULT_REMOTE_TIMEOUT</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.DEFAULT_REMOTE_TIMEOUT&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.DEFAULT_REMOTE_TIMEOUT">DEFAULT_REMOTE_TIMEOUT</a></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">max_bytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_MAX_ASSET_BYTES&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.DEFAULT_MAX_ASSET_BYTES&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.DEFAULT_MAX_ASSET_BYTES">DEFAULT_MAX_ASSET_BYTES</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.DEFAULT_MAX_ASSET_BYTES&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.DEFAULT_MAX_ASSET_BYTES">DEFAULT_MAX_ASSET_BYTES</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">refusals</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="list">list</span></span><span class="p">(),</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
 </span></code></pre></div>
@@ -14601,8 +14589,8 @@ matches the container sizes services here actually run on; raise it with
 
         <p>Which URLs a template may resolve while rendering.</p>
 <p>The default denies every fetch. That is deliberate: the bundled
-templates need no fetching at all — their CSS is handed to the
-renderer directly and images arrive as <code>data:</code> URIs — so the
+templates need no fetching at all -- their CSS is handed to the
+renderer directly and images arrive as <code>data:</code> URIs -- so the
 permissive settings exist for templates that genuinely need a local
 asset directory, and turning them on is a decision somebody makes on
 purpose.</p>
@@ -14640,7 +14628,7 @@ only when it resolves <em>inside</em> one of them, so neither
             <td>
               <div class="doc-md-description">
                 <p>Whether <code>http://</code> and <code>https://</code> may be
-fetched at all. <code>False</code> (default) — leaving it on means
+fetched at all. <code>False</code> (default) -- leaving it on means
 anything that reaches the template controls a request made
 from inside your network.</p>
               </div>
@@ -14676,7 +14664,7 @@ from inside your network.</p>
             <td>
               <div class="doc-md-description">
                 <p>Human-readable reasons collected by
-:meth:<code>refuse</code>. :class:<code>~tempest_fastapi_sdk.pdf.PdfRenderer</code>
+:meth:<code>refuse</code>. :class:<code>~tempest_common.pdf.PdfRenderer</code>
 never writes here: every render fetches through its own
 :meth:<code>for_render</code> copy and reports what it refused on the
 <code>AssetRefused</code> it raises (or the warning it logs), so this
@@ -14783,7 +14771,7 @@ this policy yourself.</p>
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AssetRefused&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetRefused&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetRefused">AssetRefused</a></code>
+                  <code><span title="tempest_common.pdf.errors.AssetRefused">AssetRefused</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14814,7 +14802,7 @@ what turns that into a real error at the end.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14822,7 +14810,7 @@ what turns that into a real error at the end.</p>
         <p>Return a copy with the same rules and an empty refusal list.</p>
 <p>A policy is configuration plus a collector, and only the
 configuration may be shared. One instance handed to several
-concurrent renders would let each read — and clear — the others'
+concurrent renders would let each read -- and clear -- the others'
 refusals, so one request's error could carry another request's
 URL, presigned token included. Each render fetches through its
 own copy instead.</p>
@@ -14849,7 +14837,7 @@ directory removed since then does not make the render raise
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14864,7 +14852,7 @@ directory removed since then does not make the render raise
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15014,7 +15002,7 @@ directory removed since then does not make the render raise
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AssetRefused&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetRefused&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetRefused">AssetRefused</a></code>
+                  <code><span title="tempest_common.pdf.errors.AssetRefused">AssetRefused</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15063,7 +15051,7 @@ path escapes all of them.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.ValidationException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>, <code><span title="tempest_common.pdf.errors.AssetRefused">AssetRefused</span></code></p>
 
 
 
@@ -15302,7 +15290,7 @@ and media type.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fail_on_errors</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UrlFetcher&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.UrlFetcher&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.UrlFetcher">UrlFetcher</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">fail_on_errors</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UrlFetcher&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.UrlFetcher&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.UrlFetcher">UrlFetcher</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15335,15 +15323,15 @@ document with a hole in it.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.AssetPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.AssetPolicy">AssetPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>The policy to enforce. Every refusal is
 appended to <code>policy.refusals</code>, so give each render its own
-collector — :meth:<code>AssetPolicy.for_render</code> — rather than one
+collector -- :meth:<code>AssetPolicy.for_render</code> -- rather than one
 instance shared across concurrent calls.
-:class:<code>~tempest_fastapi_sdk.pdf.PdfRenderer</code> does exactly
+:class:<code>~tempest_common.pdf.PdfRenderer</code> does exactly
 that on every render.</p>
               </div>
             </td>
@@ -15385,7 +15373,7 @@ something.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>UrlFetcher</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UrlFetcher&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.UrlFetcher&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.UrlFetcher">UrlFetcher</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UrlFetcher&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.UrlFetcher&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.UrlFetcher">UrlFetcher</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15395,7 +15383,7 @@ something.</p>
           </tr>
           <tr class="doc-section-item">
 <td></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UrlFetcher&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.assets.UrlFetcher&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.UrlFetcher">UrlFetcher</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;UrlFetcher&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.assets.UrlFetcher&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.assets.UrlFetcher">UrlFetcher</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15430,7 +15418,7 @@ something.</p>
     <div class="doc doc-contents first">
 
         <p>Ceiling for a single fetched asset, in bytes.</p>
-<p>A template that pulls a 400 MB image does not fail — it renders, slowly,
+<p>A template that pulls a 400 MB image does not fail -- it renders, slowly,
 holding the whole thing in memory per concurrent request. 5 MiB fits any
 logo, signature or chart a document needs and turns the pathological
 case into an error instead of an outage.</p>
@@ -15478,13 +15466,13 @@ with twenty images turns into a request that outlives any sane gateway.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
         <p>Base for a bundled document.</p>
 <p>A subclass names the template it renders through, which is how
-:meth:<code>~tempest_fastapi_sdk.pdf.renderer.PdfRenderer.render_document</code>
+:meth:<code>~tempest_common.pdf.renderer.PdfRenderer.render_document</code>
 resolves one from the payload alone.</p>
 
 
@@ -15512,7 +15500,7 @@ resolves one from the payload alone.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.PdfDocument.branding">branding</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Branding&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Branding&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Branding">Branding</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Branding&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Branding&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Branding">Branding</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15576,11 +15564,11 @@ resolves one from the payload alone.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
 
 
 
-        <p>A <em>recibo</em> — proof that an amount was paid.</p>
+        <p>A <em>recibo</em> -- proof that an amount was paid.</p>
 <p>Carries the amount in words, which is the element that keeps a
 figure from being altered after signing.</p>
 
@@ -15620,7 +15608,7 @@ figure from being altered after signing.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.ReceiptDocument.issuer">issuer</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15631,7 +15619,7 @@ figure from being altered after signing.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.ReceiptDocument.payer">payer</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15717,7 +15705,7 @@ figure from being altered after signing.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
 
 
 
@@ -15770,7 +15758,7 @@ figure from being altered after signing.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.QuoteDocument.issuer">issuer</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15781,7 +15769,7 @@ figure from being altered after signing.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.QuoteDocument.customer">customer</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15792,7 +15780,7 @@ figure from being altered after signing.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.QuoteDocument.items">items</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LineItem&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.LineItem&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.LineItem">LineItem</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LineItem&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.LineItem&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.LineItem">LineItem</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -15972,13 +15960,13 @@ figure from being altered after signing.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
 
 
 
         <p>A paginated tabular report.</p>
 <p>The header and footer repeat on every page and the page number reads
-<code>página X de Y</code>, which is what makes a printed listing usable —
+<code>página X de Y</code>, which is what makes a printed listing usable --
 somebody has to be able to tell a page is missing.</p>
 
 
@@ -16028,7 +16016,7 @@ somebody has to be able to tell a page is missing.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.ReportDocument.columns">columns</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReportColumn&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.ReportColumn&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ReportColumn">ReportColumn</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReportColumn&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.ReportColumn&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ReportColumn">ReportColumn</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16045,7 +16033,7 @@ somebody has to be able to tell a page is missing.</p>
               <div class="doc-md-description">
                 <p>Row mappings keyed by
 <code>ReportColumn.key</code>. A missing key prints empty rather than
-failing — a report is often assembled from partial data.</p>
+failing -- a report is often assembled from partial data.</p>
               </div>
             </td>
           </tr>
@@ -16106,7 +16094,7 @@ money columns. Printed in a final row.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
 
 
 
@@ -16149,7 +16137,7 @@ qualifying the parties.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.ContractDocument.parties">parties</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Party&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Party&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Party">Party</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16160,7 +16148,7 @@ qualifying the parties.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.ContractDocument.clauses">clauses</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Clause&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Clause&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Clause">Clause</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Clause&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Clause&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Clause">Clause</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16193,7 +16181,7 @@ qualifying the parties.</p>
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.documents.ContractDocument.signatories">signatories</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Signatory&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.Signatory&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Signatory">Signatory</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Signatory&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.Signatory&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.Signatory">Signatory</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16246,11 +16234,11 @@ qualifying the parties.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></code></p>
 
 
 
-        <p>A short receipt or label — half a page or less.</p>
+        <p>A short receipt or label -- half a page or less.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -16303,9 +16291,9 @@ qualifying the parties.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Text to encode as the QR code — a
+                <p>Text to encode as the QR code -- a
 verification URL, a Pix BR Code. Encoded by
-:func:<code>~tempest_fastapi_sdk.pdf.qr_data_uri</code> with the defaults
+:func:<code>~tempest_common.pdf.qr_data_uri</code> with the defaults
 calibrated for this template's <code>26mm</code> box, once, while the
 document validates: a payload too long for any QR version
 fails there, as a validation error, not at render.</p>
@@ -16320,7 +16308,7 @@ fails there, as a validation error, not at render.</p>
             <td>
               <div class="doc-md-description">
                 <p>QR code already encoded, as a <code>data:</code>
-URI — for a caller that needs its own encoder or settings.
+URI -- for a caller that needs its own encoder or settings.
 Mutually exclusive with <code>qr_content</code>.</p>
               </div>
             </td>
@@ -16390,7 +16378,7 @@ Mutually exclusive with <code>qr_content</code>.</p>
 <p>The encoding is cached together with the content it came from, and
 reused only while <code>qr_content</code> still matches. <code>model_copy(update=
 {"qr_content": ...})</code> runs no validator, so a cache keyed on
-nothing would keep printing the template's old QR on every copy —
+nothing would keep printing the template's old QR on every copy --
 the natural way to issue a batch of tickets from one document.</p>
 
 
@@ -16444,7 +16432,7 @@ the natural way to issue a batch of tickets from one document.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16480,7 +16468,7 @@ the natural way to issue a batch of tickets from one document.</p>
             <td>
               <div class="doc-md-description">
                 <p>CPF or CNPJ. Rendered through
-:func:<code>~tempest_fastapi_sdk.pdf.formatting.format_document</code>,
+:func:<code>~tempest_common.pdf.formatting.format_document</code>,
 which formats 11 and 14 digits and leaves anything else
 untouched.</p>
               </div>
@@ -16527,7 +16515,7 @@ untouched.</p>
             <td>
               <div class="doc-md-description">
                 <p>Additional labelled lines, printed in
-order — <code>{"Inscrição estadual": "123"}</code>.</p>
+order -- <code>{"Inscrição estadual": "123"}</code>.</p>
               </div>
             </td>
           </tr>
@@ -16576,7 +16564,7 @@ order — <code>{"Inscrição estadual": "123"}</code>.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16602,8 +16590,8 @@ order — <code>{"Inscrição estadual": "123"}</code>.</p>
               <div class="doc-md-description">
                 <p>Logo as a <code>data:</code> URI. A URI
 rather than a path because the default asset policy fetches
-nothing — see
-:class:<code>~tempest_fastapi_sdk.pdf.assets.AssetPolicy</code>.</p>
+nothing -- see
+:class:<code>~tempest_common.pdf.assets.AssetPolicy</code>.</p>
               </div>
             </td>
           </tr>
@@ -16697,7 +16685,7 @@ page, next to the page number.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16854,7 +16842,7 @@ must add up to the printed total.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16938,7 +16926,7 @@ must add up to the printed total.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -16973,7 +16961,7 @@ must add up to the printed total.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Their part — <code>CONTRATANTE</code>, <code>Testemunha</code>.</p>
+                <p>Their part -- <code>CONTRATANTE</code>, <code>Testemunha</code>.</p>
               </div>
             </td>
           </tr>
@@ -17033,7 +17021,7 @@ must add up to the printed total.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -17140,19 +17128,19 @@ carry an integer number of cents.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.pdf.documents.BUNDLED_DOCUMENTS" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">BUNDLED_DOCUMENTS</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="s2">"contract"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ContractDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.ContractDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ContractDocument">ContractDocument</a></span><span class="p">,</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="s2">"quote"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QuoteDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.QuoteDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.QuoteDocument">QuoteDocument</a></span><span class="p">,</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="s2">"receipt"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReceiptDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.ReceiptDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ReceiptDocument">ReceiptDocument</a></span><span class="p">,</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="s2">"report"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReportDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.ReportDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ReportDocument">ReportDocument</a></span><span class="p">,</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="s2">"voucher"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VoucherDocument&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.documents.VoucherDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.VoucherDocument">VoucherDocument</a></span><span class="p">,</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">BUNDLED_DOCUMENTS</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.PdfDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.PdfDocument">PdfDocument</a></span><span class="p">]]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="s2">"contract"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ContractDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.ContractDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ContractDocument">ContractDocument</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="s2">"quote"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;QuoteDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.QuoteDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.QuoteDocument">QuoteDocument</a></span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="s2">"receipt"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReceiptDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.ReceiptDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ReceiptDocument">ReceiptDocument</a></span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="s2">"report"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ReportDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.ReportDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.ReportDocument">ReportDocument</a></span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="s2">"voucher"</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;VoucherDocument&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.documents.VoucherDocument&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.documents.VoucherDocument">VoucherDocument</a></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">}</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Bundled document name to its schema.</p>
-<p>Drives <code>tempest pdf list</code> and the router's document endpoint, so a new
+<p>Drives the CLI listing and the SDK router's document endpoint, so a new
 bundled template is registered in exactly one place.</p>
 
     </div>
@@ -17175,24 +17163,24 @@ bundled template is registered in exactly one place.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QrErrorLevel&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QrErrorLevel">QrErrorLevel</a></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;QR_ERROR_CORRECTION&lt;/span&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QrErrorLevel&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QrErrorLevel">QrErrorLevel</a></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;QR_ERROR_CORRECTION&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QR_ERROR_CORRECTION&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_ERROR_CORRECTION">QR_ERROR_CORRECTION</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QR_ERROR_CORRECTION&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_ERROR_CORRECTION">QR_ERROR_CORRECTION</a></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">scale</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;QR_SCALE&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_SCALE">QR_SCALE</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_SCALE">QR_SCALE</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">border</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;QR_BORDER&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_BORDER">QR_BORDER</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_BORDER">QR_BORDER</a></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
@@ -17200,12 +17188,12 @@ bundled template is registered in exactly one place.</p>
 
         <p>Encode <code>content</code> as a PNG QR code in a <code>data:</code> URI.</p>
 <p>The result matches the <code>pattern</code> of
-:attr:<code>~tempest_fastapi_sdk.pdf.VoucherDocument.qr_data_uri</code>, so it
+:attr:<code>~tempest_common.pdf.VoucherDocument.qr_data_uri</code>, so it
 can be passed there directly; :attr:<code>VoucherDocument.qr_content
-&lt;tempest_fastapi_sdk.pdf.VoucherDocument.qr_content&gt;</code> calls this with
+&lt;tempest_common.pdf.VoucherDocument.qr_content&gt;</code> calls this with
 the defaults.</p>
 <p>Example:</p>
-<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_fastapi_sdk.pdf import qr_data_uri
+<div class="language-text highlight"><pre><span></span><code>&gt;&gt;&gt; from tempest_common.pdf import qr_data_uri
 &gt;&gt;&gt; qr_data_uri("https://example.com/v/42").startswith(
 ...     "data:image/png;base64,"
 ... )
@@ -17233,7 +17221,7 @@ True
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The text to encode — a verification URL, a Pix BR
+                <p>The text to encode -- a verification URL, a Pix BR
 Code. Encoded exactly as given, never "optimized" into a
 Micro QR.</p>
               </div>
@@ -17252,7 +17240,7 @@ Micro QR.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QrErrorLevel&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QrErrorLevel">QrErrorLevel</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QrErrorLevel&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QrErrorLevel">QrErrorLevel</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -17266,7 +17254,7 @@ Micro QR.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QR_ERROR_CORRECTION&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_ERROR_CORRECTION">QR_ERROR_CORRECTION</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QR_ERROR_CORRECTION&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_ERROR_CORRECTION">QR_ERROR_CORRECTION</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -17287,7 +17275,7 @@ Micro QR.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_SCALE">QR_SCALE</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QR_SCALE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_SCALE">QR_SCALE</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -17308,7 +17296,7 @@ Micro QR.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_BORDER">QR_BORDER</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QR_BORDER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QR_BORDER">QR_BORDER</a></code>
             </td>
           </tr>
       </tbody>
@@ -17364,7 +17352,7 @@ Micro QR.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>content</code> is empty, or too long for any QR
-version at <code>error</code> — <code>segno</code> raises
+version at <code>error</code> -- <code>segno</code> raises
 <code>DataOverflowError</code>, a <code>ValueError</code>.</p>
               </div>
             </td>
@@ -17419,14 +17407,14 @@ version at <code>error</code> — <code>segno</code> raises
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.qr.QrErrorLevel&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QrErrorLevel">QrErrorLevel</a></span><span class="p">]</span> <span class="o">=</span> <span class="s1">'h'</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.qr.QrErrorLevel&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.qr.QrErrorLevel">QrErrorLevel</a></span><span class="p">]</span> <span class="o">=</span> <span class="s1">'h'</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Default error correction: <code>H</code>, which recovers 30 % of the symbol.</p>
 <p>A voucher is printed, folded, carried in a pocket and scanned off a
-crease — damage is the normal case, not the edge case. The price is
+crease -- damage is the normal case, not the edge case. The price is
 density: <code>H</code> needs the most modules for a given payload, and the
 voucher's box is a fixed <code>26mm</code> square, so the modules get smaller.
 With <code>segno</code> 1.6.6 and the default margin (deterministic, so exact):</p>
@@ -17471,7 +17459,7 @@ for bigger modules.</p>
 the scale sets resolution, not size, and decoding did not change with
 it: scales 1, 2, 4 and 8 decoded the same payloads at the same dpi. What
 eight buys is margin against a viewer or print pipeline that smooths the
-image — the template asks it not to (<code>image-rendering: pixelated</code>
+image -- the template asks it not to (<code>image-rendering: pixelated</code>
 makes WeasyPrint write <code>/Interpolate false</code>; without it, <code>true</code>),
 and not every consumer honors the flag. It costs about 4 KiB per
 document: the voucher with a Pix BR Code measured 13 KiB at scale 8
@@ -17502,7 +17490,7 @@ against 9 KiB at scale 1.</p>
         <p>Default quiet zone, in modules, drawn inside the PNG.</p>
 <p>ISO/IEC 18004 asks for four. The voucher supplies the rest: the image
 sits inside <code>6mm</code> of white padding with a <code>5mm</code> gap to the text, and
-two modules are at most <code>2.08mm</code> — version 1, the largest module the
+two modules are at most <code>2.08mm</code> -- version 1, the largest module the
 box can hold (<code>26mm</code> over 25 modules). Drawing all four inside the
 image shrinks every module to pay for white the page already has: the
 66-character URL at version 8 spans 53 modules with two a side and 57
@@ -17824,7 +17812,7 @@ reads on a Brazilian statement.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>for 14, and the input unchanged otherwise — a foreign passport</p>
+                <p>for 14, and the input unchanged otherwise -- a foreign passport</p>
               </div>
             </td>
           </tr>
@@ -17978,7 +17966,7 @@ because a figure alone can be altered after signing.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Amount in cents. Must be non-negative — a receipt
+                <p>Amount in cents. Must be non-negative -- a receipt
 for a negative amount is a different document.</p>
               </div>
             </td>
@@ -18005,7 +17993,7 @@ for a negative amount is a different document.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>E.g. ``"mil duzentos e trinta e quatro reais e cinquenta e</p>
+                <p>E.g. ``"mil, duzentos e trinta e quatro reais e cinquenta e</p>
               </div>
             </td>
           </tr>
@@ -18601,7 +18589,7 @@ client can build a form without reading the SDK.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a></span><span class="p">]</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -18656,7 +18644,7 @@ client can build a form without reading the SDK.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18671,7 +18659,7 @@ client can build a form without reading the SDK.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18686,7 +18674,7 @@ client can build a form without reading the SDK.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a>]</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.PageText&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.PageText">PageText</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -18752,19 +18740,19 @@ client can build a form without reading the SDK.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.DEFAULT_PAGE_MARKER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PAGE_MARKER">DEFAULT_PAGE_MARKER</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.DEFAULT_PAGE_MARKER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PAGE_MARKER">DEFAULT_PAGE_MARKER</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">truncation_notice</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_TRUNCATION_NOTICE&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.DEFAULT_TRUNCATION_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_TRUNCATION_NOTICE">DEFAULT_TRUNCATION_NOTICE</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.DEFAULT_TRUNCATION_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_TRUNCATION_NOTICE">DEFAULT_TRUNCATION_NOTICE</a></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">partial_page_notice</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_PARTIAL_PAGE_NOTICE&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE">DEFAULT_PARTIAL_PAGE_NOTICE</a></span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE">DEFAULT_PARTIAL_PAGE_NOTICE</a></span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span>
 </span></code></pre></div>
 
@@ -18774,7 +18762,7 @@ client can build a form without reading the SDK.</p>
 <p>Truncation prefers page boundaries: whole pages are kept while they fit,
 because a page that survives is a page the model can cite. When not even
 the <strong>first</strong> page fits, the cut happens mid-page and
-<code>partial_page_notice</code> says so — returning nothing but a notice would
+<code>partial_page_notice</code> says so -- returning nothing but a notice would
 hand the model an empty prompt, which is the failure this module exists
 to prevent.</p>
 <p><strong>The result never exceeds <code>max_chars</code>.</strong> The notice is part of the
@@ -18819,7 +18807,7 @@ budget, not an addition to it.</p>
               <div class="doc-md-description">
                 <p>Ceiling on the returned length. <code>None</code>
 returns everything. Size it against the model's context window,
-not against the file — a window that overflows is silently
+not against the file -- a window that overflows is silently
 truncated by the daemon instead, with no notice at all.</p>
               </div>
             </td>
@@ -18846,7 +18834,7 @@ truncated by the daemon instead, with no notice at all.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.DEFAULT_PAGE_MARKER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PAGE_MARKER">DEFAULT_PAGE_MARKER</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.DEFAULT_PAGE_MARKER&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PAGE_MARKER">DEFAULT_PAGE_MARKER</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -18869,7 +18857,7 @@ page boundary. Receives <code>page</code> (last page included, always
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.DEFAULT_TRUNCATION_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_TRUNCATION_NOTICE">DEFAULT_TRUNCATION_NOTICE</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.DEFAULT_TRUNCATION_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_TRUNCATION_NOTICE">DEFAULT_TRUNCATION_NOTICE</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -18891,7 +18879,7 @@ inside page 1. Receives <code>page</code> and <code>total</code>.</p>
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE">DEFAULT_PARTIAL_PAGE_NOTICE</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_common.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.reader.DEFAULT_PARTIAL_PAGE_NOTICE">DEFAULT_PARTIAL_PAGE_NOTICE</a></code>
             </td>
           </tr>
       </tbody>
@@ -18923,7 +18911,7 @@ inside page 1. Receives <code>page</code> and <code>total</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>text layer — the signature of a scanned document.</p>
+                <p>text layer -- the signature of a scanned document.</p>
               </div>
             </td>
           </tr>
@@ -18967,11 +18955,11 @@ inside page 1. Receives <code>page</code> and <code>total</code>.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <p>A budget too small to carry the notice beside a real slice of text
-returns raw document text cut to <code>max_chars</code> — no notice, and no
+returns raw document text cut to <code>max_chars</code> -- no notice, and no
 page marker either. The marker is dropped for the same reason the
 notice is: it costs 16 characters that this regime does not have.
 Rendering it while it merely fit made the result <em>shrink</em> as the
-budget grew — measured on a 239-character page, <code>max_chars=16</code>
+budget grew -- measured on a 239-character page, <code>max_chars=16</code>
 returned 16 characters of document and <code>max_chars=17</code> returned
 one, the marker having eaten the rest. Paying more for less is not
 a trade-off a caller asked for.</p>
@@ -19025,7 +19013,7 @@ a trade-off a caller asked for.</p>
 
         <p>Separator written above each page's text.</p>
 <p>Not decoration: it gives a model something to cite when asked where a value
-came from. Override it to match the language of the surrounding prompt —
+came from. Override it to match the language of the surrounding prompt --
 a marker in a different language than the instruction is one more thing for
 the model to reconcile.</p>
 
@@ -19083,7 +19071,7 @@ shown, with no sign that a half is missing.</p>
 <p>Distinct from :data:<code>DEFAULT_TRUNCATION_NOTICE</code> on purpose: a reader (human
 or model) that sees this knows the last sentence may stop in the middle, so a
 value read near the end is not to be trusted the way a whole page is. Asking
-for a budget smaller than one page used to return <strong>only</strong> the notice — no
+for a budget smaller than one page used to return <strong>only</strong> the notice -- no
 document text at all, and 46 characters for a <code>max_chars=40</code>.</p>
 
     </div>
@@ -19103,15 +19091,15 @@ document text at all, and 46 characters for a <code>max_chars=40</code>.</p>
 
 <a href="#tempest_fastapi_sdk.pdf.pages.read_pdf_pages" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">read_pdf_pages</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">extractor</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfExtractorEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum">PdfExtractorEnum</a></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum.TEXT">TEXT</span></span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfPagesResult&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfPagesResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfPagesResult">PdfPagesResult</a></span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">data</span><span class="p">:</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">extractor</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfExtractorEnum&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.pages.PdfExtractorEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum">PdfExtractorEnum</a></span> <span class="o">=</span> <span class="n"><span title="tempest_common.pdf.pages.PdfExtractorEnum.TEXT">TEXT</span></span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfPagesResult&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.pages.PdfPagesResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfPagesResult">PdfPagesResult</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Read a PDF page by page, optionally recovering layout and tables.</p>
 <p>Both backends are synchronous and CPU-bound, so the work runs in a worker
-thread. A large scanned document can occupy that thread for seconds —
+thread. A large scanned document can occupy that thread for seconds --
 this is a call to bound with a timeout, not one to fan out.</p>
 
 
@@ -19147,7 +19135,7 @@ this is a call to bound with a timeout, not one to fan out.</p>
                 <code>extractor</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfExtractorEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum">PdfExtractorEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfExtractorEnum&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.pages.PdfExtractorEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum">PdfExtractorEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19156,7 +19144,7 @@ this is a call to bound with a timeout, not one to fan out.</p>
               </div>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum.TEXT">TEXT</span></code>
+                  <code><span title="tempest_common.pdf.pages.PdfExtractorEnum.TEXT">TEXT</span></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -19190,7 +19178,7 @@ this is a call to bound with a timeout, not one to fan out.</p>
       <tbody>
           <tr class="doc-section-item">
 <td><code>PdfPagesResult</code></td>            <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfPagesResult&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfPagesResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfPagesResult">PdfPagesResult</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfPagesResult&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.pages.PdfPagesResult&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfPagesResult">PdfPagesResult</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19223,7 +19211,7 @@ this is a call to bound with a timeout, not one to fan out.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfDecryptError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfDecryptError&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfDecryptError">PdfDecryptError</a></code>
+                  <code><span title="tempest_common.pdf.errors.PdfDecryptError">PdfDecryptError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19234,7 +19222,7 @@ not open it.</p>
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfExtractError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfExtractError&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfExtractError">PdfExtractError</a></code>
+                  <code><span title="tempest_common.pdf.errors.PdfExtractError">PdfExtractError</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19263,7 +19251,7 @@ not open it.</p>
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseStrEnum&lt;/span&gt; (&lt;code&gt;tempest_common.enums.BaseStrEnum&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.enums.BaseStrEnum">BaseStrEnum</a></code></p>
 
 
 
@@ -19297,8 +19285,8 @@ Needs <code>[pdf-read]</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>pdfplumber</code>. Slower, keeps layout positioning — which is
-what makes a multi-column page readable — and fills
+                <p><code>pdfplumber</code>. Slower, keeps layout positioning -- which is
+what makes a multi-column page readable -- and fills
 :attr:<code>PdfPage.tables</code>. Needs <code>[pdf-layout]</code>.</p>
               </div>
             </td>
@@ -19348,7 +19336,7 @@ what makes a multi-column page readable — and fills
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -19384,7 +19372,7 @@ what makes a multi-column page readable — and fills
             <td>
               <div class="doc-md-description">
                 <p>Plain text found on the page. Empty for a page with no
-text layer — a scan — rather than absent.</p>
+text layer -- a scan -- rather than absent.</p>
               </div>
             </td>
           </tr>
@@ -19447,7 +19435,7 @@ is <code>""</code>, never <code>None</code>, so a row is always a list of string
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.schemas.base.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseSchema&lt;/span&gt; (&lt;code&gt;tempest_common.schemas.BaseSchema&lt;/code&gt;)" href="../../admin-data-api/schemas/#tempest_fastapi_sdk.schemas.base.BaseSchema">BaseSchema</a></code></p>
 
 
 
@@ -19467,7 +19455,7 @@ is <code>""</code>, never <code>None</code>, so a row is always a list of string
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.pages.PdfPagesResult.extractor">extractor</span></code></td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfExtractorEnum&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum">PdfExtractorEnum</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfExtractorEnum&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.pages.PdfExtractorEnum&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfExtractorEnum">PdfExtractorEnum</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19489,7 +19477,7 @@ is <code>""</code>, never <code>None</code>, so a row is always a list of string
           <tr class="doc-section-item">
             <td><code><span title="tempest_fastapi_sdk.pdf.pages.PdfPagesResult.pages">pages</span></code></td>
             <td>
-                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfPage&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.pdf.pages.PdfPage&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfPage">PdfPage</a>]</code>
+                  <code><span title="list">list</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PdfPage&lt;/span&gt; (&lt;code&gt;tempest_common.pdf.pages.PdfPage&lt;/code&gt;)" href="#tempest_fastapi_sdk.pdf.pages.PdfPage">PdfPage</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -19553,7 +19541,7 @@ is <code>""</code>, never <code>None</code>, so a row is always a list of string
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ValidationException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.validation.ValidationException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.validation.ValidationException">ValidationException</a></code>, <code><span title="tempest_common.pdf.errors.PdfDecryptError">PdfDecryptError</span></code></p>
 
 
 
@@ -19612,11 +19600,160 @@ is <code>""</code>, never <code>None</code>, so a row is always a list of string
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code></p>
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppException&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.exceptions.base.AppException&lt;/code&gt;)" href="../../admin-data-api/exceptions/#tempest_fastapi_sdk.exceptions.base.AppException">AppException</a></code>, <code><span title="tempest_common.pdf.errors.PdfExtractError">PdfExtractError</span></code></p>
 
 
 
         <p>Parsing the PDF failed for a reason that is not a wrong password.</p>
+
+        <p>Initialize the exception, deriving page i18n from <code>details</code>.</p>
+<p>When <code>details</code> carries <code>"page"</code> (as <code>tempest_common.pdf.pages</code>
+passes on per-page extraction failures) and <code>message_key</code> is not
+given, selects <code>"PDF_PAGE_EXTRACT_FAILED"</code> with
+<code>message_params={"page": details["page"]}</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>message</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Override the class-level message.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>code</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Override the class-level error code.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>status_code</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Override the HTTP status code.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>details</code>
+            </td>
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Structured context dictionary.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>headers</code>
+            </td>
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="str">str</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Optional HTTP headers.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>message_key</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Explicit catalog key override.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>message_params</code>
+            </td>
+            <td>
+                  <code><span title="dict">dict</span>[<span title="str">str</span>, <span title="typing.Any">Any</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Explicit catalog params.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>field</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Input field name, if any.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
 

@@ -1,5 +1,8 @@
 # Planilhas (.xlsx)
 
+!!! info "Núcleo compartilhado"
+    O núcleo sem framework vem do [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/spreadsheet/); fora do FastAPI (ex.: Django ou scripts), importe `tempest_common.spreadsheet` direto.
+
 PDF é o que você envia quando os números estão fechados. Planilha é o que
 você envia quando **quem recebe precisa trabalhar com eles**: ordenar,
 filtrar, refazer o total, conferir linha a linha. Orçamento, tabela de

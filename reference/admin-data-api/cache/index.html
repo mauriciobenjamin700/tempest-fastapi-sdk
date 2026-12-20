@@ -8902,100 +8902,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label=" AsyncRedisManager">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;client
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client_proxy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;client_proxy
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.connect" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;connect
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.disconnect" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;disconnect
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.get_client_context" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;get_client_context
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.lifespan" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;lifespan
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client_dependency" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;client_dependency
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.health_check" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;health_check
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -12807,122 +12713,15 @@
 
     <div class="doc doc-contents first">
             <p class="doc doc-class-bases">
-              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LifespanDependencyMixin&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin&lt;/code&gt;)" href="../core/#tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin">LifespanDependencyMixin</a>[&#39;Redis&#39;]</code></p>
+              Bases: <code><span title="tempest_common.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</span></code>, <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LifespanDependencyMixin&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin&lt;/code&gt;)" href="../core/#tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin">LifespanDependencyMixin</a>[&#39;Redis&#39;]</code></p>
 
 
 
-        <p>Manage the lifecycle of a single async Redis client.</p>
-<p>Mirrors the public surface of
-:class:<code>tempest_fastapi_sdk.AsyncDatabaseManager</code> so application
-bootstrapping stays uniform across backends. The actual client is
-created on first :meth:<code>connect</code> call; in-process callers can use
-:meth:<code>get_client_context</code> from a FastAPI dependency or any async
-context manager.</p>
-
-
-<p><span class="doc-section-title">Attributes:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.url">url</span></code></td>
-            <td>
-                  <code><span title="str">str</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The Redis connection URL.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.decode_responses">decode_responses</span></code></td>
-            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Whether the underlying client
-decodes responses to <code>str</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-        <p>Initialize the manager (no connection opened yet).</p>
-
-
-<p><span class="doc-section-title">Parameters:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Type</th>
-          <th>Description</th>
-          <th>Default</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                <code>url</code>
-            </td>
-            <td>
-                  <code><span title="str">str</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The Redis URL (<code>redis://...</code> or
-<code>rediss://...</code> for TLS).</p>
-              </div>
-            </td>
-            <td>
-                <em>required</em>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>decode_responses</code>
-            </td>
-            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Whether to decode bytes to
-strings on every command.</p>
-              </div>
-            </td>
-            <td>
-                  <code>True</code>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td>
-                <code>**client_kwargs</code>
-            </td>
-            <td>
-                  <code><span title="typing.Any">Any</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>Extra kwargs forwarded to
-<code>redis.asyncio.Redis.from_url</code>.</p>
-              </div>
-            </td>
-            <td>
-                  <code>{}</code>
-            </td>
-          </tr>
-      </tbody>
-    </table>
+        <p>Manage a single async Redis client with FastAPI lifespan integration.</p>
+<p>Inherits the full connection lifecycle from
+:class:<code>tempest_common.cache.AsyncRedisManager</code> and adds
+:attr:<code>~tempest_fastapi_sdk.core.lifespan.LifespanDependencyMixin.lifespan_dependency</code>
+for FastAPI <code>Depends(..., scope="lifespan")</code>.</p>
 
 
 
@@ -12942,396 +12741,8 @@ strings on every command.</p>
 
 
 
-<div class="doc doc-object doc-attribute">
 
 
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">client</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">client</span><span class="p">:</span> <span class="n"><span title="redis.asyncio.Redis">Redis</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Return the live client.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>Redis</code></td>            <td>
-                  <code><span title="redis.asyncio.Redis">Redis</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The connected Redis client.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-<p><span class="doc-section-title">Raises:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-            <td>
-                  <code><span title="RuntimeError">RuntimeError</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>When :meth:<code>connect</code> was not called yet.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client_proxy" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">client_proxy</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client_proxy" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">client_proxy</span><span class="p">:</span> <span class="n"><span title="redis.asyncio.Redis">Redis</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Return a stable handle that stays valid across reconnects.</p>
-<p>Use this -- not :attr:<code>client</code> -- wherever a Redis-backed store
-has to be built <strong>before</strong> the lifespan runs, which is every
-store passed to <code>add_middleware</code>:</p>
-<p>.. code-block:: python</p>
-<div class="language-text highlight"><pre><span></span><code>redis = AsyncRedisManager(settings.REDIS_URL)
-
-app.add_middleware(
-    RateLimitMiddleware,
-    store=RedisRateLimitStore(redis.client_proxy),
-)
-</code></pre></div>
-<p>The same object comes back on every call, and each command it
-forwards resolves the client that is live at that moment, so a
-:meth:<code>disconnect</code> / :meth:<code>connect</code> cycle does not leave the
-store holding a dead client.</p>
-<p>It is a forwarding handle, not a <code>Redis</code> instance: the return
-type is declared as <code>Redis</code> so it type-checks into every store
-parameter, but <code>isinstance(manager.client_proxy, Redis)</code> is
-<code>False</code> and dunder protocols looked up on the type (<code>async
-with proxy</code>) do not forward. Reading an attribute before the
-first :meth:<code>connect</code> raises <code>RuntimeError</code>, same as
-:attr:<code>client</code> -- what changes is that <em>building</em> the store no
-longer does.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>Redis</code></td>            <td>
-                  <code><span title="redis.asyncio.Redis">Redis</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The forwarding handle onto the live client.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-    </div>
-
-</div>
-
-
-
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.connect" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">connect</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-async"><code>async</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.connect" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">connect</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Open the underlying Redis client.</p>
-<p>Safe to call multiple times — subsequent calls are no-ops
-while the same client is alive.</p>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.disconnect" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">disconnect</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-async"><code>async</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.disconnect" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">disconnect</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Close the underlying client and release its connection pool.</p>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.get_client_context" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">get_client_context</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-async"><code>async</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.get_client_context" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">get_client_context</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncGenerator">AsyncGenerator</span></span><span class="p">[</span><span class="n"><span title="redis.asyncio.Redis">Redis</span></span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Yield the live client inside an <code>async with</code> block.</p>
-<p>The manager owns the lifecycle — exiting the context does
-NOT close the underlying client. Use :meth:<code>disconnect</code>
-during application shutdown instead.</p>
-
-
-    <p><span class="doc-section-title">Yields:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>Redis</code></td>            <td>
-                  <code><span title="collections.abc.AsyncGenerator">AsyncGenerator</span>[<span title="redis.asyncio.Redis">Redis</span>, None]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The connected client.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.lifespan" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">lifespan</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-async"><code>async</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.lifespan" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">lifespan</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncGenerator">AsyncGenerator</span></span><span class="p">[</span><span class="n"><span title="redis.asyncio.Redis">Redis</span></span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Connect on entry, disconnect on exit, yielding the live client.</p>
-<p>Unlike :meth:<code>get_client_context</code>, this context manager owns the
-lifecycle. In a FastAPI app, prefer :attr:<code>lifespan_dependency</code>,
-which runs it once per application lifespan::</p>
-<div class="language-text highlight"><pre><span></span><code>Cache = Annotated[Redis, redis_manager.lifespan_dependency]
-</code></pre></div>
-
-
-    <p><span class="doc-section-title">Yields:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>Redis</code></td>            <td>
-                  <code><span title="collections.abc.AsyncGenerator">AsyncGenerator</span>[<span title="redis.asyncio.Redis">Redis</span>, None]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The connected client.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client_dependency" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">client_dependency</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-async"><code>async</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.client_dependency" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">client_dependency</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncIterator">AsyncIterator</span></span><span class="p">[</span><span class="n"><span title="redis.asyncio.Redis">Redis</span></span><span class="p">]</span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Async generator dependency suitable for FastAPI <code>Depends</code>.</p>
-
-
-    <p><span class="doc-section-title">Yields:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>Redis</code></td>            <td>
-                  <code><span title="collections.abc.AsyncIterator">AsyncIterator</span>[<span title="redis.asyncio.Redis">Redis</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>The connected client.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.health_check" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">health_check</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-async"><code>async</code></small>
-  </span>
-
-<a href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager.health_check" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">health_check</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
-</span></code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Return <code>True</code> when <code>PING</code> succeeds.</p>
-<p>Errors are caught and logged at WARNING level — the health
-router treats exceptions as a failed check.</p>
-
-
-    <p><span class="doc-section-title">Returns:</span></p>
-    <table>
-      <thead>
-        <tr>
-<th>Name</th>          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-          <tr class="doc-section-item">
-<td><code>bool</code></td>            <td>
-                  <code><span title="bool">bool</span></code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p><code>True</code> when the server responded with <code>PONG</code>.</p>
-              </div>
-            </td>
-          </tr>
-      </tbody>
-    </table>
-
-
-    </div>
-
-</div>
 
 
 
@@ -13350,7 +12761,7 @@ router treats exceptions as a failed check.</p>
 
 <a href="#tempest_fastapi_sdk.cache.decorator.cached" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">cached</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">redis</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncRedisManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</a></span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">redis</span><span class="p">:</span> <span class="n"><span title="tempest_common.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</span></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">ttl</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">300</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">key_prefix</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span>
@@ -13359,8 +12770,8 @@ router treats exceptions as a failed check.</p>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">deserializer</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="bytes">bytes</span></span><span class="p">],</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="json.loads">loads</span></span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">skip_cache</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">]],</span> <span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">namespace</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">tags</span><span class="p">:</span> <span class="n"><span title="tempest_fastapi_sdk.cache.decorator.TagSpec">TagSpec</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_fastapi_sdk.cache.decorator.F">F</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.cache.decorator.T">T</span></span><span class="p">]],</span> <span class="n"><span title="tempest_fastapi_sdk.cache.decorator.F">F</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.cache.decorator.T">T</span></span><span class="p">]]</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">tags</span><span class="p">:</span> <span class="n"><span title="tempest_common.cache.decorator.TagSpec">TagSpec</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="tempest_common.cache.decorator.F">F</span></span><span class="p">[</span><span class="n"><span title="tempest_common.cache.decorator.T">T</span></span><span class="p">]],</span> <span class="n"><span title="tempest_common.cache.decorator.F">F</span></span><span class="p">[</span><span class="n"><span title="tempest_common.cache.decorator.T">T</span></span><span class="p">]]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -13372,16 +12783,15 @@ the wrapped function runs and its result is stored with TTL
 without re-running the function.</p>
 <p><strong>Tag / namespace invalidation.</strong> When <code>namespace</code> and/or <code>tags</code>
 are set, every stored entry's key is also added to a Redis set per
-label (see :func:<code>tempest_fastapi_sdk.cache.namespace_registry_key</code>
+label (see :func:<code>tempest_common.cache.namespace_registry_key</code>
 / :func:<code>tag_registry_key</code>). A mutation then drops every dependent
 entry at once via
-:class:<code>tempest_fastapi_sdk.cache.CacheInvalidator</code>, instead of
+:class:<code>tempest_common.cache.CacheInvalidator</code>, instead of
 waiting out each TTL::</p>
 <div class="language-text highlight"><pre><span></span><code>@cached(redis, key_prefix="users:", namespace="profiles",
         tags=lambda args, kwargs: [f"user:{kwargs['user_id']}"])
 async def get_profile(*, user_id: int) -&gt; dict[str, Any]: ...
 
-# On update:
 await CacheInvalidator(redis, key_prefix="users:").invalidate_tag(
     f"user:{user_id}",
 )
@@ -13404,7 +12814,7 @@ await CacheInvalidator(redis, key_prefix="users:").invalidate_tag(
                 <code>redis</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncRedisManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</a></code>
+                  <code><span title="tempest_common.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13563,7 +12973,7 @@ decorator writes, cleared via
                 <code>tags</code>
             </td>
             <td>
-                  <code><span title="tempest_fastapi_sdk.cache.decorator.TagSpec">TagSpec</span></code>
+                  <code><span title="tempest_common.cache.decorator.TagSpec">TagSpec</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13592,7 +13002,7 @@ that entry (e.g. <code>f"user:{id}"</code>), cleared via
       <tbody>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.cache.decorator.F">F</span>[<span title="tempest_fastapi_sdk.cache.decorator.T">T</span>]], <span title="tempest_fastapi_sdk.cache.decorator.F">F</span>[<span title="tempest_fastapi_sdk.cache.decorator.T">T</span>]]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.cache.decorator.F">F</span>[<span title="tempest_common.cache.decorator.T">T</span>]], <span title="tempest_common.cache.decorator.F">F</span>[<span title="tempest_common.cache.decorator.T">T</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13602,7 +13012,7 @@ that entry (e.g. <code>f"user:{id}"</code>), cleared via
           </tr>
           <tr class="doc-section-item">
             <td>
-                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_fastapi_sdk.cache.decorator.F">F</span>[<span title="tempest_fastapi_sdk.cache.decorator.T">T</span>]], <span title="tempest_fastapi_sdk.cache.decorator.F">F</span>[<span title="tempest_fastapi_sdk.cache.decorator.T">T</span>]]</code>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="tempest_common.cache.decorator.F">F</span>[<span title="tempest_common.cache.decorator.T">T</span>]], <span title="tempest_common.cache.decorator.F">F</span>[<span title="tempest_common.cache.decorator.T">T</span>]]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13627,7 +13037,7 @@ that entry (e.g. <code>f"user:{id}"</code>), cleared via
 
 
 <a href="#tempest_fastapi_sdk.cache.invalidation.CacheInvalidator" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">CacheInvalidator</span><span class="p">(</span><span class="n">redis</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncRedisManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key_prefix</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">''</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">CacheInvalidator</span><span class="p">(</span><span class="n">redis</span><span class="p">:</span> <span class="n"><span title="tempest_common.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">key_prefix</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">''</span><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -13662,7 +13072,7 @@ await invalidator.invalidate_tag(f"user:{user_id}")
                 <code>redis</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncRedisManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</a></code>
+                  <code><span title="tempest_common.cache.redis_manager.AsyncRedisManager">AsyncRedisManager</span></code>
             </td>
             <td>
               <div class="doc-md-description">
