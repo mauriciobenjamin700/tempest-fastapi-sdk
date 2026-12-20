@@ -34,6 +34,7 @@ from fastapi.testclient import TestClient
 from pydantic import SecretStr
 from typer.testing import CliRunner
 
+from tempest_fastapi_sdk import BaseModel
 from tempest_fastapi_sdk.cli.main import app as cli_app
 
 pytestmark = pytest.mark.keeps_aiosqlite_threads
@@ -141,6 +142,16 @@ def scaffolded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     temporary directory before the scaffold is imported, so the run
     neither reads nor writes an ``app.db`` in the working directory.
 
+    The teardown also removes every table the scaffold registered on the
+    interpreter-wide ``BaseModel.metadata``. Under ``--dist worksteal`` a
+    worker that already ran this module can steal more of its tests later,
+    after another module ran, and set this fixture up again in the same
+    process: the fresh ``src`` import then declared ``users`` a second time
+    and failed with ``Table 'users' is already defined``, and the half-done
+    import left ``src.api.app`` partially initialized for the tests after it
+    (#1101). ``tests/cli/test_scaffold_runtime_reentry.py`` sets the fixture
+    up twice in one process.
+
     The teardown disposes the scaffold's database before forgetting its
     modules, then fails if any thread the module started is still alive:
     an ``aiosqlite`` worker left running here outlived the module and
@@ -154,6 +165,7 @@ def scaffolded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         Path: The generated project root.
     """
     threads_before = set(threading.enumerate())
+    tables_before: frozenset[str] = frozenset(BaseModel.metadata.tables)
     tmp_path = tmp_path_factory.mktemp("scaffold")
     previous_url = os.environ.get("DATABASE_URL")
     os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{tmp_path / 'test.db'}"
@@ -176,6 +188,8 @@ def scaffolded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
             sys.path.remove(str(project))
             _forget_src_modules()
             importlib.invalidate_caches()
+            for name in set(BaseModel.metadata.tables) - tables_before:
+                BaseModel.metadata.remove(BaseModel.metadata.tables[name])
             if previous_url is None:
                 os.environ.pop("DATABASE_URL", None)
             else:
