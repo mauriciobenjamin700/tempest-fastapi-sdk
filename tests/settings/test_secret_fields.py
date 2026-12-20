@@ -41,6 +41,8 @@ CASES: list[tuple[type[BaseModel], str, object, str]] = [
     (ZapSettings, "ZAP_WEBHOOK_SECRET", CANARY, CANARY),
     (ApifySettings, "APIFY_API_TOKEN", CANARY, CANARY),
     (GoogleDriveSettings, "GOOGLE_DRIVE_CREDENTIALS_JSON", CANARY, CANARY),
+    (GoogleDriveSettings, "GOOGLE_DRIVE_OAUTH_CLIENT_SECRET", CANARY, CANARY),
+    (GoogleDriveSettings, "GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN", CANARY, CANARY),
     (LinkedInSettings, "LINKEDIN_CLIENT_SECRET", CANARY, CANARY),
     (GooglePlacesSettings, "GOOGLE_PLACES_API_KEY", CANARY, CANARY),
     (JWTSettings, "JWT_SECRET", CANARY * 2, CANARY),

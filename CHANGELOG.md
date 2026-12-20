@@ -7,6 +7,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Google Drive com OAuth 2.0 de usuário (Gmail pessoal) e operações de
+  pasta (#1110).**
+  - **`OAuthRefreshTokenProvider` e `build_token_provider`** em
+    `tempest_fastapi_sdk.integrations.storage.google_drive.auth`: troca
+    `refresh_token` em `https://oauth2.googleapis.com/token`, cacheia o
+    *access token* até `TOKEN_REFRESH_MARGIN_SECONDS` antes de `expires_in`,
+    serializa chamadas concorrentes com `asyncio.Lock` e redige segredos
+    (inclusive literais de `client_secret`, `refresh_token` e access token)
+    em mensagens, `repr` e logs.
+  - **`GoogleDriveAuthRevokedException`** em
+    `tempest_fastapi_sdk.exceptions` (subclasse de `GoogleDriveException`,
+    `status_code = 502`, `code = "GOOGLE_DRIVE_AUTH_REVOKED"`): levantada em
+    `invalid_grant` com mensagem acionável orientando a reconectar o Drive.
+  - **Fluxo de consentimento com PKCE** em
+    `tempest_fastapi_sdk.integrations.storage.google_drive.oauth`:
+    `PKCEPair`, `generate_pkce_pair`, `build_google_drive_authorize_url`
+    (reaproveita `GoogleOAuthClient`, `access_type=offline`,
+    `prompt=consent`, escopo padrão
+    `https://www.googleapis.com/auth/drive.file`),
+    `exchange_google_drive_code` (envia `code_verifier`, retorna
+    `OAuthTokens` com `raw` sem segredos duplicados) e
+    `make_google_drive_connect_router` (`GET /connect` → Google →
+    `GET /callback`, cookie `HttpOnly` com `state` comparado em tempo
+    constante e entrega dos tokens ao callback `on_tokens`).
+  - **Operações de pasta em `GoogleDriveClient`**: `DRIVE_FOLDER_MIME_TYPE`,
+    `create_folder(name, parent_id=None)`, `find_folder(name, parent_id=None)`
+    (filtra `trashed = false` e `mimeType` de pasta, com `escape_query_value`),
+    `ensure_folder_path(segments, root_id=None)` (idempotente),
+    `list_children(folder_id)` (paginado, retorna `[]` quando vazio) e
+    `upload(..., parent_id=...)`. Os helpers compartilhados de parsing e retry
+    foram movidos para `_client_support.py` (reexportados em `client.py`).
+  - **`GoogleDriveSettings` e `GoogleDriveUploadStorage`**: novos campos
+    `GOOGLE_DRIVE_AUTH` (padrão `"service_account"`),
+    `GOOGLE_DRIVE_OAUTH_CLIENT_ID`, `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET`
+    (`SecretStr`) e `GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN` (`SecretStr`), sem
+    renomear nenhuma variável existente; `GoogleDriveOAuthStorageKwargs` /
+    `google_drive_oauth_kwargs()`, `GoogleDriveUploadStorage.from_oauth()` e
+    `GoogleDriveUploadStorage.from_settings()`.
+  - **Docs bilíngues**: nova receita
+    `docs/recipes/google-drive-gmail-backup.md` (+ `.en.md`) com links
+    oficiais do Google conferidos com HTTP 200 e roteiro manual contra o
+    Google real; atualização de `docs/recipes/google-drive.md` (+ `.en.md`),
+    `docs/recipes/settings.md` (+ `.en.md`), índices, `mkdocs.yml` e
+    referência.
+
 ## [1.3.6] — 2026-12-20
 
 ### Changed

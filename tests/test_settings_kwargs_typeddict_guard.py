@@ -93,6 +93,7 @@ from tempest_fastapi_sdk.settings import (
     GitHubOAuthKwargs,
     GmapsScraperHTTPKwargs,
     GmapsScraperSettings,
+    GoogleDriveOAuthStorageKwargs,
     GoogleDriveSettings,
     GoogleDriveStorageKwargs,
     GoogleOAuthKwargs,
@@ -187,6 +188,10 @@ KWARGS_TARGETS: dict[
     (GoogleDriveSettings, "google_drive_kwargs"): (
         GoogleDriveStorageKwargs,
         (GoogleDriveUploadStorage.from_service_account,),
+    ),
+    (GoogleDriveSettings, "google_drive_oauth_kwargs"): (
+        GoogleDriveOAuthStorageKwargs,
+        (GoogleDriveUploadStorage.from_oauth,),
     ),
     (GmapsScraperSettings, "gmaps_scraper_http_kwargs"): (
         GmapsScraperHTTPKwargs,
@@ -710,6 +715,7 @@ def check_all(
     HostBridgeConfig(**hb_s.hostbridge_kwargs())
     RemoteHostBridge(**hb_s.remote_hostbridge_kwargs())
     GoogleDriveUploadStorage.from_service_account(**gd_s.google_drive_kwargs())
+    GoogleDriveUploadStorage.from_oauth(**gd_s.google_drive_oauth_kwargs())
     gmaps_scraper_http_client(**gm_s.gmaps_scraper_http_kwargs())
     HTTPClient(**gm_s.gmaps_scraper_http_kwargs())
     google_places_http_client(**gp_s.google_places_http_kwargs())

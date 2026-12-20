@@ -28,6 +28,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator, AsyncIterator, Mapping, Sequence
 from datetime import timedelta
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import httpx
 
@@ -43,8 +44,11 @@ from tempest_fastapi_sdk.exceptions.upload import (
 from tempest_fastapi_sdk.exceptions.validation import ValidationException
 from tempest_fastapi_sdk.integrations.storage.google_drive.auth import (
     DRIVE_SCOPE,
+    GOOGLE_TOKEN_URI,
+    OAuthRefreshTokenProvider,
     ServiceAccountCredentials,
     ServiceAccountTokenProvider,
+    build_token_provider,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
     DEFAULT_UPLOAD_CHUNK_SIZE,
@@ -54,6 +58,9 @@ from tempest_fastapi_sdk.integrations.storage.google_drive.client import (
     escape_query_value,
 )
 from tempest_fastapi_sdk.utils.storage_backends import ContentValidator, UploadResult
+
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.settings.google_drive import GoogleDriveSettings
 
 TEMPEST_KEY_PROPERTY: str = "tempest_key"
 """The ``appProperties`` key that holds the ``UploadStorage`` key."""
@@ -187,6 +194,145 @@ class GoogleDriveUploadStorage:
             chunk_size=chunk_size,
         )
         return cls(client, folder_id=folder_id, drive_id=drive_id, http_client=owned)
+
+    @classmethod
+    def from_oauth(
+        cls,
+        *,
+        folder_id: str,
+        client_id: str,
+        client_secret: str,
+        refresh_token: str,
+        drive_id: str | None = None,
+        http_client: httpx.AsyncClient | None = None,
+        token_uri: str = GOOGLE_TOKEN_URI,
+        chunk_size: int = DEFAULT_UPLOAD_CHUNK_SIZE,
+    ) -> GoogleDriveUploadStorage:
+        """Build the backend from a user's OAuth 2.0 refresh token.
+
+        The keywords ``folder_id``, ``client_id``, ``client_secret``,
+        ``refresh_token`` and ``drive_id`` are what
+        :meth:`~tempest_fastapi_sdk.settings.GoogleDriveSettings.google_drive_oauth_kwargs`
+        returns.
+
+        Args:
+            folder_id (str): Target folder id in the user's Drive.
+            client_id (str): OAuth 2.0 client ID.
+            client_secret (str): OAuth 2.0 client secret.
+            refresh_token (str): Stored refresh token for the Drive account.
+            drive_id (str | None): Shared Drive holding the folder, if any.
+            http_client (httpx.AsyncClient | None): Client for the token
+                endpoint and the API. ``None`` builds one the backend owns
+                and closes in :meth:`aclose`.
+            token_uri (str): Google's OAuth 2.0 token endpoint.
+            chunk_size (int): Resumable piece size, a multiple of 256 KiB.
+
+        Returns:
+            GoogleDriveUploadStorage: The backend.
+
+        Raises:
+            ValueError: When ``folder_id`` or any OAuth credential is empty.
+        """
+        if not folder_id:
+            raise ValueError(
+                "GoogleDriveUploadStorage needs a folder_id (GOOGLE_DRIVE_FOLDER_ID)."
+            )
+        owned: httpx.AsyncClient | None = None
+        if http_client is None:
+            owned = http = httpx.AsyncClient(timeout=DEFAULT_HTTP_TIMEOUT_SECONDS)
+        else:
+            http = http_client
+        provider = OAuthRefreshTokenProvider(
+            client_id=client_id,
+            client_secret=client_secret,
+            refresh_token=refresh_token,
+            http_client=http,
+            token_uri=token_uri,
+        )
+        client = GoogleDriveClient(
+            token_provider=provider,
+            http_client=http,
+            chunk_size=chunk_size,
+        )
+        return cls(client, folder_id=folder_id, drive_id=drive_id, http_client=owned)
+
+    @classmethod
+    def from_settings(
+        cls,
+        settings: GoogleDriveSettings,
+        *,
+        http_client: httpx.AsyncClient | None = None,
+        scopes: Sequence[str] = (DRIVE_SCOPE,),
+        token_uri: str = GOOGLE_TOKEN_URI,
+        chunk_size: int = DEFAULT_UPLOAD_CHUNK_SIZE,
+    ) -> GoogleDriveUploadStorage:
+        """Build the backend choosing service account or OAuth from ``settings``.
+
+        Reads ``settings.GOOGLE_DRIVE_AUTH`` (default ``"service_account"``)
+        and delegates token-provider construction to
+        :func:`build_token_provider`.
+
+        Args:
+            settings (GoogleDriveSettings): Configured Drive settings.
+            http_client (httpx.AsyncClient | None): Client for the token
+                endpoint and the API. ``None`` builds one the backend owns
+                and closes in :meth:`aclose`.
+            scopes (Sequence[str]): OAuth scopes for ``service_account`` mode.
+            token_uri (str): OAuth 2.0 token endpoint for ``oauth`` mode.
+            chunk_size (int): Resumable piece size, a multiple of 256 KiB.
+
+        Returns:
+            GoogleDriveUploadStorage: The backend.
+
+        Raises:
+            ValueError: When ``GOOGLE_DRIVE_FOLDER_ID`` is empty, the auth
+                mode is invalid, or the selected mode's credentials are
+                missing.
+        """
+        folder_id = settings.GOOGLE_DRIVE_FOLDER_ID
+        if not folder_id:
+            raise ValueError(
+                "GoogleDriveUploadStorage needs a folder_id (GOOGLE_DRIVE_FOLDER_ID)."
+            )
+        owned: httpx.AsyncClient | None = None
+        if http_client is None:
+            owned = http = httpx.AsyncClient(timeout=DEFAULT_HTTP_TIMEOUT_SECONDS)
+        else:
+            http = http_client
+        provider = build_token_provider(
+            auth_mode=settings.GOOGLE_DRIVE_AUTH,
+            http_client=http,
+            credentials_path=settings.GOOGLE_DRIVE_CREDENTIALS_PATH or None,
+            credentials_json=(
+                settings.GOOGLE_DRIVE_CREDENTIALS_JSON.get_secret_value() or None
+            ),
+            client_id=settings.GOOGLE_DRIVE_OAUTH_CLIENT_ID or None,
+            client_secret=(
+                settings.GOOGLE_DRIVE_OAUTH_CLIENT_SECRET.get_secret_value() or None
+            ),
+            refresh_token=(
+                settings.GOOGLE_DRIVE_OAUTH_REFRESH_TOKEN.get_secret_value() or None
+            ),
+            token_uri=token_uri,
+            scopes=scopes,
+        )
+        principal_email = (
+            provider.credentials.client_email
+            if isinstance(provider, ServiceAccountTokenProvider)
+            else None
+        )
+        client = GoogleDriveClient(
+            token_provider=provider,
+            http_client=http,
+            principal_email=principal_email,
+            chunk_size=chunk_size,
+        )
+        return cls(
+            client,
+            folder_id=folder_id,
+            drive_id=settings.GOOGLE_DRIVE_DRIVE_ID or None,
+            http_client=owned,
+        )
 
     async def aclose(self) -> None:
         """Close the HTTP client this backend built, if it built one."""

@@ -272,6 +272,59 @@ class GoogleDriveFolderNotFoundException(GoogleDriveException):
         self.details["folder_id"] = folder_id
 
 
+class GoogleDriveAuthRevokedException(GoogleDriveException):
+    """Raised when Google's token endpoint rejects a refresh token (``invalid_grant``).
+
+    A user OAuth refresh token stops working when the user revokes access,
+    changes their password under certain conditions, leaves the token unused,
+    or — for an OAuth consent screen still in *Testing* mode — seven days
+    after issuance. Retrying the same refresh token can never succeed, so
+    the caller must ask the account owner to reconnect Google Drive.
+
+    Subclasses :class:`GoogleDriveException` with ``status_code = 502`` so
+    ``except GoogleDriveException`` keeps catching it and a downstream Drive
+    token revocation is not mistaken for the end user's own session expiring.
+    """
+
+    status_code: int = 502
+    message: str = (
+        "Google Drive authorization was revoked or expired; reconnect Google Drive"
+    )
+    code: str = "GOOGLE_DRIVE_AUTH_REVOKED"
+    details_example: ClassVar[dict[str, Any]] = {
+        "status": 400,
+        "reason": "invalid_grant",
+    }
+
+    def __init__(
+        self,
+        *,
+        upstream_status: int | None = 400,
+        reason: str | None = "invalid_grant",
+        message: str | None = None,
+    ) -> None:
+        """Initialize the exception.
+
+        Args:
+            upstream_status (int | None): Google's HTTP status, normally
+                ``400``.
+            reason (str | None): Google's OAuth error string, normally
+                ``"invalid_grant"``.
+            message (str | None): Override the message. Already redacted
+                by the caller when it quotes an upstream body.
+        """
+        super().__init__(
+            upstream_status=upstream_status,
+            reason=reason,
+            message=message
+            or (
+                "Google Drive authorization was revoked or expired "
+                f"({reason or 'invalid_grant'}). Reconnect Google Drive "
+                "to grant a new refresh token."
+            ),
+        )
+
+
 class ApifyRequestException(AppException):
     """Raised when an Apify actor request fails over HTTP or returns invalid data.
 
@@ -635,6 +688,7 @@ __all__: list[str] = [
     "ApifyRequestException",
     "EmailDeliveryException",
     "GmapsScraperJobError",
+    "GoogleDriveAuthRevokedException",
     "GoogleDriveException",
     "GoogleDriveFolderNotFoundException",
     "GooglePlacesException",
