@@ -12751,9 +12751,9 @@ time</strong> to each, chats over <strong>real-time chat</strong>, gets <strong>
 for the current user.</p>
 <div class="admonition info">
 <p class="admonition-title">What you need</p>
-<p>The SDK core + the <code>[geo]</code> extra. The <code>httpx</code> the geocoder and OSRM use
-already ships with the base package, and the extra pulls only that same
-<code>httpx</code>: declaring <code>[geo]</code> records the intent in the service's
+<p>The SDK core + the <code>[geo]</code> extra. <code>tempest-geo</code> (with the <code>httpx</code> the
+geocoder and OSRM use) already ships with the base package, and the extra
+pulls only that same <code>tempest-geo</code>: declaring <code>[geo]</code> records the intent in the service's
 <code>pyproject.toml</code>. Chat,
 reviews and the notification SSE are core (no extra); Web Push needs the
 <code>[webpush]</code> extra — <code>uv add "tempest-fastapi-sdk[webpush]"</code>. Redis is

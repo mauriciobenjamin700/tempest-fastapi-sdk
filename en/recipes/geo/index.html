@@ -12942,14 +12942,18 @@ schemas:</p>
   <a href="https://project-osrm.org/">OSRM</a> server (open-source, free, self-hostable
   or the public demo server). Gives true road geometry.</li>
 </ul>
-<p>Everything imports <strong>without</strong> the extra. Only <code>OSRMBackend</code> needs <code>httpx</code>:</p>
+<div class="admonition info">
+<p class="admonition-title">The core comes from <code>tempest-geo</code></p>
+<p>Since 1.3.5 it lives in <a href="https://mauriciobenjamin700.github.io/tempest-geo/en/"><code>tempest-geo</code></a>, which the SDK installs (<code>httpx</code> included) and
+re-exports: these imports serve the same objects. Outside FastAPI, in Django or a script, use it
+directly (<a href="https://mauriciobenjamin700.github.io/tempest-geo/en/recipes/django/">Django recipe</a>). The <code>[geo]</code> extra records the intent:</p>
+</div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[geo]"</span>
 </span></code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">No paid API</p>
-<p>The offline layer makes no network calls at all. OSRM is free software —
-use the public demo server or run your own
-(<code>docker run osrm/osrm-backend</code>). No paid key on either path.</p>
+<p>The offline layer makes no network calls at all. OSRM is free software — use the public demo
+server or run your own (<code>docker run osrm/osrm-backend</code>). No paid key on either path.</p>
 </div>
 <h2 id="straight-line-distance">Straight-line distance<a class="headerlink" href="#straight-line-distance" title="Permanent link">&para;</a></h2>
 <p><code>haversine_km</code> takes two <code>Coordinate</code>s (latitude/longitude in decimal

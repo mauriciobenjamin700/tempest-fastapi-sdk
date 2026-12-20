@@ -262,7 +262,7 @@ agora quero ver de picos pra teresina amanhã -> 2026-11-14 False
     próprio relógio, mostrando só as viagens de hoje que ainda vão sair.
 
 A qualidade é fixada por uma tabela de 65 frases reais
-(`tests/geo/test_trip_intent.py`), vindas da busca de viagem em produção do
+(`tests/geo/test_trip_intent.py`, na suíte do `tempest-geo`), vindas da busca de viagem em produção do
 BusCar. Mudança que quebre uma linha é regressão da busca.
 
 ## Por nome e por código
@@ -458,7 +458,8 @@ O índice é montado uma vez por processo e fica em memória.
     mesmos 5571 códigos. A lista de `list_states()` (receita
     [Helpers BR](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/br-helpers.md)) conta 5606 porque inclui as 35 regiões
     administrativas do DF; aqui elas são apelidos de Brasília. Para atualizar:
-    `uv run python scripts/regen_br_municipalities.py`. O arquivo da
+    `uv run python scripts/regen_br_municipalities.py`, no repositório do
+    `tempest-geo`. O arquivo da
     `kelvins` é lido de um **commit fixado** (`503e2f70`) e recusado se o
     SHA-256 não bater, com teto de tamanho e parse estrito do CSV; o mesmo
     commit que o `tempest-react-sdk` usa. Um teste fixa o hash dos dados,

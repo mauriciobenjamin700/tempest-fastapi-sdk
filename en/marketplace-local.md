@@ -14,9 +14,9 @@ Components exercised at once: **geo** (`GeoPointMixin` +
 for the current user.
 
 !!! info "What you need"
-    The SDK core + the `[geo]` extra. The `httpx` the geocoder and OSRM use
-    already ships with the base package, and the extra pulls only that same
-    `httpx`: declaring `[geo]` records the intent in the service's
+    The SDK core + the `[geo]` extra. `tempest-geo` (with the `httpx` the
+    geocoder and OSRM use) already ships with the base package, and the extra
+    pulls only that same `tempest-geo`: declaring `[geo]` records the intent in the service's
     `pyproject.toml`. Chat,
     reviews and the notification SSE are core (no extra); Web Push needs the
     `[webpush]` extra — `uv add "tempest-fastapi-sdk[webpush]"`. Redis is

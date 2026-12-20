@@ -12940,7 +12940,12 @@ mesmos schemas:</p>
   <a href="https://project-osrm.org/">OSRM</a> (open-source, grátis, self-hostável ou
   o servidor de demonstração público). Dá a geometria real da estrada.</li>
 </ul>
-<p>Tudo importa <strong>sem</strong> o extra. Só o <code>OSRMBackend</code> precisa de <code>httpx</code>:</p>
+<div class="admonition info">
+<p class="admonition-title">O núcleo vem do <code>tempest-geo</code></p>
+<p>Desde a 1.3.5 ele mora no <a href="https://mauriciobenjamin700.github.io/tempest-geo/"><code>tempest-geo</code></a>, que o SDK instala (com o <code>httpx</code>) e
+reexporta: estes imports servem os mesmos objetos. Fora do FastAPI, num projeto Django ou num
+script, use-o direto (<a href="https://mauriciobenjamin700.github.io/tempest-geo/recipes/django/">receita Django</a>). O extra <code>[geo]</code> registra a intenção:</p>
+</div>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[geo]"</span>
 </span></code></pre></div>
 <div class="admonition info">

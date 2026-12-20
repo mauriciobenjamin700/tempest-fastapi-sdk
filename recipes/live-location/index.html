@@ -12705,8 +12705,8 @@ diferentes em cada um. <code>tempest_fastapi_sdk.geo</code> traz a peça pronta:
 <code>LivePositionSchema</code>, <code>LivePositionStore</code> e <code>make_live_position_router</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[cache,geo]"</span>
 </span></code></pre></div>
-<p><code>[cache]</code> traz o <code>redis</code>; <code>[geo]</code> traz o <code>httpx</code> do <code>OSRMBackend</code> (só
-necessário para a ETA pela rota real).</p>
+<p><code>[cache]</code> traz o <code>redis</code>; <code>[geo]</code> traz o <code>tempest-geo</code>, que já vem na
+base com o <code>httpx</code> do <code>OSRMBackend</code> (usado na ETA pela rota real).</p>
 <h2 id="o-exemplo-completo-carona">O exemplo completo: carona<a class="headerlink" href="#o-exemplo-completo-carona" title="Permanent link">&para;</a></h2>
 <p>Uma carona com motorista, dois passageiros que pagaram (cada um com o seu
 ponto de embarque) e uma terceira pessoa que não pagou. Copie, rode com um

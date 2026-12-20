@@ -12691,6 +12691,7 @@
 <p>Requires <strong>Python 3.12+</strong> (3.12, 3.13 and 3.14) and <strong>FastAPI 0.166.0+</strong>, the release that added lifespan dependencies (<a href="../recipes/lifespan-dependencies/">recipe</a>).</p>
 <p>Since 1.3.1 the base package brings <a href="https://mauriciobenjamin700.github.io/tempest-common/en/"><code>tempest-common</code></a> (only <code>pydantic</code>, <code>httpx</code> and <code>typing-extensions</code>), where <code>BaseSchema</code>, the enum bases, the request id, the <code>HTTPClient</code> with its retry and SSRF guard, <code>ModelLifecycle</code> and <code>tempest_fastapi_sdk.text</code> come from. The imports stay the same: <code>tempest_fastapi_sdk.schemas.base.BaseSchema</code> is the same object as <code>tempest_common.schemas.BaseSchema</code>.</p>
 <p>It also brings <a href="https://mauriciobenjamin700.github.io/tempest-agents/en/"><code>tempest-agents</code></a> (only <code>pydantic</code>, <code>httpx</code> and <code>tempest-common</code>), where agents, RAG and providers live, without FastAPI or SQLAlchemy. <code>tempest_fastapi_sdk.genai</code> and <code>tempest_fastapi_sdk.agents</code> re-export the same objects from their usual paths, and each <code>[genai*]</code> extra installs the matching <code>tempest-agents</code> extra (<code>[genai]</code> → <code>[local]</code>, <code>[genai-rag]</code> → <code>[rag]</code> plus <code>pgvector</code>, the others without the prefix).</p>
+<p>Since 1.3.5 it also brings <a href="https://mauriciobenjamin700.github.io/tempest-geo/en/"><code>tempest-geo</code></a> (only <code>pydantic</code>, <code>httpx</code> and <code>tempest-common</code>), where the geolocation core lives: distance, routing, geocoding, live position, fleet traffic and the offline Brazil data, without FastAPI or SQLAlchemy. <code>tempest_fastapi_sdk.geo</code> re-exports the same objects from its usual paths and keeps the database mixins and the routers. The <code>[geo]</code> extra installs that same <code>tempest-geo</code>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Use <code>uv</code> instead</p>
 <p><code>uv add tempest-fastapi-sdk</code> is faster and writes to <code>pyproject.toml</code> for you.</p>
@@ -12866,7 +12867,7 @@
 </tr>
 <tr>
 <td><code>[geo]</code></td>
-<td><code>httpx</code></td>
+<td><code>tempest-geo</code> (already in the base)</td>
 <td>geospatial helpers: <code>haversine_km</code>, <code>estimate_travel</code>, <code>NominatimBackend</code>/<code>OSRMBackend</code> (geocoding + routing), <code>GeoPointMixin</code></td>
 </tr>
 <tr>

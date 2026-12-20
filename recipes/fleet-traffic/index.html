@@ -13098,10 +13098,11 @@ mais provável.</p>
 <p>É o porte do <code>matchToRoads</code> do tempest-react-sdk, com os mesmos padrões
 (<code>ROAD_MATCH_DEFAULTS</code>: σ 7 m, β 3 m, raio 200 m, 16 ruas, desvio máximo
 100 m), escolhidos lá por varredura em 100 trajetos reais. O teste
-<code>tests/geo/test_map_matching_parity.py</code> compara a saída com a do TypeScript no
+<code>tests/geo/test_map_matching_parity.py</code> da suíte do <code>tempest-geo</code> compara a saída com a do TypeScript no
 mesmo grafo e nas mesmas posições (31 cenários: quebra de cadeia, posições com
 horário, relógio repetido ou voltando), gerada por
-<code>node scripts/map_matching_parity_fixture.mjs &lt;tempest-react-sdk&gt;/dist</code>.</p>
+<code>node scripts/map_matching_parity_fixture.mjs &lt;tempest-react-sdk&gt;/dist</code>, no
+repositório do <code>tempest-geo</code>.</p>
 <p>Você raramente chama <code>match_to_roads</code> direto: o agregador chama por você.</p>
 <h3 id="posicoes-esparsas-passe-o-horario">Posições esparsas: passe o horário<a class="headerlink" href="#posicoes-esparsas-passe-o-horario" title="Permanent link">&para;</a></h3>
 <p>O desvio máximo de 100 m foi ajustado para 1 posição por segundo. Uma fonte
@@ -13577,7 +13578,7 @@ descartado com um aviso no log, e a posição entra mesmo assim.</p>
 </tr>
 </tbody>
 </table>
-<p>Todos em <code>tests/geo/test_match_quality.py</code>.</p>
+<p>Todos em <code>tests/geo/test_match_quality.py</code>, na suíte do <code>tempest-geo</code>.</p>
 <h3 id="leitura-make_match_quality_router">Leitura: <code>make_match_quality_router</code><a class="headerlink" href="#leitura-make_match_quality_router" title="Permanent link">&para;</a></h3>
 <p><code>make_match_quality_router(store, authorize=..., prefix="/api/traffic/quality")</code>
 monta <code>GET &lt;prefix&gt;</code>, que lê o mesmo store do trânsito e devolve um

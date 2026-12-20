@@ -12707,8 +12707,8 @@ different in each one. <code>tempest_fastapi_sdk.geo</code> ships the piece:
 <code>LivePositionSchema</code>, <code>LivePositionStore</code> and <code>make_live_position_router</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[cache,geo]"</span>
 </span></code></pre></div>
-<p><code>[cache]</code> brings <code>redis</code>; <code>[geo]</code> brings the <code>httpx</code> of <code>OSRMBackend</code> (only
-needed for the ETA over the real road).</p>
+<p><code>[cache]</code> brings <code>redis</code>; <code>[geo]</code> brings <code>tempest-geo</code>, already in the
+base with the <code>httpx</code> of <code>OSRMBackend</code> (used for the ETA over the real road).</p>
 <h2 id="the-complete-example-a-shared-ride">The complete example: a shared ride<a class="headerlink" href="#the-complete-example-a-shared-ride" title="Permanent link">&para;</a></h2>
 <p>A ride with a driver, two passengers who paid (each with their own pickup
 point) and a third person who did not. Copy it, run it against a local

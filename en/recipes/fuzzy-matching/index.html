@@ -12968,7 +12968,7 @@ guard does not apply.</p>
 now on" with its own clock, showing only today's trips still to depart.</p>
 </div>
 <p>Quality is fixed by a table of 65 real phrases
-(<code>tests/geo/test_trip_intent.py</code>) from BusCar's production trip search. A
+(<code>tests/geo/test_trip_intent.py</code>, in the <code>tempest-geo</code> suite) from BusCar's production trip search. A
 change that breaks a line is a search regression.</p>
 <h2 id="by-name-and-by-code">By name and by code<a class="headerlink" href="#by-name-and-by-code" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.geo</span><span class="w"> </span><span class="kn">import</span> <span class="n">municipality_by_ibge_code</span><span class="p">,</span> <span class="n">search_municipalities</span>
@@ -13168,7 +13168,8 @@ generated module). Both sources list the same 5571 codes. The
 <code>list_states()</code> table (<a href="../br-helpers/">BR helpers</a> recipe) counts 5606
 because it includes the Federal District's 35 administrative regions;
 here they are nicknames of Brasília. To refresh:
-<code>uv run python scripts/regen_br_municipalities.py</code>. The <code>kelvins</code> file is
+<code>uv run python scripts/regen_br_municipalities.py</code>, in the <code>tempest-geo</code>
+repository. The <code>kelvins</code> file is
 read from a <strong>pinned commit</strong> (<code>503e2f70</code>) and refused unless its SHA-256
 matches, with a size cap and a strict CSV parse; the same commit
 <code>tempest-react-sdk</code> uses. A test pins the data hash, so a regeneration

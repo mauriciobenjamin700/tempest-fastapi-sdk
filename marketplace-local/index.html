@@ -12750,9 +12750,9 @@ o tempo</strong> até cada um, conversa por <strong>chat</strong> em tempo real,
 para o usuário atual.</p>
 <div class="admonition info">
 <p class="admonition-title">O que você precisa</p>
-<p>Núcleo do SDK + o extra <code>[geo]</code>. O <code>httpx</code> que o geocoder e o OSRM usam
-já vem no pacote base, e o extra só puxa o mesmo <code>httpx</code>: declarar <code>[geo]</code>
-registra a intenção no <code>pyproject.toml</code> do serviço. Chat,
+<p>Núcleo do SDK + o extra <code>[geo]</code>. O <code>tempest-geo</code> (com o <code>httpx</code> que o
+geocoder e o OSRM usam) já vem no pacote base, e o extra só puxa o mesmo
+<code>tempest-geo</code>: declarar <code>[geo]</code> registra a intenção no <code>pyproject.toml</code> do serviço. Chat,
 reviews e o SSE das notificações são core (sem extra); o Web Push pede o
 extra <code>[webpush]</code> — <code>uv add "tempest-fastapi-sdk[webpush]"</code>. Um Redis é
 opcional (fan-out SSE multi-worker).</p>

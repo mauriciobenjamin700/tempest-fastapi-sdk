@@ -12,6 +12,8 @@ Desde a 1.3.1 o pacote base traz o [`tempest-common`](https://mauriciobenjamin70
 
 Traz também o [`tempest-agents`](https://mauriciobenjamin700.github.io/tempest-agents/) (só `pydantic`, `httpx` e o `tempest-common`), onde moram agentes, RAG e providers, sem FastAPI nem SQLAlchemy. `tempest_fastapi_sdk.genai` e `tempest_fastapi_sdk.agents` reexportam os mesmos objetos nos caminhos de sempre, e cada extra `[genai*]` instala o extra correspondente do `tempest-agents` (`[genai]` → `[local]`, `[genai-rag]` → `[rag]` mais o `pgvector`, os outros sem o prefixo).
 
+Desde a 1.3.5 traz também o [`tempest-geo`](https://mauriciobenjamin700.github.io/tempest-geo/) (só `pydantic`, `httpx` e o `tempest-common`), onde mora o núcleo de geolocalização: distância, rotas, geocoding, posição ao vivo, trânsito da frota e os dados offline do Brasil, sem FastAPI nem SQLAlchemy. `tempest_fastapi_sdk.geo` reexporta os mesmos objetos nos caminhos de sempre e mantém os mixins de banco e os routers. O extra `[geo]` instala o mesmo `tempest-geo`.
+
 !!! tip "Use o `uv`"
     `uv add tempest-fastapi-sdk` é mais rápido e já escreve no `pyproject.toml` para você.
 
@@ -57,7 +59,7 @@ Os helpers mais ricos puxam dependências de terceiros que só são necessárias
 | `[genai-ollama]` | `httpx` | backend Ollama: `OllamaGenerator`, `OllamaEmbedder`, `OllamaSpeech` (voz e transcrição) |
 | `[genai-quant]` | `bitsandbytes` | quantização 4/8-bit dos modelos locais do `[genai]` |
 | `[genai-rag]` | `trafilatura`, `pymupdf`, `pgvector`, `httpx` | ingestão RAG: scraping web, extração de PDF e embeddings em pgvector |
-| `[geo]` | `httpx` | helpers geoespaciais: `haversine_km`, `estimate_travel`, `NominatimBackend`/`OSRMBackend` (geocoding + rotas), `GeoPointMixin` |
+| `[geo]` | `tempest-geo` (já vem na base) | helpers geoespaciais: `haversine_km`, `estimate_travel`, `NominatimBackend`/`OSRMBackend` (geocoding + rotas), `GeoPointMixin` |
 | `[google-drive]` | `httpx`, `pyjwt`, `cryptography` | backend de upload no Google Drive via service account: `GoogleDriveUploadStorage` (para `UploadUtils(backend=...)`), `GoogleDriveClient`, `ServiceAccountTokenProvider`, `GoogleDriveSettings` — [receita](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/google-drive.md) |
 | `[http]` | `httpx` (já vem no pacote base) | `HTTPClient` + `RetryPolicy` + circuit-breaker. O extra é opcional: o `HTTPClient` funciona na instalação base, e declarar o extra só registra a intenção no `pyproject.toml` do serviço |
 | `[image]` | `pillow`, `segno` | `strip_image_metadata`: recodifica a foto do usuário no mesmo formato sem EXIF (GPS, aparelho), XMP, IPTC, ICC e chunks de texto, com teto de pixels contra decompression bomb; `ShareCardRenderer`: o card PNG 1200×630 da prévia de link; `render_qr` e `ShareFrameRenderer`: QR Code com logo e a moldura para compartilhar (traz o `segno`; card e moldura precisam de fonte TrueType na máquina, `fonts-dejavu-core`) |

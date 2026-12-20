@@ -18,8 +18,8 @@ diferentes em cada um. `tempest_fastapi_sdk.geo` traz a peça pronta:
 uv add "tempest-fastapi-sdk[cache,geo]"
 ```
 
-`[cache]` traz o `redis`; `[geo]` traz o `httpx` do `OSRMBackend` (só
-necessário para a ETA pela rota real).
+`[cache]` traz o `redis`; `[geo]` traz o `tempest-geo`, que já vem na
+base com o `httpx` do `OSRMBackend` (usado na ETA pela rota real).
 
 ## O exemplo completo: carona
 

@@ -264,7 +264,7 @@ agora quero ver de picos pra teresina amanhã -> 2026-11-14 False
     now on" with its own clock, showing only today's trips still to depart.
 
 Quality is fixed by a table of 65 real phrases
-(`tests/geo/test_trip_intent.py`) from BusCar's production trip search. A
+(`tests/geo/test_trip_intent.py`, in the `tempest-geo` suite) from BusCar's production trip search. A
 change that breaks a line is a search regression.
 
 ## By name and by code
@@ -462,7 +462,8 @@ The index is built once per process and stays in memory.
     `list_states()` table ([BR helpers](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/br-helpers.md) recipe) counts 5606
     because it includes the Federal District's 35 administrative regions;
     here they are nicknames of Brasília. To refresh:
-    `uv run python scripts/regen_br_municipalities.py`. The `kelvins` file is
+    `uv run python scripts/regen_br_municipalities.py`, in the `tempest-geo`
+    repository. The `kelvins` file is
     read from a **pinned commit** (`503e2f70`) and refused unless its SHA-256
     matches, with a size cap and a strict CSV parse; the same commit
     `tempest-react-sdk` uses. A test pins the data hash, so a regeneration

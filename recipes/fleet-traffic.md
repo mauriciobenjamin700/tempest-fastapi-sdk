@@ -288,10 +288,11 @@ mais provável.
 É o porte do `matchToRoads` do tempest-react-sdk, com os mesmos padrões
 (`ROAD_MATCH_DEFAULTS`: σ 7 m, β 3 m, raio 200 m, 16 ruas, desvio máximo
 100 m), escolhidos lá por varredura em 100 trajetos reais. O teste
-`tests/geo/test_map_matching_parity.py` compara a saída com a do TypeScript no
+`tests/geo/test_map_matching_parity.py` da suíte do `tempest-geo` compara a saída com a do TypeScript no
 mesmo grafo e nas mesmas posições (31 cenários: quebra de cadeia, posições com
 horário, relógio repetido ou voltando), gerada por
-`node scripts/map_matching_parity_fixture.mjs <tempest-react-sdk>/dist`.
+`node scripts/map_matching_parity_fixture.mjs <tempest-react-sdk>/dist`, no
+repositório do `tempest-geo`.
 
 Você raramente chama `match_to_roads` direto: o agregador chama por você.
 
@@ -700,7 +701,7 @@ A proteção não depende de você acertar isso:
 | Histograma com memória fixa | `TestHistogram` |
 | Ruído conhecido dá a mediana esperada; lacuna forçada conta uma quebra | `TestKnownNoise` |
 
-Todos em `tests/geo/test_match_quality.py`.
+Todos em `tests/geo/test_match_quality.py`, na suíte do `tempest-geo`.
 
 ### Leitura: `make_match_quality_router`
 

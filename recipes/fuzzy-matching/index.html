@@ -12964,7 +12964,7 @@ não vem com <code>period_start</code>: quem chama aplica o "a partir de agora" 
 próprio relógio, mostrando só as viagens de hoje que ainda vão sair.</p>
 </div>
 <p>A qualidade é fixada por uma tabela de 65 frases reais
-(<code>tests/geo/test_trip_intent.py</code>), vindas da busca de viagem em produção do
+(<code>tests/geo/test_trip_intent.py</code>, na suíte do <code>tempest-geo</code>), vindas da busca de viagem em produção do
 BusCar. Mudança que quebre uma linha é regressão da busca.</p>
 <h2 id="por-nome-e-por-codigo">Por nome e por código<a class="headerlink" href="#por-nome-e-por-codigo" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.geo</span><span class="w"> </span><span class="kn">import</span> <span class="n">municipality_by_ibge_code</span><span class="p">,</span> <span class="n">search_municipalities</span>
@@ -13162,7 +13162,8 @@ capital e as grafias antigas vêm de <code>kelvins/municipios-brasileiros</code>
 mesmos 5571 códigos. A lista de <code>list_states()</code> (receita
 <a href="../br-helpers/">Helpers BR</a>) conta 5606 porque inclui as 35 regiões
 administrativas do DF; aqui elas são apelidos de Brasília. Para atualizar:
-<code>uv run python scripts/regen_br_municipalities.py</code>. O arquivo da
+<code>uv run python scripts/regen_br_municipalities.py</code>, no repositório do
+<code>tempest-geo</code>. O arquivo da
 <code>kelvins</code> é lido de um <strong>commit fixado</strong> (<code>503e2f70</code>) e recusado se o
 SHA-256 não bater, com teto de tamanho e parse estrito do CSV; o mesmo
 commit que o <code>tempest-react-sdk</code> usa. Um teste fixa o hash dos dados,

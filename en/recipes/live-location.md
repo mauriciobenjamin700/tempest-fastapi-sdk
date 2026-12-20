@@ -18,8 +18,8 @@ different in each one. `tempest_fastapi_sdk.geo` ships the piece:
 uv add "tempest-fastapi-sdk[cache,geo]"
 ```
 
-`[cache]` brings `redis`; `[geo]` brings the `httpx` of `OSRMBackend` (only
-needed for the ETA over the real road).
+`[cache]` brings `redis`; `[geo]` brings `tempest-geo`, already in the
+base with the `httpx` of `OSRMBackend` (used for the ETA over the real road).
 
 ## The complete example: a shared ride
 
