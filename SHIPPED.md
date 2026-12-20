@@ -6173,3 +6173,19 @@ keyword não vem, e o `AttemptThrottle` mantém a chamada da 1.3.3 para
 SQLAlchemy (`tests/authz/test_user_type.py`). Guards:
 `tests/test_common_reexport_guard.py` e
 `tests/test_common_error_registry_guard.py`.
+
+## O núcleo de `geo` vem do `tempest-geo` (v1.3.5, #1104)
+
+O núcleo de geolocalização sem framework virou o pacote `tempest-geo` 0.1.0
+(repositório `mauriciobenjamin700/tempest-geo`), e 23 módulos de
+`tempest_fastapi_sdk.geo` reexportam os mesmos objetos, inclusive os caches e
+as tabelas públicas (os caches privados moram só em `tempest_geo.*`); `location` reexporta a parte pura e mantém
+`BRLocationMixin`/`br_location_distribution`; `db`, `live_router` e
+`traffic_router` continuam no SDK. `live`/`traffic` recebem um
+`EventPublisher` que o `SSEBroker` cumpre. O `tempest-geo` entrou na base
+(o `testing` importava `geo` na 1.3.4) e o `[geo]` passou a apontá-lo. Os testes, as
+fixtures, os dados (`geo/_br_*_data.py`) e os scripts de regeneração que as
+entradas acima citam sob `tests/geo/`, `geo/` e `scripts/` passaram a morar,
+com os mesmos nomes, no repositório do `tempest-geo` (`tests/geo/`,
+`tempest_geo/`, `scripts/`). Guard: `tests/test_geo_reexport_guard.py`.
+
