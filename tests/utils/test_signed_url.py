@@ -16,7 +16,6 @@ from tempest_fastapi_sdk.exceptions import (
     InvalidSignedURLException,
 )
 from tempest_fastapi_sdk.utils import sign_path, verify_path
-from tempest_fastapi_sdk.utils import signed_url as signed_url_module
 
 SECRET: str = "app-secret"
 PURPOSE: str = "files"
@@ -62,86 +61,8 @@ def _sign(
     )
 
 
-class TestSignPath:
-    """The shape of the URL ``sign_path`` returns."""
-
-    def test_appends_expires_and_signature(self) -> None:
-        """The path is followed by ``expires`` and ``signature``."""
-        url = _sign()
-        path, expires, signature = _split(url)
-        assert url.startswith("/api/files/report.pdf?expires=")
-        assert path == "/api/files/report.pdf"
-        assert expires == int((NOW + timedelta(minutes=5)).timestamp())
-        assert len(signature) == 43
-        assert "=" not in signature
-
-    def test_known_answer_pins_the_construction(self) -> None:
-        """The MAC is HMAC-SHA256(derived key, ``expires LF path``)."""
-        _, expires, signature = _split(_sign())
-        key = hmac.new(
-            SECRET.encode(),
-            b"tempest-fastapi-sdk.signed-url.v1\x00" + PURPOSE.encode(),
-            hashlib.sha256,
-        ).digest()
-        digest = hmac.new(
-            key, f"{expires}\n/api/files/report.pdf".encode(), hashlib.sha256
-        ).digest()
-        expected = base64.urlsafe_b64encode(digest).rstrip(b"=").decode()
-        assert signature == expected
-
-    def test_percent_encodes_the_path(self) -> None:
-        """Spaces, ``%``, ``?`` and non-ASCII travel encoded; ``/`` does not."""
-        url = _sign("/files/a b/100%?/á.txt")
-        assert url.split("?expires=")[0] == "/files/a%20b/100%25%3F/%C3%A1.txt"
-
-    def test_naive_now_is_read_as_utc(self) -> None:
-        """A naive ``now`` signs the same instant as its UTC equivalent."""
-        assert _sign(now=NOW.replace(tzinfo=None)) == _sign()
-
-    @pytest.mark.parametrize(
-        ("path", "secret", "purpose", "expires_in"),
-        [
-            ("files/x", SECRET, PURPOSE, timedelta(minutes=1)),
-            ("/files/x", SECRET, PURPOSE, timedelta(0)),
-            ("/files/x", SECRET, PURPOSE, timedelta(seconds=-1)),
-            ("/files/x", "", PURPOSE, timedelta(minutes=1)),
-            ("/files/x", SECRET, "", timedelta(minutes=1)),
-        ],
-    )
-    def test_rejects_bad_arguments(
-        self, path: str, secret: str, purpose: str, expires_in: timedelta
-    ) -> None:
-        """Programming errors raise ``ValueError`` at signing time."""
-        with pytest.raises(ValueError):
-            _sign(path, secret=secret, purpose=purpose, expires_in=expires_in)
-
-
 class TestVerifyPath:
     """Every rejection the issue lists, plus the success path."""
-
-    def test_valid_signature_passes(self) -> None:
-        """A freshly signed URL verifies."""
-        path, expires, signature = _split(_sign())
-        verify_path(
-            path,
-            expires=expires,
-            signature=signature,
-            secret=SECRET,
-            purpose=PURPOSE,
-            now=NOW,
-        )
-
-    def test_valid_until_the_last_second(self) -> None:
-        """One second before ``expires`` still verifies."""
-        path, expires, signature = _split(_sign())
-        verify_path(
-            path,
-            expires=expires,
-            signature=signature,
-            secret=SECRET,
-            purpose=PURPOSE,
-            now=datetime.fromtimestamp(expires - 1, tz=UTC),
-        )
 
     @pytest.mark.parametrize("delta", [0, 1, 3600])
     def test_expired_is_rejected(self, delta: int) -> None:
@@ -261,46 +182,7 @@ class TestVerifyPath:
                 now=NOW,
             )
 
-    def test_compares_with_compare_digest(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        """The check goes through :func:`hmac.compare_digest`."""
-        calls: list[tuple[bytes, bytes]] = []
-        original = hmac.compare_digest
-
-        def _spy(a: bytes, b: bytes) -> bool:
-            """Record and delegate.
-
-            Args:
-                a (bytes): Expected digest.
-                b (bytes): Presented digest.
-
-            Returns:
-                bool: The real comparison.
-            """
-            calls.append((a, b))
-            return original(a, b)
-
-        monkeypatch.setattr(signed_url_module.hmac, "compare_digest", _spy)
-        path, expires, signature = _split(_sign())
-        verify_path(
-            path,
-            expires=expires,
-            signature=signature,
-            secret=SECRET,
-            purpose=PURPOSE,
-            now=NOW,
-        )
-        assert calls == [(signature.encode(), signature.encode())]
-
     def test_exceptions_are_forbidden(self) -> None:
         """Both failures are ``ForbiddenException`` subclasses."""
         assert issubclass(InvalidSignedURLException, ForbiddenException)
         assert issubclass(ExpiredSignedURLException, ForbiddenException)
-
-    def test_empty_material_raises_value_error(self) -> None:
-        """An empty secret or purpose is a programming error."""
-        with pytest.raises(ValueError):
-            verify_path("/x", expires=1, signature="s", secret="", purpose="p")
-        with pytest.raises(ValueError):
-            verify_path("/x", expires=1, signature="s", secret="s", purpose="")

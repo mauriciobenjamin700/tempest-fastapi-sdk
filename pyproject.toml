@@ -39,7 +39,7 @@ dependencies = [
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
     "tempest-agents>=0.1.1",
-    "tempest-common>=0.3.0",
+    "tempest-common>=0.4.1",
 ]
 
 [project.optional-dependencies]

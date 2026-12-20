@@ -373,7 +373,11 @@ def test_tasks_redis_project_imports_its_tasks_without_env_or_rabbitmq(
     ("dropped", "message"),
     [
         ("admin", "Admin requires the [admin] extra"),
-        ("auth", "PasswordUtils requires the [auth] extra"),
+        (
+            "auth",
+            "PasswordUtils requires bcrypt: install tempest-common[password] "
+            "(tempest-fastapi-sdk[auth] brings it too).",
+        ),
     ],
 )
 def test_harness_reproduces_each_missing_required_extra(

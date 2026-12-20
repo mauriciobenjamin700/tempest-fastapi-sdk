@@ -36,13 +36,6 @@ from tempest_fastapi_sdk.utils.password import DEFAULT_GENERATED_PASSWORD_LENGTH
 class TestPasswordUtils:
     """Behavior of the bcrypt-backed :class:`PasswordUtils` helper."""
 
-    def test_hash_returns_string(self) -> None:
-        """Return a hashed string distinct from the plaintext input."""
-        utils = PasswordUtils(rounds=4)
-        result = utils.hash("hunter2")
-        assert isinstance(result, str)
-        assert result != "hunter2"
-
     def test_hash_is_non_deterministic(self) -> None:
         """Generate a fresh salt on every :meth:`PasswordUtils.hash` call."""
         utils = PasswordUtils(rounds=4)
@@ -72,36 +65,6 @@ class TestPasswordUtils:
         utils = PasswordUtils(rounds=6)
         assert utils.rounds == 6
 
-    def test_truncate_legacy_bcrypt_attribute_is_exposed(self) -> None:
-        """Default ``truncate_legacy_bcrypt`` to ``True`` and honor overrides."""
-        assert PasswordUtils(rounds=4).truncate_legacy_bcrypt is True
-        assert (
-            PasswordUtils(rounds=4, truncate_legacy_bcrypt=False).truncate_legacy_bcrypt
-            is False
-        )
-
-    def test_verify_accepts_legacy_hash_for_password_over_72_bytes(self) -> None:
-        """Verify an 80-byte password against a legacy 72-byte-truncated hash.
-
-        Simulates a hash produced by ``passlib`` or ``bcrypt < 5``, which
-        silently truncated inputs to 72 UTF-8 bytes before hashing. Under
-        ``bcrypt >= 5.0.0``, calling ``bcrypt.checkpw`` directly with the
-        80-byte password raises ``ValueError``; :meth:`PasswordUtils.verify`
-        truncates to 72 bytes by default so legacy accounts still log in.
-        """
-        utils = PasswordUtils(rounds=4)
-        long_password = "a" * 72 + "EXTRA123"
-        assert len(long_password.encode("utf-8")) == 80
-        legacy_hash = bcrypt.hashpw(
-            long_password.encode("utf-8")[:72],
-            bcrypt.gensalt(rounds=4),
-        ).decode("utf-8")
-
-        with pytest.raises(ValueError, match="72 bytes"):
-            bcrypt.checkpw(long_password.encode("utf-8"), legacy_hash.encode("utf-8"))
-
-        assert utils.verify(long_password, legacy_hash) is True
-
     def test_verify_rejects_wrong_password_over_72_bytes(self) -> None:
         """Reject an 80-byte password whose first 72 bytes do not match."""
         utils = PasswordUtils(rounds=4)
@@ -113,26 +76,6 @@ class TestPasswordUtils:
         ).decode("utf-8")
 
         assert utils.verify(wrong_long_password, legacy_hash) is False
-
-    def test_verify_truncates_utf8_multibyte_at_byte_boundary(self) -> None:
-        """Truncate in UTF-8 bytes so mid-character cuts match ``bcrypt < 5``.
-
-        Measured on ``bcrypt 4.3.0``, ``hashpw`` truncated the raw UTF-8 byte
-        sequence at byte 72 even when byte 72 fell inside a multibyte
-        character. Truncating ``plain.encode("utf-8")[:72]`` reproduces that
-        exact prefix without raising a decode error.
-        """
-        utils = PasswordUtils(rounds=4)
-        multibyte_password = "a" * 71 + "é" + "tail"
-        raw_bytes = multibyte_password.encode("utf-8")
-        assert len(raw_bytes) == 77
-        legacy_hash = bcrypt.hashpw(
-            raw_bytes[:72],
-            bcrypt.gensalt(rounds=4),
-        ).decode("utf-8")
-
-        assert utils.verify(multibyte_password, legacy_hash) is True
-        assert utils.verify("b" + multibyte_password[1:], legacy_hash) is False
 
     def test_verify_rejects_over_72_bytes_when_legacy_truncation_disabled(
         self,
@@ -188,16 +131,6 @@ class TestPasswordUtils:
         body = response.json()
         assert body["code"] == "VALIDATION_ERROR"
         assert body["details"] == {"max_bytes": 72, "length_bytes": 73}
-
-    def test_dummy_verify_fails_at_the_instance_cost(self) -> None:
-        """Spend one bcrypt check against a cached throwaway hash."""
-        utils = PasswordUtils(rounds=5)
-        assert utils.dummy_verify("hunter2") is False
-        first = utils._dummy_hash
-        assert first is not None
-        assert first.startswith("$2b$05$")
-        assert utils.dummy_verify("hunter2") is False
-        assert utils._dummy_hash == first
 
     def test_dummy_verify_handles_password_over_72_bytes(self) -> None:
         """Return ``False`` cleanly when ``dummy_verify`` receives >72 bytes."""

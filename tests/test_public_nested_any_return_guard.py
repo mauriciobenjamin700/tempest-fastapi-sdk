@@ -69,9 +69,6 @@ _AUDIT: str = (
 )
 _CLI_CONFIG: str = "tabela TOML/settings do projeto do consumidor, lida dinamicamente"
 _CRON: str = "schedule da taskiq (labels livres por entrada)"
-_EVENT_PAYLOAD: str = (
-    "payload de evento do consumidor (event sourcing), serializado para JSON"
-)
 _FIDO2: str = (
     "options da cerimônia geradas pelo fido2 (JSON livre do WebAuthn), "
     "entregues ao navegador como estão"
@@ -243,7 +240,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     ): _PROTOCOL_WEBAUTHN,
     "tempest_fastapi_sdk/auth/webauthn.py::WebAuthnService.register_begin": _FIDO2,
     "tempest_fastapi_sdk/auth/webauthn.py::WebAuthnService.authenticate_begin": _FIDO2,
-    "tempest_fastapi_sdk/authz/requires.py::guard_metadata": _MISC_JSON,
     (
         "tempest_fastapi_sdk/chat/router.py::make_chat_router.list_messages"
     ): _ROUTE_HANDLER,
@@ -281,13 +277,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/db/tenant.py::TenantScopedRepository.tenant_column"
     ): _SQLA_COLUMN,
-    (
-        "tempest_fastapi_sdk/eventsourcing/aggregate.py::Aggregate.snapshot"
-    ): _EVENT_PAYLOAD,
-    "tempest_fastapi_sdk/eventsourcing/events.py::EventRegistry.encode": _EVENT_PAYLOAD,
-    (
-        "tempest_fastapi_sdk/eventsourcing/events.py::RecordedEvent.to_payload"
-    ): _EVENT_PAYLOAD,
     "tempest_fastapi_sdk/geo/db.py::GeoRepositoryMixin.nearby": _GEO_MIXIN,
     "tempest_fastapi_sdk/geo/db.py::GeoRepositoryMixin.paginate_nearby": _GEO_MIXIN,
     "tempest_fastapi_sdk/geo/db.py::PostGISRepositoryMixin.nearby": _GEO_MIXIN,
@@ -367,22 +356,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     "tempest_fastapi_sdk/rooms/session.py::hello_message": _ROOMS_MESSAGE,
     "tempest_fastapi_sdk/rooms/session.py::ping_message": _ROOMS_MESSAGE,
     (
-        "tempest_fastapi_sdk/schemas/pagination.py::"
-        "BasePaginationFilterSchema.get_conditions"
-    ): _FILTERS_DICT,
-    (
-        "tempest_fastapi_sdk/schemas/pagination.py::"
-        "BasePaginationFilterSchema.get_pagination_conditions"
-    ): _FILTERS_DICT,
-    (
-        "tempest_fastapi_sdk/schemas/pagination.py::"
-        "CursorPaginationFilterSchema.get_conditions"
-    ): _FILTERS_DICT,
-    (
-        "tempest_fastapi_sdk/schemas/pagination.py::"
-        "CursorPaginationFilterSchema.get_pagination_conditions"
-    ): _FILTERS_DICT,
-    (
         "tempest_fastapi_sdk/storage/tus/router.py::_TusRoute.get_route_handler"
     ): _UPSTREAM_TUS,
     "tempest_fastapi_sdk/tasks/cron.py::normalize_schedule": _CRON,
@@ -403,8 +376,6 @@ ALLOWED_NESTED_ANY_RETURNS: dict[str, str] = {
     (
         "tempest_fastapi_sdk/utils/_settings_discovery.py::settings_instances"
     ): _CLI_CONFIG,
-    "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode": _JWT_CLAIMS,
-    "tempest_fastapi_sdk/utils/jwt.py::JWTUtils.decode_or_none": _JWT_CLAIMS,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.balances": _WALLET_REPO,
     "tempest_fastapi_sdk/wallet/service.py::WalletService.entries": _WALLET_REPO,
 }

@@ -1,9 +1,11 @@
 """422 Unprocessable Entity exceptions."""
 
 from collections.abc import Iterable
-from typing import Any, ClassVar
+from typing import Any, ClassVar, overload
 
 from tempest_common.errors import InvalidInputError
+from tempest_common.schemas.query_errors import OrderByNotAllowedError
+from tempest_common.security.errors import PasswordTooLongError
 
 from tempest_fastapi_sdk.exceptions.base import AppException
 
@@ -25,7 +27,9 @@ class ValidationException(AppException, InvalidInputError):  # noqa: N818
     code: str = "VALIDATION_ERROR"
 
 
-class OrderByNotAllowedException(ValidationException):
+class OrderByNotAllowedException(  # noqa: N818
+    ValidationException, OrderByNotAllowedError
+):
     """Raised when ``order_by`` names a column the listing does not sort by.
 
     Sorting is an oracle. A caller who controls one row learns another
@@ -42,6 +46,12 @@ class OrderByNotAllowedException(ValidationException):
 
     Subclasses :class:`ValidationException`, so ``except
     ValidationException`` keeps catching it; only the ``code`` is new.
+    Also a :class:`tempest_common.schemas.query_errors.OrderByNotAllowedError`
+    (#1104): the filter schemas, re-exported from ``tempest-common``, raise
+    ``make_error(OrderByNotAllowedError, ...)``, which builds this class once
+    :mod:`tempest_fastapi_sdk.exceptions` is imported. That is why the
+    constructor also takes ``make_error``'s form, ``(message, /, *, code,
+    details)``.
 
     Attributes:
         order_by (str): The rejected value, as the caller sent it.
@@ -55,17 +65,48 @@ class OrderByNotAllowedException(ValidationException):
         "allowed": ["created_at", "name"],
     }
 
+    @overload
     def __init__(
         self,
         order_by: str,
         *,
         allowed: Iterable[str] | None = None,
         reason: str | None = None,
+    ) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        order_by: str | None = None,
+        *,
+        allowed: Iterable[str] | None = None,
+        reason: str | None = None,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
-        """Initialize the refusal with the rejected column.
+        """Initialize the refusal, in the SDK's form or in ``make_error``'s.
+
+        The SDK's form is ``(order_by, *, allowed, reason)``. The form
+        ``(message, /, *, code, details)`` is the one
+        :func:`tempest_common.errors.make_error` calls, and is chosen
+        whenever ``code`` or ``details`` is given, or nothing at all; the
+        rejected value is then read from ``details["order_by"]``. Both
+        reach the same ``message``, ``code``, ``details`` and ``order_by``
+        for the same refusal.
 
         Args:
-            order_by (str): The ``order_by`` value the caller sent.
+            order_by (str | None): The ``order_by`` value the caller sent
+                — or, in ``make_error``'s form, the message (``None``
+                keeps the class default).
             allowed (Iterable[str] | None): The columns the listing
                 sorts by. ``None`` omits ``allowed`` from ``details``.
             reason (str | None): Why a column the listing could
@@ -73,14 +114,30 @@ class OrderByNotAllowedException(ValidationException):
                 :meth:`~tempest_fastapi_sdk.BaseRepository.cursor_paginate`,
                 whose keyset skips ``NULL``. ``None`` omits ``reason``
                 from ``details``.
+            code (str | None): ``make_error``'s form only: override the
+                class-level ``code`` on this instance.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                the context, with the rejected value under ``"order_by"``.
+
+        Raises:
+            TypeError: When ``allowed`` or ``reason`` is mixed with
+                ``code``/``details``, which would drop one of them.
         """
-        details: dict[str, Any] = {"order_by": order_by}
-        if allowed is not None:
-            details["allowed"] = sorted(allowed)
-        if reason is not None:
-            details["reason"] = reason
-        super().__init__(details=details)
-        self.order_by: str = order_by
+        if code is None and details is None and order_by is not None:
+            context: dict[str, Any] = {"order_by": order_by}
+            if allowed is not None:
+                context["allowed"] = sorted(allowed)
+            if reason is not None:
+                context["reason"] = reason
+            super().__init__(details=context)
+            self.order_by: str = order_by
+            return
+        if allowed is not None or reason is not None:
+            msg = "pass `allowed`/`reason` with `order_by`, not with `details`"
+            raise TypeError(msg)
+        context = dict(details or {})
+        super().__init__(order_by, code=code, details=context)
+        self.order_by = str(context.get("order_by", ""))
 
 
 class PageSizeTooLargeException(ValidationException):
@@ -119,7 +176,13 @@ class PageSizeTooLargeException(ValidationException):
         self.max_page_size: int = max_page_size
 
 
-class PasswordTooLongException(ValidationException, ValueError):  # noqa: N818
+_BCRYPT_MAX_BYTES: int = 72
+"""bcrypt's input limit in UTF-8 bytes, the default of ``max_bytes``."""
+
+
+class PasswordTooLongException(  # noqa: N818
+    ValidationException, PasswordTooLongError
+):
     """Raised when a password is above bcrypt's 72-byte input limit.
 
     :meth:`~tempest_fastapi_sdk.utils.PasswordUtils.hash` raises it instead of
@@ -134,8 +197,14 @@ class PasswordTooLongException(ValidationException, ValueError):  # noqa: N818
     ``VALIDATION_ERROR``, catalog key ``PASSWORD_TOO_LONG`` and
     ``details={"max_bytes": 72, "length_bytes": <n>}``.
 
-    Also subclasses :class:`ValueError`, the type ``hash`` raised before,
-    so an existing ``except ValueError`` around the call keeps catching it.
+    Also a :class:`tempest_common.security.errors.PasswordTooLongError`
+    (#1104), which is a :class:`ValueError` (the type ``hash`` raised
+    before, so an existing ``except ValueError`` around the call keeps
+    catching it). ``PasswordUtils`` is re-exported from ``tempest-common``
+    and raises ``make_error(PasswordTooLongError, ...)``, which builds this
+    class once :mod:`tempest_fastapi_sdk.exceptions` is imported. That is
+    why the constructor also takes ``make_error``'s form, ``(message, /,
+    *, code, details)``.
 
     Attributes:
         max_bytes (int): The limit that was crossed.
@@ -149,25 +218,71 @@ class PasswordTooLongException(ValidationException, ValueError):  # noqa: N818
         "length_bytes": 80,
     }
 
-    def __init__(self, length_bytes: int, *, max_bytes: int = 72) -> None:
-        """Initialize the refusal with the measured length.
+    @overload
+    def __init__(self, length_bytes: int, *, max_bytes: int = 72) -> None: ...
+
+    @overload
+    def __init__(
+        self,
+        message: str | None = None,
+        /,
+        *,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None: ...
+
+    def __init__(
+        self,
+        length_bytes: int | str | None = None,
+        *,
+        max_bytes: int = _BCRYPT_MAX_BYTES,
+        code: str | None = None,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        """Initialize the refusal, in the SDK's form or in ``make_error``'s.
+
+        The SDK's form is ``(length_bytes, *, max_bytes)``, chosen when the
+        first argument is an ``int``. Otherwise it is the form
+        :func:`tempest_common.errors.make_error` calls, ``(message, /, *,
+        code, details)``: ``max_bytes`` and ``length_bytes`` are read from
+        ``details`` (``72`` and ``0`` when absent, and then added to it).
+        Both reach the same ``message``, ``code``, ``details``,
+        ``message_params`` and attributes for the same password.
 
         Args:
-            length_bytes (int): The password's length in UTF-8 bytes.
-            max_bytes (int): The limit that was crossed. Defaults to
-                bcrypt's ``72``.
+            length_bytes (int | str | None): The password's length in
+                UTF-8 bytes — or, in ``make_error``'s form, the message
+                (``None`` builds the SDK's message from ``max_bytes``).
+            max_bytes (int): The SDK's form only: the limit that was
+                crossed. Defaults to bcrypt's ``72``.
+            code (str | None): ``make_error``'s form only: override the
+                class-level ``code`` on this instance.
+            details (dict[str, Any] | None): ``make_error``'s form only:
+                ``max_bytes`` and ``length_bytes``.
         """
-        details: dict[str, Any] = {
-            "max_bytes": max_bytes,
-            "length_bytes": length_bytes,
-        }
+        context: dict[str, Any]
+        message: str | None
+        if isinstance(length_bytes, int):
+            context = {"max_bytes": max_bytes, "length_bytes": length_bytes}
+            message = None
+        else:
+            context = dict(details or {})
+            context.setdefault("max_bytes", _BCRYPT_MAX_BYTES)
+            context.setdefault("length_bytes", 0)
+            message = length_bytes
+        limit: int = int(context["max_bytes"])
         super().__init__(
-            message=f"password must be at most {max_bytes} bytes",
-            details=details,
-            message_params=details,
+            message=(
+                message
+                if message is not None
+                else f"password must be at most {limit} bytes"
+            ),
+            code=code,
+            details=context,
+            message_params=context,
         )
-        self.max_bytes: int = max_bytes
-        self.length_bytes: int = length_bytes
+        self.max_bytes: int = limit
+        self.length_bytes: int = int(context["length_bytes"])
 
 
 class UnknownFilterKeyException(ValidationException):

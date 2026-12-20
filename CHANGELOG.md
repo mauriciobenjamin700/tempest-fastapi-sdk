@@ -7,6 +7,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Senha, JWT, URL assinada, throttle, paginação, busca, authz, flags e
+  os tipos de eventsourcing passam a vir do `tempest-common` 0.4 (#1104);
+  mesmos caminhos e objetos.** O piso do pacote base sobe para
+  `tempest-common>=0.4.1`, sem pacote novo no ambiente (o `uv.lock` só
+  troca a versão do `tempest-common`). Viraram reexports `utils.password`,
+  `utils.jwt`, `utils.signed_url`, `utils.throttle`, `schemas.pagination`,
+  `schemas.search`, `authz.permissions`, `authz.requires`,
+  `flags.backends`, `flags.service`, `eventsourcing.events`,
+  `eventsourcing.store` e `eventsourcing.aggregate`; os backends SQL e
+  KurrentDB, as tabelas, o `ProjectionRunner`, `make_permission_checker` e
+  `make_flag_dependency` ficam no SDK. O `__module__` desses nomes passa a
+  ser o do common (`PasswordUtils.__module__ ==
+  "tempest_common.security.password"`, `BasePaginationFilterSchema.__module__
+  == "tempest_common.schemas.pagination"`, `requires.__module__ ==
+  "tempest_common.authz.requires"`, `DomainEvent.__module__ ==
+  "tempest_common.eventsourcing.events"`), medido com `uv run python -W
+  error` sobre os nomes importados dos caminhos do SDK. `default_registry`
+  e os registros de tipo de usuário e de recusa do `@requires` são os
+  objetos do common, então uma regra registrada por um pacote vale no
+  outro. Guard: `tests/test_common_reexport_guard.py`.
+- **As sete exceções específicas também herdam da classe do common, e o SDK
+  as registra lá.** `PasswordTooLongException` herda de
+  `PasswordTooLongError`, `InvalidTokenException` de `InvalidTokenError`,
+  `ExpiredTokenException` de `ExpiredTokenError`,
+  `InvalidSignedURLException` de `InvalidSignedURLError`,
+  `ExpiredSignedURLException` de `ExpiredSignedURLError`,
+  `OrderByNotAllowedException` de `OrderByNotAllowedError` e
+  `WrongExpectedVersionException` de `WrongExpectedVersionError`. O MRO
+  ganha a classe do common depois do `HTTPException` do Starlette
+  (`PasswordTooLongException, ValidationException, AppException,
+  HTTPException, HTTPException, PasswordTooLongError, InvalidInputError,
+  TempestError, ValueError, Exception, ...`); status, `code`, `message` e
+  `str()` não mudam. Importar `tempest_fastapi_sdk.exceptions`, ou qualquer
+  um dos módulos convertidos sozinho, chama `register_error_class` para as
+  sete (`SPECIFIC_ERROR_CLASSES` em `exceptions/_common_errors.py`), então
+  `make_error(PasswordTooLongError, ...)` devolve a
+  `PasswordTooLongException` e o código sem framework que captura a classe
+  do common pega a do SDK. O mesmo import registra `AppException` como tipo
+  de recusa do `@requires` (`register_denial_type`). Medido em
+  `tests/test_common_error_registry_guard.py`, que fixa status e `code` da
+  1.3.3 e importa cada módulo convertido sozinho num subprocesso.
+- **`PasswordTooLongException`, `OrderByNotAllowedException` e
+  `WrongExpectedVersionException` aceitam também a forma do `make_error`,
+  `(message, /, *, code, details)`.** Os atributos (`max_bytes`,
+  `length_bytes`, `message_params`; `order_by`; `stream_id`,
+  `expected_version`, `actual_version`) saem de `details`, e o estado fica
+  igual ao da forma antiga, que continua valendo e passando no `mypy
+  --strict` do consumidor (`OLD_FORM_CONSUMER` em
+  `tests/test_common_error_registry_guard.py`). A forma é escolhida pelo
+  primeiro argumento `int` (senha), por `code`/`details` (order by) ou por
+  `expected_version` (eventsourcing); `OrderByNotAllowedException` com
+  `allowed`/`reason` junto de `details` levanta `TypeError`.
+- **`TooManyRequestsException` tira o `Retry-After` de
+  `details["retry_after_seconds"]` quando o keyword `retry_after_seconds`
+  não vem**, que é como o `make_error` passa o cooldown. É o caminho do
+  `AttemptThrottle` sem `exception=`: com o helper desligado,
+  `tests/utils/test_throttle.py::TestRaiseIfBlocked::test_raises_when_blocked`
+  falha sem o header.
+- **O `AttemptThrottle` mantém a chamada da 1.3.3 para `exception=`.** A
+  classe passada é construída como
+  `exception(message=message, retry_after_seconds=n)` (tempest-common
+  0.4.1, daí o piso `tempest-common>=0.4.1`), então uma subclasse do
+  consumidor com `__init__(self, message=None, *, retry_after_seconds=None)`
+  continua respondendo 429 com `Retry-After`:
+  `tests/utils/test_throttle.py::TestTheOldConsumerShapeKeepsWorking`, que
+  falha com `TypeError: ... unexpected keyword argument 'code'` contra o
+  tempest-common 0.4.0.
+- **O `ImportError` sem `bcrypt` ou sem `PyJWT` cita os dois extras**:
+  `PasswordUtils requires bcrypt: install tempest-common[password]
+  (tempest-fastapi-sdk[auth] brings it too).` e `JWTUtils requires PyJWT:
+  install tempest-common[jwt] (tempest-fastapi-sdk[auth] brings it too).`,
+  no lugar do texto que citava só `[auth]` (`tests/utils/test_lazy_extras.py`).
+  O `[auth]` continua declarando `bcrypt>=5.0.0` e `pyjwt>=2.13.0` direto:
+  `uv pip compile` de `tempest-common[password,jwt]>=0.4.1` e de
+  `tempest-common>=0.4.1` + `bcrypt>=5.0.0` + `pyjwt>=2.13.0` resolve o
+  mesmo conjunto de pacotes.
+- **O `@requires` reconhece os models do SDK pelo registro do common.** O
+  SDK registra um substituto do `BaseModel` (`authz/_user_type.py`) que
+  importa o `BaseModel` só no primeiro uso, então `import
+  tempest_fastapi_sdk.authz` continua sem carregar SQLAlchemy e um model
+  anotado é achado mesmo sem `db.model` importado antes
+  (`tests/authz/test_user_type.py`). Do common vem uma mudança: um guard
+  que devolve `bool` avisa e é ignorado também quando a camada de banco não
+  importa.
+- As docstrings das sete exceções específicas, de `TooManyRequestsException`
+  e dos módulos convertidos citam a classe ou o módulo do common.
+
 ## [1.3.3] — 2026-12-19
 
 ### Changed

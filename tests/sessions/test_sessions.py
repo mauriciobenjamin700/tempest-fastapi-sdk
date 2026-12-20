@@ -176,20 +176,21 @@ class TestSessionAuth:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         """An unknown address costs the same bcrypt check as a wrong password."""
+        import bcrypt
+
         from tempest_fastapi_sdk.exceptions import UnauthorizedException
-        from tempest_fastapi_sdk.utils import password as password_module
 
         await _make_active_user(session)
         await session.commit()
         service = _auth()
         calls: list[str] = []
-        real_checkpw = password_module._bcrypt.checkpw
+        real_checkpw = bcrypt.checkpw
 
         def _counting_checkpw(plain: bytes, hashed: bytes) -> bool:
             calls.append("checkpw")
             return bool(real_checkpw(plain, hashed))
 
-        monkeypatch.setattr(password_module._bcrypt, "checkpw", _counting_checkpw)
+        monkeypatch.setattr(bcrypt, "checkpw", _counting_checkpw)
         with pytest.raises(UnauthorizedException):
             await service.authenticate(
                 session,

@@ -7,6 +7,9 @@ description: "Use for object-level authorization (may this user edit this order?
 **Object**-based authorization — "may this user edit **this** order?" —
 rather than only "does this token carry the `orders:write` capability?".
 
+!!! info "The registry and `@requires` come from `tempest-common`"
+    `PermissionRegistry`, `has_perm`, `check_permission`, `default_registry` and `@requires` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/authz/) and re-exported from `tempest_fastapi_sdk.authz`, as the same objects: a rule registered through one package holds in the other. `make_permission_checker` (FastAPI) stays in the SDK, and the refusal is still `ForbiddenException`.
+
 !!! info "Authentication vs authorization"
     `tempest_fastapi_sdk.auth` handles **who** the user is (login, JWT,
     session). This module, `tempest_fastapi_sdk.authz`, handles **what

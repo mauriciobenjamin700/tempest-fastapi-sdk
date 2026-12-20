@@ -33,7 +33,6 @@ from tempest_fastapi_sdk.sessions import (
 from tempest_fastapi_sdk.sessions import authenticator as authenticator_module
 from tempest_fastapi_sdk.settings import SessionSettings
 from tempest_fastapi_sdk.utils import PasswordUtils
-from tempest_fastapi_sdk.utils import password as password_module
 
 
 class _CredentialTestUser(BaseUserModel):
@@ -416,16 +415,16 @@ class TestCredentialModeWithoutAuthExtra:
     def test_passwords_is_not_built_until_read(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(password_module, "_bcrypt", None)
+        monkeypatch.setitem(sys.modules, "bcrypt", None)
         auth = _auth()
-        with pytest.raises(ImportError, match=r"\[auth\] extra"):
+        with pytest.raises(ImportError, match=r"tempest-fastapi-sdk\[auth\]"):
             _ = auth.passwords
 
     def test_user_model_mode_still_fails_at_construction(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        monkeypatch.setattr(password_module, "_bcrypt", None)
-        with pytest.raises(ImportError, match=r"\[auth\] extra"):
+        monkeypatch.setitem(sys.modules, "bcrypt", None)
+        with pytest.raises(ImportError, match=r"tempest-fastapi-sdk\[auth\]"):
             SessionAuth(
                 user_model=_CredentialTestUser,
                 store=MemorySessionStore(),

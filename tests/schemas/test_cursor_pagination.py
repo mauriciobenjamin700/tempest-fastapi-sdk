@@ -1,7 +1,5 @@
 """Tests for cursor pagination schemas + repository support."""
 
-from uuid import uuid4
-
 import pytest
 from sqlalchemy import String
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,10 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from tempest_fastapi_sdk import BaseModel, BaseRepository
 from tempest_fastapi_sdk.exceptions import ValidationException
 from tempest_fastapi_sdk.schemas import (
-    CursorPaginationFilterSchema,
-    CursorPaginationSchema,
     decode_cursor,
-    encode_cursor,
 )
 
 
@@ -28,12 +23,6 @@ def repo(session: AsyncSession) -> BaseRepository[Note]:
 
 
 class TestCursorEncoding:
-    def test_round_trip(self) -> None:
-        payload = {"value": "abc", "id": str(uuid4())}
-        cursor = encode_cursor(payload)
-        decoded = decode_cursor(cursor)
-        assert decoded == payload
-
     def test_decode_rejects_garbage(self) -> None:
         with pytest.raises(ValueError):
             decode_cursor("not-a-cursor")
@@ -44,38 +33,6 @@ class TestCursorEncoding:
         bogus = base64.urlsafe_b64encode(b'"string"').rstrip(b"=").decode("ascii")
         with pytest.raises(ValueError):
             decode_cursor(bogus)
-
-
-class TestCursorPaginationFilterSchema:
-    def test_defaults(self) -> None:
-        filt = CursorPaginationFilterSchema()
-        assert filt.cursor is None
-        assert filt.limit == 20
-        assert filt.order_by == "created_at"
-        assert filt.ascending is False
-
-    def test_get_conditions_strips_pagination(self) -> None:
-        filt = CursorPaginationFilterSchema(
-            cursor="x",
-            limit=5,
-            order_by="title",
-            ascending=True,
-        )
-        assert filt.get_conditions() == {}
-
-    def test_get_pagination_conditions_keeps_only_pagination_keys(self) -> None:
-        filt = CursorPaginationFilterSchema(
-            cursor="x",
-            limit=5,
-            order_by="title",
-            ascending=True,
-        )
-        assert filt.get_pagination_conditions() == {
-            "cursor": "x",
-            "limit": 5,
-            "order_by": "title",
-            "ascending": True,
-        }
 
 
 class TestCursorPaginate:
@@ -133,15 +90,3 @@ class TestCursorPaginate:
         result = await repo.cursor_paginate(limit=10, order_by="title", ascending=False)
         titles = [n.title for n in result["items"]]
         assert titles == sorted(titles, reverse=True)
-
-
-class TestCursorPaginationSchema:
-    def test_envelope_round_trip(self) -> None:
-        envelope = CursorPaginationSchema[CursorPaginationFilterSchema](
-            items=[],
-            next_cursor="abc",
-            has_more=True,
-            limit=10,
-        )
-        assert envelope.next_cursor == "abc"
-        assert envelope.has_more is True

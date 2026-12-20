@@ -12,6 +12,7 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
+from tests._common_registries import restored_common_registries
 from tests._logging_guard import restored_root_logging
 from tests._thread_guard import aiosqlite_threads, leaked_since
 
@@ -38,6 +39,20 @@ def _restore_root_logging() -> Iterator[None]:
         None: Control to the test.
     """
     with restored_root_logging():
+        yield
+
+
+@pytest.fixture(autouse=True)
+def _restore_common_registries() -> Iterator[None]:
+    """Undo what the test did to the ``tempest-common`` registries (#1104).
+
+    See :mod:`tests._common_registries`: a test that re-imports the SDK
+    leaves freshly built classes registered in ``tempest_common.errors``.
+
+    Yields:
+        None: Control to the test.
+    """
+    with restored_common_registries():
         yield
 
 

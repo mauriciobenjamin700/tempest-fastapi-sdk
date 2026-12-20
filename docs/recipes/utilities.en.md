@@ -259,6 +259,9 @@ A download link that expires, with no token table: `sign_path` appends
 `expires` and `signature` to the path, and `verify_path` checks both in the
 route.
 
+!!! info "`sign_path` and `verify_path` come from `tempest-common`"
+    Defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/signed-urls/) and re-exported from `tempest_fastapi_sdk.utils`, with the same derivation label: a URL signed by one package verifies in the other. The refusal is still `InvalidSignedURLException`/`ExpiredSignedURLException` (403).
+
 ```python
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit

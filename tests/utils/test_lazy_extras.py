@@ -93,20 +93,28 @@ def test_email_utils_raises_clear_error_without_extra(hide_module: Any) -> None:
 
 
 def test_jwt_utils_raises_clear_error_without_extra(hide_module: Any) -> None:
-    """JWTUtils() raises ImportError with the [auth] hint."""
+    """JWTUtils() raises ImportError naming both extras that carry PyJWT."""
     hide_module("jwt")
     _drop_module("tempest_fastapi_sdk")
     pkg = importlib.import_module("tempest_fastapi_sdk.utils")
-    with pytest.raises(ImportError, match=r"\[auth\] extra"):
+    with pytest.raises(
+        ImportError,
+        match=r"^JWTUtils requires PyJWT: install tempest-common\[jwt\] "
+        r"\(tempest-fastapi-sdk\[auth\] brings it too\)\.$",
+    ):
         pkg.JWTUtils(secret="x" * 32)
 
 
 def test_password_utils_raises_clear_error_without_extra(hide_module: Any) -> None:
-    """PasswordUtils() raises ImportError with the [auth] hint."""
+    """PasswordUtils() raises ImportError naming both extras that carry bcrypt."""
     hide_module("bcrypt")
     _drop_module("tempest_fastapi_sdk")
     pkg = importlib.import_module("tempest_fastapi_sdk.utils")
-    with pytest.raises(ImportError, match=r"\[auth\] extra"):
+    with pytest.raises(
+        ImportError,
+        match=r"^PasswordUtils requires bcrypt: install tempest-common\[password\] "
+        r"\(tempest-fastapi-sdk\[auth\] brings it too\)\.$",
+    ):
         pkg.PasswordUtils()
 
 

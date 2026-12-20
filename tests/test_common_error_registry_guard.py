@@ -22,15 +22,33 @@ What this guard holds:
   ``status_code``/``details`` with their old types and passes an SDK
   exception where the common category is expected.
 
-Blind spot: a specific SDK exception (``OrderByNotAllowedException``) is not
-registered for a specific common class — the common has none today, and
-``make_error`` deliberately does not fall back from a specific class to its
-category's registration.
+Since ``tempest-common`` 0.4.0 the common also declares specific errors
+(``PasswordTooLongError``, ``InvalidTokenError``, ``OrderByNotAllowedError``,
+``WrongExpectedVersionError``...), and ``make_error`` deliberately does not
+fall back from a specific class to its category's registration. So the guard
+also holds, for **every** ``TempestError`` subclass defined in
+``tempest_common`` (every subpackage imported first, so ``__subclasses__``
+sees ``security``, ``schemas`` and ``eventsourcing``):
+
+* it has an SDK class registered (``COMMON_ERROR_CLASSES`` or
+  ``SPECIFIC_ERROR_CLASSES``), and ``make_error(cls)`` returns that class, a
+  ``fastapi.HTTPException`` with the status and ``code`` of 1.3.3 (pinned in
+  ``PINNED_SPECIFIC``);
+* the three SDK constructors that predate the bridge reach the same state —
+  attributes, ``message``, ``code``, ``details``, status and ``str()`` — in
+  their own form and in the ``(message, /, *, code, details)`` form
+  ``make_error`` calls, and the old form still passes ``mypy --strict``.
+
+Blind spot: an SDK class whose constructor accepts ``make_error``'s form but
+misreads a ``details`` key the common does not fill (the guard feeds the keys
+the common's raise sites fill today).
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib
+import pkgutil
 import subprocess
 import sys
 import tempfile
@@ -38,6 +56,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import tempest_common
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from tempest_common.errors import (
@@ -50,15 +69,23 @@ from tempest_common.errors import (
 
 from tempest_fastapi_sdk.exceptions import (
     ConflictException,
+    ExpiredSignedURLException,
+    ExpiredTokenException,
     FileTooLargeException,
     ForbiddenException,
+    InvalidSignedURLException,
+    InvalidTokenException,
     NotFoundException,
+    OrderByNotAllowedException,
+    PasswordTooLongException,
     TooManyRequestsException,
     UnauthorizedException,
     ValidationException,
+    WrongExpectedVersionException,
 )
 from tempest_fastapi_sdk.exceptions._common_errors import (
     COMMON_ERROR_CLASSES,
+    SPECIFIC_ERROR_CLASSES,
     register_common_error_classes,
 )
 
@@ -74,6 +101,49 @@ PINNED: dict[type[HTTPException], tuple[int, str, str]] = {
     TooManyRequestsException: (429, "TOO_MANY_REQUESTS", "Too many requests"),
 }
 """Status, ``code`` and ``message`` of each SDK category, as of 1.3.2."""
+
+PINNED_SPECIFIC: dict[type[HTTPException], tuple[int, str, type[HTTPException]]] = {
+    PasswordTooLongException: (422, "VALIDATION_ERROR", ValidationException),
+    InvalidTokenException: (401, "INVALID_TOKEN", UnauthorizedException),
+    ExpiredTokenException: (401, "TOKEN_EXPIRED", UnauthorizedException),
+    InvalidSignedURLException: (403, "SIGNED_URL_INVALID", ForbiddenException),
+    ExpiredSignedURLException: (403, "SIGNED_URL_EXPIRED", ForbiddenException),
+    OrderByNotAllowedException: (422, "ORDER_BY_NOT_ALLOWED", ValidationException),
+    WrongExpectedVersionException: (
+        409,
+        "EVENTSOURCING_WRONG_EXPECTED_VERSION",
+        ConflictException,
+    ),
+}
+"""Status, ``code`` and SDK parent of each specific SDK exception, as of 1.3.3."""
+
+ALL_REGISTERED: dict[type[TempestError], type[TempestError]] = {
+    **COMMON_ERROR_CLASSES,
+    **SPECIFIC_ERROR_CLASSES,
+}
+"""Every common class the SDK registers, category or specific."""
+
+
+def all_common_errors() -> set[type[TempestError]]:
+    """Return every ``TempestError`` subclass defined in ``tempest_common``.
+
+    Every subpackage is imported first: a specific error (``security.errors``,
+    ``schemas.query_errors``, ``eventsourcing.errors``) only shows up in
+    ``__subclasses__`` once its module ran.
+
+    Returns:
+        set[type[TempestError]]: The categories and the specific errors.
+    """
+    for module in pkgutil.walk_packages(tempest_common.__path__, "tempest_common."):
+        importlib.import_module(module.name)
+    found: set[type[TempestError]] = set()
+    pending: list[type[TempestError]] = [TempestError]
+    while pending:
+        for sub in pending.pop().__subclasses__():
+            if sub.__module__.startswith("tempest_common.") and sub not in found:
+                found.add(sub)
+                pending.append(sub)
+    return found
 
 
 def common_categories() -> set[type[TempestError]]:
@@ -111,6 +181,249 @@ def unregistered(
 
 def test_every_common_category_has_an_sdk_class() -> None:
     assert unregistered(common_categories(), COMMON_ERROR_CLASSES) == []
+
+
+def test_every_common_error_has_an_sdk_class() -> None:
+    """Categories and specific errors alike, from every subpackage."""
+    errors = all_common_errors()
+
+    assert set(SPECIFIC_ERROR_CLASSES) <= errors
+    assert unregistered(errors, ALL_REGISTERED) == []
+
+
+@pytest.mark.parametrize(
+    "common_class", sorted(SPECIFIC_ERROR_CLASSES, key=lambda cls: cls.__name__)
+)
+def test_make_error_builds_the_specific_sdk_exception(
+    common_class: type[TempestError],
+) -> None:
+    sdk_class = SPECIFIC_ERROR_CLASSES[common_class]
+    status, code, parent = PINNED_SPECIFIC[sdk_class]  # type: ignore[index]
+    error = make_error(common_class)
+
+    assert type(error) is sdk_class
+    assert isinstance(error, HTTPException)
+    assert isinstance(error, common_class)
+    assert isinstance(error, parent)
+    assert sdk_class.__mro__[1] is parent
+    assert (error.status_code, error.code) == (status, code)
+    assert (sdk_class.status_code, sdk_class.code) == (status, code)
+    assert common_class.code == code
+
+
+@pytest.mark.parametrize(
+    "common_class", sorted(SPECIFIC_ERROR_CLASSES, key=lambda cls: cls.__name__)
+)
+def test_the_specific_status_reaches_the_client_without_handlers(
+    common_class: type[TempestError],
+) -> None:
+    app = FastAPI()
+
+    @app.get("/boom")
+    async def boom() -> None:
+        raise make_error(common_class, "boom")
+
+    response = TestClient(app).get("/boom")
+
+    assert response.status_code == common_class.status_code
+    assert response.json() == {"detail": "boom"}
+
+
+def _state(error: Any) -> dict[str, Any]:
+    """Collect what a caller can observe on an SDK exception.
+
+    Args:
+        error (Any): The exception.
+
+    Returns:
+        dict[str, Any]: Type, status, ``code``, ``message``, ``detail``,
+        ``details``, ``str()`` and the i18n and class-specific attributes.
+    """
+    names = (
+        "status_code",
+        "code",
+        "message",
+        "detail",
+        "details",
+        "message_key",
+        "message_params",
+        "field",
+        "headers",
+        "max_bytes",
+        "length_bytes",
+        "order_by",
+        "stream_id",
+        "expected_version",
+        "actual_version",
+    )
+    state: dict[str, Any] = {name: getattr(error, name, "<absent>") for name in names}
+    state["type"] = type(error)
+    state["str"] = str(error)
+    return state
+
+
+def test_password_too_long_reaches_the_same_state_in_both_forms() -> None:
+    from tempest_common.security.errors import PasswordTooLongError
+
+    old = PasswordTooLongException(80, max_bytes=72)
+    new = make_error(
+        PasswordTooLongError,
+        "password must be at most 72 bytes",
+        details={"max_bytes": 72, "length_bytes": 80},
+    )
+
+    assert _state(new) == _state(old)
+    assert _state(old)["message_params"] == {"max_bytes": 72, "length_bytes": 80}
+    assert isinstance(new, ValueError)
+
+
+def test_password_too_long_from_the_real_hash() -> None:
+    from tempest_fastapi_sdk.utils import PasswordUtils
+
+    with pytest.raises(PasswordTooLongException) as caught:
+        PasswordUtils(rounds=4).hash("x" * 80)
+
+    assert _state(caught.value) == _state(PasswordTooLongException(80))
+
+
+@pytest.mark.parametrize(
+    ("allowed", "reason"),
+    [(None, None), (["name", "created_at"], None), (["a"], "nullable")],
+)
+def test_order_by_reaches_the_same_state_in_both_forms(
+    allowed: list[str] | None, reason: str | None
+) -> None:
+    from tempest_common.schemas.query_errors import OrderByNotAllowedError
+
+    old = OrderByNotAllowedException("secret", allowed=allowed, reason=reason)
+    details: dict[str, Any] = {"order_by": "secret"}
+    if allowed is not None:
+        details["allowed"] = sorted(allowed)
+    if reason is not None:
+        details["reason"] = reason
+    new = make_error(OrderByNotAllowedError, details=details)
+
+    assert _state(new) == _state(old)
+
+
+def test_order_by_refuses_mixing_the_two_forms() -> None:
+    with pytest.raises(TypeError, match="allowed"):
+        OrderByNotAllowedException(  # type: ignore[call-overload]
+            "x", allowed=["a"], details={}
+        )
+
+
+@pytest.mark.parametrize(
+    ("expected", "actual"), [(3, 4), ("no_stream", 0), ("exists", None)]
+)
+def test_wrong_expected_version_reaches_the_same_state_in_both_forms(
+    expected: int | str, actual: int | None
+) -> None:
+    from tempest_common.eventsourcing import (
+        StreamStateEnum,
+        wrong_expected_version_error,
+    )
+
+    old = WrongExpectedVersionException(
+        "order-42", expected_version=expected, actual_version=actual
+    )
+    raw: int | StreamStateEnum = (
+        expected if isinstance(expected, int) else StreamStateEnum(expected)
+    )
+    new = wrong_expected_version_error(
+        "order-42", expected_version=raw, actual_version=actual
+    )
+
+    assert _state(new) == _state(old)
+
+
+ALONE: dict[str, tuple[str, str]] = {
+    "utils.password": (
+        "from tempest_fastapi_sdk.utils.password import PasswordUtils\n"
+        "PasswordUtils(rounds=4).hash('x' * 80)",
+        "PasswordTooLongException",
+    ),
+    "utils.jwt": (
+        "from tempest_fastapi_sdk.utils.jwt import JWTUtils\n"
+        "JWTUtils(secret='s' * 32).decode('not-a-token')",
+        "InvalidTokenException",
+    ),
+    "utils.signed_url": (
+        "from tempest_fastapi_sdk.utils.signed_url import verify_path\n"
+        "verify_path('/f', expires=1, signature='x', secret='s' * 32, "
+        "purpose='p')",
+        "InvalidSignedURLException",
+    ),
+    "utils.throttle": (
+        "import asyncio\n"
+        "from tempest_fastapi_sdk.utils.throttle import (\n"
+        "    AttemptThrottle, InMemoryThrottleBackend)\n"
+        "t = AttemptThrottle(InMemoryThrottleBackend(), max_attempts=1, "
+        "window_seconds=60)\n"
+        "asyncio.run(t.reserve('k'))\n"
+        "asyncio.run(t.reserve('k'))",
+        "TooManyRequestsException",
+    ),
+    "schemas.pagination": (
+        "from typing import ClassVar\n"
+        "from tempest_fastapi_sdk.schemas.pagination import "
+        "BasePaginationFilterSchema\n"
+        "class F(BasePaginationFilterSchema):\n"
+        "    orderable_columns: ClassVar[frozenset[str]] = frozenset({'name'})\n"
+        "F(order_by='secret')",
+        "OrderByNotAllowedException",
+    ),
+    "authz.permissions": (
+        "import asyncio\n"
+        "from tempest_fastapi_sdk.authz.permissions import PermissionRegistry\n"
+        "class U:\n"
+        "    is_superuser = False\n"
+        "asyncio.run(PermissionRegistry().check_permission(U(), 'x:y'))",
+        "ForbiddenException",
+    ),
+}
+"""Each converted module imported alone, and the SDK class its code raises."""
+
+
+@pytest.mark.parametrize(("module", "case"), sorted(ALONE.items()))
+def test_a_converted_module_imported_alone_raises_the_sdk_class(
+    module: str, case: tuple[str, str]
+) -> None:
+    """Importing only the converted module registers the SDK classes.
+
+    The SDK modules imported their exception before the conversion, so the
+    class came with them; the re-export must keep that without the caller
+    importing ``tempest_fastapi_sdk.exceptions`` first.
+    """
+    body, expected = case
+    script = (
+        "import sys\n"
+        "try:\n"
+        + "".join(f"    {line}\n" for line in body.splitlines())
+        + "except Exception as error:\n"
+        "    print(type(error).__name__)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout.strip() == expected, module
+
+
+def test_retry_after_comes_from_details_when_the_keyword_is_absent() -> None:
+    from tempest_common.errors import TooManyRequestsError
+
+    error = make_error(TooManyRequestsError, details={"retry_after_seconds": 7})
+
+    assert type(error) is TooManyRequestsException
+    assert error.headers == {"Retry-After": "7"}
+    assert error.details == {"retry_after_seconds": 7}
+    assert (
+        TooManyRequestsException(details={"retry_after_seconds": True}).headers is None
+    )
 
 
 @pytest.mark.parametrize("category", sorted(DEFAULT_ERRORS.values(), key=repr))
@@ -182,7 +495,7 @@ def test_registering_again_is_idempotent() -> None:
     register_common_error_classes()
     register_common_error_classes()
 
-    for category, sdk_class in COMMON_ERROR_CLASSES.items():
+    for category, sdk_class in ALL_REGISTERED.items():
         assert type(make_error(category)) is sdk_class
 
 
@@ -213,6 +526,50 @@ def throttle() -> TempestError:
     return TooManyRequestsException("x", retry_after_seconds=1, code="Y")
 """
 """A consumer reading the attributes with their 1.3.2 types."""
+
+OLD_FORM_CONSUMER: str = """
+from tempest_common.eventsourcing import WrongExpectedVersionError
+from tempest_common.schemas import OrderByNotAllowedError
+from tempest_common.security import PasswordTooLongError
+
+from tempest_fastapi_sdk.exceptions import (
+    OrderByNotAllowedException,
+    PasswordTooLongException,
+    WrongExpectedVersionException,
+)
+
+
+def too_long() -> PasswordTooLongError:
+    error = PasswordTooLongException(80, max_bytes=72)
+    total: int = error.max_bytes + error.length_bytes
+    return PasswordTooLongException(total)
+
+
+def order_by() -> OrderByNotAllowedError:
+    error = OrderByNotAllowedException("x", allowed=["a"], reason="nullable")
+    value: str = error.order_by
+    return OrderByNotAllowedException(order_by=value)
+
+
+def conflict() -> WrongExpectedVersionError:
+    error = WrongExpectedVersionException(
+        "order-42", expected_version=3, actual_version=None
+    )
+    expected: int | str = error.expected_version
+    actual: int | None = error.actual_version
+    return WrongExpectedVersionException(
+        stream_id=error.stream_id, expected_version=expected, actual_version=actual
+    )
+
+
+def make_error_form() -> list[Exception]:
+    return [
+        PasswordTooLongException("m", code="C", details={"length_bytes": 80}),
+        OrderByNotAllowedException(details={"order_by": "x"}),
+        WrongExpectedVersionException("m", details={"stream_id": "s"}),
+    ]
+"""
+"""A consumer of the 1.3.3 constructors, plus the ``make_error`` form."""
 
 
 def _mypy_errors(source: str, tmp_path: Path) -> list[str]:
@@ -258,6 +615,10 @@ def test_a_consumer_type_checks_under_strict(tmp_path: Path) -> None:
     assert _mypy_errors(CONSUMER, tmp_path) == []
 
 
+def test_the_old_constructors_type_check_under_strict(tmp_path: Path) -> None:
+    assert _mypy_errors(OLD_FORM_CONSUMER, tmp_path) == []
+
+
 class TestTheGuardFires:
     def test_a_new_category_without_registration_is_reported(self) -> None:
         class RateLimitedError(TempestError):
@@ -280,6 +641,55 @@ class TestTheGuardFires:
             assert not isinstance(error, HTTPException)
         finally:
             register_error_class(NotFoundError, previous)
+
+    def test_a_new_specific_error_without_registration_is_reported(self) -> None:
+        from tempest_common.security.errors import InvalidTokenError
+
+        class RevokedTokenError(InvalidTokenError):
+            """A specific error the common could add."""
+
+        errors = all_common_errors() | {RevokedTokenError}
+
+        assert unregistered(errors, ALL_REGISTERED) == [
+            "TestTheGuardFires.test_a_new_specific_error_without_registration"
+            "_is_reported.<locals>.RevokedTokenError"
+        ]
+
+    def test_a_dropped_specific_registration_is_a_plain_error(self) -> None:
+        from tempest_common.security.errors import PasswordTooLongError
+
+        previous = register_error_class(PasswordTooLongError, None)
+        try:
+            error = make_error(PasswordTooLongError, details={"length_bytes": 80})
+            assert type(error) is PasswordTooLongError
+            assert not isinstance(error, HTTPException)
+            assert unregistered(
+                all_common_errors(),
+                {
+                    key: value
+                    for key, value in ALL_REGISTERED.items()
+                    if key is not PasswordTooLongError
+                },
+            ) == ["PasswordTooLongError"]
+        finally:
+            register_error_class(PasswordTooLongError, previous)
+
+    def test_a_constructor_without_the_make_error_form_breaks(self) -> None:
+        """The 1.3.3 constructor, registered, fails inside ``make_error``."""
+        from tempest_common.security.errors import PasswordTooLongError
+
+        class OldForm(ValidationException, PasswordTooLongError):  # noqa: N818
+            code = "VALIDATION_ERROR"
+
+            def __init__(self, length_bytes: int, *, max_bytes: int = 72) -> None:
+                super().__init__(details={"length_bytes": length_bytes})
+
+        previous = register_error_class(PasswordTooLongError, OldForm)
+        try:
+            with pytest.raises(TypeError):
+                make_error(PasswordTooLongError, details={"length_bytes": 80})
+        finally:
+            register_error_class(PasswordTooLongError, previous)
 
     def test_a_consumer_with_a_wrong_type_fails_mypy(self, tmp_path: Path) -> None:
         source = CONSUMER + (

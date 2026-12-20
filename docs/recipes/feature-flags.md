@@ -6,6 +6,9 @@ description: "Use para ligar e desligar funcionalidade sem redeploy com `Feature
 
 Ligue e desligue funcionalidades **sem redeploy**: rollouts graduais, kill-switches, beta por trás de um flag. O SDK traz um serviço `FeatureFlags` sobre backends plugáveis (env estático, Redis em runtime, ou os dois em camadas) e uma dependência FastAPI que protege rotas.
 
+!!! info "`FeatureFlags` e os backends vêm do `tempest-common`"
+    `FeatureFlags` e os backends de memória, ambiente, Redis e composto são definidos no [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/flags/) e reexportados em `tempest_fastapi_sdk.flags`. A dependência `make_flag_dependency` (FastAPI) fica no SDK.
+
 ## Começo rápido
 
 ```python
