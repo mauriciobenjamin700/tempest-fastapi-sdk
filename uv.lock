@@ -6883,7 +6883,7 @@ wheels = [
 
 [[package]]
 name = "tempest-fastapi-sdk"
-version = "1.3.5"
+version = "1.3.6"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
