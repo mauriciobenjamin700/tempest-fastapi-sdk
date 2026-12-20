@@ -6189,3 +6189,24 @@ entradas acima citam sob `tests/geo/`, `geo/` e `scripts/` passaram a morar,
 com os mesmos nomes, no repositório do `tempest-geo` (`tests/geo/`,
 `tempest_geo/`, `scripts/`). Guard: `tests/test_geo_reexport_guard.py`.
 
+## `cache`, `storage`, `pdf`, `spreadsheet` e o ciclo de vida vêm do `tempest-common` (v1.3.6, #1104)
+
+O `tempest-common` 0.5.0 trouxe, sem framework, `AsyncResourceLifecycle`
+(o abre/fecha que o `LifespanDependencyMixin` agora herda, ficando no SDK só
+o adaptador `Depends(..., scope="lifespan")`), `cache` (extra `[redis]`),
+`storage` e `storage.tus` (`[s3]`, `[storage-encryption]`), `pdf`
+(`[pdf]`, `[pdf-read]`, `[pdf-layout]`, com os templates embutidos) e
+`spreadsheet` (`[spreadsheet]`). No SDK, 22 módulos reexportam os mesmos
+objetos; `AsyncRedisManager`, `AsyncS3Client`, `LocalObjectStorageClient` e
+`BucketRoutedS3Client` são subclasses finas que acrescentam só a superfície
+FastAPI/Starlette; as rotas (`_download`, `_s3_serve`, `local_router`,
+`tus/router`, `pdf/router`) ficam. As 16 exceções de storage, pdf e
+planilha ganharam herança dupla com a classe do common e registro, com
+os atributos de classe (status, `code`, mensagem, `message_key` e
+`message_params`) iguais aos da 1.3.5. Os testes idênticos
+saíram do SDK para o repositório do `tempest-common` com os mesmos caminhos
+— entre eles `tests/pdf/test_qr.py` e
+`tests/spreadsheet/test_writer.py::TestControlCharacters`, que as entradas
+acima citam. Guards: `tests/test_common_050_reexport_guard.py` e
+`tests/test_common_error_registry_guard.py`.
+

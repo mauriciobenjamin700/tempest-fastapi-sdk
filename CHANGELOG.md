@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.6] — 2026-12-20
+
 ### Changed
 
 - **O núcleo de `cache`, `storage`, `storage.tus`, `pdf`, `spreadsheet`,
@@ -59,16 +61,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `SpreadsheetTooLargeError`, `GoogleSheetAccessError`,
     `GoogleSheetRowError`) herdam da classe correspondente do common e são
     registradas em `SPECIFIC_ERROR_CLASSES`. Comparado contra a wheel
-    1.3.5 do PyPI (`make_error(ClasseCommon, ...)`), `status_code`, `code`,
-    `message`, `message_key` e `message_params` não têm nenhuma diferença.
+    1.3.5 do PyPI (`make_error(ClasseCommon, ...)`), os atributos de classe
+    `status_code`, `code`, `message`, `message_key` e `message_params` não
+    têm nenhuma diferença. Os caminhos de import antigos continuam
+    resolvendo, mas o `__module__` das 10 exceções de PDF e planilha passa a
+    `tempest_fastapi_sdk.exceptions.pdf` / `tempest_fastapi_sdk.exceptions.spreadsheet`
+    (era o módulo de `pdf/` ou `spreadsheet/` que as definia).
   - **Wheel menor e templates de PDF fora do SDK.** `pdf/templates/`
     (idêntico por `diff -rq` ao do `tempest-common` 0.5.0) saiu da wheel
     do SDK. Medido com `uv build --wheel` contra a wheel 1.3.5 baixada do
-    PyPI: a wheel caiu de `3 467 958` para `3 339 346` bytes (`-128 612`
-    bytes); `cache/` foi de `33 461` para `2 703` bytes (4 arquivos),
-    `storage/` de `293 349` para `84 149` bytes (21 arquivos), `pdf/` de
-    `124 588` (17 arquivos) para `25 833` bytes (9 arquivos) e
-    `spreadsheet/` de `109 572` para `17 402` bytes (7 arquivos).
+    PyPI: a wheel (compactada) caiu de cerca de 3,47 MB para 3,34 MB; somando
+    o tamanho descompactado dos arquivos, `cache/` foi de 33,5 kB para
+    2,7 kB, `storage/` de 293 kB para 84 kB, `pdf/` de 125 kB (17 arquivos)
+    para 26 kB (9 arquivos) e `spreadsheet/` de 110 kB para 17 kB.
   - **Guards e testes.** Novo `tests/test_common_050_reexport_guard.py`
     (no roster de `tests/CLAUDE.md`) e `tests/test_common_error_registry_guard.py`
     atualizado para os 23 pares específicos. Saíram 10 arquivos de teste
