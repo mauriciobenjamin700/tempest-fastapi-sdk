@@ -1,5 +1,5 @@
 ---
-description: "Use to measure blocks (an LLM call, an external provider) and tasks into one metric destination; covers timed as a context manager, MetricSink, PrometheusSink, FanOutSink and TaskMetrics(sink=)."
+description: "Use to measure blocks, tasks and external dependencies into one metric destination; covers timed as a context manager, MetricSink, PrometheusSink, TaskMetrics(sink=) and DependencyMetrics."
 ---
 
 # Metric sinks
@@ -289,6 +289,154 @@ holds both shapes: `tasks_runs_total{task="send_email",status="success"}`
     the same registry to both. The default stays global so the series does
     not vanish for whoever scrapes that registry today.
 
+## External dependencies: `DependencyMetrics`
+
+When the payment gateway degrades, the route that calls it slows down, and
+the dashboard only shows the route. Use `DependencyMetrics` to get latency,
+status and timeouts **per dependency**, on the same sink as the other
+measurements.
+
+* `deps.transport("payments")` is an `httpx` transport. Pass it to
+  `httpx.AsyncClient` or to the SDK's `HTTPClient`. Being a transport, not
+  an event hook, it also counts a timeout and a refused connection, which
+  have no response.
+* `deps.track("smtp", op="send")` measures a block (`with` or `async with`)
+  for what is not `httpx`: a sync client run with `asyncio.to_thread`,
+  `smtplib`, `boto3`.
+
+```python
+import asyncio
+import time
+
+import httpx
+
+from tempest_fastapi_sdk.metrics import DependencyMetrics, RecordingSink
+
+sink: RecordingSink = RecordingSink()
+deps: DependencyMetrics = DependencyMetrics(sink)
+
+
+def fake_gateway(request: httpx.Request) -> httpx.Response:
+    """Fake gateway: 200 for a charge, a timeout for a refund."""
+    if request.url.path.startswith("/refunds"):
+        raise httpx.ReadTimeout("no answer", request=request)
+    return httpx.Response(200, json={"id": "ch_1"}, request=request)
+
+
+def send_email_blocking(to: str) -> None:
+    """Fake sync SMTP client."""
+    time.sleep(0.01)
+
+
+async def main() -> None:
+    """Call the gateway twice and send an email, all measured."""
+    transport: httpx.AsyncBaseTransport = deps.transport(
+        "payments",
+        inner=httpx.MockTransport(fake_gateway),
+    )
+    async with httpx.AsyncClient(
+        base_url="https://api.gateway.test",
+        transport=transport,
+    ) as client:
+        await client.post("/charges/123?token=secret")
+        try:
+            await client.post("/refunds/123")
+        except httpx.ReadTimeout:
+            pass
+    async with deps.track("smtp", op="send"):
+        await asyncio.to_thread(send_email_blocking, "ana@example.com")
+    for record in sink.records:
+        print(record.key, record.outcome, record.labels)
+
+
+asyncio.run(main())
+```
+
+The output:
+
+```text
+dep.payments ok {'host': 'api.gateway.test', 'method': 'POST', 'status_class': '2xx'}
+dep.payments timeout {'host': 'api.gateway.test', 'method': 'POST', 'status_class': 'none'}
+dep.smtp ok {'op': 'send'}
+```
+
+What happens here:
+
+* **The key is `"dep.<name>"`**, with the logical name you gave. Path and
+  query (`/charges/123?token=secret`) go nowhere: the host is only a label.
+  The name takes letters, digits, `_` and `-`; a URL raises `ValueError` at
+  construction.
+* **The transport's labels** are `host`, `method` and `status_class`
+  (`2xx`, `4xx`, `5xx`, or `none` when there was no response). `track`'s
+  only label is `op`, so keep it to a fixed set of values.
+* **The `outcome`** is `timeout` for a timeout (`httpx.TimeoutException`
+  included), `error` for any other exception (a refused connection, say)
+  and for a `5xx` response, and `ok` otherwise. A `4xx` is the dependency
+  answering, so it is `ok` with `status_class="4xx"`.
+* **One name, one kind.** The same name in `transport` and in `track`
+  raises `ValueError`, because the labels differ and Prometheus fixes a
+  key's labels on its first call.
+* **The duration runs until the response headers** (or the exception).
+  Reading a streamed body afterwards is not included.
+* **The time goes into the per-layer breakdown** of the current request,
+  in the `"dep"` layer of `layer_timings_ctx`, so a slow request sample
+  shows how much was spent outside.
+* `track` is `timed` with `layer="dep"` and `op=<name>`: it gets the same
+  span (with `[otel]`) and logs at `DEBUG` (`WARNING` when the block
+  raises).
+
+With the SDK's `HTTPClient`, the transport goes in through the
+`transport=` it already has. Every retry attempt goes through the
+transport, so each one is a measurement. And with a custom transport
+`httpx` does not apply `verify_tls` (nor `limits`, nor `http2`): those
+options go on `inner` (`inner=httpx.AsyncHTTPTransport(verify=False)`).
+
+```python
+import asyncio
+
+import httpx
+from prometheus_client import CollectorRegistry, generate_latest
+
+from tempest_fastapi_sdk.api import make_prometheus_registry
+from tempest_fastapi_sdk.metrics import DependencyMetrics, PrometheusSink
+from tempest_fastapi_sdk.utils import HTTPClient
+
+registry: CollectorRegistry = make_prometheus_registry()
+deps: DependencyMetrics = DependencyMetrics(PrometheusSink(registry, namespace="app"))
+
+
+def fake_gateway(request: httpx.Request) -> httpx.Response:
+    """Fake gateway answering 200."""
+    return httpx.Response(200, json={"id": "ch_1"}, request=request)
+
+
+async def main() -> None:
+    """Make a charge through the SDK's HTTPClient and print the series."""
+    payments: HTTPClient = HTTPClient(
+        base_url="https://api.gateway.test",
+        transport=deps.transport("payments", inner=httpx.MockTransport(fake_gateway)),
+    )
+    async with payments:
+        await payments.post("/charges", json={"amount": 1000})
+    for line in generate_latest(registry).decode().splitlines():
+        if line.startswith("app_dep_payments_duration_seconds_count"):
+            print(line)
+
+
+asyncio.run(main())
+```
+
+It prints:
+
+```text
+app_dep_payments_duration_seconds_count{host="api.gateway.test",method="POST",outcome="ok",status_class="2xx"} 1.0
+```
+
+In production, without `inner`, the transport builds an
+`httpx.AsyncHTTPTransport()`. For a sync `httpx.Client`, use
+`deps.sync_transport("geocoder")`, with the same key, labels and outcomes.
+The tests are in `tests/metrics/test_dependency.py`.
+
 ## Write your own sink
 
 Use your own sink when the destination is not Prometheus: a Redis
@@ -372,6 +520,9 @@ are keyword-only and part of the contract by name.
   sends to several destinations; `RecordingSink` is for tests.
 * `TaskMetrics(sink=...)` puts tasks on the same destination, with or
   without its own Prometheus series.
+* `DependencyMetrics(sink)` measures external dependencies: `transport(...)`
+  for `httpx` (timeouts included) and `track(...)` for the rest, keyed
+  `"dep.<name>"`.
 
 See also: [Layer observability](layer-observability.md),
 [Metrics](metrics.md) and
