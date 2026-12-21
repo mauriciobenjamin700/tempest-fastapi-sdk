@@ -6293,3 +6293,16 @@ FastStream), com uma integração de logging que se comporta igual no 2.x e no
 opção que o `sentry-sdk` instalado aceita. Testes:
 `tests/core/test_sentry_init.py` e `tests/settings/test_sentry_settings.py`.
 Receita: `docs/recipes/sentry.md`.
+
+
+## `LoopLagMonitor` (#1121)
+
+`tempest_fastapi_sdk.core.loop_lag` (reexportado em `tempest_fastapi_sdk.core`):
+`LoopLagMonitor` mede o atraso do event loop com uma task periódica de
+`asyncio.sleep` e envia `lag_ms` para um `MetricSink` opcional na thread do
+loop. Com `block_threshold_ms` definido, uma thread watchdog daemon captura o
+stack da thread do loop via `sys._current_frames()` enquanto ela está
+bloqueada, loga um único `WARNING` truncado por ciclo e anexa o topo do frame
+em `exemplar={"frame": ...}`, evitando `loop.set_debug(True)`. `start()` e
+`await stop()` são idempotentes e a classe suporta `async with`. Testes:
+`tests/core/test_loop_lag.py`. Receita: `docs/recipes/loop-lag.md`.

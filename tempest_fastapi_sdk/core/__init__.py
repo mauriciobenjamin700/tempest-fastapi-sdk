@@ -81,6 +81,12 @@ from tempest_fastapi_sdk.core.logging import (
 from tempest_fastapi_sdk.core.logging import (
     validate_rotate_when as validate_rotate_when,
 )
+from tempest_fastapi_sdk.core.loop_lag import (
+    DEFAULT_LOOP_LAG_LOGGER as DEFAULT_LOOP_LAG_LOGGER,
+)
+from tempest_fastapi_sdk.core.loop_lag import (
+    LoopLagMonitor as LoopLagMonitor,
+)
 from tempest_fastapi_sdk.core.redaction import (
     BEARER_PATTERN as BEARER_PATTERN,
 )
@@ -193,6 +199,7 @@ __all__: list[str] = [
     "DEFAULT_DOCS_LOCALE",
     "DEFAULT_LOG_BACKUP_COUNT",
     "DEFAULT_LOG_MAX_BYTES",
+    "DEFAULT_LOOP_LAG_LOGGER",
     "DEFAULT_REDACT_KEYS",
     "DEFAULT_REDACT_PATTERNS",
     "DEFAULT_TIMING_LOGGER",
@@ -214,6 +221,7 @@ __all__: list[str] = [
     "JSONFormatter",
     "LifespanDependencyMixin",
     "LocaleEnum",
+    "LoopLagMonitor",
     "RedactedValue",
     "RedactionFilter",
     "RedactionPolicy",
