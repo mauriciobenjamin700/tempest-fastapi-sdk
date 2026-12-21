@@ -4,7 +4,7 @@ description: "Os destinos de métrica plugáveis: o protocolo MetricSink, Promet
 
 # `tempest_fastapi_sdk.metrics`
 
-Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink`, `DependencyMetrics` e o `RedisLatencyStore` com seus resumos de latência.
+Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink`, `DependencyMetrics`, o `RedisLatencyStore` com seus resumos de latência e o `LatencyRollup`, que os consolida numa tabela.
 
 [« Admin, dados e API](../admin-data-api.md)
 
@@ -38,3 +38,7 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.latency.parse_bucket_label
 ::: tempest_fastapi_sdk.metrics.latency.DEFAULT_LATENCY_BUCKETS_MS
 ::: tempest_fastapi_sdk.metrics.latency.INF_BUCKET_LABEL
+::: tempest_fastapi_sdk.metrics.rollup.LatencyRollup
+::: tempest_fastapi_sdk.metrics.rollup.LatencySummaryMixin
+::: tempest_fastapi_sdk.metrics.rollup.canonical_labels_hash
+::: tempest_fastapi_sdk.metrics.rollup.LATENCY_KEY_MAX_LENGTH

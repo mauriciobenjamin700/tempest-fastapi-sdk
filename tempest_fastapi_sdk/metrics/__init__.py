@@ -9,9 +9,22 @@ sink is built), :class:`FanOutSink` forwards to several sinks, and
 :class:`RedisLatencyStore` aggregates latency per window in Redis across
 worker processes, and :func:`summarize_windows` /
 :func:`estimate_percentile` turn its :class:`LatencyWindow` objects into a
-:class:`LatencySummary`. The package imports without any extra.
+:class:`LatencySummary`. :class:`LatencyRollup` consolidates closed windows
+into a table built on :class:`LatencySummaryMixin` and applies the
+retention. The package imports without any extra.
+
+The rollup names load on first access (PEP 562) through :func:`__getattr__`,
+because :mod:`tempest_fastapi_sdk.metrics.rollup` imports SQLAlchemy and
+``tempest_fastapi_sdk.core`` imports this package for ``timed``: the AI core,
+which must import without SQLAlchemy, reaches it that way. Type checkers read
+those names from the ``TYPE_CHECKING`` block.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from tempest_fastapi_sdk._lazy import load_lazy_attribute
 from tempest_fastapi_sdk.metrics.dependency import (
     DEPENDENCY_KEY_FAMILY as DEPENDENCY_KEY_FAMILY,
 )
@@ -97,11 +110,49 @@ from tempest_fastapi_sdk.metrics.sink import (
     report_sink_failure as report_sink_failure,
 )
 
+if TYPE_CHECKING:
+    from tempest_fastapi_sdk.metrics.rollup import (
+        LATENCY_KEY_MAX_LENGTH as LATENCY_KEY_MAX_LENGTH,
+    )
+    from tempest_fastapi_sdk.metrics.rollup import (
+        LatencyRollup as LatencyRollup,
+    )
+    from tempest_fastapi_sdk.metrics.rollup import (
+        LatencySummaryMixin as LatencySummaryMixin,
+    )
+    from tempest_fastapi_sdk.metrics.rollup import (
+        canonical_labels_hash as canonical_labels_hash,
+    )
+
+_LAZY_ATTRIBUTES: dict[str, str] = {
+    "LATENCY_KEY_MAX_LENGTH": "tempest_fastapi_sdk.metrics.rollup",
+    "LatencyRollup": "tempest_fastapi_sdk.metrics.rollup",
+    "LatencySummaryMixin": "tempest_fastapi_sdk.metrics.rollup",
+    "canonical_labels_hash": "tempest_fastapi_sdk.metrics.rollup",
+}
+"""Exported name -> submodule that defines it, for :func:`__getattr__`."""
+
+if not TYPE_CHECKING:
+
+    def __getattr__(name: str) -> Any:
+        """Import a rollup name on first access and cache it.
+
+        Args:
+            name (str): The attribute being looked up.
+
+        Returns:
+            Any: The object the defining submodule exports under ``name``,
+            or the submodule itself.
+        """
+        return load_lazy_attribute(__name__, name, _LAZY_ATTRIBUTES, globals())
+
+
 __all__: list[str] = [
     "DEFAULT_LATENCY_BUCKETS_MS",
     "DEPENDENCY_KEY_FAMILY",
     "EXEMPLAR_MAX_CHARS",
     "INF_BUCKET_LABEL",
+    "LATENCY_KEY_MAX_LENGTH",
     "NO_STATUS_CLASS",
     "OUTCOME_LABEL",
     "SINK_LOGGER_NAME",
@@ -110,7 +161,9 @@ __all__: list[str] = [
     "GaugeRecord",
     "LatencyPoint",
     "LatencyRedisClient",
+    "LatencyRollup",
     "LatencySummary",
+    "LatencySummaryMixin",
     "LatencyWindow",
     "MetricOutcomeEnum",
     "MetricRecord",
@@ -119,6 +172,7 @@ __all__: list[str] = [
     "RecordingSink",
     "RedisLatencyStore",
     "bucket_label",
+    "canonical_labels_hash",
     "estimate_percentile",
     "labels_match",
     "metric_name_for",
@@ -127,3 +181,12 @@ __all__: list[str] = [
     "report_sink_failure",
     "summarize_windows",
 ]
+
+
+def __dir__() -> list[str]:
+    """List the exported names, loaded or not.
+
+    Returns:
+        list[str]: :data:`__all__` plus the module's own globals.
+    """
+    return sorted({*globals(), *__all__})

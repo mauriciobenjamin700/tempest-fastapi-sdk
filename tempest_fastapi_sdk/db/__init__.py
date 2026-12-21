@@ -228,6 +228,7 @@ from tempest_fastapi_sdk.db.repository import (
     RepositoryModelProtocol as RepositoryModelProtocol,
 )
 from tempest_fastapi_sdk.db.repository import UpsertSet as UpsertSet
+from tempest_fastapi_sdk.db.retention import purge_older_than as purge_older_than
 from tempest_fastapi_sdk.db.search import ColumnRef as ColumnRef
 from tempest_fastapi_sdk.db.search import (
     TextSearchLanguageEnum as TextSearchLanguageEnum,
@@ -477,6 +478,7 @@ __all__: list[str] = [
     "make_webhook_event_model",
     "on_signal",
     "parse_integrity_error",
+    "purge_older_than",
     "redact_snapshot",
     "render_enum_types",
     "reorder_base_columns_first",
