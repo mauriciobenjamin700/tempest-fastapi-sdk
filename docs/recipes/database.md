@@ -51,6 +51,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [8. Migrações Alembic](database/migrations.md) | Use para fazer bootstrap do Alembic, gerar e aplicar revisões, travar drift no CI e migrar constraints da convenção antiga. |
 | [9. Detectar queries lentas](database/slow-queries.md) | Use para logar queries acima de um limite com `SlowQueryLogger` e contar as queries de cada request com `QueryCounter`. |
 | [Adotar num schema existente](database/existing-schema.md) | Use para adotar o SDK num banco já em produção: chave inteira, timestamp UTC sem fuso e tabela sem `is_active`, compondo os mixins do `BaseModel`. |
+| [Métricas do pool de conexões](database/pool-metrics.md) | Use para medir o pool do SQLAlchemy com `PoolMetrics`: conexões em uso, overflow, espera por conexão, timeouts e tempo com a conexão emprestada. |
 
 ## Recap
 

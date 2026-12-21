@@ -6322,3 +6322,19 @@ Fica de fora: o vocabulário `http_error`/`connect_error` que a issue
 sugeria (o `outcome` segue o `MetricOutcomeEnum`; o `status_class` separa o
 `5xx`). Testes: `tests/metrics/test_dependency.py`. Receita:
 `docs/recipes/metric-sinks.md`, seção "Dependências externas".
+
+
+## Métricas do pool do SQLAlchemy: `PoolMetrics` (#1122)
+
+A espera por conexão livre aparecia só como "rota lenta". `PoolMetrics(engine,
+sink=...)` (`db/pool_metrics.py`) escreve num `MetricSink` os gauges
+`pool.size`/`pool.in_use`/`pool.idle`/`pool.overflow` (só `QueuePool`), a
+duração `pool.wait` de cada aquisição (wrapper em `connect` na instância do
+pool, reinstalado no `engine_disposed`), `pool.timeouts` para cada
+`sqlalchemy.exc.TimeoutError` do pool e `pool.hold` (`checkout` → `checkin`,
+com `warn_hold_above_ms`). Ciclo: `attach()`/`detach()` idempotentes,
+`start()`/`stop()` do loop de amostra, ou `async with`. `track_pool_wait()` +
+`current_pool_wait_ms()` dão a espera por request ou task, no padrão do
+`track_queries()`. Com `NullPool`/`StaticPool` não há gauge. Testes:
+`tests/db/test_pool_metrics.py`. Receita:
+`docs/recipes/database/pool-metrics.md`.

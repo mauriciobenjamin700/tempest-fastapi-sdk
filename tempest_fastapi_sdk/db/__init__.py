@@ -197,6 +197,23 @@ from tempest_fastapi_sdk.db.outbox import OutboxStatusEnum as OutboxStatusEnum
 from tempest_fastapi_sdk.db.pages import ChangesPageDict as ChangesPageDict
 from tempest_fastapi_sdk.db.pages import CursorPageDict as CursorPageDict
 from tempest_fastapi_sdk.db.pages import OffsetPageDict as OffsetPageDict
+from tempest_fastapi_sdk.db.pool_metrics import POOL_HOLD_KEY as POOL_HOLD_KEY
+from tempest_fastapi_sdk.db.pool_metrics import POOL_IDLE_KEY as POOL_IDLE_KEY
+from tempest_fastapi_sdk.db.pool_metrics import POOL_IN_USE_KEY as POOL_IN_USE_KEY
+from tempest_fastapi_sdk.db.pool_metrics import (
+    POOL_OVERFLOW_KEY as POOL_OVERFLOW_KEY,
+)
+from tempest_fastapi_sdk.db.pool_metrics import POOL_SIZE_KEY as POOL_SIZE_KEY
+from tempest_fastapi_sdk.db.pool_metrics import (
+    POOL_TIMEOUTS_KEY as POOL_TIMEOUTS_KEY,
+)
+from tempest_fastapi_sdk.db.pool_metrics import POOL_WAIT_KEY as POOL_WAIT_KEY
+from tempest_fastapi_sdk.db.pool_metrics import PoolMetrics as PoolMetrics
+from tempest_fastapi_sdk.db.pool_metrics import PoolSnapshot as PoolSnapshot
+from tempest_fastapi_sdk.db.pool_metrics import (
+    current_pool_wait_ms as current_pool_wait_ms,
+)
+from tempest_fastapi_sdk.db.pool_metrics import track_pool_wait as track_pool_wait
 from tempest_fastapi_sdk.db.query_counter import QueryCounter as QueryCounter
 from tempest_fastapi_sdk.db.query_counter import QueryStats as QueryStats
 from tempest_fastapi_sdk.db.query_counter import (
@@ -331,6 +348,13 @@ __all__: list[str] = [
     "ENUM_TYPE_SUFFIX",
     "LEGACY_NAMING_CONVENTION",
     "NAMING_CONVENTION",
+    "POOL_HOLD_KEY",
+    "POOL_IDLE_KEY",
+    "POOL_IN_USE_KEY",
+    "POOL_OVERFLOW_KEY",
+    "POOL_SIZE_KEY",
+    "POOL_TIMEOUTS_KEY",
+    "POOL_WAIT_KEY",
     "STALE_WEBHOOK_ERROR",
     "WITHHELD_NOTICE",
     "ActiveFlagMixin",
@@ -386,6 +410,8 @@ __all__: list[str] = [
     "OffsetPageDict",
     "OutboxRelay",
     "OutboxStatusEnum",
+    "PoolMetrics",
+    "PoolSnapshot",
     "Q",
     "QueryCounter",
     "QueryPlan",
@@ -419,6 +445,7 @@ __all__: list[str] = [
     "compose_hooks",
     "connect",
     "create_enum_types_on_add_column",
+    "current_pool_wait_ms",
     "current_query_stats",
     "describe_database_error",
     "dialect_insert",
@@ -463,6 +490,7 @@ __all__: list[str] = [
     "supports_full_text",
     "sync_enum_types",
     "to_snake_case",
+    "track_pool_wait",
     "track_queries",
     "transaction",
     "transaction_depth",

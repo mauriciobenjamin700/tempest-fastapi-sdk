@@ -73,6 +73,17 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
 ::: tempest_fastapi_sdk.db.query_counter.QueryStats
 ::: tempest_fastapi_sdk.db.query_counter.current_query_stats
 ::: tempest_fastapi_sdk.db.query_counter.track_queries
+::: tempest_fastapi_sdk.db.pool_metrics.PoolMetrics
+::: tempest_fastapi_sdk.db.pool_metrics.PoolSnapshot
+::: tempest_fastapi_sdk.db.pool_metrics.current_pool_wait_ms
+::: tempest_fastapi_sdk.db.pool_metrics.track_pool_wait
+::: tempest_fastapi_sdk.db.pool_metrics.POOL_SIZE_KEY
+::: tempest_fastapi_sdk.db.pool_metrics.POOL_IN_USE_KEY
+::: tempest_fastapi_sdk.db.pool_metrics.POOL_IDLE_KEY
+::: tempest_fastapi_sdk.db.pool_metrics.POOL_OVERFLOW_KEY
+::: tempest_fastapi_sdk.db.pool_metrics.POOL_WAIT_KEY
+::: tempest_fastapi_sdk.db.pool_metrics.POOL_TIMEOUTS_KEY
+::: tempest_fastapi_sdk.db.pool_metrics.POOL_HOLD_KEY
 ::: tempest_fastapi_sdk.db.outbox.BaseOutboxModel
 ::: tempest_fastapi_sdk.db.outbox.OutboxRelay
 ::: tempest_fastapi_sdk.db.outbox.OutboxStatusEnum
