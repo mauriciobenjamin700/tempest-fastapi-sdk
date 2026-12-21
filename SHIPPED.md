@@ -6278,3 +6278,18 @@ continuam no registry global do `prometheus-client` (mudar quebraria quem
 raspa esse registry); `QueueMetrics` ainda não fala com sink. Testes:
 `tests/metrics/`, `tests/core/test_timing_context.py` e
 `tests/tasks/test_observability.py`. Receita: `docs/recipes/metric-sinks.md`.
+
+## `init_sentry` para a API e os workers (#1120)
+
+`SentrySettings` (`settings/sentry.py`) e `init_sentry` (`core/sentry_init.py`,
+extra `[sentry]`, `sentry-sdk>=2.56.0`): um `sentry_sdk.init` igual em todo
+processo, lido das settings. DSN vazio é no-op sem importar o `sentry-sdk`;
+`before_send` redator por default (`policy=` troca a política); `component`
+(`SentryComponentEnum`, `api`/`worker`) escolhe as integrações e vira a tag
+`component`; chamada com cliente já ativo devolve `False`. A falha do worker
+chega pelo log `ERROR` (o `sentry-sdk` não tem integração de TaskIQ nem de
+FastStream), com uma integração de logging que se comporta igual no 2.x e no
+3.x; o worker não leva a integração asyncio. Taxa de profiling mapeada para a
+opção que o `sentry-sdk` instalado aceita. Testes:
+`tests/core/test_sentry_init.py` e `tests/settings/test_sentry_settings.py`.
+Receita: `docs/recipes/sentry.md`.

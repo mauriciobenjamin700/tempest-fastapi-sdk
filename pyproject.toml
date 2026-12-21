@@ -207,6 +207,14 @@ slides-mermaid = [
     # should not carry, and kept out of [all] for the same reason.
     "playwright>=1.64.1",
 ]
+# `init_sentry`. The base install brings `markupsafe` (alembic -> mako) but
+# not `jinja2`; through 2.55.0 the Starlette integration takes `markupsafe`
+# as proof of `jinja2`, imports `starlette.templating`, and `sentry_sdk.init`
+# raises `ImportError: jinja2 must be installed to use Jinja2Templates`
+# (Starlette 1.11.2). 2.56.0 is the first release that boots.
+sentry = [
+    "sentry-sdk>=2.56.0",
+]
 spreadsheet = [
     "tempest-common[spreadsheet]>=0.5.0",
 ]
@@ -407,6 +415,7 @@ all = [
     "tempest-cli>=0.8.0",
     "typer>=0.27.2",
     "click>=8.5.0",
+    "sentry-sdk>=2.56.0",
 ]
 
 [project.urls]
