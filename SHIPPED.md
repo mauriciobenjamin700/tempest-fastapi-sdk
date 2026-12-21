@@ -6389,3 +6389,28 @@ passo, `windows`, `gauge`; para consolidar (#1119): `closed_windows` e
 subprocessos num `fakeredis.TcpFakeServer`) e
 `tests/api/test_latency_middleware.py`. Receita:
 `docs/recipes/latency-store.md`.
+
+## Histórico de latência no banco: `LatencyRollup` e `LatencySummaryMixin` (#1119)
+
+`LatencySummaryMixin` (em `tempest_fastapi_sdk.metrics`) dá ao model do
+consumidor as colunas de um resumo (`key`, `labels` JSON, `labels_hash`,
+`window_start`, `window_seconds`, `count`, `errors`, `sum_ms`, `min_ms`,
+`max_ms`, `max_exemplar` JSON, `buckets` JSON) mais o diário de confirmação
+(`pending_windows`, `ack_pending`), com unique em
+`(key, labels_hash, window_start)` — `labels_hash` é o SHA-256 do JSON
+canônico (`canonical_labels_hash`), porque o `json` do PostgreSQL não tem
+igualdade — e índices em `(key, window_start)` e `window_start`.
+`LatencyRollup(store=, model=, db=, granularity=, retention_days=,
+sample_model=, sample_retention_days=, sample_column=, batch_size=)`:
+`flush()` lê `closed_windows` em lotes, agrega na granularidade (múltiplo do
+`window_seconds`) por select + update portável, grava as janelas lidas no
+diário no mesmo commit, só então chama `delete_windows` e limpa o diário; todo
+`flush` começa refazendo o delete das linhas marcadas, então queda entre o
+commit e o delete não conta duas vezes. `purge()` apaga resumos por
+`window_start` e amostras por `sample_column`. `summarize`/`series`/`windows`
+leem da tabela convertendo cada linha em `LatencyWindow` e passando por
+`summarize_windows`. `purge_older_than(db, model, column, *, days,
+batch_size, now)` (em `tempest_fastapi_sdk.db`) é a retenção genérica, por
+chave primária em lotes. Testes: `tests/metrics/test_rollup.py` (SQLite +
+`fakeredis`), `tests/db/test_retention.py`. Receita:
+`docs/recipes/latency-rollup.md`.
