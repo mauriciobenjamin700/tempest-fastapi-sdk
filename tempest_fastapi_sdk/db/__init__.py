@@ -197,6 +197,12 @@ from tempest_fastapi_sdk.db.outbox import OutboxStatusEnum as OutboxStatusEnum
 from tempest_fastapi_sdk.db.pages import ChangesPageDict as ChangesPageDict
 from tempest_fastapi_sdk.db.pages import CursorPageDict as CursorPageDict
 from tempest_fastapi_sdk.db.pages import OffsetPageDict as OffsetPageDict
+from tempest_fastapi_sdk.db.query_counter import QueryCounter as QueryCounter
+from tempest_fastapi_sdk.db.query_counter import QueryStats as QueryStats
+from tempest_fastapi_sdk.db.query_counter import (
+    current_query_stats as current_query_stats,
+)
+from tempest_fastapi_sdk.db.query_counter import track_queries as track_queries
 from tempest_fastapi_sdk.db.repository import (
     DEFAULT_SYNC_WATERMARK_LAG as DEFAULT_SYNC_WATERMARK_LAG,
 )
@@ -381,7 +387,9 @@ __all__: list[str] = [
     "OutboxRelay",
     "OutboxStatusEnum",
     "Q",
+    "QueryCounter",
     "QueryPlan",
+    "QueryStats",
     "RenameEnumTypeOp",
     "ReplaceEnumOp",
     "RepositoryModelProtocol",
@@ -411,6 +419,7 @@ __all__: list[str] = [
     "compose_hooks",
     "connect",
     "create_enum_types_on_add_column",
+    "current_query_stats",
     "describe_database_error",
     "dialect_insert",
     "diff_snapshots",
@@ -454,6 +463,7 @@ __all__: list[str] = [
     "supports_full_text",
     "sync_enum_types",
     "to_snake_case",
+    "track_queries",
     "transaction",
     "transaction_depth",
     "type_bound_check_include_object",

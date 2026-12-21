@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`QueryCounter`, `current_query_stats()` e `AccessLogMiddleware(include_query_count=...)`** (#1117). `QueryCounter(engine).attach()` (em `tempest_fastapi_sdk.db`, engine sync ou `AsyncEngine`) conta toda instrução e soma o tempo dela dentro do driver no escopo ativo; `track_queries()` abre um escopo (por task, comando de CLI, consumidor de fila) num `ContextVar`, com requests e tasks concorrentes isolados, task filha contando para o escopo em que foi criada e escopo aninhado somando para cima; `current_query_stats()` devolve `QueryStats(count, total_ms)` de qualquer camada, ou zeros fora de escopo. `AccessLogMiddleware(include_query_count=True)` abre um escopo por request e põe `query_count` (int) e `query_ms` (float, três casas) na linha do access log; o padrão `False` deixa a linha como era. `QueryCounter(warn_above=N)` loga uma linha por escopo, no logger `tempest_fastapi_sdk.db.query_counter`, na instrução que leva a contagem a `N + 1`, com o SQL e sem bind parameters. A contagem inclui o `BEGIN` que o `AsyncDatabaseManager` emite em SQLite. Testes: `tests/db/test_query_counter.py` e `tests/api/test_access_log_query_count.py`.
+
 ## [1.5.0] — 2026-12-20
 
 ### Added

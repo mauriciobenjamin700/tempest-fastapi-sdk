@@ -49,6 +49,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
+from contextlib import AbstractContextManager, nullcontext
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -61,6 +62,7 @@ from tempest_fastapi_sdk.core.timing import (
     get_layer_timings,
     start_layer_timings,
 )
+from tempest_fastapi_sdk.db.query_counter import current_query_stats, track_queries
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
 _SERVER_ERROR: int = 500
@@ -118,6 +120,7 @@ class AccessLogMiddleware:
         request_id_header: str = "X-Request-ID",
         redact_capability_urls: bool = True,
         include_layer_timings: bool = False,
+        include_query_count: bool = False,
     ) -> None:
         """Initialize.
 
@@ -182,6 +185,16 @@ class AccessLogMiddleware:
                 access log payload. Default ``False``: opt in to get the
                 summary; ``timed`` and ``instrument_layer`` still log their
                 own lines either way.
+            include_query_count (bool): When ``True``, bind a per-request
+                query scope
+                (:func:`~tempest_fastapi_sdk.db.query_counter.track_queries`)
+                around the downstream app and attach ``query_count`` (int)
+                and ``query_ms`` (float, rounded to 3 decimals) to every
+                access log record, ``0`` and ``0.0`` included. The numbers
+                come from a :class:`~tempest_fastapi_sdk.db.query_counter.QueryCounter`
+                attached to the engine; without one they stay at zero.
+                Default ``False``: the record keeps the exact fields it had
+                before the option existed.
         """
         self.app: ASGIApp = app
         self.logger: logging.Logger = logging.getLogger(logger_name)
@@ -194,6 +207,7 @@ class AccessLogMiddleware:
         self._trusted_ip_header: str | None = trusted_ip_header
         self._request_id_header: bytes = request_id_header.lower().encode("latin-1")
         self._include_layer_timings: bool = include_layer_timings
+        self._include_query_count: bool = include_query_count
 
     def _clean(self, value: str) -> str:
         """Run ``value`` through the capability redaction and ``redact``.
@@ -219,6 +233,7 @@ class AccessLogMiddleware:
         error: str | None,
         request_id: str | None,
         layers: dict[str, float] | None = None,
+        queries: tuple[int, float] | None = None,
     ) -> None:
         """Write the access line for one finished request.
 
@@ -234,6 +249,9 @@ class AccessLogMiddleware:
             layers (dict[str, float] | None): Per-layer accumulated timing
                 summary (``{"<layer>_ms": <rounded_ms>, ...}``), or ``None``
                 when no layer timings were recorded.
+            queries (tuple[int, float] | None): ``(query_count, query_ms)``
+                of the request, or ``None`` when ``include_query_count`` is
+                off.
         """
         method: str = scope.get("method", "")
         path: str = self._clean(scope.get("path", ""))
@@ -254,6 +272,9 @@ class AccessLogMiddleware:
             fields["error"] = error
         if layers:
             fields["layers"] = layers
+        if queries is not None:
+            fields["query_count"] = queries[0]
+            fields["query_ms"] = round(queries[1], 3)
         correlation = get_request_id() or request_id or scope.get(_REQUEST_ID_SCOPE_KEY)
         if correlation is not None:
             fields["request_id"] = correlation
@@ -315,9 +336,19 @@ class AccessLogMiddleware:
             await send(message)
 
         timing_token = start_layer_timings() if self._include_layer_timings else None
+        query_scope: AbstractContextManager[None] = (
+            track_queries() if self._include_query_count else nullcontext()
+        )
         error_name: str | None = None
+        queries: tuple[int, float] | None = None
         try:
-            await self.app(scope, receive, _watched_send)
+            with query_scope:
+                try:
+                    await self.app(scope, receive, _watched_send)
+                finally:
+                    if self._include_query_count:
+                        stats = current_query_stats()
+                        queries = (stats.count, stats.total_ms)
         except BaseException as exc:
             error_name = type(exc).__name__
             raise
@@ -340,6 +371,7 @@ class AccessLogMiddleware:
                 error=error_name,
                 request_id=request_id,
                 layers=layers,
+                queries=queries,
             )
 
 
