@@ -115,7 +115,7 @@ In production, `on_slow` enqueues instead of printing — `await queue.enqueue("
 | `method`, `path` | The request's method and raw path. |
 | `route` | The route **template** (`/orders/{order_id}`). A request that matched no route (every scanner 404) gets `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), the same value as `PrometheusMiddleware`'s label — group by `route`, not by `path`. |
 | `status` | The status sent, or `500` when an exception escaped before any response. |
-| `duration_ms`, `threshold_ms`, `started_at` | The measured duration, the configured limit and the request start in UTC. |
+| `duration_ms`, `threshold_ms`, `started_at` | The request duration, the configured limit and the request start in UTC. |
 | `layers` | Milliseconds accumulated per layer by `@timed` / `instrument_layer`, keyed `"<layer>_ms"` like the access log's `layers` field. Empty when nothing instrumented ran. |
 | `query_count`, `query_ms` | The request's SQL statements and their time in the driver — `null` when no `QueryCounter` is attached to any engine. |
 | `pool_wait_ms` | How long the request waited for a free connection from the SQLAlchemy pool — `null` when no `PoolMetrics` is attached (see [Pool metrics](../database/pool-metrics.md)). |
@@ -157,4 +157,4 @@ The duration runs until the **last chunk** handed to the server, not until the h
 - The route is the template; every 404 becomes `"<unmatched>"`.
 - The callback runs after the response, and an exception in it (or in `attributes`) is logged, never a 500.
 - `layers` comes from `@timed`, `query_count` from `QueryCounter`, `attributes` from your extractor reading `request.state`.
-- Streaming is measured until the last chunk — exempt SSE.
+- With streaming, the duration runs until the last chunk — exempt SSE.

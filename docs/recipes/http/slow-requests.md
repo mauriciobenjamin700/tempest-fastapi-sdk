@@ -115,7 +115,7 @@ Em produção, o `on_slow` enfileira em vez de imprimir — `await queue.enqueue
 | `method`, `path` | O método e o path cru do request. |
 | `route` | O **template** da rota (`/orders/{order_id}`). Request que não casou rota nenhuma (todo 404 de scanner) vem como `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), o mesmo valor do label do `PrometheusMiddleware` — agrupe por `route`, não por `path`. |
 | `status` | O status enviado, ou `500` quando uma exceção escapou antes de qualquer resposta. |
-| `duration_ms`, `threshold_ms`, `started_at` | A duração medida, o limite configurado e o início do request em UTC. |
+| `duration_ms`, `threshold_ms`, `started_at` | A duração do request, o limite configurado e o início do request em UTC. |
 | `layers` | Milissegundos acumulados por camada pelo `@timed` / `instrument_layer`, com a chave `"<camada>_ms"` como no campo `layers` do access log. Vazio quando nada instrumentado rodou. |
 | `query_count`, `query_ms` | As instruções SQL do request e o tempo delas no driver — `null` quando nenhum `QueryCounter` está anexado a engine nenhuma. |
 | `pool_wait_ms` | Quanto o request esperou por uma conexão livre do pool do SQLAlchemy — `null` quando nenhum `PoolMetrics` está anexado (veja [Métricas do pool](../database/pool-metrics.md)). |
@@ -157,4 +157,4 @@ A duração vai até o **último chunk** entregue ao servidor, não até os head
 - A rota é o template; todo 404 vira `"<unmatched>"`.
 - O callback roda depois da resposta, e exceção nele (ou no `attributes`) é logada, nunca vira 500.
 - `layers` vem do `@timed`, `query_count` do `QueryCounter`, `attributes` do seu extrator lendo `request.state`.
-- Streaming é medido até o último chunk — isente SSE.
+- Em streaming, a duração vai até o último chunk — isente SSE.
