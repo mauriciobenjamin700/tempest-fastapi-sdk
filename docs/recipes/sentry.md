@@ -30,19 +30,19 @@ o `scope` do ASGI está numa delas. Ali os headers são uma **lista de pares**
 de bytes, `[(b"authorization", b"Bearer eyJ...")]`. Não há chave
 `authorization` para casar, só uma posição numa lista.
 
-Medido com o `sentry-sdk` 2.0.0 e 3.0.2, `sentry_sdk.init` sem opção nenhuma
+Medido com o `sentry-sdk` 2.56.0 e 3.0.2, `sentry_sdk.init` sem opção nenhuma
 além do DSN, e um handler que falha com `headers` e `token` como variáveis
 locais. As variáveis do frame que saíram para o transporte:
 
 ```text
-token:   '[Filtered]'                                  (2.0.0)
+token:   '[Filtered]'                                  (2.56.0)
 token:   "'abc'"                                       (3.0.2)
 headers: [["b'host'", "b'api.example.com'"],
           ["b'authorization'", "b'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln'"]]
 ```
 
 O JWT saiu inteiro nas duas versões. A variável chamada `token` saiu
-filtrada só na 2.0.0.
+filtrada só na 2.56.0.
 
 ## A correção: redigir pelo valor
 
@@ -71,7 +71,7 @@ headers: [["b'host'", "b'api.example.com'"],
           ["b'authorization'", "b'Bearer [Filtered]'"]]
 ```
 
-Igual no 2.0.0 e no 3.0.2. O nome do header e o `host` ficam: você ainda vê
+Igual no 2.56.0 e no 3.0.2. O nome do header e o `host` ficam: você ainda vê
 *que* havia um `Authorization`, só não vê o token.
 
 O que a política default do callback esconde:
@@ -138,7 +138,7 @@ print(payload)
 ```
 
 !!! note "O que o Sentry de fato entrega ao `before_send`"
-    Medido no 2.0.0 e no 3.0.2: o `sentry-sdk` serializa o evento **antes**
+    Medido no 2.56.0 e no 3.0.2: o `sentry-sdk` serializa o evento **antes**
     de chamar o `before_send`. Por isso, no evento que o callback recebe,
     `bytes` já chega como texto `"b'...'"`, tupla como lista, e a partir de
     certa profundidade das variáveis o próprio Sentry já entrega o nó como
@@ -175,7 +175,7 @@ sentry_sdk.init(
 !!! tip "Tipagem"
     O callback é genérico no tipo do evento, então o `sentry_sdk.init`
     aceita sem `cast` — conferido com mypy `--strict` e basedpyright contra
-    os stubs do `sentry-sdk` 2.0.0 e 3.0.2. Um `def before_send(event:
+    os stubs do `sentry-sdk` 2.56.0 e 3.0.2. Um `def before_send(event:
     dict[str, object], hint: object) -> dict[str, object]` escrito à mão é
     recusado pelos dois, porque o Sentry tipa o evento como `TypedDict`.
 
@@ -378,7 +378,7 @@ async def handle(invoice_id: int) -> None:
 
 - O `EventScrubber` do Sentry filtra por nome de chave; o header
   `Authorization` dentro do `scope` do ASGI é uma lista de pares e passa
-  direto — medido no `sentry-sdk` 2.0.0 e 3.0.2.
+  direto — medido no `sentry-sdk` 2.56.0 e 3.0.2.
 - `sentry_sdk.init(before_send=make_sentry_before_send())` redige pelo valor
   (JWT, `Bearer`, e-mail, `sk_...`) e pela chave, escrevendo `[Filtered]`.
 - O evento é alterado no lugar, sem limite de profundidade, e volta o mesmo

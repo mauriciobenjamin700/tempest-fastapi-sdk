@@ -32,19 +32,19 @@ every traceback frame (the default in `sentry-sdk` 2.x and 3.x), and the ASGI
 `[(b"authorization", b"Bearer eyJ...")]`. There is no `authorization` key to
 match, only a position in a list.
 
-Measured with `sentry-sdk` 2.0.0 and 3.0.2, `sentry_sdk.init` with nothing
+Measured with `sentry-sdk` 2.56.0 and 3.0.2, `sentry_sdk.init` with nothing
 but the DSN, and a handler that fails with `headers` and `token` as local
 variables. The frame variables that reached the transport:
 
 ```text
-token:   '[Filtered]'                                  (2.0.0)
+token:   '[Filtered]'                                  (2.56.0)
 token:   "'abc'"                                       (3.0.2)
 headers: [["b'host'", "b'api.example.com'"],
           ["b'authorization'", "b'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln'"]]
 ```
 
 The JWT went out whole in both versions. The variable named `token` was
-filtered only on 2.0.0.
+filtered only on 2.56.0.
 
 ## The fix: redact by value
 
@@ -73,7 +73,7 @@ headers: [["b'host'", "b'api.example.com'"],
           ["b'authorization'", "b'Bearer [Filtered]'"]]
 ```
 
-Same on 2.0.0 and 3.0.2. The header name and the `host` stay: you still see
+Same on 2.56.0 and 3.0.2. The header name and the `host` stay: you still see
 *that* there was an `Authorization`, just not the token.
 
 What the callback's default policy hides:
@@ -140,7 +140,7 @@ print(payload)
 ```
 
 !!! note "What Sentry actually hands to `before_send`"
-    Measured on 2.0.0 and 3.0.2: `sentry-sdk` serializes the event
+    Measured on 2.56.0 and 3.0.2: `sentry-sdk` serializes the event
     **before** calling `before_send`. So in the event the callback
     receives, `bytes` already arrives as the text `"b'...'"`, a tuple as a
     list, and past a certain depth of the variables Sentry itself already
@@ -178,7 +178,7 @@ sentry_sdk.init(
 !!! tip "Typing"
     The callback is generic in the event type, so `sentry_sdk.init` accepts
     it without a `cast` — checked with mypy `--strict` and basedpyright
-    against the `sentry-sdk` 2.0.0 and 3.0.2 stubs. A hand-written
+    against the `sentry-sdk` 2.56.0 and 3.0.2 stubs. A hand-written
     `def before_send(event: dict[str, object], hint: object) -> dict[str,
     object]` is rejected by both, because Sentry types the event as a
     `TypedDict`.
@@ -386,7 +386,7 @@ async def handle(invoice_id: int) -> None:
 
 - Sentry's `EventScrubber` filters by key name; the `Authorization` header
   inside the ASGI `scope` is a list of pairs and goes straight through —
-  measured on `sentry-sdk` 2.0.0 and 3.0.2.
+  measured on `sentry-sdk` 2.56.0 and 3.0.2.
 - `sentry_sdk.init(before_send=make_sentry_before_send())` redacts by value
   (JWT, `Bearer`, e-mail, `sk_...`) and by key, writing `[Filtered]`.
 - The event is changed in place, with no depth limit, and the same object

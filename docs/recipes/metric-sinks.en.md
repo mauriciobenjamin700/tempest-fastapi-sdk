@@ -523,6 +523,12 @@ are keyword-only and part of the contract by name.
 * `DependencyMetrics(sink)` measures external dependencies: `transport(...)`
   for `httpx` (timeouts included) and `track(...)` for the rest, keyed
   `"dep.<name>"`.
+* The SDK's other measurers speak the same protocol:
+  [`PoolMetrics`](database/pool-metrics.md),
+  [`LoopLagMonitor`](loop-lag.md),
+  [`LatencyMiddleware` and `RedisLatencyStore`](latency-store.md) (with the
+  [history in the database](latency-rollup.md)) and the
+  `QueueMetrics(sink=...)` from [event reliability](queue-tasks/events-reliability.md).
 
 See also: [Layer observability](layer-observability.md),
 [Metrics](metrics.md) and

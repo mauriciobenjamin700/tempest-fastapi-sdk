@@ -5620,7 +5620,7 @@ próprio envelope de erro" em `docs/recipes/http/bootstrap.md` (+ `.en.md`).
 
 `make_sentry_before_send(policy=None)` (`core/sentry.py`) devolve um
 `SentryBeforeSend` — protocolo genérico no tipo do evento, aceito por mypy e
-basedpyright em `sentry_sdk.init(before_send=...)` no `sentry-sdk` 2.0.0 e
+basedpyright em `sentry_sdk.init(before_send=...)` no `sentry-sdk` 2.56.0 e
 3.0.2 — que roda `RedactionPolicy.redact_in_place` no evento, pulando o
 `_meta` do topo. Política default: as chaves e padrões da redação de log mais
 `SECRET_KEY_PATTERN`, escrevendo `[Filtered]`. `redact_in_place` é a peça por

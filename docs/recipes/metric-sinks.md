@@ -519,6 +519,12 @@ keyword-only e fazem parte do contrato pelo nome.
 * `DependencyMetrics(sink)` mede dependências externas: `transport(...)`
   para `httpx` (timeout incluído) e `track(...)` para o resto, com chave
   `"dep.<nome>"`.
+* Os outros medidores do SDK falam o mesmo protocolo:
+  [`PoolMetrics`](database/pool-metrics.md),
+  [`LoopLagMonitor`](loop-lag.md),
+  [`LatencyMiddleware` e `RedisLatencyStore`](latency-store.md) (com o
+  [histórico no banco](latency-rollup.md)) e o `QueueMetrics(sink=...)`
+  de [confiabilidade de eventos](queue-tasks/events-reliability.md).
 
 Veja também: [Observabilidade por camada](layer-observability.md),
 [Métricas](metrics.md) e
