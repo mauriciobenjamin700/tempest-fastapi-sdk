@@ -6306,3 +6306,19 @@ bloqueada, loga um único `WARNING` truncado por ciclo e anexa o topo do frame
 em `exemplar={"frame": ...}`, evitando `loop.set_debug(True)`. `start()` e
 `await stop()` são idempotentes e a classe suporta `async with`. Testes:
 `tests/core/test_loop_lag.py`. Receita: `docs/recipes/loop-lag.md`.
+
+
+## `DependencyMetrics`: métricas por dependência externa (#1124)
+
+`DependencyMetrics(sink)` em `tempest_fastapi_sdk.metrics` mede o que o
+serviço espera fora dele, sob a chave `"dep.<nome>"` (nome lógico, nunca a
+URL). `transport(nome, inner=None)` / `sync_transport(...)` envolvem o
+transport do `httpx` (servem ao `httpx.AsyncClient` e ao `HTTPClient`, que já
+tinha `transport=`) com rótulos `host`, `method` e `status_class`, e contam
+timeout e erro de conexão sem resposta; `track(nome, op=...)` é o `timed`
+com `layer="dep"` para clientes que não são `httpx` (`asyncio.to_thread`,
+`smtplib`). A duração entra também na camada `"dep"` de `layer_timings_ctx`.
+Fica de fora: o vocabulário `http_error`/`connect_error` que a issue
+sugeria (o `outcome` segue o `MetricOutcomeEnum`; o `status_class` separa o
+`5xx`). Testes: `tests/metrics/test_dependency.py`. Receita:
+`docs/recipes/metric-sinks.md`, seção "Dependências externas".

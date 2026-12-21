@@ -1,5 +1,5 @@
 ---
-description: "Use para medir trechos (chamada a LLM, provedor externo) e tasks no mesmo destino de métrica; contém timed como context manager, MetricSink, PrometheusSink, FanOutSink e TaskMetrics(sink=)."
+description: "Use para medir trechos, tasks e dependências externas no mesmo destino de métrica; contém timed como context manager, MetricSink, PrometheusSink, TaskMetrics(sink=) e DependencyMetrics."
 ---
 
 # Métricas: destinos plugáveis (sinks)
@@ -287,6 +287,152 @@ séries de sempre do `TaskMetrics`) e
     mesmo registry nos dois. O default continua o global para não sumir a
     série de quem raspa esse registry hoje.
 
+## Dependências externas: `DependencyMetrics`
+
+Quando o gateway de pagamento degrada, a rota que o chama fica lenta, e o
+painel só mostra a rota. Use o `DependencyMetrics` para ter latência,
+status e timeouts **por dependência**, no mesmo sink das outras medições.
+
+* `deps.transport("payments")` é um transport do `httpx`. Passe-o para o
+  `httpx.AsyncClient` ou para o `HTTPClient` do SDK. Por ser transport, e não
+  event hook, ele conta também o timeout e a conexão recusada, que não têm
+  resposta.
+* `deps.track("smtp", op="send")` mede um bloco (`with` ou `async with`)
+  para o que não é `httpx`: um cliente síncrono rodado com
+  `asyncio.to_thread`, `smtplib`, `boto3`.
+
+```python
+import asyncio
+import time
+
+import httpx
+
+from tempest_fastapi_sdk.metrics import DependencyMetrics, RecordingSink
+
+sink: RecordingSink = RecordingSink()
+deps: DependencyMetrics = DependencyMetrics(sink)
+
+
+def fake_gateway(request: httpx.Request) -> httpx.Response:
+    """Simula o gateway: 200 para cobrança, timeout para estorno."""
+    if request.url.path.startswith("/refunds"):
+        raise httpx.ReadTimeout("sem resposta", request=request)
+    return httpx.Response(200, json={"id": "ch_1"}, request=request)
+
+
+def send_email_blocking(to: str) -> None:
+    """Simula um cliente SMTP síncrono."""
+    time.sleep(0.01)
+
+
+async def main() -> None:
+    """Chama o gateway duas vezes e envia um e-mail, tudo medido."""
+    transport: httpx.AsyncBaseTransport = deps.transport(
+        "payments",
+        inner=httpx.MockTransport(fake_gateway),
+    )
+    async with httpx.AsyncClient(
+        base_url="https://api.gateway.test",
+        transport=transport,
+    ) as client:
+        await client.post("/charges/123?token=segredo")
+        try:
+            await client.post("/refunds/123")
+        except httpx.ReadTimeout:
+            pass
+    async with deps.track("smtp", op="send"):
+        await asyncio.to_thread(send_email_blocking, "ana@example.com")
+    for record in sink.records:
+        print(record.key, record.outcome, record.labels)
+
+
+asyncio.run(main())
+```
+
+A saída:
+
+```text
+dep.payments ok {'host': 'api.gateway.test', 'method': 'POST', 'status_class': '2xx'}
+dep.payments timeout {'host': 'api.gateway.test', 'method': 'POST', 'status_class': 'none'}
+dep.smtp ok {'op': 'send'}
+```
+
+O que acontece aqui:
+
+* **A chave é `"dep.<nome>"`**, com o nome lógico que você deu. Path e query
+  (`/charges/123?token=segredo`) não entram em lugar nenhum: o host é só um
+  rótulo. O nome aceita letras, dígitos, `_` e `-`; uma URL levanta
+  `ValueError` na construção.
+* **Os rótulos do transport** são `host`, `method` e `status_class` (`2xx`,
+  `4xx`, `5xx`, ou `none` quando não houve resposta). Os do `track` são só
+  `op`, então use valores de um conjunto fixo.
+* **O `outcome`** é `timeout` para timeout (`httpx.TimeoutException`
+  incluído), `error` para outra exceção (conexão recusada, por exemplo) e
+  para resposta `5xx`, e `ok` para o resto. Um `4xx` é a dependência
+  respondendo, então sai `ok` com `status_class="4xx"`.
+* **Um nome, um tipo.** O mesmo nome em `transport` e em `track` levanta
+  `ValueError`, porque os rótulos diferem e o Prometheus fixa os rótulos de
+  uma chave na primeira chamada.
+* **A duração vai até os headers da resposta** (ou até a exceção). Ler um
+  corpo em streaming depois não entra.
+* **O tempo entra no detalhamento por camada** do request atual, na camada
+  `"dep"` de `layer_timings_ctx`, então a amostra de request lento mostra
+  quanto foi gasto fora.
+* `track` é o `timed` com `layer="dep"` e `op=<nome>`: ganha o mesmo span
+  (com `[otel]`) e loga em `DEBUG` (em `WARNING` quando o bloco levanta).
+
+Com o `HTTPClient` do SDK, o transport entra pelo `transport=` que ele já
+tem. Cada tentativa do retry passa pelo transport, então cada uma é uma
+medição. E com transport próprio o `httpx` não aplica `verify_tls` (nem
+`limits`, nem `http2`): essas opções vão no `inner`
+(`inner=httpx.AsyncHTTPTransport(verify=False)`).
+
+```python
+import asyncio
+
+import httpx
+from prometheus_client import CollectorRegistry, generate_latest
+
+from tempest_fastapi_sdk.api import make_prometheus_registry
+from tempest_fastapi_sdk.metrics import DependencyMetrics, PrometheusSink
+from tempest_fastapi_sdk.utils import HTTPClient
+
+registry: CollectorRegistry = make_prometheus_registry()
+deps: DependencyMetrics = DependencyMetrics(PrometheusSink(registry, namespace="app"))
+
+
+def fake_gateway(request: httpx.Request) -> httpx.Response:
+    """Simula o gateway respondendo 200."""
+    return httpx.Response(200, json={"id": "ch_1"}, request=request)
+
+
+async def main() -> None:
+    """Faz uma cobrança pelo HTTPClient do SDK e imprime a série."""
+    payments: HTTPClient = HTTPClient(
+        base_url="https://api.gateway.test",
+        transport=deps.transport("payments", inner=httpx.MockTransport(fake_gateway)),
+    )
+    async with payments:
+        await payments.post("/charges", json={"amount": 1000})
+    for line in generate_latest(registry).decode().splitlines():
+        if line.startswith("app_dep_payments_duration_seconds_count"):
+            print(line)
+
+
+asyncio.run(main())
+```
+
+Imprime:
+
+```text
+app_dep_payments_duration_seconds_count{host="api.gateway.test",method="POST",outcome="ok",status_class="2xx"} 1.0
+```
+
+Em produção, sem `inner`, o transport cria um `httpx.AsyncHTTPTransport()`.
+Para `httpx.Client` síncrono, use `deps.sync_transport("geocoder")`, com a
+mesma chave, rótulos e outcomes. Os testes estão em
+`tests/metrics/test_dependency.py`.
+
 ## Escrever o seu sink
 
 Use um sink próprio quando o destino não é o Prometheus: um agregador em
@@ -370,6 +516,9 @@ keyword-only e fazem parte do contrato pelo nome.
   `FanOutSink` manda para vários destinos; `RecordingSink` serve a testes.
 * `TaskMetrics(sink=...)` põe as tasks no mesmo destino, com ou sem as
   séries Prometheus dele.
+* `DependencyMetrics(sink)` mede dependências externas: `transport(...)`
+  para `httpx` (timeout incluído) e `track(...)` para o resto, com chave
+  `"dep.<nome>"`.
 
 Veja também: [Observabilidade por camada](layer-observability.md),
 [Métricas](metrics.md) e

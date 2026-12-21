@@ -3,10 +3,21 @@
 :class:`MetricSink` is the protocol; :class:`PrometheusSink` writes to a
 ``prometheus-client`` registry (``[prometheus]`` extra, imported when the
 sink is built), :class:`FanOutSink` forwards to several sinks, and
-:class:`RecordingSink` keeps calls in memory for tests. The package imports
-without any extra.
+:class:`RecordingSink` keeps calls in memory for tests.
+:class:`DependencyMetrics` measures calls to external dependencies (an
+``httpx`` transport, or a block) into any sink. The package imports without
+any extra.
 """
 
+from tempest_fastapi_sdk.metrics.dependency import (
+    DEPENDENCY_KEY_FAMILY as DEPENDENCY_KEY_FAMILY,
+)
+from tempest_fastapi_sdk.metrics.dependency import (
+    NO_STATUS_CLASS as NO_STATUS_CLASS,
+)
+from tempest_fastapi_sdk.metrics.dependency import (
+    DependencyMetrics as DependencyMetrics,
+)
 from tempest_fastapi_sdk.metrics.prometheus import (
     EXEMPLAR_MAX_CHARS as EXEMPLAR_MAX_CHARS,
 )
@@ -48,9 +59,12 @@ from tempest_fastapi_sdk.metrics.sink import (
 )
 
 __all__: list[str] = [
+    "DEPENDENCY_KEY_FAMILY",
     "EXEMPLAR_MAX_CHARS",
+    "NO_STATUS_CLASS",
     "OUTCOME_LABEL",
     "SINK_LOGGER_NAME",
+    "DependencyMetrics",
     "FanOutSink",
     "GaugeRecord",
     "MetricOutcomeEnum",
