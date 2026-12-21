@@ -1,10 +1,10 @@
 ---
-description: "Os destinos de métrica plugáveis: o protocolo MetricSink, PrometheusSink, FanOutSink, RecordingSink e DependencyMetrics."
+description: "Os destinos de métrica plugáveis: o protocolo MetricSink, PrometheusSink, FanOutSink, RecordingSink, DependencyMetrics e o RedisLatencyStore com seus resumos de latência."
 ---
 
 # `tempest_fastapi_sdk.metrics`
 
-Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink` e `DependencyMetrics`.
+Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, `FanOutSink`, `RecordingSink`, `DependencyMetrics` e o `RedisLatencyStore` com seus resumos de latência.
 
 [« Admin, dados e API](../admin-data-api.md)
 
@@ -26,3 +26,15 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.dependency.DependencyMetrics
 ::: tempest_fastapi_sdk.metrics.dependency.DEPENDENCY_KEY_FAMILY
 ::: tempest_fastapi_sdk.metrics.dependency.NO_STATUS_CLASS
+::: tempest_fastapi_sdk.metrics.redis_latency.RedisLatencyStore
+::: tempest_fastapi_sdk.metrics.redis_latency.LatencyRedisClient
+::: tempest_fastapi_sdk.metrics.latency.LatencySummary
+::: tempest_fastapi_sdk.metrics.latency.LatencyWindow
+::: tempest_fastapi_sdk.metrics.latency.LatencyPoint
+::: tempest_fastapi_sdk.metrics.latency.summarize_windows
+::: tempest_fastapi_sdk.metrics.latency.estimate_percentile
+::: tempest_fastapi_sdk.metrics.latency.labels_match
+::: tempest_fastapi_sdk.metrics.latency.bucket_label
+::: tempest_fastapi_sdk.metrics.latency.parse_bucket_label
+::: tempest_fastapi_sdk.metrics.latency.DEFAULT_LATENCY_BUCKETS_MS
+::: tempest_fastapi_sdk.metrics.latency.INF_BUCKET_LABEL

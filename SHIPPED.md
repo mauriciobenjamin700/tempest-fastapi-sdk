@@ -6366,3 +6366,26 @@ Redis Streams via `XINFO GROUPS` (`lag`, `pending`), `XPENDING` e `XRANGE`
 `docs/recipes/queue-tasks/tasks-reliability.md` (seção "Espera na fila,
 atraso do scheduler e backlog") e `events-reliability.md` ("Tempo entre o
 publish e o consumo").
+
+
+## Latência por rota no Redis: `RedisLatencyStore` e `LatencyMiddleware` (#1115)
+
+`RedisLatencyStore` (em `tempest_fastapi_sdk.metrics`) implementa
+`MetricSink`: `record`/`set_gauge` acumulam em memória, e `flush` (manual ou
+pelo loop de `start()`/`stop()`) soma no Redis com um script Lua atômico por
+`(chave, labels, janela)` — `HINCRBY` de count/errors/faixas, `HINCRBYFLOAT`
+de `sum_ms`, min/max com compare-and-set e o exemplar do máximo, TTL. Faixas
+por chave ou família (`buckets_ms`), buffer limitado (`max_buffered_series`),
+flush falho logado e reenfileirado. Leitura: `summarize` (count, errors, min,
+p50/p95/p99 interpolados do histograma, max e exemplar do max), `series` por
+passo, `windows`, `gauge`; para consolidar (#1119): `closed_windows` e
+`delete_windows` (remove exatamente o lido; flush atrasado vira sobra). Pura:
+`LatencyWindow`, `LatencySummary`, `LatencyPoint`, `summarize_windows`,
+`estimate_percentile`. `LatencyMiddleware` (ASGI puro, em `api`) grava
+`http.request` com `method` e `route` (template; `<unmatched>` sem rota),
+`5xx` como erro, exemplar com status, `at`, `path`, `request_id` e
+`attributes=`, e aceita qualquer `MetricSink`. Testes:
+`tests/metrics/test_latency.py`, `tests/metrics/test_redis_latency.py` (dois
+subprocessos num `fakeredis.TcpFakeServer`) e
+`tests/api/test_latency_middleware.py`. Receita:
+`docs/recipes/latency-store.md`.

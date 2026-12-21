@@ -85,6 +85,7 @@ SKIP_MARKER: str = "protocol-shape-guard: skip"
 THIRD_PARTY_CLIENT_PROTOCOLS: dict[str, str] = {
     "_GeocodeRedisClient": "tempest_geo/cache.py",
     "_LivePositionRedisClient": "tempest_geo/live.py",
+    "LatencyRedisClient": "tempest_fastapi_sdk/metrics/redis_latency.py",
     "RedisLike": "tempest_fastapi_sdk/api/middlewares/rate_limit.py",
     "RedisLockClient": "tempest_fastapi_sdk/tasks/lock.py",
     "RedisLockHandle": "tempest_fastapi_sdk/tasks/lock.py",
