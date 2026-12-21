@@ -41,6 +41,7 @@ Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, ded
 ::: tempest_fastapi_sdk.queue.reliability.retry_queues
 ::: tempest_fastapi_sdk.queue.reliability.delivery_attempt
 ::: tempest_fastapi_sdk.queue.reliability.QueueMetrics
+::: tempest_fastapi_sdk.queue.reliability.PUBLISHED_AT_HEADER
 ::: tempest_fastapi_sdk.queue.dedup.DedupStore
 ::: tempest_fastapi_sdk.queue.dedup.DedupStateEnum
 ::: tempest_fastapi_sdk.queue.dedup.MemoryDedupStore

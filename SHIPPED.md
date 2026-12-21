@@ -6275,7 +6275,7 @@ context manager sync e async, e aceita `sink=`, `labels=` e `exemplar=`
 `TaskMetrics(sink=, prometheus=)` grava cada run no sink com chave
 `"<namespace>.<task>"`. `TaskMetrics()` e `QueueMetrics()` sem `registry`
 continuam no registry global do `prometheus-client` (mudar quebraria quem
-raspa esse registry); `QueueMetrics` ainda não fala com sink. Testes:
+raspa esse registry); `QueueMetrics` ganhou `sink=` na #1123. Testes:
 `tests/metrics/`, `tests/core/test_timing_context.py` e
 `tests/tasks/test_observability.py`. Receita: `docs/recipes/metric-sinks.md`.
 
@@ -6293,7 +6293,6 @@ FastStream), com uma integração de logging que se comporta igual no 2.x e no
 opção que o `sentry-sdk` instalado aceita. Testes:
 `tests/core/test_sentry_init.py` e `tests/settings/test_sentry_settings.py`.
 Receita: `docs/recipes/sentry.md`.
-
 
 ## `LoopLagMonitor` (#1121)
 
@@ -6338,3 +6337,32 @@ com `warn_hold_above_ms`). Ciclo: `attach()`/`detach()` idempotentes,
 `track_queries()`. Com `NullPool`/`StaticPool` não há gauge. Testes:
 `tests/db/test_pool_metrics.py`. Receita:
 `docs/recipes/database/pool-metrics.md`.
+
+
+## Espera na fila, atraso do scheduler e backlog (#1123)
+
+`TaskMetrics(measure_wait=True)` carimba `tempest_enqueued_at` no
+`pre_send` do middleware (todo envio: `enqueue`, `enqueue_by_name`, `.kiq`
+cru, retry, scheduler) e registra `tasks_wait_seconds{task}` /
+`tasks.wait_ms` no `pre_execute` do worker.
+`TaskMetrics(measure_schedule_delay=True)` lê `tempest_scheduled_for`, que o
+`StampingTaskiqScheduler` (`tasks/_schedule_stamp.py`, por trás de todo
+`AsyncTaskScheduler` e do `tq.scheduler`) grava no `on_ready` — início do
+minuto para cron, o datetime para `time`, disparo anterior + intervalo para
+`interval` —, e registra `tasks_schedule_delay_seconds{task}` /
+`tasks.schedule_delay_ms` no `post_send`, pulando retry. Relógio de parede
+nos dois lados (`clock=` injetável), skew entra no número, negativo vira 0.
+`QueueBacklogProbe(tq, *, sink, interval_s=15)` (`tasks/backlog.py`)
+publica `queue.backlog`, `queue.pending` e `queue.oldest_age_s` como gauges:
+Redis Streams via `XINFO GROUPS` (`lag`, `pending`), `XPENDING` e `XRANGE`
+(não `XLEN`, que guarda o que já teve ack); RabbitMQ só `backlog`, pelo
+`message_count` de um declare passivo; em memória recusa no construtor.
+`MessageBroker.publish` grava `x-published-at` (`PUBLISHED_AT_HEADER`) e
+`QueueMetrics(measure_lag=True)` registra `queue_message_lag_seconds{channel}`
+/ `queue.lag_ms`; `QueueMetrics` ganhou `sink=` (execução em
+`queue.<channel>`) e `prometheus=False`. Testes:
+`tests/tasks/test_wait_metrics.py`, `tests/tasks/test_backlog.py` e
+`tests/queue/test_lag_metrics.py`. Receitas:
+`docs/recipes/queue-tasks/tasks-reliability.md` (seção "Espera na fila,
+atraso do scheduler e backlog") e `events-reliability.md` ("Tempo entre o
+publish e o consumo").

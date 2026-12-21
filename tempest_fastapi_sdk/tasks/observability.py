@@ -15,6 +15,8 @@ TaskIQ so application code never touches the broker middleware API:
   labelled by task, recorded from a middleware; composes with the SDK's
   existing ``/metrics`` endpoint via an explicit ``registry``, and can also
   (or only) record into a :class:`~tempest_fastapi_sdk.metrics.MetricSink`.
+  Opt-in, it also measures how long a call waited in the queue and how late
+  the scheduler enqueued a periodic task.
 
 Everything imports without the ``[tasks]`` extra: TaskIQ is only touched inside
 the middleware factories (called at wiring time, when the extra is present) and
@@ -23,8 +25,11 @@ Prometheus only inside :class:`TaskMetrics`.
 
 from __future__ import annotations
 
+import math
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Protocol, TypedDict, runtime_checkable
+from typing import TYPE_CHECKING, Any, Final, Protocol, TypedDict, runtime_checkable
 
 from tempest_fastapi_sdk.metrics.sink import (
     MetricOutcomeEnum,
@@ -35,6 +40,45 @@ from tempest_fastapi_sdk.metrics.sink import (
 
 if TYPE_CHECKING:
     from taskiq import TaskiqMessage, TaskiqMiddleware, TaskiqResult
+
+ENQUEUED_AT_LABEL: Final[str] = "tempest_enqueued_at"
+"""Message label holding the epoch second a call was sent to the broker.
+
+Written by the :class:`TaskMetrics` middleware on every send when
+``measure_wait=True``, and read by the same middleware in the worker.
+"""
+
+SCHEDULED_FOR_LABEL: Final[str] = "tempest_scheduled_for"
+"""Message label holding the epoch second a schedule was due to fire.
+
+Written by :class:`~tempest_fastapi_sdk.tasks.scheduler.AsyncTaskScheduler`
+(and so by every :class:`TaskQueue` scheduler) on each scheduled send.
+"""
+
+
+def _label_epoch(value: object) -> float | None:
+    """Read an epoch-seconds label back, whatever the broker turned it into.
+
+    A broker may hand the label back as the float that was written or as
+    its string form; anything unreadable counts as absent, so a foreign or
+    corrupted label never fails the task.
+
+    Args:
+        value (object): The raw label value, or ``None`` when absent.
+
+    Returns:
+        float | None: The epoch seconds, or ``None`` when missing or not a
+        finite number.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    if not isinstance(value, (int, float, str, bytes)):
+        return None
+    try:
+        parsed = float(value)
+    except ValueError:
+        return None
+    return parsed if math.isfinite(parsed) else None
 
 
 def _require_prometheus() -> Any:
@@ -192,6 +236,32 @@ class TaskMetrics:
     ``prometheus=False`` to record into the sink only, without the
     ``[prometheus]`` extra.
 
+    Two opt-in measurements answer "is the queue keeping up?", which the
+    execution time alone cannot: a 200 ms task that waited four minutes
+    looks healthy on a duration graph.
+
+    * ``measure_wait=True`` — the middleware stamps
+      :data:`ENQUEUED_AT_LABEL` on every send (``Task.enqueue``,
+      ``enqueue_by_name``, a raw ``.kiq``, a retry, a scheduled send) and the
+      worker records ``now - enqueued_at`` before running the task:
+      ``<namespace>_wait_seconds{task}`` and the sink key
+      ``"<namespace>.wait_ms"`` with label ``task``. A retry is stamped
+      again, so its wait counts from the retry, not from the first send.
+    * ``measure_schedule_delay=True`` — after a scheduled send reaches the
+      broker, records how late it is against the time the schedule was due
+      (:data:`SCHEDULED_FOR_LABEL`, written by the SDK's scheduler):
+      ``<namespace>_schedule_delay_seconds{task}`` and the sink key
+      ``"<namespace>.schedule_delay_ms"`` with label ``task``. Recorded in
+      the process that runs the scheduler, once per firing (retries are
+      skipped).
+
+    Both clocks are wall clock (epoch seconds), because the two ends run in
+    different processes and usually different machines. Clock skew between
+    the sender and the worker goes straight into the wait; a negative
+    difference is recorded as ``0``. The sender must have the same
+    ``enable_metrics`` call as the worker, or its messages carry no stamp
+    and the worker records no wait for them.
+
     Example:
 
         >>> from tempest_fastapi_sdk.api import make_prometheus_registry
@@ -202,6 +272,10 @@ class TaskMetrics:
     Attributes:
         namespace (str): Metric name prefix, and the sink key's family.
         sink (MetricSink | None): Where each run is also recorded.
+        measure_wait (bool): Whether queue wait is measured.
+        measure_schedule_delay (bool): Whether scheduler lateness is
+            measured.
+        clock (Callable[[], float]): Wall clock, in epoch seconds.
     """
 
     def __init__(
@@ -211,6 +285,9 @@ class TaskMetrics:
         registry: Any = None,
         sink: MetricSink | None = None,
         prometheus: bool = True,
+        measure_wait: bool = False,
+        measure_schedule_delay: bool = False,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         """Build the metric objects.
 
@@ -229,6 +306,13 @@ class TaskMetrics:
             prometheus (bool): Register the Prometheus collectors. ``False``
                 records into ``sink`` only and does not need the
                 ``[prometheus]`` extra.
+            measure_wait (bool): Stamp every send and record the time each
+                call spent in the queue before a worker started it.
+            measure_schedule_delay (bool): Record how late each scheduled
+                send reached the broker against the time it was due.
+            clock (Callable[[], float]): Wall clock returning epoch seconds;
+                swap it in tests. Must be an epoch clock on every process,
+                since the stamp crosses processes.
 
         Raises:
             ValueError: When ``prometheus=False`` and no ``sink`` is given,
@@ -240,8 +324,13 @@ class TaskMetrics:
             raise ValueError("TaskMetrics(prometheus=False) needs a sink")
         self.namespace = namespace
         self.sink: MetricSink | None = sink
+        self.measure_wait: bool = measure_wait
+        self.measure_schedule_delay: bool = measure_schedule_delay
+        self.clock: Callable[[], float] = clock
         self._runs: Any = None
         self._duration: Any = None
+        self._wait: Any = None
+        self._schedule_delay: Any = None
         if not prometheus:
             return
         prometheus_client = _require_prometheus()
@@ -258,6 +347,20 @@ class TaskMetrics:
             ["task"],
             **kwargs,
         )
+        if measure_wait:
+            self._wait = prometheus_client.Histogram(
+                f"{namespace}_wait_seconds",
+                "Time a background task call waited in the queue, in seconds.",
+                ["task"],
+                **kwargs,
+            )
+        if measure_schedule_delay:
+            self._schedule_delay = prometheus_client.Histogram(
+                f"{namespace}_schedule_delay_seconds",
+                "How late the scheduler enqueued a periodic task, in seconds.",
+                ["task"],
+                **kwargs,
+            )
 
     def record(
         self,
@@ -302,6 +405,57 @@ class TaskMetrics:
         except Exception:
             report_sink_failure(sink)
 
+    def record_wait(self, task: str, *, wait_seconds: float) -> None:
+        """Record how long one call waited in the queue.
+
+        Args:
+            task (str): The task name label.
+            wait_seconds (float): Seconds between the send and the start of
+                the execution. Negative values (clock skew) become ``0``.
+        """
+        self._record_lag(self._wait, "wait_ms", task, wait_seconds)
+
+    def record_schedule_delay(self, task: str, *, delay_seconds: float) -> None:
+        """Record how late one scheduled send reached the broker.
+
+        Args:
+            task (str): The task name label.
+            delay_seconds (float): Seconds between the time the schedule was
+                due and the send. Negative values become ``0``.
+        """
+        self._record_lag(self._schedule_delay, "schedule_delay_ms", task, delay_seconds)
+
+    def _record_lag(
+        self,
+        histogram: Any,
+        name: str,
+        task: str,
+        seconds: float,
+    ) -> None:
+        """Feed one lag observation to Prometheus and the sink.
+
+        Args:
+            histogram (Any): The Prometheus histogram, or ``None`` when
+                Prometheus is off.
+            name (str): The sink key's name after the namespace.
+            task (str): The task name label.
+            seconds (float): The observed lag; clamped at ``0``.
+        """
+        seconds = max(0.0, seconds)
+        if histogram is not None:
+            histogram.labels(task=task).observe(seconds)
+        sink = self.sink
+        if sink is None:
+            return
+        try:
+            sink.record(
+                f"{self.namespace}.{name}",
+                seconds * 1000.0,
+                labels={"task": task},
+            )
+        except Exception:
+            report_sink_failure(sink)
+
     def middleware(self) -> TaskiqMiddleware:
         """Build the TaskIQ middleware that records this bundle.
 
@@ -315,7 +469,36 @@ class TaskMetrics:
         metrics = self
 
         class _TaskMetricsMiddleware(TaskiqMiddleware):
-            """Records run count + duration on every task's ``post_execute``."""
+            """Stamps sends, records wait and schedule delay, and each run."""
+
+            def pre_send(self, message: TaskiqMessage) -> TaskiqMessage:
+                if metrics.measure_wait:
+                    message.labels[ENQUEUED_AT_LABEL] = metrics.clock()
+                return message
+
+            def post_send(self, message: TaskiqMessage) -> None:
+                if not metrics.measure_schedule_delay:
+                    return
+                if "_retries" in message.labels:
+                    return
+                due = _label_epoch(message.labels.get(SCHEDULED_FOR_LABEL))
+                if due is None:
+                    return
+                metrics.record_schedule_delay(
+                    message.task_name,
+                    delay_seconds=metrics.clock() - due,
+                )
+
+            def pre_execute(self, message: TaskiqMessage) -> TaskiqMessage:
+                if not metrics.measure_wait:
+                    return message
+                sent = _label_epoch(message.labels.get(ENQUEUED_AT_LABEL))
+                if sent is not None:
+                    metrics.record_wait(
+                        message.task_name,
+                        wait_seconds=metrics.clock() - sent,
+                    )
+                return message
 
             async def post_execute(
                 self,
@@ -416,6 +599,8 @@ def make_registered_labels_middleware() -> TaskiqMiddleware:
 
 
 __all__: list[str] = [
+    "ENQUEUED_AT_LABEL",
+    "SCHEDULED_FOR_LABEL",
     "DeadLetter",
     "DeadLetterSink",
     "RetryLabelsDict",

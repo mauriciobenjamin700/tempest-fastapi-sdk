@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import AsyncGenerator, Callable, Sequence
 from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
@@ -102,6 +103,8 @@ class AsyncTaskScheduler(LifespanDependencyMixin["TaskiqScheduler"]):
         self,
         broker: AsyncBroker,
         sources: Sequence[ScheduleSource] | None = None,
+        *,
+        clock: Callable[[], float] = time.time,
     ) -> None:
         """Initialize the scheduler manager.
 
@@ -114,19 +117,26 @@ class AsyncTaskScheduler(LifespanDependencyMixin["TaskiqScheduler"]):
                 to read scheduled tasks from. Defaults to a single
                 :class:`taskiq.schedule_sources.LabelScheduleSource`
                 bound to ``broker``.
+            clock (Callable[[], float]): Wall clock in epoch seconds, read
+                when a schedule fires to stamp the time it was due
+                (:data:`~tempest_fastapi_sdk.tasks.SCHEDULED_FOR_LABEL`),
+                which :class:`~tempest_fastapi_sdk.tasks.TaskMetrics` turns
+                into the schedule delay. Swap it in tests.
         """
         _require_taskiq()
         from taskiq.schedule_sources import LabelScheduleSource
-        from taskiq.scheduler.scheduler import TaskiqScheduler
+
+        from tempest_fastapi_sdk.tasks._schedule_stamp import StampingTaskiqScheduler
 
         resolved: list[ScheduleSource] = (
             list(sources) if sources is not None else [LabelScheduleSource(broker)]
         )
         self.broker: AsyncBroker = broker
         self.sources: list[ScheduleSource] = resolved
-        self.scheduler: TaskiqScheduler = TaskiqScheduler(
-            broker=broker,
-            sources=resolved,
+        self.scheduler: TaskiqScheduler = StampingTaskiqScheduler(
+            broker,
+            resolved,
+            clock=clock,
         )
         self._started: bool = False
         self._loop_task: asyncio.Task[None] | None = None

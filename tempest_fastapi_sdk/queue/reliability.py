@@ -26,24 +26,44 @@ tasks:
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
+from tempest_fastapi_sdk.metrics.sink import (
+    MetricSink,
+    outcome_for_exception,
+    report_sink_failure,
+)
 from tempest_fastapi_sdk.queue.dedup import ConcurrentDeliveryError
 from tempest_fastapi_sdk.queue.topology import (
     DeadLetterSpec,
     QueueSpec,
     QueueTypeEnum,
 )
-from tempest_fastapi_sdk.tasks.observability import DeadLetter, DeadLetterSink
+from tempest_fastapi_sdk.tasks.observability import (
+    DeadLetter,
+    DeadLetterSink,
+    _label_epoch,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Mapping
+    from collections.abc import Awaitable, Mapping
 
     from faststream import BaseMiddleware
     from faststream.message import StreamMessage
     from faststream.types import AsyncFuncAny
     from prometheus_client import CollectorRegistry
+
+PUBLISHED_AT_HEADER: Final[str] = "x-published-at"
+"""Header holding the epoch second :meth:`MessageBroker.publish` sent a message.
+
+Written on every publish through
+:meth:`~tempest_fastapi_sdk.queue.MessageBroker.publish` (and so through
+every :class:`~tempest_fastapi_sdk.queue.Publisher`) on a transport whose
+publish takes headers, replacing a value the caller passed. Read by
+:class:`QueueMetrics` with ``measure_lag=True``.
+"""
 
 RETRY_SUFFIX: Final[str] = ".retry"
 """Suffix of the waiting queue a message sits in between attempts."""
@@ -492,7 +512,7 @@ def make_dead_letter_middleware(
 
 
 class QueueMetrics:
-    """Prometheus counters and durations for consumed messages.
+    """Counters, durations and publish-to-consume lag for consumed messages.
 
     Mirrors :class:`~tempest_fastapi_sdk.tasks.TaskMetrics` so the event
     path and the task path graph the same way, on the same registry and
@@ -504,38 +524,142 @@ class QueueMetrics:
       rejected because a sibling worker held the claim. Its own label
       keeps a normal dedup outcome out of the error rate an alert reads.
     * ``queue_message_duration_seconds{channel}`` — handler wall time.
+    * ``queue_message_lag_seconds{channel}`` — with ``measure_lag=True``,
+      the time between the publish and the start of the handler, read
+      from the :data:`PUBLISHED_AT_HEADER` that
+      :meth:`~tempest_fastapi_sdk.queue.MessageBroker.publish` writes. A
+      message published by anything else carries no header and records
+      no lag. A message that went through a retry queue keeps its header,
+      so its lag includes the retry delay.
+
+    Both ends read the wall clock (epoch seconds), because publisher and
+    consumer are different processes: clock skew between their machines
+    goes into the lag, and a negative difference is recorded as ``0``.
+
+    With ``sink``, every handler run is also recorded under
+    ``"queue.<channel>"`` (milliseconds, outcome from the exception; a
+    dedup rejection is not recorded there) and every lag under
+    ``"queue.lag_ms"`` with label ``channel``.
 
     Without this, the consumer failure rate is invisible: the message is
     rejected, the broker discards or dead-letters it, and nothing counts.
     """
 
-    def __init__(self, registry: CollectorRegistry | None = None) -> None:
-        """Register the two collectors.
+    def __init__(
+        self,
+        registry: CollectorRegistry | None = None,
+        *,
+        sink: MetricSink | None = None,
+        prometheus: bool = True,
+        measure_lag: bool = False,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        """Register the collectors.
 
         Args:
             registry (CollectorRegistry | None): Registry to register on.
                 ``None`` uses the SDK's shared one, so the series appear
                 on the same ``/metrics`` as everything else.
+            sink (MetricSink | None): Also record each handler run and
+                each lag here.
+            prometheus (bool): Register the Prometheus collectors.
+                ``False`` records into ``sink`` only and does not need the
+                ``[prometheus]`` extra.
+            measure_lag (bool): Record the publish-to-consume lag.
+            clock (Callable[[], float]): Wall clock in epoch seconds, read
+                when a message starts being handled. Swap it in tests.
 
         Raises:
-            ImportError: When the ``[prometheus]`` extra is missing.
+            ValueError: When ``prometheus=False`` and no ``sink`` is given.
+            ImportError: When ``prometheus=True`` and the ``[prometheus]``
+                extra is missing.
         """
+        if not prometheus and sink is None:
+            raise ValueError("QueueMetrics(prometheus=False) needs a sink")
+        self.sink: MetricSink | None = sink
+        self.measure_lag: bool = measure_lag
+        self.clock: Callable[[], float] = clock
+        self.consumed: Any = None
+        self.duration: Any = None
+        self.lag: Any = None
+        if not prometheus:
+            return
         from tempest_fastapi_sdk.queue._broker_support import _require
 
-        prometheus = _require("prometheus_client", "prometheus")
-        target = registry if registry is not None else prometheus.REGISTRY
-        self.consumed: Any = prometheus.Counter(
+        prometheus_client = _require("prometheus_client", "prometheus")
+        target = registry if registry is not None else prometheus_client.REGISTRY
+        self.consumed = prometheus_client.Counter(
             "queue_messages_total",
             "Messages consumed, by channel and outcome.",
             ("channel", "status"),
             registry=target,
         )
-        self.duration: Any = prometheus.Histogram(
+        self.duration = prometheus_client.Histogram(
             "queue_message_duration_seconds",
             "Handler wall time per consumed message.",
             ("channel",),
             registry=target,
         )
+        if measure_lag:
+            self.lag = prometheus_client.Histogram(
+                "queue_message_lag_seconds",
+                "Time between the publish and the start of the handler.",
+                ("channel",),
+                registry=target,
+            )
+
+    def record_lag(self, channel: str, *, lag_seconds: float) -> None:
+        """Record one publish-to-consume lag.
+
+        Args:
+            channel (str): The channel the message arrived on.
+            lag_seconds (float): Seconds since the publish; negative values
+                (clock skew) become ``0``.
+        """
+        lag_seconds = max(0.0, lag_seconds)
+        if self.lag is not None:
+            self.lag.labels(channel=channel).observe(lag_seconds)
+        sink = self.sink
+        if sink is None:
+            return
+        try:
+            sink.record(
+                "queue.lag_ms", lag_seconds * 1000.0, labels={"channel": channel}
+            )
+        except Exception:
+            report_sink_failure(sink)
+
+    def record_run(
+        self,
+        channel: str,
+        *,
+        status: str,
+        duration_seconds: float,
+        error: BaseException | None = None,
+    ) -> None:
+        """Record one handler run.
+
+        Args:
+            channel (str): The channel the message arrived on.
+            status (str): ``"ok"``, ``"error"`` or ``"duplicate"``.
+            duration_seconds (float): Handler wall time.
+            error (BaseException | None): What the handler raised, for the
+                sink's outcome.
+        """
+        if self.consumed is not None:
+            self.consumed.labels(channel=channel, status=status).inc()
+            self.duration.labels(channel=channel).observe(duration_seconds)
+        sink = self.sink
+        if sink is None or status == "duplicate":
+            return
+        try:
+            sink.record(
+                f"queue.{channel}",
+                duration_seconds * 1000.0,
+                outcome=outcome_for_exception(error).value,
+            )
+        except Exception:
+            report_sink_failure(sink)
 
     def middleware(self) -> type[BaseMiddleware]:
         """Build the FastStream middleware that feeds these collectors.
@@ -554,14 +678,14 @@ class QueueMetrics:
         metrics = self
 
         class _MetricsMiddleware(BaseMiddleware):
-            """Time each consume and count its outcome."""
+            """Time each consume, count its outcome, and record its lag."""
 
             async def consume_scope(
                 self,
                 call_next: AsyncFuncAny,
                 msg: StreamMessage[Any],
             ) -> Any:
-                """Record duration and outcome around the handler.
+                """Record lag, duration and outcome around the handler.
 
                 Args:
                     call_next (AsyncFuncAny): The next middleware or the handler.
@@ -574,21 +698,29 @@ class QueueMetrics:
                     BaseException: Re-raised unchanged after counting.
                 """
                 channel = _message_channel(msg)
+                if metrics.measure_lag:
+                    headers = getattr(msg, "headers", None) or {}
+                    sent = _label_epoch(headers.get(PUBLISHED_AT_HEADER))
+                    if sent is not None:
+                        metrics.record_lag(channel, lag_seconds=metrics.clock() - sent)
                 started = time.perf_counter()
+                status = "ok"
+                error: BaseException | None = None
                 try:
-                    result = await call_next(msg)
+                    return await call_next(msg)
                 except ConcurrentDeliveryError:
-                    metrics.consumed.labels(channel=channel, status="duplicate").inc()
+                    status = "duplicate"
                     raise
-                except Exception:
-                    metrics.consumed.labels(channel=channel, status="error").inc()
+                except Exception as exc:
+                    status = "error"
+                    error = exc
                     raise
-                else:
-                    metrics.consumed.labels(channel=channel, status="ok").inc()
-                    return result
                 finally:
-                    metrics.duration.labels(channel=channel).observe(
-                        time.perf_counter() - started,
+                    metrics.record_run(
+                        channel,
+                        status=status,
+                        duration_seconds=time.perf_counter() - started,
+                        error=error,
                     )
 
         return _MetricsMiddleware
@@ -601,6 +733,7 @@ __all__: list[str] = [
     "DEFAULT_REPLAY_LIMIT",
     "DEFAULT_RETRY_DELAY_MS",
     "EXPIRED_REASON",
+    "PUBLISHED_AT_HEADER",
     "RETRY_SUFFIX",
     "ConsumerRetryPolicy",
     "QueueMetrics",

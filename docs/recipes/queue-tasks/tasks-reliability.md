@@ -100,6 +100,53 @@ tq.enable_metrics(TaskMetrics(registry=registry))   # tasks_runs_total{task,stat
 
 Para a duração das tasks ir também para o destino dos outros medidores (um `MetricSink`), passe `sink=`; com `prometheus=False` vai só para o sink. Veja [Métricas: destinos plugáveis](../metric-sinks.md).
 
+## Espera na fila, atraso do scheduler e backlog
+
+Use quando a pergunta é "faltam workers?" ou "o scheduler está atrasando?". A duração sozinha não responde: uma task de 200 ms que esperou quatro minutos na fila parece saudável no painel.
+
+```python
+from prometheus_client import CollectorRegistry
+
+from tempest_fastapi_sdk.api import make_prometheus_registry
+from tempest_fastapi_sdk.metrics import RecordingSink
+from tempest_fastapi_sdk.tasks import QueueBacklogProbe, TaskMetrics, TaskQueue
+
+registry: CollectorRegistry = make_prometheus_registry()
+sink: RecordingSink = RecordingSink()
+tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/0")
+tq.enable_metrics(
+    TaskMetrics(
+        registry=registry,
+        sink=sink,
+        measure_wait=True,
+        measure_schedule_delay=True,
+    )
+)
+probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
+```
+
+- **`measure_wait=True`** — o middleware grava o label `tempest_enqueued_at` (`ENQUEUED_AT_LABEL`) em todo envio: `Task.enqueue`, `enqueue_by_name`, `.kiq` cru, retry e envio do scheduler. O worker registra `agora - enqueued_at` antes de rodar a task, em `tasks_wait_seconds{task}` e na chave de sink `tasks.wait_ms` com label `task`. Retry é carimbado de novo: a espera conta a partir do retry.
+- **`measure_schedule_delay=True`** — o scheduler do SDK grava `tempest_scheduled_for` (`SCHEDULED_FOR_LABEL`) com o horário em que o schedule vencia; depois que o envio chega ao broker, o middleware registra o atraso em `tasks_schedule_delay_seconds{task}` e `tasks.schedule_delay_ms`. Fica no processo que roda o scheduler, uma vez por disparo (retry não conta). Para `cron`, o vencimento é o início do minuto casado (o TaskIQ pula um minuto que o loop perdeu inteiro, em vez de enviá-lo atrasado); para `time`, o datetime configurado; para `interval`, o disparo anterior mais o intervalo, então o primeiro disparo depois do start sai sem carimbo.
+- **`QueueBacklogProbe`** — lê o broker a cada `interval_s` e publica gauges no sink: `queue.backlog{queue}` (ainda não entregue a nenhum worker), `queue.pending{queue,group}` (entregue, sem ack) e `queue.oldest_age_s{queue}`. Chame `probe.start()` com a fila conectada e `await probe.stop()` antes de desconectar; os dois são idempotentes, e leitura que falha é logada sem derrubar o loop.
+
+!!! warning "Os dois lados precisam do `enable_metrics`"
+    O carimbo é gravado por quem envia. Se a API enfileira sem o mesmo `enable_metrics(TaskMetrics(measure_wait=True))` do worker, a mensagem chega sem label e o worker não registra espera para ela. Faça a chamada no módulo que a API, o worker e o scheduler importam.
+
+!!! note "Relógio de parede e skew"
+    Envio e execução rodam em processos (e normalmente máquinas) diferentes, então os dois lados leem o relógio de parede (`time.time()`). O skew entre as máquinas entra direto no número; diferença negativa é registrada como `0`. O mesmo vale para `queue.oldest_age_s`, que compara o horário do id do stream (relógio do Redis) com o relógio deste processo.
+
+O que cada broker responde:
+
+| Broker | `queue.backlog` | `queue.pending` | `queue.oldest_age_s` |
+| --- | --- | --- | --- |
+| Redis Streams (`TaskQueue.redis`) | `lag` do grupo no `XINFO GROUPS` (Redis 7.0+) | `pending` do grupo | o mais antigo entre o pendente (`XPENDING`) e o primeiro não entregue (`XRANGE`) |
+| RabbitMQ (`TaskQueue.rabbitmq`) | `message_count` de um `queue.declare` passivo por fila de task | não publicado | não publicado |
+| Em memória | recusado no construtor (`TypeError`): a task roda no envio, não há fila | — | — |
+
+O `XLEN` **não** é o backlog: o TaskIQ dá ack sem apagar a entrada, então o tamanho do stream guarda toda task já processada até alguém aparar. Quando o Redis não consegue calcular o `lag` (entradas apagadas no meio do stream), o gauge de backlog fica de fora naquela rodada. No RabbitMQ, o protocolo AMQP não informa ao cliente as mensagens sem ack nem a idade da mais antiga, então esses dois gauges não são inventados.
+
+**Recap:** `measure_wait` mostra se falta worker, `measure_schedule_delay` mostra se o scheduler atrasa, e o `QueueBacklogProbe` mostra o que está parado agora, antes de alguém pegar.
+
 ## Painel de dead-letter no admin
 
 O `DeadLetterSink` diz *o que* fazer com a falha; pra **ver e reprocessar** as falhas, persista-as numa tabela e mostre no admin. `DbDeadLetterSink` grava cada falha terminal; `make_dead_letter_admin_model` monta um `AdminModel` read-mostly (filtra por task, busca no erro, exporta) com uma ação em massa **requeue** opcional.
