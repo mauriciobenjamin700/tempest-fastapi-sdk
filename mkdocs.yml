@@ -228,6 +228,7 @@ plugins:
               - Introspection auth (resource server): recipes/introspection-auth.md
               - Jobs (long work with status): recipes/jobs.md
               - Kestra (workflow orchestrator): recipes/kestra.md
+              - "Latency per route in Redis (multi-worker)": recipes/latency-store.md
               - Layer observability: recipes/layer-observability.md
               - Lifespan dependencies: recipes/lifespan-dependencies.md
               - "LinkedIn (OAuth and Posts API)": recipes/linkedin.md
@@ -816,6 +817,7 @@ nav:
       - Idempotência: recipes/idempotency.md
       - "Jobs (trabalho longo com status)": recipes/jobs.md
       - Kestra (orquestrador de workflows): recipes/kestra.md
+      - "Latência por rota no Redis (multi-worker)": recipes/latency-store.md
       - "LinkedIn (OAuth e Posts API)": recipes/linkedin.md
       - Localização ao vivo: recipes/live-location.md
       - Logging: recipes/logging.md

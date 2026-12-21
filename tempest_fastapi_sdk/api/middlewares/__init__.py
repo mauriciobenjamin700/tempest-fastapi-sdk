@@ -73,6 +73,15 @@ from tempest_fastapi_sdk.api.middlewares.idempotency import (
 from tempest_fastapi_sdk.api.middlewares.idempotency import (
     RedisIdempotencyStore as RedisIdempotencyStore,
 )
+from tempest_fastapi_sdk.api.middlewares.latency import (
+    DEFAULT_LATENCY_KEY as DEFAULT_LATENCY_KEY,
+)
+from tempest_fastapi_sdk.api.middlewares.latency import (
+    UNMATCHED_ROUTE_LABEL as UNMATCHED_ROUTE_LABEL,
+)
+from tempest_fastapi_sdk.api.middlewares.latency import (
+    LatencyMiddleware as LatencyMiddleware,
+)
 from tempest_fastapi_sdk.api.middlewares.public_scheme import (
     PublicSchemeMiddleware as PublicSchemeMiddleware,
 )
@@ -160,7 +169,9 @@ __all__: list[str] = [
     "CSRF_HEADER_NAME",
     "DEFAULT_HONEYPOT_PATTERNS",
     "DEFAULT_HONEYPOT_QUERY_PATTERNS",
+    "DEFAULT_LATENCY_KEY",
     "IDEMPOTENCY_HEADER",
+    "UNMATCHED_ROUTE_LABEL",
     "AccessLogMiddleware",
     "BanStore",
     "BodySizeLimitMiddleware",
@@ -174,6 +185,7 @@ __all__: list[str] = [
     "HoneypotBanMiddleware",
     "IdempotencyMiddleware",
     "IdempotencyStore",
+    "LatencyMiddleware",
     "MemoryBanStore",
     "MemoryIdempotencyStore",
     "MemoryQuotaStore",

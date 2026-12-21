@@ -160,6 +160,9 @@ from tempest_fastapi_sdk.api.middlewares import (
     IdempotencyStore as IdempotencyStore,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    LatencyMiddleware as LatencyMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     MemoryBanStore as MemoryBanStore,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -442,6 +445,7 @@ __all__: list[str] = [
     "HoneypotBanMiddleware",
     "IdempotencyMiddleware",
     "IdempotencyStore",
+    "LatencyMiddleware",
     "LocaleResolver",
     "LogReadResult",
     "LogSource",

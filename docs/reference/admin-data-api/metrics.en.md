@@ -1,10 +1,10 @@
 ---
-description: "Pluggable metric sinks: the MetricSink protocol, PrometheusSink, FanOutSink, RecordingSink and DependencyMetrics."
+description: "Pluggable metric sinks: the MetricSink protocol, PrometheusSink, FanOutSink, RecordingSink, DependencyMetrics and RedisLatencyStore with its latency summaries."
 ---
 
 # API Reference: `tempest_fastapi_sdk.metrics`
 
-Pluggable metric sinks: the MetricSink protocol, PrometheusSink, FanOutSink, RecordingSink and DependencyMetrics.
+Pluggable metric sinks: the MetricSink protocol, PrometheusSink, FanOutSink, RecordingSink, DependencyMetrics and RedisLatencyStore with its latency summaries.
 
 The API reference is generated from the SDK's English docstrings via
 [`mkdocstrings`](https://mkdocstrings.github.io/), so it reads the same in every
