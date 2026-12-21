@@ -236,6 +236,7 @@ plugins:
               - Mercado Pago (Pix, cards, boleto): recipes/mercado-pago.md
               - Mercado Pago (test accounts and credentials): recipes/mercado-pago-sandbox.md
               - Mercado Pago (testing webhooks): recipes/mercado-pago-webhooks.md
+              - Metric sinks: recipes/metric-sinks.md
               - Metrics: recipes/metrics.md
               - MFA (TOTP / 2FA): recipes/mfa.md
               - Migrations: recipes/migrations.md
@@ -358,6 +359,7 @@ plugins:
                   - "core": reference/admin-data-api/core.md
                   - "db": reference/admin-data-api/db.md
                   - "exceptions": reference/admin-data-api/exceptions.md
+                  - "metrics": reference/admin-data-api/metrics.md
                   - "schemas": reference/admin-data-api/schemas.md
                   - "services, controllers": reference/admin-data-api/services-controllers.md
                   - "sessions": reference/admin-data-api/sessions.md
@@ -823,6 +825,7 @@ nav:
       - "Mercado Pago (testando webhooks)": recipes/mercado-pago-webhooks.md
       - Metadados de imagem: recipes/image-metadata.md
       - Métricas: recipes/metrics.md
+      - "Métricas: destinos plugáveis (sinks)": recipes/metric-sinks.md
       - MFA (TOTP / 2FA): recipes/mfa.md
       - Migrations: recipes/migrations.md
       - "Modelops (export, bench, quantização)":
@@ -920,6 +923,7 @@ nav:
           - "core": reference/admin-data-api/core.md
           - "db": reference/admin-data-api/db.md
           - "exceptions": reference/admin-data-api/exceptions.md
+          - "metrics": reference/admin-data-api/metrics.md
           - "schemas": reference/admin-data-api/schemas.md
           - "services, controllers": reference/admin-data-api/services-controllers.md
           - "sessions": reference/admin-data-api/sessions.md

@@ -4,12 +4,14 @@ This module provides lightweight, opt-in instrumentation for the architectural
 layers of a Tempest service (router, controller, service, repository, or any
 custom boundary):
 
-* :func:`timed` wraps a single synchronous or asynchronous function or method,
+* :func:`timed` wraps a single synchronous or asynchronous function or method
+  (or, as a ``with`` / ``async with`` context manager, a block),
   measuring wall-clock duration with :func:`time.perf_counter`, emitting a
   structured log record with ``layer``, ``op``, ``duration_ms``, and
   ``outcome`` (``"ok"`` or ``"error"``), accumulating the elapsed time into
-  the active per-request timing map, and opening an OpenTelemetry child span
-  when the ``[otel]`` extra is installed.
+  the active per-request timing map, opening an OpenTelemetry child span
+  when the ``[otel]`` extra is installed, and recording into an optional
+  :class:`~tempest_fastapi_sdk.metrics.MetricSink`.
 * :func:`instrument_layer` is a class decorator that applies :func:`timed` to
   every public method of a class (async methods by default, with optional sync
   coverage) — including CRUD methods inherited from
@@ -35,9 +37,21 @@ import functools
 import inspect
 import logging
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from contextvars import ContextVar, Token
-from typing import Any, Final, TypeVar, cast
+from dataclasses import dataclass
+from types import TracebackType
+from typing import TYPE_CHECKING, Any, Final, Self, TypeVar, cast
+
+from tempest_fastapi_sdk.metrics.sink import (
+    MetricOutcomeEnum,
+    MetricSink,
+    outcome_for_exception,
+    report_sink_failure,
+)
+
+if TYPE_CHECKING:
+    from pydantic import JsonValue
 
 DEFAULT_TIMING_LOGGER: Final[str] = "tempest.timing"
 """Default logger name used by :func:`timed` and :func:`instrument_layer`."""
@@ -222,6 +236,352 @@ def _record_span_error(trace_mod: Any, span: Any, exc: BaseException) -> None:
     span.set_status(trace_mod.Status(trace_mod.StatusCode.ERROR, str(exc)))
 
 
+@dataclass
+class _ActiveTiming:
+    """State of one ``with``/``async with`` entry of a :class:`TimedOperation`.
+
+    Attributes:
+        op (str): The resolved operation name.
+        started (float): :func:`time.perf_counter` reading at entry.
+        trace_mod (Any | None): ``opentelemetry.trace`` when installed.
+        span_cm (Any | None): The span context manager, exited on leave.
+        span (Any | None): The active span.
+    """
+
+    op: str
+    started: float
+    trace_mod: Any | None = None
+    span_cm: Any | None = None
+    span: Any | None = None
+
+
+class TimedOperation:
+    """What :func:`timed` returns: a decorator and a sync/async context manager.
+
+    Applied to a function it behaves exactly as :func:`timed` always did.
+    Entered with ``with`` or ``async with`` it times the block instead, with
+    the same span, accumulator, and log record, and the same sink call.
+
+    One instance times one block at a time: entering it again before it
+    exits raises :class:`RuntimeError`. Build a new one per block, as
+    ``with timed(...):`` does. After the block exits, :attr:`elapsed_ms` and
+    :attr:`outcome` hold its measurement.
+
+    Attributes:
+        layer (str): The layer label.
+        op (str | None): The operation name given to :func:`timed`.
+        sink (MetricSink | None): Where each measurement is recorded.
+        labels (dict[str, str]): Labels passed to the sink.
+        exemplar (dict[str, JsonValue]): Exemplar passed to the sink;
+            assign keys inside the block to attach values only known there.
+        elapsed_ms (float | None): Duration of the last block, in
+            milliseconds; ``None`` until a block exits.
+        outcome (MetricOutcomeEnum | None): How the last block ended;
+            ``None`` until a block exits.
+    """
+
+    def __init__(
+        self,
+        layer: str,
+        op: str | None,
+        *,
+        threshold_ms: float,
+        level: int,
+        error_level: int,
+        logger_name: str,
+        sink: MetricSink | None,
+        labels: Mapping[str, str] | None,
+        exemplar: Mapping[str, JsonValue] | None,
+    ) -> None:
+        """Validate and store the configuration (see :func:`timed`).
+
+        Args:
+            layer (str): Architectural layer name.
+            op (str | None): Operation name; required for the context
+                manager form.
+            threshold_ms (float): Minimum duration before a successful call
+                is logged.
+            level (int): Log level for successful calls.
+            error_level (int): Log level for failed calls.
+            logger_name (str): Logger receiving timing records.
+            sink (MetricSink | None): Where measurements are recorded.
+            labels (Mapping[str, str] | None): Labels passed to the sink.
+            exemplar (Mapping[str, JsonValue] | None): Exemplar passed to the
+                sink.
+
+        Raises:
+            ValueError: When ``layer`` is empty or ``threshold_ms`` is
+                negative.
+        """
+        self.layer: str = _validate_timing_args(layer, threshold_ms)
+        self.op: str | None = op
+        self.sink: MetricSink | None = sink
+        self.labels: dict[str, str] = dict(labels or {})
+        self.exemplar: dict[str, JsonValue] = dict(exemplar or {})
+        self.elapsed_ms: float | None = None
+        self.outcome: MetricOutcomeEnum | None = None
+        self._threshold_ms: float = threshold_ms
+        self._level: int = level
+        self._error_level: int = error_level
+        self._logger: logging.Logger = logging.getLogger(logger_name)
+        self._active: _ActiveTiming | None = None
+
+    def _finish(self, op: str, elapsed_ms: float, error: BaseException | None) -> None:
+        """Record one measurement: accumulator, log record, and sink.
+
+        A sink that raises is logged by
+        :func:`~tempest_fastapi_sdk.metrics.report_sink_failure` and never
+        reaches the measured code. The sink receives every measurement,
+        whatever ``threshold_ms`` says: the threshold only gates the log.
+
+        Args:
+            op (str): The resolved operation name.
+            elapsed_ms (float): Wall-clock duration in milliseconds.
+            error (BaseException | None): What the operation raised, if
+                anything.
+        """
+        _emit_timing_record(
+            self._logger,
+            layer=self.layer,
+            op=op,
+            elapsed_ms=elapsed_ms,
+            outcome="ok" if error is None else "error",
+            error_name=None if error is None else type(error).__name__,
+            threshold_ms=self._threshold_ms,
+            level=self._level,
+            error_level=self._error_level,
+        )
+        sink = self.sink
+        if sink is None:
+            return
+        try:
+            sink.record(
+                f"{self.layer}.{op}",
+                elapsed_ms,
+                outcome=outcome_for_exception(error).value,
+                labels=self.labels or None,
+                exemplar=self.exemplar or None,
+            )
+        except Exception:
+            report_sink_failure(sink)
+
+    def __call__(self, func: F) -> F:
+        """Wrap ``func`` so every call is timed.
+
+        Args:
+            func (F): A sync or async callable.
+
+        Returns:
+            F: The wrapper, with ``func``'s exact static type.
+        """
+        resolved_op = (
+            self.op
+            if self.op is not None
+            else getattr(func, "__qualname__", func.__name__)
+        )
+        span_name = f"{self.layer}.{resolved_op}"
+        span_attrs = {
+            "tempest.layer": self.layer,
+            "tempest.op": resolved_op,
+        }
+        finish = self._finish
+
+        if inspect.iscoroutinefunction(func):
+
+            @functools.wraps(func)
+            async def _async_wrapper(*args: Any, **kwargs: Any) -> Any:
+                trace_mod = _otel_trace()
+                started = time.perf_counter()
+                error: BaseException | None = None
+                if trace_mod is None:
+                    try:
+                        return await func(*args, **kwargs)
+                    except BaseException as exc:
+                        error = exc
+                        raise
+                    finally:
+                        finish(
+                            resolved_op,
+                            (time.perf_counter() - started) * 1000.0,
+                            error,
+                        )
+
+                tracer = trace_mod.get_tracer(_TRACER_NAME)
+                with tracer.start_as_current_span(
+                    span_name,
+                    attributes=span_attrs,
+                    record_exception=False,
+                ) as span:
+                    try:
+                        return await func(*args, **kwargs)
+                    except BaseException as exc:
+                        error = exc
+                        _record_span_error(trace_mod, span, exc)
+                        raise
+                    finally:
+                        finish(
+                            resolved_op,
+                            (time.perf_counter() - started) * 1000.0,
+                            error,
+                        )
+
+            setattr(_async_wrapper, _TIMED_MARKER, True)
+            return cast(F, _async_wrapper)
+
+        @functools.wraps(func)
+        def _sync_wrapper(*args: Any, **kwargs: Any) -> Any:
+            trace_mod = _otel_trace()
+            started = time.perf_counter()
+            error: BaseException | None = None
+            if trace_mod is None:
+                try:
+                    return func(*args, **kwargs)
+                except BaseException as exc:
+                    error = exc
+                    raise
+                finally:
+                    finish(
+                        resolved_op,
+                        (time.perf_counter() - started) * 1000.0,
+                        error,
+                    )
+
+            tracer = trace_mod.get_tracer(_TRACER_NAME)
+            with tracer.start_as_current_span(
+                span_name,
+                attributes=span_attrs,
+                record_exception=False,
+            ) as span:
+                try:
+                    return func(*args, **kwargs)
+                except BaseException as exc:
+                    error = exc
+                    _record_span_error(trace_mod, span, exc)
+                    raise
+                finally:
+                    finish(
+                        resolved_op,
+                        (time.perf_counter() - started) * 1000.0,
+                        error,
+                    )
+
+        setattr(_sync_wrapper, _TIMED_MARKER, True)
+        return cast(F, _sync_wrapper)
+
+    def _enter(self) -> Self:
+        """Start timing a block: open the span (when ``[otel]`` is present).
+
+        Returns:
+            Self: This instance, bound by ``as``.
+
+        Raises:
+            ValueError: When :func:`timed` was called without ``op``.
+            RuntimeError: When this instance is already timing a block.
+        """
+        if self.op is None:
+            raise ValueError("timed(...) needs op= when used as a context manager")
+        if self._active is not None:
+            raise RuntimeError(
+                "this timed(...) instance is already timing a block; "
+                "build one per block",
+            )
+        active = _ActiveTiming(op=self.op, started=time.perf_counter())
+        trace_mod = _otel_trace()
+        if trace_mod is not None:
+            span_cm = trace_mod.get_tracer(_TRACER_NAME).start_as_current_span(
+                f"{self.layer}.{self.op}",
+                attributes={"tempest.layer": self.layer, "tempest.op": self.op},
+                record_exception=False,
+            )
+            active.trace_mod = trace_mod
+            active.span_cm = span_cm
+            active.span = span_cm.__enter__()
+        self._active = active
+        return self
+
+    def _exit(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        """Stop timing the block: record it, then close the span.
+
+        Args:
+            exc_type (type[BaseException] | None): Exception type, if any.
+            exc (BaseException | None): What the block raised, if anything.
+            tb (TracebackType | None): Its traceback.
+        """
+        active = self._active
+        if active is None:
+            return
+        self._active = None
+        elapsed_ms = (time.perf_counter() - active.started) * 1000.0
+        self.elapsed_ms = elapsed_ms
+        self.outcome = outcome_for_exception(exc)
+        try:
+            if exc is not None and active.span is not None:
+                _record_span_error(active.trace_mod, active.span, exc)
+            self._finish(active.op, elapsed_ms, exc)
+        finally:
+            if active.span_cm is not None:
+                active.span_cm.__exit__(exc_type, exc, tb)
+
+    def __enter__(self) -> Self:
+        """Start timing a ``with`` block.
+
+        Returns:
+            Self: This instance.
+
+        Raises:
+            ValueError: When :func:`timed` was called without ``op``.
+            RuntimeError: When this instance is already timing a block.
+        """
+        return self._enter()
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        """Record the ``with`` block; an exception it raised propagates.
+
+        Args:
+            exc_type (type[BaseException] | None): Exception type, if any.
+            exc (BaseException | None): What the block raised, if anything.
+            tb (TracebackType | None): Its traceback.
+        """
+        self._exit(exc_type, exc, tb)
+
+    async def __aenter__(self) -> Self:
+        """Start timing an ``async with`` block.
+
+        Returns:
+            Self: This instance.
+
+        Raises:
+            ValueError: When :func:`timed` was called without ``op``.
+            RuntimeError: When this instance is already timing a block.
+        """
+        return self._enter()
+
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        """Record the ``async with`` block; an exception it raised propagates.
+
+        Args:
+            exc_type (type[BaseException] | None): Exception type, if any.
+            exc (BaseException | None): What the block raised, if anything.
+            tb (TracebackType | None): Its traceback.
+        """
+        self._exit(exc_type, exc, tb)
+
+
 def timed(
     layer: str,
     op: str | None = None,
@@ -230,10 +590,16 @@ def timed(
     level: int = logging.INFO,
     error_level: int = logging.ERROR,
     logger_name: str = DEFAULT_TIMING_LOGGER,
-) -> Callable[[F], F]:
-    """Time a synchronous or asynchronous function and emit structured telemetry.
+    sink: MetricSink | None = None,
+    labels: Mapping[str, str] | None = None,
+    exemplar: Mapping[str, JsonValue] | None = None,
+) -> TimedOperation:
+    """Time a function, or a block, and emit structured telemetry.
 
-    On every invocation, the wrapper:
+    Use it as a decorator on a sync or async function, or as a context
+    manager around a block (``with timed("llm", op="chat"):`` or
+    ``async with timed(...)``); the block form needs ``op``. Each call or
+    block:
 
     1. Opens an OpenTelemetry span named ``"<layer>.<op>"`` with attributes
        ``tempest.layer`` and ``tempest.op`` when the ``[otel]`` extra is
@@ -247,12 +613,18 @@ def timed(
        :class:`~tempest_fastapi_sdk.core.logging.JSONFormatter`, the active
        ``request_id``, ``trace_id``, and ``span_id`` are attached
        automatically because the log record is emitted before the span exits.
+    5. When ``sink`` is given, calls ``sink.record("<layer>.<op>",
+       duration_ms, outcome=..., labels=..., exemplar=...)`` with an outcome
+       from :func:`~tempest_fastapi_sdk.metrics.outcome_for_exception`
+       (``"ok"``, ``"error"``, ``"timeout"``, or ``"cancelled"``). The sink
+       gets every call regardless of ``threshold_ms``, and a sink that raises
+       is logged, never propagated.
 
     Args:
         layer (str): Architectural layer name (e.g. ``"controller"``,
             ``"service"``, ``"repository"``, ``"external"``).
         op (str | None): Operation identifier. Defaults to the wrapped
-            callable's ``__qualname__``.
+            callable's ``__qualname__``; required for the block form.
         threshold_ms (float): Minimum duration in milliseconds before a
             successful call emits a log line. Defaults to ``0.0`` (log every
             call). Failing calls are always logged regardless of threshold.
@@ -262,144 +634,31 @@ def timed(
             :data:`logging.ERROR`.
         logger_name (str): Logger name receiving timing records. Defaults to
             :data:`DEFAULT_TIMING_LOGGER` (``"tempest.timing"``).
+        sink (MetricSink | None): Where each measurement is recorded, under
+            the key ``"<layer>.<op>"``. ``None`` (default) records nowhere.
+        labels (Mapping[str, str] | None): Labels passed to the sink.
+        exemplar (Mapping[str, JsonValue] | None): Exemplar passed to the
+            sink.
 
     Returns:
-        Callable[[F], F]: Decorator preserving the wrapped callable's exact
-        static type signature.
+        TimedOperation: A decorator preserving the wrapped callable's exact
+        static type signature, which is also a sync and async context
+        manager.
 
     Raises:
         ValueError: When ``layer`` is empty or ``threshold_ms`` is negative.
     """
-    cleaned_layer = _validate_timing_args(layer, threshold_ms)
-
-    def _decorator(func: F) -> F:
-        resolved_op = (
-            op if op is not None else getattr(func, "__qualname__", func.__name__)
-        )
-        target_logger = logging.getLogger(logger_name)
-        span_name = f"{cleaned_layer}.{resolved_op}"
-        span_attrs = {
-            "tempest.layer": cleaned_layer,
-            "tempest.op": resolved_op,
-        }
-
-        if inspect.iscoroutinefunction(func):
-
-            @functools.wraps(func)
-            async def _async_wrapper(*args: Any, **kwargs: Any) -> Any:
-                trace_mod = _otel_trace()
-                started = time.perf_counter()
-                outcome = "ok"
-                error_name: str | None = None
-                if trace_mod is None:
-                    try:
-                        return await func(*args, **kwargs)
-                    except BaseException as exc:
-                        outcome = "error"
-                        error_name = type(exc).__name__
-                        raise
-                    finally:
-                        elapsed_ms = (time.perf_counter() - started) * 1000.0
-                        _emit_timing_record(
-                            target_logger,
-                            layer=cleaned_layer,
-                            op=resolved_op,
-                            elapsed_ms=elapsed_ms,
-                            outcome=outcome,
-                            error_name=error_name,
-                            threshold_ms=threshold_ms,
-                            level=level,
-                            error_level=error_level,
-                        )
-
-                tracer = trace_mod.get_tracer(_TRACER_NAME)
-                with tracer.start_as_current_span(
-                    span_name,
-                    attributes=span_attrs,
-                    record_exception=False,
-                ) as span:
-                    try:
-                        return await func(*args, **kwargs)
-                    except BaseException as exc:
-                        outcome = "error"
-                        error_name = type(exc).__name__
-                        _record_span_error(trace_mod, span, exc)
-                        raise
-                    finally:
-                        elapsed_ms = (time.perf_counter() - started) * 1000.0
-                        _emit_timing_record(
-                            target_logger,
-                            layer=cleaned_layer,
-                            op=resolved_op,
-                            elapsed_ms=elapsed_ms,
-                            outcome=outcome,
-                            error_name=error_name,
-                            threshold_ms=threshold_ms,
-                            level=level,
-                            error_level=error_level,
-                        )
-
-            setattr(_async_wrapper, _TIMED_MARKER, True)
-            return cast(F, _async_wrapper)
-
-        @functools.wraps(func)
-        def _sync_wrapper(*args: Any, **kwargs: Any) -> Any:
-            trace_mod = _otel_trace()
-            started = time.perf_counter()
-            outcome = "ok"
-            error_name: str | None = None
-            if trace_mod is None:
-                try:
-                    return func(*args, **kwargs)
-                except BaseException as exc:
-                    outcome = "error"
-                    error_name = type(exc).__name__
-                    raise
-                finally:
-                    elapsed_ms = (time.perf_counter() - started) * 1000.0
-                    _emit_timing_record(
-                        target_logger,
-                        layer=cleaned_layer,
-                        op=resolved_op,
-                        elapsed_ms=elapsed_ms,
-                        outcome=outcome,
-                        error_name=error_name,
-                        threshold_ms=threshold_ms,
-                        level=level,
-                        error_level=error_level,
-                    )
-
-            tracer = trace_mod.get_tracer(_TRACER_NAME)
-            with tracer.start_as_current_span(
-                span_name,
-                attributes=span_attrs,
-                record_exception=False,
-            ) as span:
-                try:
-                    return func(*args, **kwargs)
-                except BaseException as exc:
-                    outcome = "error"
-                    error_name = type(exc).__name__
-                    _record_span_error(trace_mod, span, exc)
-                    raise
-                finally:
-                    elapsed_ms = (time.perf_counter() - started) * 1000.0
-                    _emit_timing_record(
-                        target_logger,
-                        layer=cleaned_layer,
-                        op=resolved_op,
-                        elapsed_ms=elapsed_ms,
-                        outcome=outcome,
-                        error_name=error_name,
-                        threshold_ms=threshold_ms,
-                        level=level,
-                        error_level=error_level,
-                    )
-
-        setattr(_sync_wrapper, _TIMED_MARKER, True)
-        return cast(F, _sync_wrapper)
-
-    return _decorator
+    return TimedOperation(
+        layer,
+        op,
+        threshold_ms=threshold_ms,
+        level=level,
+        error_level=error_level,
+        logger_name=logger_name,
+        sink=sink,
+        labels=labels,
+        exemplar=exemplar,
+    )
 
 
 def _should_wrap_function(fn: object, *, include_sync: bool) -> bool:
@@ -437,6 +696,8 @@ def instrument_layer(
     logger_name: str = DEFAULT_TIMING_LOGGER,
     include_sync: bool = False,
     exclude: Iterable[str] = (),
+    sink: MetricSink | None = None,
+    labels: Mapping[str, str] | None = None,
 ) -> Callable[[ClsT], ClsT]:
     """Class decorator applying :func:`timed` to public methods of a layer class.
 
@@ -475,6 +736,10 @@ def instrument_layer(
             helpers such as ``BaseRepository.map_to_response``. Set ``True``
             to instrument synchronous public methods too.
         exclude (Iterable[str]): Method names to skip explicitly.
+        sink (MetricSink | None): Where every method call is recorded, under
+            the key ``"<layer>.<ClassName>.<method>"``. ``None`` (default)
+            records nowhere.
+        labels (Mapping[str, str] | None): Labels passed to the sink.
 
     Returns:
         Callable[[ClsT], ClsT]: Class decorator returning the instrumented
@@ -508,6 +773,8 @@ def instrument_layer(
                     level=level,
                     error_level=error_level,
                     logger_name=logger_name,
+                    sink=sink,
+                    labels=labels,
                 )
 
                 if isinstance(raw, classmethod):
@@ -527,6 +794,7 @@ def instrument_layer(
 
 __all__: list[str] = [
     "DEFAULT_TIMING_LOGGER",
+    "TimedOperation",
     "clear_layer_timings",
     "get_layer_timings",
     "instrument_layer",
