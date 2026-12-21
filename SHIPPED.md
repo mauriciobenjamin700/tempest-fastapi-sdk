@@ -6414,3 +6414,25 @@ batch_size, now)` (em `tempest_fastapi_sdk.db`) é a retenção genérica, por
 chave primária em lotes. Testes: `tests/metrics/test_rollup.py` (SQLite +
 `fakeredis`), `tests/db/test_retention.py`. Receita:
 `docs/recipes/latency-rollup.md`.
+
+## Request lento com callback: `SlowRequestMiddleware` (#1116)
+
+Nenhum middleware HTTP guardava o request individual que passou de um limite
+— o Prometheus agrega, o access log escreve linha, o `@timed` loga por função.
+`SlowRequestMiddleware(app, *, threshold_ms, on_slow, attributes=None,
+exempt_paths=(), exempt_prefixes=(), request_id_header="X-Request-ID")`
+(`api/middlewares/slow_request.py`, ASGI puro) chama `on_slow` (sync no
+thread pool, async aguardado) com um `SlowRequestSample` para todo request
+com duração `>= threshold_ms`: `method`, `route` (template; `"<unmatched>"` =
+`UNMATCHED_ROUTE_LABEL` da #1115 para 404), `path`, `status`, `duration_ms` (até o último
+chunk de um stream), `threshold_ms`, `started_at` (UTC), `layers` (do
+`@timed`, chave `<camada>_ms`, reaproveitando o acumulador de um
+`AccessLogMiddleware` externo), `query_count`/`query_ms` (`None` sem
+`QueryCounter` anexado; escopo `track_queries()` por request), `request_id`,
+`error` e `attributes` (extrator síncrono avaliado no fim do request, lendo
+`request.state`). O callback roda depois da última mensagem de corpo; com
+exceção propagando, vai para task em background. Falha no callback ou no
+extrator é logada em `tempest.slow_request` e nunca vira 500.
+`pool_wait_ms` vem do escopo `track_pool_wait()` (#1122), `None` sem
+`PoolMetrics` anexado. Testes: `tests/api/test_slow_request.py`.
+Receita: `docs/recipes/http/slow-requests.md`.

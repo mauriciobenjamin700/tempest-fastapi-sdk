@@ -107,6 +107,29 @@ _query_scope_ctx: ContextVar[_QueryAccumulator | None] = ContextVar(
 )
 
 
+_attached_counters: list[int] = [0]
+"""How many :class:`QueryCounter` instances are attached right now, process-wide.
+
+A one-element list so :meth:`QueryCounter.attach` / :meth:`QueryCounter.detach`
+mutate it without a ``global`` statement. Read through
+:func:`_any_counter_attached`.
+"""
+
+
+def _any_counter_attached() -> bool:
+    """Return whether at least one :class:`QueryCounter` is attached.
+
+    ``SlowRequestMiddleware`` uses it to tell "this request issued zero
+    queries" apart from "nothing is counting queries in this process", which
+    :func:`current_query_stats` cannot: both answer zeros.
+
+    Returns:
+        bool: ``True`` while any counter sits between :meth:`QueryCounter.attach`
+        and :meth:`QueryCounter.detach`.
+    """
+    return _attached_counters[0] > 0
+
+
 @contextmanager
 def track_queries() -> Iterator[None]:
     """Bind a fresh query accumulator for the duration of the block.
@@ -224,6 +247,7 @@ class QueryCounter:
         event.listen(self._sync_engine, "before_cursor_execute", self._before)
         event.listen(self._sync_engine, "after_cursor_execute", self._after)
         self._attached = True
+        _attached_counters[0] += 1
 
     def detach(self) -> None:
         """Remove the counting listeners from the engine.
@@ -235,6 +259,7 @@ class QueryCounter:
         event.remove(self._sync_engine, "before_cursor_execute", self._before)
         event.remove(self._sync_engine, "after_cursor_execute", self._after)
         self._attached = False
+        _attached_counters[0] -= 1
 
     def _before(
         self,

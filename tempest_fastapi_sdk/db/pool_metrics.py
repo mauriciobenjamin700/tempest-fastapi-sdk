@@ -184,6 +184,29 @@ def current_pool_wait_ms() -> float:
     return current.total_ms
 
 
+_attached_pool_metrics: list[int] = [0]
+"""How many :class:`PoolMetrics` instances are attached right now, process-wide.
+
+A one-element list so :meth:`PoolMetrics.attach` / :meth:`PoolMetrics.detach`
+mutate it without a ``global`` statement. Read through
+:func:`_any_pool_metrics_attached`.
+"""
+
+
+def _any_pool_metrics_attached() -> bool:
+    """Return whether at least one :class:`PoolMetrics` is attached.
+
+    ``SlowRequestMiddleware`` uses it to tell "this request waited 0 ms for a
+    connection" apart from "nothing measures pool waits in this process",
+    which :func:`current_pool_wait_ms` cannot: both answer ``0.0``.
+
+    Returns:
+        bool: ``True`` while any instance sits between
+        :meth:`PoolMetrics.attach` and :meth:`PoolMetrics.detach`.
+    """
+    return _attached_pool_metrics[0] > 0
+
+
 def _add_wait(elapsed_ms: float) -> None:
     """Add one acquisition time to every enclosing scope.
 
@@ -306,6 +329,7 @@ class PoolMetrics:
         event.listen(self._sync_engine, "engine_disposed", self._on_disposed)
         self._wrap(self._sync_engine.pool)
         self._attached = True
+        _attached_pool_metrics[0] += 1
 
     def detach(self) -> None:
         """Remove every hook :meth:`attach` installed.
@@ -324,6 +348,7 @@ class PoolMetrics:
                 del pool.__dict__["connect"]
             self._wrapped = None
         self._attached = False
+        _attached_pool_metrics[0] -= 1
 
     def snapshot(self) -> PoolSnapshot | None:
         """Read the pool's occupancy without writing it anywhere.
