@@ -137,6 +137,7 @@ from tempest_fastapi_sdk.settings.mixins import TokenSettings as TokenSettings
 from tempest_fastapi_sdk.settings.mixins import UploadSettings as UploadSettings
 from tempest_fastapi_sdk.settings.mixins import WebPushSettings as WebPushSettings
 from tempest_fastapi_sdk.settings.mixins import WebSocketSettings as WebSocketSettings
+from tempest_fastapi_sdk.settings.sentry import SentrySettings as SentrySettings
 from tempest_fastapi_sdk.settings.storage_credential import (
     StorageBucketCredential as StorageBucketCredential,
 )
@@ -209,6 +210,7 @@ __all__: list[str] = [
     "RedisSettings",
     "RemoteHostBridgeKwargs",
     "RevenueCatSettings",
+    "SentrySettings",
     "ServerSettings",
     "SessionCookieDeleteKwargs",
     "SessionCookieKwargs",

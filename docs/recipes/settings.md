@@ -233,7 +233,7 @@ TLS implícito resolvido a partir de `SMTP_USE_TLS`/`SMTP_USE_SSL`. A coluna
 Use para achar o mixin que modela uma variável e o extra que o cliente
 correspondente pede.
 
-Os 34 mixins de `tempest_fastapi_sdk.settings`: os nomes do `__all__` que
+Os 35 mixins de `tempest_fastapi_sdk.settings`: os nomes do `__all__` que
 terminam em `Settings`, menos o `BaseAppSettings`.
 O mixin em si não exige extra — todos importam com a instalação base;
 a coluna "Extra" é o que o **cliente** que consome a configuração pede.
@@ -265,6 +265,7 @@ a coluna "Extra" é o que o **cliente** que consome a configuração pede.
 | `RabbitMQSettings` | `[queue]` | `RABBITMQ_URL`, `RABBITMQ_PREFETCH_COUNT` (2) | — |
 | `RedisSettings` | `[cache]` | `REDIS_URL`, `REDIS_DECODE_RESPONSES` (2) | `redis_kwargs()` → `RedisKwargs` |
 | `RevenueCatSettings` | — | `REVENUECAT_API_KEY`, `REVENUECAT_WEBHOOK_SECRET` (4) | `revenuecat_kwargs()` → `HTTPClientKwargs` |
+| `SentrySettings` | `[sentry]` | `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_TRACES_SAMPLE_RATE`, `SENTRY_PROFILES_SAMPLE_RATE` (4) | — |
 | `ServerSettings` | — | `SERVER_HOST`, `SERVER_PORT`, `SERVER_RELOAD`, `TRUSTED_IP_HEADER` (7) | — |
 | `SessionSettings` | — | `SESSION_TTL_SECONDS`, `SESSION_COOKIE_NAME`, `SESSION_COOKIE_SECURE` (9) | `session_cookie_kwargs()` → `SessionCookieKwargs`, `session_cookie_delete_kwargs()` → `SessionCookieDeleteKwargs` |
 | `StorageSettings` | `[s3]` para `s3`; `local` sem extra | `STORAGE_BACKEND`, `STORAGE_ENDPOINT`, `STORAGE_DEFAULT_BUCKET`, `STORAGE_LOCAL_DIR` (20) | `storage_kwargs()` → `StorageKwargs`, `local_storage_kwargs()` → `LocalStorageKwargs` |

@@ -135,6 +135,16 @@ from tempest_fastapi_sdk.core.sentry import (
 from tempest_fastapi_sdk.core.sentry import (
     make_sentry_before_send as make_sentry_before_send,
 )
+from tempest_fastapi_sdk.core.sentry_init import (
+    SENTRY_COMPONENT_TAG as SENTRY_COMPONENT_TAG,
+)
+from tempest_fastapi_sdk.core.sentry_init import (
+    SENTRY_INSTALL_HINT as SENTRY_INSTALL_HINT,
+)
+from tempest_fastapi_sdk.core.sentry_init import (
+    SentryComponentEnum as SentryComponentEnum,
+)
+from tempest_fastapi_sdk.core.sentry_init import init_sentry as init_sentry
 from tempest_fastapi_sdk.core.timing import (
     DEFAULT_TIMING_LOGGER as DEFAULT_TIMING_LOGGER,
 )
@@ -192,7 +202,9 @@ __all__: list[str] = [
     "LOG_ROTATE_WHEN_CHOICES",
     "REDACTED",
     "SECRET_KEY_PATTERN",
+    "SENTRY_COMPONENT_TAG",
     "SENTRY_FILTERED",
+    "SENTRY_INSTALL_HINT",
     "SENTRY_META_KEY",
     "SUPPORTED_DOCS_LOCALES",
     "AppErrorSeverityEnum",
@@ -206,6 +218,7 @@ __all__: list[str] = [
     "RedactionFilter",
     "RedactionPolicy",
     "SentryBeforeSend",
+    "SentryComponentEnum",
     "TempestDeprecationWarning",
     "TimedOperation",
     "clear_layer_timings",
@@ -214,6 +227,7 @@ __all__: list[str] = [
     "configure_root_once",
     "get_layer_timings",
     "get_request_id",
+    "init_sentry",
     "instrument_layer",
     "layer_timings_ctx",
     "make_sentry_before_send",
