@@ -49,7 +49,7 @@ Use esta tabela para abrir só a subpágina da tarefa que você tem; elas estão
 | [6. Soft-delete e auditoria (mixins)](database/mixins.md) | Use para adicionar soft-delete, `created_by`/`updated_by` e o idioma preferido do usuário com mixins. |
 | [7. Paginação](database/pagination.md) | Use para paginar por offset ("página 3 de 12") ou por cursor (tabela grande) e limitar colunas de ordenação e tamanho de página. |
 | [8. Migrações Alembic](database/migrations.md) | Use para fazer bootstrap do Alembic, gerar e aplicar revisões, travar drift no CI e migrar constraints da convenção antiga. |
-| [9. Detectar queries lentas](database/slow-queries.md) | Use para logar queries acima de um limite com `SlowQueryLogger`. |
+| [9. Detectar queries lentas](database/slow-queries.md) | Use para logar queries acima de um limite com `SlowQueryLogger` e contar as queries de cada request com `QueryCounter`. |
 | [Adotar num schema existente](database/existing-schema.md) | Use para adotar o SDK num banco já em produção: chave inteira, timestamp UTC sem fuso e tabela sem `is_active`, compondo os mixins do `BaseModel`. |
 
 ## Recap

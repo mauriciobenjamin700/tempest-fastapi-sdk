@@ -6243,3 +6243,21 @@ caminho de pastas sem criar nada. Cache de pastas resolvidas fica com o
 consumidor. Testes: `tests/settings/test_google_drive_settings.py` e
 `tests/integrations/storage/google_drive/test_folders.py`. Receita:
 `docs/recipes/google-drive.md`, seção "Um client, várias pastas".
+
+## Contagem de queries por request: `QueryCounter` (#1117)
+
+O `SlowQueryLogger` só vê a query que passa do limiar, então o N+1 (muitas
+queries rápidas) não aparecia em lugar nenhum. `QueryCounter(engine).attach()`
+(`db/query_counter.py`) liga listeners de `before`/`after_cursor_execute` na
+engine (sync ou `AsyncEngine`) e soma contagem e tempo no escopo aberto por
+`track_queries()`, guardado num `ContextVar` e mutado, nunca re-setado —
+requests e tasks concorrentes ficam isolados, task filha conta para o pai e
+escopo aninhado soma para cima. `current_query_stats() -> QueryStats(count,
+total_ms)` lê de qualquer camada (zeros fora de escopo).
+`AccessLogMiddleware(include_query_count=True)` abre o escopo por request e
+põe `query_count`/`query_ms` na linha; o padrão `False` não muda a linha.
+`warn_above=N` loga uma vez por escopo, na instrução `N + 1`, com o SQL.
+Testes: `tests/db/test_query_counter.py` e
+`tests/api/test_access_log_query_count.py`. Receita:
+`docs/recipes/database/slow-queries.md`, seção "Contar queries por request
+(N+1)".

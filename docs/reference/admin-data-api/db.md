@@ -69,6 +69,10 @@ A camada de dados: `BaseModel`, `BaseRepository`, sessão assíncrona, mixins de
     options:
       inherited_members: true
 ::: tempest_fastapi_sdk.db.slow_query.SlowQueryLogger
+::: tempest_fastapi_sdk.db.query_counter.QueryCounter
+::: tempest_fastapi_sdk.db.query_counter.QueryStats
+::: tempest_fastapi_sdk.db.query_counter.current_query_stats
+::: tempest_fastapi_sdk.db.query_counter.track_queries
 ::: tempest_fastapi_sdk.db.outbox.BaseOutboxModel
 ::: tempest_fastapi_sdk.db.outbox.OutboxRelay
 ::: tempest_fastapi_sdk.db.outbox.OutboxStatusEnum
