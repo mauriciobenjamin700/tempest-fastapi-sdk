@@ -6261,3 +6261,20 @@ Testes: `tests/db/test_query_counter.py` e
 `tests/api/test_access_log_query_count.py`. Receita:
 `docs/recipes/database/slow-queries.md`, seção "Contar queries por request
 (N+1)".
+
+## `MetricSink`, `timed` como context manager e `TaskMetrics(sink=)` (#1118)
+
+Pacote `tempest_fastapi_sdk.metrics`: o protocolo `MetricSink` (`record` e
+`set_gauge`, síncronos e sem I/O), `PrometheusSink` (histograma em segundos e
+gauge por chave, `registry` obrigatório, `key_buckets`), `FanOutSink`
+(repassa a vários, isolando falha), `RecordingSink` (para teste),
+`MetricOutcomeEnum` (`ok`/`error`/`timeout`/`cancelled`) e
+`outcome_for_exception`. `timed` devolve `TimedOperation`, que é também
+context manager sync e async, e aceita `sink=`, `labels=` e `exemplar=`
+(chave `"<layer>.<op>"`); `instrument_layer` repassa `sink`/`labels`.
+`TaskMetrics(sink=, prometheus=)` grava cada run no sink com chave
+`"<namespace>.<task>"`. `TaskMetrics()` e `QueueMetrics()` sem `registry`
+continuam no registry global do `prometheus-client` (mudar quebraria quem
+raspa esse registry); `QueueMetrics` ainda não fala com sink. Testes:
+`tests/metrics/`, `tests/core/test_timing_context.py` e
+`tests/tasks/test_observability.py`. Receita: `docs/recipes/metric-sinks.md`.

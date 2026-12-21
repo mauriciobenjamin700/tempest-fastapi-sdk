@@ -85,14 +85,20 @@ Qualquer função `async` que receba um `DeadLetter` serve de sink, com o nome d
 
 ## Métricas Prometheus por tarefa
 
-`TaskMetrics` conta execuções (por status) e histograma de duração, rotulados por tarefa, no **mesmo** `/metrics` do SDK (passe o `registry` compartilhado):
+`TaskMetrics` conta execuções (por status) e histograma de duração, rotulados por tarefa, no **mesmo** `/metrics` do SDK. Passe o `registry` que o `make_prometheus_router` raspa: sem ele, as séries vão para o registry global do `prometheus-client`, que esse router não lê.
 
 ```python
+from prometheus_client import CollectorRegistry
+
+from tempest_fastapi_sdk.api import make_prometheus_registry
 from tempest_fastapi_sdk.tasks import TaskMetrics, TaskQueue
 
+registry: CollectorRegistry = make_prometheus_registry()
 tq: TaskQueue = TaskQueue.rabbitmq("amqp://guest:guest@localhost:5672/")
-tq.enable_metrics(TaskMetrics())   # tasks_runs_total{task,status} + tasks_duration_seconds{task}
+tq.enable_metrics(TaskMetrics(registry=registry))   # tasks_runs_total{task,status} + tasks_duration_seconds{task}
 ```
+
+Para a duração das tasks ir também para o destino dos outros medidores (um `MetricSink`), passe `sink=`; com `prometheus=False` vai só para o sink. Veja [Métricas: destinos plugáveis](../metric-sinks.md).
 
 ## Painel de dead-letter no admin
 

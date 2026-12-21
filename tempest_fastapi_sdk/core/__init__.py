@@ -139,6 +139,9 @@ from tempest_fastapi_sdk.core.timing import (
     DEFAULT_TIMING_LOGGER as DEFAULT_TIMING_LOGGER,
 )
 from tempest_fastapi_sdk.core.timing import (
+    TimedOperation as TimedOperation,
+)
+from tempest_fastapi_sdk.core.timing import (
     clear_layer_timings as clear_layer_timings,
 )
 from tempest_fastapi_sdk.core.timing import (
@@ -204,6 +207,7 @@ __all__: list[str] = [
     "RedactionPolicy",
     "SentryBeforeSend",
     "TempestDeprecationWarning",
+    "TimedOperation",
     "clear_layer_timings",
     "clear_request_id",
     "configure_logging",

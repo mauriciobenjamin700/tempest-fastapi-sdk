@@ -99,6 +99,33 @@ async def charge_gateway(order_id: str) -> str:
     active request accumulator. The `layers` summary on `AccessLogMiddleware`
     (with `include_layer_timings=True`) still reflects the true time spent in each layer.
 
+### Time a block with `with timed(...)`
+
+Use the block form when what you want to measure is a stretch in the middle
+of a function, not the whole function. `timed` is also a context manager,
+sync and async; in that form `op` is required.
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.core import timed
+
+
+async def checkout(order_id: str) -> str:
+    """Time only the gateway call, not the whole checkout."""
+    async with timed("external", op="payment_gateway"):
+        await asyncio.sleep(0.01)
+    return order_id
+
+
+asyncio.run(checkout("ord-42"))
+```
+
+The block opens the same span, adds to the same `layers` accumulator and
+emits the same log line as the decorator. To also send the measurement to a
+metric destination (Prometheus, a store of your own), pass `sink=`: see
+[Metric sinks](metric-sinks.md).
+
 ## Instrument whole classes with `@instrument_layer`
 
 Use `@instrument_layer` on `BaseController`, `BaseService`, `BaseRepository`

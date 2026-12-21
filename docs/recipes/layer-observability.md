@@ -99,6 +99,33 @@ async def charge_gateway(order_id: str) -> str:
     `include_layer_timings=True`) continua
     refletindo o tempo total real gasto em cada camada.
 
+### Medir um trecho com `with timed(...)`
+
+Use a forma de bloco quando o que você quer medir é um trecho no meio de uma
+função, não a função inteira. `timed` também é context manager, síncrono e
+assíncrono; nessa forma `op` é obrigatório.
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.core import timed
+
+
+async def checkout(order_id: str) -> str:
+    """Mede só a chamada ao gateway, não o checkout inteiro."""
+    async with timed("external", op="payment_gateway"):
+        await asyncio.sleep(0.01)
+    return order_id
+
+
+asyncio.run(checkout("ord-42"))
+```
+
+O bloco abre o mesmo span, soma no mesmo acumulador `layers` e emite a mesma
+linha de log do decorator. Para mandar a medição também para um destino de
+métrica (Prometheus, um store próprio), passe `sink=`: veja
+[Métricas: destinos plugáveis](metric-sinks.md).
+
 ## Instrumentar classes inteiras com `@instrument_layer`
 
 Use `@instrument_layer` em subclasses de `BaseController`, `BaseService`,

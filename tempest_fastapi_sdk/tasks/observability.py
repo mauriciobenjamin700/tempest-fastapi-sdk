@@ -13,7 +13,8 @@ TaskIQ so application code never touches the broker middleware API:
   the SDK never assumes a backend.
 * :class:`TaskMetrics` — Prometheus run count (by status) + duration histogram,
   labelled by task, recorded from a middleware; composes with the SDK's
-  existing ``/metrics`` endpoint via an explicit ``registry``.
+  existing ``/metrics`` endpoint via an explicit ``registry``, and can also
+  (or only) record into a :class:`~tempest_fastapi_sdk.metrics.MetricSink`.
 
 Everything imports without the ``[tasks]`` extra: TaskIQ is only touched inside
 the middleware factories (called at wiring time, when the extra is present) and
@@ -24,6 +25,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Protocol, TypedDict, runtime_checkable
+
+from tempest_fastapi_sdk.metrics.sink import (
+    MetricOutcomeEnum,
+    MetricSink,
+    outcome_for_exception,
+    report_sink_failure,
+)
 
 if TYPE_CHECKING:
     from taskiq import TaskiqMessage, TaskiqMiddleware, TaskiqResult
@@ -173,53 +181,126 @@ def _is_terminal_failure(labels: dict[str, Any], default_max_retries: int) -> bo
 
 
 class TaskMetrics:
-    """Prometheus run count + duration histogram for background tasks.
+    """Run count + duration for background tasks, to Prometheus and/or a sink.
+
+    By default it registers ``<namespace>_runs_total{task,status}`` and
+    ``<namespace>_duration_seconds{task}`` with ``prometheus-client``. Pass
+    ``sink`` to also record every run into a
+    :class:`~tempest_fastapi_sdk.metrics.MetricSink` under the key
+    ``"<namespace>.<task>"`` (the same destination
+    :func:`~tempest_fastapi_sdk.core.timing.timed` writes to), and
+    ``prometheus=False`` to record into the sink only, without the
+    ``[prometheus]`` extra.
 
     Example:
 
+        >>> from tempest_fastapi_sdk.api import make_prometheus_registry
         >>> from tempest_fastapi_sdk.tasks import TaskMetrics, TaskQueue
         >>> tq = TaskQueue.rabbitmq("amqp://guest:guest@localhost/")
-        >>> tq.enable_metrics(TaskMetrics())
+        >>> tq.enable_metrics(TaskMetrics(registry=make_prometheus_registry()))
 
     Attributes:
-        namespace (str): Metric name prefix.
+        namespace (str): Metric name prefix, and the sink key's family.
+        sink (MetricSink | None): Where each run is also recorded.
     """
 
-    def __init__(self, *, namespace: str = "tasks", registry: Any = None) -> None:
+    def __init__(
+        self,
+        *,
+        namespace: str = "tasks",
+        registry: Any = None,
+        sink: MetricSink | None = None,
+        prometheus: bool = True,
+    ) -> None:
         """Build the metric objects.
 
         Args:
-            namespace (str): Prefix for every metric name.
+            namespace (str): Prefix for every metric name, and the part of
+                the sink key before the dot.
             registry (Any): A ``prometheus_client.CollectorRegistry`` to
-                register on; ``None`` uses the client's default registry (the
-                same one the SDK's ``/metrics`` endpoint scrapes).
+                register on. ``None`` uses ``prometheus_client``'s global
+                default registry, which the SDK's ``/metrics`` router does
+                **not** scrape unless you pass it that same registry: pass
+                the one :func:`~tempest_fastapi_sdk.api.make_prometheus_registry`
+                built.
+            sink (MetricSink | None): Also record each run here: key
+                ``"<namespace>.<task>"``, duration in milliseconds, outcome
+                ``"ok"``, ``"error"``, ``"timeout"``, or ``"cancelled"``.
+            prometheus (bool): Register the Prometheus collectors. ``False``
+                records into ``sink`` only and does not need the
+                ``[prometheus]`` extra.
+
+        Raises:
+            ValueError: When ``prometheus=False`` and no ``sink`` is given,
+                so nothing would be recorded.
+            ImportError: When ``prometheus=True`` and the ``[prometheus]``
+                extra is not installed.
         """
-        prometheus = _require_prometheus()
+        if not prometheus and sink is None:
+            raise ValueError("TaskMetrics(prometheus=False) needs a sink")
         self.namespace = namespace
+        self.sink: MetricSink | None = sink
+        self._runs: Any = None
+        self._duration: Any = None
+        if not prometheus:
+            return
+        prometheus_client = _require_prometheus()
         kwargs: dict[str, Any] = {} if registry is None else {"registry": registry}
-        self._runs = prometheus.Counter(
+        self._runs = prometheus_client.Counter(
             f"{namespace}_runs_total",
             "Total background task executions.",
             ["task", "status"],
             **kwargs,
         )
-        self._duration = prometheus.Histogram(
+        self._duration = prometheus_client.Histogram(
             f"{namespace}_duration_seconds",
             "Background task execution time in seconds.",
             ["task"],
             **kwargs,
         )
 
-    def record(self, task: str, *, status: str, duration_seconds: float) -> None:
+    def record(
+        self,
+        task: str,
+        *,
+        status: str,
+        duration_seconds: float,
+        error: BaseException | None = None,
+    ) -> None:
         """Record one completed task execution.
+
+        A sink that raises is logged by
+        :func:`~tempest_fastapi_sdk.metrics.report_sink_failure`, never
+        propagated into the worker.
 
         Args:
             task (str): The task name label.
             status (str): ``"success"`` or ``"error"``.
             duration_seconds (float): Wall-clock execution time.
+            error (BaseException | None): What the task raised, used to tell
+                a timeout or a cancellation from an error in the sink's
+                outcome. Without it the outcome follows ``status``.
         """
-        self._runs.labels(task=task, status=status).inc()
-        self._duration.labels(task=task).observe(duration_seconds)
+        if self._runs is not None:
+            self._runs.labels(task=task, status=status).inc()
+            self._duration.labels(task=task).observe(duration_seconds)
+        sink = self.sink
+        if sink is None:
+            return
+        if error is not None:
+            outcome = outcome_for_exception(error)
+        elif status == "success":
+            outcome = MetricOutcomeEnum.OK
+        else:
+            outcome = MetricOutcomeEnum.ERROR
+        try:
+            sink.record(
+                f"{self.namespace}.{task}",
+                duration_seconds * 1000.0,
+                outcome=outcome.value,
+            )
+        except Exception:
+            report_sink_failure(sink)
 
     def middleware(self) -> TaskiqMiddleware:
         """Build the TaskIQ middleware that records this bundle.
@@ -246,6 +327,7 @@ class TaskMetrics:
                     message.task_name,
                     status=status,
                     duration_seconds=float(result.execution_time),
+                    error=result.error if result.is_err else None,
                 )
 
         return _TaskMetricsMiddleware()
