@@ -18,6 +18,7 @@ from tempest_fastapi_sdk.db import (
     current_query_stats,
     track_queries,
 )
+from tempest_fastapi_sdk.db.query_counter import _any_counter_attached
 
 LOGGER_NAME: str = "tempest_fastapi_sdk.db.query_counter"
 
@@ -244,3 +245,17 @@ class TestBudgetWarning:
         finally:
             counter.detach()
         assert not [r for r in caplog.records if r.name == LOGGER_NAME]
+
+
+class TestAnyCounterAttached:
+    def test_tracks_attach_and_detach_idempotently(self) -> None:
+        engine = create_engine("sqlite://")
+        before = _any_counter_attached()
+        counter = QueryCounter(engine)
+        counter.attach()
+        counter.attach()
+        assert _any_counter_attached() is True
+        counter.detach()
+        counter.detach()
+        assert _any_counter_attached() is before
+        engine.dispose()

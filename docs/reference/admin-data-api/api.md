@@ -42,6 +42,10 @@ A integração com o FastAPI: app factory, middlewares, routers prontos, depend�
 ::: tempest_fastapi_sdk.api.middlewares.latency.LatencyMiddleware
 ::: tempest_fastapi_sdk.api.middlewares.latency.DEFAULT_LATENCY_KEY
 ::: tempest_fastapi_sdk.api.middlewares.latency.UNMATCHED_ROUTE_LABEL
+::: tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestMiddleware
+::: tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestSample
+::: tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestCallback
+::: tempest_fastapi_sdk.api.middlewares.slow_request.SlowRequestAttributes
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.HoneypotBanMiddleware
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.DEFAULT_HONEYPOT_PATTERNS
 ::: tempest_fastapi_sdk.api.middlewares.honeypot.DEFAULT_HONEYPOT_QUERY_PATTERNS

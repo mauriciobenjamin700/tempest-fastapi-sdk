@@ -26,6 +26,7 @@ from tempest_fastapi_sdk.api.middlewares.graceful import GracefulShutdownMiddlew
 from tempest_fastapi_sdk.api.middlewares.honeypot import HoneypotBanMiddleware
 from tempest_fastapi_sdk.api.middlewares.rate_limit import RateLimitMiddleware
 from tempest_fastapi_sdk.api.middlewares.response_cache import ResponseCacheMiddleware
+from tempest_fastapi_sdk.api.middlewares.slow_request import SlowRequestMiddleware
 
 EXEMPTING_MIDDLEWARES: tuple[type[Any], ...] = (
     AccessLogMiddleware,
@@ -33,6 +34,7 @@ EXEMPTING_MIDDLEWARES: tuple[type[Any], ...] = (
     HoneypotBanMiddleware,
     RateLimitMiddleware,
     ResponseCacheMiddleware,
+    SlowRequestMiddleware,
 )
 
 

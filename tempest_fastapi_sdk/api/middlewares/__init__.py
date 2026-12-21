@@ -163,6 +163,18 @@ from tempest_fastapi_sdk.api.middlewares.response_cache import (
 from tempest_fastapi_sdk.api.middlewares.response_cache import (
     ResponseCacheStore as ResponseCacheStore,
 )
+from tempest_fastapi_sdk.api.middlewares.slow_request import (
+    SlowRequestAttributes as SlowRequestAttributes,
+)
+from tempest_fastapi_sdk.api.middlewares.slow_request import (
+    SlowRequestCallback as SlowRequestCallback,
+)
+from tempest_fastapi_sdk.api.middlewares.slow_request import (
+    SlowRequestMiddleware as SlowRequestMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares.slow_request import (
+    SlowRequestSample as SlowRequestSample,
+)
 
 __all__: list[str] = [
     "CSRF_COOKIE_NAME",
@@ -208,6 +220,10 @@ __all__: list[str] = [
     "RequestIDMiddleware",
     "ResponseCacheMiddleware",
     "ResponseCacheStore",
+    "SlowRequestAttributes",
+    "SlowRequestCallback",
+    "SlowRequestMiddleware",
+    "SlowRequestSample",
     "StaticRateLimitPolicy",
     "apply_cors",
     "carry_dependency_headers",

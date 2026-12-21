@@ -229,6 +229,18 @@ from tempest_fastapi_sdk.api.middlewares import (
     ResponseCacheStore as ResponseCacheStore,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    SlowRequestAttributes as SlowRequestAttributes,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    SlowRequestCallback as SlowRequestCallback,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    SlowRequestMiddleware as SlowRequestMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    SlowRequestSample as SlowRequestSample,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     StaticRateLimitPolicy as StaticRateLimitPolicy,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -487,6 +499,10 @@ __all__: list[str] = [
     "ResponseCacheStore",
     "SameSite",
     "ServerErrorCallback",
+    "SlowRequestAttributes",
+    "SlowRequestCallback",
+    "SlowRequestMiddleware",
+    "SlowRequestSample",
     "StaticRateLimitPolicy",
     "TempestAPIRouter",
     "ValidationExceptionHandler",

@@ -220,6 +220,7 @@ plugins:
                   - "JWT bearer, current user and role dependencies": recipes/http/jwt.md
                   - "Pagination links, tool-spec, server and settings": recipes/http/extras.md
                   - "Rate limiting (middleware and per route)": recipes/http/rate-limit.md
+                  - "Slow requests (per-request callback)": recipes/http/slow-requests.md
                   - "Webhooks: verify and send": recipes/http/webhooks.md
               - Idempotency: recipes/idempotency.md
               - "Image generation (local)": recipes/image-generation.md
@@ -734,6 +735,7 @@ nav:
           - "Limite de body e cache HTTP (ETag / 304)": recipes/http/body-cache.md
           - "Link de paginação, tool-spec, servidor e settings": recipes/http/extras.md
           - "Rate limit (middleware e por rota)": recipes/http/rate-limit.md
+          - "Requests lentos (callback por request)": recipes/http/slow-requests.md
           - "Upload de arquivos e e-mail transacional": recipes/http/upload-email.md
           - "Webhooks: verificar e enviar": recipes/http/webhooks.md
       - "Camada UI (páginas e componentes)": recipes/ui.md
