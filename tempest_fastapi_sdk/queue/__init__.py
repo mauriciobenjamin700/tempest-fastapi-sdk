@@ -25,6 +25,9 @@ from tempest_fastapi_sdk.queue.dedup import RedisDedupStore as RedisDedupStore
 from tempest_fastapi_sdk.queue.manager import AsyncQueueManager as AsyncQueueManager
 from tempest_fastapi_sdk.queue.publisher import Publisher as Publisher
 from tempest_fastapi_sdk.queue.reliability import (
+    PUBLISHED_AT_HEADER as PUBLISHED_AT_HEADER,
+)
+from tempest_fastapi_sdk.queue.reliability import (
     ConsumerRetryPolicy as ConsumerRetryPolicy,
 )
 from tempest_fastapi_sdk.queue.reliability import QueueMetrics as QueueMetrics
@@ -49,6 +52,7 @@ from tempest_fastapi_sdk.queue.tracing import extract_context as extract_context
 from tempest_fastapi_sdk.queue.tracing import inject_context as inject_context
 
 __all__: list[str] = [
+    "PUBLISHED_AT_HEADER",
     "AsyncQueueManager",
     "ConcurrentDeliveryError",
     "Consumer",

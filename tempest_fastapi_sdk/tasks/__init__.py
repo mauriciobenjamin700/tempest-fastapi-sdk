@@ -10,6 +10,18 @@ the older lifecycle-only wrappers, kept for backward compatibility. The
 functions) have no third-party dependency and import without the extra.
 """
 
+from tempest_fastapi_sdk.tasks.backlog import BACKLOG_KEY as BACKLOG_KEY
+from tempest_fastapi_sdk.tasks.backlog import (
+    DEFAULT_BACKLOG_INTERVAL_SECONDS as DEFAULT_BACKLOG_INTERVAL_SECONDS,
+)
+from tempest_fastapi_sdk.tasks.backlog import OLDEST_AGE_KEY as OLDEST_AGE_KEY
+from tempest_fastapi_sdk.tasks.backlog import PENDING_KEY as PENDING_KEY
+from tempest_fastapi_sdk.tasks.backlog import (
+    QueueBacklogProbe as QueueBacklogProbe,
+)
+from tempest_fastapi_sdk.tasks.backlog import (
+    QueueBacklogSample as QueueBacklogSample,
+)
 from tempest_fastapi_sdk.tasks.cancellation import (
     DEFAULT_POLL_SECONDS as DEFAULT_POLL_SECONDS,
 )
@@ -171,6 +183,12 @@ from tempest_fastapi_sdk.tasks.manager import (
     AsyncTaskBrokerManager as AsyncTaskBrokerManager,
 )
 from tempest_fastapi_sdk.tasks.observability import (
+    ENQUEUED_AT_LABEL as ENQUEUED_AT_LABEL,
+)
+from tempest_fastapi_sdk.tasks.observability import (
+    SCHEDULED_FOR_LABEL as SCHEDULED_FOR_LABEL,
+)
+from tempest_fastapi_sdk.tasks.observability import (
     DeadLetter as DeadLetter,
 )
 from tempest_fastapi_sdk.tasks.observability import (
@@ -234,7 +252,9 @@ from tempest_fastapi_sdk.tasks.undeliverable import (
 )
 
 __all__: list[str] = [
+    "BACKLOG_KEY",
     "CANCELLABLE_JOB_STATUSES",
+    "DEFAULT_BACKLOG_INTERVAL_SECONDS",
     "DEFAULT_DEAD_LETTER_POLICY",
     "DEFAULT_HEARTBEAT_EVERY",
     "DEFAULT_LOCK_NAME",
@@ -243,11 +263,15 @@ __all__: list[str] = [
     "DEFAULT_RESULT_PREFIX",
     "DEFAULT_RESULT_SERIALIZER",
     "DEFAULT_RESULT_TTL_SECONDS",
+    "ENQUEUED_AT_LABEL",
     "HEARTBEAT_FILE_MODE",
     "HEARTBEAT_FUTURE_TOLERANCE_SECONDS",
     "HEARTBEAT_SCHEDULE_ID",
     "HEARTBEAT_TASK_NAME",
+    "OLDEST_AGE_KEY",
+    "PENDING_KEY",
     "RUNNING_STAGE_STATUSES",
+    "SCHEDULED_FOR_LABEL",
     "STALE_JOB_ERROR",
     "STORE_OWNED_JOB_COLUMNS",
     "TERMINAL_JOB_STATUSES",
@@ -276,6 +300,8 @@ __all__: list[str] = [
     "PhasePlan",
     "ProgressSink",
     "ProgressTracker",
+    "QueueBacklogProbe",
+    "QueueBacklogSample",
     "ReclaimedJobs",
     "RedisLockClient",
     "RedisLockHandle",

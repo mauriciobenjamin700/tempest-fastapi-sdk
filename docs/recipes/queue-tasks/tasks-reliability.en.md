@@ -102,6 +102,53 @@ tq.enable_metrics(TaskMetrics(registry=registry))   # tasks_runs_total{task,stat
 
 To also send task durations to the other measurers' destination (a `MetricSink`), pass `sink=`; with `prometheus=False` they go to the sink only. See [Metric sinks](../metric-sinks.md).
 
+## Queue wait, scheduler delay and backlog
+
+Use this when the question is "are we short of workers?" or "is the scheduler running late?". Duration alone cannot answer it: a 200 ms task that waited four minutes in the queue looks healthy on the dashboard.
+
+```python
+from prometheus_client import CollectorRegistry
+
+from tempest_fastapi_sdk.api import make_prometheus_registry
+from tempest_fastapi_sdk.metrics import RecordingSink
+from tempest_fastapi_sdk.tasks import QueueBacklogProbe, TaskMetrics, TaskQueue
+
+registry: CollectorRegistry = make_prometheus_registry()
+sink: RecordingSink = RecordingSink()
+tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/0")
+tq.enable_metrics(
+    TaskMetrics(
+        registry=registry,
+        sink=sink,
+        measure_wait=True,
+        measure_schedule_delay=True,
+    )
+)
+probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
+```
+
+- **`measure_wait=True`** — the middleware writes the `tempest_enqueued_at` label (`ENQUEUED_AT_LABEL`) on every send: `Task.enqueue`, `enqueue_by_name`, a raw `.kiq`, a retry and a scheduler send. The worker records `now - enqueued_at` before running the task, into `tasks_wait_seconds{task}` and the sink key `tasks.wait_ms` with label `task`. A retry is stamped again: its wait counts from the retry.
+- **`measure_schedule_delay=True`** — the SDK's scheduler writes `tempest_scheduled_for` (`SCHEDULED_FOR_LABEL`) with the time the schedule was due; once the send reaches the broker, the middleware records the delay into `tasks_schedule_delay_seconds{task}` and `tasks.schedule_delay_ms`. It is recorded in the process that runs the scheduler, once per firing (retries are skipped). For `cron`, the due time is the start of the matched minute (TaskIQ skips a minute the loop missed entirely instead of sending it late); for `time`, the configured datetime; for `interval`, the previous firing plus the interval, so the first firing after start carries no stamp.
+- **`QueueBacklogProbe`** — reads the broker every `interval_s` and publishes gauges into the sink: `queue.backlog{queue}` (not yet handed to any worker), `queue.pending{queue,group}` (handed over, not acknowledged) and `queue.oldest_age_s{queue}`. Call `probe.start()` with the queue connected and `await probe.stop()` before disconnecting; both are idempotent, and a failing read is logged without stopping the loop.
+
+!!! warning "Both sides need the `enable_metrics` call"
+    The stamp is written by the sender. If the API enqueues without the worker's `enable_metrics(TaskMetrics(measure_wait=True))`, the message arrives unstamped and the worker records no wait for it. Make the call in the module the API, the worker and the scheduler all import.
+
+!!! note "Wall clock and skew"
+    Sending and running happen in different processes (and usually different machines), so both sides read the wall clock (`time.time()`). Clock skew between the machines goes straight into the number; a negative difference is recorded as `0`. The same holds for `queue.oldest_age_s`, which compares the stream id's time (the Redis clock) with this process's clock.
+
+What each broker answers:
+
+| Broker | `queue.backlog` | `queue.pending` | `queue.oldest_age_s` |
+| --- | --- | --- | --- |
+| Redis Streams (`TaskQueue.redis`) | the group's `lag` from `XINFO GROUPS` (Redis 7.0+) | the group's `pending` | the older of the oldest pending entry (`XPENDING`) and the first undelivered one (`XRANGE`) |
+| RabbitMQ (`TaskQueue.rabbitmq`) | `message_count` of a passive `queue.declare` per task queue | not published | not published |
+| In-memory | refused at construction (`TypeError`): the task runs on send, there is no queue | — | — |
+
+`XLEN` is **not** the backlog: TaskIQ acknowledges without deleting, so the stream length keeps every processed task until something trims it. When Redis cannot compute the `lag` (entries deleted from the middle of the stream), the backlog gauge is left out for that round. On RabbitMQ, the AMQP protocol does not tell the client the unacknowledged count or the age of the oldest message, so those two gauges are not made up.
+
+**Recap:** `measure_wait` shows whether workers are short, `measure_schedule_delay` shows whether the scheduler is late, and `QueueBacklogProbe` shows what is sitting there right now, before anyone picks it up.
+
 ## Dead-letter panel in the admin
 
 The `DeadLetterSink` says *what* to do with a failure; to **see and re-run** failures, persist them to a table and surface them in the admin. `DbDeadLetterSink` writes each terminal failure; `make_dead_letter_admin_model` builds a read-mostly `AdminModel` (filter by task, search the error, export) with an optional **requeue** bulk action.

@@ -17,6 +17,7 @@ publish with :meth:`publish`. The raw broker stays reachable at
 
 from __future__ import annotations
 
+import time
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, Protocol, TypeVar, cast
@@ -44,7 +45,7 @@ from tempest_fastapi_sdk.queue.dedup import (
     make_dedup_middleware,
 )
 from tempest_fastapi_sdk.queue.publisher import Publisher
-from tempest_fastapi_sdk.queue.reliability import RetryTopology
+from tempest_fastapi_sdk.queue.reliability import PUBLISHED_AT_HEADER, RetryTopology
 from tempest_fastapi_sdk.queue.topology import (
     ExchangeSpec,
     OffsetResetEnum,
@@ -450,7 +451,12 @@ class MessageBroker(
                 ``headers=``.
             **options (Any): Extra transport-specific publish options
                 forwarded to FastStream (e.g. ``headers=``,
-                ``correlation_id=``).
+                ``correlation_id=``). On a transport whose publish takes
+                headers, the
+                :data:`~tempest_fastapi_sdk.queue.PUBLISHED_AT_HEADER` is
+                set to the current epoch second, replacing a value passed
+                here, for :class:`~tempest_fastapi_sdk.queue.QueueMetrics`
+                to measure the publish-to-consume lag.
 
         Returns:
             PublishResult: Whatever the transport's publish returns (often
@@ -489,7 +495,9 @@ class MessageBroker(
         elif message_id is not None:
             options["message_id"] = message_id
         if _publish_accepts(publish, "headers"):
-            options["headers"] = inject_context(dict(options.get("headers") or {}))
+            headers = inject_context(dict(options.get("headers") or {}))
+            headers[PUBLISHED_AT_HEADER] = f"{time.time():.6f}"
+            options["headers"] = headers
         if exchange is None:
             result: PublishResult = await self.broker.publish(
                 message, channel_name(channel), **options
