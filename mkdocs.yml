@@ -193,6 +193,7 @@ plugins:
               - Downloads: recipes/downloads.md
               - Enum columns (safe on both databases): recipes/enum-columns.md
               - Errors in OpenAPI (Swagger): recipes/openapi-errors.md
+              - "Event loop lag (LoopLagMonitor)": recipes/loop-lag.md
               - "Event sourcing (event store)": recipes/event-sourcing.md
               - Face recognition: recipes/faces.md
               - "Fakes (no real provider)": recipes/fakes.md
@@ -686,6 +687,7 @@ nav:
       - "Apify (actors e scraping de Instagram)": recipes/apify.md
       - "Arquivo no serviço (mixin)": recipes/stored-files.md
       - "Artefatos versionados (modelos)": recipes/artifact-registry.md
+      - "Atraso do event loop (LoopLagMonitor)": recipes/loop-lag.md
       - Audit trail: recipes/audit-trail.md
       - "Auth Firebase (ID token)": recipes/firebase-auth.md
       - Auth flow (signup/reset):
