@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **`make publish` entrega o token do PyPI só ao `uv publish`** (auditoria de segurança run-2, `publish-token-inherited-by-prepublish-subprocesses`). Ferramenta do mantenedor; nada muda no pacote instalado. Antes, o `UV_PUBLISH_TOKEN` exportado estava no ambiente de todo processo que o `scripts/publish.py` iniciava antes do upload — `uvx pip-audit`, o backend de build isolado, `uvx twine` e o smoke, que instalava as dependências base resolvidas na hora pelo PyPI — e código de import de qualquer um deles podia ler o token, também pelo `/proc/<ppid>/environ` do script. Agora o script recusa começar com `UV_PUBLISH_TOKEN` no ambiente (inclusive em `DRY_RUN=1`), lê o token do prompt oculto ou de uma linha do stdin antes do primeiro subprocesso, guarda-o em memória fora do `repr` e o põe só no ambiente do `uv publish`; todo outro filho nasce sem a variável e com `/dev/null` no stdin. O smoke instala as dependências de um `uv export --locked` com `--require-hashes` e a wheel com `--no-deps`. Medido com um token marcador: um filho do `run` não vê a variável nem a acha no `/proc/<ppid>/environ`, e o smoke da wheel da 1.6.1 passa instalando do lock. **Migração:** troque `UV_PUBLISH_TOKEN=pypi-… make publish VERSION=X.Y.Z` por `make publish VERSION=X.Y.Z` (digite o token quando pedir) ou `<comando do cofre> | make publish VERSION=X.Y.Z`. Testes: `tests/test_publish_token_guard.py`.
+
 ## [1.6.1] — 2026-12-21
 
 ### Fixed
