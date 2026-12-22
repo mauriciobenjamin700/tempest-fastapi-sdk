@@ -346,6 +346,15 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
         of failing on it. A ``create_handler`` form goes through the same
         check for each schema field named like a foreign-key column.
 
+        Every foreign-key column of the model whose name is a key of
+        ``data`` is checked — not only the editable ones. A
+        ``create_handler`` schema accepts fields regardless of
+        ``readonly_fields`` and ``exclude_fields``, and selecting the
+        columns from ``fk_fields`` (editable only) let a locked
+        ``category_id`` point at another tenant's row. The column form's
+        ``data`` comes from ``parse_submission``, which reads only
+        editable names, so that path checks the same columns as before.
+
         The column is matched to its first ``ForeignKey``: a column in a
         composite ``ForeignKeyConstraint``, or one carrying several
         foreign keys, is checked against that one target column alone.
@@ -364,10 +373,13 @@ class AdminRouterScopeContext(AdminRouterContextBase[PrincipalT]):
         site = self.site
         errors: dict[str, str] = {}
         columns = sa_inspect(admin.model).columns
-        for field_name, table in fk_fields(admin).items():
-            value = data.get(field_name)
-            if value is None or field_name not in data:
+        for field_name, column in columns.items():
+            if field_name not in data or not column.foreign_keys:
                 continue
+            value = data.get(field_name)
+            if value is None:
+                continue
+            table = next(iter(column.foreign_keys)).column.table.name
             if current is not None and getattr(current, field_name, None) == value:
                 continue
             referenced = site.get(table)

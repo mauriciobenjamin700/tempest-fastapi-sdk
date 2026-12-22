@@ -176,7 +176,8 @@ frames are game bytes the server relays without reading.
 Error `code`s: `room_not_found`, `room_full`, `room_in_match`,
 `version_mismatch`, `not_host`, `not_in_room`, `already_in_room`,
 `player_not_found`, `resume_rejected`, `rate_limited`,
-`message_not_allowed`, `unauthorized`, `server_full`, `bad_request`.
+`message_not_allowed`, `unauthorized`, `server_full`, `too_many_rooms`,
+`too_many_attempts`, `bad_request`.
 
 !!! info "Any frame proves the client alive"
     A real-time game sends dozens of frames a second, and each counts as a
@@ -386,6 +387,33 @@ N=2000 per run, three runs:
 Over the internet, the real RTT comes from the network (tens of ms on 4G),
 not from the server.
 
+## Abuse: rooms per owner and guessed codes
+
+Without a per-player limit, one account (or a guest from one address)
+opened all `max_rooms` rooms alone and every other `create` got
+`server_full`; and a guest sent `join` after `join` through the `32**4`
+possible codes on one connection, with no refusal, until it landed in someone's room. `RoomPolicy` charges both to
+an **owner**: the identity's `player_id` when there is an
+`identity_resolver`, otherwise the client address (`ws.client.host` on the
+WebSocket, the `peername` over TCP).
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `max_rooms_per_owner` | `8` | Open rooms per owner, counting rooms waiting out the reconnection window; beyond it, `create` answers `too_many_rooms` |
+| `max_failed_joins` | `5` | `join` with a code that does not exist, per connection; the next `join` answers `too_many_attempts` and the connection closes with `4429` (`TOO_MANY_ATTEMPTS_CLOSE_CODE`) |
+| `max_failed_joins_per_owner` | `20` | Failed `join`s per owner within `failed_join_window_seconds` (`60`), across all of its connections; beyond it, every `join` of the owner answers `too_many_attempts` until the window ends |
+
+`None` disables each limit. The cases live in
+`tests/rooms/test_abuse_limits.py`.
+
+!!! warning "Behind a proxy, the address is the proxy's"
+    If the ASGI server does not rewrite the client from a trusted proxy
+    header (uvicorn `--proxy-headers` with `--forwarded-allow-ips`), every
+    guest arrives with the same address and shares one owner budget. Pass
+    `make_game_room_router(..., client_key=...)` with your own rule (a
+    `WebSocket -> str | None` function), or set the per-owner limits to
+    `None`.
+
 ## One process
 
 !!! warning "Rooms live in one process' memory"
@@ -409,5 +437,8 @@ not from the server.
   5 s), closed with `1013`, without holding the sender.
 - With `identity_resolver`, the room requires an account; without it,
   everyone is a guest.
+- Rooms per owner and failed `join`s are capped (`max_rooms_per_owner`,
+  `max_failed_joins`, `max_failed_joins_per_owner`), charged to the account
+  or to the client address.
 - Everything lives in one process: one replica (or sticky by room) for the
   room server.

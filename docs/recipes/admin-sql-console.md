@@ -197,6 +197,14 @@ esconde uma tabela que não deveria ler.
     `['orders']`, não `recent`. Do contrário um `allowed_tables` recusaria
     uma consulta que só lê o que devia.
 
+    Só sai da lista a referência que a regra de escopo do SQL liga à CTE.
+    Referência com schema (`main.secrets`, `public.secrets`) é sempre a
+    tabela real, e dentro do corpo de uma CTE só valem as CTEs declaradas
+    antes dela (todas, com `RECURSIVE`). Assim
+    `WITH secrets AS (SELECT 1) SELECT * FROM main.secrets` reporta
+    `['secrets']` e um `denied_tables={"secrets"}` recusa — até a 1.6.1 o
+    nome da CTE escondia a tabela real e a consulta passava.
+
 ### Multi-statement é recusado por padrão
 
 ```text

@@ -101,12 +101,13 @@ lá.
 
 ```bash
 make publish VERSION=X.Y.Z DRY_RUN=1   # tudo menos upload e GitHub Release
-make publish VERSION=X.Y.Z             # precisa de UV_PUBLISH_TOKEN no ambiente
+make publish VERSION=X.Y.Z             # pede o token no prompt (ou: <cmd> | make publish ...)
 ```
 
 Rode num checkout limpo **da tag** (o `HEAD` do `make release` já é ela). O
-`scripts/publish.py`, em ordem: recusa sem `UV_PUBLISH_TOKEN` (e sem `gh`
-logado) → `HEAD` = tag, árvore limpa, tag no `origin` e commit na
+`scripts/publish.py`, em ordem: recusa `UV_PUBLISH_TOKEN` exportado, lê o
+token do prompt ou do stdin antes de qualquer subprocesso (recusa vazio) e
+recusa sem `gh` logado → `HEAD` = tag, árvore limpa, tag no `origin` e commit na
 `origin/main` → tag × `pyproject` × `__version__` × `uv.lock` → seção do
 CHANGELOG → `uv lock --check` → `make audit` → `uv build` em `dist/` limpo →
 `twine check --strict` → wheel com os `.py` e o `env.py.template` → smoke da
