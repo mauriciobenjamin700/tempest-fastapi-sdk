@@ -235,6 +235,12 @@ conexão assumiu o lugar: não tente o `resume` de novo).
   `player_id` e o `resume_token` do `welcome`. Dá para voltar por TCP ou
   por WebSocket — medido: um jogador TCP que caiu retomou o slot pelo
   WebSocket.
+- **Limites por dono:** sem conta, o dono de uma sala e de um `join` falho
+  é o endereço do `peername`. `max_rooms_per_owner`, `max_failed_joins` e
+  `max_failed_joins_per_owner` valem igual ao WebSocket; a conexão que
+  esgota os `join` falhos recebe `too_many_attempts` e depois
+  `{"type": "close", "code": 4429}`. Detalhes em
+  [Abuso: salas por dono e códigos adivinhados](game-rooms-websocket.md#abuso-salas-por-dono-e-codigos-adivinhados).
 
 ## Jogador que parou de ler
 

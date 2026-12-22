@@ -55,6 +55,7 @@ from tempest_fastapi_sdk.db.search import (
     TextSearchLanguageEnum,
     TextSearchWeightEnum,
     TokenMatchEnum,
+    _secret_search_columns,
     like_search_condition,
     supports_full_text,
 )
@@ -559,6 +560,13 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
         one, ``allowed`` is omitted, because the full column list
         (``hashed_password`` included) is the map of what to try next.
 
+        ``hashed_password`` and the model's ``__secret_columns__`` are
+        refused whatever ``orderable_columns`` says, the same set the text
+        search refuses. Sorting by a secret ranks every row by it, and
+        :meth:`cursor_paginate` writes the last row's sort value into
+        ``next_cursor`` (plain base64 JSON), so ordering by
+        ``hashed_password`` handed the hash itself to the caller.
+
         Args:
             order_by (str): The column name requested by the caller.
 
@@ -567,11 +575,13 @@ class _RepositoryCore(Generic[ModelType, ResponseT, PrimaryKeyT]):
 
         Raises:
             OrderByNotAllowedException: When ``order_by`` is not a mapped
-                column, or is outside the declared ``orderable_columns``.
+                column, is a secret column, or is outside the declared
+                ``orderable_columns``.
         """
         allowed = self._orderable_columns
         mapped = order_by in self.model.__mapper__.columns
-        if mapped and (allowed is None or order_by in allowed):
+        secret = order_by in _secret_search_columns(self.model)
+        if mapped and not secret and (allowed is None or order_by in allowed):
             column: Any = getattr(self.model, order_by)
             return column
         raise OrderByNotAllowedException(order_by, allowed=allowed)
