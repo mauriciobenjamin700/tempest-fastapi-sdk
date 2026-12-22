@@ -447,6 +447,13 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             principal lacks is refused with ``403`` before anything is
             written, rather than applied in part.
 
+            Each existing row also goes through the child admin's
+            ``validate_edit`` with the stored row and that row's posted
+            ``{field: value}`` values, as on the child's own edit form and
+            on bulk edit; a refusal re-renders the formset with ``400`` and
+            writes nothing for that row. ``readonly_fields_for`` is still
+            not applied here.
+
             Posted inputs are named ``row.<key>.<field>`` and grouped by
             row key before parsing. A new row whose every value is blank is
             treated as an add row the user left untouched and skipped, so
@@ -540,6 +547,8 @@ def install_edit_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
             current_row = None if is_new else await _owned(key)
             if not is_new and current_row is None:
                 continue
+            if current_row is not None and child_admin.validate_edit is not None:
+                errs.update(child_admin.validate_edit(current_row, values))
             errs.update(
                 await _fk_scope_errors(
                     child_admin, db_session, principal, data, current=current_row

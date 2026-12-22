@@ -436,18 +436,79 @@ def message_key(message: object) -> str | None:
     return None
 
 
+_SCOPE_IGNORED_LOG_KEYS: Final[frozenset[str]] = frozenset({"message_id"})
+"""Log-context keys that describe the message, not the subscriber."""
+
+
+def consumer_scope(subscriber: object) -> str | None:
+    """Return the identity of the subscriber a message is consumed by.
+
+    One publish reaches several subscribers on a fan-out topology: each
+    queue bound to an exchange, each Kafka consumer group on a topic, each
+    NATS queue group on a subject, each consumer group on a Redis stream.
+    Every copy carries the same message id, so a dedup key without the
+    subscriber in it lets the first one to finish skip all the others.
+
+    The scope is built from FastStream's own per-transport description of
+    the subscriber (``get_log_context(None)``: queue and exchange on
+    RabbitMQ, topic and ``group_id`` on Kafka, subject and queue group on
+    NATS, channel on Redis) plus the consumer group of a Redis stream,
+    which that description leaves out. Every value is a name the
+    application declares, so the scope is stable across restarts and
+    replicas: competing consumers of one queue or group share it, which is
+    what makes a redelivery to another replica recognized.
+
+    Args:
+        subscriber (object): The FastStream subscriber, as FastStream puts
+            it in the consume context under ``handler_``.
+
+    Returns:
+        str | None: The scope, or ``None`` when ``subscriber`` exposes no
+        description (a test double, an unknown transport).
+    """
+    get_log_context = getattr(subscriber, "get_log_context", None)
+    if not callable(get_log_context):
+        return None
+    described = get_log_context(None)
+    if not isinstance(described, Mapping):
+        return None
+    parts: list[str] = [
+        f"{name}={value}"
+        for name, value in sorted(described.items())
+        if name not in _SCOPE_IGNORED_LOG_KEYS and value
+    ]
+    stream_group = getattr(getattr(subscriber, "stream_sub", None), "group", None)
+    if stream_group:
+        parts.append(f"stream_group={stream_group}")
+    if not parts:
+        return None
+    return ",".join(parts)
+
+
 def make_dedup_middleware(
     store: DedupStore,
     *,
     ttl_seconds: int = DEFAULT_DEDUP_TTL_SECONDS,
+    per_consumer: bool = True,
 ) -> type[BaseMiddleware]:
     """Build a FastStream middleware that runs each id at most once.
+
+    By default the key is ``<subscriber scope>|<message id>`` (see
+    :func:`consumer_scope`), so each consumer queue, Kafka group or
+    stream group of a fan-out runs the message once, and a redelivery to
+    the same subscriber is still skipped. The bare id was the key up to
+    1.6.1: on a fan-out the first subscriber to finish marked the id done
+    and every sibling skipped its copy, silently.
 
     Args:
         store (DedupStore): Where processed ids are remembered.
         ttl_seconds (int): How long an id is remembered. Must outlive the
             retry topology's total delay, or the last retry of a message
             will run as if it were new.
+        per_consumer (bool): Scope the key to the consuming subscriber.
+            ``False`` keys on the bare message id again, so one id runs
+            once across every subscriber sharing ``store`` — only right
+            when no two subscribers are meant to see the same message.
 
     Returns:
         type[BaseMiddleware]: A ``faststream.BaseMiddleware`` subclass.
@@ -485,9 +546,13 @@ def make_dedup_middleware(
                 BaseException: Whatever the handler raised, after the
                     claim is released so a retry is not skipped.
             """
-            key = message_key(msg)
-            if key is None:
+            base = message_key(msg)
+            if base is None:
                 return await call_next(msg)
+            scope = (
+                consumer_scope(self.context.get("handler_")) if per_consumer else None
+            )
+            key = f"{scope}|{base}" if scope else base
 
             state = await store.claim(key, ttl_seconds=ttl_seconds)
             if state is DedupStateEnum.DONE:
@@ -520,6 +585,7 @@ __all__: list[str] = [
     "DedupStore",
     "MemoryDedupStore",
     "RedisDedupStore",
+    "consumer_scope",
     "make_dedup_middleware",
     "message_key",
 ]

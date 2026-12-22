@@ -720,6 +720,47 @@ async def test_create_handler_refuses_a_foreign_key_outside_the_scope(
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("locked", ["readonly_fields", "exclude_fields"])
+async def test_create_handler_checks_a_locked_foreign_key_column(
+    database: AsyncDatabaseManager, locked: str
+) -> None:
+    """A FK column hidden from the column form is still a handler field.
+
+    ``fk_fields`` lists only editable columns, so listing ``category_id``
+    in ``readonly_fields`` or ``exclude_fields`` used to skip the scope
+    check for a ``create_handler`` schema that still accepts it.
+    """
+    await _operator(database)
+    own, foreign = await _categories(database)
+    voucher_admin = AdminModel(
+        ScopeVoucher,
+        create_handler=AdminCreateHandler(
+            schema=VoucherSchema, handler=issue_voucher, label="Issue"
+        ),
+        row_scope=_company(ScopeVoucher.company),
+        **{locked: ["category_id"]},
+    )
+    app = _mount(
+        database,
+        [
+            AdminModel(ScopeCategory, row_scope=_company(ScopeCategory.company)),
+            voucher_admin,
+        ],
+    )
+    status_code, body = await _post_voucher(
+        app, {"code": "V-L", "company": OWN, "category_id": str(foreign)}
+    )
+    assert status_code == 400
+    assert FK_MISSING in body
+    assert await _count(database, ScopeVoucher) == 0
+    status_code, _body = await _post_voucher(
+        app, {"code": "V-M", "company": OWN, "category_id": str(own)}
+    )
+    assert status_code == 303
+    assert await _count(database, ScopeVoucher) == 1
+
+
+@pytest.mark.asyncio
 async def test_create_handler_upsert_onto_a_foreign_row_is_rolled_back(
     database: AsyncDatabaseManager,
 ) -> None:

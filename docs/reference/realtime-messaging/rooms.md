@@ -11,7 +11,7 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 ---
 
 ::: tempest_fastapi_sdk.rooms.registry.RoomRegistry
-::: tempest_fastapi_sdk.rooms.registry.RoomPolicy
+::: tempest_fastapi_sdk.rooms.policy.RoomPolicy
 ::: tempest_fastapi_sdk.rooms.registry.RoomIdentity
 ::: tempest_fastapi_sdk.rooms.registry.IdentityResolver
 ::: tempest_fastapi_sdk.rooms.registry.Room
@@ -20,7 +20,8 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 ::: tempest_fastapi_sdk.rooms.registry.RoomPeer
 ::: tempest_fastapi_sdk.rooms.snapshots.RoomPlayerDict
 ::: tempest_fastapi_sdk.rooms.snapshots.RoomSnapshotDict
-::: tempest_fastapi_sdk.rooms.registry.BROADCAST_SLOT
+::: tempest_fastapi_sdk.rooms.policy.BROADCAST_SLOT
+::: tempest_fastapi_sdk.rooms.policy.TOO_MANY_ATTEMPTS_CLOSE_CODE
 ::: tempest_fastapi_sdk.rooms.registry.REPLACED_CLOSE_CODE
 ::: tempest_fastapi_sdk.rooms.registry.ROOM_CODE_ALPHABET
 ::: tempest_fastapi_sdk.rooms.session.RoomSession
@@ -29,6 +30,7 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 ::: tempest_fastapi_sdk.rooms.websocket.make_game_room_router
 ::: tempest_fastapi_sdk.rooms.websocket.make_jwt_room_identity_resolver
 ::: tempest_fastapi_sdk.rooms.websocket.WebSocketRoomPeer
+::: tempest_fastapi_sdk.rooms.websocket.peer_address
 ::: tempest_fastapi_sdk.rooms.websocket.DEFAULT_GAME_ROOM_PATH
 ::: tempest_fastapi_sdk.rooms.websocket.UNAUTHORIZED_CLOSE_CODE
 ::: tempest_fastapi_sdk.rooms.tcp.serve_game_rooms_tcp
@@ -45,6 +47,8 @@ Salas multiplayer online: um servidor de relay para jogos, sobre WebSocket ou TC
 ::: tempest_fastapi_sdk.rooms.errors.RoomFullError
 ::: tempest_fastapi_sdk.rooms.errors.RoomInMatchError
 ::: tempest_fastapi_sdk.rooms.errors.ServerFullError
+::: tempest_fastapi_sdk.rooms.errors.TooManyRoomsError
+::: tempest_fastapi_sdk.rooms.errors.TooManyAttemptsError
 ::: tempest_fastapi_sdk.rooms.errors.ProtocolVersionError
 ::: tempest_fastapi_sdk.rooms.errors.NotHostError
 ::: tempest_fastapi_sdk.rooms.errors.NotInRoomError

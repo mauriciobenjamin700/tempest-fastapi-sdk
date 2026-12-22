@@ -20,6 +20,7 @@ from tempest_fastapi_sdk.auth._service_mfa import (
 from tempest_fastapi_sdk.auth.guards import (
     GuardException,
 )
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.exceptions import (
     MISSING_TOKEN_MESSAGE,
     NotFoundException,
@@ -232,7 +233,7 @@ class AuthDependencyFlows(AuthMFAFlows):
                     ``False``.
             """
             user = await load_token_user(subject, session)
-            if user is None or user.is_active:
+            if user is None or account_is_live(user):
                 return user
             if soft:
                 return None
@@ -289,6 +290,14 @@ class AuthDependencyFlows(AuthMFAFlows):
         ``GET <prefix>/stream`` also accepts ``Authorization: Bearer`` for a
         client that can send it.
 
+        With a broker instance and the default ``channel_for``, the
+        broker's :meth:`~tempest_fastapi_sdk.sse.SSEBroker.disconnect_user`
+        is registered with :meth:`add_session_revoker`, so every flow that
+        revokes the user's sessions also ends the streams this worker holds
+        for them. With a broker factory or a custom ``channel_for`` the
+        service cannot tell which streams are the user's; register a
+        revoker yourself.
+
         The browser opens the stream in two steps::
 
             const { ticket } = await api.post("/sse/ticket");
@@ -339,6 +348,7 @@ class AuthDependencyFlows(AuthMFAFlows):
         from tempest_fastapi_sdk.api.dependencies.auth import (
             make_jwt_user_dependency,
         )
+        from tempest_fastapi_sdk.sse.broker import SSEBroker
         from tempest_fastapi_sdk.sse.router import make_sse_router
 
         db = self.db
@@ -385,7 +395,7 @@ class AuthDependencyFlows(AuthMFAFlows):
                     user = await self.get_user(subject, session)
             except NotFoundException:
                 return None
-            return user if user.is_active else None
+            return user if account_is_live(user) else None
 
         fallback_user = make_jwt_user_dependency(
             self.jwt,
@@ -396,6 +406,8 @@ class AuthDependencyFlows(AuthMFAFlows):
             strict=strict,
             legacy_claims=legacy_claims,
         )
+        if isinstance(broker, SSEBroker) and channel_for is None:
+            self.add_session_revoker(broker.disconnect_user)
         return make_sse_router(
             broker,
             tokens=self.jwt,

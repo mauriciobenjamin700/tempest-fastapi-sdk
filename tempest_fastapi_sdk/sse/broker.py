@@ -35,6 +35,7 @@ from tempest_fastapi_sdk.sse.event_stream import (
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
+    from uuid import UUID
 
     from redis.asyncio import Redis
     from starlette.responses import StreamingResponse
@@ -256,6 +257,50 @@ class SSEBroker:
             streams.discard(stream)
             if not streams:
                 del self._channels[channel]
+
+    def close_channel(self, channel: str) -> int:
+        """End every local stream on ``channel`` now, dropping queued events.
+
+        Each stream is unregistered and its queue discarded (counted in
+        ``dropped_events``), so nothing more is delivered on it; the
+        response ends as soon as the client next reads. An ``EventSource``
+        then reconnects with the URL it already has: a ticket past its TTL
+        (60 s by default) is refused there, while one still inside it
+        opens a new stream — the ticket is not tied to the revoked session.
+
+        Local by construction, like :meth:`local_subscribers`: in Redis
+        mode the streams another worker holds stay open until that worker
+        closes them.
+
+        Args:
+            channel (str): The channel whose streams end.
+
+        Returns:
+            int: How many local streams were ended.
+        """
+        streams = self._channels.pop(channel, set())
+        for stream in streams:
+            stream._abort()
+        return len(streams)
+
+    async def disconnect_user(self, user_id: UUID) -> int:
+        """End the local streams on ``user_id``'s default channel.
+
+        :meth:`close_channel` on ``str(user_id)``, the channel
+        :func:`~tempest_fastapi_sdk.sse.make_sse_router` uses when no
+        ``channel_for`` is given. The signature matches
+        :meth:`~tempest_fastapi_sdk.auth.UserAuthService.add_session_revoker`,
+        and :meth:`~tempest_fastapi_sdk.auth.UserAuthService.sse_router`
+        registers it there, so a password reset, an e-mail change or a
+        logout-everywhere ends the user's open streams.
+
+        Args:
+            user_id (UUID): The user whose streams end.
+
+        Returns:
+            int: How many local streams were ended.
+        """
+        return self.close_channel(str(user_id))
 
     def local_subscribers(self, channel: str) -> int:
         """Return how many local streams are open on ``channel``.

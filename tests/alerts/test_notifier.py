@@ -7,6 +7,7 @@ from collections.abc import Sequence
 import pytest
 
 from tempest_fastapi_sdk.alerts import (
+    DEFAULT_ALERT_MAX_TRACKED_KEYS,
     AlertNotifier,
     AlertSchema,
     AlertSourceEnum,
@@ -261,3 +262,59 @@ class TestEnvironment:
 
         assert mailer.outbox[0].subject.startswith("[ALERT] [production] 500 GET")
         assert "environment: production" in mailer.outbox[0].body
+
+
+class TestDefaultStoreIsBounded:
+    """Client-chosen fingerprints cannot grow the default store without end."""
+
+    async def test_distinct_fingerprints_keep_a_bounded_number_of_keys(self) -> None:
+        """Each fingerprint used to leave keys for 24 h, scanned on every alert.
+
+        The app-error endpoint is public and its fingerprint carries the
+        client's ``code``: 16 000 distinct codes left about 32 000 keys in
+        the in-memory store, and every alert walked all of them.
+        """
+        mailer = FakeEmailUtils()
+        notifier = _notifier(mailer, max_per_window=5)
+
+        for index in range(3 * DEFAULT_ALERT_MAX_TRACKED_KEYS):
+            await notifier.notify(
+                _alert(f"code-{index}", source=AlertSourceEnum.APP_ERROR),
+            )
+
+        assert len(mailer.outbox) == 5
+        assert len(notifier._fallback._counters) <= DEFAULT_ALERT_MAX_TRACKED_KEYS
+
+    async def test_the_source_ceiling_survives_eviction(self) -> None:
+        """Evicting old fingerprints never reopens the per-source ceiling."""
+        mailer = FakeEmailUtils()
+        notifier = _notifier(mailer, max_per_window=2)
+
+        for index in range(2 * DEFAULT_ALERT_MAX_TRACKED_KEYS):
+            await notifier.notify(
+                _alert(f"code-{index}", source=AlertSourceEnum.APP_ERROR),
+            )
+
+        assert len(mailer.outbox) == 2
+
+    async def test_counters_expire_without_scanning_every_key(self) -> None:
+        """A key past its TTL is gone, and the store never outgrows its cap."""
+        from tempest_fastapi_sdk.alerts._counters import BoundedMemoryCounters
+
+        now = [0.0]
+        store = BoundedMemoryCounters(max_keys=4, clock=lambda: now[0])
+        for name in ("a", "b", "c", "d", "e"):
+            await store.incr(name)
+            await store.expire(name, 10)
+        assert list(store._counters) == ["b", "c", "d", "e"]
+        now[0] = 11.0
+        assert await store.incr("f") == 1
+        assert list(store._counters) == ["f"]
+        assert await store.ttl("b") == -2
+        assert await store.get("f") == "1"
+        await store.delete("f")
+        assert await store.ttl("f") == -2
+
+    def test_a_tiny_cap_is_refused(self) -> None:
+        with pytest.raises(ValueError, match="max_tracked_keys"):
+            _notifier(FakeEmailUtils(), max_tracked_keys=1)

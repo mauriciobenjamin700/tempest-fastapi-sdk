@@ -588,6 +588,15 @@ mantém o diagrama dentro da página.
     responde: o diagrama vira caixa de erro. A versão é fixa,
     para um release novo do Mermaid não mudar o seu PDF sem aviso.
 
+    É a **única** requisição que a página pode fazer: um handler de rota do
+    Playwright aborta qualquer outra URL (só `data:` passa). O texto do
+    diagrama é do chamador e pode trazer `url(http://...)` no `themeCSS` de um
+    `%%{init}%%` ou num `style`, então o handler não depende do sanitizador do
+    Mermaid. Medido em `tests/slides/test_mermaid_egress.py`: um Mermaid de
+    mentira que injeta `@font-face`, `background:url(...)`, `<img>` e `fetch`
+    num listener em loopback passa as quatro sem o handler e só a do script
+    com ele.
+
 !!! info "Por que é um extra separado, e fora do `[all]`"
     O Playwright pede o download de um navegador (`playwright install
     chromium`) que um serviço que só gera deck não deveria carregar. Por isso

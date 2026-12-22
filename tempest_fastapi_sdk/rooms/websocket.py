@@ -13,9 +13,10 @@ waits ``reconnect_grace_seconds`` for a ``resume``.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Query, WebSocket, status
@@ -30,6 +31,7 @@ from tempest_fastapi_sdk.rooms.registry import (
 from tempest_fastapi_sdk.rooms.session import RoomSession, hello_message, ping_message
 from tempest_fastapi_sdk.settings import WebSocketSettings
 from tempest_fastapi_sdk.utils.token_types import ACCESS_TOKEN_TYPE
+from tempest_fastapi_sdk.websockets._token_lifetime import token_deadline
 from tempest_fastapi_sdk.websockets.heartbeat import heartbeat
 from tempest_fastapi_sdk.websockets.router import make_jwt_bearer_resolver
 
@@ -41,6 +43,25 @@ UNAUTHORIZED_CLOSE_CODE: int = 4401
 
 DEFAULT_GAME_ROOM_PATH: str = "/rooms/ws"
 """Where :func:`make_game_room_router` mounts its endpoint by default."""
+
+
+def peer_address(ws: WebSocket) -> str | None:
+    """Return the client address of a socket, the default room client key.
+
+    It is the address the ASGI server reports. Behind a reverse proxy that
+    is the proxy's unless the server rewrites it from a trusted forwarding
+    header (uvicorn ``--proxy-headers`` with ``--forwarded-allow-ips``);
+    otherwise every guest shares one key and one owner budget. Pass another
+    ``client_key`` to :func:`make_game_room_router` in that case.
+
+    Args:
+        ws (WebSocket): The socket.
+
+    Returns:
+        str | None: ``ws.client.host``, or ``None`` when the server gave no
+        client.
+    """
+    return ws.client.host if ws.client is not None else None
 
 
 class WebSocketRoomPeer:
@@ -147,12 +168,15 @@ def make_game_room_router(
     settings: WebSocketSettings,
     path: str = DEFAULT_GAME_ROOM_PATH,
     tags: list[str] | None = None,
+    client_key: Callable[[WebSocket], str | None] = peer_address,
+    close_on_token_expiry: bool = True,
 ) -> APIRouter:
     """Build the router of a game room server.
 
     One endpoint. With an identity resolver on the registry, the token comes
     in ``?token=`` and a missing or bad one is closed with ``4401`` before
-    the handshake completes; without one, players are guests.
+    the handshake completes; without one, players are guests. When the
+    token is a JWT, the socket is also closed with ``4401`` at its ``exp``.
 
     Args:
         registry (RoomRegistry): The rooms; one per game server.
@@ -161,6 +185,15 @@ def make_game_room_router(
             (a larger frame is closed with ``1009``).
         path (str): Mount path.
         tags (list[str] | None): OpenAPI tags; defaults to ``["rooms"]``.
+        client_key (Callable[[WebSocket], str | None]): Who a guest
+            connection is charged to under the policy's per-owner limits
+            (``max_rooms_per_owner``, ``max_failed_joins_per_owner``).
+            Defaults to :func:`peer_address`; return ``None`` to charge
+            guests to nobody.
+        close_on_token_expiry (bool): With an identity resolver, close the
+            socket with ``4401`` when the token's ``exp`` passes; a token
+            that is not a JWT has none and is not bounded. ``True``
+            (default); ``False`` keeps the handshake-only lifetime.
 
     Returns:
         APIRouter: Ready for ``app.include_router``.
@@ -187,30 +220,43 @@ def make_game_room_router(
                 return
         await ws.accept()
         peer = WebSocketRoomPeer(ws)
-        session = RoomSession(registry, peer, identity=identity)
+        session = RoomSession(
+            registry, peer, identity=identity, client_key=client_key(ws)
+        )
         async with heartbeat(
             ws,
             settings=settings,
             max_message_bytes=settings.WS_MAX_MESSAGE_BYTES,
             ping_message=ping_message(),
         ) as live:
+            deadline = (
+                token_deadline(token)
+                if registry.requires_identity and close_on_token_expiry
+                else None
+            )
+            close_code = status.WS_1000_NORMAL_CLOSURE
             try:
-                await peer.send_json(hello_message(registry, live.interval_seconds))
-                while True:
-                    frame = await ws.receive()
-                    if frame["type"] == "websocket.disconnect":
-                        break
-                    if frame.get("bytes") is not None:
-                        await session.handle_binary(frame["bytes"])
-                    elif frame.get("text") is not None:
-                        await session.handle_text(frame["text"])
+                async with asyncio.timeout_at(deadline) as lifetime:
+                    await peer.send_json(hello_message(registry, live.interval_seconds))
+                    while True:
+                        frame = await ws.receive()
+                        if frame["type"] == "websocket.disconnect":
+                            break
+                        if frame.get("bytes") is not None:
+                            await session.handle_binary(frame["bytes"])
+                        elif frame.get("text") is not None:
+                            await session.handle_text(frame["text"])
             except WebSocketDisconnect:
                 pass
+            except TimeoutError:
+                if not lifetime.expired():
+                    raise
+                close_code = UNAUTHORIZED_CLOSE_CODE
             finally:
                 await session.close()
                 if ws.application_state != WebSocketState.DISCONNECTED:
                     with contextlib.suppress(Exception):
-                        await ws.close(code=status.WS_1000_NORMAL_CLOSURE)
+                        await ws.close(code=close_code)
 
     return router
 
@@ -221,4 +267,5 @@ __all__: list[str] = [
     "WebSocketRoomPeer",
     "make_game_room_router",
     "make_jwt_room_identity_resolver",
+    "peer_address",
 ]

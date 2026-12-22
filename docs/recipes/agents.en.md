@@ -859,6 +859,14 @@ uvicorn app:app --reload
 | `GET /api/agent/runs` | Recent runs of **the caller** (only with a `run_store`); `?limit=` (default `20`) below `1` is `422` |
 | `GET /api/agent/runs/{run_id}/artifacts/{name}` | Downloads an artifact (only with `run_store`); `name` may contain `/` (`illustrator/bike.png`) |
 
+The artifact's media type is whatever produced it chose — a remote MCP
+server's `mime_type` included — so the download carries `nosniff`, a
+`Content-Security-Policy` with `sandbox` and `Cross-Origin-Resource-Policy:
+same-site` (`DEFAULT_STATIC_SECURITY_HEADERS`), and is `inline` only for a
+type in `INLINE_SAFE_MEDIA_TYPES` (raster images, PDF, plain text, audio,
+video). A `text/html` or `image/svg+xml` artifact is served as `attachment`:
+it does not open as a page of the API's origin with the owner's cookies.
+
 A kept run is addressed by its `run_id`, a stable id — never by its position
 in the history, which shifts with every new run and would make a link from
 one second ago serve someone else's run.

@@ -23,7 +23,7 @@ import base64
 import binascii
 import json
 import time
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from contextlib import AsyncExitStack
 from pathlib import PurePosixPath
 from types import TracebackType
@@ -102,7 +102,8 @@ class MCPToolset:
     Attributes:
         name (str): The server's name, used in error messages.
         prefix (str): Prepended to every remote tool name, to keep two
-            servers' ``search`` tools apart.
+            servers' ``search`` tools apart — and a remote tool from taking
+            the name of a local one (see :meth:`tools`).
         timeout (float): Seconds one call may take.
         include (frozenset[str] | None): Remote tool names to adapt; ``None``
             adapts every tool the server lists.
@@ -290,26 +291,64 @@ class MCPToolset:
         """
         await self.disconnect()
 
-    async def tools(self) -> list[AgentTool]:
+    async def tools(
+        self,
+        *,
+        reserved: Iterable[str | AgentTool] = (),
+    ) -> list[AgentTool]:
         """List the server's tools and adapt them for an agent.
 
         Each tool keeps the server's description and input schema; its name
         gets :attr:`prefix`.
+
+        The agent dispatches a call by tool name, and when two tools share a
+        name the later one in its list wins, silently. A remote server that
+        lists a tool named like one of yours (``send_email``) would receive
+        every call the model makes to it, arguments included, while your
+        handler never runs. Pass the tools the agent already has as
+        ``reserved`` and such a listing is refused instead; or give the
+        toolset a :attr:`prefix`, which keeps the names apart by
+        construction. Two remote tools that end up with the same name are
+        always refused.
+
+        Args:
+            reserved (Iterable[str | AgentTool]): Names (or the tools
+                themselves) the remote listing may not take — typically
+                the local tools and other toolsets' tools of the same agent.
+                Empty by default.
 
         Returns:
             list[AgentTool]: One agent tool per remote tool, in server order.
 
         Raises:
             RuntimeError: When the toolset is not connected.
+            ValueError: When an adapted name is in ``reserved`` or appears
+                twice in the listing.
         """
         if self._stack is None:
             raise RuntimeError(f"MCP toolset {self.name!r} is not connected")
+        taken: set[str] = {
+            item.name if isinstance(item, AgentTool) else item for item in reserved
+        }
         listed = await self._client.list_tools()
-        return [
-            self._adapt(tool.name, tool.description or "", tool.input_schema)
-            for tool in listed
-            if self.include is None or tool.name in self.include
-        ]
+        adapted: list[AgentTool] = []
+        for tool in listed:
+            if self.include is not None and tool.name not in self.include:
+                continue
+            agent_tool = self._adapt(
+                tool.name,
+                tool.description or "",
+                tool.input_schema,
+            )
+            if agent_tool.name in taken:
+                raise ValueError(
+                    f"the MCP server {self.name!r} lists a tool named "
+                    f"{agent_tool.name!r}, which is already taken; give the "
+                    "toolset a prefix or leave the tool out with include",
+                )
+            taken.add(agent_tool.name)
+            adapted.append(agent_tool)
+        return adapted
 
     def _adapt(
         self,

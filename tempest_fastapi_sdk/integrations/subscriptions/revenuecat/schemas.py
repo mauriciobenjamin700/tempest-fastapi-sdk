@@ -61,8 +61,8 @@ class RevenueCatEvent(BaseModel):
 
     Field names and meanings come from the documentation's field tables. Only
     the fields that drive a decision are named; the rest (``price``,
-    ``tax_percentage``, ``adjustments``, ``transferred_from``, ...) stay
-    readable through ``model_extra``.
+    ``tax_percentage``, ``adjustments``, ...) stay readable through
+    ``model_extra``.
 
     Attributes:
         id (str): Unique id of the event. "Retries reuse the same ``id``" —
@@ -98,6 +98,12 @@ class RevenueCatEvent(BaseModel):
         is_trial_conversion (bool | None): Only on ``RENEWAL``.
         experiments (list[RevenueCatExperiment]): Experiments the subscriber
             was enrolled in.
+        transferred_from (list[str]): On ``TRANSFER``, the App User IDs the
+            transactions and entitlements were **taken from**. A
+            ``TRANSFER`` carries no ``app_user_id``, so this is the only
+            place that names the account that lost access.
+        transferred_to (list[str]): On ``TRANSFER``, the App User IDs that
+            received them.
         subscriber_attributes (dict[str, Any]): Customer attributes. Excluded
             from ``model_dump()``; see the module docstring.
     """
@@ -127,12 +133,16 @@ class RevenueCatEvent(BaseModel):
     expiration_reason: str | None = None
     is_trial_conversion: bool | None = None
     experiments: list[RevenueCatExperiment] = Field(default_factory=list)
+    transferred_from: list[str] = Field(default_factory=list)
+    transferred_to: list[str] = Field(default_factory=list)
     subscriber_attributes: dict[str, Any] = Field(default_factory=dict, exclude=True)
 
     @field_validator(
         "aliases",
         "entitlement_ids",
         "experiments",
+        "transferred_from",
+        "transferred_to",
         "subscriber_attributes",
         mode="before",
     )

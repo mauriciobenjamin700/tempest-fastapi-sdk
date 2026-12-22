@@ -185,7 +185,8 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
             " spreadsheet app, save it and upload it again."
         ),
         "import.error.xlsx_too_large": (
-            "The workbook passes the import limits ({max_rows} rows, {max_mib} MiB"
+            "The workbook passes the import limits ({max_rows} rows,"
+            " {max_cells} cells, {max_columns} columns, {max_mib} MiB"
             " uncompressed). Split it and import each part."
         ),
         "import.expected_columns": "Expected header columns:",
@@ -639,8 +640,9 @@ ADMIN_MESSAGES: Final[Mapping[str, Mapping[str, str]]] = {
             " LibreOffice), salve e envie de novo."
         ),
         "import.error.xlsx_too_large": (
-            "A planilha passa dos limites do import ({max_rows} linhas, {max_mib}"
-            " MiB descompactada). Divida e importe cada parte."
+            "A planilha passa dos limites do import ({max_rows} linhas,"
+            " {max_cells} células, {max_columns} colunas, {max_mib} MiB"
+            " descompactada). Divida e importe cada parte."
         ),
         "import.expected_columns": "Colunas esperadas no cabeçalho:",
         "import.file": "Arquivo CSV",

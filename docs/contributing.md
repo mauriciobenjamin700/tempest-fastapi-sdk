@@ -131,4 +131,4 @@ git push origin v0.20.0
 
 O target **recusa** rodar com a árvore suja ou sem a entrada `## [0.20.0]` no `CHANGELOG.md` — escreva o changelog antes. Sem `SUBJECT`, a mensagem do commit cai no genérico `chore: release v0.20.0` em vez do `feat: vX.Y.Z — assunto` que o projeto usa.
 
-Depois do push da `main` e da tag, a publicação roda na máquina do mantenedor: `make publish VERSION=X.Y.Z` confere tag, versões, lock e audit, builda, sobe para o PyPI com um token do projeto (`UV_PUBLISH_TOKEN`, nunca no repositório) e cria a GitHub Release; `make docs-deploy` atualiza o site. Nada roda no GitHub Actions.
+Depois do push da `main` e da tag, a publicação roda na máquina do mantenedor: `make publish VERSION=X.Y.Z` confere tag, versões, lock e audit, builda, sobe para o PyPI com um token do projeto e cria a GitHub Release. O token é digitado no prompt ou chega pelo stdin, nunca exportado: o script recusa começar com `UV_PUBLISH_TOKEN` no ambiente, porque o audit, o build e o `twine` rodam código que o `uv.lock` não fixa, e entrega o token só ao `uv publish`; `make docs-deploy` atualiza o site. Nada roda no GitHub Actions.
