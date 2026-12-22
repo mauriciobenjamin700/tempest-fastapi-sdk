@@ -44,6 +44,9 @@ from tempest_fastapi_sdk.vision.mapping import (
     to_segmentation_schemas as to_segmentation_schemas,
 )
 from tempest_fastapi_sdk.vision.router import (
+    DEFAULT_MAX_CONCURRENT_IMAGE_DECODES as DEFAULT_MAX_CONCURRENT_IMAGE_DECODES,
+)
+from tempest_fastapi_sdk.vision.router import (
     DEFAULT_MAX_IMAGE_PIXELS as DEFAULT_MAX_IMAGE_PIXELS,
 )
 from tempest_fastapi_sdk.vision.router import (
@@ -125,6 +128,7 @@ def __getattr__(name: str) -> Any:
 
 
 __all__: list[str] = [
+    "DEFAULT_MAX_CONCURRENT_IMAGE_DECODES",
     "DEFAULT_MAX_IMAGE_PIXELS",
     "DEFAULT_MAX_IMAGE_UPLOAD_BYTES",
     "AsyncVisionTask",

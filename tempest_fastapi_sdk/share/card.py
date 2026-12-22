@@ -262,6 +262,13 @@ class _BrandRenderer:
     ) -> str:
         """Cut ``text`` with ``…`` until it fits ``width``.
 
+        The cut point is found by binary search over the prefix length, so
+        a text of ``n`` characters costs ``O(log n)`` measurements instead
+        of one per removed character. Card text comes from the consumer's
+        resolver and the ``og.png`` route renders on every request, so a
+        linear scan made render time quadratic in the text length (an
+        8000-character title took about two seconds per request).
+
         Args:
             draw (PillowDraw): The drawing, to measure.
             text (str): The text.
@@ -273,10 +280,15 @@ class _BrandRenderer:
         """
         if draw.textlength(text, font=font) <= width:
             return text
-        clipped = text
-        while clipped and draw.textlength(clipped.rstrip() + "…", font=font) > width:
-            clipped = clipped[:-1]
-        return clipped.rstrip() + "…"
+        low = 0
+        high = len(text) - 1
+        while low < high:
+            middle = (low + high + 1) // 2
+            if draw.textlength(text[:middle].rstrip() + "…", font=font) <= width:
+                low = middle
+            else:
+                high = middle - 1
+        return text[:low].rstrip() + "…"
 
     def _fit(
         self,
