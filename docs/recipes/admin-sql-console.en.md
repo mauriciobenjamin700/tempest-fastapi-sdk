@@ -201,6 +201,14 @@ someone hides a table they should not read.
     `['orders']`, not `recent`. Otherwise an `allowed_tables` policy would
     refuse a query that only reads what it should.
 
+    Only a reference the SQL scoping rules bind to the CTE is dropped. A
+    schema-qualified reference (`main.secrets`, `public.secrets`) is always
+    the real table, and inside a CTE's own body only the CTEs declared
+    before it are visible (all of them under `RECURSIVE`). So
+    `WITH secrets AS (SELECT 1) SELECT * FROM main.secrets` reports
+    `['secrets']` and a `denied_tables={"secrets"}` policy refuses it — up
+    to 1.6.1 the CTE name hid the real table and the query ran.
+
 ### Multi-statement is refused by default
 
 ```text

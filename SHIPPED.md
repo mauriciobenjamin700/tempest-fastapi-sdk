@@ -5080,6 +5080,15 @@ Segunda reconferência: `_uncached_formulas` lê o XML da primeira aba uma vez
 `=IF(...;"";...)` do Excel) e só olha colunas com cabeçalho; `_convert` faz
 `read_xlsx` + a varredura numa thread, dentro do `_read_semaphore` do reader;
 o `beyond` do m2m para em `FK_OPTION_CAP` ids.
+Auditoria de segurança run-2 (pós-1.6.1): a varredura roda **antes** do
+`read_xlsx`, confere o tamanho declarado do ZIP e recusa linha com mais de
+`XLSX_MAX_COLUMNS` (16 384) células, célula depois de `XFD`, elemento fora
+de `<row>` em `<sheetData>` e aba acima de `ADMIN_XLSX_IMPORT_MAX_CELLS`
+(`ADMIN_IMPORT_MAX_BYTES`) células, tudo `SpreadsheetTooLargeError`; o
+upload de 178 KB que levava o openpyxl a ~1,36 GB é recusado com o RSS de
+base. `make_admin_router(frame_ancestors="'none'")` manda
+`frame-ancestors`/`X-Frame-Options` em toda resposta do admin
+(`admin/_frame_guard.py`).
 
 ### Admin: impersonar, contagem estimada, restaurar pelo histórico e busca global (#804, 2026-11-22)
 

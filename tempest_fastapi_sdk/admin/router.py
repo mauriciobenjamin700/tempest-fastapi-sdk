@@ -21,6 +21,10 @@ from fastapi import (
 )
 from fastapi.responses import FileResponse
 
+from tempest_fastapi_sdk.admin._frame_guard import (
+    ADMIN_DEFAULT_FRAME_ANCESTORS,
+    make_frame_guard_route,
+)
 from tempest_fastapi_sdk.admin._router_base import _SCRIPTS_SUBPATH as _SCRIPTS_SUBPATH
 from tempest_fastapi_sdk.admin._router_base import _STATIC_DIR as _STATIC_DIR
 from tempest_fastapi_sdk.admin._router_base import _TEMPLATES_DIR as _TEMPLATES_DIR
@@ -278,6 +282,7 @@ def make_admin_router(
     trusted_ip_header: str | None = None,
     session_revocations: AdminSessionRevocations | None = None,
     search_results_per_model: int = ADMIN_SEARCH_RESULTS_PER_MODEL,
+    frame_ancestors: str | None = ADMIN_DEFAULT_FRAME_ANCESTORS,
 ) -> APIRouter:
     """Build the FastAPI router that mounts the admin site.
 
@@ -453,6 +458,17 @@ def make_admin_router(
             change ends every session issued before it, on every replica.
         search_results_per_model (int): Rows the global search lists per
             model. Defaults to :data:`ADMIN_SEARCH_RESULTS_PER_MODEL` (5).
+        frame_ancestors (str | None): CSP ``frame-ancestors`` source list
+            sent on every admin response, so a foreign page cannot frame
+            the panel and turn one decoy click into a write
+            (clickjacking). The default ``"'none'"`` also sends
+            ``X-Frame-Options: DENY``; ``"'self'"`` lets the same origin
+            frame it (``X-Frame-Options: SAMEORIGIN``); any other list
+            (``"'self' https://ops.example"``) goes in the CSP only. A
+            ``Content-Security-Policy`` a route already set keeps its
+            directives and gains ``frame-ancestors``. ``None`` sends
+            neither header — leave it to a reverse proxy that already
+            does.
 
     Returns:
         APIRouter: A router ready to attach via ``app.include_router``.
@@ -542,7 +558,11 @@ def make_admin_router(
     else:
         resolved_login_ip_throttle = None
 
-    router = APIRouter(prefix=prefix, include_in_schema=False)
+    router = APIRouter(
+        prefix=prefix,
+        include_in_schema=False,
+        route_class=make_frame_guard_route(frame_ancestors),
+    )
     router.include_router(make_htmx_router(prefix=_SCRIPTS_SUBPATH))
 
     @router.get("/static/{path:path}", name="admin_static")
