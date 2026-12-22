@@ -6239,7 +6239,9 @@ real está escrito, não executado.
 `httpx.AsyncClient` que ele criou; `GoogleDriveUploadStorage.from_settings`
 delega a ele. `GoogleDriveSettings.google_drive_configured` responde se as
 credenciais do modo escolhido estão preenchidas. `find_folder_path` acha um
-caminho de pastas sem criar nada. Cache de pastas resolvidas fica com o
+caminho de pastas sem criar nada. Sem `root_id`, os dois percorrem a partir
+da mesma raiz (Shared Drive `drive_id`, senão o `root` do Meu Drive) e não
+reaproveitam pasta aninhada de mesmo nome. Cache de pastas resolvidas fica com o
 consumidor. Testes: `tests/settings/test_google_drive_settings.py` e
 `tests/integrations/storage/google_drive/test_folders.py`. Receita:
 `docs/recipes/google-drive.md`, seção "Um client, várias pastas".

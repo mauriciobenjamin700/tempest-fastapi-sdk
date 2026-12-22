@@ -299,6 +299,35 @@ def _committed_bytes(response: httpx.Response) -> int:
         ) from None
 
 
+_MY_DRIVE_ROOT: str = "root"
+"""Drive API alias of the My Drive root folder, usable in ``parents``."""
+
+
+def _starting_parent(root_id: str | None, drive_id: str | None) -> str:
+    """Resolve the folder a path walk starts from.
+
+    ``ensure_folder_path`` and ``find_folder_path`` share it so the lookup and
+    the creation of the first segment happen under the same parent. Without
+    it the first lookup ran with no parent restriction and reused a folder of
+    the same name nested anywhere, while the creation went to the root of My
+    Drive (#1113).
+
+    Args:
+        root_id (str | None): Explicit starting folder id.
+        drive_id (str | None): Shared Drive id, whose root folder id is the
+            drive id itself.
+
+    Returns:
+        str: ``root_id``, else ``drive_id``, else ``"root"``, the Drive API
+        alias of the My Drive root folder.
+    """
+    if root_id is not None:
+        return root_id
+    if drive_id is not None:
+        return drive_id
+    return _MY_DRIVE_ROOT
+
+
 __all__: list[str] = [
     "DEFAULT_MAX_RETRIES",
     "DEFAULT_UPLOAD_CHUNK_SIZE",

@@ -93,6 +93,7 @@ from tempest_fastapi_sdk.integrations.storage.google_drive._client_support impor
     _is_retryable,
     _retry_after,
     _session_not_found,
+    _starting_parent,
 )
 from tempest_fastapi_sdk.integrations.storage.google_drive._client_support import (
     escape_query_value as escape_query_value,
@@ -524,8 +525,10 @@ class GoogleDriveClient:
         Args:
             segments (Sequence[str]): Folder names from top to leaf (for
                 example ``["machine-a", "postgres"]``).
-            root_id (str | None): Starting parent folder id, or ``None`` for
-                the root of My Drive.
+            root_id (str | None): Starting parent folder id. ``None`` starts
+                at the root of the Shared Drive ``drive_id`` when it is given,
+                otherwise at the root of My Drive: the first segment is looked
+                up and created there only, never reused from another folder.
             drive_id (str | None): Shared Drive holding ``root_id``.
 
         Returns:
@@ -543,7 +546,7 @@ class GoogleDriveClient:
                     "ensure_folder_path needs at least one segment or a root_id."
                 )
             return await self.get_file(root_id)
-        current_parent: str | None = root_id
+        current_parent: str = _starting_parent(root_id, drive_id)
         current: GoogleDriveFile | None = None
         for segment in segments:
             if not segment or "/" in segment:
@@ -578,8 +581,9 @@ class GoogleDriveClient:
 
         Args:
             segments (Sequence[str]): Folder names from top to leaf.
-            root_id (str | None): Starting parent folder id, or ``None`` to
-                start the lookup with no parent restriction.
+            root_id (str | None): Starting parent folder id. ``None`` starts
+                at the same root :meth:`ensure_folder_path` uses: the Shared
+                Drive ``drive_id`` when it is given, otherwise My Drive.
             drive_id (str | None): Shared Drive holding ``root_id``.
 
         Returns:
@@ -598,7 +602,7 @@ class GoogleDriveClient:
                     "find_folder_path needs at least one segment or a root_id."
                 )
             return await self.get_file(root_id)
-        current_parent: str | None = root_id
+        current_parent: str = _starting_parent(root_id, drive_id)
         current: GoogleDriveFile | None = None
         for segment in segments:
             if not segment or "/" in segment:
