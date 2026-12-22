@@ -43,7 +43,10 @@ class ScriptedBackend:
         return "done"
 
 
-def _drawing_tool() -> AgentTool:
+def _drawing_tool(
+    media_type: str = "image/png",
+    data: bytes = b"\x89PNG-fake",
+) -> AgentTool:
     async def handler(
         arguments: dict[str, Any],
         _context: AgentContext,
@@ -53,8 +56,8 @@ def _drawing_tool() -> AgentTool:
             artifacts=[
                 AgentArtifact(
                     name=str(arguments.get("filename", "out.png")),
-                    media_type="image/png",
-                    data=b"\x89PNG-fake",
+                    media_type=media_type,
+                    data=data,
                     description="a drawing",
                 )
             ],
@@ -72,10 +75,11 @@ def _client(
     replies: list[dict[str, Any]],
     *,
     store: InMemoryAgentRunSink | None = None,
+    tool: AgentTool | None = None,
 ) -> TestClient:
     agent = Agent(
         ScriptedBackend(replies),
-        tools=[_drawing_tool()],
+        tools=[tool or _drawing_tool()],
         run_sink=store,
     )
     app = FastAPI()
@@ -184,6 +188,35 @@ class TestHistoryEndpoints:
         assert response.status_code == 200
         assert response.headers["content-type"] == "image/png"
         assert response.content == b"\x89PNG-fake"
+        assert response.headers["content-disposition"].startswith("inline;")
+        assert response.headers["x-content-type-options"] == "nosniff"
+
+    @pytest.mark.parametrize("media_type", ["text/html", "image/svg+xml"])
+    def test_an_active_artifact_is_a_sandboxed_attachment(
+        self,
+        media_type: str,
+    ) -> None:
+        """A tool-chosen active type is not rendered as a page of the API.
+
+        The artifact's media type comes from whatever produced it — an MCP
+        server's ``mime_type`` included — so ``text/html`` or SVG with a
+        ``<script>`` must not run on the API origin with the owner's cookies.
+        """
+        store = InMemoryAgentRunSink(max_runs=5)
+        client = _client(
+            [
+                {"content": "", "tool_calls": [_call("draw", filename="page")]},
+                {"content": "done", "tool_calls": []},
+            ],
+            store=store,
+            tool=_drawing_tool(media_type, b"<script>alert(1)</script>"),
+        )
+        run_id = client.post("/api/agent/run", json={"goal": "draw"}).json()["run_id"]
+        response = client.get(f"/api/agent/runs/{run_id}/artifacts/page")
+        assert response.status_code == 200
+        assert response.headers["content-disposition"].startswith("attachment;")
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert "sandbox" in response.headers["content-security-policy"]
 
     def test_unknown_artifact_is_404(self) -> None:
         store = InMemoryAgentRunSink(max_runs=5)

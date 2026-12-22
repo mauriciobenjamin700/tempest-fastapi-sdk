@@ -6438,3 +6438,23 @@ extrator é logada em `tempest.slow_request` e nunca vira 500.
 `pool_wait_ms` vem do escopo `track_pool_wait()` (#1122), `None` sem
 `PoolMetrics` anexado. Testes: `tests/api/test_slow_request.py`.
 Receita: `docs/recipes/http/slow-requests.md`.
+
+## Endurecimento de integrações: MCP, agentes, alertas, OpenPix, Apify e RevenueCat (auditoria run-2)
+
+- `add_fastapi_routes`: cada chamada em processo confere a rota em que a
+  aplicação vai cair e responde `404` fora da seleção — `/` num argumento de
+  caminho não alcança rota não publicada.
+- `MCPToolset.tools(reserved=...)` recusa nome remoto já tomado por
+  ferramenta local (o `Agent` despacha pelo nome, último vence).
+- Download de artefato do `make_agent_router` com
+  `DEFAULT_STATIC_SECURITY_HEADERS` e `attachment` fora de
+  `INLINE_SAFE_MEDIA_TYPES`.
+- `OpenPixPixProvider.refund_pix_charge` manda o `POST` uma vez, por cópia do
+  transporte com `max_attempts=1`.
+- `extract_instagram_username` linear no tamanho do texto.
+- `AlertNotifier(max_tracked_keys=...)` com `DEFAULT_ALERT_MAX_TRACKED_KEYS`:
+  store em memória com teto e expiração por heap.
+- `RevenueCatEvent`/`SubscriptionSnapshot` com `transferred_from` e
+  `transferred_to`; o `apply_event` da receita filtra ambiente, trata
+  `TRANSFER`, ignora `NO_CHANGE`/`UNKNOWN` e ordena por `last_event_at`
+  (`tests/integrations/subscriptions/revenuecat/test_recipe.py`).

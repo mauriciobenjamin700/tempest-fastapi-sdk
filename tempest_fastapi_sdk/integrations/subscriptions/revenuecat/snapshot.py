@@ -30,9 +30,12 @@ that justifies it:
   ``EXPERIMENT_ENROLLMENT``, ``VIRTUAL_CURRENCY_TRANSACTION``,
   ``SUBSCRIBER_ALIAS``, ``PURCHASE_REDEEMED``, ``INVOICE_ISSUANCE``, the two
   ``PRICE_INCREASE_CONSENT_*``) map to ``NO_CHANGE``. ``TRANSFER`` moves
-  purchases between App User IDs; the webhooks page recommends re-reading
-  the customer through ``GET /subscribers`` after any webhook, which is the
-  right answer for it.
+  purchases between App User IDs and carries no ``app_user_id``: the
+  snapshot names both sides in ``transferred_from`` / ``transferred_to``,
+  and the account in ``transferred_from`` lost its entitlements — a handler
+  keyed on ``app_user_id`` alone never revokes it. The webhooks page also
+  recommends re-reading the customer through ``GET /subscribers`` after any
+  webhook.
 * A type this release does not know maps to ``UNKNOWN`` instead of raising:
   RevenueCat documents that new event types may appear without an API
   version change.
@@ -117,6 +120,10 @@ class SubscriptionSnapshot:
         reason (str | None): ``cancel_reason`` or ``expiration_reason``.
         event_at (datetime | None): When RevenueCat generated the event, UTC.
             Order by this to discard a late delivery of an older event.
+        transferred_from (tuple[str, ...]): On ``TRANSFER``, the App User
+            IDs that lost the purchases (and their entitlements).
+        transferred_to (tuple[str, ...]): On ``TRANSFER``, the App User IDs
+            that received them.
     """
 
     status: SubscriptionStatusEnum
@@ -136,6 +143,8 @@ class SubscriptionSnapshot:
     grace_period_end: datetime | None = None
     reason: str | None = None
     event_at: datetime | None = None
+    transferred_from: tuple[str, ...] = field(default_factory=tuple)
+    transferred_to: tuple[str, ...] = field(default_factory=tuple)
 
 
 _E = RevenueCatEventTypeEnum
@@ -249,6 +258,8 @@ def normalize(event: RevenueCatEvent) -> SubscriptionSnapshot:
         grace_period_end=_from_ms(event.grace_period_expiration_at_ms),
         reason=event.cancel_reason or event.expiration_reason,
         event_at=_from_ms(event.event_timestamp_ms),
+        transferred_from=tuple(event.transferred_from),
+        transferred_to=tuple(event.transferred_to),
     )
 
 

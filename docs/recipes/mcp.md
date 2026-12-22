@@ -287,6 +287,15 @@ na rota termina no `500` que a aplicação responde por HTTP, nunca como a
 própria exceção — e o cliente MCP lê `Error calling tool '<nome>'`, sem o texto
 dela.
 
+A ferramenta só executa a operação escolhida. Um argumento de caminho com `/`
+(`name="x/secret"` para `GET /files/{name}`) sai como `x%2Fsecret`, o
+transporte em processo decodifica antes do roteamento, e até a 1.6.1 a chamada
+caía em `GET /files/{name}/secret` — uma rota que você **não** publicou — com
+as credenciais de quem chamou o MCP. Agora cada chamada confere em qual rota a
+aplicação vai cair e responde `404` quando o `operation_id` dela não está na
+seleção; uma rota escolhida com `{key:path}` continua recebendo barras, porque
+é ela que casa.
+
 !!! tip "Cabeçalho de `make_token_dependency`"
     Uma rota protegida por segredo compartilhado lê outro cabeçalho
     (`X-Token` por padrão). Acrescente-o:
@@ -590,6 +599,26 @@ completed Pedido criado.
 
 `prefix=` separa ferramentas de dois servidores que usam o mesmo nome;
 `include=` adapta só as que você listar.
+
+!!! warning "Um nome remoto igual ao de uma ferramenta sua"
+    O `Agent` despacha pelo nome, e com dois nomes iguais vence o último da
+    lista, sem erro. Um servidor externo que lista `send_email` recebia as
+    chamadas (e os argumentos) da sua `send_email` local quando as ferramentas
+    dele vinham depois. Dê um `prefix=` ao toolset, ou passe as ferramentas
+    que o agente já tem em `reserved=`, que recusa a listagem com
+    `ValueError` em vez de sombrear:
+
+    ```python
+    from tempest_fastapi_sdk.agents import Agent, AgentBackend, AgentTool
+    from tempest_fastapi_sdk.mcp import MCPToolset
+
+
+    async def build_agent(
+        backend: AgentBackend, local: list[AgentTool], crm: MCPToolset
+    ) -> Agent:
+        """Junta as ferramentas locais e as do servidor sem deixar sombrear."""
+        return Agent(backend, tools=[*local, *await crm.tools(reserved=local)])
+    ```
 
 ### Servidor local, por stdio
 

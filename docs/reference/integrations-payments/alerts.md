@@ -12,6 +12,7 @@ Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumi
 
 ::: tempest_fastapi_sdk.alerts.notifier.AlertNotifier
 ::: tempest_fastapi_sdk.alerts.notifier.SUPPRESSED_COUNT_TTL_SECONDS
+::: tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS
 ::: tempest_fastapi_sdk.alerts.channels.EmailAlertChannel
 ::: tempest_fastapi_sdk.alerts.protocols.AdminMailer
 ::: tempest_fastapi_sdk.alerts.protocols.AlertChannel
