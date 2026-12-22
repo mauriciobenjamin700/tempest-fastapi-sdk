@@ -45,7 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Pisos de `tempest-common` `>=0.6.0`, `tempest-geo` `>=0.2.0` e `tempest-agents` `>=0.2.0`** em toda dependência do SDK (base e extras). As três versões trazem as correções da auditoria de segurança run-2 que moram fora do SDK: redação de cookie e header sensível no `before_send` do Sentry, expiração por heap no `InMemoryThrottleBackend`, `pattern` no `VoucherDocument.height`, `encrypt_existing` que só pula objeto autenticado pelo anel de chaves (tempest-common); corte de cadeia antes do map matching, `TrafficPrivacy.max_pending_fixes` e LRU no `fuzzy_cache` do `parse_trip_intent` (tempest-geo); validação dos argumentos de ferramenta contra `Tool.parameters` e `AIChatPipeline(max_tool_calls=10)` (tempest-agents).
+- **Pisos de `tempest-common` `>=0.6.0`, `tempest-geo` `>=0.2.0` e `tempest-agents` `>=0.2.0`** em toda dependência do SDK (base e extras). As três versões trazem as correções da auditoria de segurança run-2 que moram fora do SDK: redação de cookie e header sensível no `before_send` do Sentry, expiração por heap no `InMemoryThrottleBackend`, `pattern` no `VoucherDocument.height`, `encrypt_existing` que só pula objeto autenticado pelo anel de chaves (tempest-common); corte de cadeia antes do map matching, `TrafficPrivacy.max_pending_fixes` e LRU no `fuzzy_cache` do `parse_trip_intent` (tempest-geo); validação dos argumentos de ferramenta contra `Tool.parameters` e `AIChatPipeline(max_tool_calls=10)` (tempest-agents). `tempest_fastapi_sdk.geo.trip_vocabulary` passa a re-exportar `TRIP_FUZZY_CACHE_MAX_ENTRIES` e `TRIP_FUZZY_CACHE_MAX_PHRASE_CHARS`, as duas constantes novas do tempest-geo.
 
 ## [1.6.1] — 2026-12-21
 

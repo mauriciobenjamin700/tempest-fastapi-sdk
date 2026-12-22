@@ -30,6 +30,12 @@ from tempest_geo.trip_vocabulary import STATE_QUALIFIERS as STATE_QUALIFIERS
 from tempest_geo.trip_vocabulary import TODAY_WORDS as TODAY_WORDS
 from tempest_geo.trip_vocabulary import TOMORROW_WORD as TOMORROW_WORD
 from tempest_geo.trip_vocabulary import (
+    TRIP_FUZZY_CACHE_MAX_ENTRIES as TRIP_FUZZY_CACHE_MAX_ENTRIES,
+)
+from tempest_geo.trip_vocabulary import (
+    TRIP_FUZZY_CACHE_MAX_PHRASE_CHARS as TRIP_FUZZY_CACHE_MAX_PHRASE_CHARS,
+)
+from tempest_geo.trip_vocabulary import (
     TRIP_FUZZY_CANDIDATE_CUTOFF as TRIP_FUZZY_CANDIDATE_CUTOFF,
 )
 from tempest_geo.trip_vocabulary import TRIP_FUZZY_CUTOFF as TRIP_FUZZY_CUTOFF
@@ -64,6 +70,8 @@ __all__: list[str] = [
     "STATE_QUALIFIERS",
     "TODAY_WORDS",
     "TOMORROW_WORD",
+    "TRIP_FUZZY_CACHE_MAX_ENTRIES",
+    "TRIP_FUZZY_CACHE_MAX_PHRASE_CHARS",
     "TRIP_FUZZY_CANDIDATE_CUTOFF",
     "TRIP_FUZZY_CUTOFF",
     "TRIP_FUZZY_MIN_CHARS",
