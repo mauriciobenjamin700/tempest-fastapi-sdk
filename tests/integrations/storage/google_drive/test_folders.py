@@ -312,14 +312,54 @@ class TestFindFolderPath:
             assert fake.folder_post_count() == 0
 
 
-async def test_find_folder_path_without_root_is_not_restricted_to_the_root() -> None:
-    """Without ``root_id`` the first segment matches a nested folder too."""
-    fake = FolderFakeDrive()
-    async with httpx.AsyncClient(transport=httpx.MockTransport(fake.handler)) as http:
-        client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
-        nested = await client.ensure_folder_path(["outra", "x"], root_id="root-a")
+class TestPathWalkWithoutRoot:
+    """Without ``root_id`` both walks start at the same root folder (#1113)."""
 
-        found = await client.find_folder_path(["x"])
+    async def test_ensure_does_not_reuse_a_nested_folder_of_the_same_name(
+        self,
+    ) -> None:
+        fake = FolderFakeDrive()
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(fake.handler)
+        ) as http:
+            client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
+            nested = await client.ensure_folder_path(["outra", "x"], root_id="root-a")
 
-        assert found is not None
-        assert found.id == nested.id
+            top = await client.ensure_folder_path(["x"])
+
+            assert top.id != nested.id
+            assert fake.items[top.id]["parents"] == ["root"]
+
+    async def test_find_matches_what_ensure_created_and_skips_nested(self) -> None:
+        fake = FolderFakeDrive()
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(fake.handler)
+        ) as http:
+            client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
+            await client.ensure_folder_path(["outra", "x"], root_id="root-a")
+            assert await client.find_folder_path(["x"]) is None
+
+            top = await client.ensure_folder_path(["x", "y"])
+            found = await client.find_folder_path(["x", "y"])
+
+            assert found is not None
+            assert found.id == top.id
+
+    async def test_shared_drive_walk_starts_at_the_drive_root(self) -> None:
+        fake = FolderFakeDrive()
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(fake.handler)
+        ) as http:
+            client = GoogleDriveClient(token_provider=_StaticToken(), http_client=http)
+            leaf = await client.ensure_folder_path(["backups"], drive_id="drive-9")
+            found = await client.find_folder_path(["backups"], drive_id="drive-9")
+
+            assert fake.items[leaf.id]["parents"] == ["drive-9"]
+            assert found is not None
+            assert found.id == leaf.id
+            first_query = next(
+                parse_qs(r.url.query.decode())["q"][0]
+                for r in fake.requests
+                if r.method == "GET" and r.url.path == "/drive/v3/files"
+            )
+            assert "'drive-9' in parents" in first_query

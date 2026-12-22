@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`GoogleDriveClient.ensure_folder_path` e `find_folder_path` sem `root_id` começam na raiz** (#1113). Antes, a busca do primeiro segmento não tinha filtro de pai: o `ensure_folder_path(["x"])` reaproveitava uma pasta `x` aninhada em qualquer lugar em vez de criar na raiz do Meu Drive, como a docstring dizia, e com `drive_id` sem `root_id` criava no Meu Drive, fora do Shared Drive. Agora os dois começam em `root_id`, senão na raiz do Shared Drive `drive_id`, senão na raiz do Meu Drive (o alias `root` da API), e buscam e criam o primeiro segmento só ali; o `find_folder_path` acha exatamente o que o `ensure_folder_path` criou. Quem dependia de achar uma pasta aninhada sem `root_id` passa o `root_id` dela. Testes: `tests/integrations/storage/google_drive/test_folders.py` (`TestPathWalkWithoutRoot`).
+
 ## [1.6.0] — 2026-12-21
 
 ### Added
