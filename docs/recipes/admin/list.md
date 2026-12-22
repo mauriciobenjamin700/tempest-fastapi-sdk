@@ -154,8 +154,19 @@ uv add "tempest-fastapi-sdk[admin,spreadsheet]"
   `ADMIN_XLSX_IMPORT_MAX_ROWS` linhas (`ADMIN_IMPORT_MAX_BYTES // 16`,
   32 768) e `ADMIN_XLSX_IMPORT_MAX_UNCOMPRESSED_BYTES` descompactados
   (32 × o teto, 16 MiB), proporcionais ao teto do CSV; acima deles a
-  prévia responde `400` dizendo os dois limites. Uma planilha de linhas com
+  prévia responde `400` dizendo os limites. Uma planilha de linhas com
   menos de 16 bytes de CSV pode ser recusada mesmo cabendo nos 512 KiB.
+- **Forma da aba.** Antes do openpyxl abrir o arquivo, a aba é lida em
+  streaming e recusada (o mesmo `400`) quando uma linha tem mais de
+  `XLSX_MAX_COLUMNS` células (16 384, a coluna `XFD` do Excel), quando uma
+  célula aponta para depois de `XFD`, quando há elemento dentro de
+  `<sheetData>` fora de uma linha, ou quando a aba passa de
+  `ADMIN_XLSX_IMPORT_MAX_CELLS` células (`ADMIN_IMPORT_MAX_BYTES`, 524 288 —
+  cada célula do CSV custa ao menos um byte). Célula fora das colunas com
+  cabeçalho e célula vazia formatada contam também. Até a 1.6.1 um upload
+  de 178 KB com uma linha de ~3,9 milhões de `<c/>` levava a leitura a
+  ~1,36 GB de RSS; agora é recusado com o RSS do processo no nível de
+  base.
 
 !!! info "Sem o extra"
     O openpyxl só é carregado quando um `.xlsx` é pedido. Sem o extra, o

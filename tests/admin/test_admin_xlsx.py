@@ -348,7 +348,7 @@ async def test_sheet_past_the_row_limit_is_refused_clearly(
         files={"file": ("t.xlsx", raw, XLSX_MEDIA_TYPE)},
     )
     assert resp.status_code == 400
-    assert "The workbook passes the import limits (2 rows, 16 MiB" in resp.text
+    assert "The workbook passes the import limits (2 rows," in resp.text
 
 
 def test_reader_limits_scale_with_the_import_cap() -> None:
