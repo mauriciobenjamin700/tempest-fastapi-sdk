@@ -12,7 +12,7 @@ from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from fastapi import Request
+from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse
 
 from tempest_fastapi_sdk.auth._login_flow import throttled_login
@@ -20,9 +20,11 @@ from tempest_fastapi_sdk.auth._router_support import (
     LOGIN_THROTTLED_MESSAGE,
     SignupHook,
 )
+from tempest_fastapi_sdk.auth.exceptions import ImpersonatedSessionForbiddenException
 from tempest_fastapi_sdk.auth.locale import LOCALE_QUERY_PARAM, resolve_locale
 from tempest_fastapi_sdk.auth.page_renderer import render_auth_page
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip
+from tempest_fastapi_sdk.utils.token_types import token_actor
 
 if TYPE_CHECKING:
     from fastapi import APIRouter
@@ -41,6 +43,47 @@ if TYPE_CHECKING:
     )
     from tempest_fastapi_sdk.settings.mixins import AuthSettings
     from tempest_fastapi_sdk.utils.throttle import AttemptThrottle
+
+
+def make_impersonation_guard(
+    claims_dep: Callable[..., Coroutine[Any, Any, dict[str, Any] | None]],
+) -> Callable[..., Awaitable[None]]:
+    """Build the dependency that refuses an impersonated session.
+
+    An admin impersonation token carries ``act`` (RFC 8693) and is
+    otherwise an ordinary access token, so every route behind
+    ``current_user_dep`` accepted it. The routes that add, replace or
+    remove a way into the account list this dependency, so an operator
+    cannot install a factor of their own on the account or trade the
+    short, attributable token for a refreshable pair without ``act``.
+
+    Args:
+        claims_dep (Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]):
+            The dependency resolving the request's access token to its
+            verified claims.
+
+    Returns:
+        Callable[..., Awaitable[None]]: The dependency, for
+        ``dependencies=[Depends(...)]``.
+    """
+
+    async def refuse_impersonated_session(
+        claims: dict[str, Any] | None = Depends(claims_dep),
+    ) -> None:
+        """Raise when the access token was signed for an impersonation.
+
+        Args:
+            claims (dict[str, Any] | None): The verified claims of the
+                request's access token.
+
+        Raises:
+            ImpersonatedSessionForbiddenException: When the token carries
+                an ``act`` claim.
+        """
+        if claims is not None and token_actor(claims) is not None:
+            raise ImpersonatedSessionForbiddenException()
+
+    return refuse_impersonated_session
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +147,10 @@ class AuthRouterContext:
             dependency resolving the bearer to a user.
         current_claims_dep (Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]):
             The dependency resolving the bearer to its claims.
+        refuse_impersonated_dep (Callable[..., Awaitable[None]]):
+            The dependency the routes that change sign-in factors list, so
+            an impersonated session is refused with ``403``
+            (:func:`make_impersonation_guard`).
         webauthn (WebAuthnService | None): The passkey service.
         oauth_clients (Mapping[str, OAuthClient] | None): Social login
             clients by provider name.
@@ -146,6 +193,7 @@ class AuthRouterContext:
     authenticated_responses: dict[int | str, dict[str, Any]]
     current_user_dep: Callable[..., Awaitable[Any]]
     current_claims_dep: Callable[..., Coroutine[Any, Any, dict[str, Any] | None]]
+    refuse_impersonated_dep: Callable[..., Awaitable[None]]
     webauthn: WebAuthnService | None
     oauth_clients: Mapping[str, OAuthClient] | None
 

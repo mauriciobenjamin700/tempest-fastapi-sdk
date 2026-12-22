@@ -50,6 +50,7 @@ def install_webauthn_routes(ctx: AuthRouterContext) -> None:
     auth_settings = ctx.auth_settings
     authenticated_responses = ctx.authenticated_responses
     current_user_dep = ctx.current_user_dep
+    refuse_impersonated = Depends(ctx.refuse_impersonated_dep)
     recovery_code_model = ctx.recovery_code_model
     resolved_mfa_throttle = ctx.resolved_mfa_throttle
     route_docs = ctx.route_docs
@@ -71,6 +72,7 @@ def install_webauthn_routes(ctx: AuthRouterContext) -> None:
 
         @router.post(
             "/webauthn/register/begin",
+            dependencies=[refuse_impersonated],
             responses=authenticated_responses,
             response_model=WebAuthnOptionsSchema,
             summary=route_docs.summary("auth.webauthn_register_begin"),
@@ -124,6 +126,7 @@ def install_webauthn_routes(ctx: AuthRouterContext) -> None:
 
         @router.post(
             "/webauthn/register/complete",
+            dependencies=[refuse_impersonated],
             responses=authenticated_responses,
             response_model=WebAuthnCredentialSchema,
             summary=route_docs.summary("auth.webauthn_register_complete"),
@@ -245,6 +248,7 @@ def install_webauthn_routes(ctx: AuthRouterContext) -> None:
 
         @router.post(
             "/webauthn/credentials/delete",
+            dependencies=[refuse_impersonated],
             responses=authenticated_responses,
             status_code=status.HTTP_204_NO_CONTENT,
             summary=route_docs.summary("auth.webauthn_delete_credential"),

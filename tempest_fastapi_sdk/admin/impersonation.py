@@ -94,7 +94,12 @@ def make_jwt_impersonation_handler(
     (:func:`~tempest_fastapi_sdk.utils.token_actor` reads it back, so a sensitive
     route can refuse an impersonated session). ``iat`` / ``exp`` come from
     :meth:`JWTUtils.encode` with ``ttl``. The token is otherwise an ordinary
-    access token: every route that accepts the user's own token accepts it.
+    access token: every route that accepts the user's own token accepts it,
+    except the routes of :func:`~tempest_fastapi_sdk.auth.make_auth_router`
+    that add, replace or remove a way into the account (MFA enrollment,
+    passkey registration, password and email change, provider unlink),
+    which answer ``403``
+    (:class:`~tempest_fastapi_sdk.auth.ImpersonatedSessionForbiddenException`).
 
     Args:
         jwt (JWTUtils): The helper the app verifies its access tokens with.

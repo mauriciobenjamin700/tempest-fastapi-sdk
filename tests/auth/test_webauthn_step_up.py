@@ -296,3 +296,79 @@ class TestAnMfaAccountAlsoProvesTheSecondFactor:
         assert first.status_code == 200, first.text
         assert first.json()["challenge_id"]
         assert replayed.status_code == 401, replayed.text
+
+
+class TestTheCeremonyBelongsToWhoProvedTheFactors:
+    """The step-up at ``begin`` binds the account that finishes the ceremony.
+
+    The ceremony state was stored under a random ``challenge_id`` with no
+    owner, and ``/register/complete`` saved the credential for whoever the
+    bearer token named. Someone with an account of their own and a victim's
+    leaked token passed the step-up with their own password, then completed
+    with the victim's token: the passkey landed on the victim, with neither
+    the victim's password nor the second factor ever presented.
+    """
+
+    async def test_complete_with_another_accounts_token_is_refused(
+        self, session: AsyncSession
+    ) -> None:
+        service, webauthn = _services()
+        victim_headers, _ = await _account(service, session, mfa=True)
+        attacker, _ = await service.signup(
+            session, email="attacker@example.com", password=PASSWORD
+        )
+        attacker_access, _ = await service.issue_token_pair(session, attacker)
+        await session.commit()
+        attacker_headers = {"Authorization": f"Bearer {attacker_access}"}
+        device = SoftwareAuthenticator(rp_id=RP_ID)
+        async with _client(service, webauthn, session) as client:
+            begin = await client.post(
+                "/auth/webauthn/register/begin",
+                headers=attacker_headers,
+                json={"current_password": PASSWORD},
+            )
+            assert begin.status_code == 200, begin.text
+            complete = await client.post(
+                "/auth/webauthn/register/complete",
+                headers=victim_headers,
+                json={
+                    "challenge_id": begin.json()["challenge_id"],
+                    "credential": device.register(
+                        begin.json()["options"], origin=ORIGIN
+                    ),
+                },
+            )
+        assert complete.status_code == 401, complete.text
+        assert complete.json() == {
+            "detail": "WebAuthn challenge does not belong to this ceremony",
+            "code": "UNAUTHORIZED",
+            "details": {},
+        }
+        assert await _credential_count(session) == 0
+
+    async def test_a_login_challenge_does_not_register(
+        self, session: AsyncSession
+    ) -> None:
+        service, webauthn = _services()
+        headers, _ = await _account(service, session, mfa=False)
+        device = SoftwareAuthenticator(rp_id=RP_ID)
+        async with _client(service, webauthn, session) as client:
+            begin = await client.post(
+                "/auth/webauthn/register/begin",
+                headers=headers,
+                json={"current_password": PASSWORD},
+            )
+            login = await client.post("/auth/webauthn/authenticate/begin", json={})
+            assert login.status_code == 200, login.text
+            complete = await client.post(
+                "/auth/webauthn/register/complete",
+                headers=headers,
+                json={
+                    "challenge_id": login.json()["challenge_id"],
+                    "credential": device.register(
+                        begin.json()["options"], origin=ORIGIN
+                    ),
+                },
+            )
+        assert complete.status_code == 401, complete.text
+        assert await _credential_count(session) == 0

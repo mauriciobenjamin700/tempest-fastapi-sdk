@@ -488,7 +488,10 @@ def _build_auth_service(
     ``token_model`` is the abstract :class:`BaseUserTokenModel`: the service
     requires one, and none of the methods the CLI calls (``mfa_enroll``,
     ``mfa_confirm``, ``is_mfa_enrolled``, ``change_password_with_mfa``,
-    ``mfa_reset``) reads the single-use-link table.
+    ``mfa_reset``) reads the single-use-link table. So the pending
+    password-reset and email-change links that the HTTP recovery flows
+    spend (``AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS``) are left as they are by
+    the CLI's password change and MFA reset.
 
     Args:
         user_model (type[BaseUserModel]): The concrete user model.

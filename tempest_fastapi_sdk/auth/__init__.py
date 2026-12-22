@@ -24,6 +24,9 @@ from tempest_fastapi_sdk.auth.exceptions import (
     EmailLinkForbiddenException as EmailLinkForbiddenException,
 )
 from tempest_fastapi_sdk.auth.exceptions import (
+    ImpersonatedSessionForbiddenException as ImpersonatedSessionForbiddenException,
+)
+from tempest_fastapi_sdk.auth.exceptions import (
     LoginThrottledException as LoginThrottledException,
 )
 from tempest_fastapi_sdk.auth.exceptions import (
@@ -166,6 +169,7 @@ from tempest_fastapi_sdk.auth.schemas import MFADisableSchema as MFADisableSchem
 from tempest_fastapi_sdk.auth.schemas import (
     MFAEnrollResponseSchema as MFAEnrollResponseSchema,
 )
+from tempest_fastapi_sdk.auth.schemas import MFAEnrollSchema as MFAEnrollSchema
 from tempest_fastapi_sdk.auth.schemas import MFAVerifySchema as MFAVerifySchema
 from tempest_fastapi_sdk.auth.schemas import (
     OAuthAccountSchema as OAuthAccountSchema,
@@ -285,6 +289,7 @@ __all__: list[str] = [
     "FlagGuard",
     "FormCSRF",
     "GuardException",
+    "ImpersonatedSessionForbiddenException",
     "IntrospectionAuth",
     "LoginResponseSchema",
     "LoginSchema",
@@ -294,6 +299,7 @@ __all__: list[str] = [
     "MFAConfirmSchema",
     "MFADisableSchema",
     "MFAEnrollResponseSchema",
+    "MFAEnrollSchema",
     "MFANotEnrolledException",
     "MFAVerifySchema",
     "MemoryWebAuthnChallengeStore",

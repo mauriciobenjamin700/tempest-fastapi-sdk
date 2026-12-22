@@ -16,6 +16,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from tempest_fastapi_sdk.auth._service_core import SIGNUP_PROTECTED_FIELDS
 from tempest_fastapi_sdk.auth._service_dependencies import AuthDependencyFlows
+from tempest_fastapi_sdk.auth._service_mail import (
+    CREDENTIAL_CHANGE_SPENT_PURPOSES,
+)
 from tempest_fastapi_sdk.auth.schemas import (
     ActivationToken,
     ActivationWithheld,
@@ -266,6 +269,9 @@ class AuthAccountFlows(AuthDependencyFlows):
         user = await self.get_user(user_id, session)
         user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
+        await self._spend_recovery_links(
+            session, user_id=user.id, purposes=CREDENTIAL_CHANGE_SPENT_PURPOSES
+        )
         if revoke_passkeys:
             await self.revoke_user_passkeys(session, user_id=user.id)
         if revoke_sessions:

@@ -90,6 +90,9 @@ from tempest_fastapi_sdk.auth._schemas_factors import (
 from tempest_fastapi_sdk.auth._schemas_factors import (
     MFAEnrollResponseSchema as MFAEnrollResponseSchema,
 )
+from tempest_fastapi_sdk.auth._schemas_factors import (
+    MFAEnrollSchema as MFAEnrollSchema,
+)
 from tempest_fastapi_sdk.auth._schemas_factors import MFAVerifySchema as MFAVerifySchema
 from tempest_fastapi_sdk.auth._schemas_factors import (
     OAuthAccountSchema as OAuthAccountSchema,
@@ -141,6 +144,7 @@ __all__: list[str] = [
     "MFAConfirmSchema",
     "MFADisableSchema",
     "MFAEnrollResponseSchema",
+    "MFAEnrollSchema",
     "MFAVerifySchema",
     "OAuthAccountSchema",
     "OAuthTokenLoginSchema",

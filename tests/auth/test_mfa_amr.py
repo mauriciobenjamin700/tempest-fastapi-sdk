@@ -220,7 +220,9 @@ async def _enroll_and_confirm(
         tuple[str, dict[str, Any]]: The secret and the confirm response body.
     """
     bearer = {"Authorization": f"Bearer {access_token}"}
-    enrolled = await client.post("/auth/mfa/enroll", headers=bearer)
+    enrolled = await client.post(
+        "/auth/mfa/enroll", headers=bearer, json={"current_password": PASSWORD}
+    )
     assert enrolled.status_code == 200, enrolled.text
     secret: str = enrolled.json()["secret"]
     confirmed = await client.post(

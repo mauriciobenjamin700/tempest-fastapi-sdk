@@ -430,9 +430,13 @@ precisa ter `{token}` (senão `ValueError` na construção); prefira pôr o
 token no fragmento (`#`), que o browser não manda ao servidor da aplicação
 nem no `Referer`.
 
-Fora o `act`, é um access token comum: **toda** rota que aceita o token do
-próprio usuário aceita este. Para uma rota que não deve rodar numa sessão
-de impersonação — trocar a senha, mover dinheiro —, `token_actor(claims)`
+Fora o `act`, é um access token comum: toda rota **sua** que aceita o token
+do próprio usuário aceita este. As rotas do `make_auth_router` que mudam
+como a conta entra — MFA, passkey, troca de senha e de e-mail, desvincular
+provedor — já recusam com `403` `IMPERSONATED_SESSION` (veja
+[Sessão de impersonação não troca credencial](../auth-flow/recovery.md#sessao-de-impersonacao-nao-troca-credencial)).
+Para uma rota sua que não deve rodar numa sessão de impersonação — mover
+dinheiro, por exemplo —, `token_actor(claims)`
 devolve o operador por trás (`None` na sessão do próprio usuário; um `act`
 malformado vem como `"unknown"`, nunca como `None`):
 

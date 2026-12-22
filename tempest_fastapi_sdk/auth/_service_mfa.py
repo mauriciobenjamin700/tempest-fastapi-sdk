@@ -14,6 +14,9 @@ from uuid import UUID
 from sqlalchemy import delete, or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tempest_fastapi_sdk.auth._service_mail import (
+    CREDENTIAL_CHANGE_SPENT_PURPOSES,
+)
 from tempest_fastapi_sdk.auth._service_sessions import (
     AuthSessionFlows,
 )
@@ -534,6 +537,9 @@ class AuthMFAFlows(AuthSessionFlows):
             ),
         )
         await session.flush()
+        await self._spend_recovery_links(
+            session, user_id=attached.id, purposes=CREDENTIAL_CHANGE_SPENT_PURPOSES
+        )
         if revoke_passkeys:
             await self.revoke_user_passkeys(session, user_id=attached.id)
         revoked = 0
@@ -716,6 +722,9 @@ class AuthMFAFlows(AuthSessionFlows):
             await throttle.reset(throttle_key)
         user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
+        await self._spend_recovery_links(
+            session, user_id=user.id, purposes=CREDENTIAL_CHANGE_SPENT_PURPOSES
+        )
         if revoke_sessions:
             await self.revoke_user_sessions(session, user_id=user.id)
         await session.refresh(user)

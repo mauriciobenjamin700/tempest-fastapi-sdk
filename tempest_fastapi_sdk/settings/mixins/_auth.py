@@ -128,6 +128,12 @@ class AuthSettings(_AuthSettingsBase):
         AUTH_SINGLE_ACTIVE_TOKEN (bool): Issuing an account token spends
             the user's other unused tokens of the same purpose, so only
             the newest link works. Default: ``True``.
+        AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS (bool): A password, address
+            or MFA recovery change spends the pending password-reset and
+            email-change links of every flow. Default: ``True``.
+        AUTH_MFA_ENROLL_REQUIRES_PASSWORD (bool): ``/auth/mfa/enroll``
+            re-checks the password before staging a secret.
+            Default: ``True``.
         AUTH_OAUTH_ENABLED (bool): Kill-switch enabling the social-login
             (``/auth/oauth/*``) endpoints. Default: ``False``.
         AUTH_OAUTH_STATE_COOKIE_NAME (str): Cookie carrying the CSRF
@@ -557,6 +563,47 @@ class AuthSettings(_AuthSettingsBase):
             "several links alive at once — and note that the SDK "
             "behaved this way before v0.274.0, so this is the flag that "
             "restores it."
+        ),
+        examples=[True, False],
+    )
+    AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS: bool = Field(
+        default=True,
+        title="A credential or address change spends the pending links",
+        description=(
+            "When ``True`` (default), every transition that changes how "
+            "the account is recovered spends the user's unused "
+            "password-reset and email-change links, whatever flow issued "
+            "them: ``confirm_password_reset``, ``change_password``, "
+            "``change_password_with_mfa``, ``admin_set_password`` and "
+            "``mfa_reset``. ``confirm_email_change`` spends the pending "
+            "password-reset, email-change and email-verification links.\n\n"
+            "``AUTH_SINGLE_ACTIVE_TOKEN`` only supersedes links of the "
+            "**same** purpose, so without this an email change an "
+            "attacker started with a password they once knew still moves "
+            "the account after the owner reset the password, and a reset "
+            "link mailed to the previous address still sets the password "
+            "after the owner moved the account away.\n\n"
+            "Set ``False`` to keep the links of other flows alive across "
+            "these transitions, as releases up to 1.6.1 did."
+        ),
+        examples=[True, False],
+    )
+    AUTH_MFA_ENROLL_REQUIRES_PASSWORD: bool = Field(
+        default=True,
+        title="TOTP enrollment re-asks for the password",
+        description=(
+            "When ``True`` (default), ``POST /auth/mfa/enroll`` requires "
+            "``current_password`` in the body and checks it "
+            "(``UserAuthService.reauthenticate``) before staging a secret, "
+            "as ``/auth/webauthn/register/begin`` does. Without it, a "
+            "leaked access token alone enrolls a factor its holder "
+            "controls: ``/auth/mfa/confirm`` then revokes the owner's "
+            "sessions, hands the holder a refreshable pair and leaves the "
+            "owner's next login waiting for a code only the holder has.\n\n"
+            "Set ``False`` only for accounts that have no password to "
+            "re-enter (social-login-only users) and a front end that "
+            "proves the owner some other way; the route then accepts the "
+            "token alone, as releases up to 1.6.1 did."
         ),
         examples=[True, False],
     )

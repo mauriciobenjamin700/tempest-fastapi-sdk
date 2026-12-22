@@ -6535,3 +6535,25 @@ e `tests/sse/test_broker_revocation.py`.
   `tests/auth/test_oauth_state_binding.py`. Docs:
   `docs/recipes/logging.md` (+ `.en.md`, seção do segredo na URL) e
   `docs/recipes/oauth.md` (+ `.en.md`).
+## Auth: credencial só muda com a conta provada (auditoria de segurança, run-2)
+
+Quatro rotas de credencial aceitavam menos prova do que a mudança pedia.
+`POST /auth/mfa/enroll` confere `current_password` (`MFAEnrollSchema`,
+`UserAuthService.reauthenticate`) antes de preparar o segredo, com opt-out
+`AUTH_MFA_ENROLL_REQUIRES_PASSWORD=False`. As rotas do `make_auth_router`
+que adicionam, trocam ou removem um jeito de entrar (`/mfa/enroll`,
+`/mfa/confirm`, `/mfa/disable`, `/webauthn/register/*`,
+`/webauthn/credentials/delete`, `/password-change`, `/email-change/request`,
+`/oauth/accounts/unlink`) recusam token com `act` com `403`
+`IMPERSONATED_SESSION` (`ImpersonatedSessionForbiddenException`; dependência
+montada por `make_impersonation_guard` em `auth/_router_context.py`). Reset,
+troca de senha (com e sem MFA), `admin_set_password`, `mfa_reset` e
+`confirm_email_change` gastam os links pendentes de reset e troca de e-mail
+de todos os fluxos (`_spend_recovery_links`, setting
+`AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS`). O estado da cerimônia WebAuthn guarda
+propósito e, no cadastro, a conta do `begin`; `register_complete` com outra
+conta responde `401`. Testes: `tests/auth/test_mfa_enroll_step_up.py`,
+`tests/auth/test_impersonated_session_refused.py`,
+`tests/auth/test_credential_change_spends_links.py`,
+`tests/auth/test_webauthn_step_up.py`. Receitas: `docs/recipes/mfa.md`,
+`docs/recipes/webauthn.md`, `docs/recipes/auth-flow/recovery.md`.
