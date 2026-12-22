@@ -1164,10 +1164,23 @@ with no configuration: the token segment of `/activate/{token}`,
 (the e-mailed link under `AUTH_BACKEND_LINKS=True` only checks the token
 without consuming it, so it stays redeemable after the visit) and the value of
 every `signature=` or `*token=` query parameter, such as a signed URL's
-`signature`. The line reads `GET /auth/password-reset/[REDACTED] 200`. This is
-`redact_capability_url`, switched on by `redact_capability_urls=True` (the
-default); turn it off only if everyone who reads the log may also redeem those
-links.
+`signature`, and *(v1.7.0+)* the `code` and `state` of the OAuth callback
+(`/auth/oauth/{provider}/callback?code=...&state=...`). The line reads
+`GET /auth/password-reset/[REDACTED] 200`. This is `redact_request_url` (from
+`tempest_fastapi_sdk.core`: `redact_capability_url` plus `code=` / `state=`),
+switched on by `redact_capability_urls=True` (the default); turn it off only if
+everyone who reads the log may also redeem those links.
+
+*(v1.7.0+)* The same redaction applies everywhere else the SDK writes a
+request's path, because the access log is not the only reader:
+
+| Where | What is written | Turning it off |
+| --- | --- | --- |
+| `register_exception_handlers` (500, `AppException`, `HTTPException`, validation, a failing `on_server_error`) | the `extra=` `path` and the message, in `error.log` / `500.log` | not configurable |
+| `SlowRequestMiddleware` | `SlowRequestSample.path` and the `tempest.slow_request` failure lines | `redact_capability_urls=False` |
+| `LatencyMiddleware` | the exemplar `path`, which `RedisLatencyStore` keeps and `LatencyRollup` copies into its table | `redact_capability_urls=False` |
+| `setup_tracing` | the request span's `http.target`, `http.url`, `url.path`, `url.query` and `url.full` attributes | `redact_capability_urls=False` |
+| `init_sentry` | spans (`before_send_span`, sentry-sdk 3.x) and transactions (`before_send_transaction`, 2.x), with the same policy as `before_send` | pass the hook in `**options` |
 
 For a secret of your own in the URL, `redact` is the seam, applied to the path
 and the query separately, **after** the redaction above:

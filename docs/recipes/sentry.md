@@ -313,6 +313,14 @@ async def handle(invoice_id: int) -> None:
   nem de um projeto no Sentry.
 - **Redação ligada.** O `before_send` é o `make_sentry_before_send()` desta
   página. Passe `policy=` para usar a [sua política](#sua-politica).
+- **Spans redigidos também** *(v1.7.0+)*. O `before_send` só vale para evento
+  de erro; com `SENTRY_TRACES_SAMPLE_RATE`, o `url.path` e o `http.query` dos
+  spans levavam o token de `/auth/password-reset/{token}` e o `signature` de
+  uma URL assinada em claro. O mesmo callback é instalado em
+  `before_send_span` (3.x) ou `before_send_transaction` (2.x), na opção que o
+  `sentry-sdk` instalado aceita, e a política padrão também esconde o `code` e
+  o `state` do callback OAuth. Verificado com span real do 3.0.2 em
+  `tests/core/test_sentry_span_redaction.py`.
 - **`component` vira tag.** Todo evento sai com a tag `component` (`api` ou
   `worker`, `SENTRY_COMPONENT_TAG`), no escopo global, para filtrar API e
   workers no painel. O parâmetro aceita `SentryComponentEnum` ou as strings

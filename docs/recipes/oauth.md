@@ -263,6 +263,14 @@ path, então provedor desconhecido é rota desconhecida.
     junto do valor aleatório, então um `state` sorteado para o Google não vale
     no callback do GitHub.
 
+    *(v1.7.0+)* O cookie guarda um nonce que nunca aparece numa URL, e o
+    `state` enviado ao provedor é o SHA-256 dele. Quem lê a URL do callback
+    num log (`code` e `state` lado a lado) não consegue remontar o cookie, então
+    não reaproveita um callback recusado — cookie expirado, fluxo terminado em
+    outro navegador — para entrar na conta da vítima. O `code` e o `state`
+    também saem como `[REDACTED]` no access log, nos handlers de exceção, nos
+    spans do `setup_tracing` e do `init_sentry`.
+
     O cookie é sempre `SameSite=Lax`, **independente de
     `AUTH_COOKIE_SAMESITE`**: o provedor devolve o usuário numa navegação
     top-level cross-site, e `Strict` reteria o cookie exatamente ali — todo

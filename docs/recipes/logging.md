@@ -1164,10 +1164,24 @@ padrão, sem configuração: o segmento de token de `/activate/{token}`,
 (o link do e-mail com `AUTH_BACKEND_LINKS=True` só confere o token, sem
 consumi-lo, então ele continua resgatável depois da visita) e o valor de todo
 parâmetro `signature=` ou `*token=` da query, como o `signature` de uma URL
-assinada. A linha sai como `GET /auth/password-reset/[REDACTED] 200`. Quem faz
-isso é `redact_capability_url`, ligado por `redact_capability_urls=True` (o
+assinada, e *(v1.7.0+)* o `code` e o `state` do callback OAuth
+(`/auth/oauth/{provider}/callback?code=...&state=...`). A linha sai como
+`GET /auth/password-reset/[REDACTED] 200`. Quem faz isso é
+`redact_request_url` (de `tempest_fastapi_sdk.core`: `redact_capability_url`
+mais `code=` / `state=`), ligado por `redact_capability_urls=True` (o
 default); desligue só se todo mundo que lê o log também pode resgatar esses
 links.
+
+*(v1.7.0+)* A mesma redação vale para todo outro lugar em que o SDK escreve o
+path de um request, porque o access log não é o único leitor:
+
+| Onde | O que sai | Desligar |
+| --- | --- | --- |
+| `register_exception_handlers` (500, `AppException`, `HTTPException`, validação, falha do `on_server_error`) | `path` do `extra=` e a mensagem, em `error.log` / `500.log` | não desliga |
+| `SlowRequestMiddleware` | `SlowRequestSample.path` e as linhas de falha do `tempest.slow_request` | `redact_capability_urls=False` |
+| `LatencyMiddleware` | `path` do exemplar, que o `RedisLatencyStore` guarda e o `LatencyRollup` copia para a tabela | `redact_capability_urls=False` |
+| `setup_tracing` | atributos `http.target`, `http.url`, `url.path`, `url.query` e `url.full` do span de request | `redact_capability_urls=False` |
+| `init_sentry` | spans (`before_send_span`, sentry-sdk 3.x) e transações (`before_send_transaction`, 2.x), com a mesma política do `before_send` | passe o hook em `**options` |
 
 Para segredo seu na URL, `redact` é a costura, aplicada ao path e à query
 separadamente, **depois** da redação acima:
