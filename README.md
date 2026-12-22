@@ -5131,20 +5131,20 @@ make docs-deploy                                           # build the site, pus
 
 ### `make publish`
 
-Run from a clean checkout of the pushed tag, with a PyPI API token in `UV_PUBLISH_TOKEN`. `scripts/publish.py` runs, in order, and stops at the first refusal:
+Run from a clean checkout of the pushed tag. The PyPI API token is typed at the hidden prompt or piped on stdin (`<secret command> | make publish VERSION=0.2.0`), **never exported**: the checks run third-party code that `uv.lock` does not bind (pip-audit, the build backend, twine), so the token is read before any of it starts, kept in memory and handed to the `uv publish` process alone. `scripts/publish.py` runs, in order, and stops at the first refusal:
 
-1. **Preflight.** Refuses without `UV_PUBLISH_TOKEN` (the value is never printed) or without a logged-in `gh`.
+1. **Preflight.** Refuses with `UV_PUBLISH_TOKEN` in the environment, without a token at the prompt or on stdin (the value is never printed), or without a logged-in `gh`.
 2. **Tag.** `HEAD` is exactly `v0.2.0`, the tree is clean, the tag is on `origin` and the commit is on `origin/main`.
 3. **Versions.** The tag, `pyproject.toml`, `tempest_fastapi_sdk.__version__` and this package's entry in `uv.lock` all match; the `CHANGELOG.md` section exists.
 4. **Lock and audit.** `uv lock --check` and `make audit`.
-5. **Build and verify.** `uv build` into an emptied `dist/`, `twine check --strict`, the wheel carries the package source and the bundled `env.py.template`, and a base install in a clean Python 3.12 venv imports the top-level surface.
+5. **Build and verify.** `uv build` into an emptied `dist/`, `twine check --strict`, the wheel carries the package source and the bundled `env.py.template`, and a base install in a clean Python 3.12 venv imports the top-level surface. That install takes the dependencies from a hashed export of `uv.lock` (`--require-hashes`) and the wheel with `--no-deps`.
 6. **Publish.** `uv publish` (with `--check-url`, so a re-run only uploads what is missing), then `gh release create` with the CHANGELOG section as notes.
 
-`make publish VERSION=0.2.0 DRY_RUN=1` runs every step except the upload and the GitHub Release, and needs no token.
+`make publish VERSION=0.2.0 DRY_RUN=1` runs every step except the upload and the GitHub Release, and asks for no token.
 
 ### One-time setup
 
-1. **PyPI token.** On PyPI, *Account settings → API tokens → Add API token*, scoped to the `tempest-fastapi-sdk` project only. Keep it out of the repository and export it only for the publish: `UV_PUBLISH_TOKEN=pypi-… make publish VERSION=0.2.0`.
+1. **PyPI token.** On PyPI, *Account settings → API tokens → Add API token*, scoped to the `tempest-fastapi-sdk` project only. Keep it out of the repository and out of the environment: type it when `make publish` asks, or pipe it from a secret store (`pass show pypi/tempest-fastapi-sdk | make publish VERSION=0.2.0`).
 2. **GitHub Pages.** *Settings → Pages → Build and deployment → Source: Deploy from a branch*, branch `gh-pages`, folder `/`. The branch is created by the first `make docs-deploy`.
 
 ---

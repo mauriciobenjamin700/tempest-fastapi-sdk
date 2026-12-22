@@ -16,7 +16,11 @@ instead of the floating ``mermaid@10``.
 Needs the ``[slides-mermaid]`` extra **and** a browser:
 ``playwright install chromium``. Chromium fetches the Mermaid script from
 :data:`MERMAID_JS_URL` on every render; that request is made by the
-browser, outside the asset policy that governs the PDF itself.
+browser, outside the asset policy that governs the PDF itself. It is the
+**only** request the page may make: a route handler aborts every other
+URL, so a diagram whose ``%%{init}%%`` theme CSS, ``style`` or label
+points at ``url(http://...)`` cannot make the rendering host fetch an
+internal service or a metadata address.
 """
 
 from __future__ import annotations
@@ -28,7 +32,7 @@ import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from playwright.async_api import Page
+    from playwright.async_api import Page, Route
 
 MERMAID_BLOCK_RE: re.Pattern[str] = re.compile(r"```mermaid\s*\n(.*?)```", re.DOTALL)
 """A fenced Mermaid block; group 1 is the diagram source."""
@@ -103,6 +107,27 @@ def mermaid_error_html(source: str, message: str) -> str:
     )
 
 
+async def _egress_guard(route: Route) -> None:
+    """Let the page load the pinned Mermaid script and nothing else.
+
+    Diagram source is caller text and may carry ``url(http://...)`` in
+    ``%%{init}%%`` theme CSS or a ``style`` line. The guard does not rely
+    on Mermaid's sanitizer dropping it: without this handler, a URL that
+    got through would be resolved by Chromium from the rendering host.
+    ``data:`` URLs carry their bytes inline and reach no host, so they
+    pass; every other request is aborted.
+
+    Args:
+        route (Route): The intercepted request.
+    """
+    url = route.request.url
+    if url == MERMAID_JS_URL or url.startswith("data:"):
+        await route.continue_()
+    else:
+        _LOGGER.info("Mermaid page request blocked")
+        await route.abort()
+
+
 async def _render_all(sources: list[str], timeout: float) -> list[str | None]:
     """Render every diagram in one browser session.
 
@@ -128,6 +153,7 @@ async def _render_all(sources: list[str], timeout: float) -> list[str | None]:
             try:
                 page = await browser.new_page()
                 page.set_default_timeout(timeout * 1000)
+                await page.route("**/*", _egress_guard)
                 await page.goto(
                     f"data:text/html;base64,{encoded}", wait_until="networkidle"
                 )

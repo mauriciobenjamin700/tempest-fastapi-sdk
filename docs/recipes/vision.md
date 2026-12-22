@@ -284,6 +284,43 @@ import do Pillow), deixando só a defesa do próprio Pillow dentro do decoder.
     mais: medido num JPEG de 12 MP, cerca de 70 ms, contra 107 ms da
     decodificação do próprio `ort-vision-sdk`.
 
+### Quantas decodificações ao mesmo tempo, e quem pode chamar
+
+O teto de pixels limita **um** request, não o processo. Um PNG de 1 bit em
+branco de 7071 x 7071 tem 6 144 bytes e fica logo abaixo dos 50 MP; o
+`load_image` do `ort-vision-sdk` o transforma num array RGB de 149 997 123
+bytes, e o pico de RSS subiu 498 MB nessa única chamada (`ort-vision-sdk`
+0.12.0, Pillow 13.0.0; `resource.getrusage` lido antes e depois da chamada).
+Por isso o router decodifica e roda o modelo em no máximo
+`max_concurrent` uploads de cada vez, somando todas as rotas dele — padrão
+`DEFAULT_MAX_CONCURRENT_IMAGE_DECODES` (2). Quem passa disso espera a vez;
+não é recusado. `max_concurrent=None` tira o limite, como era antes do
+parâmetro existir.
+
+As rotas não têm autenticação própria. Passe a checagem (e um rate limit)
+em `dependencies=`, que vale para todas as rotas e roda antes de o upload
+ser lido:
+
+```python
+from fastapi import Depends, FastAPI
+
+from tempest_fastapi_sdk.vision import Detector, make_vision_router
+
+
+async def require_user() -> None:
+    """Troque pela sua dependência de autenticação."""
+
+
+app: FastAPI = FastAPI()
+app.include_router(
+    make_vision_router(
+        detector=Detector("yolov8n.onnx", labels="coco"),
+        max_concurrent=2,
+        dependencies=[Depends(require_user)],
+    ),
+)
+```
+
 ## Recap
 
 - `uv add "tempest-fastapi-sdk[vision]"`; importe de `tempest_fastapi_sdk.vision` (submódulo).
@@ -291,3 +328,4 @@ import do Pillow), deixando só a defesa do próprio Pillow dentro do decoder.
 - Carregue o modelo **uma vez**; use `async_predict` no FastAPI.
 - Pegue o `[0]` do retorno e mapeie: `to_detection_schemas`, `to_classification_schema`, `to_segmentation_schemas`.
 - Os schemas (`DetectionSchema`/`ClassificationSchema`/`SegmentationSchema`) serializam direto na resposta; máscara de pixels fica de fora do JSON.
+- No máximo `max_concurrent` uploads (padrão 2) decodificados ao mesmo tempo; autenticação e rate limit vão em `dependencies=`.

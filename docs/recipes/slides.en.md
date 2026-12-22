@@ -590,6 +590,14 @@ your own that starts from either keeps diagrams inside the page.
     box. The version is pinned, so a new Mermaid release does not change your
     PDF without notice.
 
+    It is the **only** request the page may make: a Playwright route
+    handler aborts every other URL (only `data:` passes). Diagram text is the
+    caller's and may carry `url(http://...)` in a `%%{init}%%` `themeCSS` or
+    a `style`, so the handler does not rely on Mermaid's sanitizer. Measured
+    in `tests/slides/test_mermaid_egress.py`: a stand-in Mermaid that injects
+    `@font-face`, `background:url(...)`, `<img>` and `fetch` at a loopback
+    listener gets all four without the handler and only the script with it.
+
 !!! info "Why it is a separate extra, and out of `[all]`"
     Playwright asks for a browser download (`playwright install chromium`)
     that a service rendering plain decks should not carry. That is why
