@@ -179,6 +179,56 @@ class TestRouteCall:
         assert f'"host":"{base.removeprefix("http://")}"' in compact
         assert '"port":123' not in compact
 
+    async def test_a_path_parameter_with_a_slash_does_not_reach_another_route(
+        self,
+    ) -> None:
+        """A ``/`` in a path parameter stays inside the selected operation.
+
+        FastMCP sends ``x/secret`` as ``x%2Fsecret``; the in-process
+        transport decodes it before routing, so before the guard the call
+        for the selected ``get_file`` ran the unselected ``get_secret``.
+        """
+        hits: list[str] = []
+        app = FastAPI()
+        register_exception_handlers(app, log_traceback=False)
+
+        @app.get("/files/{name}", operation_id="get_file")
+        async def get_file(name: str) -> dict[str, str]:
+            hits.append("get_file")
+            return {"name": name}
+
+        @app.get("/files/{name}/secret", operation_id="get_secret")
+        async def get_secret(name: str) -> dict[str, str]:
+            hits.append("get_secret")
+            return {"secret": "UNSELECTED-ROUTE-DATA"}
+
+        server = FastMCP("files")
+        add_fastapi_routes(server, app, operations=["get_file"])
+        async with Client(server) as client:
+            escaped = await client.call_tool(
+                "get_file",
+                {"name": "x/secret"},
+                raise_on_error=False,
+            )
+            plain = await client.call_tool("get_file", {"name": "x"})
+        assert escaped.is_error
+        assert "UNSELECTED-ROUTE-DATA" not in str(escaped.content)
+        assert hits == ["get_file"]
+        assert "x" in str(plain.content)
+
+    async def test_a_selected_path_converter_still_accepts_slashes(self) -> None:
+        app = FastAPI()
+
+        @app.get("/blobs/{key:path}", operation_id="get_blob")
+        async def get_blob(key: str) -> dict[str, str]:
+            return {"key": key}
+
+        server = FastMCP("blobs")
+        add_fastapi_routes(server, app, operations=["get_blob"])
+        async with Client(server) as client:
+            result = await client.call_tool("get_blob", {"key": "a/b"})
+        assert "a/b" in str(result.content)
+
 
 class TestClientRedirect:
     async def test_a_cross_origin_redirect_does_not_carry_the_credentials(

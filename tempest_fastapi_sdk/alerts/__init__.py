@@ -43,6 +43,9 @@ from tempest_fastapi_sdk.alerts.dead_letter import (
     AlertingDeadLetterSink as AlertingDeadLetterSink,
 )
 from tempest_fastapi_sdk.alerts.notifier import (
+    DEFAULT_ALERT_MAX_TRACKED_KEYS as DEFAULT_ALERT_MAX_TRACKED_KEYS,
+)
+from tempest_fastapi_sdk.alerts.notifier import (
     SUPPRESSED_COUNT_TTL_SECONDS as SUPPRESSED_COUNT_TTL_SECONDS,
 )
 from tempest_fastapi_sdk.alerts.notifier import AlertNotifier as AlertNotifier
@@ -71,6 +74,7 @@ __all__: list[str] = [
     "ALERT_SUMMARY_MAX_LENGTH",
     "ALERT_TRACEBACK_MAX_FRAMES",
     "DEFAULT_ALERT_MAX_PER_WINDOW",
+    "DEFAULT_ALERT_MAX_TRACKED_KEYS",
     "DEFAULT_ALERT_SUBJECT_PREFIX",
     "DEFAULT_ALERT_WINDOW_SECONDS",
     "SUPPRESSED_COUNT_TTL_SECONDS",

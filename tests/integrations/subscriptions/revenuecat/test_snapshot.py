@@ -143,3 +143,31 @@ def test_an_unknown_type_does_not_raise() -> None:
     assert snapshot.status is S.UNKNOWN
     assert snapshot.event_type == "SOMETHING_NEW_IN_2027"
     assert snapshot.app_user_id == "u"
+
+
+def test_the_sample_transfer_names_both_sides(samples: list[dict[str, Any]]) -> None:
+    """A ``TRANSFER`` carries no ``app_user_id``; its accounts are named here.
+
+    Without the two fields a handler keyed on ``app_user_id`` returned on
+    every ``TRANSFER``, and the account the purchases left kept its active
+    row for good.
+    """
+    body = next(b for b in samples if b["event"]["type"] == "TRANSFER")
+
+    event = RevenueCatWebhook.model_validate(body).event
+    snapshot = normalize(event)
+
+    assert snapshot.status is S.NO_CHANGE
+    assert snapshot.app_user_id is None
+    assert snapshot.transferred_from == ("00005A1C-6091-4F81-BE77-F0A83A271AB6",)
+    assert snapshot.transferred_to == ("4BEDB450-8EF2-11E9-B475-0800200C9A66",)
+    assert event.model_dump()["transferred_from"] == [
+        "00005A1C-6091-4F81-BE77-F0A83A271AB6",
+    ]
+
+
+def test_a_null_transfer_list_is_empty() -> None:
+    event = RevenueCatEvent(id="e", type="TRANSFER", transferred_from=None)
+
+    assert event.transferred_from == []
+    assert normalize(event).transferred_to == ()

@@ -39,9 +39,11 @@ from starlette.responses import StreamingResponse
 from tempest_fastapi_sdk.agents.agent import Agent
 from tempest_fastapi_sdk.agents.schemas import AgentRun
 from tempest_fastapi_sdk.agents.tools import AgentContext
+from tempest_fastapi_sdk.api import DEFAULT_STATIC_SECURITY_HEADERS
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
 from tempest_fastapi_sdk.schemas.base import BaseSchema
 from tempest_fastapi_sdk.sse import ServerSentEvent, sse_response
+from tempest_fastapi_sdk.utils import build_content_disposition
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.agents.storage import InMemoryAgentRunSink
@@ -405,6 +407,15 @@ def make_agent_router(
                 principal (str | None): The caller, from the ``owner``
                     dependency.
 
+            The media type is whatever produced the artifact chose — an
+            MCP server's ``mime_type`` included — so the response carries
+            :data:`~tempest_fastapi_sdk.api.DEFAULT_STATIC_SECURITY_HEADERS`
+            (``nosniff`` and a sandboxing CSP) and a ``Content-Disposition``
+            that is ``inline`` only for a type in
+            :data:`~tempest_fastapi_sdk.utils.INLINE_SAFE_MEDIA_TYPES`:
+            ``text/html`` or ``image/svg+xml`` is a download, never a page
+            of the API's origin.
+
             Returns:
                 Response: The bytes, with the artifact's media type.
 
@@ -425,9 +436,16 @@ def make_agent_router(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"run {run_id!r} has no artifact named {name!r}",
                 )
+            headers: dict[str, str] = dict(DEFAULT_STATIC_SECURITY_HEADERS)
+            headers["Content-Disposition"] = build_content_disposition(
+                artifact.name,
+                as_attachment=False,
+                media_type=artifact.media_type,
+            )
             return Response(
                 content=artifact.data,
                 media_type=artifact.media_type,
+                headers=headers,
             )
 
     return router
