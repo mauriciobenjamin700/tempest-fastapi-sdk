@@ -205,3 +205,73 @@ class TestConstruction:
         monkeypatch.setitem(sys.modules, "PIL", None)
         with pytest.raises(ImportError, match=r"\[image\]"):
             ShareCardRenderer()
+
+
+class TestClipCost:
+    """Cutting long text costs ``O(log n)`` measurements, not ``O(n)``."""
+
+    def test_long_title_measures_few_times(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An 8000-character title stays far from quadratic work.
+
+        The linear clip measured 7994 times and about 32 million characters
+        for this card; the binary search measures a few dozen times.
+
+        Args:
+            monkeypatch (pytest.MonkeyPatch): Counts ``textlength`` calls.
+        """
+        from PIL import ImageDraw
+
+        original = ImageDraw.ImageDraw.textlength
+        calls: list[int] = []
+
+        def counting(
+            self: ImageDraw.ImageDraw, text: str, *args: object, **kwargs: object
+        ) -> float:
+            """Record the measured length, then measure.
+
+            Args:
+                self (ImageDraw.ImageDraw): The drawing.
+                text (str): The measured text.
+                *args (object): Passthrough.
+                **kwargs (object): Passthrough.
+
+            Returns:
+                float: The real width.
+            """
+            calls.append(len(text))
+            return original(self, text, *args, **kwargs)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(ImageDraw.ImageDraw, "textlength", counting)
+        ShareCardRenderer().render(ShareCardSchema(title="x" * 8000))
+        assert len(calls) < 100
+        assert sum(calls) < 1_000_000
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Teresina → Fortaleza saindo amanhã cedo " * 6,
+            "W" * 300,
+            "a b c d e f g " * 40,
+            "Palavra " * 80,
+        ],
+    )
+    def test_same_cut_as_linear_scan(self, text: str) -> None:
+        """The binary search lands on the cut the one-by-one scan found.
+
+        Args:
+            text (str): Text that overflows the width.
+        """
+        from PIL import Image as PilImage
+        from PIL import ImageDraw
+
+        renderer = ShareCardRenderer()
+        draw = ImageDraw.Draw(PilImage.new("RGB", (10, 10)))
+        font = renderer._font(bold=True, size=56)
+        width = 600
+        clipped = text
+        while clipped and draw.textlength(clipped.rstrip() + "…", font=font) > width:
+            clipped = clipped[:-1]
+        expected = clipped.rstrip() + "…"
+        assert renderer._clip(draw, text, font, width) == expected

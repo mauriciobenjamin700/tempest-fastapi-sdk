@@ -29,7 +29,14 @@ from tempest_fastapi_sdk.rooms.errors import RoomFullError as RoomFullError
 from tempest_fastapi_sdk.rooms.errors import RoomInMatchError as RoomInMatchError
 from tempest_fastapi_sdk.rooms.errors import RoomNotFoundError as RoomNotFoundError
 from tempest_fastapi_sdk.rooms.errors import ServerFullError as ServerFullError
+from tempest_fastapi_sdk.rooms.errors import (
+    TooManyAttemptsError as TooManyAttemptsError,
+)
+from tempest_fastapi_sdk.rooms.errors import TooManyRoomsError as TooManyRoomsError
 from tempest_fastapi_sdk.rooms.errors import UnauthorizedError as UnauthorizedError
+from tempest_fastapi_sdk.rooms.policy import (
+    TOO_MANY_ATTEMPTS_CLOSE_CODE as TOO_MANY_ATTEMPTS_CLOSE_CODE,
+)
 from tempest_fastapi_sdk.rooms.registry import BROADCAST_SLOT as BROADCAST_SLOT
 from tempest_fastapi_sdk.rooms.registry import (
     DEFAULT_SEND_TIMEOUT_SECONDS as DEFAULT_SEND_TIMEOUT_SECONDS,
@@ -82,6 +89,7 @@ from tempest_fastapi_sdk.rooms.websocket import (
 from tempest_fastapi_sdk.rooms.websocket import (
     make_jwt_room_identity_resolver as make_jwt_room_identity_resolver,
 )
+from tempest_fastapi_sdk.rooms.websocket import peer_address as peer_address
 
 __all__: list[str] = [
     "BROADCAST_SLOT",
@@ -94,6 +102,7 @@ __all__: list[str] = [
     "REPLACED_CLOSE_CODE",
     "ROOM_CODE_ALPHABET",
     "SLOW_CONSUMER_CLOSE_CODE",
+    "TOO_MANY_ATTEMPTS_CLOSE_CODE",
     "UNAUTHORIZED_CLOSE_CODE",
     "AlreadyInRoomError",
     "BadRequestError",
@@ -122,12 +131,15 @@ __all__: list[str] = [
     "RoomState",
     "ServerFullError",
     "TCPRoomPeer",
+    "TooManyAttemptsError",
+    "TooManyRoomsError",
     "UnauthorizedError",
     "WebSocketRoomPeer",
     "encode_frame",
     "hello_message",
     "make_game_room_router",
     "make_jwt_room_identity_resolver",
+    "peer_address",
     "ping_message",
     "read_frame",
     "serve_game_rooms_tcp",

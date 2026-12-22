@@ -44,8 +44,13 @@ from tempest_fastapi_sdk.rooms.errors import (
     RoomInMatchError,
     RoomNotFoundError,
     ServerFullError,
+    TooManyAttemptsError,
+    TooManyRoomsError,
     UnauthorizedError,
 )
+from tempest_fastapi_sdk.rooms.policy import BROADCAST_SLOT as BROADCAST_SLOT
+from tempest_fastapi_sdk.rooms.policy import FailedJoinLedger
+from tempest_fastapi_sdk.rooms.policy import RoomPolicy as RoomPolicy
 from tempest_fastapi_sdk.rooms.snapshots import (
     RoomPlayerDict,
     RoomSnapshotDict,
@@ -61,9 +66,6 @@ ROOM_CODE_ALPHABET: Final[str] = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 A code is read aloud and typed on a phone, so the look-alikes are out.
 """
 
-BROADCAST_SLOT: Final[int] = 0xFF
-"""Destination slot of a binary frame meant for every other player."""
-
 REPLACED_CLOSE_CODE: Final[int] = 4409
 """Close code sent to a connection whose player resumed on another one."""
 
@@ -77,63 +79,6 @@ fine, the client fell behind. The player has left the room by then.
 
 DEFAULT_SEND_TIMEOUT_SECONDS: Final[float] = 5.0
 """Default bound on one write from a :class:`RoomRegistry` to one player."""
-
-
-@dataclass(frozen=True, slots=True)
-class RoomPolicy:
-    """The rules every room of a registry follows.
-
-    Attributes:
-        max_players (int): Slots per room, ``2`` to ``255``.
-        protocol_version (str | None): Version every client must announce on
-            ``create`` / ``join``; a mismatch is refused with
-            ``version_mismatch``. ``None`` accepts any.
-        reconnect_grace_seconds (float): How long a dropped player's seat is
-            kept for a ``resume``; ``0`` removes it at once.
-        messages_per_second (float): Sustained relay rate allowed per
-            player, JSON and binary together (token bucket).
-        burst (int): Messages a player may send at once above the rate.
-        max_rooms (int): Rooms the registry holds at most.
-        code_length (int): Characters in a room code, ``4`` to ``12``.
-        lock_when_playing (bool): Refuse ``join`` while the room is
-            ``playing``; a ``resume`` is always allowed.
-        allowed_message_types (frozenset[str] | None): When set, a relayed
-            JSON ``data`` must be an object whose ``type`` is listed here.
-        max_name_length (int): Characters kept of a player name.
-
-    Raises:
-        ValueError: When a bound is out of range.
-    """
-
-    max_players: int = 4
-    protocol_version: str | None = None
-    reconnect_grace_seconds: float = 10.0
-    messages_per_second: float = 120.0
-    burst: int = 240
-    max_rooms: int = 1000
-    code_length: int = 4
-    lock_when_playing: bool = True
-    allowed_message_types: frozenset[str] | None = None
-    max_name_length: int = 24
-
-    def __post_init__(self) -> None:
-        """Refuse bounds no room could follow.
-
-        Raises:
-            ValueError: When a bound is out of range.
-        """
-        if not 2 <= self.max_players < BROADCAST_SLOT:
-            raise ValueError("max_players must be between 2 and 254")
-        if self.reconnect_grace_seconds < 0:
-            raise ValueError("reconnect_grace_seconds must not be negative")
-        if self.messages_per_second <= 0 or self.burst < 1:
-            raise ValueError("messages_per_second must be > 0 and burst >= 1")
-        if self.max_rooms < 1:
-            raise ValueError("max_rooms must be at least 1")
-        if not 4 <= self.code_length <= 12:
-            raise ValueError("code_length must be between 4 and 12")
-        if self.max_name_length < 1:
-            raise ValueError("max_name_length must be at least 1")
 
 
 @dataclass(frozen=True, slots=True)
@@ -243,6 +188,8 @@ class Room:
         members (dict[str, RoomMember]): Players by id.
         host_id (str | None): The host's player id.
         state (RoomState): ``lobby`` or ``playing``.
+        owner (str | None): Who the room is charged to under
+            ``max_rooms_per_owner``: the creator's identity or client key.
     """
 
     code: str
@@ -250,6 +197,7 @@ class Room:
     members: dict[str, RoomMember] = field(default_factory=dict)
     host_id: str | None = None
     state: RoomState = "lobby"
+    owner: str | None = None
 
     def snapshot(self) -> RoomSnapshotDict:
         """Describe the room for its players.
@@ -344,6 +292,11 @@ class RoomRegistry:
         self._clock: Callable[[], float] = clock
         self._rooms: dict[str, Room] = {}
         self._lock: asyncio.Lock = asyncio.Lock()
+        self._failed_joins: FailedJoinLedger = FailedJoinLedger(
+            limit=self.policy.max_failed_joins_per_owner,
+            window_seconds=self.policy.failed_join_window_seconds,
+            clock=clock,
+        )
 
     @property
     def requires_identity(self) -> bool:
@@ -487,6 +440,7 @@ class RoomRegistry:
         name: str | None = None,
         version: str | None = None,
         identity: RoomIdentity | None = None,
+        owner: str | None = None,
     ) -> tuple[Room, RoomMember]:
         """Open a room with the caller as host in slot ``0``.
 
@@ -495,6 +449,9 @@ class RoomRegistry:
             name (str | None): Display name, for a guest.
             version (str | None): Protocol version the client speaks.
             identity (RoomIdentity | None): Resolved identity, if any.
+            owner (str | None): Client key of a guest (the transport's peer
+                address); ignored when ``identity`` is given, whose
+                ``player_id`` is the owner.
 
         Returns:
             tuple[Room, RoomMember]: The room and the caller's seat.
@@ -502,12 +459,25 @@ class RoomRegistry:
         Raises:
             ProtocolVersionError: On a version mismatch.
             ServerFullError: When ``max_rooms`` rooms are open.
+            TooManyRoomsError: When the owner holds ``max_rooms_per_owner``.
         """
         self._check_version(version)
+        charged = identity.player_id if identity else owner
+        cap = self.policy.max_rooms_per_owner
         async with self._lock:
             if len(self._rooms) >= self.policy.max_rooms:
                 raise ServerFullError("the server holds its maximum of rooms")
-            room = Room(code=self._new_code(), max_players=self.policy.max_players)
+            if cap is not None and charged is not None:
+                held = sum(
+                    1 for other in self._rooms.values() if other.owner == charged
+                )
+                if held >= cap:
+                    raise TooManyRoomsError(f"an owner holds at most {cap} rooms")
+            room = Room(
+                code=self._new_code(),
+                max_players=self.policy.max_players,
+                owner=charged,
+            )
             self._rooms[room.code] = room
             member = self._seat(room, peer, name=name, identity=identity)
         return room, member
@@ -520,6 +490,7 @@ class RoomRegistry:
         name: str | None = None,
         version: str | None = None,
         identity: RoomIdentity | None = None,
+        owner: str | None = None,
     ) -> tuple[Room, RoomMember]:
         """Seat the caller in an open room.
 
@@ -532,20 +503,29 @@ class RoomRegistry:
             name (str | None): Display name, for a guest.
             version (str | None): Protocol version the client speaks.
             identity (RoomIdentity | None): Resolved identity, if any.
+            owner (str | None): Client key of a guest, charged with a failed
+                attempt under ``max_failed_joins_per_owner``; ignored when
+                ``identity`` is given.
 
         Returns:
             tuple[Room, RoomMember]: The room and the caller's seat.
 
         Raises:
             ProtocolVersionError: On a version mismatch.
+            TooManyAttemptsError: When the owner used up its failed attempts
+                in the current window.
             RoomNotFoundError: When no room has that code.
             RoomInMatchError: When the room is playing and locks.
             RoomFullError: When no slot is free.
         """
         self._check_version(version)
+        charged = identity.player_id if identity else owner
         async with self._lock:
+            if self._failed_joins.blocked(charged):
+                raise TooManyAttemptsError("too many join attempts; try later")
             room = self.get(code)
             if room is None:
+                self._failed_joins.record(charged)
                 raise RoomNotFoundError(f"no room with code {code!r}")
             seated = room.members.get(identity.player_id) if identity else None
             if seated is not None:

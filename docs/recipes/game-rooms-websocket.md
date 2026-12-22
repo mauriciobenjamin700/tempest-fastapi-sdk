@@ -176,7 +176,8 @@ Frames **binários** são bytes do jogo, que o servidor repassa sem ler.
 Os `code` de erro: `room_not_found`, `room_full`, `room_in_match`,
 `version_mismatch`, `not_host`, `not_in_room`, `already_in_room`,
 `player_not_found`, `resume_rejected`, `rate_limited`,
-`message_not_allowed`, `unauthorized`, `server_full`, `bad_request`.
+`message_not_allowed`, `unauthorized`, `server_full`, `too_many_rooms`,
+`too_many_attempts`, `bad_request`.
 
 !!! info "Qualquer frame prova que o cliente está vivo"
     Um jogo em tempo real manda dezenas de frames por segundo, e cada um
@@ -285,8 +286,12 @@ Três coisas que o servidor passa a fazer pelo jogo:
 Sem configuração, todo jogador é convidado: o servidor sorteia o
 `player_id` e usa o `name` que o cliente mandou. Para exigir conta, passe um
 `identity_resolver`. O token vem em `?token=` e, faltando ou inválido, a
-conexão fecha com `4401` antes do handshake. Para os tokens do
-`UserAuthService`, use o pronto:
+conexão fecha com `4401` antes do handshake. Quando o token é um JWT, o
+socket também fecha com `4401` no `exp` do token, então o jogador cujo access
+token expirou reconecta com um novo em vez de seguir jogando como aquela conta
+(`tests/rooms/test_token_expiry.py`);
+`make_game_room_router(..., close_on_token_expiry=False)` mantém a vida
+só-handshake. Para os tokens do `UserAuthService`, use o pronto:
 
 ```python
 from fastapi import FastAPI
@@ -380,6 +385,33 @@ volta, N=2000 por rodada, três rodadas:
 
 Pela internet, o RTT real vem da rede (dezenas de ms no 4G), não do servidor.
 
+## Abuso: salas por dono e códigos adivinhados
+
+Sem limite por jogador, uma conta (ou um convidado de um endereço) abria as
+`max_rooms` salas sozinha e todo outro `create` recebia `server_full`; e um
+convidado mandava `join` em sequência pelos `32**4` códigos possíveis na
+mesma conexão, sem nenhuma recusa, até cair
+na sala de alguém. O `RoomPolicy` cobra os dois de um **dono**: o
+`player_id` da identidade quando há `identity_resolver`, senão o endereço
+do cliente (o `ws.client.host` no WebSocket, o `peername` no TCP).
+
+| Campo | Padrão | O que faz |
+| --- | --- | --- |
+| `max_rooms_per_owner` | `8` | Salas abertas por dono, contando as que esperam a janela de reconexão; além disso, `create` responde `too_many_rooms` |
+| `max_failed_joins` | `5` | `join` com código que não existe por conexão; o próximo `join` responde `too_many_attempts` e a conexão fecha com `4429` (`TOO_MANY_ATTEMPTS_CLOSE_CODE`) |
+| `max_failed_joins_per_owner` | `20` | `join` falhos por dono em `failed_join_window_seconds` (`60`), somando todas as conexões dele; além disso, todo `join` do dono responde `too_many_attempts` até a janela acabar |
+
+`None` desliga cada limite. Os casos estão em
+`tests/rooms/test_abuse_limits.py`.
+
+!!! warning "Atrás de proxy, o endereço é o do proxy"
+    Se o servidor ASGI não reescreve o cliente a partir de um cabeçalho de
+    proxy confiável (uvicorn `--proxy-headers` com `--forwarded-allow-ips`),
+    todo convidado chega com o mesmo endereço e divide um orçamento de
+    dono. Passe `make_game_room_router(..., client_key=...)` com a sua
+    regra (uma função `WebSocket -> str | None`), ou ponha `None` nos
+    limites por dono.
+
 ## Um processo só
 
 !!! warning "As salas vivem na memória de um processo"
@@ -402,5 +434,8 @@ Pela internet, o RTT real vem da rede (dezenas de ms no 4G), não do servidor.
   com `1013`, sem segurar quem enviou.
 - Com `identity_resolver`, a sala exige conta; sem ele, todo mundo é
   convidado.
+- Salas por dono e `join` falhos têm limite (`max_rooms_per_owner`,
+  `max_failed_joins`, `max_failed_joins_per_owner`), cobrados da conta ou do
+  endereço do cliente.
 - Tudo vive num processo: uma réplica (ou sticky por sala) para o servidor
   de salas.

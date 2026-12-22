@@ -11,14 +11,26 @@ run. The checks come first, the build next, and the two irreversible steps --
 the upload and the GitHub Release -- last, so a refusal never leaves half a
 release behind. ``--dry-run`` runs everything except those two.
 
-The upload authenticates with ``UV_PUBLISH_TOKEN``, read by ``uv publish``
-from the environment. The script only checks that it is set: the value is
-never passed on a command line, never printed, never written to disk.
+The upload authenticates with a PyPI API token that only the ``uv publish``
+child ever receives. Before the upload the run executes third-party code
+that ``uv.lock`` does not bind -- ``uvx pip-audit``, the build-isolation
+backend, ``uvx twine`` -- and any of it could read a token it inherited. So
+the token never travels through the environment of this process tree: the
+script refuses to start with ``UV_PUBLISH_TOKEN`` exported (it would sit in
+``/proc/<pid>/environ`` of the script, readable by every child), reads the
+token from the terminal or one line of stdin before it spawns anything,
+keeps it in memory, and puts it in the environment of ``uv publish`` alone.
+Every other child gets the environment without it and ``/dev/null`` as
+stdin. The value is never passed on a command line, never printed, never
+written to disk. The smoke installs the base dependencies from a hashed
+export of ``uv.lock`` and the wheel without dependencies, so it runs no
+freshly resolved code either.
 """
 
 from __future__ import annotations
 
 import argparse
+import getpass
 import os
 import pathlib
 import re
@@ -30,6 +42,7 @@ import tempfile
 import zipfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import TextIO
 
 PACKAGE: str = "tempest_fastapi_sdk"
 """Import name of the distribution being published."""
@@ -38,7 +51,14 @@ DIST_NAME: str = "tempest-fastapi-sdk"
 """Distribution name, as ``uv.lock`` and PyPI spell it."""
 
 TOKEN_ENV: str = "UV_PUBLISH_TOKEN"
-"""Environment variable ``uv publish`` reads the PyPI API token from."""
+"""Environment variable ``uv publish`` reads the PyPI API token from.
+
+Set only in the environment of the ``uv publish`` child; the script refuses
+to start when it is already exported.
+"""
+
+TOKEN_PROMPT: str = "PyPI API token (input hidden): "
+"""Prompt shown on the terminal when stdin is interactive."""
 
 TWINE_VERSION: str = "7.0.0"
 """``twine`` pinned for ``twine check``, like ``pip-audit`` in ``make audit``."""
@@ -92,8 +112,11 @@ class Release:
         root (pathlib.Path): Repository checkout the release is built from.
         version (str): The version being published, without the ``v``.
         dry_run (bool): Run every check and the build, skip upload and release.
-        env (Mapping[str, str]): The environment the token is read from.
+        env (Mapping[str, str]): The environment children start from;
+            :func:`run` removes ``UV_PUBLISH_TOKEN`` from it for every child.
         notes (str): Release notes, filled by :func:`step_changelog_notes`.
+        token (str): The PyPI token, read by :func:`step_preflight` and kept
+            out of ``repr``; empty on a dry run.
     """
 
     root: pathlib.Path
@@ -101,6 +124,7 @@ class Release:
     dry_run: bool
     env: Mapping[str, str] = field(default_factory=lambda: dict(os.environ))
     notes: str = ""
+    token: str = field(default="", repr=False)
 
     @property
     def tag(self) -> str:
@@ -134,14 +158,24 @@ class Release:
 
 
 def run(
-    release: Release, argv: Sequence[str], *, capture: bool = False
+    release: Release,
+    argv: Sequence[str],
+    *,
+    capture: bool = False,
+    secret_env: Mapping[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Run a command in the release checkout and stop on failure.
+
+    The child gets ``release.env`` without ``UV_PUBLISH_TOKEN`` and
+    ``/dev/null`` as stdin, so it cannot read the token from either; only a
+    caller that passes ``secret_env`` hands it a credential.
 
     Args:
         release (Release): The release being published.
         argv (Sequence[str]): The command. Never carries the token.
         capture (bool): Capture stdout instead of streaming it.
+        secret_env (Mapping[str, str] | None): Variables added to this one
+            child's environment only, never printed.
 
     Returns:
         subprocess.CompletedProcess[str]: The finished process.
@@ -150,10 +184,15 @@ def run(
         PublishError: If the command exits non-zero.
     """
     print(f"$ {shlex.join(argv)}", flush=True)
+    child_env: dict[str, str] = {
+        name: value for name, value in release.env.items() if name != TOKEN_ENV
+    }
+    child_env.update(secret_env or {})
     completed: subprocess.CompletedProcess[str] = subprocess.run(
         list(argv),
         cwd=release.root,
-        env=dict(release.env),
+        env=child_env,
+        stdin=subprocess.DEVNULL,
         capture_output=capture,
         text=True,
         check=False,
@@ -179,23 +218,53 @@ def git(release: Release, *args: str) -> str:
     return run(release, ["git", *args], capture=True).stdout.strip()
 
 
-def missing_token(env: Mapping[str, str], *, dry_run: bool) -> str | None:
-    """Explain why the upload cannot authenticate, or return None when it can.
+def exported_token(env: Mapping[str, str]) -> str | None:
+    """Refuse a token exported into the environment the script started with.
+
+    The initial environment of this process is readable by every child with
+    the same uid through ``/proc/<ppid>/environ``, so scrubbing it from the
+    children is not enough: it must not be there at all.
 
     Args:
         env (Mapping[str, str]): The process environment.
-        dry_run (bool): A dry run uploads nothing and needs no token.
 
     Returns:
-        str | None: The refusal message, which never contains the token.
+        str | None: The refusal message, which never contains the token, or
+        None when the variable is absent.
     """
-    if dry_run or env.get(TOKEN_ENV, "").strip():
+    if TOKEN_ENV not in env:
         return None
     return (
-        f"{TOKEN_ENV} is not set. Export a PyPI API token scoped to the "
-        f"{DIST_NAME} project (it starts with `pypi-`) before `make publish`, "
-        "or pass DRY_RUN=1 to run every check without uploading."
+        f"{TOKEN_ENV} is exported, so every command this run starts (pip-audit, "
+        "the build backend, twine, the smoke install) could read it. Unset it "
+        f"(`unset {TOKEN_ENV}`) and give the token on stdin or at the prompt: "
+        "`make publish VERSION=X.Y.Z`, or `<secret command> | make publish "
+        "VERSION=X.Y.Z`."
     )
+
+
+def read_token(stream: TextIO) -> str:
+    """Read the PyPI token from the terminal, hidden, or one line of a pipe.
+
+    Args:
+        stream (TextIO): Where the token comes from, normally ``sys.stdin``.
+
+    Returns:
+        str: The token, stripped.
+
+    Raises:
+        PublishError: If the input is blank.
+    """
+    token: str = (
+        getpass.getpass(TOKEN_PROMPT) if stream.isatty() else stream.readline()
+    ).strip()
+    if not token:
+        raise PublishError(
+            f"No PyPI token. Type a token scoped to the {DIST_NAME} project "
+            "(it starts with `pypi-`) at the prompt or pipe it on stdin, or "
+            "pass DRY_RUN=1 to run every check without uploading."
+        )
+    return token
 
 
 def read_versions(root: pathlib.Path) -> dict[str, str]:
@@ -283,10 +352,12 @@ def wheel_problems(members: Sequence[str]) -> list[str]:
 
 
 def step_preflight(release: Release) -> None:
-    """Refuse a bad version, a missing token or a logged-out ``gh`` up front.
+    """Refuse a bad version, a token in the environment or a logged-out ``gh``.
 
     Checked before any work so a publish that cannot finish fails in seconds,
-    not after the audit and the build.
+    not after the audit and the build. A real publish reads the token here,
+    before the first child process exists, so no child can reach the stdin
+    it came from.
 
     Args:
         release (Release): The release being published.
@@ -296,10 +367,11 @@ def step_preflight(release: Release) -> None:
     """
     if not _VERSION.match(release.version):
         raise PublishError(f"VERSION must look like 0.346.0, got {release.version!r}.")
-    refusal: str | None = missing_token(release.env, dry_run=release.dry_run)
+    refusal: str | None = exported_token(release.env)
     if refusal is not None:
         raise PublishError(refusal)
     if not release.dry_run:
+        release.token = read_token(sys.stdin)
         if shutil.which("gh") is None:
             raise PublishError("`gh` is not installed; it creates the GitHub Release.")
         run(release, ["gh", "auth", "status"], capture=True)
@@ -463,6 +535,11 @@ def step_wheel_contents(release: Release) -> None:
 def step_smoke(release: Release) -> None:
     """Install the built wheel, no extras, in a clean venv and import the top level.
 
+    The base dependencies come from a hashed export of ``uv.lock`` installed
+    with ``--require-hashes``, and the wheel goes in with ``--no-deps``: the
+    smoke imports only code whose bytes the reviewed lock records, not
+    whatever PyPI resolves the floors to on the day.
+
     Args:
         release (Release): The release being published.
     """
@@ -470,15 +547,55 @@ def step_smoke(release: Release) -> None:
     with tempfile.TemporaryDirectory(prefix="tempest-publish-smoke-") as scratch:
         venv: pathlib.Path = pathlib.Path(scratch) / "venv"
         python: str = str(venv / "bin" / "python")
+        locked: pathlib.Path = pathlib.Path(scratch) / "requirements.txt"
+        run(
+            release,
+            [
+                "uv",
+                "export",
+                "--locked",
+                "--no-dev",
+                "--no-emit-project",
+                "--format",
+                "requirements-txt",
+                "--quiet",
+                "--output-file",
+                str(locked),
+            ],
+        )
         run(release, ["uv", "venv", "--quiet", "--python", SMOKE_PYTHON, str(venv)])
         run(
-            release, ["uv", "pip", "install", "--quiet", "--python", python, str(wheel)]
+            release,
+            [
+                "uv",
+                "pip",
+                "install",
+                "--quiet",
+                "--require-hashes",
+                "--python",
+                python,
+                "-r",
+                str(locked),
+            ],
+        )
+        run(
+            release,
+            [
+                "uv",
+                "pip",
+                "install",
+                "--quiet",
+                "--no-deps",
+                "--python",
+                python,
+                str(wheel),
+            ],
         )
         run(release, [python, "-c", SMOKE_CHECK])
 
 
 def step_upload(release: Release) -> None:
-    """Upload both distributions to PyPI with the token from the environment.
+    """Upload both distributions to PyPI; the only child that gets the token.
 
     ``--check-url`` makes a re-run after a partial upload skip the files PyPI
     already has instead of failing on them.
@@ -501,6 +618,7 @@ def step_upload(release: Release) -> None:
             PYPI_SIMPLE_URL,
             *files,
         ],
+        secret_env={TOKEN_ENV: release.token},
     )
 
 

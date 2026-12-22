@@ -318,7 +318,9 @@ def user_show(
 
     ``list`` answers "who exists"; this answers "what does this row
     actually hold", including the columns a concrete ``UserModel``
-    added. ``hashed_password`` is redacted — printing it puts a
+    added. ``hashed_password`` and every column the model declares in
+    ``__secret_columns__`` (``BaseModel.get_secret_columns()``, e.g.
+    ``MFAMixin.totp_secret``) are redacted — printing them puts a
     credential in the terminal scrollback and in CI logs, and no
     question this command answers needs it.
 
@@ -332,9 +334,11 @@ def user_show(
         typer.echo(f"error: no user found with email {email!r}.", err=True)
         raise typer.Exit(1)
 
+    hidden: frozenset[str] = (
+        frozenset({"hashed_password"}) | user_model.get_secret_columns()
+    )
     printable = {
-        name: "(redacted)" if name == "hashed_password" else value
-        for name, value in row.items()
+        name: "(redacted)" if name in hidden else value for name, value in row.items()
     }
     if as_json:
         typer.echo(json.dumps(printable, indent=2, default=str))

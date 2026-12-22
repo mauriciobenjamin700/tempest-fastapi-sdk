@@ -501,7 +501,40 @@ def create_app() -> FastAPI:
 - **Native CSRF via SameSite**: `SESSION_COOKIE_SAMESITE=lax` (default) blocks cross-site POSTs. Pair with [`CSRFMiddleware`](security.en.md) for GET-state-changing endpoints and form submissions.
 - **HttpOnly + Secure**: `SESSION_COOKIE_HTTPONLY=True` + `SESSION_COOKIE_SECURE=True` by default. JavaScript cannot read (anti-XSS); the browser does not send over HTTP.
 - **Sliding TTL with floor**: `SESSION_SLIDING=True` (default) refreshes on every hit, but `created_at` stays put — you can force an absolute logout after N days via a job that prunes rows where `created_at < now - 30d`.
-- **Anti-enumeration, in the body and in the timing**: `/auth/session/login` rejects an unknown e-mail, a wrong password and an inactive account with the **same** `UnauthorizedException` and the same message (`invalid email or password`). And all three refusals pay one bcrypt verification: an unknown e-mail is checked against a throwaway hash (`PasswordUtils.dummy_verify`), and an inactive account's password is verified before `is_active`. Measured on this machine (bcrypt cost 12, `SessionAuth.authenticate` called directly, median of N=21): wrong password **153.9 ms**, unknown e-mail **154.1 ms** — before the fix, the unknown e-mail answered in 0.4 ms. What is not bcrypt still varies (the query, the network), and the process's first refusal for an unknown e-mail pays one extra hash to build the throwaway hash. Rate-limit attempts per IP/identifier anyway: that closes brute force, which equal timing does not.
+- **Anti-enumeration, in the body and in the timing**: `/auth/session/login` rejects an unknown e-mail, a wrong password and an inactive account with the **same** `UnauthorizedException` and the same message (`invalid email or password`). And all three refusals pay one bcrypt verification: an unknown e-mail is checked against a throwaway hash (`PasswordUtils.dummy_verify`), and an inactive account's password is verified before `is_active`. Measured on this machine (bcrypt cost 12, `SessionAuth.authenticate` called directly, median of N=21): wrong password **153.9 ms**, unknown e-mail **154.1 ms** — before the fix, the unknown e-mail answered in 0.4 ms. What is not bcrypt still varies (the query, the network), and the process's first refusal for an unknown e-mail pays one extra hash to build the throwaway hash. That is why `/auth/session/login` also has a login budget (next item): equal timing does not close brute force.
+- **Same login policy as the auth routers**: `/auth/session/login` writes the same cookie, into the same store, as `make_auth_pages_router`, so it applies the same rules. Every attempt spends the per-e-mail budget of the auth routers (`LOGIN_THROTTLE_MAX_ATTEMPTS`, 5 per 900 s; the 6th answers `429 LOGIN_THROTTLED`), and `login_ip_throttle=` adds a per-IP one. An account with an active second factor (`MFAMixin.totp_enabled_at` set) gets **no session** from the password alone: the right password answers `403 MFA_REQUIRED`, and the login finishes through the MFA-aware routers (`/login/mfa` on the pages, `/auth/mfa/verify` on the JSON router). The session it does open records `amr=["pwd"]`, so `make_session_user_dependency(require_mfa=True)` tells it apart. Covered by `tests/sessions/test_router_login_policy.py`.
+
+    ```python
+    from fastapi import FastAPI
+
+    from tempest_fastapi_sdk import AsyncDatabaseManager
+    from tempest_fastapi_sdk.auth import UserAuthService
+    from tempest_fastapi_sdk.sessions import SessionAuth, make_session_router
+    from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
+
+
+    def mount_session_login(
+        app: FastAPI,
+        db: AsyncDatabaseManager,
+        session_auth: SessionAuth,
+        auth_service: UserAuthService,
+    ) -> AttemptThrottle:
+        """The budget to hand to the auth routers too."""
+        shared_login_budget = AttemptThrottle(
+            InMemoryThrottleBackend(), max_attempts=5, window_seconds=900
+        )
+        app.include_router(
+            make_session_router(
+                session_auth,
+                session_factory=db.session_dependency,
+                login_throttle=shared_login_budget,
+                is_mfa_enrolled=auth_service.is_mfa_enrolled,
+            )
+        )
+        return shared_login_budget
+    ```
+
+    Pass the **same** `login_throttle` to `make_auth_router` / `make_auth_pages_router`, or each door keeps a budget of its own. `is_mfa_enrolled=auth_service.is_mfa_enrolled` follows the `AUTH_MFA_ENABLED` kill-switch exactly as the auth routers do; the default reads only `totp_enabled_at`. `is_mfa_enrolled=lambda user: False` restores the password-only login.
 - **Instant revocation**: `revoke_all(user_id)` on password change / suspected compromise → logout on every device on the next request.
 
 ---

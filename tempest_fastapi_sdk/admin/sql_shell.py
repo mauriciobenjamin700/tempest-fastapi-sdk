@@ -623,11 +623,15 @@ def _tables_of(expression: Any, sqlglot: Any) -> list[str]:
     found — a policy that only looked at the top-level ``FROM`` would miss
     exactly the places someone hides a table they should not read.
 
-    CTE **names** are subtracted, because they are aliases for a query
-    rather than tables: leaving them in makes
+    A reference that **resolves to a CTE** is subtracted, because a CTE
+    name is an alias for a query rather than a table: leaving it in makes
     ``WITH recent AS (SELECT … FROM orders) SELECT * FROM recent`` look
     like it touches a table called ``recent``, and an ``allowed_tables``
-    policy would refuse a query that only ever reads ``orders``.
+    policy would refuse a query that only ever reads ``orders``. Only a
+    reference the SQL scoping rules bind to the CTE is subtracted (see
+    :func:`_resolves_to_cte`): matching the bare name against every alias
+    let ``WITH secrets AS (SELECT 1) SELECT * FROM main.secrets`` read the
+    real ``secrets`` table while reporting none.
 
     Args:
         expression (Any): A parsed sqlglot expression.
@@ -636,18 +640,75 @@ def _tables_of(expression: Any, sqlglot: Any) -> list[str]:
     Returns:
         list[str]: Lowercased table names without schema, sorted.
     """
-    aliases: set[str] = set()
-    for cte in expression.find_all(sqlglot.exp.CTE):
-        alias = cte.alias_or_name
-        if alias:
-            aliases.add(str(alias).lower())
-
     names: set[str] = set()
     for table in expression.find_all(sqlglot.exp.Table):
         name = table.name
-        if name and str(name).lower() not in aliases:
+        if name and not _resolves_to_cte(table, sqlglot):
             names.add(str(name).lower())
     return sorted(names)
+
+
+def _cte_names(ctes: list[Any]) -> set[str]:
+    """Return the lowercased alias of each CTE.
+
+    Args:
+        ctes (list[Any]): sqlglot ``CTE`` nodes.
+
+    Returns:
+        set[str]: Their aliases, lowercased.
+    """
+    return {str(cte.alias_or_name).lower() for cte in ctes if cte.alias_or_name}
+
+
+def _resolves_to_cte(table: Any, sqlglot: Any) -> bool:
+    """Tell whether a table reference binds to a CTE rather than a table.
+
+    Follows the scoping rule Postgres and the SQL standard use, walking
+    from the reference up to the root:
+
+    * a schema- or catalog-qualified reference (``main.secrets``,
+      ``public.secrets``) never names a CTE;
+    * from the main body of a query, every CTE of its ``WITH`` is
+      visible, and so is every CTE of an enclosing query;
+    * from inside a CTE's own body, only the CTEs declared **before** it
+      are visible — unless the ``WITH`` is ``RECURSIVE``, where all of
+      them are, the CTE itself included.
+
+    When in doubt the reference counts as a real table, which only makes
+    the policy stricter: SQLite and MySQL let a CTE reference itself
+    without ``RECURSIVE``, and such a query is judged as if it read the
+    table of that name.
+
+    Args:
+        table (Any): A sqlglot ``Table`` node.
+        sqlglot (Any): The sqlglot module.
+
+    Returns:
+        bool: ``True`` when the reference is a CTE alias.
+    """
+    if table.args.get("db") or table.args.get("catalog"):
+        return False
+    name = str(table.name).lower()
+    child: Any = table
+    node: Any = table.parent
+    while node is not None:
+        if isinstance(node, sqlglot.exp.With):
+            ctes = list(node.expressions)
+            position = next((i for i, cte in enumerate(ctes) if cte is child), 0)
+            visible = ctes if node.args.get("recursive") else ctes[:position]
+            if name in _cte_names(visible):
+                return True
+        else:
+            clause = node.args.get("with_") or node.args.get("with")
+            if (
+                isinstance(clause, sqlglot.exp.With)
+                and clause is not child
+                and name in _cte_names(list(clause.expressions))
+            ):
+                return True
+        child = node
+        node = node.parent
+    return False
 
 
 def check_policy(

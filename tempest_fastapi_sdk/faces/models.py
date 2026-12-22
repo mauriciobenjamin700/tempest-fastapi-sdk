@@ -18,6 +18,7 @@ that, and they are closed-form geometry rather than a long tail.
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import urllib.request
@@ -44,6 +45,13 @@ class FaceModelPack:
         embedding_dimensions (int): Length of the vectors it produces.
         megabytes (int): Approximate size of the two models on disk,
             for the log line and the docs.
+        detector_sha256 (str | None): Expected SHA-256 (hex) of the
+            detection model. :func:`ensure_models` refuses a file whose
+            digest differs, freshly extracted or already cached. ``None``
+            skips the check, which is what a pack built before the field
+            existed gets.
+        recognizer_sha256 (str | None): Expected SHA-256 (hex) of the
+            recognition model, checked the same way.
     """
 
     name: str
@@ -52,6 +60,8 @@ class FaceModelPack:
     recognizer: str
     embedding_dimensions: int
     megabytes: int
+    detector_sha256: str | None = None
+    recognizer_sha256: str | None = None
 
 
 _RELEASE: str = "https://github.com/deepinsight/insightface/releases/download/v0.7"
@@ -63,6 +73,8 @@ LIGHT_PACK: FaceModelPack = FaceModelPack(
     recognizer="w600k_mbf.onnx",
     embedding_dimensions=512,
     megabytes=16,
+    detector_sha256="5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a",
+    recognizer_sha256="9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f",
 )
 """The default pack: SCRFD-500M detection plus MobileFaceNet recognition.
 
@@ -86,6 +98,8 @@ LARGE_PACK: FaceModelPack = FaceModelPack(
     recognizer="w600k_r50.onnx",
     embedding_dimensions=512,
     megabytes=191,
+    detector_sha256="5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91",
+    recognizer_sha256="4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
 )
 """SCRFD-10G plus a ResNet50 recognizer.
 
@@ -151,6 +165,13 @@ def ensure_models(
     Call it at build or startup time. Leaving it to the first request
     means one caller pays the download inside their timeout.
 
+    The built-in packs pin the SHA-256 of both models. Every file is
+    checked each time it is resolved, freshly extracted or already
+    cached: a model swapped in the upstream release, or a cache someone
+    else wrote to, raises instead of changing what the face pipeline
+    matches. An extracted file that fails the check is never written to
+    the cache. A pack whose digest fields are ``None`` skips the check.
+
     Args:
         pack (FaceModelPack | str): Which pack to ensure.
         cache_dir (str | Path | None): Where to keep it. ``None`` uses
@@ -160,31 +181,113 @@ def ensure_models(
         tuple[Path, Path]: ``(detector, recognizer)`` paths on disk.
 
     Raises:
-        OSError: When the download fails or the archive lacks a model.
+        OSError: When the download fails, the archive lacks a model, or a
+            model's SHA-256 differs from the one the pack pins.
     """
     resolved = resolve_pack(pack)
     root = Path(cache_dir) if cache_dir is not None else default_cache_dir()
     directory = root / resolved.name
     detector = directory / resolved.detector
     recognizer = directory / resolved.recognizer
+    expected = {
+        resolved.detector: resolved.detector_sha256,
+        resolved.recognizer: resolved.recognizer_sha256,
+    }
     if not (detector.is_file() and recognizer.is_file()):
         directory.mkdir(parents=True, exist_ok=True)
         archive = root / f"{resolved.name}.zip"
         _download(resolved.url, archive)
-        with zipfile.ZipFile(archive) as bundle:
-            for member in (resolved.detector, resolved.recognizer):
-                # The archives nest inconsistently across packs, so match
-                # on the file name rather than trusting a fixed prefix.
-                names = [n for n in bundle.namelist() if n.endswith(member)]
-                if not names:
-                    raise OSError(f"{resolved.name}: {member} missing from {archive}")
-                with bundle.open(names[0]) as source:
-                    (directory / member).write_bytes(source.read())
-        archive.unlink(missing_ok=True)
+        try:
+            with zipfile.ZipFile(archive) as bundle:
+                for member in (resolved.detector, resolved.recognizer):
+                    _extract_verified(
+                        bundle, member, directory, resolved.name, expected[member]
+                    )
+        finally:
+            archive.unlink(missing_ok=True)
     for path in (detector, recognizer):
         if not path.is_file():
             raise OSError(f"{resolved.name}: {path} missing after download")
+        _verify_digest(
+            _file_sha256(path),
+            expected[path.name],
+            f"{resolved.name}: {path}",
+        )
     return detector, recognizer
+
+
+def _extract_verified(
+    bundle: zipfile.ZipFile,
+    member: str,
+    directory: Path,
+    pack_name: str,
+    sha256: str | None,
+) -> None:
+    """Write one model out of the archive only if its digest matches.
+
+    The archives nest inconsistently across packs, so the member is
+    matched on its file name rather than on a fixed prefix. The bytes go
+    to a sibling ``.partial`` file that is renamed only after the digest
+    check passes, so a rejected model never lands in the cache.
+
+    Args:
+        bundle (zipfile.ZipFile): The downloaded archive.
+        member (str): Model file name to extract.
+        directory (Path): Pack cache directory.
+        pack_name (str): Pack name, for the error message.
+        sha256 (str | None): Expected digest, or ``None`` to skip.
+
+    Raises:
+        OSError: When the member is missing or its digest differs.
+    """
+    names = [n for n in bundle.namelist() if n.endswith(member)]
+    if not names:
+        raise OSError(f"{pack_name}: {member} missing from the archive")
+    with bundle.open(names[0]) as source:
+        payload = source.read()
+    _verify_digest(
+        hashlib.sha256(payload).hexdigest(),
+        sha256,
+        f"{pack_name}: {member} from {names[0]}",
+    )
+    target = directory / member
+    partial = target.with_suffix(target.suffix + ".partial")
+    partial.write_bytes(payload)
+    partial.replace(target)
+
+
+def _file_sha256(path: Path) -> str:
+    """Hash a file in 1 MiB chunks, so a 174 MB model is not held at once.
+
+    Args:
+        path (Path): File to hash.
+
+    Returns:
+        str: Hex SHA-256 of the file.
+    """
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _verify_digest(actual: str, expected: str | None, label: str) -> None:
+    """Refuse a model whose SHA-256 is not the pinned one.
+
+    Args:
+        actual (str): Digest of the bytes on hand.
+        expected (str | None): Pinned digest, or ``None`` to skip.
+        label (str): What is being checked, for the error message.
+
+    Raises:
+        OSError: When ``expected`` is set and differs from ``actual``.
+    """
+    if expected is not None and actual != expected.lower():
+        raise OSError(
+            f"{label}: SHA-256 {actual} does not match the pinned {expected};"
+            " refusing to load a model that is not the one the pack names"
+        )
 
 
 def _download(url: str, destination: Path) -> None:

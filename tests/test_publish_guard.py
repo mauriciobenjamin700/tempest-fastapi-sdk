@@ -17,6 +17,7 @@ not run ``uv publish`` or ``gh release`` -- the dry run of a real tag
 from __future__ import annotations
 
 import importlib.util
+import io
 import pathlib
 import sys
 from types import ModuleType
@@ -232,30 +233,24 @@ class TestTheChecks:
 
 
 class TestTheToken:
-    """The upload needs ``UV_PUBLISH_TOKEN`` and never shows it."""
+    """The upload needs a token, never from the environment, and never shows it."""
 
-    def test_refuses_without_the_token(self, publish: ModuleType) -> None:
-        """A real publish with no token stops with a message naming the variable."""
-        message: str | None = publish.missing_token({}, dry_run=False)
+    def test_refuses_an_exported_token(self, publish: ModuleType) -> None:
+        """An exported token is refused with a message naming the variable."""
+        message: str | None = publish.exported_token(
+            {"UV_PUBLISH_TOKEN": "pypi-secret"}
+        )
         assert message is not None
         assert "UV_PUBLISH_TOKEN" in message
+        assert "pypi-secret" not in message
 
-    def test_blank_token_is_no_token(self, publish: ModuleType) -> None:
-        """``export UV_PUBLISH_TOKEN=`` is refused like an unset one."""
-        assert (
-            publish.missing_token({"UV_PUBLISH_TOKEN": "  "}, dry_run=False) is not None
-        )
+    def test_blank_export_is_still_refused(self, publish: ModuleType) -> None:
+        """``export UV_PUBLISH_TOKEN=`` is the variable in the environment too."""
+        assert publish.exported_token({"UV_PUBLISH_TOKEN": "  "}) is not None
 
-    def test_accepts_a_token_without_echoing_it(self, publish: ModuleType) -> None:
-        """With a token there is nothing to say, so nothing can leak it."""
-        assert (
-            publish.missing_token({"UV_PUBLISH_TOKEN": "pypi-secret"}, dry_run=False)
-            is None
-        )
-
-    def test_dry_run_needs_no_token(self, publish: ModuleType) -> None:
-        """``DRY_RUN=1`` uploads nothing."""
-        assert publish.missing_token({}, dry_run=True) is None
+    def test_no_export_passes(self, publish: ModuleType) -> None:
+        """Without the variable there is nothing to say, so nothing can leak it."""
+        assert publish.exported_token({}) is None
 
     def test_main_stops_at_preflight(
         self,
@@ -264,8 +259,9 @@ class TestTheToken:
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        """No token: exit 1 at the first step, before git, the audit or a build."""
+        """No token on stdin: exit 1 at the first step, before git or a build."""
         monkeypatch.delenv("UV_PUBLISH_TOKEN", raising=False)
+        monkeypatch.setattr(sys, "stdin", io.StringIO(""))
         code: int = publish.main(["--version", "0.346.0", "--root", str(tmp_path)])
         captured = capsys.readouterr()
         assert code == 1
@@ -277,7 +273,7 @@ class TestTheToken:
         """``uv publish`` reads the variable itself; no step passes ``--token``."""
         source: str = (ROOT / "scripts" / "publish.py").read_text(encoding="utf-8")
         assert "--token" not in source
-        assert "env[TOKEN_ENV]" not in source
+        assert source.count("secret_env={TOKEN_ENV: release.token}") == 1
 
 
 def load_deploy_docs() -> ModuleType:

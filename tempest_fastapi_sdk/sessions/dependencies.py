@@ -9,6 +9,7 @@ from urllib.parse import quote
 from fastapi import Depends, HTTPException, Request, status
 
 from tempest_fastapi_sdk.api.dependencies._session import session_provider_for
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.exceptions import ForbiddenException, UnauthorizedException
 from tempest_fastapi_sdk.utils.token_types import AMR_OTP
 
@@ -315,7 +316,7 @@ def make_session_user_dependency[UserT: BaseUserModel](
         if session is None:
             raise _missing(request)
         user: UserT | None = await db.get(user_model, session.user_id)
-        if user is None or not user.is_active:
+        if user is None or not account_is_live(user):
             raise _missing(request)
         if require_mfa and AMR_OTP not in session.amr:
             raise ForbiddenException(message="this action requires MFA")
