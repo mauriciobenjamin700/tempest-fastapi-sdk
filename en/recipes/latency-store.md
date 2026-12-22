@@ -1,0 +1,401 @@
+# Per-route latency in Redis (multi-worker)
+
+You want the admin panel to show how long each route takes: volume, errors,
+minimum, p50, p95, p99 and maximum per time window, and which request was the
+worst of the window (when it happened, what status it answered, who made it).
+The API runs several uvicorn workers, and you have no Prometheus to query
+with PromQL.
+
+`PrometheusMiddleware` resolves the route template, but its registry is per
+process: each worker keeps its own histogram. `RedisLatencyStore` merges every
+worker into one histogram per window, in the Redis you most likely already
+run, and `LatencyMiddleware` feeds it every request.
+
+!!! info "Installation"
+    The store only needs an async Redis client:
+    `uv add "tempest-fastapi-sdk[cache]"` brings `redis`. In tests,
+    `fakeredis` (with `lupa`, which runs the Lua scripts) works the same.
+
+## Record and read
+
+Use `record` to record a duration and `summarize` to read the summary of a
+time range. `RedisLatencyStore` is a [`MetricSink`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md):
+`record` only accumulates in memory, with no I/O, and `flush` ships the
+accumulated data to Redis.
+
+```python
+import asyncio
+from datetime import UTC, datetime, timedelta
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import LatencySummary, RedisLatencyStore
+
+
+async def main() -> None:
+    """Two "workers" write to the same Redis; the summary reads both."""
+    redis: FakeAsyncRedis = FakeAsyncRedis()
+    worker_a: RedisLatencyStore = RedisLatencyStore(redis)
+    worker_b: RedisLatencyStore = RedisLatencyStore(redis)
+    for ms in range(1, 101):
+        worker_a.record("http.request", float(ms), labels={"route": "/items"})
+        worker_b.record(
+            "http.request",
+            float(ms + 100),
+            outcome="error",
+            labels={"route": "/items"},
+            exemplar={"user_id": f"u-{ms}"},
+        )
+    await worker_a.flush()
+    await worker_b.flush()
+
+    now: datetime = datetime.now(UTC)
+    summary: LatencySummary = await worker_a.summarize(
+        "http.request",
+        start=now - timedelta(minutes=5),
+        end=now + timedelta(minutes=1),
+        labels={"route": "/items"},
+    )
+    print(summary.count, summary.errors, summary.min_ms, summary.max_ms)
+    print(summary.p50_ms, summary.p95_ms, summary.p99_ms)
+    print(summary.max_exemplar)
+
+
+asyncio.run(main())
+```
+
+Prints (run with `fakeredis` 2.37.1):
+
+```text
+200 100 1.0 200.0
+100.0 190.0 198.0
+{'user_id': 'u-100'}
+```
+
+Piece by piece:
+
+* The two stores have separate buffers, like two workers. Each `flush` adds
+  into the **same** Redis hash: `count` 200, `errors` 100.
+* An `outcome` other than `"ok"` counts in `errors`.
+* `min_ms` and `max_ms` are exact. The exemplar follows the maximum: the
+  200 ms request was `u-100`'s.
+* `p50_ms`, `p95_ms` and `p99_ms` are estimated from the histogram (see
+  [Percentile precision](#percentile-precision)). The true values here would
+  be 100.5, 190.5 and 198.5.
+* `labels` filters series: every series carrying **all** the given pairs is
+  merged. Without `labels`, every series of the key is.
+
+!!! tip "Only flushed data shows up"
+    `summarize` reads Redis. What is still in a worker's buffer shows up after
+    that worker's next `flush` (every `flush_interval_s` seconds).
+
+## The complete application
+
+Use `LatencyMiddleware` to measure every HTTP route and the lifespan to start
+and stop the periodic flush. The admin route reads one route's summary.
+
+```python
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
+
+from fastapi import FastAPI, Request
+from pydantic import JsonValue
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.api import LatencyMiddleware
+from tempest_fastapi_sdk.metrics import LatencyPoint, LatencySummary, RedisLatencyStore
+
+redis: Redis = Redis.from_url("redis://localhost:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(
+    redis,
+    prefix="latency",
+    window_seconds=60,
+    flush_interval_s=5,
+    buckets_ms={
+        "http": (25, 50, 100, 250, 500, 1000, 2500, 5000, 10000),
+        "dependency": (50, 100, 250, 500, 1000, 2500, 5000, 15000, 30000, 60000),
+    },
+    ttl_seconds=3600,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Start the periodic flush and drain the buffer on shutdown."""
+    store.start()
+    try:
+        yield
+    finally:
+        await store.stop()
+        await redis.aclose()
+
+
+def principal(request: Request) -> Mapping[str, JsonValue]:
+    """Exemplar attributes: who made the request."""
+    return {"principal_id": getattr(request.state, "user_id", None)}
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+app.add_middleware(
+    LatencyMiddleware,
+    sink=store,
+    attributes=principal,
+    exempt_paths=("/health",),
+)
+
+
+@app.get("/items/{item_id}")
+async def get_item(item_id: int, request: Request) -> dict[str, int]:
+    """Any route; the middleware measures it by template."""
+    request.state.user_id = "u-42"
+    return {"id": item_id}
+
+
+@app.get("/admin/latency")
+async def route_latency(route: str, method: str = "GET", minutes: int = 15) -> LatencySummary:
+    """Summary of one route over the last ``minutes`` minutes."""
+    now: datetime = datetime.now(UTC)
+    return await store.summarize(
+        "http.request",
+        start=now - timedelta(minutes=minutes),
+        end=now,
+        labels={"route": route, "method": method},
+    )
+
+
+@app.get("/admin/latency/series")
+async def route_latency_series(route: str, minutes: int = 60) -> list[LatencyPoint]:
+    """One point per window, for the chart."""
+    now: datetime = datetime.now(UTC)
+    return await store.series(
+        "http.request",
+        start=now - timedelta(minutes=minutes),
+        end=now,
+        labels={"route": route},
+    )
+```
+
+What each part does:
+
+* `store.start()` creates the task that calls `flush()` every
+  `flush_interval_s` seconds. `await store.stop()` cancels it and drains the
+  buffer one last time, so shutdown does not lose the last interval. Both
+  calls can be repeated harmlessly.
+* The middleware records each request under the `"http.request"` key, with
+  `method` and `route` labels. The route is the **template**
+  (`/items/{item_id}`), never the URL, so cardinality stays bounded by the
+  routes that exist. A request that matched no route gets
+  `route="<unmatched>"`.
+* A `5xx` response records `outcome="error"`. A propagating exception is
+  classified by `outcome_for_exception` (`error`, `timeout` or `cancelled`).
+* Each request's exemplar carries `status`, `at` (request end, ISO-8601 UTC),
+  `path` (the real URL), `request_id` when the response sets `X-Request-ID`,
+  and whatever `attributes` returns. `attributes` runs after the response, so
+  it sees the `request.state` your authentication dependency filled.
+* `exempt_paths` (equality) and `exempt_prefixes` (prefix) are not measured.
+* `LatencySummary` and `LatencyPoint` are dataclasses: FastAPI serializes
+  them as the route response with no extra schema.
+
+With three requests to `/items/{id}`, `GET /admin/latency?route=/items/{item_id}`
+answered this (run with `TestClient` and `fakeredis`):
+
+```json
+{"count": 3, "errors": 0, "sum_ms": 2.59, "mean_ms": 0.86, "min_ms": 0.52,
+ "p50_ms": 0.92, "p95_ms": 1.28, "p99_ms": 1.32, "max_ms": 1.33,
+ "max_exemplar": {"status": 200, "at": "2026-12-21T19:36:24.118478+00:00",
+                  "path": "/items/0", "principal_id": "u-42"},
+ "buckets": {"25.0": 3}}
+```
+
+!!! warning "Protect the admin route"
+    The summary exposes the route structure and the principal of the worst
+    request. Mount the route behind admin authentication (for example, a
+    `make_token_dependency` dependency).
+
+The middleware takes any `MetricSink`: with a `PrometheusSink` or a
+`FanOutSink(store, prometheus_sink)`, the same request goes to both.
+
+## Bands per family
+
+Use `buckets_ms` to give each kind of measurement its own bands. HTTP bands
+(milliseconds to a few seconds) do not fit a slow external call or a task
+that takes minutes.
+
+The family is the part of the key before the first dot: `"http.request"` uses
+`buckets_ms["http"]`, `"task.send_email"` uses `buckets_ms["task"]`. A full
+key in `buckets_ms` wins over its family. A key matching neither uses
+`default_buckets_ms` (5 ms to 10 s).
+
+```python
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+
+store: RedisLatencyStore = RedisLatencyStore(
+    FakeAsyncRedis(),
+    buckets_ms={
+        "http": (25, 50, 100, 250, 500, 1000, 2500, 5000, 10000),
+        "task": (100, 500, 1000, 5000, 15000, 60000, 300000, 900000),
+        "http.export": (1000, 5000, 30000, 120000),
+    },
+)
+print(store.bounds_for("http.request")[-1])
+print(store.bounds_for("http.export")[-1])
+print(store.bounds_for("llm.chat")[-1])
+```
+
+Prints `10000.0`, `120000.0` and `10000.0`.
+
+Every set gets an open `+Inf` band above its highest bound. Put the highest
+bound **above the operation's timeout**: that way the p99 does not land in
+the open band, where the estimate is bounded only by the maximum.
+
+!!! tip "Other measurements in the same store"
+    `timed(..., sink=store)` and `TaskMetrics(sink=store)` write to the same
+    store, under `"<layer>.<op>"` and `"<namespace>.<task>"` keys. See
+    [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md).
+
+## Percentile precision
+
+Percentiles are estimated by linear interpolation inside a band: the rank
+`q * count` falls in one band, and the value is interpolated between that
+band's lower and upper bound, as if its observations were spread evenly. The
+band edges are clamped to the observed `min_ms` and `max_ms`.
+
+So the error is at most the width of the band the percentile falls in. In the
+first example, the 100 to 250 ms band gave a p95 of 190.0 for a true value of
+190.5. Narrow bands around the latencies you care about give good answers; a
+percentile in the `+Inf` band is bounded only by the maximum.
+
+The function is pure and you can call it directly:
+
+```python
+from tempest_fastapi_sdk.metrics import estimate_percentile
+
+buckets: list[tuple[float, int]] = [(10.0, 50), (20.0, 50)]
+print(estimate_percentile(buckets, 0.5, min_ms=1.0, max_ms=20.0))
+print(estimate_percentile(buckets, 0.99, min_ms=1.0, max_ms=20.0))
+```
+
+Prints `10.0` and `19.8`.
+
+## How Redis keeps the windows
+
+This section explains what happens on `flush`, so you can size Redis and know
+what survives a failure.
+
+Each `(key, labels, window)` becomes a hash
+`<prefix>:w:<key>:<start>|<labels>`, written by **one** atomic Lua script per
+`flush`:
+
+* `HINCRBY` on `count`, `errors` and each band (`le:25.0`, `le:+Inf`);
+  `HINCRBYFLOAT` on `sum_ms`;
+* `min_ms` and `max_ms` by compare-and-set; `max_exemplar` only changes along
+  with the maximum;
+* the TTL (`ttl_seconds`) is refreshed on every key touched.
+
+That is why two workers flushing at the same time add up correctly: each
+script runs to completion before the other. `tests/metrics/test_redis_latency.py`
+proves it with two subprocesses writing to a `fakeredis.TcpFakeServer` over
+TCP (400 observations, minimum and maximum from different workers) and with
+ten stores flushing concurrently.
+
+Windows are aligned to the epoch (`start = floor(t / window_seconds) *
+window_seconds`) using the recording process's clock. Workers on hosts with
+different clocks can file the same instant under neighbouring windows.
+
+!!! warning "Redis failure"
+    `record` never talks to Redis, so a slow or down Redis does not affect the
+    response. A failed `flush` is logged on the `tempest.metrics` logger, and
+    the unsent windows go back into the buffer. The buffer holds at most
+    `max_buffered_series` windows (default 10 000); past that, the oldest is
+    dropped and counted in `store.dropped_series`. A failure **after** the
+    script ran (a timeout on the reply) can count that window twice when it is
+    retried.
+
+Reads touch several keys, so the store targets a standalone Redis (or a
+single cluster slot, with a `{hash tag}` in `prefix`).
+
+## Consolidate closed windows
+
+Use `closed_windows` and `delete_windows` when a job copies windows somewhere
+else (a history table) and then removes them from Redis.
+
+```python
+import asyncio
+from datetime import UTC, datetime
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import LatencyWindow, RedisLatencyStore, summarize_windows
+
+
+async def consolidate(store: RedisLatencyStore, before: datetime | None = None) -> int:
+    """Copy closed windows elsewhere, and only then delete them."""
+    moved: int = 0
+    while windows := await store.closed_windows(before=before, limit=500):
+        for window in windows:
+            print(window.key, window.labels, window.start.isoformat(), window.count)
+        await store.delete_windows(windows)
+        moved += len(windows)
+    return moved
+
+
+async def main() -> None:
+    """Record into an old window and consolidate."""
+    clock_now: float = datetime(2026, 1, 1, 12, 0, 5, tzinfo=UTC).timestamp()
+    store: RedisLatencyStore = RedisLatencyStore(FakeAsyncRedis(), clock=lambda: clock_now)
+    store.record("http.request", 12.0, labels={"route": "/items"})
+    store.record("task.send_email", 850.0)
+    await store.flush()
+    before: datetime = datetime(2026, 1, 1, 13, tzinfo=UTC)
+    windows: list[LatencyWindow] = await store.closed_windows(before=before)
+    print(summarize_windows(windows).count)
+    print(await consolidate(store, before))
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+2
+http.request {'route': '/items'} 2026-01-01T12:00:00+00:00 1
+task.send_email {} 2026-01-01T12:00:00+00:00 1
+2
+```
+
+* `closed_windows(before=None, limit=1000)` lists the windows of **every** key
+  that ended by `before`. Without `before`, the cut-off is now minus twice
+  `flush_interval_s`, so every worker has flushed those windows.
+* Each `LatencyWindow` carries `key`, `labels`, `start`, `window_seconds`,
+  `count`, `errors`, `sum_ms`, `min_ms`, `max_ms`, `max_exemplar` and
+  `buckets` (count per band, keyed by the upper bound as text, `"+Inf"`
+  included), all JSON-serializable.
+* `delete_windows(windows)` removes **exactly what was read**. If a late flush
+  added observations after the read, only the read amounts are subtracted and
+  the remainder stays for the next read: nothing is lost or counted twice.
+  Call it once per read, and only after your copy committed.
+* `summarize_windows(windows)` does the same merge as `summarize`, over
+  windows you kept elsewhere.
+
+## Recap
+
+* `RedisLatencyStore` is a `MetricSink`: `record` accumulates in memory and
+  `flush` adds into Redis through one atomic Lua call per
+  `(key, labels, window)`.
+* `start()`/`await stop()` in the lifespan run the periodic flush and drain on
+  shutdown.
+* `LatencyMiddleware(sink=...)` records `http.request` with `method` and
+  `route` (template), error for `5xx`, and an exemplar with status, time and
+  whatever `attributes` returns.
+* `summarize` returns count, errors, min, p50, p95, p99, max and the max's
+  exemplar; `series` does the same step by step.
+* `buckets_ms` gives bands per family; a percentile's error is at most the
+  width of the band it falls in.
+* `closed_windows` + `delete_windows` are the door to consolidating history.
+
+See also: [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md), [Metrics](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md) and
+[Layer observability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md).

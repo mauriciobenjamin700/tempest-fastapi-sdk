@@ -2,15 +2,19 @@
 
 You turn Sentry on, a 500 happens, and the event lands in the dashboard with
 the user's JWT in clear text. This recipe shows why that happens even with
-Sentry's scrubber on, and how to close the hole with one line.
+Sentry's scrubber on, how to close the hole with one line, and how to turn
+Sentry on the same way in the API and in every worker with `init_sentry`.
 
 !!! info "The code comes from `tempest-common`"
     `make_sentry_before_send` and `RedactionPolicy` are defined in [`tempest-common`](https://mauriciobenjamin700.github.io/tempest-common/en/redaction/) and re-exported by the SDK from `tempest_fastapi_sdk.core`, as the same objects.
 
 !!! info "Installation"
-    No extra. The SDK does not depend on `sentry-sdk`: the callback only
-    knows the shape of the event, a `dict`. Install `sentry-sdk` in your
-    service as you already would (`uv add sentry-sdk`).
+    `make_sentry_before_send` needs no extra: the callback only knows the
+    shape of the event, a `dict`, and `sentry-sdk` is what you already
+    install in the service (`uv add sentry-sdk`). `init_sentry` imports
+    `sentry-sdk` and comes with the `[sentry]` extra
+    (`uv add "tempest-fastapi-sdk[sentry]"`), which pins the floor it boots
+    on.
 
 ## The leak
 
@@ -24,19 +28,19 @@ every traceback frame (the default in `sentry-sdk` 2.x and 3.x), and the ASGI
 `[(b"authorization", b"Bearer eyJ...")]`. There is no `authorization` key to
 match, only a position in a list.
 
-Measured with `sentry-sdk` 2.0.0 and 3.0.2, `sentry_sdk.init` with nothing
+Measured with `sentry-sdk` 2.56.0 and 3.0.2, `sentry_sdk.init` with nothing
 but the DSN, and a handler that fails with `headers` and `token` as local
 variables. The frame variables that reached the transport:
 
 ```text
-token:   '[Filtered]'                                  (2.0.0)
+token:   '[Filtered]'                                  (2.56.0)
 token:   "'abc'"                                       (3.0.2)
 headers: [["b'host'", "b'api.example.com'"],
           ["b'authorization'", "b'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln'"]]
 ```
 
 The JWT went out whole in both versions. The variable named `token` was
-filtered only on 2.0.0.
+filtered only on 2.56.0.
 
 ## The fix: redact by value
 
@@ -65,7 +69,7 @@ headers: [["b'host'", "b'api.example.com'"],
           ["b'authorization'", "b'Bearer [Filtered]'"]]
 ```
 
-Same on 2.0.0 and 3.0.2. The header name and the `host` stay: you still see
+Same on 2.56.0 and 3.0.2. The header name and the `host` stay: you still see
 *that* there was an `Authorization`, just not the token.
 
 What the callback's default policy hides:
@@ -132,7 +136,7 @@ print(payload)
 ```
 
 !!! note "What Sentry actually hands to `before_send`"
-    Measured on 2.0.0 and 3.0.2: `sentry-sdk` serializes the event
+    Measured on 2.56.0 and 3.0.2: `sentry-sdk` serializes the event
     **before** calling `before_send`. So in the event the callback
     receives, `bytes` already arrives as the text `"b'...'"`, a tuple as a
     list, and past a certain depth of the variables Sentry itself already
@@ -170,7 +174,7 @@ sentry_sdk.init(
 !!! tip "Typing"
     The callback is generic in the event type, so `sentry_sdk.init` accepts
     it without a `cast` — checked with mypy `--strict` and basedpyright
-    against the `sentry-sdk` 2.0.0 and 3.0.2 stubs. A hand-written
+    against the `sentry-sdk` 2.56.0 and 3.0.2 stubs. A hand-written
     `def before_send(event: dict[str, object], hint: object) -> dict[str,
     object]` is rejected by both, because Sentry types the event as a
     `TypedDict`.
@@ -182,11 +186,203 @@ sentry_sdk.init(
     redacting it by key would turn the annotation into a string. The
     callback skips the top-level `_meta` key (`SENTRY_META_KEY`).
 
+## One `init` for the API and the workers: `init_sentry`
+
+Use it when the service runs more than one process — the API plus a TaskIQ
+worker or a FastStream consumer — and each one has to turn Sentry on the same
+way. Copying the `sentry_sdk.init` block into every process ends with a
+worker without Sentry, or with the tracing rate hard-coded at `1.0`.
+
+`init_sentry` reads everything from one settings mixin, `SentrySettings`, and
+needs the `[sentry]` extra:
+
+```bash
+uv add "tempest-fastapi-sdk[sentry]"
+```
+
+The `.env` of every process:
+
+```bash
+SENTRY_DSN=https://public@o0.ingest.sentry.io/0
+SENTRY_ENVIRONMENT=production
+SENTRY_TRACES_SAMPLE_RATE=0.1
+SENTRY_PROFILES_SAMPLE_RATE=0.05
+```
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `SENTRY_DSN` | `""` | Project DSN. Empty turns Sentry off in the process |
+| `SENTRY_ENVIRONMENT` | `""` | Environment in the dashboard. Empty keeps the `sentry-sdk` default |
+| `SENTRY_TRACES_SAMPLE_RATE` | unset | Share of transactions traced, from `0.0` to `1.0`. Unset, tracing is off |
+| `SENTRY_PROFILES_SAMPLE_RATE` | unset | Profiling rate, from `0.0` to `1.0`. Unset, profiling is off |
+
+A rate outside `0.0`–`1.0` refuses the boot with a `ValidationError`.
+
+### In the API
+
+Call it before building the app:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.core import init_sentry
+from tempest_fastapi_sdk.settings import BaseAppSettings, SentrySettings
+
+
+class Settings(SentrySettings, BaseAppSettings):
+    """Service settings."""
+
+
+settings: Settings = Settings()
+init_sentry(settings, component="api")
+
+app: FastAPI = FastAPI()
+register_exception_handlers(app)
+```
+
+### In the TaskIQ worker
+
+The `WORKER_STARTUP` event runs in the worker process only. That way the
+API, which imports the same `broker` to enqueue tasks, does not tag itself as
+a worker:
+
+```python
+from taskiq import TaskiqEvents, TaskiqState
+from taskiq_aio_pika import AioPikaBroker
+
+from tempest_fastapi_sdk.core import init_sentry
+from tempest_fastapi_sdk.settings import BaseAppSettings, SentrySettings
+
+
+class Settings(SentrySettings, BaseAppSettings):
+    """Service settings."""
+
+
+settings: Settings = Settings()
+broker: AioPikaBroker = AioPikaBroker("amqp://guest:guest@localhost:5672/")
+
+
+@broker.on_event(TaskiqEvents.WORKER_STARTUP)
+async def start_sentry(state: TaskiqState) -> None:
+    """Turn Sentry on in the worker process."""
+    init_sentry(settings, component="worker")
+
+
+@broker.task
+async def send_invoice(invoice_id: int) -> None:
+    """A task that can fail."""
+    raise RuntimeError(f"invoice {invoice_id} failed")
+```
+
+### In the FastStream consumer
+
+```python
+from faststream import FastStream
+from faststream.rabbit import RabbitBroker
+
+from tempest_fastapi_sdk.core import init_sentry
+from tempest_fastapi_sdk.settings import BaseAppSettings, SentrySettings
+
+
+class Settings(SentrySettings, BaseAppSettings):
+    """Service settings."""
+
+
+settings: Settings = Settings()
+broker: RabbitBroker = RabbitBroker("amqp://guest:guest@localhost:5672/")
+
+
+async def start_sentry() -> None:
+    """Turn Sentry on in the consumer process."""
+    init_sentry(settings, component="worker")
+
+
+app: FastStream = FastStream(broker, on_startup=[start_sentry])
+
+
+@broker.subscriber("invoices")
+async def handle(invoice_id: int) -> None:
+    """A handler that can fail."""
+    raise RuntimeError(f"invoice {invoice_id} failed")
+```
+
+### What it does
+
+- **No DSN, nothing.** An empty `SENTRY_DSN` returns `False` without
+  importing `sentry-sdk`, so development needs neither the package nor a
+  Sentry project.
+- **Redaction on.** The `before_send` is this page's
+  `make_sentry_before_send()`. Pass `policy=` to use
+  [your own policy](#your-own-policy).
+- **`component` becomes a tag.** Every event carries the `component` tag
+  (`api` or `worker`, `SENTRY_COMPONENT_TAG`), on the global scope, to filter
+  the API apart from the workers in the dashboard. The parameter takes a
+  `SentryComponentEnum` or the strings `"api"`/`"worker"`; any other value
+  raises `ValueError` instead of falling silently into the wrong set of
+  integrations.
+- **Integrations per component.** Both get the logging integration; the API
+  also gets Starlette and FastAPI. `sentry-sdk` has no TaskIQ, FastStream or
+  aio-pika integration: what carries a worker failure to Sentry is the log,
+  because TaskIQ and FastStream catch the task's exception and log it at
+  `ERROR` with the traceback.
+- **Calling twice does not re-initialize.** When the process already has an
+  active client — from an earlier call or from a direct `sentry_sdk.init` —
+  it returns `False` and keeps the first configuration and the first tag.
+- **The rest goes straight through.** Extra arguments (`release=`,
+  `send_default_pii=`...) go to `sentry_sdk.init` and win over the computed
+  ones: a `before_send` or `integrations` passed there replaces the SDK's.
+
+!!! warning "On `sentry-sdk` 3.x, a bare `init` loses the worker failure"
+    3.x stopped turning an `ERROR` log into an event: `LoggingIntegration`
+    defaults to `event_level=None` and left the default integrations. With a
+    bare `sentry_sdk.init(dsn=...)`, the failing TaskIQ task and the 500 that
+    `register_exception_handlers` answers never reach Sentry — zero events on
+    3.0.2, two on 2.56.0. With `init_sentry`, each one is an event, on both
+    versions. Measured by `tests/core/test_sentry_init.py` (`TestEndToEnd`),
+    on the lock (3.0.2) and on the floor with
+    `uv run --no-sync --with sentry-sdk==2.56.0 python -m pytest tests/core/test_sentry_init.py`.
+
+    The logging integration is built to behave the same on both majors:
+    `ERROR` becomes an event, `INFO` becomes a breadcrumb, and no log goes to
+    the Sentry Logs product — logs do not pass through `before_send`, so they
+    would leave unredacted.
+
+!!! note "Profiling on 2.x and 3.x"
+    3.x removed `profiles_sample_rate`: passing it raises
+    `TypeError: Unknown option 'profiles_sample_rate'`. On 3.x,
+    `SENTRY_PROFILES_SAMPLE_RATE` becomes `profile_session_sample_rate` with
+    `profile_lifecycle="trace"`, which profiles while a sampled transaction
+    runs and draws once per process, not per transaction. On 2.x it stays
+    `profiles_sample_rate`. The choice comes from the signature of the
+    installed `sentry-sdk`, not from the version number.
+
+??? info "Why the `[sentry]` floor is 2.56.0"
+    The SDK base install brings `markupsafe` (through `alembic` → `mako`) but
+    not `jinja2`. Through 2.55.0, the `sentry-sdk` Starlette integration
+    takes `markupsafe` as a sign that `jinja2` exists and imports
+    `starlette.templating`, which on Starlette 1.11.2 raises
+    `ImportError: jinja2 must be installed to use Jinja2Templates` — and the
+    whole `sentry_sdk.init` fails, the bare one included, with no explicit
+    integration. 2.56.0 is the first release that boots. Reproduce it in a
+    clean venv:
+
+    ```bash
+    uv venv /tmp/s && VIRTUAL_ENV=/tmp/s uv pip install "tempest-fastapi-sdk==1.5.0" "sentry-sdk==2.55.0"
+    /tmp/s/bin/python -c 'import sentry_sdk; sentry_sdk.init(dsn="https://p@127.0.0.1:9/1")'
+    ```
+
+!!! note "No asyncio integration in the worker"
+    Running against a local RabbitMQ, the asyncio integration reported the
+    `ChannelClosed` of aio-pika's internal tasks as an error on every normal
+    shutdown of the FastStream consumer. That is why the worker keeps the
+    logging one only.
+
 ## Recap
 
 - Sentry's `EventScrubber` filters by key name; the `Authorization` header
   inside the ASGI `scope` is a list of pairs and goes straight through —
-  measured on `sentry-sdk` 2.0.0 and 3.0.2.
+  measured on `sentry-sdk` 2.56.0 and 3.0.2.
 - `sentry_sdk.init(before_send=make_sentry_before_send())` redacts by value
   (JWT, `Bearer`, e-mail, `sk_...`) and by key, writing `[Filtered]`.
 - The event is changed in place, with no depth limit, and the same object
@@ -195,3 +391,10 @@ sentry_sdk.init(
   any payload that must keep tuples, `bytes` and nesting.
 - A policy of your own replaces the default: bring `SECRET_KEY_PATTERN` and
   `SENTRY_FILTERED` along if you want to keep them.
+- `init_sentry(settings, component="api" | "worker")` turns Sentry on the
+  same way in every process from `SentrySettings`: without a DSN it does
+  nothing, redaction is on, `component` becomes a tag and a second call does
+  not re-initialize.
+- In a worker, call it at startup (TaskIQ's `WORKER_STARTUP`, FastStream's
+  `on_startup`); the task failure arrives through the `ERROR` log, on
+  `sentry-sdk` 3.x too, where a bare `init` loses it.

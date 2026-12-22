@@ -1,6 +1,7 @@
 # 9. Detect slow queries
 
-Use to log queries above a threshold with `SlowQueryLogger`.
+Use to log queries above a threshold with `SlowQueryLogger` and to count
+each request's queries with `QueryCounter`.
 
 Part of the [Database](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database.md) recipe.
 
@@ -41,6 +42,126 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     Bind parameters may contain secrets and PII. Keep it `False` in
     production — the default is already safe.
 
+## Count queries per request (N+1)
+
+Use this when the problem is not one slow query but many fast ones: the N+1.
+None of them crosses `threshold_ms`, so `SlowQueryLogger` sees nothing.
+`QueryCounter` counts every statement and adds up its time in the scope of
+the request (or task) it ran in:
+
+```python
+# src/api/app.py
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import AccessLogMiddleware
+from tempest_fastapi_sdk.db import QueryCounter
+
+from src.api.dependencies.resources import db
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Connect, count queries per request, then serve."""
+    await db.connect()
+    QueryCounter(db.engine, warn_above=50).attach()
+    yield
+    await db.disconnect()
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+app.add_middleware(AccessLogMiddleware, include_query_count=True)
+```
+
+With `include_query_count=True`, the access log line gets two fields:
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `query_count` | `int` | Statements the request executed, failed ones included. |
+| `query_ms` | `float` | Sum of each statement's time inside the driver, in ms (three decimals). Fetching the rows afterwards is not included. |
+
+A request that runs 20 `SELECT`s in one `AsyncDatabaseManager` session on
+SQLite logs `query_count=21`: the `BEGIN` the manager issues at the start of
+the session is a statement too. A request with no query logs `0` and `0.0`.
+The default stays `include_query_count=False`, and then the line does not
+change.
+
+### Read the count from any layer
+
+`current_query_stats()` returns a `QueryStats(count, total_ms)` for the
+active scope, from any layer — service, repository, a test:
+
+```python
+from tempest_fastapi_sdk.db import QueryStats, current_query_stats
+
+
+def log_budget() -> QueryStats:
+    """Return the queries the current request ran so far."""
+    stats: QueryStats = current_query_stats()
+    return stats
+```
+
+Outside a scope (at boot, in a script without `track_queries`), the answer
+is `QueryStats(count=0, total_ms=0.0)` and nothing is counted.
+
+### Outside a request: `track_queries()`
+
+Background tasks, CLI commands and queue consumers do not go through the
+middleware. Open the scope with `track_queries()`:
+
+```python
+from tempest_fastapi_sdk.db import QueryStats, current_query_stats, track_queries
+
+
+async def rebuild_report() -> QueryStats:
+    """Run the job and return how many queries it issued."""
+    with track_queries():
+        await build_report()
+        return current_query_stats()
+
+
+async def build_report() -> None:
+    """Placeholder for the job's real work."""
+```
+
+Each task that opens its own `track_queries()` sees only its own
+statements, even when running concurrently. A task created **inside** a
+scope (`asyncio.create_task`, `asyncio.gather`) counts toward that scope.
+Nested scopes count upwards: the outer one also sees what the inner block
+ran. Isolation between concurrent requests and tasks is covered by
+`tests/db/test_query_counter.py` and `tests/api/test_access_log_query_count.py`.
+
+### Budget warning
+
+`warn_above=N` logs one line, once per scope, on the statement that takes
+the count to `N + 1` — on the `tempest_fastapi_sdk.db.query_counter` logger,
+at `WARNING` (change it with `level=`), with that statement's SQL and the
+`query_count` and `query_budget` fields:
+
+```text
+query count exceeded 10 in one scope | SELECT 1
+```
+
+The SQL is the statement that broke the budget — in an N+1, one of those
+running inside the loop. Bind parameters never go in.
+
+| Parameter | Default | What for |
+| --- | --- | --- |
+| `warn_above` | `None` | Query budget per scope; `None` never warns. Negative raises `ValueError`. |
+| `level` | `logging.WARNING` | Level of the warning line. |
+
+!!! warning "One `QueryCounter` per engine"
+    Two counters attached to the same engine count every statement twice.
+    `attach()` is idempotent on the same instance; the problem is creating
+    another one.
+
 **Recap:** `SlowQueryLogger(db.engine, threshold_ms=...).attach()` in the
 lifespan turns slow queries into actionable log lines, with optional
-`EXPLAIN` to investigate plans.
+`EXPLAIN` to investigate plans. For the N+1,
+`QueryCounter(db.engine).attach()` plus
+`AccessLogMiddleware(include_query_count=True)` puts `query_count` and
+`query_ms` on every access log line, and `current_query_stats()` reads the
+same count from any layer.

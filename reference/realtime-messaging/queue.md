@@ -7,6 +7,7 @@ Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, ded
 ---
 
 - [`tempest_fastapi_sdk.queue`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue)
+- [`tempest_fastapi_sdk.queue.PUBLISHED_AT_HEADER`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.PUBLISHED_AT_HEADER)
 - [`tempest_fastapi_sdk.queue.PublishResult`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.PublishResult)
 - [`tempest_fastapi_sdk.queue.MessageBroker`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.MessageBroker)
 - [`tempest_fastapi_sdk.queue.MessageBroker.transport`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.MessageBroker.transport)
@@ -66,6 +67,8 @@ Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, ded
 - [`tempest_fastapi_sdk.queue.Publisher.publish`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.Publisher.publish)
 - [`tempest_fastapi_sdk.queue.ConsumerRetryPolicy`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.ConsumerRetryPolicy)
 - [`tempest_fastapi_sdk.queue.QueueMetrics`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.QueueMetrics)
+- [`tempest_fastapi_sdk.queue.QueueMetrics.record_lag`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.QueueMetrics.record_lag)
+- [`tempest_fastapi_sdk.queue.QueueMetrics.record_run`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.QueueMetrics.record_run)
 - [`tempest_fastapi_sdk.queue.QueueMetrics.middleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.QueueMetrics.middleware)
 - [`tempest_fastapi_sdk.queue.RetryTopology`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.RetryTopology)
 - [`tempest_fastapi_sdk.queue.DeadLetterSpec`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.DeadLetterSpec)
@@ -105,7 +108,10 @@ Fila de mensagens sobre o FastStream: publisher, consumer, topologia, retry, ded
 - [`tempest_fastapi_sdk.queue.reliability.retry_queues`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.reliability.retry_queues)
 - [`tempest_fastapi_sdk.queue.reliability.delivery_attempt`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.reliability.delivery_attempt)
 - [`tempest_fastapi_sdk.queue.reliability.QueueMetrics`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.reliability.QueueMetrics)
+- [`tempest_fastapi_sdk.queue.reliability.QueueMetrics.record_lag`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.reliability.QueueMetrics.record_lag)
+- [`tempest_fastapi_sdk.queue.reliability.QueueMetrics.record_run`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.reliability.QueueMetrics.record_run)
 - [`tempest_fastapi_sdk.queue.reliability.QueueMetrics.middleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.reliability.QueueMetrics.middleware)
+- [`tempest_fastapi_sdk.queue.reliability.PUBLISHED_AT_HEADER`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.reliability.PUBLISHED_AT_HEADER)
 - [`tempest_fastapi_sdk.queue.dedup.DedupStore`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.dedup.DedupStore)
 - [`tempest_fastapi_sdk.queue.dedup.DedupStore.claim`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.dedup.DedupStore.claim)
 - [`tempest_fastapi_sdk.queue.dedup.DedupStore.complete`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/queue/#tempest_fastapi_sdk.queue.dedup.DedupStore.complete)

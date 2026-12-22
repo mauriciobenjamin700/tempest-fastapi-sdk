@@ -161,6 +161,8 @@
 - [`tempest_fastapi_sdk.settings.alerts.AlertSettings.disabled_integrations`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.alerts.AlertSettings.disabled_integrations)
 - [`tempest_fastapi_sdk.settings.alerts.AlertKwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.alerts.AlertKwargs)
 - [`tempest_fastapi_sdk.settings.alerts.EmailAlertKwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.alerts.EmailAlertKwargs)
+- [`tempest_fastapi_sdk.settings.sentry.SentrySettings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.sentry.SentrySettings)
+- [`tempest_fastapi_sdk.settings.sentry.SentrySettings.sentry_configured`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.sentry.SentrySettings.sentry_configured)
 - [`tempest_fastapi_sdk.settings.apify.ApifySettings`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.apify.ApifySettings)
 - [`tempest_fastapi_sdk.settings.apify.ApifySettings.apify_http_kwargs`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.apify.ApifySettings.apify_http_kwargs)
 - [`tempest_fastapi_sdk.settings.apify.ApifySettings.production_violations`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/admin-data-api/settings/#tempest_fastapi_sdk.settings.apify.ApifySettings.production_violations)

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use to log every query above a threshold with `SlowQueryLogger`, a listener attached to the engine at boot.">
+        <meta name="description" content="Use to log slow queries with `SlowQueryLogger` and to count queries per request or task with `QueryCounter` (N+1 in the access log).">
       
       
       
@@ -998,6 +998,14 @@
       
         
           
+        
+      
+        
+      
+        
+      
+        
+      
         
       
         
@@ -3530,6 +3538,8 @@
       
         
       
+        
+      
     
     
     
@@ -3846,6 +3856,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Detect slow queries
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -3862,6 +3890,75 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#count-queries-per-request-n1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Count queries per request (N+1)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Count queries per request (N+1)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#read-the-count-from-any-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read the count from any layer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#outside-a-request-track_queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outside a request: track_queries()
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#budget-warning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Budget warning
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -3883,6 +3980,34 @@
     
   
     Adopt an existing schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pool-metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pool metrics
   
 
     
@@ -3975,6 +4100,34 @@
     
   
     Errors in OpenAPI (Swagger)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../loop-lag/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event loop lag (LoopLagMonitor)
   
 
     
@@ -4463,6 +4616,8 @@
       
         
       
+        
+      
     
     
     
@@ -4481,10 +4636,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_48" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_49" >
         
           
-          <label class="md-nav__link" for="__nav_5_48" id="__nav_5_48_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_49" id="__nav_5_49_label" tabindex="">
             
   
   
@@ -4502,8 +4657,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_48_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_48">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_49_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_49">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4744,6 +4899,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../http/slow-requests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slow requests (per-request callback)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../http/webhooks/" class="md-nav__link">
         
   
@@ -4956,6 +5139,62 @@
     
   
     Kestra (workflow orchestrator)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../latency-rollup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latency history in the database (rollup)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../latency-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latency per route in Redis (multi-worker)
   
 
     
@@ -5256,6 +5495,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../metric-sinks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metric sinks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../metrics/" class="md-nav__link">
         
   
@@ -5406,10 +5673,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_70" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_74" >
         
           
-          <label class="md-nav__link" for="__nav_5_70" id="__nav_5_70_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_74" id="__nav_5_74_label" tabindex="">
             
   
   
@@ -5427,8 +5694,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_70_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_70">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_74_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_74">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6219,10 +6486,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_88" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_92" >
         
           
-          <label class="md-nav__link" for="__nav_5_88" id="__nav_5_88_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_92" id="__nav_5_92_label" tabindex="">
             
   
   
@@ -6240,8 +6507,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_88_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_88">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_92_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_92">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6820,10 +7087,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_98" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_102" >
         
           
-          <label class="md-nav__link" for="__nav_5_98" id="__nav_5_98_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_102" id="__nav_5_102_label" tabindex="">
             
   
   
@@ -6841,8 +7108,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_98_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_98">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_102_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_102">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -7763,10 +8030,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_115" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_119" >
         
           
-          <label class="md-nav__link" for="__nav_5_115" id="__nav_5_115_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_119" id="__nav_5_119_label" tabindex="">
             
   
   
@@ -7784,8 +8051,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_115_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_115">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_119_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_119">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8625,6 +8892,8 @@
       
         
       
+        
+      
     
     
     
@@ -8995,6 +9264,34 @@
     
   
     exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/admin-data-api/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    metrics
   
 
     
@@ -12615,7 +12912,8 @@
 
 
 <h1 id="9-detect-slow-queries">9. Detect slow queries<a class="headerlink" href="#9-detect-slow-queries" title="Permanent link">&para;</a></h1>
-<p>Use to log queries above a threshold with <code>SlowQueryLogger</code>.</p>
+<p>Use to log queries above a threshold with <code>SlowQueryLogger</code> and to count
+each request's queries with <code>QueryCounter</code>.</p>
 <p>Part of the <a href="../">Database</a> recipe.</p>
 <p><code>SlowQueryLogger</code> registers an engine listener and emits a log line for
 every statement above a threshold. Attach it once at boot:</p>
@@ -12676,9 +12974,141 @@ every statement above a threshold. Attach it once at boot:</p>
 <p>Bind parameters may contain secrets and PII. Keep it <code>False</code> in
 production — the default is already safe.</p>
 </div>
+<h2 id="count-queries-per-request-n1">Count queries per request (N+1)<a class="headerlink" href="#count-queries-per-request-n1" title="Permanent link">&para;</a></h2>
+<p>Use this when the problem is not one slow query but many fast ones: the N+1.
+None of them crosses <code>threshold_ms</code>, so <code>SlowQueryLogger</code> sees nothing.
+<code>QueryCounter</code> counts every statement and adds up its time in the scope of
+the request (or task) it ran in:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncGenerator</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">AccessLogMiddleware</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryCounter</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.api.dependencies.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nd">@asynccontextmanager</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncGenerator</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]:</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">    </span><span class="sd">"""Connect, count queries per request, then serve."""</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>    <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="n">QueryCounter</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">engine</span><span class="p">,</span> <span class="n">warn_above</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span><span class="o">.</span><span class="n">attach</span><span class="p">()</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="k">yield</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">disconnect</span><span class="p">()</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">AccessLogMiddleware</span><span class="p">,</span> <span class="n">include_query_count</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></code></pre></div>
+<p>With <code>include_query_count=True</code>, the access log line gets two fields:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query_count</code></td>
+<td><code>int</code></td>
+<td>Statements the request executed, failed ones included.</td>
+</tr>
+<tr>
+<td><code>query_ms</code></td>
+<td><code>float</code></td>
+<td>Sum of each statement's time inside the driver, in ms (three decimals). Fetching the rows afterwards is not included.</td>
+</tr>
+</tbody>
+</table>
+<p>A request that runs 20 <code>SELECT</code>s in one <code>AsyncDatabaseManager</code> session on
+SQLite logs <code>query_count=21</code>: the <code>BEGIN</code> the manager issues at the start of
+the session is a statement too. A request with no query logs <code>0</code> and <code>0.0</code>.
+The default stays <code>include_query_count=False</code>, and then the line does not
+change.</p>
+<h3 id="read-the-count-from-any-layer">Read the count from any layer<a class="headerlink" href="#read-the-count-from-any-layer" title="Permanent link">&para;</a></h3>
+<p><code>current_query_stats()</code> returns a <code>QueryStats(count, total_ms)</code> for the
+active scope, from any layer — service, repository, a test:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryStats</span><span class="p">,</span> <span class="n">current_query_stats</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">def</span><span class="w"> </span><span class="nf">log_budget</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">QueryStats</span><span class="p">:</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="sd">"""Return the queries the current request ran so far."""</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">stats</span><span class="p">:</span> <span class="n">QueryStats</span> <span class="o">=</span> <span class="n">current_query_stats</span><span class="p">()</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="k">return</span> <span class="n">stats</span>
+</span></code></pre></div>
+<p>Outside a scope (at boot, in a script without <code>track_queries</code>), the answer
+is <code>QueryStats(count=0, total_ms=0.0)</code> and nothing is counted.</p>
+<h3 id="outside-a-request-track_queries">Outside a request: <code>track_queries()</code><a class="headerlink" href="#outside-a-request-track_queries" title="Permanent link">&para;</a></h3>
+<p>Background tasks, CLI commands and queue consumers do not go through the
+middleware. Open the scope with <code>track_queries()</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueryStats</span><span class="p">,</span> <span class="n">current_query_stats</span><span class="p">,</span> <span class="n">track_queries</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">rebuild_report</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">QueryStats</span><span class="p">:</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="sd">"""Run the job and return how many queries it issued."""</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="k">with</span> <span class="n">track_queries</span><span class="p">():</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>        <span class="k">await</span> <span class="n">build_report</span><span class="p">()</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="k">return</span> <span class="n">current_query_stats</span><span class="p">()</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">build_report</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">    </span><span class="sd">"""Placeholder for the job's real work."""</span>
+</span></code></pre></div>
+<p>Each task that opens its own <code>track_queries()</code> sees only its own
+statements, even when running concurrently. A task created <strong>inside</strong> a
+scope (<code>asyncio.create_task</code>, <code>asyncio.gather</code>) counts toward that scope.
+Nested scopes count upwards: the outer one also sees what the inner block
+ran. Isolation between concurrent requests and tasks is covered by
+<code>tests/db/test_query_counter.py</code> and <code>tests/api/test_access_log_query_count.py</code>.</p>
+<h3 id="budget-warning">Budget warning<a class="headerlink" href="#budget-warning" title="Permanent link">&para;</a></h3>
+<p><code>warn_above=N</code> logs one line, once per scope, on the statement that takes
+the count to <code>N + 1</code> — on the <code>tempest_fastapi_sdk.db.query_counter</code> logger,
+at <code>WARNING</code> (change it with <code>level=</code>), with that statement's SQL and the
+<code>query_count</code> and <code>query_budget</code> fields:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>query count exceeded 10 in one scope | SELECT 1
+</span></code></pre></div>
+<p>The SQL is the statement that broke the budget — in an N+1, one of those
+running inside the loop. Bind parameters never go in.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default</th>
+<th>What for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>warn_above</code></td>
+<td><code>None</code></td>
+<td>Query budget per scope; <code>None</code> never warns. Negative raises <code>ValueError</code>.</td>
+</tr>
+<tr>
+<td><code>level</code></td>
+<td><code>logging.WARNING</code></td>
+<td>Level of the warning line.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">One <code>QueryCounter</code> per engine</p>
+<p>Two counters attached to the same engine count every statement twice.
+<code>attach()</code> is idempotent on the same instance; the problem is creating
+another one.</p>
+</div>
 <p><strong>Recap:</strong> <code>SlowQueryLogger(db.engine, threshold_ms=...).attach()</code> in the
 lifespan turns slow queries into actionable log lines, with optional
-<code>EXPLAIN</code> to investigate plans.</p>
+<code>EXPLAIN</code> to investigate plans. For the N+1,
+<code>QueryCounter(db.engine).attach()</code> plus
+<code>AccessLogMiddleware(include_query_count=True)</code> puts <code>query_count</code> and
+<code>query_ms</code> on every access log line, and <code>current_query_stats()</code> reads the
+same count from any layer.</p>
 
 
 

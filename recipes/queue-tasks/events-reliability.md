@@ -118,6 +118,27 @@ Gera `queue_messages_total{channel,status}` e `queue_message_duration_seconds{ch
 
 O `status` é `ok`, `error` ou `duplicate`. O último é a entrega que o `deduplicate()` rejeitou porque outro worker segurava a claim: rótulo próprio justamente para que a deduplicação funcionando não engorde a taxa de erro em que o alerta se apoia.
 
+### Tempo entre o publish e o consumo
+
+Use quando quer saber quanto uma mensagem esperou antes do handler começar. Todo `MessageBroker.publish` (e todo `Publisher`) num transporte cujo publish aceita headers grava o header `x-published-at` (`PUBLISHED_AT_HEADER`) com o segundo epoch do envio, substituindo um valor que você tenha passado. Com `measure_lag=True`, o consumidor registra a diferença em `queue_message_lag_seconds{channel}`:
+
+```python
+from tempest_fastapi_sdk.metrics import RecordingSink
+from tempest_fastapi_sdk.queue import MessageBroker, QueueMetrics
+
+
+def wire_lag(mq: MessageBroker, sink: RecordingSink) -> None:
+    """Publica a espera entre publish e consumo, além de contagem e duração.
+
+    Args:
+        mq (MessageBroker): O broker, antes do connect().
+        sink (RecordingSink): Destino extra das medições.
+    """
+    mq.enable_metrics(QueueMetrics(sink=sink, measure_lag=True))
+```
+
+Com `sink=`, cada execução do handler vai também para a chave `queue.<channel>` (milissegundos, outcome pela exceção; rejeição de dedup fica de fora) e cada espera para `queue.lag_ms` com label `channel`; com `prometheus=False`, só para o sink. Mensagem publicada por outro caminho chega sem o header e não registra espera. Mensagem que passou pela fila de retry mantém o header, então a espera inclui o atraso do retry. Os dois lados leem o relógio de parede: o skew entre as máquinas entra no número, e diferença negativa vira `0`.
+
 
 ## Prefetch — quantas mensagens ficam em voo
 

@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use to keep Bearer, JWT and secret keys out of Sentry events; covers make_sentry_before_send, the leak the EventScrubber misses, and redact_in_place.">
+        <meta name="description" content="Use to keep secrets out of Sentry events and turn Sentry on the same way in the API and the workers; covers make_sentry_before_send, redact_in_place and init_sentry.">
       
       
       
@@ -998,6 +998,14 @@
       
         
           
+        
+      
+        
+      
+        
+      
+        
+      
         
       
         
@@ -3528,6 +3536,8 @@
       
         
       
+        
+      
     
     
     
@@ -3886,6 +3896,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../database/pool-metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pool metrics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3965,6 +4003,34 @@
     
   
     Errors in OpenAPI (Swagger)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../loop-lag/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Event loop lag (LoopLagMonitor)
   
 
     
@@ -4453,6 +4519,8 @@
       
         
       
+        
+      
     
     
     
@@ -4471,10 +4539,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_48" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_49" >
         
           
-          <label class="md-nav__link" for="__nav_5_48" id="__nav_5_48_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_49" id="__nav_5_49_label" tabindex="">
             
   
   
@@ -4492,8 +4560,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_48_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_48">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_49_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_49">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4734,6 +4802,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../http/slow-requests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Slow requests (per-request callback)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../http/webhooks/" class="md-nav__link">
         
   
@@ -4946,6 +5042,62 @@
     
   
     Kestra (workflow orchestrator)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../latency-rollup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latency history in the database (rollup)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../latency-store/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latency per route in Redis (multi-worker)
   
 
     
@@ -5246,6 +5398,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../metric-sinks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Metric sinks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../metrics/" class="md-nav__link">
         
   
@@ -5396,10 +5576,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_70" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_74" >
         
           
-          <label class="md-nav__link" for="__nav_5_70" id="__nav_5_70_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_74" id="__nav_5_74_label" tabindex="">
             
   
   
@@ -5417,8 +5597,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_70_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_70">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_74_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_74">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6209,10 +6389,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_88" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_92" >
         
           
-          <label class="md-nav__link" for="__nav_5_88" id="__nav_5_88_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_92" id="__nav_5_92_label" tabindex="">
             
   
   
@@ -6230,8 +6410,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_88_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_88">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_92_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_92">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6810,10 +6990,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_98" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_102" >
         
           
-          <label class="md-nav__link" for="__nav_5_98" id="__nav_5_98_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_102" id="__nav_5_102_label" tabindex="">
             
   
   
@@ -6831,8 +7011,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_98_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_98">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_102_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_102">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -7381,6 +7561,67 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#one-init-for-the-api-and-the-workers-init_sentry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One init for the API and the workers: init_sentry
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="One init for the API and the workers: init_sentry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#in-the-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In the API
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#in-the-taskiq-worker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In the TaskIQ worker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#in-the-faststream-consumer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In the FastStream consumer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-it-does" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What it does
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7855,10 +8096,10 @@
         
           
         
-        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_115" >
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5_119" >
         
           
-          <label class="md-nav__link" for="__nav_5_115" id="__nav_5_115_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_119" id="__nav_5_119_label" tabindex="">
             
   
   
@@ -7876,8 +8117,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_115_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_115">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_119_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_119">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -8717,6 +8958,8 @@
       
         
       
+        
+      
     
     
     
@@ -9087,6 +9330,34 @@
     
   
     exceptions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/admin-data-api/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    metrics
   
 
     
@@ -12691,16 +12962,20 @@
 <h1 id="sentry-secrets-out-of-the-event">Sentry (secrets out of the event)<a class="headerlink" href="#sentry-secrets-out-of-the-event" title="Permanent link">&para;</a></h1>
 <p>You turn Sentry on, a 500 happens, and the event lands in the dashboard with
 the user's JWT in clear text. This recipe shows why that happens even with
-Sentry's scrubber on, and how to close the hole with one line.</p>
+Sentry's scrubber on, how to close the hole with one line, and how to turn
+Sentry on the same way in the API and in every worker with <code>init_sentry</code>.</p>
 <div class="admonition info">
 <p class="admonition-title">The code comes from <code>tempest-common</code></p>
 <p><code>make_sentry_before_send</code> and <code>RedactionPolicy</code> are defined in <a href="https://mauriciobenjamin700.github.io/tempest-common/en/redaction/"><code>tempest-common</code></a> and re-exported by the SDK from <code>tempest_fastapi_sdk.core</code>, as the same objects.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Installation</p>
-<p>No extra. The SDK does not depend on <code>sentry-sdk</code>: the callback only
-knows the shape of the event, a <code>dict</code>. Install <code>sentry-sdk</code> in your
-service as you already would (<code>uv add sentry-sdk</code>).</p>
+<p><code>make_sentry_before_send</code> needs no extra: the callback only knows the
+shape of the event, a <code>dict</code>, and <code>sentry-sdk</code> is what you already
+install in the service (<code>uv add sentry-sdk</code>). <code>init_sentry</code> imports
+<code>sentry-sdk</code> and comes with the <code>[sentry]</code> extra
+(<code>uv add "tempest-fastapi-sdk[sentry]"</code>), which pins the floor it boots
+on.</p>
 </div>
 <h2 id="the-leak">The leak<a class="headerlink" href="#the-leak" title="Permanent link">&para;</a></h2>
 <p>Sentry's <code>EventScrubber</code> hides a value by the <strong>name of its key</strong>:
@@ -12711,16 +12986,16 @@ every traceback frame (the default in <code>sentry-sdk</code> 2.x and 3.x), and 
 <code>scope</code> is one of them. There the headers are a <strong>list of pairs</strong> of bytes,
 <code>[(b"authorization", b"Bearer eyJ...")]</code>. There is no <code>authorization</code> key to
 match, only a position in a list.</p>
-<p>Measured with <code>sentry-sdk</code> 2.0.0 and 3.0.2, <code>sentry_sdk.init</code> with nothing
+<p>Measured with <code>sentry-sdk</code> 2.56.0 and 3.0.2, <code>sentry_sdk.init</code> with nothing
 but the DSN, and a handler that fails with <code>headers</code> and <code>token</code> as local
 variables. The frame variables that reached the transport:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>token:   '[Filtered]'                                  (2.0.0)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>token:   '[Filtered]'                                  (2.56.0)
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>token:   "'abc'"                                       (3.0.2)
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>headers: [["b'host'", "b'api.example.com'"],
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>          ["b'authorization'", "b'Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2ln'"]]
 </span></code></pre></div>
 <p>The JWT went out whole in both versions. The variable named <code>token</code> was
-filtered only on 2.0.0.</p>
+filtered only on 2.56.0.</p>
 <h2 id="the-fix-redact-by-value">The fix: redact by value<a class="headerlink" href="#the-fix-redact-by-value" title="Permanent link">&para;</a></h2>
 <p><code>make_sentry_before_send()</code> builds a <code>before_send</code> that runs <strong>every
 string</strong> of the event through a <code>RedactionPolicy</code> — the same one as
@@ -12741,7 +13016,7 @@ at any depth:</p>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>headers: [["b'host'", "b'api.example.com'"],
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>          ["b'authorization'", "b'Bearer [Filtered]'"]]
 </span></code></pre></div>
-<p>Same on 2.0.0 and 3.0.2. The header name and the <code>host</code> stay: you still see
+<p>Same on 2.56.0 and 3.0.2. The header name and the <code>host</code> stay: you still see
 <em>that</em> there was an <code>Authorization</code>, just not the token.</p>
 <p>What the callback's default policy hides:</p>
 <ul>
@@ -12801,7 +13076,7 @@ secrets and without changing shape:</p>
 </span></code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">What Sentry actually hands to <code>before_send</code></p>
-<p>Measured on 2.0.0 and 3.0.2: <code>sentry-sdk</code> serializes the event
+<p>Measured on 2.56.0 and 3.0.2: <code>sentry-sdk</code> serializes the event
 <strong>before</strong> calling <code>before_send</code>. So in the event the callback
 receives, <code>bytes</code> already arrives as the text <code>"b'...'"</code>, a tuple as a
 list, and past a certain depth of the variables Sentry itself already
@@ -12836,7 +13111,7 @@ and Sentry's marker:</p>
 <p class="admonition-title">Typing</p>
 <p>The callback is generic in the event type, so <code>sentry_sdk.init</code> accepts
 it without a <code>cast</code> — checked with mypy <code>--strict</code> and basedpyright
-against the <code>sentry-sdk</code> 2.0.0 and 3.0.2 stubs. A hand-written
+against the <code>sentry-sdk</code> 2.56.0 and 3.0.2 stubs. A hand-written
 <code>def before_send(event: dict[str, object], hint: object) -&gt; dict[str,
 object]</code> is rejected by both, because Sentry types the event as a
 <code>TypedDict</code>.</p>
@@ -12849,11 +13124,208 @@ the value's path: a trimmed variable <code>token</code> becomes
 redacting it by key would turn the annotation into a string. The
 callback skips the top-level <code>_meta</code> key (<code>SENTRY_META_KEY</code>).</p>
 </div>
+<h2 id="one-init-for-the-api-and-the-workers-init_sentry">One <code>init</code> for the API and the workers: <code>init_sentry</code><a class="headerlink" href="#one-init-for-the-api-and-the-workers-init_sentry" title="Permanent link">&para;</a></h2>
+<p>Use it when the service runs more than one process — the API plus a TaskIQ
+worker or a FastStream consumer — and each one has to turn Sentry on the same
+way. Copying the <code>sentry_sdk.init</code> block into every process ends with a
+worker without Sentry, or with the tracing rate hard-coded at <code>1.0</code>.</p>
+<p><code>init_sentry</code> reads everything from one settings mixin, <code>SentrySettings</code>, and
+needs the <code>[sentry]</code> extra:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"tempest-fastapi-sdk[sentry]"</span>
+</span></code></pre></div>
+<p>The <code>.env</code> of every process:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nv">SENTRY_DSN</span><span class="o">=</span>https://public@o0.ingest.sentry.io/0
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nv">SENTRY_ENVIRONMENT</span><span class="o">=</span>production
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nv">SENTRY_TRACES_SAMPLE_RATE</span><span class="o">=</span><span class="m">0</span>.1
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="nv">SENTRY_PROFILES_SAMPLE_RATE</span><span class="o">=</span><span class="m">0</span>.05
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SENTRY_DSN</code></td>
+<td><code>""</code></td>
+<td>Project DSN. Empty turns Sentry off in the process</td>
+</tr>
+<tr>
+<td><code>SENTRY_ENVIRONMENT</code></td>
+<td><code>""</code></td>
+<td>Environment in the dashboard. Empty keeps the <code>sentry-sdk</code> default</td>
+</tr>
+<tr>
+<td><code>SENTRY_TRACES_SAMPLE_RATE</code></td>
+<td>unset</td>
+<td>Share of transactions traced, from <code>0.0</code> to <code>1.0</code>. Unset, tracing is off</td>
+</tr>
+<tr>
+<td><code>SENTRY_PROFILES_SAMPLE_RATE</code></td>
+<td>unset</td>
+<td>Profiling rate, from <code>0.0</code> to <code>1.0</code>. Unset, profiling is off</td>
+</tr>
+</tbody>
+</table>
+<p>A rate outside <code>0.0</code>–<code>1.0</code> refuses the boot with a <code>ValidationError</code>.</p>
+<h3 id="in-the-api">In the API<a class="headerlink" href="#in-the-api" title="Permanent link">&para;</a></h3>
+<p>Call it before building the app:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_exception_handlers</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_sentry</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">SentrySettings</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">SentrySettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span><span class="sd">"""Service settings."""</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="n">init_sentry</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">component</span><span class="o">=</span><span class="s2">"api"</span><span class="p">)</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="n">register_exception_handlers</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+</span></code></pre></div>
+<h3 id="in-the-taskiq-worker">In the TaskIQ worker<a class="headerlink" href="#in-the-taskiq-worker" title="Permanent link">&para;</a></h3>
+<p>The <code>WORKER_STARTUP</code> event runs in the worker process only. That way the
+API, which imports the same <code>broker</code> to enqueue tasks, does not tag itself as
+a worker:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">taskiq</span><span class="w"> </span><span class="kn">import</span> <span class="n">TaskiqEvents</span><span class="p">,</span> <span class="n">TaskiqState</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">taskiq_aio_pika</span><span class="w"> </span><span class="kn">import</span> <span class="n">AioPikaBroker</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_sentry</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">SentrySettings</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">SentrySettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">    </span><span class="sd">"""Service settings."""</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="n">broker</span><span class="p">:</span> <span class="n">AioPikaBroker</span> <span class="o">=</span> <span class="n">AioPikaBroker</span><span class="p">(</span><span class="s2">"amqp://guest:guest@localhost:5672/"</span><span class="p">)</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a>
+</span><span id="__span-9-16"><a id="__codelineno-9-16" name="__codelineno-9-16" href="#__codelineno-9-16"></a><span class="nd">@broker</span><span class="o">.</span><span class="n">on_event</span><span class="p">(</span><span class="n">TaskiqEvents</span><span class="o">.</span><span class="n">WORKER_STARTUP</span><span class="p">)</span>
+</span><span id="__span-9-17"><a id="__codelineno-9-17" name="__codelineno-9-17" href="#__codelineno-9-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">start_sentry</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">TaskiqState</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-9-18"><a id="__codelineno-9-18" name="__codelineno-9-18" href="#__codelineno-9-18"></a><span class="w">    </span><span class="sd">"""Turn Sentry on in the worker process."""</span>
+</span><span id="__span-9-19"><a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>    <span class="n">init_sentry</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">component</span><span class="o">=</span><span class="s2">"worker"</span><span class="p">)</span>
+</span><span id="__span-9-20"><a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>
+</span><span id="__span-9-21"><a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>
+</span><span id="__span-9-22"><a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a><span class="nd">@broker</span><span class="o">.</span><span class="n">task</span>
+</span><span id="__span-9-23"><a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">send_invoice</span><span class="p">(</span><span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-9-24"><a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a><span class="w">    </span><span class="sd">"""A task that can fail."""</span>
+</span><span id="__span-9-25"><a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"invoice </span><span class="si">{</span><span class="n">invoice_id</span><span class="si">}</span><span class="s2"> failed"</span><span class="p">)</span>
+</span></code></pre></div>
+<h3 id="in-the-faststream-consumer">In the FastStream consumer<a class="headerlink" href="#in-the-faststream-consumer" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">faststream</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastStream</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">faststream.rabbit</span><span class="w"> </span><span class="kn">import</span> <span class="n">RabbitBroker</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_sentry</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">SentrySettings</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">SentrySettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">    </span><span class="sd">"""Service settings."""</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="n">broker</span><span class="p">:</span> <span class="n">RabbitBroker</span> <span class="o">=</span> <span class="n">RabbitBroker</span><span class="p">(</span><span class="s2">"amqp://guest:guest@localhost:5672/"</span><span class="p">)</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">start_sentry</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="w">    </span><span class="sd">"""Turn Sentry on in the consumer process."""</span>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a>    <span class="n">init_sentry</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">component</span><span class="o">=</span><span class="s2">"worker"</span><span class="p">)</span>
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a>
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastStream</span> <span class="o">=</span> <span class="n">FastStream</span><span class="p">(</span><span class="n">broker</span><span class="p">,</span> <span class="n">on_startup</span><span class="o">=</span><span class="p">[</span><span class="n">start_sentry</span><span class="p">])</span>
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a>
+</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a><span class="nd">@broker</span><span class="o">.</span><span class="n">subscriber</span><span class="p">(</span><span class="s2">"invoices"</span><span class="p">)</span>
+</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="n">invoice_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="w">    </span><span class="sd">"""A handler that can fail."""</span>
+</span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a>    <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"invoice </span><span class="si">{</span><span class="n">invoice_id</span><span class="si">}</span><span class="s2"> failed"</span><span class="p">)</span>
+</span></code></pre></div>
+<h3 id="what-it-does">What it does<a class="headerlink" href="#what-it-does" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>No DSN, nothing.</strong> An empty <code>SENTRY_DSN</code> returns <code>False</code> without
+  importing <code>sentry-sdk</code>, so development needs neither the package nor a
+  Sentry project.</li>
+<li><strong>Redaction on.</strong> The <code>before_send</code> is this page's
+  <code>make_sentry_before_send()</code>. Pass <code>policy=</code> to use
+  <a href="#your-own-policy">your own policy</a>.</li>
+<li><strong><code>component</code> becomes a tag.</strong> Every event carries the <code>component</code> tag
+  (<code>api</code> or <code>worker</code>, <code>SENTRY_COMPONENT_TAG</code>), on the global scope, to filter
+  the API apart from the workers in the dashboard. The parameter takes a
+  <code>SentryComponentEnum</code> or the strings <code>"api"</code>/<code>"worker"</code>; any other value
+  raises <code>ValueError</code> instead of falling silently into the wrong set of
+  integrations.</li>
+<li><strong>Integrations per component.</strong> Both get the logging integration; the API
+  also gets Starlette and FastAPI. <code>sentry-sdk</code> has no TaskIQ, FastStream or
+  aio-pika integration: what carries a worker failure to Sentry is the log,
+  because TaskIQ and FastStream catch the task's exception and log it at
+  <code>ERROR</code> with the traceback.</li>
+<li><strong>Calling twice does not re-initialize.</strong> When the process already has an
+  active client — from an earlier call or from a direct <code>sentry_sdk.init</code> —
+  it returns <code>False</code> and keeps the first configuration and the first tag.</li>
+<li><strong>The rest goes straight through.</strong> Extra arguments (<code>release=</code>,
+  <code>send_default_pii=</code>...) go to <code>sentry_sdk.init</code> and win over the computed
+  ones: a <code>before_send</code> or <code>integrations</code> passed there replaces the SDK's.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">On <code>sentry-sdk</code> 3.x, a bare <code>init</code> loses the worker failure</p>
+<p>3.x stopped turning an <code>ERROR</code> log into an event: <code>LoggingIntegration</code>
+defaults to <code>event_level=None</code> and left the default integrations. With a
+bare <code>sentry_sdk.init(dsn=...)</code>, the failing TaskIQ task and the 500 that
+<code>register_exception_handlers</code> answers never reach Sentry — zero events on
+3.0.2, two on 2.56.0. With <code>init_sentry</code>, each one is an event, on both
+versions. Measured by <code>tests/core/test_sentry_init.py</code> (<code>TestEndToEnd</code>),
+on the lock (3.0.2) and on the floor with
+<code>uv run --no-sync --with sentry-sdk==2.56.0 python -m pytest tests/core/test_sentry_init.py</code>.</p>
+<p>The logging integration is built to behave the same on both majors:
+<code>ERROR</code> becomes an event, <code>INFO</code> becomes a breadcrumb, and no log goes to
+the Sentry Logs product — logs do not pass through <code>before_send</code>, so they
+would leave unredacted.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Profiling on 2.x and 3.x</p>
+<p>3.x removed <code>profiles_sample_rate</code>: passing it raises
+<code>TypeError: Unknown option 'profiles_sample_rate'</code>. On 3.x,
+<code>SENTRY_PROFILES_SAMPLE_RATE</code> becomes <code>profile_session_sample_rate</code> with
+<code>profile_lifecycle="trace"</code>, which profiles while a sampled transaction
+runs and draws once per process, not per transaction. On 2.x it stays
+<code>profiles_sample_rate</code>. The choice comes from the signature of the
+installed <code>sentry-sdk</code>, not from the version number.</p>
+</div>
+<details class="info">
+<summary>Why the <code>[sentry]</code> floor is 2.56.0</summary>
+<p>The SDK base install brings <code>markupsafe</code> (through <code>alembic</code> → <code>mako</code>) but
+not <code>jinja2</code>. Through 2.55.0, the <code>sentry-sdk</code> Starlette integration
+takes <code>markupsafe</code> as a sign that <code>jinja2</code> exists and imports
+<code>starlette.templating</code>, which on Starlette 1.11.2 raises
+<code>ImportError: jinja2 must be installed to use Jinja2Templates</code> — and the
+whole <code>sentry_sdk.init</code> fails, the bare one included, with no explicit
+integration. 2.56.0 is the first release that boots. Reproduce it in a
+clean venv:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>venv<span class="w"> </span>/tmp/s<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">VIRTUAL_ENV</span><span class="o">=</span>/tmp/s<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"tempest-fastapi-sdk==1.5.0"</span><span class="w"> </span><span class="s2">"sentry-sdk==2.55.0"</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>/tmp/s/bin/python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import sentry_sdk; sentry_sdk.init(dsn="https://p@127.0.0.1:9/1")'</span>
+</span></code></pre></div>
+</details>
+<div class="admonition note">
+<p class="admonition-title">No asyncio integration in the worker</p>
+<p>Running against a local RabbitMQ, the asyncio integration reported the
+<code>ChannelClosed</code> of aio-pika's internal tasks as an error on every normal
+shutdown of the FastStream consumer. That is why the worker keeps the
+logging one only.</p>
+</div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Sentry's <code>EventScrubber</code> filters by key name; the <code>Authorization</code> header
   inside the ASGI <code>scope</code> is a list of pairs and goes straight through —
-  measured on <code>sentry-sdk</code> 2.0.0 and 3.0.2.</li>
+  measured on <code>sentry-sdk</code> 2.56.0 and 3.0.2.</li>
 <li><code>sentry_sdk.init(before_send=make_sentry_before_send())</code> redacts by value
   (JWT, <code>Bearer</code>, e-mail, <code>sk_...</code>) and by key, writing <code>[Filtered]</code>.</li>
 <li>The event is changed in place, with no depth limit, and the same object
@@ -12862,6 +13334,13 @@ callback skips the top-level <code>_meta</code> key (<code>SENTRY_META_KEY</code
   any payload that must keep tuples, <code>bytes</code> and nesting.</li>
 <li>A policy of your own replaces the default: bring <code>SECRET_KEY_PATTERN</code> and
   <code>SENTRY_FILTERED</code> along if you want to keep them.</li>
+<li><code>init_sentry(settings, component="api" | "worker")</code> turns Sentry on the
+  same way in every process from <code>SentrySettings</code>: without a DSN it does
+  nothing, redaction is on, <code>component</code> becomes a tag and a second call does
+  not re-initialize.</li>
+<li>In a worker, call it at startup (TaskIQ's <code>WORKER_STARTUP</code>, FastStream's
+  <code>on_startup</code>); the task failure arrives through the <code>ERROR</code> log, on
+  <code>sentry-sdk</code> 3.x too, where a bare <code>init</code> loses it.</li>
 </ul>
 
 
