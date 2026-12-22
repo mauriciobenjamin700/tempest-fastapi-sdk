@@ -87,6 +87,14 @@ class UserService(BaseService[UserRepository, UserResponse]):
     `deleted_at`) quando precisa **saber quando** o delete aconteceu —
     auditoria, políticas de retenção.
 
+    Num model de usuário os dois carimbos trancam a conta do mesmo jeito:
+    login, refresh, as dependencies de usuário por bearer e por sessão,
+    `require_active`, OAuth, WebAuthn e o login do admin recusam a conta com
+    `deleted_at` preenchido exatamente como recusam `is_active = False`
+    (`tests/auth/test_soft_deleted_account.py`). `mark_restored()` a deixa
+    entrar de novo. As suas próprias queries continuam filtrando
+    `deleted_at` por conta própria.
+
 !!! info "MFA é outro mixin opt-in"
     `MFAMixin` adiciona `totp_secret` / `totp_enabled_at` / `totp_last_step` ao modelo de
     usuário quando o projeto liga o fluxo MFA bundled. Detalhes em

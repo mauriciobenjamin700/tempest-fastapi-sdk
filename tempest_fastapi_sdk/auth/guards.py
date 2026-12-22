@@ -50,6 +50,7 @@ from collections.abc import Callable, Collection
 from enum import Enum
 from typing import TYPE_CHECKING, Protocol, TypeAlias, TypeVar
 
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.exceptions import (
     AppException,
     ForbiddenException,
@@ -314,7 +315,8 @@ def require_active[UserT: "BaseUserModel"](
     Args:
         user (UserT | None): The user resolved from the request.
         exception (GuardException | None): Factory for the
-            refusal when ``is_active`` is falsy. ``None`` (default)
+            refusal when ``is_active`` is falsy or the account was
+            soft-deleted (``SoftDeleteMixin.deleted_at`` set). ``None`` (default)
             raises :class:`ForbiddenException` with the generic
             ``FORBIDDEN`` code.
         unauthenticated (GuardException | None): Factory for
@@ -325,11 +327,12 @@ def require_active[UserT: "BaseUserModel"](
         UserT: The authenticated, active user.
 
     Raises:
-        AppException: When ``user`` is ``None`` (HTTP 401 by default) or
-            ``user.is_active`` is falsy (HTTP 403 by default).
+        AppException: When ``user`` is ``None`` (HTTP 401 by default),
+            or ``user.is_active`` is falsy or ``user.deleted_at`` is set
+            (HTTP 403 by default).
     """
     authenticated = require_authenticated(user, exception=unauthenticated)
-    if not authenticated.is_active:
+    if not account_is_live(authenticated):
         raise (
             exception()
             if exception is not None

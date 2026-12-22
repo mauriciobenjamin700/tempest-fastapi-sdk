@@ -24,7 +24,12 @@ class SoftDeleteMixin:
     A row is considered "alive" when ``deleted_at IS NULL``. Filtering
     is the caller's responsibility — the mixin keeps the column
     declarative-only so it composes with arbitrary query strategies
-    (global filters, partial indexes, repository hooks).
+    (global filters, partial indexes, repository hooks). The one
+    exception is the user model: every SDK principal reader (login,
+    refresh, the bearer and session user dependencies,
+    ``require_active``, OAuth, WebAuthn and the admin login) refuses an
+    account whose ``deleted_at`` is set exactly as it refuses
+    ``is_active = False``.
 
     Attributes:
         deleted_at (datetime | None): Timestamp of the soft delete,

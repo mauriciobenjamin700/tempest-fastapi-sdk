@@ -1,13 +1,15 @@
-"""The throttled password login both auth routers run.
+"""The throttled password login every password door runs.
 
-``make_auth_router`` (JSON) and ``make_auth_pages_router`` (HTML) answer
-a spent budget differently — a ``429`` body versus a re-rendered form —
-but the budget itself must be the same rule in both, or the HTML route
-becomes the way around the JSON one's limits.
+``make_auth_router`` (JSON), ``make_auth_pages_router`` (HTML) and
+:func:`~tempest_fastapi_sdk.sessions.make_session_router` answer a spent
+budget differently — a ``429`` body versus a re-rendered form — but the
+budget itself must be the same rule in all of them, or one route becomes
+the way around another's limits.
 """
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING
 
 from tempest_fastapi_sdk.auth.exceptions import LoginThrottledException
@@ -20,6 +22,70 @@ if TYPE_CHECKING:
     from tempest_fastapi_sdk.auth.service import UserAuthService
     from tempest_fastapi_sdk.db.user_model import BaseUserModel
     from tempest_fastapi_sdk.utils.throttle import AttemptThrottle
+
+
+async def throttled_password_check[UserT](
+    check: Callable[[], Awaitable[UserT]],
+    *,
+    email: str,
+    client_ip: str,
+    login_throttle: AttemptThrottle | None,
+    login_ip_throttle: AttemptThrottle | None,
+    throttled_message: str,
+) -> UserT:
+    """Run a password check ``check`` behind the login throttles.
+
+    The budget logic of :func:`throttled_login`, for a door whose password
+    check is not :meth:`UserAuthService.login` — the JSON login of
+    :func:`~tempest_fastapi_sdk.sessions.make_session_router` runs
+    :meth:`~tempest_fastapi_sdk.sessions.SessionAuth.authenticate`.
+
+    Args:
+        check (Callable[[], Awaitable[UserT]]): Verifies the password and
+            returns the user, raising :class:`UnauthorizedException` on a
+            wrong credential.
+        email (str): The submitted e-mail, the per-e-mail budget's key.
+        client_ip (str): The address the IP budget is keyed on.
+        login_throttle (AttemptThrottle | None): Per-e-mail budget.
+        login_ip_throttle (AttemptThrottle | None): Per-IP budget.
+        throttled_message (str): Message of the ``429``.
+
+    Returns:
+        UserT: What ``check`` returned.
+
+    Raises:
+        LoginThrottledException: When either budget is spent.
+        UnauthorizedException: On wrong credentials (counted against the
+            IP budget).
+    """
+    ip_key = f"login-ip:{client_ip}"
+    if login_ip_throttle is not None:
+        await login_ip_throttle.reserve(
+            ip_key,
+            message=throttled_message,
+            exception=LoginThrottledException,
+        )
+    failed = False
+    try:
+        email_key = login_throttle_key(email)
+        if login_throttle is not None:
+            attempt = await login_throttle.hit(email_key)
+            if attempt.attempts > login_throttle.max_attempts:
+                raise LoginThrottledException(
+                    message=throttled_message,
+                    retry_after_seconds=attempt.retry_after_seconds,
+                )
+        try:
+            user = await check()
+        except UnauthorizedException:
+            failed = True
+            raise
+    finally:
+        if login_ip_throttle is not None and not failed:
+            await login_ip_throttle.release(ip_key)
+    if login_throttle is not None:
+        await login_throttle.reset(email_key)
+    return user
 
 
 async def throttled_login(
@@ -65,34 +131,23 @@ async def throttled_login(
         UnauthorizedException: On wrong credentials (counted against the
             IP budget).
     """
-    ip_key = f"login-ip:{client_ip}"
-    if login_ip_throttle is not None:
-        await login_ip_throttle.reserve(
-            ip_key,
-            message=throttled_message,
-            exception=LoginThrottledException,
-        )
-    failed = False
-    try:
-        email_key = login_throttle_key(email)
-        if login_throttle is not None:
-            attempt = await login_throttle.hit(email_key)
-            if attempt.attempts > login_throttle.max_attempts:
-                raise LoginThrottledException(
-                    message=throttled_message,
-                    retry_after_seconds=attempt.retry_after_seconds,
-                )
-        try:
-            user = await service.login(session, email=email, password=password)
-        except UnauthorizedException:
-            failed = True
-            raise
-    finally:
-        if login_ip_throttle is not None and not failed:
-            await login_ip_throttle.release(ip_key)
-    if login_throttle is not None:
-        await login_throttle.reset(email_key)
-    return user
+
+    async def check() -> BaseUserModel:
+        """Verify the password through :meth:`UserAuthService.login`.
+
+        Returns:
+            BaseUserModel: The authenticated user.
+        """
+        return await service.login(session, email=email, password=password)
+
+    return await throttled_password_check(
+        check,
+        email=email,
+        client_ip=client_ip,
+        login_throttle=login_throttle,
+        login_ip_throttle=login_ip_throttle,
+        throttled_message=throttled_message,
+    )
 
 
-__all__: list[str] = ["throttled_login"]
+__all__: list[str] = ["throttled_login", "throttled_password_check"]

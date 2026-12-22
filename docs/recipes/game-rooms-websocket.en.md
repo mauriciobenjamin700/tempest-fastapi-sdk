@@ -286,8 +286,13 @@ Three things the server now does for the game:
 With no configuration, every player is a guest: the server draws the
 `player_id` and uses the `name` the client sent. To require an account, pass
 an `identity_resolver`. The token comes in `?token=` and, missing or
-invalid, the connection closes with `4401` before the handshake. For the
-`UserAuthService` tokens, use the ready one:
+invalid, the connection closes with `4401` before the handshake. When the
+token is a JWT, the socket also closes with `4401` at the token's `exp`, so a
+player whose access token expired reconnects with a fresh one instead of
+playing on as that account (`tests/rooms/test_token_expiry.py`);
+`make_game_room_router(..., close_on_token_expiry=False)` keeps the
+handshake-only lifetime. For the `UserAuthService` tokens, use the ready
+one:
 
 ```python
 from fastapi import FastAPI
