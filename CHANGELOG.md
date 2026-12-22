@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.1] — 2026-12-22
+
+### Security
+
+- **Piso de `tempest-agents` `>=0.3.0`** em toda dependência do SDK (base e extras). A 0.3.0 faz o `Agent` e o `AIChatPipeline` recusarem duas ferramentas diferentes com o mesmo nome (`ValueError` na construção e a cada turno): uma ferramenta remota de MCP listada com o nome de uma local recebia todas as chamadas e os argumentos no lugar dela, sem erro nem aviso (auditoria de segurança run-2, `unprefixed-remote-tool-name-shadows-local-tool`; o `MCPToolset.tools(reserved=...)` da 1.7.0 era só a metade opt-in). **Quebra** para quem passava nomes repetidos de propósito.
+  **Migração:** renomeie uma das ferramentas repetidas; para ferramentas de MCP, passe `prefix=` (ou `include=`) ao `MCPToolset`.
+
 ## [1.7.0] — 2026-12-22
 
 ### Security

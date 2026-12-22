@@ -38,7 +38,7 @@ dependencies = [
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
-    "tempest-agents>=0.2.0",
+    "tempest-agents>=0.3.0",
     "tempest-common>=0.6.0",
     "tempest-geo>=0.2.0",
 ]
@@ -237,25 +237,25 @@ vision = [
 # the reason for each one (torch in [audio], six in [tts-coqui],
 # sherpa-onnx-core in [diarization]...) are written in its pyproject.toml.
 genai = [
-    "tempest-agents[local]>=0.2.0",
+    "tempest-agents[local]>=0.3.0",
 ]
 genai-quant = [
-    "tempest-agents[quant]>=0.2.0",
+    "tempest-agents[quant]>=0.3.0",
 ]
 genai-rag = [
-    "tempest-agents[rag]>=0.2.0",
+    "tempest-agents[rag]>=0.3.0",
     # pgvector stays here: PgVectorStore and PgChatMemory (SQLAlchemy) are
     # the SDK's edge, so tempest-agents[rag] does not carry it.
     "pgvector>=0.5.0",
 ]
 genai-audio = [
-    "tempest-agents[audio]>=0.2.0",
+    "tempest-agents[audio]>=0.3.0",
 ]
 genai-tts-coqui = [
-    "tempest-agents[tts-coqui]>=0.2.0",
+    "tempest-agents[tts-coqui]>=0.3.0",
 ]
 genai-diarization = [
-    "tempest-agents[diarization]>=0.2.0",
+    "tempest-agents[diarization]>=0.3.0",
 ]
 faces = [
     "onnxruntime>=1.29.0",
@@ -263,31 +263,31 @@ faces = [
     "numpy>=2.4.6",
 ]
 genai-ollama = [
-    "tempest-agents[ollama]>=0.2.0",
+    "tempest-agents[ollama]>=0.3.0",
 ]
 genai-hosted = [
-    "tempest-agents[hosted]>=0.2.0",
+    "tempest-agents[hosted]>=0.3.0",
 ]
 genai-chroma = [
-    "tempest-agents[chroma]>=0.2.0",
+    "tempest-agents[chroma]>=0.3.0",
 ]
 genai-structured = [
-    "tempest-agents[structured]>=0.2.0",
+    "tempest-agents[structured]>=0.3.0",
 ]
 genai-onnx = [
-    "tempest-agents[onnx]>=0.2.0",
+    "tempest-agents[onnx]>=0.3.0",
 ]
 genai-vlm = [
-    "tempest-agents[vlm]>=0.2.0",
+    "tempest-agents[vlm]>=0.3.0",
 ]
 genai-hub = [
-    "tempest-agents[hub]>=0.2.0",
+    "tempest-agents[hub]>=0.3.0",
 ]
 genai-image = [
-    "tempest-agents[image]>=0.2.0",
+    "tempest-agents[image]>=0.3.0",
 ]
 genai-sound = [
-    "tempest-agents[sound]>=0.2.0",
+    "tempest-agents[sound]>=0.3.0",
 ]
 modelops = [
     "psutil>=7.2.2",

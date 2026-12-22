@@ -6798,16 +6798,16 @@ wheels = [
 
 [[package]]
 name = "tempest-agents"
-version = "0.2.0"
+version = "0.3.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "tempest-common" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2b/2d/793435613ca2e7ce6cc75944c8d897c15747f197beadd58626bef51c4fee/tempest_agents-0.2.0.tar.gz", hash = "sha256:6197c945ea4577492fbece1e9feee313bda32c0f38ec3f3b7465755b307fea61", size = 1060047, upload-time = "2026-12-22T19:29:05.996Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/16/1c/91f1688faca12a6328e3b933c9cc2bc9bab9e8afadb24b67867dbecc94f6/tempest_agents-0.3.0.tar.gz", hash = "sha256:56f96e01158f40c85dfbddb1a862cdbb89ec9d9f8c4281b4a54f6ad8ce1d4563", size = 1069820, upload-time = "2026-12-22T21:26:28.324Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ff/a3/862daef200831a2a306568f1b1f09e9e98c0e2c172cb783d1b46fe878f3b/tempest_agents-0.2.0-py3-none-any.whl", hash = "sha256:e577b1e8dd57943c8b9700a69f9db5c753dfea7991b875bbfdf94ef34c056ea0", size = 431921, upload-time = "2026-12-22T19:29:04.406Z" },
+    { url = "https://files.pythonhosted.org/packages/bc/42/1dd993b4c39aa99d543afaea04ba13a2bd3e6879868f3d4115156d6868fe/tempest_agents-0.3.0-py3-none-any.whl", hash = "sha256:d074f21f8b5b9cc45313b40a48f14b8ccc05973e9867d66c99ba4a8d59115b2f", size = 433953, upload-time = "2026-12-22T21:26:26.296Z" },
 ]
 
 [package.optional-dependencies]
@@ -7437,22 +7437,22 @@ requires-dist = [
     { name = "taskiq-aio-pika", marker = "extra == 'tasks'", specifier = ">=0.6.0" },
     { name = "taskiq-redis", marker = "extra == 'all'", specifier = ">=1.2.3" },
     { name = "taskiq-redis", marker = "extra == 'tasks-redis'", specifier = ">=1.2.3" },
-    { name = "tempest-agents", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["audio"], marker = "extra == 'genai-audio'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["chroma"], marker = "extra == 'genai-chroma'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["diarization"], marker = "extra == 'genai-diarization'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["hosted"], marker = "extra == 'genai-hosted'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["hub"], marker = "extra == 'genai-hub'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["image"], marker = "extra == 'genai-image'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["local"], marker = "extra == 'genai'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["ollama"], marker = "extra == 'genai-ollama'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["onnx"], marker = "extra == 'genai-onnx'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["quant"], marker = "extra == 'genai-quant'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["rag"], marker = "extra == 'genai-rag'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["sound"], marker = "extra == 'genai-sound'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["structured"], marker = "extra == 'genai-structured'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["tts-coqui"], marker = "extra == 'genai-tts-coqui'", specifier = ">=0.2.0" },
-    { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", specifier = ">=0.2.0" },
+    { name = "tempest-agents", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["audio"], marker = "extra == 'genai-audio'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["chroma"], marker = "extra == 'genai-chroma'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["diarization"], marker = "extra == 'genai-diarization'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["hosted"], marker = "extra == 'genai-hosted'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["hub"], marker = "extra == 'genai-hub'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["image"], marker = "extra == 'genai-image'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["local"], marker = "extra == 'genai'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["ollama"], marker = "extra == 'genai-ollama'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["onnx"], marker = "extra == 'genai-onnx'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["quant"], marker = "extra == 'genai-quant'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["rag"], marker = "extra == 'genai-rag'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["sound"], marker = "extra == 'genai-sound'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["structured"], marker = "extra == 'genai-structured'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["tts-coqui"], marker = "extra == 'genai-tts-coqui'", specifier = ">=0.3.0" },
+    { name = "tempest-agents", extras = ["vlm"], marker = "extra == 'genai-vlm'", specifier = ">=0.3.0" },
     { name = "tempest-cli", marker = "extra == 'all'", specifier = ">=0.8.0" },
     { name = "tempest-cli", marker = "extra == 'cli'", specifier = ">=0.8.0" },
     { name = "tempest-common", specifier = ">=0.6.0" },

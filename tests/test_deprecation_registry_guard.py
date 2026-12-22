@@ -387,7 +387,7 @@ def leaked_root_names(
     return problems
 
 
-RELEASE_UNDER_PREPARATION: str = "1.7.0"
+RELEASE_UNDER_PREPARATION: str = "1.7.1"
 """The version this branch is cut as, checked before ``make release`` bumps.
 
 ``__version__`` moves only inside ``make release``, after the suite ran
