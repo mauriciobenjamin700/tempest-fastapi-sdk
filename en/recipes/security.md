@@ -698,7 +698,26 @@ NAT), so the list stays clear of what an honest client requests:
   only match a file at the root or under `/backup/` — the signed download
   `/storage/<bucket>/<uuid>.zip` from `make_local_storage_router` passes;
 - `credentials` and `secrets` only match at the root — the auth router's
-  `/auth/webauthn/credentials` passes.
+  `/auth/webauthn/credentials` passes;
+- the CMS and database-panel words (`administrator`, `mysql`, `pma`,
+  `joomla`, `drupal`, `magento`, `prestashop`) and `config.<ext>` also only
+  match at the root — `/api/roles/administrator` and
+  `/api/settings/config.json` reach the route. Up to 1.6.1 they matched any
+  segment and banned the client.
+
+### A browser request is refused, not banned
+
+A browser sends `Sec-Fetch-Site` on every request to a secure origin (HTTPS or
+`localhost`) — including the ones a third-party page makes it send. Up to
+1.6.1, an `<img src="https://api.example/.env">` on a site, forum or HTML
+e-mail earned the 24-hour ban for whoever opened it, and for everyone behind
+the same NAT. Now a probe carrying `Sec-Fetch-Site` (any value) gets the same
+`403` but no ban is written; an automated scanner does not send the header and
+is still banned on its first hit (`tests/api/test_honeypot_false_bans.py`).
+
+The cost: a scanner that forges the header escapes the ban, not the refusal
+(each probe gets `403`). `ban_browser_requests=True` restores the old behavior.
+Over plain HTTP the browser sends no fetch metadata, so cross-site still bans.
 
 Until 0.334.1 `patterns=` was matched against `path?query`. A custom pattern
 that targets the query moves to `query_patterns=`.

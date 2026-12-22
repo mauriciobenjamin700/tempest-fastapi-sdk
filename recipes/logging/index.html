@@ -14183,16 +14183,35 @@ de path chega ao middleware com o token na URL — recusar o request no handler
 <strong>não</strong> desfaz o log.</p>
 <p>As URLs com credencial que o <strong>próprio SDK</strong> emite já saem escondidas por
 padrão, sem configuração: o segmento de token de <code>/activate/{token}</code>,
-<code>/password-reset/{token}</code>, <code>/email-change/{token}</code> e <code>/email-verify/{token}</code>
-(o link do e-mail com <code>AUTH_BACKEND_LINKS=True</code> só confere o token, sem
-consumi-lo, então ele continua resgatável depois da visita) e o valor de todo
-parâmetro <code>signature=</code> ou <code>*token=</code> da query, como o <code>signature</code> de uma URL
-assinada. A linha sai como <code>GET /auth/password-reset/[REDACTED] 200</code>. Quem faz
-isso é <code>redact_capability_url</code>, ligado por <code>redact_capability_urls=True</code> (o
-default); desligue só se todo mundo que lê o log também pode resgatar esses
-links.</p>
-<p>Para segredo seu na URL, <code>redact</code> é a costura, aplicada ao path e à query
-separadamente, <strong>depois</strong> da redação acima:</p>
+<code>/password-reset/{token}</code>, <code>/email-change/{token}</code> e <code>/email-verify/{token}</code> (o
+link do e-mail com <code>AUTH_BACKEND_LINKS=True</code> segue resgatável após a visita), o
+valor de todo parâmetro <code>signature=</code> ou <code>*token=</code> da query, como o <code>signature</code>
+de uma URL assinada, e <em>(v1.7.0+)</em> o <code>code</code> e o <code>state</code> do callback OAuth. A
+linha sai como <code>GET /auth/password-reset/[REDACTED] 200</code>. Quem faz isso é
+<code>redact_request_url</code>, ligado por padrão (<code>redact_capability_urls=True</code>);
+desligue só se todo mundo que lê o log também pode resgatar esses links.</p>
+<table>
+<thead>
+<tr>
+<th>Também redigido <em>(v1.7.0+)</em></th>
+<th>O que sai</th>
+<th>Desligar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>register_exception_handlers</code> (500, <code>AppException</code>, <code>HTTPException</code>, validação, falha do <code>on_server_error</code>)</td>
+<td><code>path</code> do <code>extra=</code> e a mensagem, em <code>error.log</code> / <code>500.log</code></td>
+<td>não desliga</td>
+</tr>
+<tr>
+<td><code>SlowRequestMiddleware</code>, <code>LatencyMiddleware</code>, <code>setup_tracing</code>, <code>init_sentry</code></td>
+<td><code>SlowRequestSample.path</code>; o <code>path</code> do exemplar de latência (guardado pelo <code>RedisLatencyStore</code>, copiado pelo <code>LatencyRollup</code>); os atributos <code>http.target</code>, <code>http.url</code> e <code>url.*</code> do span; spans (<code>before_send_span</code>, 3.x) e transações (<code>before_send_transaction</code>, 2.x) do Sentry, com a política do <code>before_send</code></td>
+<td><code>redact_capability_urls=False</code>; no <code>init_sentry</code>, passe o hook em <code>**options</code></td>
+</tr>
+</tbody>
+</table>
+<p>Segredo seu na URL passa pelo <code>redact</code>, no path e na query, <strong>depois</strong> disso:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-40-1"><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="c1"># src/api/app.py</span>
 </span><span id="__span-40-2"><a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 </span><span id="__span-40-3"><a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a>

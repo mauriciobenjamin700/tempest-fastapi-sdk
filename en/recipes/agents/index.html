@@ -13945,6 +13945,13 @@ tools without touching them.</p>
 </tr>
 </tbody>
 </table>
+<p>The artifact's media type is whatever produced it chose — a remote MCP
+server's <code>mime_type</code> included — so the download carries <code>nosniff</code>, a
+<code>Content-Security-Policy</code> with <code>sandbox</code> and <code>Cross-Origin-Resource-Policy:
+same-site</code> (<code>DEFAULT_STATIC_SECURITY_HEADERS</code>), and is <code>inline</code> only for a
+type in <code>INLINE_SAFE_MEDIA_TYPES</code> (raster images, PDF, plain text, audio,
+video). A <code>text/html</code> or <code>image/svg+xml</code> artifact is served as <code>attachment</code>:
+it does not open as a page of the API's origin with the owner's cookies.</p>
 <p>A kept run is addressed by its <code>run_id</code>, a stable id — never by its position
 in the history, which shifts with every new run and would make a link from
 one second ago serve someone else's run.</p>

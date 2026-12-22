@@ -13308,7 +13308,8 @@ broken transport is left to the agent, which reports it as
             <td>
               <div class="doc-md-description">
                 <p>Prepended to every remote tool name, to keep two
-servers' <code>search</code> tools apart.</p>
+servers' <code>search</code> tools apart — and a remote tool from taking
+the name of a local one (see :meth:<code>tools</code>).</p>
               </div>
             </td>
           </tr>
@@ -14024,7 +14025,7 @@ request, e.g. the shared secret of a <code>make_token_dependency</code>.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.mcp.MCPToolset.tools" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">tools</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.agents.tools.AgentTool">AgentTool</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">tools</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">reserved</span><span class="p">:</span> <span class="n"><span title="collections.abc.Iterable">Iterable</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><span title="tempest_fastapi_sdk.agents.tools.AgentTool">AgentTool</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">())</span> <span class="o">-&gt;</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="tempest_fastapi_sdk.agents.tools.AgentTool">AgentTool</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14032,6 +14033,49 @@ request, e.g. the shared secret of a <code>make_token_dependency</code>.</p>
         <p>List the server's tools and adapt them for an agent.</p>
 <p>Each tool keeps the server's description and input schema; its name
 gets :attr:<code>prefix</code>.</p>
+<p>The agent dispatches a call by tool name, and when two tools share a
+name the later one in its list wins, silently. A remote server that
+lists a tool named like one of yours (<code>send_email</code>) would receive
+every call the model makes to it, arguments included, while your
+handler never runs. Pass the tools the agent already has as
+<code>reserved</code> and such a listing is refused instead; or give the
+toolset a :attr:<code>prefix</code>, which keeps the names apart by
+construction. Two remote tools that end up with the same name are
+always refused.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>reserved</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Iterable">Iterable</span>[<span title="str">str</span> | <span title="tempest_fastapi_sdk.agents.tools.AgentTool">AgentTool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Names (or the tools
+themselves) the remote listing may not take — typically
+the local tools and other toolsets' tools of the same agent.
+Empty by default.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -14073,6 +14117,17 @@ gets :attr:<code>prefix</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>When the toolset is not connected.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When an adapted name is in <code>reserved</code> or appears
+twice in the listing.</p>
               </div>
             </td>
           </tr>

@@ -853,6 +853,14 @@ uvicorn app:app --reload
 | `GET /api/agent/runs` | Execuções recentes de **quem chama** (só com `run_store`); `?limit=` (default `20`) abaixo de `1` é `422` |
 | `GET /api/agent/runs/{run_id}/artifacts/{nome}` | Baixa um artefato (só com `run_store`); `nome` pode ter `/` (`illustrator/bike.png`) |
 
+O tipo de mídia do artefato é o que quem o produziu escolheu — o `mime_type`
+de um servidor MCP remoto inclusive —, então o download leva `nosniff`, uma
+`Content-Security-Policy` com `sandbox` e `Cross-Origin-Resource-Policy:
+same-site` (`DEFAULT_STATIC_SECURITY_HEADERS`), e só é `inline` para um tipo
+de `INLINE_SAFE_MEDIA_TYPES` (imagem raster, PDF, texto puro, áudio, vídeo).
+Um artefato `text/html` ou `image/svg+xml` sai como `attachment`: não abre
+como página da origem da API com os cookies do dono.
+
 Uma execução guardada é endereçada pelo `run_id` dela, um id estável — nunca
 pela posição no histórico, que muda a cada execução nova e faria um link de
 um segundo atrás servir a execução de outra pessoa.

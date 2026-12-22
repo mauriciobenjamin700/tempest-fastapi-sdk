@@ -2607,6 +2607,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#recovery-spends-the-pending-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recovery spends the pending links
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#an-impersonated-session-does-not-change-credentials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An impersonated session does not change credentials
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -13132,6 +13154,59 @@ password, so this is not account recovery.</p>
 <li><strong>Remembers</strong> the password, logged in → <strong>change password</strong> (<code>password-change</code>, prove with the current password in the header).</li>
 </ul>
 </div>
+<h2 id="recovery-spends-the-pending-links">Recovery spends the pending links<a class="headerlink" href="#recovery-spends-the-pending-links" title="Permanent link">&para;</a></h2>
+<p><code>AUTH_SINGLE_ACTIVE_TOKEN</code> only drops the previous link <strong>of the same
+purpose</strong> when a new one is issued. That left the link of another flow
+alive after a recovery: someone who once knew the password requested an
+email change to an address of theirs, the owner reset the password, and
+the stale email-change link still moved the account to the attacker — who
+then reset the password from their own mailbox. The reverse held too: a
+reset link sent to the old mailbox still changed the password after the
+owner moved the address.</p>
+<p>With <code>AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=True</code> (default), every
+transition that changes how the account is recovered spends, in the same
+transaction, the pending links that recover the account:</p>
+<table>
+<thead>
+<tr>
+<th>Transition</th>
+<th>Pending links that stop working</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>confirm_password_reset</code>, <code>change_password</code>, <code>change_password_with_mfa</code>, <code>admin_set_password</code>, <code>mfa_reset</code></td>
+<td>password reset and email change</td>
+</tr>
+<tr>
+<td><code>confirm_email_change</code></td>
+<td>password reset, email change and email verification</td>
+</tr>
+</tbody>
+</table>
+<p>A spent link answers like any used link (<code>InvalidTokenException</code>).
+The CLI's <code>tempest user set-password</code> and <code>tempest user mfa-reset</code> build the
+service without the link table, so they spend nothing.
+<code>AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False</code> keeps the links of the other
+flows alive, as up to 1.6.1.</p>
+<h2 id="an-impersonated-session-does-not-change-credentials">An impersonated session does not change credentials<a class="headerlink" href="#an-impersonated-session-does-not-change-credentials" title="Permanent link">&para;</a></h2>
+<p>The token the admin signs to impersonate an account
+(<code>make_jwt_impersonation_handler</code>) is an ordinary access token plus the
+<code>act</code> claim naming the operator. The <code>make_auth_router</code> routes that add,
+replace or remove a way into the account refuse that token with <strong>403</strong>
+before changing anything:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span><span class="nt">"detail"</span><span class="p">:</span><span class="s2">"An impersonated session cannot change how the account signs in"</span><span class="p">,</span><span class="nt">"code"</span><span class="p">:</span><span class="s2">"IMPERSONATED_SESSION"</span><span class="p">,</span><span class="nt">"details"</span><span class="p">:{}}</span>
+</span></code></pre></div>
+<p>They are: <code>/mfa/enroll</code>, <code>/mfa/confirm</code>, <code>/mfa/disable</code>,
+<code>/webauthn/register/begin</code>, <code>/webauthn/register/complete</code>,
+<code>/webauthn/credentials/delete</code>, <code>/password-change</code>,
+<code>/email-change/request</code> and <code>/oauth/accounts/unlink</code>. Without it, the
+operator enrolled a TOTP of their own on the account and <code>/mfa/confirm</code>
+traded the 15-minute, attributable token for a refreshable pair without
+<code>act</code>. The read routes (<code>/me</code>, <code>/webauthn/credentials</code>, <code>/oauth/accounts</code>)
+keep accepting the impersonated session. The exception is
+<code>ImpersonatedSessionForbiddenException</code> (a <code>ForbiddenException</code>
+subclass).</p>
 
 
 

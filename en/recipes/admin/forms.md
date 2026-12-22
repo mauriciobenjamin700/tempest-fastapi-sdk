@@ -150,6 +150,13 @@ written. Returning `{"field": "message"}` refuses the edit with those errors
 — the place for a rule like "a finished record's receipt does not change".
 The preset below uses exactly that.
 
+The same rule holds where the row is edited without its own form: on bulk
+edit and on the parent's editable inline formset (`Inline(...,
+editable=True)`). On the inline, `form` is the `{field: value}` posted for
+that row, and a refusal re-renders the parent's detail with `400` and the
+field error, without writing the row. Up to 1.6.1 the inline formset wrote
+without calling `validate_edit`.
+
 ### A field locked per row (`readonly_fields_for=`)
 
 `readonly_fields` locks the same field on every row. When a field may only

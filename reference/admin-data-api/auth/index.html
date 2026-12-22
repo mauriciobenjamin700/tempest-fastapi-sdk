@@ -19457,6 +19457,13 @@ the English phrase reached the end user.</p>
 account), the ticket is signed with this service's <code>jwt</code>, and
 <code>GET &lt;prefix&gt;/stream</code> also accepts <code>Authorization: Bearer</code> for a
 client that can send it.</p>
+<p>With a broker instance and the default <code>channel_for</code>, the
+broker's :meth:<code>~tempest_fastapi_sdk.sse.SSEBroker.disconnect_user</code>
+is registered with :meth:<code>add_session_revoker</code>, so every flow that
+revokes the user's sessions also ends the streams this worker holds
+for them. With a broker factory or a custom <code>channel_for</code> the
+service cannot tell which streams are the user's; register a
+revoker yourself.</p>
 <p>The browser opens the stream in two steps::</p>
 <div class="language-text highlight"><pre><span></span><code>const { ticket } = await api.post("/sse/ticket");
 const events = new EventSource(`/sse/stream?ticket=${ticket}`);
@@ -23705,9 +23712,10 @@ factor turns on. <code>is_admin</code> and <code>id</code> are never something a
 decides, and neither are the bookkeeping columns the SDK models keep:
 <code>last_login_at</code> (written by login), <code>created_at</code> / <code>updated_at</code> (the
 database clock), <code>deleted_at</code> (:class:<code>~tempest_fastapi_sdk.db.SoftDeleteMixin</code>
--- a row born deleted hides itself from every query) and <code>created_by</code> /
-<code>updated_by</code> (:class:<code>~tempest_fastapi_sdk.db.AuditMixin</code>, which would let a
-sign-up claim another principal authored it). On top of this set, every
+-- a row born deleted is refused by every SDK login and user dependency)
+and <code>created_by</code> / <code>updated_by</code>
+(:class:<code>~tempest_fastapi_sdk.db.AuditMixin</code>, which would let a sign-up
+claim another principal authored it). On top of this set, every
 column the user model declares in
 <code>__secret_columns__</code> (:meth:<code>~tempest_fastapi_sdk.BaseModel.get_secret_columns</code>)
 is refused too, so a credential column a project adds is covered without
@@ -29145,7 +29153,8 @@ builds, or :class:<code>UnauthorizedException</code> (HTTP 401).</p>
             <td>
               <div class="doc-md-description">
                 <p>Factory for the
-refusal when <code>is_active</code> is falsy. <code>None</code> (default)
+refusal when <code>is_active</code> is falsy or the account was
+soft-deleted (<code>SoftDeleteMixin.deleted_at</code> set). <code>None</code> (default)
 raises :class:<code>ForbiddenException</code> with the generic
 <code>FORBIDDEN</code> code.</p>
               </div>
@@ -29219,8 +29228,9 @@ the <code>user is None</code> case. <code>None</code> (default) delegates to
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>user</code> is <code>None</code> (HTTP 401 by default) or
-<code>user.is_active</code> is falsy (HTTP 403 by default).</p>
+                <p>When <code>user</code> is <code>None</code> (HTTP 401 by default),
+or <code>user.is_active</code> is falsy or <code>user.deleted_at</code> is set
+(HTTP 403 by default).</p>
               </div>
             </td>
           </tr>
@@ -32179,8 +32189,9 @@ authenticator.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the challenge is unknown or the
-attestation does not verify.</p>
+                <p>When the challenge is unknown, was not
+opened by :meth:<code>register_begin</code> for this same <code>user</code>,
+or the attestation does not verify.</p>
               </div>
             </td>
           </tr>
@@ -32198,6 +32209,17 @@ credential this account already registered.</p>
       </tbody>
     </table>
 
+
+<details class="notes" open>
+  <summary>Notes</summary>
+  <p>The ceremony state records the account :meth:<code>register_begin</code>
+ran for. The bundled <code>/register/begin</code> route re-authenticates
+that account, so a challenge opened by one account and
+completed with another account's token is refused: otherwise
+anyone with an account of their own passes the step-up with
+their own password and binds the passkey to whoever a leaked
+token names.</p>
+</details>
 
     </div>
 

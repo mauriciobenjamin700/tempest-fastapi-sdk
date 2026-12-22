@@ -33983,7 +33983,9 @@ together.</p>
 implies a move faster than <code>max_speed_kmh</code>; or it is within
 <code>trim_radius_m</code> of where the trip started. A position after
 <code>trip_gap_seconds</code> of silence ends the previous trip (its pending
-stretch is dropped) and starts a new one.</p>
+stretch is dropped) and starts a new one. A trip holding more than
+<code>max_pending_fixes</code> positions is ended here, as :meth:<code>end_trip</code>
+would, so a device that never moves away cannot grow it forever.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -34525,7 +34527,8 @@ when it has one.</p>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">max_accuracy_m</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">50.0</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">max_speed_kmh</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">200.0</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">min_edge_coverage_m</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">max_pending_fixes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">3600</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -34634,6 +34637,23 @@ above it are discarded.</p>
               <div class="doc-md-description">
                 <p>Least distance driven on an edge for a
 pass to become a speed sample.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.geo.TrafficPrivacy.max_pending_fixes">max_pending_fixes</span></code></td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Most positions one trip may hold while they
+wait to be far enough behind the device. A device that keeps
+reporting near one spot (parked, or a publisher flooding one
+coordinate) never releases them; past this many the trip ends
+as :meth:<code>TrafficAggregator.end_trip</code> would, and the next
+position starts a new one. The default is an hour of 1 Hz
+fixes.</p>
               </div>
             </td>
           </tr>
@@ -35470,7 +35490,9 @@ Feliz (RS).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Similarity results already computed, per phrase and word count.</p>
+                <p>Similarity results already computed, per phrase and word count,
+least recently used first; at most
+:data:<code>~tempest_geo.trip_vocabulary.TRIP_FUZZY_CACHE_MAX_ENTRIES</code>.</p>
               </div>
             </td>
           </tr>

@@ -13257,6 +13257,14 @@ a worker:</p>
 <li><strong>Redaction on.</strong> The <code>before_send</code> is this page's
   <code>make_sentry_before_send()</code>. Pass <code>policy=</code> to use
   <a href="#your-own-policy">your own policy</a>.</li>
+<li><strong>Spans redacted too</strong> <em>(v1.7.0+)</em>. <code>before_send</code> only runs on error
+  events; with <code>SENTRY_TRACES_SAMPLE_RATE</code> set, the spans' <code>url.path</code> and
+  <code>http.query</code> carried the <code>/auth/password-reset/{token}</code> token and a signed
+  URL's <code>signature</code> in clear. The same callback is installed on
+  <code>before_send_span</code> (3.x) or <code>before_send_transaction</code> (2.x), whichever the
+  installed <code>sentry-sdk</code> accepts, and the default policy also hides the OAuth
+  callback's <code>code</code> and <code>state</code>. Checked with a real 3.0.2 span in
+  <code>tests/core/test_sentry_span_redaction.py</code>.</li>
 <li><strong><code>component</code> becomes a tag.</strong> Every event carries the <code>component</code> tag
   (<code>api</code> or <code>worker</code>, <code>SENTRY_COMPONENT_TAG</code>), on the global scope, to filter
   the API apart from the workers in the dashboard. The parameter takes a

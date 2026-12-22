@@ -228,3 +228,52 @@ password, so this is not account recovery.
 !!! tip "Reset vs change — which is which?"
     - **Forgot** the password, not logged in → **[Password recovery](#password-recovery)** (`password-reset/request` → `confirm`, prove with an emailed token).
     - **Remembers** the password, logged in → **change password** (`password-change`, prove with the current password in the header).
+
+## Recovery spends the pending links
+
+`AUTH_SINGLE_ACTIVE_TOKEN` only drops the previous link **of the same
+purpose** when a new one is issued. That left the link of another flow
+alive after a recovery: someone who once knew the password requested an
+email change to an address of theirs, the owner reset the password, and
+the stale email-change link still moved the account to the attacker — who
+then reset the password from their own mailbox. The reverse held too: a
+reset link sent to the old mailbox still changed the password after the
+owner moved the address.
+
+With `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=True` (default), every
+transition that changes how the account is recovered spends, in the same
+transaction, the pending links that recover the account:
+
+| Transition | Pending links that stop working |
+| --- | --- |
+| `confirm_password_reset`, `change_password`, `change_password_with_mfa`, `admin_set_password`, `mfa_reset` | password reset and email change |
+| `confirm_email_change` | password reset, email change and email verification |
+
+A spent link answers like any used link (`InvalidTokenException`).
+The CLI's `tempest user set-password` and `tempest user mfa-reset` build the
+service without the link table, so they spend nothing.
+`AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False` keeps the links of the other
+flows alive, as up to 1.6.1.
+
+## An impersonated session does not change credentials
+
+The token the admin signs to impersonate an account
+(`make_jwt_impersonation_handler`) is an ordinary access token plus the
+`act` claim naming the operator. The `make_auth_router` routes that add,
+replace or remove a way into the account refuse that token with **403**
+before changing anything:
+
+```json
+{"detail":"An impersonated session cannot change how the account signs in","code":"IMPERSONATED_SESSION","details":{}}
+```
+
+They are: `/mfa/enroll`, `/mfa/confirm`, `/mfa/disable`,
+`/webauthn/register/begin`, `/webauthn/register/complete`,
+`/webauthn/credentials/delete`, `/password-change`,
+`/email-change/request` and `/oauth/accounts/unlink`. Without it, the
+operator enrolled a TOTP of their own on the account and `/mfa/confirm`
+traded the 15-minute, attributable token for a refreshable pair without
+`act`. The read routes (`/me`, `/webauthn/credentials`, `/oauth/accounts`)
+keep accepting the impersonated session. The exception is
+`ImpersonatedSessionForbiddenException` (a `ForbiddenException`
+subclass).

@@ -13170,6 +13170,12 @@ com <code>X-Content-Type-Options: nosniff</code>.</p>
 upload ser gravado. Devolver <code>{"campo": "mensagem"}</code> recusa a edição com
 esses erros — é o lugar de uma regra como "o comprovante de um registro
 finalizado não muda". O preset abaixo usa exatamente isso.</p>
+<p>A mesma regra vale onde a linha é editada sem o próprio formulário: na
+edição em massa e no formset inline editável do pai (<code>Inline(...,
+editable=True)</code>). No inline, <code>form</code> é o <code>{campo: valor}</code> postado para
+aquela linha, e uma recusa devolve o detalhe do pai com <code>400</code> e o erro no
+campo, sem gravar a linha. Até a 1.6.1 o formset inline gravava sem chamar
+<code>validate_edit</code>.</p>
 <h3 id="campo-trancado-por-linha-readonly_fields_for">Campo trancado por linha (<code>readonly_fields_for=</code>)<a class="headerlink" href="#campo-trancado-por-linha-readonly_fields_for" title="Permanent link">&para;</a></h3>
 <p><code>readonly_fields</code> tranca o mesmo campo em toda linha. Quando o campo só pode
 mudar enquanto a linha está num estado — o motivo de uma recusa, editável

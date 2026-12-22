@@ -15158,7 +15158,9 @@ so the service can log it and move on.</p>
 </span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">grace_period_end</span><span class="p">:</span> <span class="n"><span title="datetime.datetime">datetime</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">reason</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">event_at</span><span class="p">:</span> <span class="n"><span title="datetime.datetime">datetime</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">)</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">transferred_from</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">(),</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">transferred_to</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">(),</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15372,6 +15374,30 @@ Order by this to discard a late delivery of an older event.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot.SubscriptionSnapshot.transferred_from">transferred_from</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="str">str</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On <code>TRANSFER</code>, the App User
+IDs that lost the purchases (and their entitlements).</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.integrations.subscriptions.revenuecat.snapshot.SubscriptionSnapshot.transferred_to">transferred_to</span></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="str">str</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On <code>TRANSFER</code>, the App User IDs
+that received them.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -15573,8 +15599,8 @@ Order by this to discard a late delivery of an older event.</p>
         <p>The <code>event</code> object of a RevenueCat webhook (format <code>1.0</code>).</p>
 <p>Field names and meanings come from the documentation's field tables. Only
 the fields that drive a decision are named; the rest (<code>price</code>,
-<code>tax_percentage</code>, <code>adjustments</code>, <code>transferred_from</code>, ...) stay
-readable through <code>model_extra</code>.</p>
+<code>tax_percentage</code>, <code>adjustments</code>, ...) stay readable through
+<code>model_extra</code>.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -15847,6 +15873,32 @@ subscription.</p>
               <div class="doc-md-description">
                 <p>Experiments the subscriber
 was enrolled in.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.integrations.subscriptions.revenuecat.schemas.RevenueCatEvent.transferred_from">transferred_from</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On <code>TRANSFER</code>, the App User IDs the
+transactions and entitlements were <strong>taken from</strong>. A
+<code>TRANSFER</code> carries no <code>app_user_id</code>, so this is the only
+place that names the account that lost access.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.integrations.subscriptions.revenuecat.schemas.RevenueCatEvent.transferred_to">transferred_to</span></code></td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On <code>TRANSFER</code>, the App User IDs that
+received them.</p>
               </div>
             </td>
           </tr>

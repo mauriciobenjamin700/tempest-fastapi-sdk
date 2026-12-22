@@ -289,9 +289,11 @@ tempest user sessions --email ana@example.com --revoke
 tempest user delete --email ana@example.com --yes
 ```
 
-`show` **redacts `hashed_password`**: no question this command answers needs
-the hash, and printing it puts a credential in terminal scrollback and in CI
-logs.
+`show` **redacts `hashed_password` and every column declared in
+`__secret_columns__`** (`UserModel.get_secret_columns()`, which includes
+`MFAMixin`'s `totp_secret`), in both the aligned and the `--json` output: no
+question this command answers needs those values, and printing them puts a
+credential in terminal scrollback and in CI logs.
 
 !!! warning "`deactivate` revokes sessions, and that is not optional"
     Flipping `is_active=False` ends nothing on its own: a refresh token

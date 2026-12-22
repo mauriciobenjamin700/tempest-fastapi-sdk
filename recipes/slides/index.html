@@ -13559,6 +13559,14 @@ assets do PDF — o servidor precisa de saída para
 <code>cdn.jsdelivr.net</code>. Medido apontando o script para um endereço que não
 responde: o diagrama vira caixa de erro. A versão é fixa,
 para um release novo do Mermaid não mudar o seu PDF sem aviso.</p>
+<p>É a <strong>única</strong> requisição que a página pode fazer: um handler de rota do
+Playwright aborta qualquer outra URL (só <code>data:</code> passa). O texto do
+diagrama é do chamador e pode trazer <code>url(http://...)</code> no <code>themeCSS</code> de um
+<code>%%{init}%%</code> ou num <code>style</code>, então o handler não depende do sanitizador do
+Mermaid. Medido em <code>tests/slides/test_mermaid_egress.py</code>: um Mermaid de
+mentira que injeta <code>@font-face</code>, <code>background:url(...)</code>, <code>&lt;img&gt;</code> e <code>fetch</code>
+num listener em loopback passa as quatro sem o handler e só a do script
+com ele.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Por que é um extra separado, e fora do <code>[all]</code></p>

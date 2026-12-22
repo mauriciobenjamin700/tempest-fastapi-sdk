@@ -6230,6 +6230,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#abuse-rooms-per-owner-and-guessed-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Abuse: rooms per owner and guessed codes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#one-process" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13233,7 +13244,8 @@ frames are game bytes the server relays without reading.</p>
 <p>Error <code>code</code>s: <code>room_not_found</code>, <code>room_full</code>, <code>room_in_match</code>,
 <code>version_mismatch</code>, <code>not_host</code>, <code>not_in_room</code>, <code>already_in_room</code>,
 <code>player_not_found</code>, <code>resume_rejected</code>, <code>rate_limited</code>,
-<code>message_not_allowed</code>, <code>unauthorized</code>, <code>server_full</code>, <code>bad_request</code>.</p>
+<code>message_not_allowed</code>, <code>unauthorized</code>, <code>server_full</code>, <code>too_many_rooms</code>,
+<code>too_many_attempts</code>, <code>bad_request</code>.</p>
 <div class="admonition info">
 <p class="admonition-title">Any frame proves the client alive</p>
 <p>A real-time game sends dozens of frames a second, and each counts as a
@@ -13333,8 +13345,13 @@ message becomes the <code>data</code> of a <code>send</code>:</p>
 <p>With no configuration, every player is a guest: the server draws the
 <code>player_id</code> and uses the <code>name</code> the client sent. To require an account, pass
 an <code>identity_resolver</code>. The token comes in <code>?token=</code> and, missing or
-invalid, the connection closes with <code>4401</code> before the handshake. For the
-<code>UserAuthService</code> tokens, use the ready one:</p>
+invalid, the connection closes with <code>4401</code> before the handshake. When the
+token is a JWT, the socket also closes with <code>4401</code> at the token's <code>exp</code>, so a
+player whose access token expired reconnects with a fresh one instead of
+playing on as that account (<code>tests/rooms/test_token_expiry.py</code>);
+<code>make_game_room_router(..., close_on_token_expiry=False)</code> keeps the
+handshake-only lifetime. For the <code>UserAuthService</code> tokens, use the ready
+one:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">JWTUtils</span>
@@ -13428,6 +13445,51 @@ N=2000 per run, three runs:</p>
 </table>
 <p>Over the internet, the real RTT comes from the network (tens of ms on 4G),
 not from the server.</p>
+<h2 id="abuse-rooms-per-owner-and-guessed-codes">Abuse: rooms per owner and guessed codes<a class="headerlink" href="#abuse-rooms-per-owner-and-guessed-codes" title="Permanent link">&para;</a></h2>
+<p>Without a per-player limit, one account (or a guest from one address)
+opened all <code>max_rooms</code> rooms alone and every other <code>create</code> got
+<code>server_full</code>; and a guest sent <code>join</code> after <code>join</code> through the <code>32**4</code>
+possible codes on one connection, with no refusal, until it landed in someone's room. <code>RoomPolicy</code> charges both to
+an <strong>owner</strong>: the identity's <code>player_id</code> when there is an
+<code>identity_resolver</code>, otherwise the client address (<code>ws.client.host</code> on the
+WebSocket, the <code>peername</code> over TCP).</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_rooms_per_owner</code></td>
+<td><code>8</code></td>
+<td>Open rooms per owner, counting rooms waiting out the reconnection window; beyond it, <code>create</code> answers <code>too_many_rooms</code></td>
+</tr>
+<tr>
+<td><code>max_failed_joins</code></td>
+<td><code>5</code></td>
+<td><code>join</code> with a code that does not exist, per connection; the next <code>join</code> answers <code>too_many_attempts</code> and the connection closes with <code>4429</code> (<code>TOO_MANY_ATTEMPTS_CLOSE_CODE</code>)</td>
+</tr>
+<tr>
+<td><code>max_failed_joins_per_owner</code></td>
+<td><code>20</code></td>
+<td>Failed <code>join</code>s per owner within <code>failed_join_window_seconds</code> (<code>60</code>), across all of its connections; beyond it, every <code>join</code> of the owner answers <code>too_many_attempts</code> until the window ends</td>
+</tr>
+</tbody>
+</table>
+<p><code>None</code> disables each limit. The cases live in
+<code>tests/rooms/test_abuse_limits.py</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Behind a proxy, the address is the proxy's</p>
+<p>If the ASGI server does not rewrite the client from a trusted proxy
+header (uvicorn <code>--proxy-headers</code> with <code>--forwarded-allow-ips</code>), every
+guest arrives with the same address and shares one owner budget. Pass
+<code>make_game_room_router(..., client_key=...)</code> with your own rule (a
+<code>WebSocket -&gt; str | None</code> function), or set the per-owner limits to
+<code>None</code>.</p>
+</div>
 <h2 id="one-process">One process<a class="headerlink" href="#one-process" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">Rooms live in one process' memory</p>
@@ -13451,6 +13513,9 @@ process ends the open rooms.</p>
   5 s), closed with <code>1013</code>, without holding the sender.</li>
 <li>With <code>identity_resolver</code>, the room requires an account; without it,
   everyone is a guest.</li>
+<li>Rooms per owner and failed <code>join</code>s are capped (<code>max_rooms_per_owner</code>,
+  <code>max_failed_joins</code>, <code>max_failed_joins_per_owner</code>), charged to the account
+  or to the client address.</li>
 <li>Everything lives in one process: one replica (or sticky by room) for the
   room server.</li>
 </ul>

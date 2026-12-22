@@ -13031,7 +13031,7 @@
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v0.20.0
 </span></code></pre></div>
 <p>O target <strong>recusa</strong> rodar com a árvore suja ou sem a entrada <code>## [0.20.0]</code> no <code>CHANGELOG.md</code> — escreva o changelog antes. Sem <code>SUBJECT</code>, a mensagem do commit cai no genérico <code>chore: release v0.20.0</code> em vez do <code>feat: vX.Y.Z — assunto</code> que o projeto usa.</p>
-<p>Depois do push da <code>main</code> e da tag, a publicação roda na máquina do mantenedor: <code>make publish VERSION=X.Y.Z</code> confere tag, versões, lock e audit, builda, sobe para o PyPI com um token do projeto (<code>UV_PUBLISH_TOKEN</code>, nunca no repositório) e cria a GitHub Release; <code>make docs-deploy</code> atualiza o site. Nada roda no GitHub Actions.</p>
+<p>Depois do push da <code>main</code> e da tag, a publicação roda na máquina do mantenedor: <code>make publish VERSION=X.Y.Z</code> confere tag, versões, lock e audit, builda, sobe para o PyPI com um token do projeto e cria a GitHub Release. O token é digitado no prompt ou chega pelo stdin, nunca exportado: o script recusa começar com <code>UV_PUBLISH_TOKEN</code> no ambiente, porque o audit, o build e o <code>twine</code> rodam código que o <code>uv.lock</code> não fixa, e entrega o token só ao <code>uv publish</code>; <code>make docs-deploy</code> atualiza o site. Nada roda no GitHub Actions.</p>
 
 
 

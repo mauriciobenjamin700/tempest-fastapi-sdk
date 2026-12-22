@@ -13941,6 +13941,13 @@ chat pipeline, sem tocar nelas.</p>
 </tr>
 </tbody>
 </table>
+<p>O tipo de mídia do artefato é o que quem o produziu escolheu — o <code>mime_type</code>
+de um servidor MCP remoto inclusive —, então o download leva <code>nosniff</code>, uma
+<code>Content-Security-Policy</code> com <code>sandbox</code> e <code>Cross-Origin-Resource-Policy:
+same-site</code> (<code>DEFAULT_STATIC_SECURITY_HEADERS</code>), e só é <code>inline</code> para um tipo
+de <code>INLINE_SAFE_MEDIA_TYPES</code> (imagem raster, PDF, texto puro, áudio, vídeo).
+Um artefato <code>text/html</code> ou <code>image/svg+xml</code> sai como <code>attachment</code>: não abre
+como página da origem da API com os cookies do dono.</p>
 <p>Uma execução guardada é endereçada pelo <code>run_id</code> dela, um id estável — nunca
 pela posição no histórico, que muda a cada execução nova e faria um link de
 um segundo atrás servir a execução de outra pessoa.</p>

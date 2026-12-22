@@ -13915,7 +13915,7 @@ connection</em>, no retry, when the response isn't <code>200</code>, which is wh
 <p><code>POST /ticket</code> goes through the same active-account check as
 <code>current_user_dependency</code>: a deactivated account gets <code>403</code>
 <code>ACCOUNT_INACTIVE</code> and no new ticket. A stream it already had open keeps
-going until the next reconnect.</p>
+going until the next reconnect — or until its sessions are revoked: with an <code>SSEBroker</code> instance and the default <code>channel_for</code>, <code>sse_router</code> registers <code>broker.disconnect_user</code> with <code>add_session_revoker</code>, so password reset and change, e-mail change and logout-everywhere end this worker's streams at once, discarding the queue (<code>tests/sse/test_broker_revocation.py</code>). With a broker factory or a custom <code>channel_for</code>, register a function that calls <code>broker.close_channel(&lt;channel&gt;)</code>. The close is local to the worker, and the <code>EventSource</code> reconnects with the ticket it has: within that ticket's 60 s, the stream opens again.</p>
 </div>
 <h3 id="clients-that-send-a-header">Clients that send a header<a class="headerlink" href="#clients-that-send-a-header" title="Permanent link">&para;</a></h3>
 <p>A client that <strong>can</strong> send a header (mobile app, <code>fetch</code> reading the

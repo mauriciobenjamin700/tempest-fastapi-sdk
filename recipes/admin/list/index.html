@@ -13083,8 +13083,19 @@ lado de CSV e JSON, e o import aceita <code>.xlsx</code> além de <code>.csv</co
   <code>ADMIN_XLSX_IMPORT_MAX_ROWS</code> linhas (<code>ADMIN_IMPORT_MAX_BYTES // 16</code>,
   32 768) e <code>ADMIN_XLSX_IMPORT_MAX_UNCOMPRESSED_BYTES</code> descompactados
   (32 × o teto, 16 MiB), proporcionais ao teto do CSV; acima deles a
-  prévia responde <code>400</code> dizendo os dois limites. Uma planilha de linhas com
+  prévia responde <code>400</code> dizendo os limites. Uma planilha de linhas com
   menos de 16 bytes de CSV pode ser recusada mesmo cabendo nos 512 KiB.</li>
+<li><strong>Forma da aba.</strong> Antes do openpyxl abrir o arquivo, a aba é lida em
+  streaming e recusada (o mesmo <code>400</code>) quando uma linha tem mais de
+  <code>XLSX_MAX_COLUMNS</code> células (16 384, a coluna <code>XFD</code> do Excel), quando uma
+  célula aponta para depois de <code>XFD</code>, quando há elemento dentro de
+  <code>&lt;sheetData&gt;</code> fora de uma linha, ou quando a aba passa de
+  <code>ADMIN_XLSX_IMPORT_MAX_CELLS</code> células (<code>ADMIN_IMPORT_MAX_BYTES</code>, 524 288 —
+  cada célula do CSV custa ao menos um byte). Célula fora das colunas com
+  cabeçalho e célula vazia formatada contam também. Até a 1.6.1 um upload
+  de 178 KB com uma linha de ~3,9 milhões de <code>&lt;c/&gt;</code> levava a leitura a
+  ~1,36 GB de RSS; agora é recusado com o RSS do processo no nível de
+  base.</li>
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Sem o extra</p>

@@ -230,6 +230,9 @@ Marcação em **duas fases**: a primeira entrega marca `in_flight` e roda; suces
 !!! warning "Entrega concorrente é rejeitada, não ackada"
     Se outro worker está com a claim, a cópia levanta `ConcurrentDeliveryError` e o broker rejeita. Ackar seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.
 
+!!! info "A chave é por assinante, não só pelo id"
+    Toda cópia de um fan-out carrega o mesmo `message_id`. Por isso a chave da claim é `<assinante>|<id>`, em que o assinante é a fila (e o exchange) no RabbitMQ, tópico + `group_id` no Kafka, subject + queue group no NATS e canal + grupo do stream no Redis. Cada fila ligada a um exchange e cada consumer group roda a sua cópia uma vez; a redelivery para o mesmo assinante continua pulada, e réplicas concorrentes da mesma fila compartilham a chave. Até a 1.6.1 a chave era o id puro, e no fan-out o primeiro assinante a terminar fazia todos os outros pularem a mensagem em silêncio (`tests/queue/test_dedup_scope.py`). `mq.deduplicate(store, per_consumer=False)` volta à chave antiga, para quando nenhum par de assinantes deve ver a mesma mensagem.
+
 !!! note "`MemoryDedupStore` em teste e em réplica única"
     Message id é único por construção, então quase nenhuma marca é lida duas vezes. A cada 1000 operações o `MemoryDedupStore` descarta toda marca expirada, e a tabela fica nas marcas ainda dentro do TTL. `MemoryDedupStore(max_entries=50_000)` põe teto rígido: com a tabela cheia, sai primeiro o que expirou e depois a marca gravada há mais tempo — uma redelivery dessa mensagem é tratada como nova e roda o handler de novo.
 

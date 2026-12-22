@@ -13087,8 +13087,18 @@ next to CSV and JSON, and the import takes <code>.xlsx</code> as well as <code>.
   <code>ADMIN_XLSX_IMPORT_MAX_ROWS</code> rows (<code>ADMIN_IMPORT_MAX_BYTES // 16</code>,
   32 768) and <code>ADMIN_XLSX_IMPORT_MAX_UNCOMPRESSED_BYTES</code> decompressed
   (32 × the cap, 16 MiB), proportional to the CSV cap; past them the
-  preview answers <code>400</code> naming both limits. A sheet of rows under 16 bytes
+  preview answers <code>400</code> naming the limits. A sheet of rows under 16 bytes
   of CSV may be refused although it would fit in 512 KiB.</li>
+<li><strong>Sheet shape.</strong> Before openpyxl opens the file, the sheet is streamed
+  and refused (the same <code>400</code>) when a row holds more than
+  <code>XLSX_MAX_COLUMNS</code> cells (16 384, Excel's column <code>XFD</code>), when a cell
+  points past <code>XFD</code>, when <code>&lt;sheetData&gt;</code> holds an element outside a row, or
+  when the sheet passes <code>ADMIN_XLSX_IMPORT_MAX_CELLS</code> cells
+  (<code>ADMIN_IMPORT_MAX_BYTES</code>, 524 288 — every CSV cell costs at least one
+  byte). Cells outside the headed columns and blank styled cells count
+  too. Up to 1.6.1 a 178 KB upload with one row of ~3.9 million <code>&lt;c/&gt;</code>
+  drove the read to ~1.36 GB of RSS; it is now refused with the process
+  RSS at baseline.</li>
 </ul>
 <div class="admonition info">
 <p class="admonition-title">Without the extra</p>

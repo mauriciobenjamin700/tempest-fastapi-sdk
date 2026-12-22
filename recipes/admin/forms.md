@@ -149,6 +149,13 @@ upload ser gravado. Devolver `{"campo": "mensagem"}` recusa a edição com
 esses erros — é o lugar de uma regra como "o comprovante de um registro
 finalizado não muda". O preset abaixo usa exatamente isso.
 
+A mesma regra vale onde a linha é editada sem o próprio formulário: na
+edição em massa e no formset inline editável do pai (`Inline(...,
+editable=True)`). No inline, `form` é o `{campo: valor}` postado para
+aquela linha, e uma recusa devolve o detalhe do pai com `400` e o erro no
+campo, sem gravar a linha. Até a 1.6.1 o formset inline gravava sem chamar
+`validate_edit`.
+
 ### Campo trancado por linha (`readonly_fields_for=`)
 
 `readonly_fields` tranca o mesmo campo em toda linha. Quando o campo só pode

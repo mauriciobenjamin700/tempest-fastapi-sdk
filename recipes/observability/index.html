@@ -13072,6 +13072,20 @@ quebra no meio do corpo a camada não grava nada: a exceção é relançada e
 o instrumentor registra como faria sem os handlers. Sem OpenTelemetry no
 processo, nada é importado e o 500 sai igual.</p>
 </div>
+<div class="admonition info">
+<p class="admonition-title">A URL do span sai sem credencial <em>(v1.7.0+)</em></p>
+<p>O span de request grava o path e a URL inteira (<code>http.target</code>,
+<code>http.url</code>; <code>url.path</code>, <code>url.query</code> e <code>url.full</code> nas convenções
+estáveis). O <code>setup_tracing</code> instala um <code>server_request_hook</code> que
+reescreve esses atributos com <code>redact_request_url</code> antes de qualquer
+exporter: o token de <code>/auth/password-reset/{token}</code> e irmãos, o
+<code>signature</code> de uma URL assinada e o <code>code</code>/<code>state</code> do callback OAuth saem
+<code>[REDACTED]</code>, e o nome do span continua com o template da rota. Para
+exportar a URL crua, <code>setup_tracing(..., redact_capability_urls=False)</code>.
+Os spans que o próprio FastAPI gera quando <code>setup_tracing</code> roda tarde
+demais (o caso do <code>RuntimeWarning</code>) não passam pelo hook. Verificado com
+<code>InMemorySpanExporter</code> em <code>tests/api/test_tracing_capability_urls.py</code>.</p>
+</div>
 <h2 id="slow-query-logger">Slow query logger<a class="headerlink" href="#slow-query-logger" title="Permanent link">&para;</a></h2>
 <p><code>SlowQueryLogger</code> registra um listener nos eventos do engine SQLAlchemy e
 emite uma linha de log toda vez que uma statement passa de um limite

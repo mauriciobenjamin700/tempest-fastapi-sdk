@@ -153,6 +153,23 @@ ensure_models()  # honra TEMPEST_FACE_MODEL_DIR
 Deixar para a primeira requisição faz um usuário pagar o download dentro do
 timeout dele.
 
+Os dois packs embutidos fixam o SHA-256 de cada modelo
+(`LIGHT_PACK.detector_sha256`, `LIGHT_PACK.recognizer_sha256` e os do
+`LARGE_PACK`), e o `ensure_models` confere o arquivo toda vez que o
+resolve — extraído agora ou já no cache —, levantando `OSError` se não
+bater. O modelo extraído que falha nunca é gravado no cache. O pacote vem de
+um asset de release do GitHub de terceiro: um modelo trocado lá, ou um cache
+em que outro processo escreveu, falha alto em vez de mudar o que o
+reconhecimento casa. Um `FaceModelPack` seu sem os dois campos (o padrão é
+`None`) não é conferido, como antes.
+
+!!! note "Os valores fixados"
+    Os quatro digests saíram dos modelos que o próprio SDK baixou do release
+    `v0.7` do insightface para o cache do mantenedor; o `ensure_models`
+    aceita esse cache com eles. Para usar outro build dos mesmos arquivos,
+    passe um pack com os seus digests:
+    `dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")`.
+
 ## Por que não `insightface`
 
 Ele empacota exatamente esse pipeline, e mediu-se o custo: **558 MB em 24

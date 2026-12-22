@@ -13355,7 +13355,9 @@ unknown provider is an unknown route.</p>
 ends up logged into the attacker's account, handing over whatever they type
 there. The router compares with <code>hmac.compare_digest</code>, and the cookie
 carries the provider key alongside the random value, so a <code>state</code> minted for
-Google is not valid at GitHub's callback.</p>
+Google is not valid at GitHub's callback. <em>(v1.7.0+)</em> The cookie keeps a
+nonce that never appears in a URL and the <code>state</code> is its SHA-256, so a
+callback URL read from a log cannot be replayed to log in as the victim.</p>
 <p>The cookie is always <code>SameSite=Lax</code>, <strong>regardless of
 <code>AUTH_COOKIE_SAMESITE</code></strong>: the provider returns the user with a cross-site
 top-level navigation, and <code>Strict</code> would withhold the cookie exactly there —

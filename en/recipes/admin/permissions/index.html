@@ -13198,7 +13198,9 @@ company A's operator cannot create a company B ticket, nor "move" one of
 theirs there by changing <code>company_id</code>. The same applies to:</p>
 <ul>
 <li><strong><code>create_handler</code></strong>: the schema fields named like a foreign-key column
-  go through the foreign-key check below before the handler runs. Then
+  go through the foreign-key check below before the handler runs —
+  including a column listed in <code>readonly_fields</code> or <code>exclude_fields</code>, which
+  the handler's schema still accepts (up to 1.6.1 it skipped the check). Then
   every row of the model the handler writes through the session —
   inserted <strong>or changed</strong>, as in an upsert that edits an existing row — is
   counted against the scope before the commit; outside it, rollback.
@@ -13341,9 +13343,14 @@ default lifetime is <code>ADMIN_IMPERSONATION_TTL</code> (15 minutes). <code>red
 must contain <code>{token}</code> (otherwise <code>ValueError</code> at construction); prefer
 putting the token in the fragment (<code>#</code>), which the browser sends neither to
 the app's server nor in the <code>Referer</code>.</p>
-<p>Apart from <code>act</code>, it is an ordinary access token: <strong>every</strong> route that
-accepts the user's own token accepts this one. For a route that must not run
-under an impersonated session — changing the password, moving money —,
+<p>Apart from <code>act</code>, it is an ordinary access token: every route <strong>of yours</strong>
+that accepts the user's own token accepts this one. The <code>make_auth_router</code>
+routes that change how the account signs in — MFA, passkeys, password and
+email change, provider unlink — already refuse it with <code>403</code>
+<code>IMPERSONATED_SESSION</code> (see
+<a href="../../auth-flow/recovery/#an-impersonated-session-does-not-change-credentials">An impersonated session does not change credentials</a>).
+For a route of yours that must not run under an impersonated session —
+moving money, for example —,
 <code>token_actor(claims)</code> returns the operator behind it (<code>None</code> on the user's
 own session; a malformed <code>act</code> comes back as <code>"unknown"</code>, never as <code>None</code>):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>

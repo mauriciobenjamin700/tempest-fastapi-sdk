@@ -13284,6 +13284,13 @@ esconde uma tabela que não deveria ler.</p>
 <p><code>WITH recent AS (SELECT * FROM orders) SELECT * FROM recent</code> reporta
 <code>['orders']</code>, não <code>recent</code>. Do contrário um <code>allowed_tables</code> recusaria
 uma consulta que só lê o que devia.</p>
+<p>Só sai da lista a referência que a regra de escopo do SQL liga à CTE.
+Referência com schema (<code>main.secrets</code>, <code>public.secrets</code>) é sempre a
+tabela real, e dentro do corpo de uma CTE só valem as CTEs declaradas
+antes dela (todas, com <code>RECURSIVE</code>). Assim
+<code>WITH secrets AS (SELECT 1) SELECT * FROM main.secrets</code> reporta
+<code>['secrets']</code> e um <code>denied_tables={"secrets"}</code> recusa — até a 1.6.1 o
+nome da CTE escondia a tabela real e a consulta passava.</p>
 </div>
 <h3 id="multi-statement-e-recusado-por-padrao">Multi-statement é recusado por padrão<a class="headerlink" href="#multi-statement-e-recusado-por-padrao" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>SELECT 1; DROP TABLE users

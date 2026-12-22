@@ -16463,7 +16463,12 @@ option, which would contradict the channel.</p>
 
 
 <a href="#tempest_fastapi_sdk.queue.MessageBroker.deduplicate" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">deduplicate</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DedupStore&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.dedup.DedupStore&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.dedup.DedupStore">DedupStore</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.queue.dedup.DEFAULT_DEDUP_TTL_SECONDS">DEFAULT_DEDUP_TTL_SECONDS</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">deduplicate</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">store</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;DedupStore&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.queue.dedup.DedupStore&lt;/code&gt;)" href="#tempest_fastapi_sdk.queue.dedup.DedupStore">DedupStore</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">ttl_seconds</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.queue.dedup.DEFAULT_DEDUP_TTL_SECONDS">DEFAULT_DEDUP_TTL_SECONDS</span></span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">per_consumer</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16526,6 +16531,28 @@ as if the message were new.</p>
             </td>
             <td>
                   <code><span title="tempest_fastapi_sdk.queue.dedup.DEFAULT_DEDUP_TTL_SECONDS">DEFAULT_DEDUP_TTL_SECONDS</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>per_consumer</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Key each claim on the consuming
+subscriber (queue, topic + <code>group_id</code>, subject + queue
+group, channel + stream group) as well as the message id,
+so every queue of a fan-out and every consumer group runs
+its copy once. <code>False</code> keys on the bare id: one id runs
+once across every subscriber sharing <code>store</code>, which
+silently drops the copies of a fan-out.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
             </td>
           </tr>
       </tbody>

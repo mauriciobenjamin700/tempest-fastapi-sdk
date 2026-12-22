@@ -13245,9 +13245,11 @@ written to the database.</p>
 </span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1"># Delete the row (irreversible)</span>
 </span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>tempest<span class="w"> </span>user<span class="w"> </span>delete<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span>--yes
 </span></code></pre></div>
-<p><code>show</code> <strong>redacts <code>hashed_password</code></strong>: no question this command answers needs
-the hash, and printing it puts a credential in terminal scrollback and in CI
-logs.</p>
+<p><code>show</code> <strong>redacts <code>hashed_password</code> and every column declared in
+<code>__secret_columns__</code></strong> (<code>UserModel.get_secret_columns()</code>, which includes
+<code>MFAMixin</code>'s <code>totp_secret</code>), in both the aligned and the <code>--json</code> output: no
+question this command answers needs those values, and printing them puts a
+credential in terminal scrollback and in CI logs.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>deactivate</code> revokes sessions, and that is not optional</p>
 <p>Flipping <code>is_active=False</code> ends nothing on its own: a refresh token

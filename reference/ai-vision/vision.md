@@ -7,6 +7,7 @@ Inferência de visão computacional (extra `[vision]`): schemas, mappers e o ser
 ---
 
 - [`tempest_fastapi_sdk.vision`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/vision/#tempest_fastapi_sdk.vision)
+- [`tempest_fastapi_sdk.vision.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/vision/#tempest_fastapi_sdk.vision.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES)
 - [`tempest_fastapi_sdk.vision.DEFAULT_MAX_IMAGE_PIXELS`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/vision/#tempest_fastapi_sdk.vision.DEFAULT_MAX_IMAGE_PIXELS)
 - [`tempest_fastapi_sdk.vision.DEFAULT_MAX_IMAGE_UPLOAD_BYTES`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/vision/#tempest_fastapi_sdk.vision.DEFAULT_MAX_IMAGE_UPLOAD_BYTES)
 - [`tempest_fastapi_sdk.vision.AsyncVisionTask`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/ai-vision/vision/#tempest_fastapi_sdk.vision.AsyncVisionTask)

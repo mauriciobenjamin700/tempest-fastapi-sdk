@@ -13249,6 +13249,14 @@ importa o mesmo <code>broker</code> para enfileirar tasks, não se marca como wo
   nem de um projeto no Sentry.</li>
 <li><strong>Redação ligada.</strong> O <code>before_send</code> é o <code>make_sentry_before_send()</code> desta
   página. Passe <code>policy=</code> para usar a <a href="#sua-politica">sua política</a>.</li>
+<li><strong>Spans redigidos também</strong> <em>(v1.7.0+)</em>. O <code>before_send</code> só vale para evento
+  de erro; com <code>SENTRY_TRACES_SAMPLE_RATE</code>, o <code>url.path</code> e o <code>http.query</code> dos
+  spans levavam o token de <code>/auth/password-reset/{token}</code> e o <code>signature</code> de
+  uma URL assinada em claro. O mesmo callback é instalado em
+  <code>before_send_span</code> (3.x) ou <code>before_send_transaction</code> (2.x), na opção que o
+  <code>sentry-sdk</code> instalado aceita, e a política padrão também esconde o <code>code</code> e
+  o <code>state</code> do callback OAuth. Verificado com span real do 3.0.2 em
+  <code>tests/core/test_sentry_span_redaction.py</code>.</li>
 <li><strong><code>component</code> vira tag.</strong> Todo evento sai com a tag <code>component</code> (<code>api</code> ou
   <code>worker</code>, <code>SENTRY_COMPONENT_TAG</code>), no escopo global, para filtrar API e
   workers no painel. O parâmetro aceita <code>SentryComponentEnum</code> ou as strings

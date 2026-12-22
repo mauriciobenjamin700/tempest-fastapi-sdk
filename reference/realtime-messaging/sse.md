@@ -17,6 +17,8 @@ Server-Sent Events sobre o streaming do Starlette.
 - [`tempest_fastapi_sdk.sse.broker.SSEBroker.register`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.register)
 - [`tempest_fastapi_sdk.sse.broker.SSEBroker.response`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.response)
 - [`tempest_fastapi_sdk.sse.broker.SSEBroker.unregister`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.unregister)
+- [`tempest_fastapi_sdk.sse.broker.SSEBroker.close_channel`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.close_channel)
+- [`tempest_fastapi_sdk.sse.broker.SSEBroker.disconnect_user`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.disconnect_user)
 - [`tempest_fastapi_sdk.sse.broker.SSEBroker.local_subscribers`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.local_subscribers)
 - [`tempest_fastapi_sdk.sse.broker.SSEBroker.local_channels`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.local_channels)
 - [`tempest_fastapi_sdk.sse.broker.SSEBroker.publish`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/realtime-messaging/sse/#tempest_fastapi_sdk.sse.broker.SSEBroker.publish)

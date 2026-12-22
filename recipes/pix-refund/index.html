@@ -13179,7 +13179,7 @@ requisição.</p>
 </tr>
 <tr>
 <td><strong>OpenPix</strong></td>
-<td>A <code>refund_reference</code> vira o <code>correlationID</code> do estorno. Antes do <code>POST</code>, o adapter lista os estornos da cobrança (<code>GET /api/v1/charge/{id}/refund</code>) e, se já existe um com essa referência, devolve-o sem estornar. Se o <code>POST</code> falha (timeout, 5xx), o adapter relista: achou o estorno, devolve-o — a resposta se perdeu, o estorno não. O valor sai sempre explícito, mesmo no estorno total.</td>
+<td>A <code>refund_reference</code> vira o <code>correlationID</code> do estorno. Antes do <code>POST</code>, o adapter lista os estornos da cobrança (<code>GET /api/v1/charge/{id}/refund</code>) e, se já existe um com essa referência, devolve-o sem estornar. Se o <code>POST</code> falha (timeout, 5xx), o adapter relista: achou o estorno, devolve-o — a resposta se perdeu, o estorno não. O <code>POST</code> sai <strong>uma vez</strong>, qualquer que seja a política de retry do <code>HTTPClient</code>: vai por uma cópia do transporte com <code>max_attempts=1</code> (mesmo pool, mesmo circuit breaker), porque até a 1.6.1 a política padrão reenviava três vezes um estorno cuja resposta se perdeu antes de essa releitura rodar. As leituras mantêm os retries. O valor sai sempre explícito, mesmo no estorno total.</td>
 </tr>
 <tr>
 <td><strong><code>FakePixProvider</code></strong></td>

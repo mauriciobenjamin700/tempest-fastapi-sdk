@@ -13555,6 +13555,8 @@ every other provider seam in the SDK works.</p>
           </tr>
       </tbody>
     </table>
+        <p>The refund <code>POST</code> never goes through the transport's retries: see
+:meth:<code>refund_pix_charge</code>.</p>
 
 
 
@@ -13981,6 +13983,14 @@ before the write, and the read after a failed write: when the
 the reference is answered instead of the error — the answer was
 lost, not the refund. Two calls racing on the same reference can
 still both reach the <code>POST</code>; the recipe serializes per reference.</p>
+<p>The <code>POST</code> itself is sent exactly once. <code>HTTPClient</code> retries every
+method on a read timeout and on 429/5xx, so with the default policy a
+refund whose answer was lost reached OpenPix three times with the same
+body before the read-back ran, and the read-back then answered success
+over the duplicates. The write therefore goes through a copy of the
+transport with <code>max_attempts=1</code> (same connection pool, same circuit
+breaker); the reads keep the transport's retries, and the read after
+the failed write is what recovers a lost answer.</p>
 <p>The charge is read first because the refund route is addressed by
 the charge's <code>correlationID</code> (the route's <code>id</code> parameter, per
 the specification) while :attr:<code>PixCharge.provider_charge_id</code> is

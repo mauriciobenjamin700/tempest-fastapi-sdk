@@ -13133,6 +13133,23 @@ the cases where the margin matters.</p>
 </span></code></pre></div>
 <p>Leaving it to the first request makes one user pay the download inside their
 timeout.</p>
+<p>Both built-in packs pin the SHA-256 of each model
+(<code>LIGHT_PACK.detector_sha256</code>, <code>LIGHT_PACK.recognizer_sha256</code> and the
+<code>LARGE_PACK</code> ones), and <code>ensure_models</code> checks the file every time it
+resolves it — freshly extracted or already cached — raising <code>OSError</code> on a
+mismatch. An extracted model that fails is never written to the cache. The
+archive is a third-party GitHub release asset: a model swapped there, or a
+cache another process wrote to, fails loudly instead of changing what
+recognition matches. A <code>FaceModelPack</code> of yours without the two fields
+(the default is <code>None</code>) is not checked, as before.</p>
+<div class="admonition note">
+<p class="admonition-title">The pinned values</p>
+<p>The four digests come from the models the SDK itself downloaded from
+the insightface <code>v0.7</code> release into the maintainer's cache;
+<code>ensure_models</code> accepts that cache with them. To use another build of
+the same files, pass a pack with your digests:
+<code>dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")</code>.</p>
+</div>
 <h2 id="why-not-insightface">Why not <code>insightface</code><a class="headerlink" href="#why-not-insightface" title="Permanent link">&para;</a></h2>
 <p>It packages exactly this pipeline, and the cost was measured: <strong>558 MB
 across 24 packages</strong>, and the <code>opencv-python</code> it requires links against

@@ -17211,6 +17211,12 @@ keeps no versions.</p>
           </tr>
       </tbody>
     </table>
+        <p>An object already counts as encrypted only when its header parses
+and its first block authenticates under the ring -- the magic bytes
+alone are whatever the uploader sent. A file whose header does not
+parse is plaintext and is encrypted. A well-formed header that does
+not verify (a key id outside the ring, a forged block) is reported,
+not skipped and not wrapped again, and the walk goes on.</p>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -17253,6 +17259,18 @@ keeps no versions.</p>
               <div class="doc-md-description">
                 <p>When the client has no <code>encryption_keys</code> or the
 bucket is invalid.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tempest_common.storage.errors.StorageIntegrityError">StorageIntegrityError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>After every other object was handled,
+when one or more carried a header that does not verify;
+<code>failed_keys</code> names them.</p>
               </div>
             </td>
           </tr>
@@ -17400,7 +17418,9 @@ bucket is invalid.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When an object fails to decrypt.</p>
+                <p>After every other object was rotated,
+when one or more failed to decrypt; <code>failed_keys</code> names
+them.</p>
               </div>
             </td>
           </tr>

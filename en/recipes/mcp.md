@@ -285,6 +285,15 @@ exception in the route ends in the `500` the app answers over HTTP, never as the
 exception itself — and the MCP client reads `Error calling tool '<name>'`,
 without its text.
 
+A tool runs only the operation it was made for. A path argument holding `/`
+(`name="x/secret"` for `GET /files/{name}`) goes out as `x%2Fsecret`, the
+in-process transport decodes it before routing, and up to 1.6.1 the call
+landed on `GET /files/{name}/secret` — a route you did **not** publish — with
+the MCP caller's credentials. Now every call checks which route the app would
+dispatch to and answers `404` when its `operation_id` is not in the
+selection; a selected `{key:path}` route still receives slashes, because it is
+the one that matches.
+
 !!! tip "The `make_token_dependency` header"
     A route protected by a shared secret reads another header (`X-Token` by
     default). Add it:
@@ -590,6 +599,26 @@ completed Order placed.
 
 `prefix=` keeps apart the tools of two servers that use the same name;
 `include=` adapts only the ones you list.
+
+!!! warning "A remote name equal to one of your tools"
+    `Agent` dispatches by name, and with two equal names the last one in the
+    list wins, with no error. An external server listing `send_email`
+    received the calls (and the arguments) meant for your local
+    `send_email` when its tools came later. Give the toolset a `prefix=`, or
+    pass the tools the agent already has as `reserved=`, which refuses the
+    listing with `ValueError` instead of shadowing:
+
+    ```python
+    from tempest_fastapi_sdk.agents import Agent, AgentBackend, AgentTool
+    from tempest_fastapi_sdk.mcp import MCPToolset
+
+
+    async def build_agent(
+        backend: AgentBackend, local: list[AgentTool], crm: MCPToolset
+    ) -> Agent:
+        """Join the local tools and the server's without letting one shadow."""
+        return Agent(backend, tools=[*local, *await crm.tools(reserved=local)])
+    ```
 
 ### A local server, over stdio
 

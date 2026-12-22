@@ -15290,7 +15290,9 @@ template.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">recognizer</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">embedding_dimensions</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">megabytes</span><span class="p">:</span> <span class="n"><span title="int">int</span></span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">detector_sha256</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">recognizer_sha256</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15377,6 +15379,33 @@ for the log line and the docs.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.faces.models.FaceModelPack.detector_sha256">detector_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Expected SHA-256 (hex) of the
+detection model. :func:<code>ensure_models</code> refuses a file whose
+digest differs, freshly extracted or already cached. <code>None</code>
+skips the check, which is what a pack built before the field
+existed gets.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.faces.models.FaceModelPack.recognizer_sha256">recognizer_sha256</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Expected SHA-256 (hex) of the
+recognition model, checked the same way.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -15439,7 +15468,9 @@ for the log line and the docs.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer)">recognizer</span></span><span class="o">=</span><span class="s2">"w600k_mbf.onnx"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(embedding_dimensions)">embedding_dimensions</span></span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(megabytes)">megabytes</span></span><span class="o">=</span><span class="mi">16</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(detector_sha256)">detector_sha256</span></span><span class="o">=</span><span class="s2">"5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a"</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer_sha256)">recognizer_sha256</span></span><span class="o">=</span><span class="s2">"9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f"</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15490,7 +15521,9 @@ heavier detector exists for.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer)">recognizer</span></span><span class="o">=</span><span class="s2">"w600k_r50.onnx"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(embedding_dimensions)">embedding_dimensions</span></span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(megabytes)">megabytes</span></span><span class="o">=</span><span class="mi">191</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(detector_sha256)">detector_sha256</span></span><span class="o">=</span><span class="s2">"5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91"</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><span title="tempest_fastapi_sdk.faces.models.FaceModelPack(recognizer_sha256)">recognizer_sha256</span></span><span class="o">=</span><span class="s2">"4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15587,6 +15620,12 @@ missing faces the heavier one still finds.</p>
         <p>Download a model pack if it is not cached, and return both paths.</p>
 <p>Call it at build or startup time. Leaving it to the first request
 means one caller pays the download inside their timeout.</p>
+<p>The built-in packs pin the SHA-256 of both models. Every file is
+checked each time it is resolved, freshly extracted or already
+cached: a model swapped in the upstream release, or a cache someone
+else wrote to, raises instead of changing what the face pipeline
+matches. An extracted file that fails the check is never written to
+the cache. A pack whose digest fields are <code>None</code> skips the check.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15685,7 +15724,8 @@ means one caller pays the download inside their timeout.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When the download fails or the archive lacks a model.</p>
+                <p>When the download fails, the archive lacks a model, or a
+model's SHA-256 differs from the one the pack pins.</p>
               </div>
             </td>
           </tr>

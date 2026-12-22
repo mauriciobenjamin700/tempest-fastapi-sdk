@@ -13147,6 +13147,12 @@ any HTTP proxy.</p>
   <code>code</code>, <code>player_id</code> and <code>resume_token</code> from <code>welcome</code>. A player can come
   back over TCP or over WebSocket — measured: a TCP player that dropped
   resumed its slot through the WebSocket.</li>
+<li><strong>Per-owner limits:</strong> without an account, the owner of a room and of a
+  failed <code>join</code> is the <code>peername</code> address. <code>max_rooms_per_owner</code>,
+  <code>max_failed_joins</code> and <code>max_failed_joins_per_owner</code> apply as on the
+  WebSocket; the connection that runs out of failed <code>join</code>s gets
+  <code>too_many_attempts</code> and then <code>{"type": "close", "code": 4429}</code>. Details in
+  <a href="../game-rooms-websocket/#abuse-rooms-per-owner-and-guessed-codes">Abuse: rooms per owner and guessed codes</a>.</li>
 </ul>
 <h2 id="a-player-who-stopped-reading">A player who stopped reading<a class="headerlink" href="#a-player-who-stopped-reading" title="Permanent link">&para;</a></h2>
 <p>The same <code>RoomRegistry</code> <code>send_timeout</code> applies to a TCP player (see

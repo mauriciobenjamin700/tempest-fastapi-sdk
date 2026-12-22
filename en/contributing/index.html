@@ -13033,7 +13033,7 @@
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v0.20.0
 </span></code></pre></div>
 <p>The target <strong>refuses</strong> to run on a dirty tree or without a <code>## [0.20.0]</code> entry in <code>CHANGELOG.md</code> — write the changelog first. Without <code>SUBJECT</code> the commit message falls back to the generic <code>chore: release v0.20.0</code> instead of the <code>feat: vX.Y.Z — subject</code> this project uses.</p>
-<p>After <code>main</code> and the tag are pushed, publishing runs on the maintainer's machine: <code>make publish VERSION=X.Y.Z</code> checks the tag, the versions, the lock and the audit, builds, uploads to PyPI with a project-scoped token (<code>UV_PUBLISH_TOKEN</code>, never in the repository) and creates the GitHub Release; <code>make docs-deploy</code> updates the site. Nothing runs on GitHub Actions.</p>
+<p>After <code>main</code> and the tag are pushed, publishing runs on the maintainer's machine: <code>make publish VERSION=X.Y.Z</code> checks the tag, the versions, the lock and the audit, builds, uploads to PyPI with a project-scoped token and creates the GitHub Release. The token is typed at the prompt or piped on stdin, never exported: the script refuses to start with <code>UV_PUBLISH_TOKEN</code> in its environment, because the audit, the build and <code>twine</code> run code that <code>uv.lock</code> does not pin, and hands the token to <code>uv publish</code> alone; <code>make docs-deploy</code> updates the site. Nothing runs on GitHub Actions.</p>
 
 
 

@@ -695,7 +695,25 @@ mesmo NAT), então a lista evita o que um cliente honesto pede:
   só casam num arquivo na raiz ou sob `/backup/` — o download assinado
   `/storage/<bucket>/<uuid>.zip` do `make_local_storage_router` passa;
 - `credentials` e `secrets` só casam na raiz — o
-  `/auth/webauthn/credentials` do router de auth passa.
+  `/auth/webauthn/credentials` do router de auth passa;
+- as palavras de CMS e de painel de banco (`administrator`, `mysql`, `pma`,
+  `joomla`, `drupal`, `magento`, `prestashop`) e o `config.<ext>` também só
+  casam na raiz — `/api/roles/administrator` e `/api/settings/config.json`
+  chegam à rota. Até a 1.6.1 casavam em qualquer segmento e baniam o cliente.
+
+### Request de browser é recusado, não banido
+
+Um browser manda `Sec-Fetch-Site` em todo request para origem segura (HTTPS ou
+`localhost`) — inclusive no que uma página de terceiro o faz mandar. Até a
+1.6.1, um `<img src="https://api.example/.env">` num site, fórum ou e-mail HTML
+fazia o browser de quem abriu ganhar o ban de 24 h, e junto todo mundo atrás
+do mesmo NAT. Agora a sonda com `Sec-Fetch-Site` (qualquer valor) recebe o
+mesmo `403`, mas nenhum ban é gravado; scanner automatizado não manda o header
+e continua banido no primeiro hit (`tests/api/test_honeypot_false_bans.py`).
+
+O custo: scanner que forja o header escapa do ban, não da recusa (cada sonda
+leva `403`). `ban_browser_requests=True` volta ao comportamento antigo. Em HTTP
+puro o browser não manda metadata de fetch, e ali o caso entre sites ainda bane.
 
 Até a 0.334.1 o `patterns=` era casado contra `path?query`. Padrão próprio que
 mira a query vai para `query_patterns=`.

@@ -13099,7 +13099,10 @@ desligar o flush periódico. A rota de admin lê o resumo de uma rota.</p>
   classificada por <code>outcome_for_exception</code> (<code>error</code>, <code>timeout</code> ou
   <code>cancelled</code>).</li>
 <li>O exemplar de cada request leva <code>status</code>, <code>at</code> (fim do request, ISO-8601
-  UTC), <code>path</code> (a URL real), <code>request_id</code> quando a resposta traz
+  UTC), <code>path</code> (o path do request; <em>(v1.7.0+)</em> com o token de
+  <code>/auth/password-reset/{token}</code> e irmãos trocado por <code>[REDACTED]</code>, porque o
+  store guarda o exemplar e o <code>LatencyRollup</code> o copia para a tabela —
+  <code>redact_capability_urls=False</code> desliga), <code>request_id</code> quando a resposta traz
   <code>X-Request-ID</code>, e o que <code>attributes</code> devolver. <code>attributes</code> roda depois da
   resposta, então enxerga o <code>request.state</code> que a dependência de autenticação
   preencheu.</li>

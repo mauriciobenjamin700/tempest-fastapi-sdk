@@ -13100,7 +13100,10 @@ and stop the periodic flush. The admin route reads one route's summary.</p>
 <li>A <code>5xx</code> response records <code>outcome="error"</code>. A propagating exception is
   classified by <code>outcome_for_exception</code> (<code>error</code>, <code>timeout</code> or <code>cancelled</code>).</li>
 <li>Each request's exemplar carries <code>status</code>, <code>at</code> (request end, ISO-8601 UTC),
-  <code>path</code> (the real URL), <code>request_id</code> when the response sets <code>X-Request-ID</code>,
+  <code>path</code> (the request path; <em>(v1.7.0+)</em> with the token of
+  <code>/auth/password-reset/{token}</code> and its siblings replaced by <code>[REDACTED]</code>,
+  because the store keeps the exemplar and <code>LatencyRollup</code> copies it into its
+  table — <code>redact_capability_urls=False</code> turns that off), <code>request_id</code> when the response sets <code>X-Request-ID</code>,
   and whatever <code>attributes</code> returns. <code>attributes</code> runs after the response, so
   it sees the <code>request.state</code> your authentication dependency filled.</li>
 <li><code>exempt_paths</code> (equality) and <code>exempt_prefixes</code> (prefix) are not measured.</li>

@@ -13078,6 +13078,20 @@ exception is re-raised and the instrumentor records it as it would
 without the handlers. With no OpenTelemetry in the process nothing is
 imported and the 500 is unchanged.</p>
 </div>
+<div class="admonition info">
+<p class="admonition-title">The span URL ships without credentials <em>(v1.7.0+)</em></p>
+<p>The request span records the path and the full URL (<code>http.target</code>,
+<code>http.url</code>; <code>url.path</code>, <code>url.query</code> and <code>url.full</code> under the stable
+conventions). <code>setup_tracing</code> installs a <code>server_request_hook</code> that
+rewrites those attributes with <code>redact_request_url</code> before any exporter
+sees them: the token of <code>/auth/password-reset/{token}</code> and its siblings, a
+signed URL's <code>signature</code> and the OAuth callback's <code>code</code>/<code>state</code> read
+<code>[REDACTED]</code>, and the span name keeps the route template. To export the
+raw URL, <code>setup_tracing(..., redact_capability_urls=False)</code>. Spans that
+FastAPI produces on its own when <code>setup_tracing</code> runs too late (the
+<code>RuntimeWarning</code> case) do not go through the hook. Checked with
+<code>InMemorySpanExporter</code> in <code>tests/api/test_tracing_capability_urls.py</code>.</p>
+</div>
 <h2 id="slow-query-logger">Slow query logger<a class="headerlink" href="#slow-query-logger" title="Permanent link">&para;</a></h2>
 <p><code>SlowQueryLogger</code> registers a listener on the SQLAlchemy engine events and
 emits a log line whenever a statement exceeds a configurable threshold. It

@@ -13144,6 +13144,12 @@ com <code>SSLSocket</code>, ou prefira o <a href="../game-rooms-websocket/">WebS
   <code>player_id</code> e o <code>resume_token</code> do <code>welcome</code>. Dá para voltar por TCP ou
   por WebSocket — medido: um jogador TCP que caiu retomou o slot pelo
   WebSocket.</li>
+<li><strong>Limites por dono:</strong> sem conta, o dono de uma sala e de um <code>join</code> falho
+  é o endereço do <code>peername</code>. <code>max_rooms_per_owner</code>, <code>max_failed_joins</code> e
+  <code>max_failed_joins_per_owner</code> valem igual ao WebSocket; a conexão que
+  esgota os <code>join</code> falhos recebe <code>too_many_attempts</code> e depois
+  <code>{"type": "close", "code": 4429}</code>. Detalhes em
+  <a href="../game-rooms-websocket/#abuso-salas-por-dono-e-codigos-adivinhados">Abuso: salas por dono e códigos adivinhados</a>.</li>
 </ul>
 <h2 id="jogador-que-parou-de-ler">Jogador que parou de ler<a class="headerlink" href="#jogador-que-parou-de-ler" title="Permanent link">&para;</a></h2>
 <p>O mesmo <code>send_timeout</code> do <code>RoomRegistry</code> vale para jogador TCP (veja

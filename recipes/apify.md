@@ -131,7 +131,11 @@ def normalize_lead_instagram(raw_value: str) -> str | None:
 para minúsculas e recusa rotas genéricas do Instagram (`p`, `reel`, `reels`,
 `stories`, `explore`, `accounts`, `direct`, `tv`, `about`, `legal`, `privacy`,
 `terms`, `oauth`, `api`, `graphql`, entre outras), e-mails, domínios de
-terceiros e caracteres inválidos.
+terceiros (`xinstagram.com/...` dentro de texto inclusive) e caracteres
+inválidos. O texto é varrido em tempo linear no tamanho — até a 1.6.1 uma
+sequência longa de caracteres de hostname deixava a varredura quadrática
+(32 000 caracteres levavam segundos) —, mas continua sendo CPU síncrona:
+limite o tamanho do campo da requisição que a alimenta.
 
 ## Coletar posts e validar perfis com `InstagramApifyScraper`
 

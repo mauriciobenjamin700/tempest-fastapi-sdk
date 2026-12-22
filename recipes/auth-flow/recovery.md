@@ -227,3 +227,51 @@ recuperação de conta.
 !!! tip "Reset vs change — qual é qual?"
     - **Esqueceu** a senha, não está logado → **[Recuperação de senha](#recuperacao-de-senha)** (`password-reset/request` → `confirm`, prova com token de e-mail).
     - **Lembra** a senha, está logado → **trocar a senha** (`password-change`, prova com a senha atual no header).
+
+## Recuperação gasta os links pendentes
+
+`AUTH_SINGLE_ACTIVE_TOKEN` só derruba o link anterior **do mesmo
+propósito** quando um novo é emitido. Isso deixava vivo o link de outro
+fluxo depois de uma recuperação: quem soube a senha uma vez pedia a troca
+do e-mail para um endereço dele, o dono resetava a senha, e o link velho
+de troca de e-mail ainda movia a conta para o atacante — que então
+resetava a senha pela caixa dele. O inverso também valia: um link de reset
+enviado para a caixa antiga ainda trocava a senha depois de o dono mudar o
+endereço.
+
+Com `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=True` (padrão), cada transição
+que muda como a conta é recuperada gasta, na mesma transação, os links
+pendentes que recuperam a conta:
+
+| Transição | Links pendentes que param de funcionar |
+| --- | --- |
+| `confirm_password_reset`, `change_password`, `change_password_with_mfa`, `admin_set_password`, `mfa_reset` | reset de senha e troca de e-mail |
+| `confirm_email_change` | reset de senha, troca de e-mail e verificação de e-mail |
+
+O link gasto responde como qualquer link usado (`InvalidTokenException`).
+O `tempest user set-password` e o `tempest user mfa-reset` da CLI montam o
+serviço sem a tabela de links, então não gastam nada.
+`AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False` mantém os links dos outros
+fluxos vivos, como até a 1.6.1.
+
+## Sessão de impersonação não troca credencial
+
+O token que o admin assina para impersonar uma conta
+(`make_jwt_impersonation_handler`) é um access token comum mais o claim
+`act` com o operador. As rotas do `make_auth_router` que adicionam,
+trocam ou removem um jeito de entrar na conta recusam esse token com
+**403** antes de mudar qualquer coisa:
+
+```json
+{"detail":"An impersonated session cannot change how the account signs in","code":"IMPERSONATED_SESSION","details":{}}
+```
+
+São elas: `/mfa/enroll`, `/mfa/confirm`, `/mfa/disable`,
+`/webauthn/register/begin`, `/webauthn/register/complete`,
+`/webauthn/credentials/delete`, `/password-change`,
+`/email-change/request` e `/oauth/accounts/unlink`. Sem isso, o operador
+cadastrava um TOTP dele na conta e o `/mfa/confirm` trocava o token de 15
+minutos, atribuível, por um par renovável sem `act`. As rotas de leitura
+(`/me`, `/webauthn/credentials`, `/oauth/accounts`) continuam aceitando a
+sessão impersonada. A exceção é `ImpersonatedSessionForbiddenException`
+(subclasse de `ForbiddenException`).

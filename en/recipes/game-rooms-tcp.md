@@ -232,6 +232,12 @@ connection took the seat over: do not `resume` again).
   `code`, `player_id` and `resume_token` from `welcome`. A player can come
   back over TCP or over WebSocket — measured: a TCP player that dropped
   resumed its slot through the WebSocket.
+- **Per-owner limits:** without an account, the owner of a room and of a
+  failed `join` is the `peername` address. `max_rooms_per_owner`,
+  `max_failed_joins` and `max_failed_joins_per_owner` apply as on the
+  WebSocket; the connection that runs out of failed `join`s gets
+  `too_many_attempts` and then `{"type": "close", "code": 4429}`. Details in
+  [Abuse: rooms per owner and guessed codes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-websocket.md#abuse-rooms-per-owner-and-guessed-codes).
 
 ## A player who stopped reading
 

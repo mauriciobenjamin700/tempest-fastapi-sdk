@@ -54,11 +54,20 @@ from tempest_fastapi_sdk.db import (
     WebhookInbox,
 )
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
+    RevenueCatEventTypeEnum,
     RevenueCatWebhook,
+    SubscriptionSnapshot,
+    SubscriptionStatusEnum,
     make_revenuecat_webhook_router,
     normalize,
 )
 from tempest_fastapi_sdk.settings import DatabaseSettings, RevenueCatSettings
+
+APPLIED_ENVIRONMENT: str = "PRODUCTION"
+IGNORED_STATUSES: frozenset[SubscriptionStatusEnum] = frozenset(
+    {SubscriptionStatusEnum.NO_CHANGE, SubscriptionStatusEnum.UNKNOWN}
+)
+TRANSFERRED: str = "transferred"
 
 
 class Settings(DatabaseSettings, RevenueCatSettings):
@@ -80,11 +89,46 @@ class SubscriptionModel(BaseModel):
     status: Mapped[str] = mapped_column(String(32))
     product_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     period_end: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    last_event_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
 
 settings = Settings()
 db = AsyncDatabaseManager(**settings.database_kwargs())
 inbox: WebhookInbox[WebhookEventModel] = WebhookInbox(db, model=WebhookEventModel)
+
+
+async def find_subscription(
+    session: AsyncSession, app_user_id: str
+) -> SubscriptionModel | None:
+    """Read one user's subscription row.
+
+    Args:
+        session (AsyncSession): The inbox transaction.
+        app_user_id (str): The RevenueCat App User ID.
+
+    Returns:
+        SubscriptionModel | None: The row, or ``None`` when there is none.
+    """
+    return (
+        await session.execute(
+            select(SubscriptionModel).where(SubscriptionModel.app_user_id == app_user_id)
+        )
+    ).scalar_one_or_none()
+
+
+def is_newer(row: SubscriptionModel, snapshot: SubscriptionSnapshot) -> bool:
+    """Tell whether the event is newer than the last one applied to the row.
+
+    Args:
+        row (SubscriptionModel): The stored state.
+        snapshot (SubscriptionSnapshot): The event being applied.
+
+    Returns:
+        bool: ``False`` for a late delivery of an older (or the same) event.
+    """
+    if row.last_event_at is None or snapshot.event_at is None:
+        return True
+    return snapshot.event_at > row.last_event_at
 
 
 async def apply_event(event: WebhookEventModel, session: AsyncSession) -> None:
@@ -96,21 +140,27 @@ async def apply_event(event: WebhookEventModel, session: AsyncSession) -> None:
             processed.
     """
     snapshot = normalize(RevenueCatWebhook.model_validate(event.payload).event)
-    if snapshot.app_user_id is None:
+    if snapshot.environment != APPLIED_ENVIRONMENT:
         return
-    current = (
-        await session.execute(
-            select(SubscriptionModel).where(
-                SubscriptionModel.app_user_id == snapshot.app_user_id
-            )
-        )
-    ).scalar_one_or_none()
+    if snapshot.event_type == RevenueCatEventTypeEnum.TRANSFER:
+        for source in snapshot.transferred_from:
+            row = await find_subscription(session, source)
+            if row is not None and is_newer(row, snapshot):
+                row.status = TRANSFERRED
+                row.last_event_at = snapshot.event_at
+        return
+    if snapshot.app_user_id is None or snapshot.status in IGNORED_STATUSES:
+        return
+    current = await find_subscription(session, snapshot.app_user_id)
     if current is None:
         current = SubscriptionModel(app_user_id=snapshot.app_user_id)
         session.add(current)
+    elif not is_newer(current, snapshot):
+        return
     current.status = snapshot.status.value
     current.product_id = snapshot.product_id
     current.period_end = snapshot.period_end
+    current.last_event_at = snapshot.event_at
 
 
 app = FastAPI()
@@ -141,11 +191,19 @@ async def sweep_webhook_inbox() -> None:
 ```
 
 In the RevenueCat dashboard, under **Integrations → Webhooks**, point the URL
-at `https://<your-host>/webhooks/revenuecat` and fill the *authorization
-header* field with the same value as `REVENUECAT_WEBHOOK_SECRET`.
+at `https://<your-host>/webhooks/revenuecat`, fill the *authorization
+header* field with the same value as `REVENUECAT_WEBHOOK_SECRET` and, on the
+integration of the production backend, choose to send **production**
+purchases only. RevenueCat's documentation says each integration sends
+"production purchases, sandbox purchases, or both", and that one customer can
+hold transactions of both. `apply_event` checks too: an event whose
+`environment` is not `APPLIED_ENVIRONMENT` is marked processed without
+writing anything — on a staging backend that should apply test purchases,
+set the constant to `"SANDBOX"`.
 
 What happens to a delivery, run with the code above (SQLite, three POSTs of a
-trial `INITIAL_PURCHASE` carrying an `$email` in `subscriber_attributes` — no
+production trial `INITIAL_PURCHASE` carrying an `$email` in
+`subscriber_attributes` — no
 header, with the header, with the header again —, one `drain_once`, then the
 `subscriptions` row and the inbox row printed: status, and whether the stored
 payload has `subscriber_attributes`):
@@ -327,9 +385,33 @@ What each status **means** for your product (which plan unlocks what, how long
 the grace period lasts, what a refund takes away) stays in your service. The
 SDK delivers the state, not the entitlement.
 
-!!! tip "Out-of-order delivery"
-    `snapshot.event_at` is when RevenueCat generated the event. Keep the last
-    one applied per user and ignore an older event that arrives late.
+#### What `apply_event` refuses, and why
+
+Every `if` of the minimal path's handler is there because the version without
+it stored the wrong state.
+`tests/integrations/subscriptions/revenuecat/test_recipe.py` runs this
+page's `src/billing.py` block (in both languages) behind the real route and
+inbox and checks each case:
+
+| Delivery | Without the check | With the check |
+| --- | --- | --- |
+| `INITIAL_PURCHASE` with `environment: SANDBOX` | the test purchase becomes an `active` row | no row |
+| `TRANSFER` from `user-a` to `user-b`, then `RENEWAL` and `EXPIRATION` of `user-b` | `user-a` stays `active` for good (a `TRANSFER` carries no `app_user_id`) | `user-a` is `transferred` |
+| `CANCELLATION` by `CUSTOMER_SUPPORT`, then an older `RENEWAL` redelivered | the refund is undone: `active` | stays `refunded` |
+| `EXPERIMENT_ENROLLMENT` of an active subscriber | the row becomes `no_change` | stays `active` |
+
+- **Environment.** See the dashboard step above.
+- **`TRANSFER`.** It takes the purchases and entitlements away from the
+  accounts in `snapshot.transferred_from`; the handler marks those rows
+  `transferred`, a status that unlocks nothing. The receiving account gets
+  no product or period from this event: its state comes with its own next
+  event, or from reconciliation through the API (section 6).
+- **`NO_CHANGE` and `UNKNOWN`.** They do not describe the subscription;
+  writing them would erase the state it has.
+- **Order.** `snapshot.event_at` is when RevenueCat generated the event, and
+  the inbox hands events over in the order they **arrived** — an event whose
+  first delivery failed comes back 5 to 80 minutes later. `last_event_at`
+  keeps the last one applied, and an event that is not newer is ignored.
 
 ### 5. Minimal collection
 

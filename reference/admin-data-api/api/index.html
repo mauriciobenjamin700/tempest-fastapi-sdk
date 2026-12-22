@@ -21286,8 +21286,9 @@ is the same on both sides.</p>
 itself puts in URLs — the token segment of
 <code>/activate/{token}</code>, <code>/password-reset/{token}</code>,
 <code>/email-change/{token}</code> and <code>/email-verify/{token}</code>,
-and every <code>signature=</code> / <code>*token=</code> query value — with
-:func:<code>~tempest_fastapi_sdk.core.redaction.redact_capability_url</code>.
+every <code>signature=</code> / <code>*token=</code> query value and the
+OAuth callback's <code>code=</code> / <code>state=</code> values — with
+:func:<code>~tempest_fastapi_sdk.core.url_redaction.redact_request_url</code>.
 Default <code>True</code>: a reset token in the access log is a
 takeover for anyone who can read the log. Set <code>False</code>
 only when nothing that reads the log may not also redeem
@@ -21403,7 +21404,8 @@ before the option existed.</p>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">attributes</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="starlette.requests.Request">Request</span></span><span class="p">],</span> <span class="n"><span title="collections.abc.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="pydantic.JsonValue">JsonValue</span></span><span class="p">]]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">exempt_paths</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">exempt_prefixes</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">redact_capability_urls</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -21419,8 +21421,10 @@ an exception that propagated (classified by
 :func:<code>~tempest_fastapi_sdk.metrics.outcome_for_exception</code>, so a
 timeout is <code>"timeout"</code> and a cancelled request <code>"cancelled"</code>), and
 <code>"ok"</code> otherwise. The exemplar carries <code>status</code>, <code>at</code> (ISO-8601 UTC
-end time), <code>path</code> (the raw path), <code>request_id</code> when the response sets
-<code>X-Request-ID</code>, and whatever <code>attributes</code> returns.</p>
+end time), <code>path</code> (the request path, with the SDK's capability URL
+credentials hidden unless <code>redact_capability_urls=False</code>),
+<code>request_id</code> when the response sets <code>X-Request-ID</code>, and whatever
+<code>attributes</code> returns.</p>
 <p>The duration covers the whole downstream call, streamed body included.
 Lifespan and websocket scopes pass through unmeasured. A sink or an
 <code>attributes</code> callable that raises is logged on the <code>tempest.metrics</code>
@@ -21594,6 +21598,31 @@ the request (its <code>state</code> as the handlers left it), e.g.
                   <code>()</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>redact_capability_urls</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Hide the credentials the SDK
+itself puts in URLs (the token segment of
+<code>/password-reset/{token}</code> and its siblings) in the
+exemplar <code>path</code>, with
+:func:<code>~tempest_fastapi_sdk.core.url_redaction.redact_request_url</code>.
+Default <code>True</code>: <code>RedisLatencyStore</code> keeps the slowest
+exemplar of each window and <code>LatencyRollup</code> copies it into
+a table, and a low-traffic reset route makes the victim's own
+click that exemplar. Set <code>False</code> only when nothing that
+reads the store may not also redeem those links.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -21704,7 +21733,8 @@ URL would let any client mint a series per path it invents.</p>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">exempt_paths</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">exempt_prefixes</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">request_id_header</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"X-Request-ID"</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">redact_capability_urls</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -21917,6 +21947,29 @@ read from when the context variable is empty. Must match
                   <code>&#39;X-Request-ID&#39;</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>redact_capability_urls</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Hide the credentials the SDK
+itself puts in URLs in <code>SlowRequestSample.path</code> and in the
+failure log lines, with
+:func:<code>~tempest_fastapi_sdk.core.url_redaction.redact_request_url</code>.
+Default <code>True</code>: a stored sample of a slow
+<code>/password-reset/{token}</code> visit would otherwise keep a
+redeemable token. Set <code>False</code> only when nothing that reads
+the samples may not also redeem those links.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -22037,8 +22090,11 @@ service did not choose to put in <code>attributes</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The raw request path. Kept for investigation; group and
-aggregate by <code>route</code>, which has bounded cardinality.</p>
+                <p>The request path, with the SDK's capability URL
+credentials (the token of <code>/password-reset/{token}</code> and its
+siblings) hidden unless the middleware was built with
+<code>redact_capability_urls=False</code>. Kept for investigation; group
+and aggregate by <code>route</code>, which has bounded cardinality.</p>
               </div>
             </td>
           </tr>
@@ -22294,7 +22350,8 @@ principal. Empty when no extractor was configured or it failed.</p>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">exempt_paths</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">exempt_prefixes</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">status_code</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">403</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">ban_browser_requests</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -22327,6 +22384,12 @@ every unresolved client for <code>ban_seconds</code>.</p>
 <p>The path patterns are matched against the decoded <code>scope["path"]</code> and
 the query patterns against the raw query string, separately, so an
 encoded <code>%3F</code> in the path cannot move part of it into the "query".</p>
+<p><strong>A browser request is refused, not banned.</strong> A probe that carries
+<code>Sec-Fetch-Site</code> came from a browser, which a third-party page can
+point at any URL of the API; it gets the same refusal but no ban unless
+<code>ban_browser_requests=True</code>. Browsers send fetch metadata only to a
+secure origin (HTTPS or <code>localhost</code>), so on plain HTTP the cross-site
+case still bans.</p>
 <p>The response deliberately says nothing about the ban: a scanner that
 learns it is banned learns to rotate.</p>
 
@@ -22587,6 +22650,30 @@ caller.</p>
             </td>
             <td>
                   <code>403</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>ban_browser_requests</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Also ban when the probe carries
+<code>Sec-Fetch-Site</code>. <code>False</code> (the default) refuses such a
+request but writes no ban: a browser sends that header on
+every request to a secure origin, including the ones a
+third-party page makes it send (<code>&lt;img
+src="https://api.example/.env"&gt;</code>), so banning on it let any
+page ban its visitors, and everyone behind their NAT, for
+<code>ban_seconds</code>. A scanner that forges the header is still
+refused on every probe; it only keeps its other requests.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
             </td>
           </tr>
       </tbody>
@@ -37514,7 +37601,8 @@ every attempt failed before a response (network error).</p>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">sample_ratio</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">resource_attributes</span><span class="p">:</span> <span class="n"><span title="dict">dict</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">insecure</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="opentelemetry.sdk.trace.TracerProvider">TracerProvider</span></span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">redact_capability_urls</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="opentelemetry.sdk.trace.TracerProvider">TracerProvider</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -37695,6 +37783,32 @@ attributes merged onto every span (e.g.
                 <p>Whether the OTLP gRPC channel is plaintext.
 Defaults to <code>True</code> (typical for an in-cluster collector).
 Ignored when <code>otlp_endpoint</code> is <code>None</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>redact_capability_urls</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rewrite the URL attributes of every
+request span (<code>http.target</code>, <code>http.url</code>, <code>url.full</code>,
+<code>url.path</code>, <code>url.query</code>) with
+:func:<code>~tempest_fastapi_sdk.core.url_redaction.redact_request_url</code>
+before export, so the token of <code>/password-reset/{token}</code> and
+its siblings, the <code>signature</code> of a signed URL and the OAuth
+callback's <code>code</code> / <code>state</code> never reach the trace backend.
+Default <code>True</code>: whoever reads the traces could otherwise
+redeem those links. <code>False</code> exports the raw URL. Spans that
+FastAPI's own telemetry produces when this function is called
+too late (see the warning below) are not rewritten.</p>
               </div>
             </td>
             <td>

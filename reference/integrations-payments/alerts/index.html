@@ -10445,6 +10445,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_ALERT_MAX_TRACKED_KEYS
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.alerts.channels.EmailAlertChannel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13250,7 +13261,13 @@
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">environment</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">backend</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;ThrottleBackend&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.ThrottleBackend&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.ThrottleBackend">ThrottleBackend</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">namespace</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"alerts"</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">max_tracked_keys</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_ALERT_MAX_TRACKED_KEYS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS">DEFAULT_ALERT_MAX_TRACKED_KEYS</a></span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -13274,7 +13291,12 @@
 </ul>
 <p>The counters live in <code>backend</code>. The default is an in-memory store,
 which counts <strong>per process</strong>: with several workers each one delivers
-its own first occurrence. Pass <code>redis.asyncio.Redis</code> (or any
+its own first occurrence. It keeps at most <code>max_tracked_keys</code> keys
+(least recently touched dropped first) and expires them without
+scanning, because a public client choosing a new <code>code</code> per report
+otherwise grew it for 24 hours and made every alert walk all of it;
+a dropped key costs at most one extra e-mail for an old fingerprint.
+Pass <code>redis.asyncio.Redis</code> (or any
 :class:<code>~tempest_fastapi_sdk.utils.throttle.ThrottleBackend</code>) to share
 them. When that backend raises, the notifier falls back to its own
 in-memory counters instead of either dropping the alert or sending one
@@ -13498,6 +13520,30 @@ them, once per delivery.</p>
                   <code>&#39;alerts&#39;</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_tracked_keys</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keys the in-memory counters keep (the
+default store, and the fallback when <code>backend</code> fails).
+Must be <code>&gt;= 16</code>. Ignored by <code>backend</code> itself, whose
+keys expire on their TTL.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_ALERT_MAX_TRACKED_KEYS&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS">DEFAULT_ALERT_MAX_TRACKED_KEYS</a></code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -13517,7 +13563,8 @@ them, once per delivery.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>window_seconds &lt;= 0</code> or <code>max_per_window &lt; 1</code>.</p>
+                <p>If <code>window_seconds &lt;= 0</code>, <code>max_per_window &lt; 1</code>
+or <code>max_tracked_keys &lt; 16</code>.</p>
               </div>
             </td>
           </tr>
@@ -13762,6 +13809,34 @@ ones (a test, a shutdown hook).</p>
     <div class="doc doc-contents first">
 
         <p>Floor for how long an undelivered count waits for the next delivery.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_ALERT_MAX_TRACKED_KEYS</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.alerts.notifier.DEFAULT_ALERT_MAX_TRACKED_KEYS" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_ALERT_MAX_TRACKED_KEYS</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">=</span> <span class="mi">10000</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Keys the notifier's in-memory counters keep, at most, per process.</p>
+<p>Every distinct fingerprint costs up to two keys (its window counter and its
+held-back count), and the app-error fingerprint carries a <code>code</code> the
+public client picks. Past this many keys the least recently touched are
+dropped; see :class:<code>AlertNotifier</code>.</p>
 
     </div>
 

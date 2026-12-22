@@ -13173,6 +13173,12 @@ storage that mints temporary URLs (<code>S3UploadStorage</code>) redirects to on
 written. Returning <code>{"field": "message"}</code> refuses the edit with those errors
 — the place for a rule like "a finished record's receipt does not change".
 The preset below uses exactly that.</p>
+<p>The same rule holds where the row is edited without its own form: on bulk
+edit and on the parent's editable inline formset (<code>Inline(...,
+editable=True)</code>). On the inline, <code>form</code> is the <code>{field: value}</code> posted for
+that row, and a refusal re-renders the parent's detail with <code>400</code> and the
+field error, without writing the row. Up to 1.6.1 the inline formset wrote
+without calling <code>validate_edit</code>.</p>
 <h3 id="a-field-locked-per-row-readonly_fields_for">A field locked per row (<code>readonly_fields_for=</code>)<a class="headerlink" href="#a-field-locked-per-row-readonly_fields_for" title="Permanent link">&para;</a></h3>
 <p><code>readonly_fields</code> locks the same field on every row. When a field may only
 change while the row is in some state — the reason for a refusal, editable

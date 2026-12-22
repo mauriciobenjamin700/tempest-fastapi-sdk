@@ -13907,7 +13907,7 @@ reabre.</p>
 <p>O <code>POST /ticket</code> passa pela mesma checagem de conta ativa do
 <code>current_user_dependency</code>: conta desativada recebe <code>403</code>
 <code>ACCOUNT_INACTIVE</code> e não consegue ticket novo. O stream que ela já tinha
-aberto segue até a próxima reconexão.</p>
+aberto segue até a próxima reconexão — ou até as sessões dela serem revogadas: com instância de <code>SSEBroker</code> e o <code>channel_for</code> padrão, o <code>sse_router</code> registra o <code>broker.disconnect_user</code> no <code>add_session_revoker</code>, então reset e troca de senha, troca de e-mail e logout-everywhere encerram na hora os streams deste worker, descartando a fila (<code>tests/sse/test_broker_revocation.py</code>). Com factory de broker ou <code>channel_for</code> próprio, registre uma função que chama <code>broker.close_channel(&lt;canal&gt;)</code>. O encerramento é local ao worker, e o <code>EventSource</code> reconecta com o ticket que tem: dentro dos 60 s dele, o stream reabre.</p>
 </div>
 <h3 id="cliente-que-manda-header">Cliente que manda header<a class="headerlink" href="#cliente-que-manda-header" title="Permanent link">&para;</a></h3>
 <p>Cliente que <strong>consegue</strong> mandar header (app mobile, <code>fetch</code> com leitura de

@@ -34453,7 +34453,11 @@ deployment, a dev server, and tests.</p>
 </div>
 <p>Every <code>incr</code> first drops the entries whose TTL already passed, so the
 dict stays bounded by the keys touched inside one window and a key
-nobody touches again does not live as long as the process.</p>
+nobody touches again does not live as long as the process. The
+deadlines sit in a min-heap, so that sweep pops only the expired ones
+and never walks the live keys: a write costs <code>O(log n)</code> however many
+keys anonymous callers have minted in the window, instead of a scan
+of every one of them.</p>
 
 
 <details class="example" open>

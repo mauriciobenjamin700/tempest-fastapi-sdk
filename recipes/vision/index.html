@@ -8591,6 +8591,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#quantas-decodificacoes-ao-mesmo-tempo-e-quem-pode-chamar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quantas decodificações ao mesmo tempo, e quem pode chamar
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -13221,6 +13232,38 @@ e responde <code>422</code>, com a chave ligada ou não. O custo é uma decodifi
 mais: medido num JPEG de 12 MP, cerca de 70 ms, contra 107 ms da
 decodificação do próprio <code>ort-vision-sdk</code>.</p>
 </div>
+<h3 id="quantas-decodificacoes-ao-mesmo-tempo-e-quem-pode-chamar">Quantas decodificações ao mesmo tempo, e quem pode chamar<a class="headerlink" href="#quantas-decodificacoes-ao-mesmo-tempo-e-quem-pode-chamar" title="Permanent link">&para;</a></h3>
+<p>O teto de pixels limita <strong>um</strong> request, não o processo. Um PNG de 1 bit em
+branco de 7071 x 7071 tem 6 144 bytes e fica logo abaixo dos 50 MP; o
+<code>load_image</code> do <code>ort-vision-sdk</code> o transforma num array RGB de 149 997 123
+bytes, e o pico de RSS subiu 498 MB nessa única chamada (<code>ort-vision-sdk</code>
+0.12.0, Pillow 13.0.0; <code>resource.getrusage</code> lido antes e depois da chamada).
+Por isso o router decodifica e roda o modelo em no máximo
+<code>max_concurrent</code> uploads de cada vez, somando todas as rotas dele — padrão
+<code>DEFAULT_MAX_CONCURRENT_IMAGE_DECODES</code> (2). Quem passa disso espera a vez;
+não é recusado. <code>max_concurrent=None</code> tira o limite, como era antes do
+parâmetro existir.</p>
+<p>As rotas não têm autenticação própria. Passe a checagem (e um rate limit)
+em <code>dependencies=</code>, que vale para todas as rotas e roda antes de o upload
+ser lido:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.vision</span><span class="w"> </span><span class="kn">import</span> <span class="n">Detector</span><span class="p">,</span> <span class="n">make_vision_router</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">require_user</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="sd">"""Troque pela sua dependência de autenticação."""</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="n">make_vision_router</span><span class="p">(</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>        <span class="n">detector</span><span class="o">=</span><span class="n">Detector</span><span class="p">(</span><span class="s2">"yolov8n.onnx"</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="s2">"coco"</span><span class="p">),</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>        <span class="n">max_concurrent</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>        <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">require_user</span><span class="p">)],</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>    <span class="p">),</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="p">)</span>
+</span></code></pre></div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>uv add "tempest-fastapi-sdk[vision]"</code>; importe de <code>tempest_fastapi_sdk.vision</code> (submódulo).</li>
@@ -13228,6 +13271,7 @@ decodificação do próprio <code>ort-vision-sdk</code>.</p>
 <li>Carregue o modelo <strong>uma vez</strong>; use <code>async_predict</code> no FastAPI.</li>
 <li>Pegue o <code>[0]</code> do retorno e mapeie: <code>to_detection_schemas</code>, <code>to_classification_schema</code>, <code>to_segmentation_schemas</code>.</li>
 <li>Os schemas (<code>DetectionSchema</code>/<code>ClassificationSchema</code>/<code>SegmentationSchema</code>) serializam direto na resposta; máscara de pixels fica de fora do JSON.</li>
+<li>No máximo <code>max_concurrent</code> uploads (padrão 2) decodificados ao mesmo tempo; autenticação e rate limit vão em <code>dependencies=</code>.</li>
 </ul>
 
 

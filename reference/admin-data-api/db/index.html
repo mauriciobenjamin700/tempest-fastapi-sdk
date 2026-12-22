@@ -19592,7 +19592,8 @@ hit <code>IntegrityError</code>.</p>
                 <p>Class-level
 default for the columns <code>order_by</code> may name in
 :meth:<code>paginate</code>, :meth:<code>cursor_paginate</code> and
-:meth:<code>changes_since</code>. <code>None</code> accepts any mapped column.</p>
+:meth:<code>changes_since</code>. <code>None</code> accepts any mapped column that
+is not <code>hashed_password</code> or in <code>__secret_columns__</code>.</p>
               </div>
             </td>
           </tr>
@@ -20024,8 +20025,9 @@ does not map the <code>id</code> and <code>created_at</code> attributes
                 <p>When the effective <code>orderable_columns</code> names
 something that is not a mapped column of <code>model</code> — a
 declaration typo would otherwise refuse the column the
-listing meant to allow, on every request — or when the
-effective <code>max_page_size</code> is below 1, or when the
+listing meant to allow, on every request — or names
+<code>hashed_password</code> or a <code>__secret_columns__</code> entry, or
+when the effective <code>max_page_size</code> is below 1, or when the
 effective <code>searchable_columns</code> names an unmapped column,
 <code>hashed_password</code> or a <code>__secret_columns__</code> entry.</p>
               </div>
@@ -32959,7 +32961,12 @@ delete happened (useful for audit and retention policies).</p>
 <p>A row is considered "alive" when <code>deleted_at IS NULL</code>. Filtering
 is the caller's responsibility — the mixin keeps the column
 declarative-only so it composes with arbitrary query strategies
-(global filters, partial indexes, repository hooks).</p>
+(global filters, partial indexes, repository hooks). The one
+exception is the user model: every SDK principal reader (login,
+refresh, the bearer and session user dependencies,
+<code>require_active</code>, OAuth, WebAuthn and the admin login) refuses an
+account whose <code>deleted_at</code> is set exactly as it refuses
+<code>is_active = False</code>.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>

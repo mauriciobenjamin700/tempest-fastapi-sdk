@@ -14183,18 +14183,37 @@ logged, on close, as a request that took an hour.</p>
 <p>A deprecated endpoint that took a bearer-equivalent token as a path parameter
 reaches the middleware with the token in the URL — refusing the request in the
 handler does <strong>not</strong> un-log it.</p>
-<p>The credential-bearing URLs the <strong>SDK itself</strong> issues are hidden by default,
-with no configuration: the token segment of <code>/activate/{token}</code>,
-<code>/password-reset/{token}</code>, <code>/email-change/{token}</code> and <code>/email-verify/{token}</code>
-(the e-mailed link under <code>AUTH_BACKEND_LINKS=True</code> only checks the token
-without consuming it, so it stays redeemable after the visit) and the value of
+<p>The credential-bearing URLs the <strong>SDK itself</strong> issues are hidden by default: the
+token segment of <code>/activate/{token}</code>, <code>/password-reset/{token}</code>,
+<code>/email-change/{token}</code> and <code>/email-verify/{token}</code> (the e-mailed
+<code>AUTH_BACKEND_LINKS=True</code> link stays redeemable after a visit), the value of
 every <code>signature=</code> or <code>*token=</code> query parameter, such as a signed URL's
-<code>signature</code>. The line reads <code>GET /auth/password-reset/[REDACTED] 200</code>. This is
-<code>redact_capability_url</code>, switched on by <code>redact_capability_urls=True</code> (the
-default); turn it off only if everyone who reads the log may also redeem those
-links.</p>
-<p>For a secret of your own in the URL, <code>redact</code> is the seam, applied to the path
-and the query separately, <strong>after</strong> the redaction above:</p>
+<code>signature</code>, and <em>(v1.7.0+)</em> the OAuth callback's <code>code</code> and <code>state</code>. The line
+reads <code>GET /auth/password-reset/[REDACTED] 200</code>. This is <code>redact_request_url</code>,
+on by default (<code>redact_capability_urls=True</code>); turn it off only if every log
+reader may also redeem those links.</p>
+<table>
+<thead>
+<tr>
+<th>Also redacted <em>(v1.7.0+)</em></th>
+<th>What is written</th>
+<th>Turning it off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>register_exception_handlers</code> (500, <code>AppException</code>, <code>HTTPException</code>, validation, a failing <code>on_server_error</code>)</td>
+<td>the <code>extra=</code> <code>path</code> and the message, in <code>error.log</code> / <code>500.log</code></td>
+<td>not configurable</td>
+</tr>
+<tr>
+<td><code>SlowRequestMiddleware</code>, <code>LatencyMiddleware</code>, <code>setup_tracing</code>, <code>init_sentry</code></td>
+<td><code>SlowRequestSample.path</code>; the latency exemplar <code>path</code> (kept by <code>RedisLatencyStore</code>, copied by <code>LatencyRollup</code>); the span's <code>http.target</code>, <code>http.url</code> and <code>url.*</code> attributes; Sentry spans (<code>before_send_span</code>, 3.x) and transactions (<code>before_send_transaction</code>, 2.x), with the <code>before_send</code> policy</td>
+<td><code>redact_capability_urls=False</code>; for <code>init_sentry</code>, pass the hook in <code>**options</code></td>
+</tr>
+</tbody>
+</table>
+<p>Your own URL secrets go through <code>redact</code>, on path and query, <strong>after</strong> this:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-40-1"><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="c1"># src/api/app.py</span>
 </span><span id="__span-40-2"><a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 </span><span id="__span-40-3"><a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a>

@@ -13224,6 +13224,11 @@ account-enumeration oracle.</p>
 <td>The spec's cloned-authenticator signal (§7.2, step 21): refused when the received or the stored counter is non-zero and the received one is not greater. A <code>0</code> after a stored value is refused too, so it neither resets the counter nor reopens values already used. Authenticators that always report <code>0</code> (most platform passkeys) keep passing: the stored value never leaves <code>0</code>, and for them the counter carries no information.</td>
 </tr>
 <tr>
+<td>Challenge opened for this account and this ceremony</td>
+<td><code>register_complete</code> / <code>authenticate_complete</code></td>
+<td>The state stores the purpose (<code>register</code> / <code>authenticate</code>) and, at registration, the account that passed the password at <code>begin</code>. A <code>challenge_id</code> opened by another account, or by the other ceremony, answers <strong>401</strong> and is spent.</td>
+</tr>
+<tr>
 <td>Credential already registered</td>
 <td><code>register_complete</code></td>
 <td>Uniqueness is per table, not per account: the same key on two accounts would be two rows nobody can tell apart.</td>
@@ -13348,6 +13353,17 @@ enough, whoever read one from a log, a shared machine or a script injected into
 the page could register an authenticator of their own and keep signing in after
 the token expired and after the owner enrolled TOTP. Asking for the factors at
 registration is what keeps a short-lived leak short-lived.</p>
+<p>The proof at <code>begin</code> is good only for the account that gave it: the challenge
+records who passed the password, and <code>/register/complete</code> with <strong>another</strong>
+account's token answers <strong>401</strong> and saves nothing:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">{</span><span class="nt">"detail"</span><span class="p">:</span><span class="s2">"WebAuthn challenge does not belong to this ceremony"</span><span class="p">,</span><span class="nt">"code"</span><span class="p">:</span><span class="s2">"UNAUTHORIZED"</span><span class="p">,</span><span class="nt">"details"</span><span class="p">:{}}</span>
+</span></code></pre></div>
+<p>Up to 1.6.1 the challenge had no owner, so someone with an account of their
+own and another account's leaked token passed the password with their own
+account and completed with the victim's token — the passkey landed on the
+victim's account without the victim's password or second factor. An admin
+impersonation session (token with <code>act</code>) gets <strong>403</strong> <code>IMPERSONATED_SESSION</code> on
+<code>begin</code>, <code>complete</code> and delete.</p>
 <div class="admonition note">
 <p class="admonition-title">Accounts created by social login</p>
 <p>An account created through the OAuth callback has a generated password

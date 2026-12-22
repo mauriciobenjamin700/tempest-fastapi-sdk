@@ -13240,9 +13240,11 @@ escrita no banco.</p>
 </span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="c1"># Apaga a linha (irreversível)</span>
 </span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>tempest<span class="w"> </span>user<span class="w"> </span>delete<span class="w"> </span>--email<span class="w"> </span>ana@example.com<span class="w"> </span>--yes
 </span></code></pre></div>
-<p><code>show</code> <strong>redige o <code>hashed_password</code></strong>: nenhuma pergunta que esse comando
-responde precisa do hash, e imprimi-lo coloca uma credencial no scrollback
-do terminal e no log do CI.</p>
+<p><code>show</code> <strong>redige o <code>hashed_password</code> e toda coluna declarada em
+<code>__secret_columns__</code></strong> (<code>UserModel.get_secret_columns()</code>, o que inclui o
+<code>totp_secret</code> do <code>MFAMixin</code>), no formato alinhado e no <code>--json</code>: nenhuma
+pergunta que esse comando responde precisa desses valores, e imprimi-los
+coloca uma credencial no scrollback do terminal e no log do CI.</p>
 <div class="admonition warning">
 <p class="admonition-title"><code>deactivate</code> revoga sessão, e não é opcional</p>
 <p>Virar <code>is_active=False</code> não encerra nada sozinho: o refresh token que já

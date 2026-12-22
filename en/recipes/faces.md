@@ -154,6 +154,23 @@ ensure_models()  # honors TEMPEST_FACE_MODEL_DIR
 Leaving it to the first request makes one user pay the download inside their
 timeout.
 
+Both built-in packs pin the SHA-256 of each model
+(`LIGHT_PACK.detector_sha256`, `LIGHT_PACK.recognizer_sha256` and the
+`LARGE_PACK` ones), and `ensure_models` checks the file every time it
+resolves it — freshly extracted or already cached — raising `OSError` on a
+mismatch. An extracted model that fails is never written to the cache. The
+archive is a third-party GitHub release asset: a model swapped there, or a
+cache another process wrote to, fails loudly instead of changing what
+recognition matches. A `FaceModelPack` of yours without the two fields
+(the default is `None`) is not checked, as before.
+
+!!! note "The pinned values"
+    The four digests come from the models the SDK itself downloaded from
+    the insightface `v0.7` release into the maintainer's cache;
+    `ensure_models` accepts that cache with them. To use another build of
+    the same files, pass a pack with your digests:
+    `dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")`.
+
 ## Why not `insightface`
 
 It packages exactly this pipeline, and the cost was measured: **558 MB

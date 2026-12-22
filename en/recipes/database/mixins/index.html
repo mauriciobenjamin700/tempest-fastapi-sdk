@@ -12947,6 +12947,12 @@ where the current user is in scope:</p>
 boolean is enough. Use the <code>SoftDeleteMixin</code> helpers (<code>mark_deleted</code> →
 <code>deleted_at</code>) when you need to know <strong>when</strong> the delete happened —
 auditing, retention policies.</p>
+<p>On a user model the two stamps lock the account out the same way:
+login, refresh, the bearer and session user dependencies,
+<code>require_active</code>, OAuth, WebAuthn and the admin login refuse an account
+whose <code>deleted_at</code> is set exactly as they refuse <code>is_active = False</code>
+(<code>tests/auth/test_soft_deleted_account.py</code>). <code>mark_restored()</code> lets it in
+again. Your own queries still filter <code>deleted_at</code> themselves.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">MFA is another opt-in mixin</p>

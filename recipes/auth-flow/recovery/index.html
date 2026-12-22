@@ -2232,6 +2232,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#recuperacao-gasta-os-links-pendentes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Recuperação gasta os links pendentes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sessao-de-impersonacao-nao-troca-credencial" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sessão de impersonação não troca credencial
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -13129,6 +13151,58 @@ recuperação de conta.</p>
 <li><strong>Lembra</strong> a senha, está logado → <strong>trocar a senha</strong> (<code>password-change</code>, prova com a senha atual no header).</li>
 </ul>
 </div>
+<h2 id="recuperacao-gasta-os-links-pendentes">Recuperação gasta os links pendentes<a class="headerlink" href="#recuperacao-gasta-os-links-pendentes" title="Permanent link">&para;</a></h2>
+<p><code>AUTH_SINGLE_ACTIVE_TOKEN</code> só derruba o link anterior <strong>do mesmo
+propósito</strong> quando um novo é emitido. Isso deixava vivo o link de outro
+fluxo depois de uma recuperação: quem soube a senha uma vez pedia a troca
+do e-mail para um endereço dele, o dono resetava a senha, e o link velho
+de troca de e-mail ainda movia a conta para o atacante — que então
+resetava a senha pela caixa dele. O inverso também valia: um link de reset
+enviado para a caixa antiga ainda trocava a senha depois de o dono mudar o
+endereço.</p>
+<p>Com <code>AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=True</code> (padrão), cada transição
+que muda como a conta é recuperada gasta, na mesma transação, os links
+pendentes que recuperam a conta:</p>
+<table>
+<thead>
+<tr>
+<th>Transição</th>
+<th>Links pendentes que param de funcionar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>confirm_password_reset</code>, <code>change_password</code>, <code>change_password_with_mfa</code>, <code>admin_set_password</code>, <code>mfa_reset</code></td>
+<td>reset de senha e troca de e-mail</td>
+</tr>
+<tr>
+<td><code>confirm_email_change</code></td>
+<td>reset de senha, troca de e-mail e verificação de e-mail</td>
+</tr>
+</tbody>
+</table>
+<p>O link gasto responde como qualquer link usado (<code>InvalidTokenException</code>).
+O <code>tempest user set-password</code> e o <code>tempest user mfa-reset</code> da CLI montam o
+serviço sem a tabela de links, então não gastam nada.
+<code>AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False</code> mantém os links dos outros
+fluxos vivos, como até a 1.6.1.</p>
+<h2 id="sessao-de-impersonacao-nao-troca-credencial">Sessão de impersonação não troca credencial<a class="headerlink" href="#sessao-de-impersonacao-nao-troca-credencial" title="Permanent link">&para;</a></h2>
+<p>O token que o admin assina para impersonar uma conta
+(<code>make_jwt_impersonation_handler</code>) é um access token comum mais o claim
+<code>act</code> com o operador. As rotas do <code>make_auth_router</code> que adicionam,
+trocam ou removem um jeito de entrar na conta recusam esse token com
+<strong>403</strong> antes de mudar qualquer coisa:</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="p">{</span><span class="nt">"detail"</span><span class="p">:</span><span class="s2">"An impersonated session cannot change how the account signs in"</span><span class="p">,</span><span class="nt">"code"</span><span class="p">:</span><span class="s2">"IMPERSONATED_SESSION"</span><span class="p">,</span><span class="nt">"details"</span><span class="p">:{}}</span>
+</span></code></pre></div>
+<p>São elas: <code>/mfa/enroll</code>, <code>/mfa/confirm</code>, <code>/mfa/disable</code>,
+<code>/webauthn/register/begin</code>, <code>/webauthn/register/complete</code>,
+<code>/webauthn/credentials/delete</code>, <code>/password-change</code>,
+<code>/email-change/request</code> e <code>/oauth/accounts/unlink</code>. Sem isso, o operador
+cadastrava um TOTP dele na conta e o <code>/mfa/confirm</code> trocava o token de 15
+minutos, atribuível, por um par renovável sem <code>act</code>. As rotas de leitura
+(<code>/me</code>, <code>/webauthn/credentials</code>, <code>/oauth/accounts</code>) continuam aceitando a
+sessão impersonada. A exceção é <code>ImpersonatedSessionForbiddenException</code>
+(subclasse de <code>ForbiddenException</code>).</p>
 
 
 

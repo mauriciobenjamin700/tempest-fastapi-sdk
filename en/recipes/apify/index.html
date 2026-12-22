@@ -13047,8 +13047,12 @@ user-supplied handles and URLs offline.</p>
 <code>@handle</code>, plain handles, or short text containing an Instagram URL, lowercases
 the username, and rejects reserved Instagram routes (<code>p</code>, <code>reel</code>, <code>reels</code>,
 <code>stories</code>, <code>explore</code>, <code>accounts</code>, <code>direct</code>, <code>tv</code>, <code>about</code>, <code>legal</code>, <code>privacy</code>,
-<code>terms</code>, <code>oauth</code>, <code>api</code>, <code>graphql</code>, and similar), emails, non-Instagram hosts,
-and disallowed characters.</p>
+<code>terms</code>, <code>oauth</code>, <code>api</code>, <code>graphql</code>, and similar), emails, non-Instagram hosts
+(<code>xinstagram.com/...</code> inside text included), and disallowed characters. Text
+is scanned in time linear in its length — up to 1.6.1 a long run of
+hostname characters made the scan quadratic (32 000 characters took
+seconds) — but it is still synchronous CPU work: bound the field size of the
+request that feeds it.</p>
 <h2 id="scrape-posts-and-validate-profiles-with-instagramapifyscraper">Scrape posts and validate profiles with <code>InstagramApifyScraper</code><a class="headerlink" href="#scrape-posts-and-validate-profiles-with-instagramapifyscraper" title="Permanent link">&para;</a></h2>
 <p>Use <code>InstagramApifyScraper</code> to map <code>apify~instagram-scraper</code> and
 <code>apify~instagram-profile-scraper</code> outputs onto <code>InstagramPostSchema</code> and

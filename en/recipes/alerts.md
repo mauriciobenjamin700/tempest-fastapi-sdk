@@ -352,7 +352,13 @@ the other.
 ### Several workers: Redis
 
 The default counter lives in the **process** memory. With four uvicorn
-workers, each one sends its own first occurrence. To count together, pass
+workers, each one sends its own first occurrence. It keeps at most
+`DEFAULT_ALERT_MAX_TRACKED_KEYS` (10 000) keys — `max_tracked_keys=` changes
+it — and drops the least recently touched beyond that: the app-error
+fingerprint carries the `code` a public client picks, and up to 1.6.1 each
+distinct one left keys for 24 hours that every alert then scanned. A dropped
+key costs at most one more e-mail for an old fingerprint; the per-source
+ceiling is never the one dropped while new fingerprints keep arriving. To count together, pass
 Redis:
 
 ```python

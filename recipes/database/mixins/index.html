@@ -12946,6 +12946,13 @@ usuário atual está em escopo:</p>
 já basta. Use os helpers do <code>SoftDeleteMixin</code> (<code>mark_deleted</code> →
 <code>deleted_at</code>) quando precisa <strong>saber quando</strong> o delete aconteceu —
 auditoria, políticas de retenção.</p>
+<p>Num model de usuário os dois carimbos trancam a conta do mesmo jeito:
+login, refresh, as dependencies de usuário por bearer e por sessão,
+<code>require_active</code>, OAuth, WebAuthn e o login do admin recusam a conta com
+<code>deleted_at</code> preenchido exatamente como recusam <code>is_active = False</code>
+(<code>tests/auth/test_soft_deleted_account.py</code>). <code>mark_restored()</code> a deixa
+entrar de novo. As suas próprias queries continuam filtrando
+<code>deleted_at</code> por conta própria.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">MFA é outro mixin opt-in</p>

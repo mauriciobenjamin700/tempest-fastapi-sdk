@@ -14403,7 +14403,8 @@ left alone.</p>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">ip</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">user_agent</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">previous_session_id</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Session&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.sessions.schemas.Session&lt;/code&gt;)" href="#tempest_fastapi_sdk.sessions.schemas.Session">Session</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">amr</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Session&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.sessions.schemas.Session&lt;/code&gt;)" href="#tempest_fastapi_sdk.sessions.schemas.Session">Session</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14493,6 +14494,25 @@ during step-up login. Ignored when
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>amr</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>RFC 8176 methods the login proved, stored
+in :attr:<code>Session.amr</code> with the session's first write —
+<code>("pwd",)</code> after a password, <code>("pwd", "otp")</code> after a
+second factor. Defaults to none recorded.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
             </td>
           </tr>
       </tbody>
@@ -15505,12 +15525,23 @@ target it.</p>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">prefix</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"/auth/session"</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">tags</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">docs_locale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">login_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">login_ip_throttle</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">is_mfa_enrolled</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a></span><span class="p">],</span> <span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.sessions.router._totp_enrolled">_totp_enrolled</span></span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Build the bundled session router.</p>
+<p><code>POST {prefix}/login</code> is a password door into the same cookie
+session :func:<code>~tempest_fastapi_sdk.auth.make_auth_pages_router</code> opens,
+so it applies the same policy: the per-e-mail (and, when given,
+per-IP) login budget of the auth routers, and no session for an
+account whose <code>is_mfa_enrolled</code> is true — that one answers
+<code>403 MFA_REQUIRED</code> after the right password, and finishes its login
+through the MFA-aware routers. The session it opens records
+<code>amr=["pwd"]</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15610,6 +15641,66 @@ whose default is <code>"en-US"</code>.</p>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>login_throttle</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Per-e-mail login
+budget. <code>None</code> (default) builds an in-memory one with
+<code>LOGIN_THROTTLE_MAX_ATTEMPTS</code> (5) per
+<code>LOGIN_THROTTLE_WINDOW_SECONDS</code> (900 s). Mounted next to
+<code>make_auth_router</code> or <code>make_auth_pages_router</code>, pass the
+<strong>same</strong> instance to all of them, or each door keeps a budget
+of its own and an e-mail gets one per door.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>login_ip_throttle</code>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AttemptThrottle&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.utils.throttle.AttemptThrottle&lt;/code&gt;)" href="../../web-ui-utils/utils/#tempest_fastapi_sdk.utils.throttle.AttemptThrottle">AttemptThrottle</a> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Per-IP budget; off
+when <code>None</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>is_mfa_enrolled</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;BaseUserModel&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.BaseUserModel&lt;/code&gt;)" href="../db/#tempest_fastapi_sdk.db.user_model.BaseUserModel">BaseUserModel</a>], <span title="bool">bool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Whether the
+account must prove a second factor, so this password-only
+login refuses it. Defaults to a check for a confirmed TOTP
+(<code>MFAMixin.totp_enabled_at</code> set); pass
+<code>auth_service.is_mfa_enrolled</code> to follow
+<code>AUTH_MFA_ENABLED</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.sessions.router._totp_enrolled">_totp_enrolled</span></code>
             </td>
           </tr>
       </tbody>

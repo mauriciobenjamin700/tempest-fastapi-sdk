@@ -858,7 +858,7 @@ async function openEvents(accessToken) {
     O `POST /ticket` passa pela mesma checagem de conta ativa do
     `current_user_dependency`: conta desativada recebe `403`
     `ACCOUNT_INACTIVE` e não consegue ticket novo. O stream que ela já tinha
-    aberto segue até a próxima reconexão.
+    aberto segue até a próxima reconexão — ou até as sessões dela serem revogadas: com instância de `SSEBroker` e o `channel_for` padrão, o `sse_router` registra o `broker.disconnect_user` no `add_session_revoker`, então reset e troca de senha, troca de e-mail e logout-everywhere encerram na hora os streams deste worker, descartando a fila (`tests/sse/test_broker_revocation.py`). Com factory de broker ou `channel_for` próprio, registre uma função que chama `broker.close_channel(<canal>)`. O encerramento é local ao worker, e o `EventSource` reconecta com o ticket que tem: dentro dos 60 s dele, o stream reabre.
 
 ### Cliente que manda header
 

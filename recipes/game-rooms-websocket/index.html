@@ -7838,6 +7838,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#abuso-salas-por-dono-e-codigos-adivinhados" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Abuso: salas por dono e códigos adivinhados
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#um-processo-so" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13231,7 +13242,8 @@ Frames <strong>binários</strong> são bytes do jogo, que o servidor repassa sem
 <p>Os <code>code</code> de erro: <code>room_not_found</code>, <code>room_full</code>, <code>room_in_match</code>,
 <code>version_mismatch</code>, <code>not_host</code>, <code>not_in_room</code>, <code>already_in_room</code>,
 <code>player_not_found</code>, <code>resume_rejected</code>, <code>rate_limited</code>,
-<code>message_not_allowed</code>, <code>unauthorized</code>, <code>server_full</code>, <code>bad_request</code>.</p>
+<code>message_not_allowed</code>, <code>unauthorized</code>, <code>server_full</code>, <code>too_many_rooms</code>,
+<code>too_many_attempts</code>, <code>bad_request</code>.</p>
 <div class="admonition info">
 <p class="admonition-title">Qualquer frame prova que o cliente está vivo</p>
 <p>Um jogo em tempo real manda dezenas de frames por segundo, e cada um
@@ -13331,8 +13343,12 @@ mensagem do jogo vira o <code>data</code> de um <code>send</code>:</p>
 <p>Sem configuração, todo jogador é convidado: o servidor sorteia o
 <code>player_id</code> e usa o <code>name</code> que o cliente mandou. Para exigir conta, passe um
 <code>identity_resolver</code>. O token vem em <code>?token=</code> e, faltando ou inválido, a
-conexão fecha com <code>4401</code> antes do handshake. Para os tokens do
-<code>UserAuthService</code>, use o pronto:</p>
+conexão fecha com <code>4401</code> antes do handshake. Quando o token é um JWT, o
+socket também fecha com <code>4401</code> no <code>exp</code> do token, então o jogador cujo access
+token expirou reconecta com um novo em vez de seguir jogando como aquela conta
+(<code>tests/rooms/test_token_expiry.py</code>);
+<code>make_game_room_router(..., close_on_token_expiry=False)</code> mantém a vida
+só-handshake. Para os tokens do <code>UserAuthService</code>, use o pronto:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">JWTUtils</span>
@@ -13425,6 +13441,51 @@ volta, N=2000 por rodada, três rodadas:</p>
 </tbody>
 </table>
 <p>Pela internet, o RTT real vem da rede (dezenas de ms no 4G), não do servidor.</p>
+<h2 id="abuso-salas-por-dono-e-codigos-adivinhados">Abuso: salas por dono e códigos adivinhados<a class="headerlink" href="#abuso-salas-por-dono-e-codigos-adivinhados" title="Permanent link">&para;</a></h2>
+<p>Sem limite por jogador, uma conta (ou um convidado de um endereço) abria as
+<code>max_rooms</code> salas sozinha e todo outro <code>create</code> recebia <code>server_full</code>; e um
+convidado mandava <code>join</code> em sequência pelos <code>32**4</code> códigos possíveis na
+mesma conexão, sem nenhuma recusa, até cair
+na sala de alguém. O <code>RoomPolicy</code> cobra os dois de um <strong>dono</strong>: o
+<code>player_id</code> da identidade quando há <code>identity_resolver</code>, senão o endereço
+do cliente (o <code>ws.client.host</code> no WebSocket, o <code>peername</code> no TCP).</p>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Padrão</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_rooms_per_owner</code></td>
+<td><code>8</code></td>
+<td>Salas abertas por dono, contando as que esperam a janela de reconexão; além disso, <code>create</code> responde <code>too_many_rooms</code></td>
+</tr>
+<tr>
+<td><code>max_failed_joins</code></td>
+<td><code>5</code></td>
+<td><code>join</code> com código que não existe por conexão; o próximo <code>join</code> responde <code>too_many_attempts</code> e a conexão fecha com <code>4429</code> (<code>TOO_MANY_ATTEMPTS_CLOSE_CODE</code>)</td>
+</tr>
+<tr>
+<td><code>max_failed_joins_per_owner</code></td>
+<td><code>20</code></td>
+<td><code>join</code> falhos por dono em <code>failed_join_window_seconds</code> (<code>60</code>), somando todas as conexões dele; além disso, todo <code>join</code> do dono responde <code>too_many_attempts</code> até a janela acabar</td>
+</tr>
+</tbody>
+</table>
+<p><code>None</code> desliga cada limite. Os casos estão em
+<code>tests/rooms/test_abuse_limits.py</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Atrás de proxy, o endereço é o do proxy</p>
+<p>Se o servidor ASGI não reescreve o cliente a partir de um cabeçalho de
+proxy confiável (uvicorn <code>--proxy-headers</code> com <code>--forwarded-allow-ips</code>),
+todo convidado chega com o mesmo endereço e divide um orçamento de
+dono. Passe <code>make_game_room_router(..., client_key=...)</code> com a sua
+regra (uma função <code>WebSocket -&gt; str | None</code>), ou ponha <code>None</code> nos
+limites por dono.</p>
+</div>
 <h2 id="um-processo-so">Um processo só<a class="headerlink" href="#um-processo-so" title="Permanent link">&para;</a></h2>
 <div class="admonition warning">
 <p class="admonition-title">As salas vivem na memória de um processo</p>
@@ -13447,6 +13508,9 @@ sala. Reiniciar o processo encerra as salas abertas.</p>
   com <code>1013</code>, sem segurar quem enviou.</li>
 <li>Com <code>identity_resolver</code>, a sala exige conta; sem ele, todo mundo é
   convidado.</li>
+<li>Salas por dono e <code>join</code> falhos têm limite (<code>max_rooms_per_owner</code>,
+  <code>max_failed_joins</code>, <code>max_failed_joins_per_owner</code>), cobrados da conta ou do
+  endereço do cliente.</li>
 <li>Tudo vive num processo: uma réplica (ou sticky por sala) para o servidor
   de salas.</li>
 </ul>

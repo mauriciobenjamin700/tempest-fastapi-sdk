@@ -13183,7 +13183,7 @@ raise <code>TypeError</code>, naming the missing method — before any request.<
 </tr>
 <tr>
 <td><strong>OpenPix</strong></td>
-<td><code>refund_reference</code> becomes the refund's <code>correlationID</code>. Before the <code>POST</code>, the adapter lists the charge's refunds (<code>GET /api/v1/charge/{id}/refund</code>) and, when one already carries the reference, returns it without refunding. When the <code>POST</code> fails (timeout, 5xx), the adapter lists again: if the refund is there, it returns it — the answer was lost, not the refund. The amount always goes out explicit, even for a full refund.</td>
+<td><code>refund_reference</code> becomes the refund's <code>correlationID</code>. Before the <code>POST</code>, the adapter lists the charge's refunds (<code>GET /api/v1/charge/{id}/refund</code>) and, when one already carries the reference, returns it without refunding. When the <code>POST</code> fails (timeout, 5xx), the adapter lists again: if the refund is there, it returns it — the answer was lost, not the refund. The <code>POST</code> goes out <strong>once</strong>, whatever the <code>HTTPClient</code> retry policy: it is sent through a copy of the transport with <code>max_attempts=1</code> (same pool, same circuit breaker), because up to 1.6.1 the default policy re-sent a refund whose answer was lost three times before that read-back ran. The reads keep the retries. The amount always goes out explicit, even for a full refund.</td>
 </tr>
 <tr>
 <td><strong><code>FakePixProvider</code></strong></td>

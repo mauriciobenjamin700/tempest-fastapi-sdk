@@ -14644,9 +14644,11 @@ turned into <code>_</code>. It matches when it equals one of
         <p>Redact a value of any shape, recursing into containers.</p>
 <p>Mappings have sensitive keys replaced and the remaining values
 redacted; lists, tuples and sets are redacted item by item (and
-come back as lists); strings go through :meth:<code>redact_text</code>;
-<code>bool</code>/<code>int</code>/<code>float</code>/<code>None</code> are kept. Anything else is
-rendered with <code>str</code> first — which is what
+come back as lists), and a two-item list or tuple whose first item
+is a sensitive name (<code>(b"cookie", b"...")</code>, <code>["X-Token",
+"..."]</code>) has its text value replaced whole; strings go through
+:meth:<code>redact_text</code>; <code>bool</code>/<code>int</code>/<code>float</code>/<code>None</code> are kept.
+Anything else is rendered with <code>str</code> first — which is what
 :class:<code>~tempest_common.logging.JSONFormatter</code> would write for it
 anyway — so an object whose <code>repr</code> quotes an e-mail does not slip
 past.</p>
@@ -14769,6 +14771,13 @@ Differences:</p>
 <p>Keys are never rewritten, only tested with :meth:<code>is_sensitive_key</code>
 (<code>str(key)</code> for a non-string key, so <code>b"authorization"</code> is
 sensitive too).</p>
+<p>A two-item list or tuple is also read as a <code>(name, value)</code> pair:
+when its first item is a header- or field-shaped name (<code>str</code>,
+<code>bytes</code>, or the <code>b'...'</code> rendering <code>sentry-sdk</code> writes for
+<code>bytes</code>) that :meth:<code>is_sensitive_key</code> accepts, and its second is
+text, the second is replaced whole, keeping its type. That is what
+hides the <code>Cookie</code> and <code>X-Token</code> headers of an ASGI <code>scope</code>,
+whose values have no recognisable shape.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -15594,8 +15603,11 @@ it.</p>
               <div class="doc-md-description">
                 <p>What to redact. <code>None</code> uses the
 default keys and patterns (e-mail, <code>Bearer</code>, JWT, tempest-fastapi-sdk's
-capability URLs) plus :data:<code>SECRET_KEY_PATTERN</code>, written as
-:data:<code>SENTRY_FILTERED</code>.</p>
+capability URLs) plus the <code>session</code> key fragment and
+:data:<code>SECRET_KEY_PATTERN</code>, written as :data:<code>SENTRY_FILTERED</code>.
+Either way, a header pair such as <code>["b'cookie'", "b'...'"]</code>
+or <code>["b'x-token'", "b'...'"]</code> has its value replaced, because
+its name is sensitive.</p>
               </div>
             </td>
             <td>
@@ -15784,9 +15796,13 @@ would turn that annotation into a string.</p>
 
         <p>Initialize Sentry the same way in the API and in every worker.</p>
 <p>Reads the DSN, environment and sample rates from <code>settings</code>, installs
-the SDK's redacting <code>before_send</code> (:func:<code>make_sentry_before_send</code>),
-enables the integrations of <code>component</code> and tags every event with
-<code>component</code> (:data:<code>SENTRY_COMPONENT_TAG</code>), on the global scope.</p>
+the SDK's redacting <code>before_send</code> (:func:<code>make_sentry_before_send</code>) and
+the same callback on the tracing payloads (<code>before_send_transaction</code> on
+<code>sentry-sdk</code> 2.x, <code>before_send_span</code> on 3.x), so a traced request to
+<code>/auth/password-reset/{token}</code> or a signed URL does not ship its token
+or <code>signature</code> in a span attribute. It also enables the integrations
+of <code>component</code> and tags every event with <code>component</code>
+(:data:<code>SENTRY_COMPONENT_TAG</code>), on the global scope.</p>
 <p>It is safe to call more than once: when the process already has an
 active Sentry client — from an earlier call or from a direct
 <code>sentry_sdk.init</code> — it changes nothing and returns <code>False</code>, keeping
@@ -15854,8 +15870,9 @@ process kind; selects the integrations and becomes the tag.</p>
             <td>
               <div class="doc-md-description">
                 <p>Redaction policy of the
-<code>before_send</code>. <code>None</code> uses the default of
-:func:<code>make_sentry_before_send</code>.</p>
+<code>before_send</code> and of the tracing hooks. <code>None</code> uses the
+default of :func:<code>make_sentry_before_send</code> plus
+:data:<code>~tempest_fastapi_sdk.core.url_redaction.OAUTH_CALLBACK_QUERY_PATTERN</code>.</p>
               </div>
             </td>
             <td>
@@ -15873,7 +15890,8 @@ process kind; selects the integrations and becomes the tag.</p>
               <div class="doc-md-description">
                 <p>Extra keyword arguments forwarded to
 <code>sentry_sdk.init</code> (<code>release</code>, <code>send_default_pii</code>...). They
-win over the ones computed here, so <code>before_send</code> or
+win over the ones computed here, so <code>before_send</code>,
+<code>before_send_span</code>, <code>before_send_transaction</code> or
 <code>integrations</code> in them replace the SDK's.</p>
               </div>
             </td>

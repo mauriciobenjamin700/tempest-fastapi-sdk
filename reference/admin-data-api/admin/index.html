@@ -16729,7 +16729,9 @@ anything, as before.</p>
                 <p>Called on an edit submission
 with the stored row and the posted form, before any upload is
 written; a non-empty <code>{field: message}</code> refuses the save with
-those errors. For a rule that depends on the row's state, such
+those errors. The parent's editable inline formset calls it
+too, per existing child row, with that row's posted values.
+For a rule that depends on the row's state, such
 as a receipt that cannot change once the row is final.</p>
               </div>
             </td>
@@ -18644,7 +18646,12 @@ and log the operator behind each request
 (:func:<code>~tempest_fastapi_sdk.utils.token_actor</code> reads it back, so a sensitive
 route can refuse an impersonated session). <code>iat</code> / <code>exp</code> come from
 :meth:<code>JWTUtils.encode</code> with <code>ttl</code>. The token is otherwise an ordinary
-access token: every route that accepts the user's own token accepts it.</p>
+access token: every route that accepts the user's own token accepts it,
+except the routes of :func:<code>~tempest_fastapi_sdk.auth.make_auth_router</code>
+that add, replace or remove a way into the account (MFA enrollment,
+passkey registration, password and email change, provider unlink),
+which answer <code>403</code>
+(:class:<code>~tempest_fastapi_sdk.auth.ImpersonatedSessionForbiddenException</code>).</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -19110,7 +19117,7 @@ says no credential was handed over.</p>
 </span><span id="__span-0-120"><a id="__codelineno-0-120" name="__codelineno-0-120" href="#__codelineno-0-120"></a>        <span class="s2">"import.error.unreadable_xlsx"</span><span class="p">:</span> <span class="s2">"Could not read the file as an .xlsx workbook."</span><span class="p">,</span>
 </span><span id="__span-0-121"><a id="__codelineno-0-121" name="__codelineno-0-121" href="#__codelineno-0-121"></a>        <span class="s2">"import.error.xlsx_extra"</span><span class="p">:</span> <span class="s1">'Importing .xlsx needs the spreadsheet extra: pip install "</span><span class="si">{extra}</span><span class="s1">"'</span><span class="p">,</span>
 </span><span id="__span-0-122"><a id="__codelineno-0-122" name="__codelineno-0-122" href="#__codelineno-0-122"></a>        <span class="s2">"import.error.xlsx_formula"</span><span class="p">:</span> <span class="s2">"</span><span class="si">{cells}</span><span class="s2">: formula with no calculated value. Open the file in a spreadsheet app, save it and upload it again."</span><span class="p">,</span>
-</span><span id="__span-0-123"><a id="__codelineno-0-123" name="__codelineno-0-123" href="#__codelineno-0-123"></a>        <span class="s2">"import.error.xlsx_too_large"</span><span class="p">:</span> <span class="s2">"The workbook passes the import limits (</span><span class="si">{max_rows}</span><span class="s2"> rows, </span><span class="si">{max_mib}</span><span class="s2"> MiB uncompressed). Split it and import each part."</span><span class="p">,</span>
+</span><span id="__span-0-123"><a id="__codelineno-0-123" name="__codelineno-0-123" href="#__codelineno-0-123"></a>        <span class="s2">"import.error.xlsx_too_large"</span><span class="p">:</span> <span class="s2">"The workbook passes the import limits (</span><span class="si">{max_rows}</span><span class="s2"> rows, </span><span class="si">{max_cells}</span><span class="s2"> cells, </span><span class="si">{max_columns}</span><span class="s2"> columns, </span><span class="si">{max_mib}</span><span class="s2"> MiB uncompressed). Split it and import each part."</span><span class="p">,</span>
 </span><span id="__span-0-124"><a id="__codelineno-0-124" name="__codelineno-0-124" href="#__codelineno-0-124"></a>        <span class="s2">"import.expected_columns"</span><span class="p">:</span> <span class="s2">"Expected header columns:"</span><span class="p">,</span>
 </span><span id="__span-0-125"><a id="__codelineno-0-125" name="__codelineno-0-125" href="#__codelineno-0-125"></a>        <span class="s2">"import.file"</span><span class="p">:</span> <span class="s2">"CSV file"</span><span class="p">,</span>
 </span><span id="__span-0-126"><a id="__codelineno-0-126" name="__codelineno-0-126" href="#__codelineno-0-126"></a>        <span class="s2">"import.file_any"</span><span class="p">:</span> <span class="s2">"CSV or XLSX file"</span><span class="p">,</span>
@@ -19466,7 +19473,7 @@ says no credential was handed over.</p>
 </span><span id="__span-0-476"><a id="__codelineno-0-476" name="__codelineno-0-476" href="#__codelineno-0-476"></a>        <span class="s2">"import.error.unreadable_xlsx"</span><span class="p">:</span> <span class="s2">"Não foi possível ler o arquivo como planilha .xlsx."</span><span class="p">,</span>
 </span><span id="__span-0-477"><a id="__codelineno-0-477" name="__codelineno-0-477" href="#__codelineno-0-477"></a>        <span class="s2">"import.error.xlsx_extra"</span><span class="p">:</span> <span class="s1">'Importar .xlsx precisa do extra de planilha: pip install "</span><span class="si">{extra}</span><span class="s1">"'</span><span class="p">,</span>
 </span><span id="__span-0-478"><a id="__codelineno-0-478" name="__codelineno-0-478" href="#__codelineno-0-478"></a>        <span class="s2">"import.error.xlsx_formula"</span><span class="p">:</span> <span class="s2">"</span><span class="si">{cells}</span><span class="s2">: fórmula sem valor calculado. Abra o arquivo no Excel (ou LibreOffice), salve e envie de novo."</span><span class="p">,</span>
-</span><span id="__span-0-479"><a id="__codelineno-0-479" name="__codelineno-0-479" href="#__codelineno-0-479"></a>        <span class="s2">"import.error.xlsx_too_large"</span><span class="p">:</span> <span class="s2">"A planilha passa dos limites do import (</span><span class="si">{max_rows}</span><span class="s2"> linhas, </span><span class="si">{max_mib}</span><span class="s2"> MiB descompactada). Divida e importe cada parte."</span><span class="p">,</span>
+</span><span id="__span-0-479"><a id="__codelineno-0-479" name="__codelineno-0-479" href="#__codelineno-0-479"></a>        <span class="s2">"import.error.xlsx_too_large"</span><span class="p">:</span> <span class="s2">"A planilha passa dos limites do import (</span><span class="si">{max_rows}</span><span class="s2"> linhas, </span><span class="si">{max_cells}</span><span class="s2"> células, </span><span class="si">{max_columns}</span><span class="s2"> colunas, </span><span class="si">{max_mib}</span><span class="s2"> MiB descompactada). Divida e importe cada parte."</span><span class="p">,</span>
 </span><span id="__span-0-480"><a id="__codelineno-0-480" name="__codelineno-0-480" href="#__codelineno-0-480"></a>        <span class="s2">"import.expected_columns"</span><span class="p">:</span> <span class="s2">"Colunas esperadas no cabeçalho:"</span><span class="p">,</span>
 </span><span id="__span-0-481"><a id="__codelineno-0-481" name="__codelineno-0-481" href="#__codelineno-0-481"></a>        <span class="s2">"import.file"</span><span class="p">:</span> <span class="s2">"Arquivo CSV"</span><span class="p">,</span>
 </span><span id="__span-0-482"><a id="__codelineno-0-482" name="__codelineno-0-482" href="#__codelineno-0-482"></a>        <span class="s2">"import.file_any"</span><span class="p">:</span> <span class="s2">"Arquivo CSV ou XLSX"</span><span class="p">,</span>
@@ -27609,7 +27616,8 @@ installed but a user has MFA enabled.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.admin._router_base.ADMIN_SEARCH_RESULTS_PER_MODEL&lt;/code&gt;)" href="#tempest_fastapi_sdk.admin.router.ADMIN_SEARCH_RESULTS_PER_MODEL">ADMIN_SEARCH_RESULTS_PER_MODEL</a></span><span class="p">,</span>
-</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>    <span class="n">frame_ancestors</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.admin._frame_guard.ADMIN_DEFAULT_FRAME_ANCESTORS">ADMIN_DEFAULT_FRAME_ANCESTORS</span></span><span class="p">,</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -28161,6 +28169,32 @@ model. Defaults to :data:<code>ADMIN_SEARCH_RESULTS_PER_MODEL</code> (5).</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.admin._router_base.ADMIN_SEARCH_RESULTS_PER_MODEL&lt;/code&gt;)" href="#tempest_fastapi_sdk.admin.router.ADMIN_SEARCH_RESULTS_PER_MODEL">ADMIN_SEARCH_RESULTS_PER_MODEL</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>frame_ancestors</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>CSP <code>frame-ancestors</code> source list
+sent on every admin response, so a foreign page cannot frame
+the panel and turn one decoy click into a write
+(clickjacking). The default <code>"'none'"</code> also sends
+<code>X-Frame-Options: DENY</code>; <code>"'self'"</code> lets the same origin
+frame it (<code>X-Frame-Options: SAMEORIGIN</code>); any other list
+(<code>"'self' https://ops.example"</code>) goes in the CSP only. A
+<code>Content-Security-Policy</code> a route already set keeps its
+directives and gains <code>frame-ancestors</code>. <code>None</code> sends
+neither header — leave it to a reverse proxy that already
+does.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.admin._frame_guard.ADMIN_DEFAULT_FRAME_ANCESTORS">ADMIN_DEFAULT_FRAME_ANCESTORS</span></code>
             </td>
           </tr>
       </tbody>

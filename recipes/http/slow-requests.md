@@ -108,7 +108,7 @@ Em produção, o `on_slow` enfileira em vez de imprimir — `await queue.enqueue
 
 | Campo | O que é |
 | --- | --- |
-| `method`, `path` | O método e o path cru do request. |
+| `method`, `path` | O método e o path do request. *(v1.7.0+)* O token de `/auth/password-reset/{token}` e irmãos sai `[REDACTED]`; `redact_capability_urls=False` no middleware devolve o path cru. |
 | `route` | O **template** da rota (`/orders/{order_id}`). Request que não casou rota nenhuma (todo 404 de scanner) vem como `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), o mesmo valor do label do `PrometheusMiddleware` — agrupe por `route`, não por `path`. |
 | `status` | O status enviado, ou `500` quando uma exceção escapou antes de qualquer resposta. |
 | `duration_ms`, `threshold_ms`, `started_at` | A duração do request, o limite configurado e o início do request em UTC. |

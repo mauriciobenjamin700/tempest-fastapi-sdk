@@ -11379,6 +11379,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.websockets.hub.WebSocketHub.disconnect_user" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;disconnect_user
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.websockets.hub.WebSocketHub.subscribe" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13431,6 +13442,112 @@ connection.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="tempest_fastapi_sdk.websockets.hub.WebSocketHub.disconnect_user" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">disconnect_user</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.websockets.hub.WebSocketHub.disconnect_user" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">disconnect_user</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="n"><span title="uuid.UUID">UUID</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">code</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.websockets.hub._REVOKED_CLOSE_CODE">_REVOKED_CLOSE_CODE</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="int">int</span></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Close and forget every connection <code>user_id</code> holds.</p>
+<p>The socket-side half of revoking a user's sessions: the handshake
+is a socket's only authentication step, so a password reset or a
+logout-everywhere that ends the tokens leaves an open socket
+receiving that user's events until something closes it. The
+signature matches
+:meth:<code>~tempest_fastapi_sdk.auth.UserAuthService.add_session_revoker</code>,
+so <code>auth_service.add_session_revoker(hub.disconnect_user)</code> makes
+every flow that calls <code>revoke_user_sessions</code> close the sockets
+too. The indexes change under the hub lock; each close runs after
+it and is abandoned after 1 s, as in :meth:<code>register</code>. In-process
+only, like every other hub method.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>user_id</code>
+            </td>
+            <td>
+                  <code><span title="uuid.UUID">UUID</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The user whose sockets end.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>code</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Close code sent to each socket. Defaults to
+<code>4401</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code><span title="tempest_fastapi_sdk.websockets.hub._REVOKED_CLOSE_CODE">_REVOKED_CLOSE_CODE</span></code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>int</code></td>            <td>
+                  <code><span title="int">int</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>How many connections were closed.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="tempest_fastapi_sdk.websockets.hub.WebSocketHub.subscribe" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">subscribe</span>
 
@@ -14263,12 +14380,20 @@ subscribed to. Populated by
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">settings</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;WebSocketSettings&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.settings.mixins.WebSocketSettings&lt;/code&gt;)" href="../../admin-data-api/settings/#tempest_fastapi_sdk.settings.mixins.WebSocketSettings">WebSocketSettings</a></span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">path</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s2">"/ws"</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">tags</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">close_on_token_expiry</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Build a single-endpoint WebSocket router.</p>
+<p>The bearer is checked once, at the handshake. Two things end an
+authenticated socket afterwards: the token's <code>exp</code> (see
+<code>close_on_token_expiry</code>) and :meth:<code>WebSocketHub.disconnect_user</code>,
+which a revocation path calls — register it with
+<code>auth_service.add_session_revoker(hub.disconnect_user)</code> so a password
+reset, an e-mail change or a logout-everywhere closes the user's
+sockets too.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -14385,6 +14510,26 @@ refresh and MFA-pending tokens signed by the same secret.</p>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>close_on_token_expiry</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Close the socket with <code>4401</code> when
+the bearer's <code>exp</code> claim passes. The claim is read from the
+token the resolver already accepted; a bearer that is not a
+JWT has none, and its socket is not bounded. <code>True</code>
+(default); <code>False</code> restores the handshake-only lifetime.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
             </td>
           </tr>
       </tbody>

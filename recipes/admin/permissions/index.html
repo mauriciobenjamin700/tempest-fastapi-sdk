@@ -13192,7 +13192,9 @@ saved.</code> — o operador da empresa A não cria um ticket da empresa B nem
 "move" um dos seus para lá trocando o <code>company_id</code>. O mesmo vale para:</p>
 <ul>
 <li><strong><code>create_handler</code></strong>: os campos do schema com o nome de uma coluna FK
-  passam pela checagem de FK abaixo antes do handler rodar. Depois, toda
+  passam pela checagem de FK abaixo antes do handler rodar — inclusive a
+  coluna listada em <code>readonly_fields</code> ou <code>exclude_fields</code>, que o schema do
+  handler continua aceitando (até a 1.6.1 ela escapava da checagem). Depois, toda
   linha do model que o handler grava pela sessão — inserida <strong>ou
   alterada</strong>, como num upsert que edita uma linha existente — é contada
   contra o escopo antes do commit; fora, rollback. Escapam da checagem:
@@ -13334,9 +13336,13 @@ prazo padrão é <code>ADMIN_IMPERSONATION_TTL</code> (15 minutos). <code>redire
 precisa ter <code>{token}</code> (senão <code>ValueError</code> na construção); prefira pôr o
 token no fragmento (<code>#</code>), que o browser não manda ao servidor da aplicação
 nem no <code>Referer</code>.</p>
-<p>Fora o <code>act</code>, é um access token comum: <strong>toda</strong> rota que aceita o token do
-próprio usuário aceita este. Para uma rota que não deve rodar numa sessão
-de impersonação — trocar a senha, mover dinheiro —, <code>token_actor(claims)</code>
+<p>Fora o <code>act</code>, é um access token comum: toda rota <strong>sua</strong> que aceita o token
+do próprio usuário aceita este. As rotas do <code>make_auth_router</code> que mudam
+como a conta entra — MFA, passkey, troca de senha e de e-mail, desvincular
+provedor — já recusam com <code>403</code> <code>IMPERSONATED_SESSION</code> (veja
+<a href="../../auth-flow/recovery/#sessao-de-impersonacao-nao-troca-credencial">Sessão de impersonação não troca credencial</a>).
+Para uma rota sua que não deve rodar numa sessão de impersonação — mover
+dinheiro, por exemplo —, <code>token_actor(claims)</code>
 devolve o operador por trás (<code>None</code> na sessão do próprio usuário; um <code>act</code>
 malformado vem como <code>"unknown"</code>, nunca como <code>None</code>):</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>

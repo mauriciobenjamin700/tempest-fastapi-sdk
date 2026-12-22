@@ -7117,6 +7117,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a-browser-request-is-refused-not-banned" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A browser request is refused, not banned
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#it-fails-open-by-default" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13685,8 +13696,24 @@ NAT), so the list stays clear of what an honest client requests:</p>
   only match a file at the root or under <code>/backup/</code> — the signed download
   <code>/storage/&lt;bucket&gt;/&lt;uuid&gt;.zip</code> from <code>make_local_storage_router</code> passes;</li>
 <li><code>credentials</code> and <code>secrets</code> only match at the root — the auth router's
-  <code>/auth/webauthn/credentials</code> passes.</li>
+  <code>/auth/webauthn/credentials</code> passes;</li>
+<li>the CMS and database-panel words (<code>administrator</code>, <code>mysql</code>, <code>pma</code>,
+  <code>joomla</code>, <code>drupal</code>, <code>magento</code>, <code>prestashop</code>) and <code>config.&lt;ext&gt;</code> also only
+  match at the root — <code>/api/roles/administrator</code> and
+  <code>/api/settings/config.json</code> reach the route. Up to 1.6.1 they matched any
+  segment and banned the client.</li>
 </ul>
+<h3 id="a-browser-request-is-refused-not-banned">A browser request is refused, not banned<a class="headerlink" href="#a-browser-request-is-refused-not-banned" title="Permanent link">&para;</a></h3>
+<p>A browser sends <code>Sec-Fetch-Site</code> on every request to a secure origin (HTTPS or
+<code>localhost</code>) — including the ones a third-party page makes it send. Up to
+1.6.1, an <code>&lt;img src="https://api.example/.env"&gt;</code> on a site, forum or HTML
+e-mail earned the 24-hour ban for whoever opened it, and for everyone behind
+the same NAT. Now a probe carrying <code>Sec-Fetch-Site</code> (any value) gets the same
+<code>403</code> but no ban is written; an automated scanner does not send the header and
+is still banned on its first hit (<code>tests/api/test_honeypot_false_bans.py</code>).</p>
+<p>The cost: a scanner that forges the header escapes the ban, not the refusal
+(each probe gets <code>403</code>). <code>ban_browser_requests=True</code> restores the old behavior.
+Over plain HTTP the browser sends no fetch metadata, so cross-site still bans.</p>
 <p>Until 0.334.1 <code>patterns=</code> was matched against <code>path?query</code>. A custom pattern
 that targets the query moves to <code>query_patterns=</code>.</p>
 <p>The two sides are matched separately: <code>patterns=</code> against the already-decoded

@@ -864,7 +864,7 @@ async function openEvents(accessToken) {
     `POST /ticket` goes through the same active-account check as
     `current_user_dependency`: a deactivated account gets `403`
     `ACCOUNT_INACTIVE` and no new ticket. A stream it already had open keeps
-    going until the next reconnect.
+    going until the next reconnect — or until its sessions are revoked: with an `SSEBroker` instance and the default `channel_for`, `sse_router` registers `broker.disconnect_user` with `add_session_revoker`, so password reset and change, e-mail change and logout-everywhere end this worker's streams at once, discarding the queue (`tests/sse/test_broker_revocation.py`). With a broker factory or a custom `channel_for`, register a function that calls `broker.close_channel(<channel>)`. The close is local to the worker, and the `EventSource` reconnects with the ticket it has: within that ticket's 60 s, the stream opens again.
 
 ### Clients that send a header
 

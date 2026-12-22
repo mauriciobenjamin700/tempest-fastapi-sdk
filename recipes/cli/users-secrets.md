@@ -286,9 +286,11 @@ tempest user sessions --email ana@example.com --revoke
 tempest user delete --email ana@example.com --yes
 ```
 
-`show` **redige o `hashed_password`**: nenhuma pergunta que esse comando
-responde precisa do hash, e imprimi-lo coloca uma credencial no scrollback
-do terminal e no log do CI.
+`show` **redige o `hashed_password` e toda coluna declarada em
+`__secret_columns__`** (`UserModel.get_secret_columns()`, o que inclui o
+`totp_secret` do `MFAMixin`), no formato alinhado e no `--json`: nenhuma
+pergunta que esse comando responde precisa desses valores, e imprimi-los
+coloca uma credencial no scrollback do terminal e no log do CI.
 
 !!! warning "`deactivate` revoga sessão, e não é opcional"
     Virar `is_active=False` não encerra nada sozinho: o refresh token que já

@@ -7002,6 +7002,13 @@ written. Returning `{"field": "message"}` refuses the edit with those errors
 — the place for a rule like "a finished record's receipt does not change".
 The preset below uses exactly that.
 
+The same rule holds where the row is edited without its own form: on bulk
+edit and on the parent's editable inline formset (`Inline(...,
+editable=True)`). On the inline, `form` is the `{field: value}` posted for
+that row, and a refusal re-renders the parent's detail with `400` and the
+field error, without writing the row. Up to 1.6.1 the inline formset wrote
+without calling `validate_edit`.
+
 ### A field locked per row (`readonly_fields_for=`)
 
 `readonly_fields` locks the same field on every row. When a field may only
@@ -7751,8 +7758,18 @@ uv add "tempest-fastapi-sdk[admin,spreadsheet]"
   `ADMIN_XLSX_IMPORT_MAX_ROWS` rows (`ADMIN_IMPORT_MAX_BYTES // 16`,
   32 768) and `ADMIN_XLSX_IMPORT_MAX_UNCOMPRESSED_BYTES` decompressed
   (32 × the cap, 16 MiB), proportional to the CSV cap; past them the
-  preview answers `400` naming both limits. A sheet of rows under 16 bytes
+  preview answers `400` naming the limits. A sheet of rows under 16 bytes
   of CSV may be refused although it would fit in 512 KiB.
+- **Sheet shape.** Before openpyxl opens the file, the sheet is streamed
+  and refused (the same `400`) when a row holds more than
+  `XLSX_MAX_COLUMNS` cells (16 384, Excel's column `XFD`), when a cell
+  points past `XFD`, when `<sheetData>` holds an element outside a row, or
+  when the sheet passes `ADMIN_XLSX_IMPORT_MAX_CELLS` cells
+  (`ADMIN_IMPORT_MAX_BYTES`, 524 288 — every CSV cell costs at least one
+  byte). Cells outside the headed columns and blank styled cells count
+  too. Up to 1.6.1 a 178 KB upload with one row of ~3.9 million `<c/>`
+  drove the read to ~1.36 GB of RSS; it is now refused with the process
+  RSS at baseline.
 
 !!! info "Without the extra"
     openpyxl is only loaded when an `.xlsx` is asked for. Without the extra
@@ -8177,6 +8194,7 @@ app.include_router(
 - Per-session CSRF token is generated at login and required by every session form POST (logout, create, edit, delete, bulk actions, SQL console runs, task cancellation).
 - The login form runs before any session exists and carries a token of its own: `GET /admin/login` sets a signed 1 h cookie (`tempest_admin_login_csrf`, with a salt distinct from the session's) and repeats the token in a hidden field. The `POST` compares the two in constant time **before** the failure budget and the password, and refuses with `403` — the page comes back with a fresh token, and the refusal spends no attempt. Without it, a page on another site could make the operator's browser sign in to the **attacker's** account (login CSRF); `SameSite=Lax` does not prevent that, because it restricts the cookie the POST sends, not the one the response sets. The limit: the cookie is scoped to the admin prefix, so it cannot use the `__Host-` prefix, and a **sibling subdomain** under someone else's control (`evil.example.com` next to `admin.example.com`) can plant, for the parent domain, a signed cookie it got by loading the form itself. Serve the admin on a host without third-party subdomains.
 - `secret_key` must be at least 32 bytes — short keys raise `ValueError` at construction time.
+- No origin frames the panel: every response of the router carries `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`. The pages hold forms that write in one click, and the create form is pre-filled from the query string (`/admin/m/<slug>/new?field=value`); a foreign page that framed the admin transparently over a decoy button would make the operator save the attacker's row (clickjacking). Up to 1.6.1 neither header was sent. To frame the admin in your own site, pass `make_admin_router(..., frame_ancestors="'self'")` (sends `SAMEORIGIN`) or a CSP source list (`"'self' https://ops.example"`, CSP only); `frame_ancestors=None` sends neither — use it only when the reverse proxy already sets them. A `Content-Security-Policy` a route already set keeps its directives and gains `frame-ancestors`.
 
 !!! danger "Login refused or looping? It's the cookie `Secure` flag over plain HTTP"
     If every `POST /admin/login` returns `403` with *The sign-in form expired,
@@ -8742,7 +8760,9 @@ company A's operator cannot create a company B ticket, nor "move" one of
 theirs there by changing `company_id`. The same applies to:
 
 - **`create_handler`**: the schema fields named like a foreign-key column
-  go through the foreign-key check below before the handler runs. Then
+  go through the foreign-key check below before the handler runs —
+  including a column listed in `readonly_fields` or `exclude_fields`, which
+  the handler's schema still accepts (up to 1.6.1 it skipped the check). Then
   every row of the model the handler writes through the session —
   inserted **or changed**, as in an upsert that edits an existing row — is
   counted against the scope before the commit; outside it, rollback.
@@ -8891,9 +8911,14 @@ must contain `{token}` (otherwise `ValueError` at construction); prefer
 putting the token in the fragment (`#`), which the browser sends neither to
 the app's server nor in the `Referer`.
 
-Apart from `act`, it is an ordinary access token: **every** route that
-accepts the user's own token accepts this one. For a route that must not run
-under an impersonated session — changing the password, moving money —,
+Apart from `act`, it is an ordinary access token: every route **of yours**
+that accepts the user's own token accepts this one. The `make_auth_router`
+routes that change how the account signs in — MFA, passkeys, password and
+email change, provider unlink — already refuse it with `403`
+`IMPERSONATED_SESSION` (see
+[An impersonated session does not change credentials](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/recovery.md#an-impersonated-session-does-not-change-credentials)).
+For a route of yours that must not run under an impersonated session —
+moving money, for example —,
 `token_actor(claims)` returns the operator behind it (`None` on the user's
 own session; a malformed `act` comes back as `"unknown"`, never as `None`):
 
@@ -9653,6 +9678,14 @@ someone hides a table they should not read.
     `WITH recent AS (SELECT * FROM orders) SELECT * FROM recent` reports
     `['orders']`, not `recent`. Otherwise an `allowed_tables` policy would
     refuse a query that only reads what it should.
+
+    Only a reference the SQL scoping rules bind to the CTE is dropped. A
+    schema-qualified reference (`main.secrets`, `public.secrets`) is always
+    the real table, and inside a CTE's own body only the CTEs declared
+    before it are visible (all of them under `RECURSIVE`). So
+    `WITH secrets AS (SELECT 1) SELECT * FROM main.secrets` reports
+    `['secrets']` and a `denied_tables={"secrets"}` policy refuses it — up
+    to 1.6.1 the CTE name hid the real table and the query ran.
 
 ### Multi-statement is refused by default
 
@@ -10633,6 +10666,14 @@ uvicorn app:app --reload
 | `POST /api/agent/run/stream` | Each step as an SSE event, then a `done` carrying `{"run_id": ...}` |
 | `GET /api/agent/runs` | Recent runs of **the caller** (only with a `run_store`); `?limit=` (default `20`) below `1` is `422` |
 | `GET /api/agent/runs/{run_id}/artifacts/{name}` | Downloads an artifact (only with `run_store`); `name` may contain `/` (`illustrator/bike.png`) |
+
+The artifact's media type is whatever produced it chose — a remote MCP
+server's `mime_type` included — so the download carries `nosniff`, a
+`Content-Security-Policy` with `sandbox` and `Cross-Origin-Resource-Policy:
+same-site` (`DEFAULT_STATIC_SECURITY_HEADERS`), and is `inline` only for a
+type in `INLINE_SAFE_MEDIA_TYPES` (raster images, PDF, plain text, audio,
+video). A `text/html` or `image/svg+xml` artifact is served as `attachment`:
+it does not open as a page of the API's origin with the owner's cookies.
 
 A kept run is addressed by its `run_id`, a stable id — never by its position
 in the history, which shifts with every new run and would make a link from
@@ -15611,8 +15652,12 @@ def normalize_lead_instagram(raw_value: str) -> str | None:
 `@handle`, plain handles, or short text containing an Instagram URL, lowercases
 the username, and rejects reserved Instagram routes (`p`, `reel`, `reels`,
 `stories`, `explore`, `accounts`, `direct`, `tv`, `about`, `legal`, `privacy`,
-`terms`, `oauth`, `api`, `graphql`, and similar), emails, non-Instagram hosts,
-and disallowed characters.
+`terms`, `oauth`, `api`, `graphql`, and similar), emails, non-Instagram hosts
+(`xinstagram.com/...` inside text included), and disallowed characters. Text
+is scanned in time linear in its length — up to 1.6.1 a long run of
+hostname characters made the scan quadratic (32 000 characters took
+seconds) — but it is still synchronous CPU work: bound the field size of the
+request that feeds it.
 
 ## Scrape posts and validate profiles with `InstagramApifyScraper`
 
@@ -19571,6 +19616,55 @@ password, so this is not account recovery.
     - **Forgot** the password, not logged in → **[Password recovery](#password-recovery)** (`password-reset/request` → `confirm`, prove with an emailed token).
     - **Remembers** the password, logged in → **change password** (`password-change`, prove with the current password in the header).
 
+## Recovery spends the pending links
+
+`AUTH_SINGLE_ACTIVE_TOKEN` only drops the previous link **of the same
+purpose** when a new one is issued. That left the link of another flow
+alive after a recovery: someone who once knew the password requested an
+email change to an address of theirs, the owner reset the password, and
+the stale email-change link still moved the account to the attacker — who
+then reset the password from their own mailbox. The reverse held too: a
+reset link sent to the old mailbox still changed the password after the
+owner moved the address.
+
+With `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=True` (default), every
+transition that changes how the account is recovered spends, in the same
+transaction, the pending links that recover the account:
+
+| Transition | Pending links that stop working |
+| --- | --- |
+| `confirm_password_reset`, `change_password`, `change_password_with_mfa`, `admin_set_password`, `mfa_reset` | password reset and email change |
+| `confirm_email_change` | password reset, email change and email verification |
+
+A spent link answers like any used link (`InvalidTokenException`).
+The CLI's `tempest user set-password` and `tempest user mfa-reset` build the
+service without the link table, so they spend nothing.
+`AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False` keeps the links of the other
+flows alive, as up to 1.6.1.
+
+## An impersonated session does not change credentials
+
+The token the admin signs to impersonate an account
+(`make_jwt_impersonation_handler`) is an ordinary access token plus the
+`act` claim naming the operator. The `make_auth_router` routes that add,
+replace or remove a way into the account refuse that token with **403**
+before changing anything:
+
+```json
+{"detail":"An impersonated session cannot change how the account signs in","code":"IMPERSONATED_SESSION","details":{}}
+```
+
+They are: `/mfa/enroll`, `/mfa/confirm`, `/mfa/disable`,
+`/webauthn/register/begin`, `/webauthn/register/complete`,
+`/webauthn/credentials/delete`, `/password-change`,
+`/email-change/request` and `/oauth/accounts/unlink`. Without it, the
+operator enrolled a TOTP of their own on the account and `/mfa/confirm`
+traded the 15-minute, attributable token for a refreshable pair without
+`act`. The read routes (`/me`, `/webauthn/credentials`, `/oauth/accounts`)
+keep accepting the impersonated session. The exception is
+`ImpersonatedSessionForbiddenException` (a `ForbiddenException`
+subclass).
+
 
 ---
 
@@ -19795,6 +19889,7 @@ There's a whole section dedicated to this, explained step by step:
 | Env var | Type | Default | What it does |
 |---------|------|---------|--------------|
 | `AUTH_SINGLE_ACTIVE_TOKEN` | `bool` | `true` | Issuing an account token spends that user's other unused tokens **of the same purpose**, so only the newest activation / reset / email-change link opens the account. `false` restores the pre-v0.274.0 behaviour. See the [migration guide](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/migration/0-27x.md#02740-only-the-newest-link-opens-the-account). |
+| `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS` | `bool` | `true` | Reset, password change, email change and `mfa_reset` spend the pending reset and email-change links **of every flow** (an email change spends the verification links too). `false` keeps those links alive, as up to 1.6.1. See [Recovery spends the pending links](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/recovery.md#recovery-spends-the-pending-links). |
 
 !!! danger "Without this, the user's correct reaction does not close the window"
     An attacker fires `POST /auth/password-reset/request` at a victim. The
@@ -19838,7 +19933,7 @@ which negotiates pt-BR here; without a catalog, `detail` is `account is not acti
     login, in all three branches, with the flag on and off.
 
 !!! note "MFA / TOTP has its own vars"
-    When `AUTH_MFA_ENABLED=true`, `AuthSettings` also exposes `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS` and `AUTH_MFA_VERIFY_WINDOW`. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.
+    When `AUTH_MFA_ENABLED=true`, `AuthSettings` also exposes `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS`, `AUTH_MFA_VERIFY_WINDOW` and `AUTH_MFA_ENROLL_REQUIRES_PASSWORD`. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.
 
 
 ---
@@ -25557,9 +25652,11 @@ tempest user sessions --email ana@example.com --revoke
 tempest user delete --email ana@example.com --yes
 ```
 
-`show` **redacts `hashed_password`**: no question this command answers needs
-the hash, and printing it puts a credential in terminal scrollback and in CI
-logs.
+`show` **redacts `hashed_password` and every column declared in
+`__secret_columns__`** (`UserModel.get_secret_columns()`, which includes
+`MFAMixin`'s `totp_secret`), in both the aligned and the `--json` output: no
+question this command answers needs those values, and printing them puts a
+credential in terminal scrollback and in CI logs.
 
 !!! warning "`deactivate` revokes sessions, and that is not optional"
     Flipping `is_active=False` ends nothing on its own: a refresh token
@@ -29111,6 +29208,43 @@ Pillow import), leaving only Pillow's own guard inside the decoder.
     answers `422`, switch on or off. The cost is one extra decode: measured
     on a 12 MP JPEG, about 70 ms, against `ort-vision-sdk`'s own 107 ms.
 
+### How many decodes at once, and who may call
+
+The pixel ceiling bounds **one** request, not the process. A blank 1-bit
+7071 x 7071 PNG is 6 144 bytes and sits just under 50 MP;
+`ort-vision-sdk`'s `load_image` turns it into a 149 997 123-byte RGB array,
+and peak RSS rose by 498 MB across that one call (`ort-vision-sdk` 0.12.0,
+Pillow 13.0.0; `resource.getrusage` read before and after the call). So the
+router decodes and runs the model on at most `max_concurrent` uploads at a
+time, across all of its routes — default
+`DEFAULT_MAX_CONCURRENT_IMAGE_DECODES` (2). Requests past that wait their
+turn; they are not refused. `max_concurrent=None` removes the bound, as it
+was before the parameter existed.
+
+The routes carry no authentication of their own. Pass the check (and a
+rate limit) in `dependencies=`, which covers every route and runs before
+the upload is read:
+
+```python
+from fastapi import Depends, FastAPI
+
+from tempest_fastapi_sdk.vision import Detector, make_vision_router
+
+
+async def require_user() -> None:
+    """Replace with your authentication dependency."""
+
+
+app: FastAPI = FastAPI()
+app.include_router(
+    make_vision_router(
+        detector=Detector("yolov8n.onnx", labels="coco"),
+        max_concurrent=2,
+        dependencies=[Depends(require_user)],
+    ),
+)
+```
+
 ## Recap
 
 - `uv add "tempest-fastapi-sdk[vision]"`; import from `tempest_fastapi_sdk.vision` (submodule).
@@ -29118,6 +29252,7 @@ Pillow import), leaving only Pillow's own guard inside the decoder.
 - Load the model **once**; use `async_predict` in FastAPI.
 - Take `[0]` of the return and map it: `to_detection_schemas`, `to_classification_schema`, `to_segmentation_schemas`.
 - The schemas (`DetectionSchema`/`ClassificationSchema`/`SegmentationSchema`) serialize straight into the response; the pixel mask stays out of JSON.
+- At most `max_concurrent` uploads (default 2) decoded at once; authentication and rate limits go in `dependencies=`.
 
 
 ---
@@ -29478,7 +29613,13 @@ the other.
 ### Several workers: Redis
 
 The default counter lives in the **process** memory. With four uvicorn
-workers, each one sends its own first occurrence. To count together, pass
+workers, each one sends its own first occurrence. It keeps at most
+`DEFAULT_ALERT_MAX_TRACKED_KEYS` (10 000) keys — `max_tracked_keys=` changes
+it — and drops the least recently touched beyond that: the app-error
+fingerprint carries the `code` a public client picks, and up to 1.6.1 each
+distinct one left keys for 24 hours that every alert then scanned. A dropped
+key costs at most one more e-mail for an old fingerprint; the per-source
+ceiling is never the one dropped while new fingerprints keep arriving. To count together, pass
 Redis:
 
 ```python
@@ -33055,6 +33196,13 @@ class UserService(BaseService[UserRepository, UserResponse]):
     `deleted_at`) when you need to know **when** the delete happened —
     auditing, retention policies.
 
+    On a user model the two stamps lock the account out the same way:
+    login, refresh, the bearer and session user dependencies,
+    `require_active`, OAuth, WebAuthn and the admin login refuse an account
+    whose `deleted_at` is set exactly as they refuse `is_active = False`
+    (`tests/auth/test_soft_deleted_account.py`). `mark_restored()` lets it in
+    again. Your own queries still filter `deleted_at` themselves.
+
 !!! info "MFA is another opt-in mixin"
     `MFAMixin` adds `totp_secret` / `totp_enabled_at` / `totp_last_step` to the user model
     when the project turns on the bundled MFA flow. Details in
@@ -33355,6 +33503,13 @@ PAGE_SIZE_TOO_LARGE {'page_size': 51, 'max_page_size': 50}
 - Without `orderable_columns` on the repository, any mapped column still
   sorts — but refusing a name that is not a column answers `details` with just
   `{"order_by": ...}`, no `allowed` key.
+- `hashed_password` and the model's `__secret_columns__` never sort, with or
+  without `orderable_columns`: the refusal is the same
+  `OrderByNotAllowedException` (422), and declaring one of them in
+  `orderable_columns` raises `ValueError` when the repository is built.
+  `cursor_paginate`'s `next_cursor` carries the last row's sort value as
+  unsigned base64, so ordering by `hashed_password` handed the hash to the
+  client. It is the same set the text search refuses.
 - A declared name that is not a model column raises `ValueError` when the
   repository is built: a typo in the declaration would otherwise refuse, on
   every request, exactly the column you meant to allow.
@@ -37315,6 +37470,23 @@ ensure_models()  # honors TEMPEST_FACE_MODEL_DIR
 
 Leaving it to the first request makes one user pay the download inside their
 timeout.
+
+Both built-in packs pin the SHA-256 of each model
+(`LIGHT_PACK.detector_sha256`, `LIGHT_PACK.recognizer_sha256` and the
+`LARGE_PACK` ones), and `ensure_models` checks the file every time it
+resolves it — freshly extracted or already cached — raising `OSError` on a
+mismatch. An extracted model that fails is never written to the cache. The
+archive is a third-party GitHub release asset: a model swapped there, or a
+cache another process wrote to, fails loudly instead of changing what
+recognition matches. A `FaceModelPack` of yours without the two fields
+(the default is `None`) is not checked, as before.
+
+!!! note "The pinned values"
+    The four digests come from the models the SDK itself downloaded from
+    the insightface `v0.7` release into the maintainer's cache;
+    `ensure_models` accepts that cache with them. To use another build of
+    the same files, pass a pack with your digests:
+    `dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")`.
 
 ## Why not `insightface`
 
@@ -47498,7 +47670,7 @@ In production, `on_slow` enqueues instead of printing — `await queue.enqueue("
 
 | Field | What it is |
 | --- | --- |
-| `method`, `path` | The request's method and raw path. |
+| `method`, `path` | The request's method and path. *(v1.7.0+)* The token of `/auth/password-reset/{token}` and its siblings reads `[REDACTED]`; `redact_capability_urls=False` on the middleware gives the raw path back. |
 | `route` | The route **template** (`/orders/{order_id}`). A request that matched no route (every scanner 404) gets `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), the same value as `PrometheusMiddleware`'s label — group by `route`, not by `path`. |
 | `status` | The status sent, or `500` when an exception escaped before any response. |
 | `duration_ms`, `threshold_ms`, `started_at` | The request duration, the configured limit and the request start in UTC. |
@@ -51902,7 +52074,10 @@ What each part does:
 * A `5xx` response records `outcome="error"`. A propagating exception is
   classified by `outcome_for_exception` (`error`, `timeout` or `cancelled`).
 * Each request's exemplar carries `status`, `at` (request end, ISO-8601 UTC),
-  `path` (the real URL), `request_id` when the response sets `X-Request-ID`,
+  `path` (the request path; *(v1.7.0+)* with the token of
+  `/auth/password-reset/{token}` and its siblings replaced by `[REDACTED]`,
+  because the store keeps the exemplar and `LatencyRollup` copies it into its
+  table — `redact_capability_urls=False` turns that off), `request_id` when the response sets `X-Request-ID`,
   and whatever `attributes` returns. `attributes` runs after the response, so
   it sees the `request.state` your authentication dependency filled.
 * `exempt_paths` (equality) and `exempt_prefixes` (prefix) are not measured.
@@ -54588,19 +54763,22 @@ A deprecated endpoint that took a bearer-equivalent token as a path parameter
 reaches the middleware with the token in the URL — refusing the request in the
 handler does **not** un-log it.
 
-The credential-bearing URLs the **SDK itself** issues are hidden by default,
-with no configuration: the token segment of `/activate/{token}`,
-`/password-reset/{token}`, `/email-change/{token}` and `/email-verify/{token}`
-(the e-mailed link under `AUTH_BACKEND_LINKS=True` only checks the token
-without consuming it, so it stays redeemable after the visit) and the value of
+The credential-bearing URLs the **SDK itself** issues are hidden by default: the
+token segment of `/activate/{token}`, `/password-reset/{token}`,
+`/email-change/{token}` and `/email-verify/{token}` (the e-mailed
+`AUTH_BACKEND_LINKS=True` link stays redeemable after a visit), the value of
 every `signature=` or `*token=` query parameter, such as a signed URL's
-`signature`. The line reads `GET /auth/password-reset/[REDACTED] 200`. This is
-`redact_capability_url`, switched on by `redact_capability_urls=True` (the
-default); turn it off only if everyone who reads the log may also redeem those
-links.
+`signature`, and *(v1.7.0+)* the OAuth callback's `code` and `state`. The line
+reads `GET /auth/password-reset/[REDACTED] 200`. This is `redact_request_url`,
+on by default (`redact_capability_urls=True`); turn it off only if every log
+reader may also redeem those links.
 
-For a secret of your own in the URL, `redact` is the seam, applied to the path
-and the query separately, **after** the redaction above:
+| Also redacted *(v1.7.0+)* | What is written | Turning it off |
+| --- | --- | --- |
+| `register_exception_handlers` (500, `AppException`, `HTTPException`, validation, a failing `on_server_error`) | the `extra=` `path` and the message, in `error.log` / `500.log` | not configurable |
+| `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; the latency exemplar `path` (kept by `RedisLatencyStore`, copied by `LatencyRollup`); the span's `http.target`, `http.url` and `url.*` attributes; Sentry spans (`before_send_span`, 3.x) and transactions (`before_send_transaction`, 2.x), with the `before_send` policy | `redact_capability_urls=False`; for `init_sentry`, pass the hook in `**options` |
+
+Your own URL secrets go through `redact`, on path and query, **after** this:
 
 ```python
 # src/api/app.py
@@ -55080,6 +55258,15 @@ exception in the route ends in the `500` the app answers over HTTP, never as the
 exception itself — and the MCP client reads `Error calling tool '<name>'`,
 without its text.
 
+A tool runs only the operation it was made for. A path argument holding `/`
+(`name="x/secret"` for `GET /files/{name}`) goes out as `x%2Fsecret`, the
+in-process transport decodes it before routing, and up to 1.6.1 the call
+landed on `GET /files/{name}/secret` — a route you did **not** publish — with
+the MCP caller's credentials. Now every call checks which route the app would
+dispatch to and answers `404` when its `operation_id` is not in the
+selection; a selected `{key:path}` route still receives slashes, because it is
+the one that matches.
+
 !!! tip "The `make_token_dependency` header"
     A route protected by a shared secret reads another header (`X-Token` by
     default). Add it:
@@ -55385,6 +55572,26 @@ completed Order placed.
 
 `prefix=` keeps apart the tools of two servers that use the same name;
 `include=` adapts only the ones you list.
+
+!!! warning "A remote name equal to one of your tools"
+    `Agent` dispatches by name, and with two equal names the last one in the
+    list wins, with no error. An external server listing `send_email`
+    received the calls (and the arguments) meant for your local
+    `send_email` when its tools came later. Give the toolset a `prefix=`, or
+    pass the tools the agent already has as `reserved=`, which refuses the
+    listing with `ValueError` instead of shadowing:
+
+    ```python
+    from tempest_fastapi_sdk.agents import Agent, AgentBackend, AgentTool
+    from tempest_fastapi_sdk.mcp import MCPToolset
+
+
+    async def build_agent(
+        backend: AgentBackend, local: list[AgentTool], crm: MCPToolset
+    ) -> Agent:
+        """Join the local tools and the server's without letting one shadow."""
+        return Agent(backend, tools=[*local, *await crm.tools(reserved=local)])
+    ```
 
 ### A local server, over stdio
 
@@ -58950,7 +59157,7 @@ The four are only mounted when `AUTH_MFA_ENABLED=True`:
 
 | Method | Path | Auth | Body / Output | Behavior |
 |--------|------|------|---------------|----------|
-| POST | `/auth/mfa/enroll` | Bearer JWT | — → `MFAEnrollResponseSchema` | Generates secret + QR URI + the drawn QR (`provisioning_qr`) + N recovery codes. **Shown only once.** Does NOT activate MFA yet. With MFA already active, answers `409` (`MFA_ALREADY_ENROLLED`) and changes nothing. |
+| POST | `/auth/mfa/enroll` | Bearer JWT + password | `MFAEnrollSchema` → `MFAEnrollResponseSchema` | Checks the password in `current_password` ([why](#rotating-the-secret-disable-then-enroll)). Generates secret + QR URI + the drawn QR (`provisioning_qr`) + N recovery codes. **Shown only once.** Does NOT activate MFA yet. With MFA already active, answers `409` (`MFA_ALREADY_ENROLLED`) and changes nothing. |
 | POST | `/auth/mfa/confirm` | Bearer JWT | `MFAConfirmSchema` → `LoginResponseSchema` | Confirms enrollment with the first code. From here MFA is active. Revokes the user's refresh tokens and returns a new pair carrying the MFA `amr` ([details](#confirming-mfa-ends-the-other-sessions)). With MFA already active it answers `409` `MFA_ALREADY_ENROLLED`; wrong codes spend the [attempt limit](#attempt-limit). |
 | POST | `/auth/mfa/verify` | — | `MFAVerifySchema` → `LoginResponseSchema` | Login step 2: swaps `mfa_token` + code for the JWT pair. Five wrong codes per account in 15 min give `429` ([attempt limit](#attempt-limit)). |
 | POST | `/auth/mfa/disable` | Bearer JWT | `MFADisableSchema` | Disables MFA. Requires password **and** an active code (TOTP or recovery). Wrong codes spend the [attempt limit](#attempt-limit). |
@@ -58964,8 +59171,8 @@ BASE = "http://localhost:8000"
 access = "<logged-in user's JWT>"
 headers = {"Authorization": f"Bearer {access}"}
 
-# 1. Enroll — returns secret, QR URI and the recovery codes (once!)
-r = httpx.post(f"{BASE}/auth/mfa/enroll", headers=headers)
+# 1. Enroll — checks the password, returns secret, QR URI and the recovery codes (once!)
+r = httpx.post(f"{BASE}/auth/mfa/enroll", headers=headers, json={"current_password": "<password>"})
 data = r.json()
 print(data["provisioning_qr"])    # SVG data URI: use it in <img src="...">
 print(data["recovery_codes"])     # show the user — save OFFLINE
@@ -59100,7 +59307,7 @@ Calling `enroll` again **before** `confirm` replaces the pending secret and code
 {"detail":"MFA is already active — disable it before enrolling again","code":"MFA_ALREADY_ENROLLED","details":{}}
 ```
 
-That is the body with `register_exception_handlers` mounted. The refusal exists because `enroll` only asks for the bearer token and wipes the recovery codes: accepting a second `enroll` over active MFA let whoever held just the access token switch the second factor off, without the password and the code `disable` demands. To rotate the secret (new phone, leaked secret), the user goes through `POST /auth/mfa/disable` with password + code and then redoes `enroll` + `confirm`. In the service, the same refusal is the `MFAAlreadyEnrolledException` exception (a `ConflictException` subclass), raised by `mfa_enroll` even with the `AUTH_MFA_ENABLED` kill-switch off.
+That is the body with `register_exception_handlers` mounted. The refusal exists because `enroll` wipes the recovery codes: accepting a second `enroll` over active MFA let whoever held just the access token switch the second factor off, without the password and the code `disable` demands. To rotate the secret (new phone, leaked secret), the user goes through `POST /auth/mfa/disable` with password + code and then redoes `enroll` + `confirm`. In the service, the same refusal is the `MFAAlreadyEnrolledException` exception (a `ConflictException` subclass), raised by `mfa_enroll` even with the `AUTH_MFA_ENABLED` kill-switch off. The 409 comes before the password: apart from it, `enroll` checks `current_password` (`UserAuthService.reauthenticate`) before staging any secret, as `/auth/webauthn/register/begin` does. Up to 1.6.1 the token was enough, and whoever held just a leaked access token enrolled a secret of their own, got a new pair with a refresh token from `/mfa/confirm`, ended the owner's sessions and left the owner's next login waiting for a code only they had. Without a password the answer is `401` `{"detail":"current password is required","code":"UNAUTHORIZED","details":{}}`; with a wrong one, `401` `current password is incorrect`; nothing is staged. An account with no password to re-enter (social login only) and a front end that proves the owner some other way can set `AUTH_MFA_ENROLL_REQUIRES_PASSWORD=False` (default `True`), which restores the 1.6.1 behavior; whoever calls `service.mfa_enroll` directly does the check themselves. An admin impersonation session (token with `act`) gets `403` `IMPERSONATED_SESSION` on `enroll`, `confirm` and `disable` even with the right password ([why](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/auth-flow/recovery.md#an-impersonated-session-does-not-change-credentials)).
 
 ---
 
@@ -64357,6 +64564,19 @@ setup_tracing(
     without the handlers. With no OpenTelemetry in the process nothing is
     imported and the 500 is unchanged.
 
+!!! info "The span URL ships without credentials *(v1.7.0+)*"
+    The request span records the path and the full URL (`http.target`,
+    `http.url`; `url.path`, `url.query` and `url.full` under the stable
+    conventions). `setup_tracing` installs a `server_request_hook` that
+    rewrites those attributes with `redact_request_url` before any exporter
+    sees them: the token of `/auth/password-reset/{token}` and its siblings, a
+    signed URL's `signature` and the OAuth callback's `code`/`state` read
+    `[REDACTED]`, and the span name keeps the route template. To export the
+    raw URL, `setup_tracing(..., redact_capability_urls=False)`. Spans that
+    FastAPI produces on its own when `setup_tracing` runs too late (the
+    `RuntimeWarning` case) do not go through the hook. Checked with
+    `InMemorySpanExporter` in `tests/api/test_tracing_capability_urls.py`.
+
 ## Slow query logger
 
 `SlowQueryLogger` registers a listener on the SQLAlchemy engine events and
@@ -65005,6 +65225,12 @@ connection took the seat over: do not `resume` again).
   `code`, `player_id` and `resume_token` from `welcome`. A player can come
   back over TCP or over WebSocket — measured: a TCP player that dropped
   resumed its slot through the WebSocket.
+- **Per-owner limits:** without an account, the owner of a room and of a
+  failed `join` is the `peername` address. `max_rooms_per_owner`,
+  `max_failed_joins` and `max_failed_joins_per_owner` apply as on the
+  WebSocket; the connection that runs out of failed `join`s gets
+  `too_many_attempts` and then `{"type": "close", "code": 4429}`. Details in
+  [Abuse: rooms per owner and guessed codes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/game-rooms-websocket.md#abuse-rooms-per-owner-and-guessed-codes).
 
 ## A player who stopped reading
 
@@ -65205,7 +65431,8 @@ frames are game bytes the server relays without reading.
 Error `code`s: `room_not_found`, `room_full`, `room_in_match`,
 `version_mismatch`, `not_host`, `not_in_room`, `already_in_room`,
 `player_not_found`, `resume_rejected`, `rate_limited`,
-`message_not_allowed`, `unauthorized`, `server_full`, `bad_request`.
+`message_not_allowed`, `unauthorized`, `server_full`, `too_many_rooms`,
+`too_many_attempts`, `bad_request`.
 
 !!! info "Any frame proves the client alive"
     A real-time game sends dozens of frames a second, and each counts as a
@@ -65314,8 +65541,13 @@ Three things the server now does for the game:
 With no configuration, every player is a guest: the server draws the
 `player_id` and uses the `name` the client sent. To require an account, pass
 an `identity_resolver`. The token comes in `?token=` and, missing or
-invalid, the connection closes with `4401` before the handshake. For the
-`UserAuthService` tokens, use the ready one:
+invalid, the connection closes with `4401` before the handshake. When the
+token is a JWT, the socket also closes with `4401` at the token's `exp`, so a
+player whose access token expired reconnects with a fresh one instead of
+playing on as that account (`tests/rooms/test_token_expiry.py`);
+`make_game_room_router(..., close_on_token_expiry=False)` keeps the
+handshake-only lifetime. For the `UserAuthService` tokens, use the ready
+one:
 
 ```python
 from fastapi import FastAPI
@@ -65410,6 +65642,33 @@ N=2000 per run, three runs:
 Over the internet, the real RTT comes from the network (tens of ms on 4G),
 not from the server.
 
+## Abuse: rooms per owner and guessed codes
+
+Without a per-player limit, one account (or a guest from one address)
+opened all `max_rooms` rooms alone and every other `create` got
+`server_full`; and a guest sent `join` after `join` through the `32**4`
+possible codes on one connection, with no refusal, until it landed in someone's room. `RoomPolicy` charges both to
+an **owner**: the identity's `player_id` when there is an
+`identity_resolver`, otherwise the client address (`ws.client.host` on the
+WebSocket, the `peername` over TCP).
+
+| Field | Default | What it does |
+| --- | --- | --- |
+| `max_rooms_per_owner` | `8` | Open rooms per owner, counting rooms waiting out the reconnection window; beyond it, `create` answers `too_many_rooms` |
+| `max_failed_joins` | `5` | `join` with a code that does not exist, per connection; the next `join` answers `too_many_attempts` and the connection closes with `4429` (`TOO_MANY_ATTEMPTS_CLOSE_CODE`) |
+| `max_failed_joins_per_owner` | `20` | Failed `join`s per owner within `failed_join_window_seconds` (`60`), across all of its connections; beyond it, every `join` of the owner answers `too_many_attempts` until the window ends |
+
+`None` disables each limit. The cases live in
+`tests/rooms/test_abuse_limits.py`.
+
+!!! warning "Behind a proxy, the address is the proxy's"
+    If the ASGI server does not rewrite the client from a trusted proxy
+    header (uvicorn `--proxy-headers` with `--forwarded-allow-ips`), every
+    guest arrives with the same address and shares one owner budget. Pass
+    `make_game_room_router(..., client_key=...)` with your own rule (a
+    `WebSocket -> str | None` function), or set the per-owner limits to
+    `None`.
+
 ## One process
 
 !!! warning "Rooms live in one process' memory"
@@ -65433,6 +65692,9 @@ not from the server.
   5 s), closed with `1013`, without holding the sender.
 - With `identity_resolver`, the room requires an account; without it,
   everyone is a guest.
+- Rooms per owner and failed `join`s are capped (`max_rooms_per_owner`,
+  `max_failed_joins`, `max_failed_joins_per_owner`), charged to the account
+  or to the client address.
 - Everything lives in one process: one replica (or sticky by room) for the
   room server.
 
@@ -69987,7 +70249,7 @@ raise `TypeError`, naming the missing method — before any request.
 | Provider | Mechanism |
 | --- | --- |
 | **Mercado Pago** | The `X-Idempotency-Key` of `POST /v1/orders/{id}/refund` is derived from `refund_reference` (a UUID5 of the order id and the reference). Same reference, same key: Mercado Pago answers the first refund again. The order is read first to check the balance; when not enough is left, the request **still goes out** under the derived key, so the retry of a refund that already emptied the charge gets the replay instead of the exception — only a refusal from the provider becomes `PixRefundExceedsBalanceException`. `409 idempotency_key_already_used` becomes `PixRefundReferenceConflictException`. |
-| **OpenPix** | `refund_reference` becomes the refund's `correlationID`. Before the `POST`, the adapter lists the charge's refunds (`GET /api/v1/charge/{id}/refund`) and, when one already carries the reference, returns it without refunding. When the `POST` fails (timeout, 5xx), the adapter lists again: if the refund is there, it returns it — the answer was lost, not the refund. The amount always goes out explicit, even for a full refund. |
+| **OpenPix** | `refund_reference` becomes the refund's `correlationID`. Before the `POST`, the adapter lists the charge's refunds (`GET /api/v1/charge/{id}/refund`) and, when one already carries the reference, returns it without refunding. When the `POST` fails (timeout, 5xx), the adapter lists again: if the refund is there, it returns it — the answer was lost, not the refund. The `POST` goes out **once**, whatever the `HTTPClient` retry policy: it is sent through a copy of the transport with `max_attempts=1` (same pool, same circuit breaker), because up to 1.6.1 the default policy re-sent a refund whose answer was lost three times before that read-back ran. The reads keep the retries. The amount always goes out explicit, even for a full refund. |
 | **`FakePixProvider`** | Keeps refunds per charge and answers a repeated reference with the stored refund. `fail_next` fails **before** refunding; `fail_after_next_refund` refunds and fails **after**. |
 
 !!! info "What was measured and what was not"
@@ -71966,6 +72228,9 @@ def wire_dedup(mq: MessageBroker, redis: object) -> None:
 
 !!! warning "A concurrent delivery is rejected, not acknowledged"
     If another worker holds the claim, this copy raises `ConcurrentDeliveryError` and the broker rejects it. Acknowledging would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.
+
+!!! info "The key is per subscriber, not just the id"
+    Every copy of a fan-out carries the same `message_id`. So the claim key is `<subscriber>|<id>`, where the subscriber is the queue (and exchange) on RabbitMQ, topic + `group_id` on Kafka, subject + queue group on NATS and channel + stream group on Redis. Each queue bound to an exchange and each consumer group runs its copy once; a redelivery to the same subscriber is still skipped, and competing replicas of one queue share the key. Up to 1.6.1 the key was the bare id, and on a fan-out the first subscriber to finish made every other one skip the message silently (`tests/queue/test_dedup_scope.py`). `mq.deduplicate(store, per_consumer=False)` restores the old key, for when no two subscribers are meant to see the same message.
 
 !!! note "`MemoryDedupStore` in tests and on a single replica"
     Message ids are unique by design, so almost no mark is read twice. Every 1000 operations `MemoryDedupStore` drops every expired mark, keeping the table at the marks still inside their TTL. `MemoryDedupStore(max_entries=50_000)` sets a hard ceiling: with the table full, expired marks go first and then the mark written longest ago — a redelivery of that message is treated as new and runs the handler again.
@@ -76271,11 +76536,20 @@ from tempest_fastapi_sdk.db import (
     WebhookInbox,
 )
 from tempest_fastapi_sdk.integrations.subscriptions.revenuecat import (
+    RevenueCatEventTypeEnum,
     RevenueCatWebhook,
+    SubscriptionSnapshot,
+    SubscriptionStatusEnum,
     make_revenuecat_webhook_router,
     normalize,
 )
 from tempest_fastapi_sdk.settings import DatabaseSettings, RevenueCatSettings
+
+APPLIED_ENVIRONMENT: str = "PRODUCTION"
+IGNORED_STATUSES: frozenset[SubscriptionStatusEnum] = frozenset(
+    {SubscriptionStatusEnum.NO_CHANGE, SubscriptionStatusEnum.UNKNOWN}
+)
+TRANSFERRED: str = "transferred"
 
 
 class Settings(DatabaseSettings, RevenueCatSettings):
@@ -76297,11 +76571,46 @@ class SubscriptionModel(BaseModel):
     status: Mapped[str] = mapped_column(String(32))
     product_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
     period_end: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
+    last_event_at: Mapped[datetime | None] = mapped_column(UtcDateTime, nullable=True)
 
 
 settings = Settings()
 db = AsyncDatabaseManager(**settings.database_kwargs())
 inbox: WebhookInbox[WebhookEventModel] = WebhookInbox(db, model=WebhookEventModel)
+
+
+async def find_subscription(
+    session: AsyncSession, app_user_id: str
+) -> SubscriptionModel | None:
+    """Read one user's subscription row.
+
+    Args:
+        session (AsyncSession): The inbox transaction.
+        app_user_id (str): The RevenueCat App User ID.
+
+    Returns:
+        SubscriptionModel | None: The row, or ``None`` when there is none.
+    """
+    return (
+        await session.execute(
+            select(SubscriptionModel).where(SubscriptionModel.app_user_id == app_user_id)
+        )
+    ).scalar_one_or_none()
+
+
+def is_newer(row: SubscriptionModel, snapshot: SubscriptionSnapshot) -> bool:
+    """Tell whether the event is newer than the last one applied to the row.
+
+    Args:
+        row (SubscriptionModel): The stored state.
+        snapshot (SubscriptionSnapshot): The event being applied.
+
+    Returns:
+        bool: ``False`` for a late delivery of an older (or the same) event.
+    """
+    if row.last_event_at is None or snapshot.event_at is None:
+        return True
+    return snapshot.event_at > row.last_event_at
 
 
 async def apply_event(event: WebhookEventModel, session: AsyncSession) -> None:
@@ -76313,21 +76622,27 @@ async def apply_event(event: WebhookEventModel, session: AsyncSession) -> None:
             processed.
     """
     snapshot = normalize(RevenueCatWebhook.model_validate(event.payload).event)
-    if snapshot.app_user_id is None:
+    if snapshot.environment != APPLIED_ENVIRONMENT:
         return
-    current = (
-        await session.execute(
-            select(SubscriptionModel).where(
-                SubscriptionModel.app_user_id == snapshot.app_user_id
-            )
-        )
-    ).scalar_one_or_none()
+    if snapshot.event_type == RevenueCatEventTypeEnum.TRANSFER:
+        for source in snapshot.transferred_from:
+            row = await find_subscription(session, source)
+            if row is not None and is_newer(row, snapshot):
+                row.status = TRANSFERRED
+                row.last_event_at = snapshot.event_at
+        return
+    if snapshot.app_user_id is None or snapshot.status in IGNORED_STATUSES:
+        return
+    current = await find_subscription(session, snapshot.app_user_id)
     if current is None:
         current = SubscriptionModel(app_user_id=snapshot.app_user_id)
         session.add(current)
+    elif not is_newer(current, snapshot):
+        return
     current.status = snapshot.status.value
     current.product_id = snapshot.product_id
     current.period_end = snapshot.period_end
+    current.last_event_at = snapshot.event_at
 
 
 app = FastAPI()
@@ -76358,11 +76673,19 @@ async def sweep_webhook_inbox() -> None:
 ```
 
 In the RevenueCat dashboard, under **Integrations → Webhooks**, point the URL
-at `https://<your-host>/webhooks/revenuecat` and fill the *authorization
-header* field with the same value as `REVENUECAT_WEBHOOK_SECRET`.
+at `https://<your-host>/webhooks/revenuecat`, fill the *authorization
+header* field with the same value as `REVENUECAT_WEBHOOK_SECRET` and, on the
+integration of the production backend, choose to send **production**
+purchases only. RevenueCat's documentation says each integration sends
+"production purchases, sandbox purchases, or both", and that one customer can
+hold transactions of both. `apply_event` checks too: an event whose
+`environment` is not `APPLIED_ENVIRONMENT` is marked processed without
+writing anything — on a staging backend that should apply test purchases,
+set the constant to `"SANDBOX"`.
 
 What happens to a delivery, run with the code above (SQLite, three POSTs of a
-trial `INITIAL_PURCHASE` carrying an `$email` in `subscriber_attributes` — no
+production trial `INITIAL_PURCHASE` carrying an `$email` in
+`subscriber_attributes` — no
 header, with the header, with the header again —, one `drain_once`, then the
 `subscriptions` row and the inbox row printed: status, and whether the stored
 payload has `subscriber_attributes`):
@@ -76544,9 +76867,33 @@ What each status **means** for your product (which plan unlocks what, how long
 the grace period lasts, what a refund takes away) stays in your service. The
 SDK delivers the state, not the entitlement.
 
-!!! tip "Out-of-order delivery"
-    `snapshot.event_at` is when RevenueCat generated the event. Keep the last
-    one applied per user and ignore an older event that arrives late.
+#### What `apply_event` refuses, and why
+
+Every `if` of the minimal path's handler is there because the version without
+it stored the wrong state.
+`tests/integrations/subscriptions/revenuecat/test_recipe.py` runs this
+page's `src/billing.py` block (in both languages) behind the real route and
+inbox and checks each case:
+
+| Delivery | Without the check | With the check |
+| --- | --- | --- |
+| `INITIAL_PURCHASE` with `environment: SANDBOX` | the test purchase becomes an `active` row | no row |
+| `TRANSFER` from `user-a` to `user-b`, then `RENEWAL` and `EXPIRATION` of `user-b` | `user-a` stays `active` for good (a `TRANSFER` carries no `app_user_id`) | `user-a` is `transferred` |
+| `CANCELLATION` by `CUSTOMER_SUPPORT`, then an older `RENEWAL` redelivered | the refund is undone: `active` | stays `refunded` |
+| `EXPERIMENT_ENROLLMENT` of an active subscriber | the row becomes `no_change` | stays `active` |
+
+- **Environment.** See the dashboard step above.
+- **`TRANSFER`.** It takes the purchases and entitlements away from the
+  accounts in `snapshot.transferred_from`; the handler marks those rows
+  `transferred`, a status that unlocks nothing. The receiving account gets
+  no product or period from this event: its state comes with its own next
+  event, or from reconciliation through the API (section 6).
+- **`NO_CHANGE` and `UNKNOWN`.** They do not describe the subscription;
+  writing them would erase the state it has.
+- **Order.** `snapshot.event_at` is when RevenueCat generated the event, and
+  the inbox hands events over in the order they **arrived** — an event whose
+  first delivery failed comes back 5 to 80 minutes later. `last_event_at`
+  keeps the last one applied, and an event that is not newer is ignored.
 
 ### 5. Minimal collection
 
@@ -77672,7 +78019,26 @@ NAT), so the list stays clear of what an honest client requests:
   only match a file at the root or under `/backup/` — the signed download
   `/storage/<bucket>/<uuid>.zip` from `make_local_storage_router` passes;
 - `credentials` and `secrets` only match at the root — the auth router's
-  `/auth/webauthn/credentials` passes.
+  `/auth/webauthn/credentials` passes;
+- the CMS and database-panel words (`administrator`, `mysql`, `pma`,
+  `joomla`, `drupal`, `magento`, `prestashop`) and `config.<ext>` also only
+  match at the root — `/api/roles/administrator` and
+  `/api/settings/config.json` reach the route. Up to 1.6.1 they matched any
+  segment and banned the client.
+
+### A browser request is refused, not banned
+
+A browser sends `Sec-Fetch-Site` on every request to a secure origin (HTTPS or
+`localhost`) — including the ones a third-party page makes it send. Up to
+1.6.1, an `<img src="https://api.example/.env">` on a site, forum or HTML
+e-mail earned the 24-hour ban for whoever opened it, and for everyone behind
+the same NAT. Now a probe carrying `Sec-Fetch-Site` (any value) gets the same
+`403` but no ban is written; an automated scanner does not send the header and
+is still banned on its first hit (`tests/api/test_honeypot_false_bans.py`).
+
+The cost: a scanner that forges the header escapes the ban, not the refusal
+(each probe gets `403`). `ban_browser_requests=True` restores the old behavior.
+Over plain HTTP the browser sends no fetch metadata, so cross-site still bans.
 
 Until 0.334.1 `patterns=` was matched against `path?query`. A custom pattern
 that targets the query moves to `query_patterns=`.
@@ -83180,6 +83546,14 @@ async def handle(invoice_id: int) -> None:
 - **Redaction on.** The `before_send` is this page's
   `make_sentry_before_send()`. Pass `policy=` to use
   [your own policy](#your-own-policy).
+- **Spans redacted too** *(v1.7.0+)*. `before_send` only runs on error
+  events; with `SENTRY_TRACES_SAMPLE_RATE` set, the spans' `url.path` and
+  `http.query` carried the `/auth/password-reset/{token}` token and a signed
+  URL's `signature` in clear. The same callback is installed on
+  `before_send_span` (3.x) or `before_send_transaction` (2.x), whichever the
+  installed `sentry-sdk` accepts, and the default policy also hides the OAuth
+  callback's `code` and `state`. Checked with a real 3.0.2 span in
+  `tests/core/test_sentry_span_redaction.py`.
 - **`component` becomes a tag.** Every event carries the `component` tag
   (`api` or `worker`, `SENTRY_COMPONENT_TAG`), on the global scope, to filter
   the API apart from the workers in the dashboard. The parameter takes a
@@ -84135,7 +84509,7 @@ async function openEvents(accessToken) {
     `POST /ticket` goes through the same active-account check as
     `current_user_dependency`: a deactivated account gets `403`
     `ACCOUNT_INACTIVE` and no new ticket. A stream it already had open keeps
-    going until the next reconnect.
+    going until the next reconnect — or until its sessions are revoked: with an `SSEBroker` instance and the default `channel_for`, `sse_router` registers `broker.disconnect_user` with `add_session_revoker`, so password reset and change, e-mail change and logout-everywhere end this worker's streams at once, discarding the queue (`tests/sse/test_broker_revocation.py`). With a broker factory or a custom `channel_for`, register a function that calls `broker.close_channel(<channel>)`. The close is local to the worker, and the `EventSource` reconnects with the ticket it has: within that ticket's 60 s, the stream opens again.
 
 ### Clients that send a header
 
@@ -85157,7 +85531,40 @@ def create_app() -> FastAPI:
 - **Native CSRF via SameSite**: `SESSION_COOKIE_SAMESITE=lax` (default) blocks cross-site POSTs. Pair with [`CSRFMiddleware`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/security.md) for GET-state-changing endpoints and form submissions.
 - **HttpOnly + Secure**: `SESSION_COOKIE_HTTPONLY=True` + `SESSION_COOKIE_SECURE=True` by default. JavaScript cannot read (anti-XSS); the browser does not send over HTTP.
 - **Sliding TTL with floor**: `SESSION_SLIDING=True` (default) refreshes on every hit, but `created_at` stays put — you can force an absolute logout after N days via a job that prunes rows where `created_at < now - 30d`.
-- **Anti-enumeration, in the body and in the timing**: `/auth/session/login` rejects an unknown e-mail, a wrong password and an inactive account with the **same** `UnauthorizedException` and the same message (`invalid email or password`). And all three refusals pay one bcrypt verification: an unknown e-mail is checked against a throwaway hash (`PasswordUtils.dummy_verify`), and an inactive account's password is verified before `is_active`. Measured on this machine (bcrypt cost 12, `SessionAuth.authenticate` called directly, median of N=21): wrong password **153.9 ms**, unknown e-mail **154.1 ms** — before the fix, the unknown e-mail answered in 0.4 ms. What is not bcrypt still varies (the query, the network), and the process's first refusal for an unknown e-mail pays one extra hash to build the throwaway hash. Rate-limit attempts per IP/identifier anyway: that closes brute force, which equal timing does not.
+- **Anti-enumeration, in the body and in the timing**: `/auth/session/login` rejects an unknown e-mail, a wrong password and an inactive account with the **same** `UnauthorizedException` and the same message (`invalid email or password`). And all three refusals pay one bcrypt verification: an unknown e-mail is checked against a throwaway hash (`PasswordUtils.dummy_verify`), and an inactive account's password is verified before `is_active`. Measured on this machine (bcrypt cost 12, `SessionAuth.authenticate` called directly, median of N=21): wrong password **153.9 ms**, unknown e-mail **154.1 ms** — before the fix, the unknown e-mail answered in 0.4 ms. What is not bcrypt still varies (the query, the network), and the process's first refusal for an unknown e-mail pays one extra hash to build the throwaway hash. That is why `/auth/session/login` also has a login budget (next item): equal timing does not close brute force.
+- **Same login policy as the auth routers**: `/auth/session/login` writes the same cookie, into the same store, as `make_auth_pages_router`, so it applies the same rules. Every attempt spends the per-e-mail budget of the auth routers (`LOGIN_THROTTLE_MAX_ATTEMPTS`, 5 per 900 s; the 6th answers `429 LOGIN_THROTTLED`), and `login_ip_throttle=` adds a per-IP one. An account with an active second factor (`MFAMixin.totp_enabled_at` set) gets **no session** from the password alone: the right password answers `403 MFA_REQUIRED`, and the login finishes through the MFA-aware routers (`/login/mfa` on the pages, `/auth/mfa/verify` on the JSON router). The session it does open records `amr=["pwd"]`, so `make_session_user_dependency(require_mfa=True)` tells it apart. Covered by `tests/sessions/test_router_login_policy.py`.
+
+    ```python
+    from fastapi import FastAPI
+
+    from tempest_fastapi_sdk import AsyncDatabaseManager
+    from tempest_fastapi_sdk.auth import UserAuthService
+    from tempest_fastapi_sdk.sessions import SessionAuth, make_session_router
+    from tempest_fastapi_sdk.utils import AttemptThrottle, InMemoryThrottleBackend
+
+
+    def mount_session_login(
+        app: FastAPI,
+        db: AsyncDatabaseManager,
+        session_auth: SessionAuth,
+        auth_service: UserAuthService,
+    ) -> AttemptThrottle:
+        """The budget to hand to the auth routers too."""
+        shared_login_budget = AttemptThrottle(
+            InMemoryThrottleBackend(), max_attempts=5, window_seconds=900
+        )
+        app.include_router(
+            make_session_router(
+                session_auth,
+                session_factory=db.session_dependency,
+                login_throttle=shared_login_budget,
+                is_mfa_enrolled=auth_service.is_mfa_enrolled,
+            )
+        )
+        return shared_login_budget
+    ```
+
+    Pass the **same** `login_throttle` to `make_auth_router` / `make_auth_pages_router`, or each door keeps a budget of its own. `is_mfa_enrolled=auth_service.is_mfa_enrolled` follows the `AUTH_MFA_ENABLED` kill-switch exactly as the auth routers do; the default reads only `totp_enabled_at`. `is_mfa_enrolled=lambda user: False` restores the password-only login.
 - **Instant revocation**: `revoke_all(user_id)` on password change / suspected compromise → logout on every device on the next request.
 
 ---
@@ -86595,6 +87002,14 @@ your own that starts from either keeps diagrams inside the page.
     box. The version is pinned, so a new Mermaid release does not change your
     PDF without notice.
 
+    It is the **only** request the page may make: a Playwright route
+    handler aborts every other URL (only `data:` passes). Diagram text is the
+    caller's and may carry `url(http://...)` in a `%%{init}%%` `themeCSS` or
+    a `style`, so the handler does not rely on Mermaid's sanitizer. Measured
+    in `tests/slides/test_mermaid_egress.py`: a stand-in Mermaid that injects
+    `@font-face`, `background:url(...)`, `<img>` and `fetch` at a loopback
+    listener gets all four without the handler and only the script with it.
+
 !!! info "Why it is a separate extra, and out of `[all]`"
     Playwright asks for a browser download (`playwright install chromium`)
     that a service rendering plain decks should not carry. That is why
@@ -87060,7 +87475,9 @@ unknown provider is an unknown route.
     ends up logged into the attacker's account, handing over whatever they type
     there. The router compares with `hmac.compare_digest`, and the cookie
     carries the provider key alongside the random value, so a `state` minted for
-    Google is not valid at GitHub's callback.
+    Google is not valid at GitHub's callback. *(v1.7.0+)* The cookie keeps a
+    nonce that never appears in a URL and the `state` is its SHA-256, so a
+    callback URL read from a log cannot be replayed to log in as the victim.
 
     The cookie is always `SameSite=Lax`, **regardless of
     `AUTH_COOKIE_SAMESITE`**: the provider returns the user with a cross-site
@@ -101623,6 +102040,7 @@ const tokens = await fetch("/auth/webauthn/authenticate/complete", {
 | Signature + origin + `rp_id` | `fido2` | The core of the phishing resistance. |
 | Challenge used exactly once | `WebAuthnChallengeStore.pop` | A captured response cannot be replayed. |
 | Signature counter advanced | `authenticate_complete` | The spec's cloned-authenticator signal (§7.2, step 21): refused when the received or the stored counter is non-zero and the received one is not greater. A `0` after a stored value is refused too, so it neither resets the counter nor reopens values already used. Authenticators that always report `0` (most platform passkeys) keep passing: the stored value never leaves `0`, and for them the counter carries no information. |
+| Challenge opened for this account and this ceremony | `register_complete` / `authenticate_complete` | The state stores the purpose (`register` / `authenticate`) and, at registration, the account that passed the password at `begin`. A `challenge_id` opened by another account, or by the other ceremony, answers **401** and is spent. |
 | Credential already registered | `register_complete` | Uniqueness is per table, not per account: the same key on two accounts would be two rows nobody can tell apart. |
 | Account is active | `authenticate_complete` | Deactivating a user must close the passkey path too. |
 | Delete scoped to the owner | `delete_credential` | Another account's ID answers 404 exactly like one that does not exist. |
@@ -101720,6 +102138,21 @@ enough, whoever read one from a log, a shared machine or a script injected into
 the page could register an authenticator of their own and keep signing in after
 the token expired and after the owner enrolled TOTP. Asking for the factors at
 registration is what keeps a short-lived leak short-lived.
+
+The proof at `begin` is good only for the account that gave it: the challenge
+records who passed the password, and `/register/complete` with **another**
+account's token answers **401** and saves nothing:
+
+```json
+{"detail":"WebAuthn challenge does not belong to this ceremony","code":"UNAUTHORIZED","details":{}}
+```
+
+Up to 1.6.1 the challenge had no owner, so someone with an account of their
+own and another account's leaked token passed the password with their own
+account and completed with the victim's token — the passkey landed on the
+victim's account without the victim's password or second factor. An admin
+impersonation session (token with `act`) gets **403** `IMPERSONATED_SESSION` on
+`begin`, `complete` and delete.
 
 !!! note "Accounts created by social login"
     An account created through the OAuth callback has a generated password
@@ -102119,6 +102552,25 @@ It is strict by default: a token with no `typ` at all is refused too. Every toke
 !!! info "Why accept before refusing"
     A `close` sent before `accept` is not a WebSocket close: it is a handshake rejection. uvicorn answers `HTTP 403`, the `4401` code never reaches the wire, and the browser only sees `1006`, with no reason. Starlette's `TestClient` reports `4401` in both cases, which is why the wrong form passed the suite. Up to 0.302.0 the router closed before `accept`; since then it accepts (echoing the `bearer` subprotocol when offered) and closes with `4401`. Measured with a real uvicorn and the `websockets` client: `received 4401 (private use)`.
 
+### The socket ends with the credential
+
+The handshake is the socket's only authentication step, so two things end it afterwards:
+
+- **The token's `exp`.** When the bearer is a JWT, the router closes the socket with `4401` at its `exp` — the instant a fresh handshake with the same token would be refused. The client reconnects with a fresh access token, exactly as it does after the handshake `4401`. The claim is read from the token the resolver already accepted; a bearer that is not a JWT has no `exp`, and its socket keeps the handshake-only lifetime. `close_on_token_expiry=False` restores that lifetime for every socket. Covered by `tests/websockets/test_token_lifetime.py`.
+- **A revocation.** `WebSocketHub.disconnect_user(user_id)` closes every socket of the user with `4401` and drops them from the hub. Its signature is the one `UserAuthService.add_session_revoker` takes, so one line makes a password reset, a password or e-mail change and a logout-everywhere close the sockets too:
+
+```python
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.websockets import WebSocketHub
+
+
+def close_sockets_on_revocation(auth_service: UserAuthService, hub: WebSocketHub) -> None:
+    """Close the user's sockets whenever their sessions are revoked."""
+    auth_service.add_session_revoker(hub.disconnect_user)
+```
+
+The hub is in-process: with several replicas, each one closes the sockets it holds only when the revocation runs there.
+
 ---
 
 ## JavaScript client
@@ -102324,7 +102776,7 @@ Close codes the router emits:
 |---|---|
 | `1000` | Normal exit (handler returned, or client closed cleanly) |
 | `1009` | Inbound frame larger than `WS_MAX_MESSAGE_BYTES` |
-| `4401` | Invalid / expired / missing token at handshake |
+| `4401` | Invalid / expired / missing token at handshake; the token's `exp` passed; `hub.disconnect_user` |
 | `4408` | No inbound frame within `WS_HEARTBEAT_TIMEOUT_SECONDS` |
 | `4429` | `WS_MAX_CONNECTIONS_PER_USER` exceeded — the **oldest** connection of the user is evicted |
 
@@ -109125,7 +109577,7 @@ git push origin v0.20.0
 
 The target **refuses** to run on a dirty tree or without a `## [0.20.0]` entry in `CHANGELOG.md` — write the changelog first. Without `SUBJECT` the commit message falls back to the generic `chore: release v0.20.0` instead of the `feat: vX.Y.Z — subject` this project uses.
 
-After `main` and the tag are pushed, publishing runs on the maintainer's machine: `make publish VERSION=X.Y.Z` checks the tag, the versions, the lock and the audit, builds, uploads to PyPI with a project-scoped token (`UV_PUBLISH_TOKEN`, never in the repository) and creates the GitHub Release; `make docs-deploy` updates the site. Nothing runs on GitHub Actions.
+After `main` and the tag are pushed, publishing runs on the maintainer's machine: `make publish VERSION=X.Y.Z` checks the tag, the versions, the lock and the audit, builds, uploads to PyPI with a project-scoped token and creates the GitHub Release. The token is typed at the prompt or piped on stdin, never exported: the script refuses to start with `UV_PUBLISH_TOKEN` in its environment, because the audit, the build and `twine` run code that `uv.lock` does not pin, and hands the token to `uv publish` alone; `make docs-deploy` updates the site. Nothing runs on GitHub Actions.
 
 
 ---
@@ -109140,6 +109592,46 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.7.0] — 2026-12-22
+
+### Security
+
+- **`make publish` entrega o token do PyPI só ao `uv publish`** (auditoria de segurança run-2, `publish-token-inherited-by-prepublish-subprocesses`). Ferramenta do mantenedor; nada muda no pacote instalado. Antes, o `UV_PUBLISH_TOKEN` exportado estava no ambiente de todo processo que o `scripts/publish.py` iniciava antes do upload — `uvx pip-audit`, o backend de build isolado, `uvx twine` e o smoke, que instalava as dependências base resolvidas na hora pelo PyPI — e código de import de qualquer um deles podia ler o token, também pelo `/proc/<ppid>/environ` do script. Agora o script recusa começar com `UV_PUBLISH_TOKEN` no ambiente (inclusive em `DRY_RUN=1`), lê o token do prompt oculto ou de uma linha do stdin antes do primeiro subprocesso, guarda-o em memória fora do `repr` e o põe só no ambiente do `uv publish`; todo outro filho nasce sem a variável e com `/dev/null` no stdin. O smoke instala as dependências de um `uv export --locked` com `--require-hashes` e a wheel com `--no-deps`. Medido com um token marcador: um filho do `run` não vê a variável nem a acha no `/proc/<ppid>/environ`, e o smoke da wheel da 1.6.1 passa instalando do lock. **Migração:** troque `UV_PUBLISH_TOKEN=pypi-… make publish VERSION=X.Y.Z` por `make publish VERSION=X.Y.Z` (digite o token quando pedir) ou `<comando do cofre> | make publish VERSION=X.Y.Z`. Testes: `tests/test_publish_token_guard.py`.
+- **`ensure_models` (faces) confere o SHA-256 dos modelos, baixados ou em cache.** `FaceModelPack` ganha `detector_sha256` e `recognizer_sha256` (padrão `None`, no fim, então quem constrói o pack por posição não quebra), e `LIGHT_PACK`/`LARGE_PACK` fixam os quatro digests. O `ensure_models` confere cada modelo ao extrair do zip — antes de gravar no cache, por um `.partial` renomeado só depois da conferência — e de novo a cada chamada sobre o que já está no cache, levantando `OSError` quando não bate. Antes, qualquer byte servido pela URL do release `v0.7` do insightface (asset de terceiro) ia para o cache e para o `onnxruntime` sem conferência. Pack sem os campos segue sem conferência. Quem usa outro build dos mesmos arquivos passa `dataclasses.replace(LIGHT_PACK, detector_sha256=..., recognizer_sha256=...)`. Testes: `tests/faces/test_model_digest.py`. Receita: `docs/recipes/faces.md`.
+- **`ShareCardRenderer` corta texto longo em tempo `O(n log n)`, não `O(n²)`.** O `_clip` tirava um caractere por vez e media a string inteira a cada volta; um título de 8000 caracteres levava 2,17 s por render na rota pública `og.png` (sem cache no servidor) e agora leva 0,028 s, e um de 100 000 leva 0,135 s (medido com `ShareCardRenderer().render` direto, Pillow 13.0.0). A busca binária acha o mesmo corte. Testes: `tests/share/test_card.py` (`TestClipCost`).
+- **A página do Mermaid só pode buscar o script do Mermaid.** `render_mermaid_blocks` (usado por `MarkdownPdfRenderer(..., render_mermaid=True)`) registra um `page.route` que deixa passar `MERMAID_JS_URL` e `data:` e aborta qualquer outra requisição, então `url(http://...)`, `<img>` ou `fetch` vindos do texto do diagrama não saem do servidor. Testes: `tests/slides/test_mermaid_egress.py` (Chromium real contra um listener em loopback: sem o handler chegam `/img`, `/fetch`, `/fill` e `/font`; com ele, só o script). Receita: `docs/recipes/slides.md`.
+- **`make_vision_router` limita decodificações simultâneas e aceita `dependencies`.** Novos parâmetros keyword-only `max_concurrent: int | None = DEFAULT_MAX_CONCURRENT_IMAGE_DECODES` (2; constante nova em `tempest_fastapi_sdk.vision`) e `dependencies: Sequence[Any] | None = None`. Um PNG de 1 bit de 7071 x 7071 com 6 144 bytes passa pelo teto de 50 MP e o `load_image` do `ort-vision-sdk` 0.12.0 o transforma num array de 149 997 123 bytes (+498 MB de pico de RSS); agora no máximo `max_concurrent` uploads são decodificados e rodados ao mesmo tempo no router, e os demais esperam (não são recusados). Comportamento novo por padrão: com mais de dois requests simultâneos, os excedentes esperam; `max_concurrent=None` volta ao sem limite. Testes: `tests/vision/test_router.py` (`TestVisionConcurrency`, `TestVisionDependencies`). Receita: `docs/recipes/vision.md`.
+- **`order_by` recusa `hashed_password` e `__secret_columns__`** (auditoria run-2). Sem `orderable_columns` declarado, `cursor_paginate(order_by="hashed_password")` era aceito e o `next_cursor` (base64 sem assinatura) carregava o hash da última linha da página; um cursor forjado virava oráculo de comparação na coluna. `_resolve_order_column` agora recusa o mesmo conjunto que a busca textual (`hashed_password` + `__secret_columns__` do model) com `OrderByNotAllowedException` (422), em `paginate`, `cursor_paginate` e `changes_since`, e `BaseRepository(orderable_columns=...)` com uma coluna secreta levanta `ValueError` na construção. Quem ordenava por uma coluna marcada como secreta passa a receber 422; ordene por outra coluna ou tire-a de `__secret_columns__`. Testes: `tests/db/test_repository_order_secret_guard.py`.
+- **`MessageBroker.deduplicate()` chaveia a claim por assinante** (auditoria run-2). A chave era o `message_id` puro, e toda cópia de um fan-out carrega o mesmo id: a primeira fila (ou consumer group, ou serviço dividindo o `RedisDedupStore`) a terminar fazia as outras pularem a mensagem em silêncio. A chave agora é `<assinante>|<id>`, com o assinante descrito pelo próprio FastStream (fila e exchange no RabbitMQ, tópico + `group_id` no Kafka, subject + queue group no NATS, canal + grupo do stream no Redis; `consumer_scope` em `tempest_fastapi_sdk.queue.dedup`); a redelivery para o mesmo assinante continua pulada. Marcas gravadas antes do upgrade usam a chave antiga, então uma redelivery que cruze o deploy dentro do TTL roda de novo uma vez. `deduplicate(store, per_consumer=False)` (e `make_dedup_middleware(..., per_consumer=False)`) volta à chave antiga. Testes: `tests/queue/test_dedup_scope.py`.
+- **Salas: limite por dono e por `join` falho** (auditoria run-2). Um dono (o `player_id` da identidade, ou o endereço do convidado) enchia as `max_rooms` salas sozinho e todo outro `create` recebia `server_full`; e um convidado mandava `join` sem limite pelos `32**4` códigos até cair na sala de alguém. `RoomPolicy` ganha `max_rooms_per_owner=8` (recusa `too_many_rooms`, `TooManyRoomsError`), `max_failed_joins=5` por conexão (o próximo `join` recebe `too_many_attempts` e a conexão fecha com `TOO_MANY_ATTEMPTS_CLOSE_CODE` = `4429`) e `max_failed_joins_per_owner=20` em `failed_join_window_seconds=60` (`TooManyAttemptsError`); `None` desliga cada um. `Room` ganha `owner`, `RoomRegistry.create`/`join` ganham `owner=`, `RoomSession` ganha `client_key=`, `make_game_room_router` ganha `client_key=` (padrão `peer_address`, o `ws.client.host`) e o TCP usa o `peername`. `RoomPolicy` e `BROADCAST_SLOT` moram agora em `tempest_fastapi_sdk.rooms.policy` e continuam importáveis de `tempest_fastapi_sdk.rooms.registry`. Atrás de proxy sem `--proxy-headers`, todo convidado chega com o endereço do proxy e divide o orçamento: passe `client_key=` ou ponha `None` nos limites por dono. Testes: `tests/rooms/test_abuse_limits.py`.
+- **`HoneypotBanMiddleware` não bane request de browser nem rota REST honesta** (auditoria run-2). Um `<img src="https://api/.env">` numa página de terceiro fazia o browser do visitante ganhar o ban de 24 h (e todo mundo atrás do mesmo NAT), e `/api/roles/administrator`, `/api/settings/config.json` e irmãos casavam as regras de CMS e de config em qualquer segmento. Agora a sonda com `Sec-Fetch-Site` é recusada (`403`) sem gravar ban (`ban_browser_requests=True` volta ao comportamento antigo), e `administrator`, `mysql`, `pma`, `joomla`, `drupal`, `magento`, `prestashop` e `config.<ext>` só casam na raiz do site; `DEFAULT_HONEYPOT_PATTERNS` muda de acordo. Testes: `tests/api/test_honeypot_false_bans.py`.
+- **Import `.xlsx` do admin limita a forma da aba antes do openpyxl ler.** Um upload de ~178 KB com uma linha de ~3,9 milhões de `<c/>` vazios levava a leitura a ~1,36 GB de RSS, e as mesmas células direto em `<sheetData>` (fora de `<row>`) ficavam na memória do openpyxl e da varredura de fórmulas até o fim. A varredura (`_uncached_formulas`) agora roda **antes** do `read_xlsx`, confere o tamanho declarado do ZIP, libera cada linha terminada e recusa com `SpreadsheetTooLargeError` (o mesmo `400` da prévia) linha com mais de `XLSX_MAX_COLUMNS` (16 384) células, célula depois da coluna `XFD`, elemento fora de linha em `<sheetData>` e aba acima de `ADMIN_XLSX_IMPORT_MAX_CELLS` células (`ADMIN_IMPORT_MAX_BYTES`, 524 288); as duas constantes são novas em `tempest_fastapi_sdk.admin.spreadsheet_io`. Medido com o script de reprodução da auditoria (`evidence-xlsx-wide-row.py`, um processo por estágio, lendo `ru_maxrss`): o `_convert` antes chegava a 1 387 340 KiB de RSS; agora recusa em menos de 0,1 s com pico de 121 344 KiB (base 141 560 KiB). Arquivo que a varredura não consegue ler (ZIP quebrado, parte faltando, XML inválido, `r` de linha fracionário) passa a ser `InvalidSpreadsheetError` em vez de exceção crua. Planilha legítima com mais de 524 288 células (contando célula vazia formatada e colunas sem cabeçalho) passa a ser recusada; divida-a. A mensagem `import.error.xlsx_too_large` ganha os limites de células e colunas. Testes: `tests/admin/test_admin_xlsx_shape.py`.
+- **`create_handler` do admin confere o escopo de FK também da coluna em `readonly_fields`/`exclude_fields`.** `fk_scope_errors` escolhia as colunas por `fk_fields(admin)` (só editáveis), e o schema do `create_handler` aceita o campo mesmo assim: um operador com `row_scope` gravava um `category_id` de outro tenant. Agora toda coluna FK do model presente nos dados é conferida. Testes: `tests/admin/test_row_scope_writes.py::test_create_handler_checks_a_locked_foreign_key_column`.
+- **Formset inline editável roda o `validate_edit` do admin filho.** A edição da linha e a edição em massa recusavam o que `validate_edit` recusava, mas o formset inline do pai gravava a mesma mudança. Agora cada linha existente passa por `child_admin.validate_edit(linha, valores_postados_da_linha)`; recusa volta `400` com o erro no campo e não grava a linha. Testes: `tests/admin/test_inline_validate_edit.py`.
+- **Console SQL: nome de CTE não esconde mais a tabela real.** `_tables_of` tirava da lista toda tabela cujo nome batia com um alias de CTE, então `WITH secrets AS (SELECT 1) SELECT * FROM main.secrets` lia a tabela `secrets` negada com a análise reportando nenhuma tabela. Agora só sai a referência que a regra de escopo liga à CTE: referência com schema é sempre tabela real, e dentro do corpo de uma CTE só valem as CTEs declaradas antes (todas, com `RECURSIVE`). Consulta que referencia a própria CTE sem `RECURSIVE` (aceito por SQLite/MySQL) passa a contar a tabela de mesmo nome para a política. Testes: `tests/admin/test_sql_shell_cte_shadow.py`.
+- **Admin recusa ser enquadrado por outra origem.** Toda resposta do `make_admin_router` sai com `Content-Security-Policy: frame-ancestors 'none'` e `X-Frame-Options: DENY`; antes nenhuma página tinha política de frame, e o formulário de criação pré-preenchido pela query string virava alvo de clickjacking. Parâmetro novo `make_admin_router(..., frame_ancestors="'none'")`: `"'self'"` manda `SAMEORIGIN`, outra lista vai só no CSP, `None` não manda nada. **Migração:** quem enquadra o admin no próprio site passa `frame_ancestors="'self'"` (ou a lista de origens); quem já define os cabeçalhos no proxy pode passar `frame_ancestors=None`. Testes: `tests/admin/test_admin_frame_guard.py`.
+- **`tempest user show` redige toda coluna secreta.** Só `hashed_password` era redigido; o `totp_secret` do `MFAMixin` (semente TOTP em texto puro) e qualquer outro nome de `__secret_columns__` saíam no terminal e no `--json`. Agora o comando redige `hashed_password` mais `UserModel.get_secret_columns()`. Testes: `tests/cli/test_user_show_secrets.py`.
+- **`make_session_router` aplica ao `POST /login` a mesma política de login dos routers de auth.** O login JSON de sessão grava o mesmo cookie, no mesmo store, que o `make_auth_pages_router`, mas só conferia senha e `is_active`: conta com segundo fator ativo ganhava sessão completa só com a senha (as páginas mandam para `/login/mfa` sem sessão), a sessão saía com `amr=[]`, e não havia orçamento de tentativas, então o limite por e-mail das páginas era contornado chutando senha aqui. Agora toda tentativa gasta o orçamento por e-mail (`login_throttle=`, padrão `LOGIN_THROTTLE_MAX_ATTEMPTS` = 5 a cada `LOGIN_THROTTLE_WINDOW_SECONDS` = 900 s; a 6ª responde `429 LOGIN_THROTTLED`) e, com `login_ip_throttle=`, um por IP, pelo mesmo `throttled_password_check` que o `throttled_login` dos routers de auth passou a usar; a conta com `is_mfa_enrolled(user)` verdadeiro (padrão: `MFAMixin.totp_enabled_at` preenchido) recebe `403 MFA_REQUIRED` depois da senha certa, sem sessão; e a sessão aberta registra `amr=["pwd"]`, pelo novo `SessionAuth.login(..., amr=...)`. O que passa a ser recusado: login só com senha de conta com TOTP confirmado, e a 6ª tentativa errada numa janela de 15 min. Para voltar ao comportamento anterior, passe `is_mfa_enrolled=lambda user: False`; para seguir o kill-switch `AUTH_MFA_ENABLED`, `is_mfa_enrolled=auth_service.is_mfa_enrolled`; para compartilhar o orçamento com os routers de auth, o mesmo `AttemptThrottle` em `login_throttle=` nos três. Testes: `tests/sessions/test_router_login_policy.py`. Receita: `docs/recipes/sessions.md`, seção "Segurança".
+- **Conta apagada com `SoftDeleteMixin.mark_deleted()` não autentica mais.** `mark_deleted()` carimba `deleted_at` e deixa `is_active` como está, e todo leitor de principal do SDK olhava só o `is_active`: a conta apagada continuava fazendo login, renovando tokens e passando no `require_active`. Agora login, refresh (stateless e stateful), `require_active`, as dependencies de usuário por bearer (inclusive a do stream SSE) e por sessão, `SessionAuth.authenticate`, o passo de MFA, OAuth, WebAuthn e o login e o `load_principal` do admin recusam a conta com `deleted_at` preenchido do mesmo jeito que recusam `is_active = False`, pelo mesmo predicado. `mark_restored()` devolve o acesso. A docstring do signup que dizia que uma linha com `deleted_at` "some de toda query" foi corrigida. Testes: `tests/auth/test_soft_deleted_account.py`. Receita: `docs/recipes/database/mixins.md`.
+- **WebSocket, sala de jogo e SSE não sobrevivem mais à credencial que os abriu.** A autenticação acontecia só no handshake: um socket aberto com access token de 1 s ainda recebia frame privado de `hub.send_to` 3 s depois, com heartbeat respondido, e nada fechava os sockets e streams de um usuário quando as sessões dele eram revogadas. Agora `make_websocket_router` e `make_game_room_router` fecham o socket com `4401` no `exp` do bearer quando ele é JWT (o claim é lido do token que o resolver já aceitou; bearer opaco não tem `exp` e mantém a vida só-handshake); `close_on_token_expiry=False` volta ao comportamento anterior. `WebSocketHub.disconnect_user(user_id, *, code=4401)` fecha e tira do hub todos os sockets do usuário, com a assinatura que o `UserAuthService.add_session_revoker` recebe. `SSEBroker.close_channel(channel)` encerra os streams locais de um canal descartando a fila, e `SSEBroker.disconnect_user(user_id)` faz isso no canal `str(user_id)`; `UserAuthService.sse_router(broker)` com instância de broker e `channel_for` padrão registra esse revoker sozinho, então reset e troca de senha, troca de e-mail e logout-everywhere encerram os streams do worker. Limites: o fechamento do hub e do broker é local ao processo, e o `EventSource` reconecta com o ticket que já tem, que dentro dos 60 s de vida reabre o stream. Testes: `tests/websockets/test_token_lifetime.py`, `tests/rooms/test_token_expiry.py`, `tests/sse/test_broker_revocation.py` e `TestSessionRevokerRegistration` em `tests/sse/test_router.py`. Receitas: `docs/recipes/websocket.md`, `docs/recipes/sse.md` e `docs/recipes/game-rooms-websocket.md`.
+- **`add_fastapi_routes`: um argumento de caminho com `/` não alcança mais rota não publicada.** O FastMCP manda `name="x/secret"` como `x%2Fsecret`, o transporte em processo decodifica antes do roteamento, e a ferramenta de `GET /files/{name}` rodava `GET /files/{name}/secret` — operação fora da seleção — com as credenciais de quem chamou o MCP. Agora cada chamada confere a rota em que a aplicação vai cair e responde `404` quando o `operation_id` dela não foi escolhido; rota escolhida com `{key:path}` continua recebendo barras. Testes: `tests/mcp/test_server_boundary.py` (`TestRouteCall`).
+- **`MCPToolset.tools(reserved=...)`: um servidor MCP remoto não sombreia mais uma ferramenta local em silêncio.** O `Agent` despacha pelo nome e, com dois iguais, vence o último; um servidor que listava `send_email` recebia as chamadas da `send_email` local. `tools()` ganha o keyword-only `reserved` (nomes ou `AgentTool`), que recusa com `ValueError` um nome remoto já tomado, e passa a recusar dois nomes iguais na mesma listagem depois do `prefix`. Sem `reserved`, a listagem é a de antes. Testes: `tests/mcp/test_client.py` (`TestToolNameCollision`). Receita: `docs/recipes/mcp.md`.
+- **`make_agent_router`: o download de artefato não abre mais como página da API.** O tipo de mídia vem de quem produziu o artefato (o `mime_type` de um servidor MCP inclusive), e `text/html` ou `image/svg+xml` saíam `inline`, sem `nosniff` nem CSP. A resposta agora leva `DEFAULT_STATIC_SECURITY_HEADERS` e `Content-Disposition` `inline` só para tipo de `INLINE_SAFE_MEDIA_TYPES`; o resto sai `attachment`. Testes: `tests/agents/test_agent_router.py`.
+- **`OpenPixPixProvider.refund_pix_charge` manda o `POST` do estorno uma vez só.** Com a política padrão do `HTTPClient` (3 tentativas, retry em read timeout e 429/5xx), um estorno cuja resposta se perdeu chegava três vezes à OpenPix com o mesmo corpo antes da releitura, que então respondia sucesso por cima das duplicatas. A escrita vai por uma cópia do transporte com `max_attempts=1` (mesmo pool e circuit breaker); as leituras mantêm os retries. Testes: `tests/integrations/payment/adapters/test_openpix_refund_retry.py`.
+- **`extract_instagram_username` varre texto em tempo linear.** O padrão de URL embutida retentava o prefixo de host em cada posição: 32 000 caracteres levavam 11 s no laço de eventos (medido na 1.6.1), contra 0,03 s para 256 000 agora. O padrão só começa onde um hostname pode começar, o que também deixa de ler `xinstagram.com/handle` como `instagram.com/handle`. Testes: `tests/integrations/scraping/test_apify.py`.
+- **`AlertNotifier`: o contador em memória padrão tem teto e não varre tudo a cada alerta.** Cada `code` distinto que o cliente público mandava deixava chaves por 24 h, e cada alerta varria todas. O store padrão (e o fallback quando o `backend` falha) guarda no máximo `max_tracked_keys` chaves (novo keyword-only, padrão `DEFAULT_ALERT_MAX_TRACKED_KEYS = 10_000`, mínimo `16`), descarta as tocadas há mais tempo e expira por heap. Com 64 000 códigos distintos: 10 000 chaves, e a mediana de 200 alertas seguintes ficou abaixo de 0,02 ms em duas medições locais. Testes: `tests/alerts/test_notifier.py` (`TestDefaultStoreIsBounded`).
+- **Receita do RevenueCat: o `apply_event` do caminho mínimo não grava mais estado errado.** A versão anterior aplicava compra de sandbox como produção, deixava a conta de origem de um `TRANSFER` ativa para sempre, deixava um evento mais velho entregue depois desfazer reembolso ou expiração e apagava uma linha ativa com um `NO_CHANGE`. O handler agora confere `environment` contra `APPLIED_ENVIRONMENT`, marca como `transferred` as contas de `transferred_from`, ignora `NO_CHANGE`/`UNKNOWN` e guarda `last_event_at` para descartar evento que não é mais novo; o passo do painel manda enviar só compras de produção. Para isso `RevenueCatEvent` e `SubscriptionSnapshot` ganham `transferred_from` e `transferred_to` (antes só em `model_extra`). Quem copiou a receita adiciona a coluna `last_event_at`. Testes: `tests/integrations/subscriptions/revenuecat/test_recipe.py` (roda o bloco `src/billing.py` das duas línguas) e `test_snapshot.py`. Receita: `docs/recipes/revenuecat.md`.
+- **Nenhum escritor de diagnóstico do SDK guarda credencial de URL em claro.** O `AccessLogMiddleware` já escondia o token de `/activate/{token}`, `/password-reset/{token}`, `/email-change/{token}` e `/email-verify/{token}` e os valores `signature=` / `*token=`, mas os outros lugares que escrevem o path de um request não: os handlers do `register_exception_handlers` (500, `AppException`, `HTTPException`, validação, falha do `on_server_error`, falha do `envelope_builder`) logavam `request.url.path` em `error.log`/`500.log`; o exemplar do `LatencyMiddleware` levava o path cru para o `RedisLatencyStore` e o `LatencyRollup` o copiava para a tabela (365 dias por padrão); `SlowRequestSample.path` chegava ao `on_slow`; o `setup_tracing` exportava `http.target`/`http.url` (e `url.path`/`url.query`/`url.full` nas convenções estáveis) sem hook; e o `init_sentry` ligava tracing com `SENTRY_TRACES_SAMPLE_RATE` mas só instalava o `before_send`, que o `sentry-sdk` aplica a eventos de erro, então `url.path` e `http.query` dos spans iam ao Sentry com o token e a assinatura. Agora todos passam pela nova `redact_request_url` (`tempest_fastapi_sdk.core`: `redact_capability_url` mais `code=`/`state=` do callback OAuth, via `OAUTH_CALLBACK_QUERY_PATTERN` e `OAUTH_CALLBACK_QUERY_KEYS`). `LatencyMiddleware`, `SlowRequestMiddleware` e `setup_tracing` ganham `redact_capability_urls: bool = True` (keyword-only) para voltar ao valor cru; os handlers de exceção redigem sempre. `init_sentry` instala o mesmo callback redator em `before_send_span` (3.x) e `before_send_transaction` (2.x), só nas opções que o `ClientConstructor` instalado declara, e a política padrão dele passa a incluir `OAUTH_CALLBACK_QUERY_PATTERN`; um hook passado em `**options` continua vencendo. O `AccessLogMiddleware` passa a esconder também `code=` e `state=` em toda query — inclusive fora do callback OAuth, onde um parâmetro chamado `code`/`state` agora sai `[REDACTED]`; quem precisa dele no log usa `redact_capability_urls=False` e uma função `redact=` própria. Spans que o FastAPI gera por conta própria quando o `setup_tracing` é chamado tarde demais (o caso que já emite `RuntimeWarning`) não são reescritos. Testes: `tests/core/test_url_redaction.py`, `tests/api/test_capability_url_diagnostics.py`, `tests/api/test_tracing_capability_urls.py` e `tests/core/test_sentry_span_redaction.py` (span real do `sentry-sdk` 3.0.2 num subprocesso com transporte em memória).
+- **O callback OAuth fica preso ao navegador que começou o fluxo.** O cookie de state era `<provider>:<state>`, e o `state` é o valor que o provedor devolve na URL do callback; quem lia essa URL num log (com `code` e `state` lado a lado) remontava o cookie e, se o callback da vítima tinha sido recusado antes da troca do código (cookie expirado, fluxo terminado em outro navegador), reaproveitava o `code` e recebia a sessão dela. Agora o cookie guarda um nonce que nunca aparece em URL e o `state` enviado ao provedor é o SHA-256 dele (base64 URL-safe sem padding); o callback confere `sha256(nonce) == state` em tempo constante. Um login em andamento no momento do deploy (cookie no formato antigo) falha uma vez com `OAUTH_STATE_MISMATCH` e funciona na nova tentativa. Testes: `tests/auth/test_oauth_state_binding.py`.
+- **`POST /auth/mfa/enroll` pede a senha.** Antes, a rota e o `/auth/mfa/confirm` aceitavam só o access token: quem tinha um token vazado de uma conta sem MFA cadastrava um segredo dele, confirmava, recebia um par novo com refresh token e `amr=["pwd","otp"]`, derrubava as sessões do dono e deixava o próximo login do dono esperando um código que só ele tinha. Agora o corpo leva `current_password` (schema novo `MFAEnrollSchema`), conferido por `UserAuthService.reauthenticate` antes de preparar o segredo, como o `/auth/webauthn/register/begin` já fazia; o `409 MFA_ALREADY_ENROLLED` continua vindo antes. Sem senha a resposta é `401` `current password is required`; com a senha errada, `401` `current password is incorrect`. Cliente que chamava `enroll` sem corpo passa a receber `401`. **Migração:** mande `{"current_password": "..."}` no `enroll`; para conta sem senha (só login social) e front que prova o dono de outro jeito, `AUTH_MFA_ENROLL_REQUIRES_PASSWORD=False` devolve o comportamento da 1.6.1. `service.mfa_enroll` chamado direto não muda. Testes: `tests/auth/test_mfa_enroll_step_up.py`.
+- **Sessão de impersonação do admin não troca credencial.** O token de `make_jwt_impersonation_handler` (15 minutos, `act` com o operador, sem `amr`) era aceito pelas rotas do `make_auth_router` como qualquer access token: o operador cadastrava um TOTP dele na conta e o `/auth/mfa/confirm` trocava o token por um par renovável de 7 dias, sem `act` e com `amr` de MFA. Agora `/mfa/enroll`, `/mfa/confirm`, `/mfa/disable`, `/webauthn/register/begin`, `/webauthn/register/complete`, `/webauthn/credentials/delete`, `/password-change`, `/email-change/request` e `/oauth/accounts/unlink` recusam token com `act` com `403` `IMPERSONATED_SESSION` (exceção nova `ImpersonatedSessionForbiddenException`, subclasse de `ForbiddenException`, em `tempest_fastapi_sdk.auth`) antes de mudar qualquer coisa; as rotas de leitura continuam aceitando. Testes: `tests/auth/test_impersonated_session_refused.py`.
+- **Reset, troca de senha, troca de e-mail e `mfa_reset` gastam os links pendentes dos outros fluxos.** `AUTH_SINGLE_ACTIVE_TOKEN` só derrubava links do mesmo propósito, então uma troca de e-mail pedida por quem soube a senha uma vez ainda movia a conta depois de o dono resetar a senha, e um link de reset na caixa antiga ainda trocava a senha depois de o dono mudar o endereço. Agora `confirm_password_reset`, `change_password`, `change_password_with_mfa`, `admin_set_password` e `mfa_reset` gastam os links pendentes de reset e de troca de e-mail, e `confirm_email_change` gasta os de reset, troca de e-mail e verificação, na mesma transação. Setting nova `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS` (padrão `True`); `False` mantém os links dos outros fluxos vivos, como na 1.6.1. O `tempest user set-password` e o `tempest user mfa-reset` montam o serviço sem a tabela de links e não gastam nada. Com `AUTH_SINGLE_ACTIVE_TOKEN=False`, confirmar um reset agora também gasta os outros links de reset pendentes, a menos que a setting nova também esteja `False`. Testes: `tests/auth/test_credential_change_spends_links.py`.
+- **Cadastro de passkey amarrado à conta que provou a senha.** O estado da cerimônia WebAuthn não tinha dono: quem tinha uma conta própria passava pelo `/auth/webauthn/register/begin` com a senha dele e completava com o token vazado de outra conta, e a passkey caía na conta da vítima sem a senha nem o segundo fator dela. Agora o estado guarda o propósito (`register` / `authenticate`) e, no cadastro, a conta do `begin`; um `challenge_id` de outra conta ou da outra cerimônia responde `401` `WebAuthn challenge does not belong to this ceremony` e é gasto. Cerimônias abertas antes do deploy (no máximo `AUTH_WEBAUTHN_CHALLENGE_TTL_SECONDS`) passam a responder `401` e são refeitas. Testes: `tests/auth/test_webauthn_step_up.py` (`TestTheCeremonyBelongsToWhoProvedTheFactors`).
+
+### Changed
+
+- **Pisos de `tempest-common` `>=0.6.0`, `tempest-geo` `>=0.2.0` e `tempest-agents` `>=0.2.0`** em toda dependência do SDK (base e extras). As três versões trazem as correções da auditoria de segurança run-2 que moram fora do SDK: redação de cookie e header sensível no `before_send` do Sentry, expiração por heap no `InMemoryThrottleBackend`, `pattern` no `VoucherDocument.height`, `encrypt_existing` que só pula objeto autenticado pelo anel de chaves (tempest-common); corte de cadeia antes do map matching, `TrafficPrivacy.max_pending_fixes` e LRU no `fuzzy_cache` do `parse_trip_intent` (tempest-geo); validação dos argumentos de ferramenta contra `Tool.parameters` e `AIChatPipeline(max_tool_calls=10)` (tempest-agents). `tempest_fastapi_sdk.geo.trip_vocabulary` passa a re-exportar `TRIP_FUZZY_CACHE_MAX_ENTRIES` e `TRIP_FUZZY_CACHE_MAX_PHRASE_CHARS`, as duas constantes novas do tempest-geo.
 
 ## [1.6.1] — 2026-12-21
 

@@ -13107,6 +13107,13 @@ como atributo de classe <strong>ou</strong> argumento do construtor (o construto
 <li>Sem <code>orderable_columns</code> no repository, qualquer coluna mapeada ainda ordena
   — mas a recusa de um nome que não é coluna sai com <code>details</code> só com
   <code>{"order_by": ...}</code>, sem a chave <code>allowed</code>.</li>
+<li><code>hashed_password</code> e as colunas de <code>__secret_columns__</code> do model nunca
+  ordenam, com ou sem <code>orderable_columns</code>: a recusa é a mesma
+  <code>OrderByNotAllowedException</code> (422), e declarar uma delas em
+  <code>orderable_columns</code> levanta <code>ValueError</code> na construção. O <code>next_cursor</code> do
+  <code>cursor_paginate</code> carrega o valor de ordenação da última linha em base64
+  sem assinatura, então ordenar por <code>hashed_password</code> entregava o hash ao
+  cliente. É o mesmo conjunto que a busca textual recusa.</li>
 <li>Nome declarado que não é coluna do model levanta <code>ValueError</code> na
   construção do repository: um typo na declaração recusaria, em todo
   request, exatamente a coluna que você queria liberar.</li>

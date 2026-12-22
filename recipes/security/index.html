@@ -7884,6 +7884,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#request-de-browser-e-recusado-nao-banido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Request de browser é recusado, não banido
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#falha-aberta-por-padrao" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13680,8 +13691,23 @@ mesmo NAT), então a lista evita o que um cliente honesto pede:</p>
   só casam num arquivo na raiz ou sob <code>/backup/</code> — o download assinado
   <code>/storage/&lt;bucket&gt;/&lt;uuid&gt;.zip</code> do <code>make_local_storage_router</code> passa;</li>
 <li><code>credentials</code> e <code>secrets</code> só casam na raiz — o
-  <code>/auth/webauthn/credentials</code> do router de auth passa.</li>
+  <code>/auth/webauthn/credentials</code> do router de auth passa;</li>
+<li>as palavras de CMS e de painel de banco (<code>administrator</code>, <code>mysql</code>, <code>pma</code>,
+  <code>joomla</code>, <code>drupal</code>, <code>magento</code>, <code>prestashop</code>) e o <code>config.&lt;ext&gt;</code> também só
+  casam na raiz — <code>/api/roles/administrator</code> e <code>/api/settings/config.json</code>
+  chegam à rota. Até a 1.6.1 casavam em qualquer segmento e baniam o cliente.</li>
 </ul>
+<h3 id="request-de-browser-e-recusado-nao-banido">Request de browser é recusado, não banido<a class="headerlink" href="#request-de-browser-e-recusado-nao-banido" title="Permanent link">&para;</a></h3>
+<p>Um browser manda <code>Sec-Fetch-Site</code> em todo request para origem segura (HTTPS ou
+<code>localhost</code>) — inclusive no que uma página de terceiro o faz mandar. Até a
+1.6.1, um <code>&lt;img src="https://api.example/.env"&gt;</code> num site, fórum ou e-mail HTML
+fazia o browser de quem abriu ganhar o ban de 24 h, e junto todo mundo atrás
+do mesmo NAT. Agora a sonda com <code>Sec-Fetch-Site</code> (qualquer valor) recebe o
+mesmo <code>403</code>, mas nenhum ban é gravado; scanner automatizado não manda o header
+e continua banido no primeiro hit (<code>tests/api/test_honeypot_false_bans.py</code>).</p>
+<p>O custo: scanner que forja o header escapa do ban, não da recusa (cada sonda
+leva <code>403</code>). <code>ban_browser_requests=True</code> volta ao comportamento antigo. Em HTTP
+puro o browser não manda metadata de fetch, e ali o caso entre sites ainda bane.</p>
 <p>Até a 0.334.1 o <code>patterns=</code> era casado contra <code>path?query</code>. Padrão próprio que
 mira a query vai para <code>query_patterns=</code>.</p>
 <p>Os dois lados são casados separadamente: <code>patterns=</code> contra o path já

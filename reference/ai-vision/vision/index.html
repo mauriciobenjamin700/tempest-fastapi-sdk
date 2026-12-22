@@ -10233,6 +10233,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.vision.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_MAX_CONCURRENT_IMAGE_DECODES
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.vision.DEFAULT_MAX_IMAGE_PIXELS" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13102,6 +13113,39 @@ header declares; :func:<code>make_vision_router</code> also refuses images over
 
 
 
+<h3 id="tempest_fastapi_sdk.vision.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_MAX_CONCURRENT_IMAGE_DECODES</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.vision.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_MAX_CONCURRENT_IMAGE_DECODES</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">2</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Images one :func:<code>make_vision_router</code> decodes and runs at once.</p>
+<p>The pixel cap bounds one request, not the process. A blank 1-bit
+7071 x 7071 PNG is 6 144 bytes on the wire and sits just under
+:data:<code>DEFAULT_MAX_IMAGE_PIXELS</code>; <code>ort_vision_sdk.io.image.load_image</code>
+turns it into a 149 997 123-byte RGB array, and peak RSS rose by 498 MB
+across that one call (<code>ort-vision-sdk</code> 0.12.0, Pillow 13.0.0, measured
+with <code>resource.getrusage</code> around the call). Without a bound, every
+thread of the default executor (<code>min(32, cpu + 4)</code>) could hold one such
+array at the same time. Requests past the bound wait their turn; they are
+not refused.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="tempest_fastapi_sdk.vision.DEFAULT_MAX_IMAGE_PIXELS" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_MAX_IMAGE_PIXELS</span>
 
@@ -14302,7 +14346,14 @@ box + label of each instance are returned.</p>
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.vision.router.DEFAULT_MAX_IMAGE_PIXELS&lt;/code&gt;)" href="#tempest_fastapi_sdk.vision.DEFAULT_MAX_IMAGE_PIXELS">DEFAULT_MAX_IMAGE_PIXELS</a></span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">docs_locale</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">max_concurrent</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_MAX_CONCURRENT_IMAGE_DECODES&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.vision.router.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES&lt;/code&gt;)" href="#tempest_fastapi_sdk.vision.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES">DEFAULT_MAX_CONCURRENT_IMAGE_DECODES</a></span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">dependencies</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -14317,6 +14368,10 @@ canvas over <code>max_image_pixels</code>, bytes that are not an image, or a
 truncated image answer <code>422</code>, and so does an <code>ImageLoadError</code>
 raised by <code>ort-vision-sdk</code> while decoding, which used to escape as a
 <code>500</code>.</p>
+<p>At most <code>max_concurrent</code> uploads are decoded and run through a model
+at a time, across every route of the router; the rest wait. The routes
+carry no authentication of their own: pass <code>dependencies</code> (an auth
+check, a rate limit) or add them on <code>app.include_router</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -14483,6 +14538,46 @@ whose default is <code>"en-US"</code>.</p>
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>max_concurrent</code>
+            </td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Uploads decoded and predicted at
+once. Defaults to :data:<code>DEFAULT_MAX_CONCURRENT_IMAGE_DECODES</code>.
+<code>None</code> removes the bound, as before the parameter existed.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_MAX_CONCURRENT_IMAGE_DECODES&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.vision.router.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES&lt;/code&gt;)" href="#tempest_fastapi_sdk.vision.DEFAULT_MAX_CONCURRENT_IMAGE_DECODES">DEFAULT_MAX_CONCURRENT_IMAGE_DECODES</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>dependencies</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<span title="typing.Any">Any</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Router-level dependencies
+(<code>Depends(...)</code>), such as an auth check or a rate limit.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -14525,7 +14620,8 @@ whose default is <code>"en-US"</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When no task object is injected.</p>
+                <p>When no task object is injected, or
+<code>max_concurrent</code> is below 1.</p>
               </div>
             </td>
           </tr>

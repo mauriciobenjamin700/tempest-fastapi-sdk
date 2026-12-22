@@ -127,8 +127,12 @@ def normalize_lead_instagram(raw_value: str) -> str | None:
 `@handle`, plain handles, or short text containing an Instagram URL, lowercases
 the username, and rejects reserved Instagram routes (`p`, `reel`, `reels`,
 `stories`, `explore`, `accounts`, `direct`, `tv`, `about`, `legal`, `privacy`,
-`terms`, `oauth`, `api`, `graphql`, and similar), emails, non-Instagram hosts,
-and disallowed characters.
+`terms`, `oauth`, `api`, `graphql`, and similar), emails, non-Instagram hosts
+(`xinstagram.com/...` inside text included), and disallowed characters. Text
+is scanned in time linear in its length — up to 1.6.1 a long run of
+hostname characters made the scan quadratic (32 000 characters took
+seconds) — but it is still synchronous CPU work: bound the field size of the
+request that feeds it.
 
 ## Scrape posts and validate profiles with `InstagramApifyScraper`
 

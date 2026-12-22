@@ -13563,6 +13563,13 @@ server needs egress to <code>cdn.jsdelivr.net</code>. Measured by pointing the
 script at an address that does not answer: the diagram becomes an error
 box. The version is pinned, so a new Mermaid release does not change your
 PDF without notice.</p>
+<p>It is the <strong>only</strong> request the page may make: a Playwright route
+handler aborts every other URL (only <code>data:</code> passes). Diagram text is the
+caller's and may carry <code>url(http://...)</code> in a <code>%%{init}%%</code> <code>themeCSS</code> or
+a <code>style</code>, so the handler does not rely on Mermaid's sanitizer. Measured
+in <code>tests/slides/test_mermaid_egress.py</code>: a stand-in Mermaid that injects
+<code>@font-face</code>, <code>background:url(...)</code>, <code>&lt;img&gt;</code> and <code>fetch</code> at a loopback
+listener gets all four without the handler and only the script with it.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Why it is a separate extra, and out of <code>[all]</code></p>

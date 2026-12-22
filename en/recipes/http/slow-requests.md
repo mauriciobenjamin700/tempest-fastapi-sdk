@@ -108,7 +108,7 @@ In production, `on_slow` enqueues instead of printing — `await queue.enqueue("
 
 | Field | What it is |
 | --- | --- |
-| `method`, `path` | The request's method and raw path. |
+| `method`, `path` | The request's method and path. *(v1.7.0+)* The token of `/auth/password-reset/{token}` and its siblings reads `[REDACTED]`; `redact_capability_urls=False` on the middleware gives the raw path back. |
 | `route` | The route **template** (`/orders/{order_id}`). A request that matched no route (every scanner 404) gets `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), the same value as `PrometheusMiddleware`'s label — group by `route`, not by `path`. |
 | `status` | The status sent, or `500` when an exception escaped before any response. |
 | `duration_ms`, `threshold_ms`, `started_at` | The request duration, the configured limit and the request start in UTC. |

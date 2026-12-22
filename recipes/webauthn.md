@@ -251,6 +251,7 @@ const tokens = await fetch("/auth/webauthn/authenticate/complete", {
 | Assinatura + origem + `rp_id` | `fido2` | O núcleo da resistência a phishing. |
 | Desafio usado uma vez só | `WebAuthnChallengeStore.pop` | Uma resposta capturada não se repete. |
 | Contador de assinatura avançou | `authenticate_complete` | Sinal de autenticador clonado, previsto na spec (§7.2, passo 21): recusa quando o contador recebido ou o gravado é diferente de zero e o recebido não é maior. Um `0` depois de um valor gravado também é recusado, então não zera o contador nem reabre valores já usados. Autenticadores que sempre reportam `0` (a maioria das passkeys de plataforma) continuam passando: o gravado nunca sai de `0`, e para eles o contador não carrega informação. |
+| Desafio aberto para esta conta e esta cerimônia | `register_complete` / `authenticate_complete` | O estado guarda o propósito (`register` / `authenticate`) e, no cadastro, a conta que passou pela senha no `begin`. Um `challenge_id` aberto por outra conta, ou pela outra cerimônia, responde **401** e é gasto. |
 | Credencial já registrada | `register_complete` | Unicidade é da tabela, não da conta: a mesma chave em duas contas viraria duas linhas indistinguíveis. |
 | Conta ativa | `authenticate_complete` | Desativar o usuário precisa fechar o caminho da passkey também. |
 | Delete escopado ao dono | `delete_credential` | Um ID de outra conta responde 404 igual a um que não existe. |
@@ -345,6 +346,20 @@ num log, numa máquina compartilhada ou por um script injetado na página poderi
 cadastrar um autenticador próprio e continuar entrando depois que o token
 expirasse e depois que o dono ativasse o TOTP. Pedir os fatores no cadastro é o
 que mantém curto um vazamento curto.
+
+A prova do `begin` vale só para a conta que a deu: o desafio guarda quem passou
+pela senha, e o `/register/complete` com o token de **outra** conta responde
+**401** sem salvar nada:
+
+```json
+{"detail":"WebAuthn challenge does not belong to this ceremony","code":"UNAUTHORIZED","details":{}}
+```
+
+Até a 1.6.1 o desafio não tinha dono, então quem tinha uma conta própria e o
+token vazado de outra passava pela senha com a conta dele e completava com o
+token da vítima — a passkey caía na conta da vítima sem a senha nem o segundo
+fator dela. Uma sessão de impersonação do admin (token com `act`) recebe **403**
+`IMPERSONATED_SESSION` no `begin`, no `complete` e no delete.
 
 !!! note "Contas criadas por login social"
     Uma conta criada pelo callback de OAuth tem uma senha gerada que ninguém

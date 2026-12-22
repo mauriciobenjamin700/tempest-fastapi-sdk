@@ -232,6 +232,13 @@ PAGE_SIZE_TOO_LARGE {'page_size': 51, 'max_page_size': 50}
 - Without `orderable_columns` on the repository, any mapped column still
   sorts — but refusing a name that is not a column answers `details` with just
   `{"order_by": ...}`, no `allowed` key.
+- `hashed_password` and the model's `__secret_columns__` never sort, with or
+  without `orderable_columns`: the refusal is the same
+  `OrderByNotAllowedException` (422), and declaring one of them in
+  `orderable_columns` raises `ValueError` when the repository is built.
+  `cursor_paginate`'s `next_cursor` carries the last row's sort value as
+  unsigned base64, so ordering by `hashed_password` handed the hash to the
+  client. It is the same set the text search refuses.
 - A declared name that is not a model column raises `ValueError` when the
   repository is built: a typo in the declaration would otherwise refuse, on
   every request, exactly the column you meant to allow.

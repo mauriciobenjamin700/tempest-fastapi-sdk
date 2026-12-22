@@ -216,6 +216,7 @@ Tem uma seção inteira só pra isso, explicada bem devagar: [Idioma dos e-mails
 | Env var | Tipo | Default | O que faz |
 |---------|------|---------|-----------|
 | `AUTH_SINGLE_ACTIVE_TOKEN` | `bool` | `true` | Emitir um token de conta gasta os outros tokens não usados **do mesmo propósito** daquele usuário, então só o link mais recente de ativação / reset / troca de e-mail abre a conta. `false` restaura o comportamento anterior à v0.274.0. Veja o [guia de migração](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/migration/0-27x.md#02740-so-o-link-mais-recente-abre-a-conta). |
+| `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS` | `bool` | `true` | Reset, troca de senha, troca de e-mail e `mfa_reset` gastam os links pendentes de reset e troca de e-mail **de qualquer fluxo** (a troca de e-mail gasta também os de verificação). `false` mantém esses links vivos, como até a 1.6.1. Veja [Recuperação gasta os links pendentes](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/auth-flow/recovery.md#recuperacao-gasta-os-links-pendentes). |
 
 !!! danger "Sem isso, a reação certa do usuário não fecha a janela"
     Um atacante dispara `POST /auth/password-reset/request` para a vítima. A
@@ -259,4 +260,4 @@ sem catálogo, o `detail` é `account is not active`.)
     recusado, nos três ramos, com a flag ligada e desligada.
 
 !!! note "MFA / TOTP tem suas próprias vars"
-    Quando `AUTH_MFA_ENABLED=true`, o `AuthSettings` ainda expõe `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS` e `AUTH_MFA_VERIFY_WINDOW`. Ficam fora do escopo desta receita (signup/activate/login/reset) — são cobertos na receita de MFA.
+    Quando `AUTH_MFA_ENABLED=true`, o `AuthSettings` ainda expõe `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS`, `AUTH_MFA_VERIFY_WINDOW` e `AUTH_MFA_ENROLL_REQUIRES_PASSWORD`. Ficam fora do escopo desta receita (signup/activate/login/reset) — são cobertos na receita de MFA.

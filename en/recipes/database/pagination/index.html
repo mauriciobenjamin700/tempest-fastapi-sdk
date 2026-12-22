@@ -13111,6 +13111,13 @@ constructor wins):</p>
 <li>Without <code>orderable_columns</code> on the repository, any mapped column still
   sorts — but refusing a name that is not a column answers <code>details</code> with just
   <code>{"order_by": ...}</code>, no <code>allowed</code> key.</li>
+<li><code>hashed_password</code> and the model's <code>__secret_columns__</code> never sort, with or
+  without <code>orderable_columns</code>: the refusal is the same
+  <code>OrderByNotAllowedException</code> (422), and declaring one of them in
+  <code>orderable_columns</code> raises <code>ValueError</code> when the repository is built.
+  <code>cursor_paginate</code>'s <code>next_cursor</code> carries the last row's sort value as
+  unsigned base64, so ordering by <code>hashed_password</code> handed the hash to the
+  client. It is the same set the text search refuses.</li>
 <li>A declared name that is not a model column raises <code>ValueError</code> when the
   repository is built: a typo in the declaration would otherwise refuse, on
   every request, exactly the column you meant to allow.</li>

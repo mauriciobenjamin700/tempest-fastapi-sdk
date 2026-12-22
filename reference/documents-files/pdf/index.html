@@ -14892,7 +14892,10 @@ from inside your network.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Ceiling for a single asset.</p>
+                <p>Ceiling for a single asset, <code>file://</code> and
+<code>http(s)://</code> alike. A remote body is read up to one byte
+past it and refused there, so an oversized response is never
+held whole.</p>
               </div>
             </td>
           </tr>
@@ -16571,7 +16574,8 @@ Mutually exclusive with <code>qr_content</code>.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>CSS height of the printed area.</p>
+                <p>CSS height of the printed area, shape-constrained
+because it is written into a stylesheet.</p>
               </div>
             </td>
           </tr>

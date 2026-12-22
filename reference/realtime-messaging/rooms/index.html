@@ -11382,7 +11382,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.rooms.registry.RoomPolicy" class="md-nav__link">
+  <a href="#tempest_fastapi_sdk.rooms.policy.RoomPolicy" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RoomPolicy
@@ -11587,10 +11587,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#tempest_fastapi_sdk.rooms.registry.BROADCAST_SLOT" class="md-nav__link">
+  <a href="#tempest_fastapi_sdk.rooms.policy.BROADCAST_SLOT" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;BROADCAST_SLOT
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.rooms.policy.TOO_MANY_ATTEMPTS_CLOSE_CODE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;TOO_MANY_ATTEMPTS_CLOSE_CODE
       
     </span>
   </a>
@@ -11793,6 +11804,17 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.rooms.websocket.peer_address" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;peer_address
+      
+    </span>
+  </a>
   
 </li>
       
@@ -12016,6 +12038,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;ServerFullError
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.rooms.errors.TooManyRoomsError" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;TooManyRoomsError
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.rooms.errors.TooManyAttemptsError" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;TooManyAttemptsError
       
     </span>
   </a>
@@ -13771,7 +13815,7 @@
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomPolicy">RoomPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.policy.RoomPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.policy.RoomPolicy">RoomPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">identity_resolver</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;IdentityResolver&lt;/span&gt;
 
@@ -13809,7 +13853,7 @@
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomPolicy">RoomPolicy</a></code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.policy.RoomPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.policy.RoomPolicy">RoomPolicy</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -13855,7 +13899,7 @@
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomPolicy">RoomPolicy</a> | None</code>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.policy.RoomPolicy&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.policy.RoomPolicy">RoomPolicy</a> | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -14305,7 +14349,8 @@ missing or not valid.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomIdentity&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomIdentity">RoomIdentity</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Room&lt;/span&gt;
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">owner</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Room&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
@@ -14403,6 +14448,24 @@ missing or not valid.</p>
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>owner</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Client key of a guest (the transport's peer
+address); ignored when <code>identity</code> is given, whose
+<code>player_id</code> is the owner.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -14469,6 +14532,16 @@ missing or not valid.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyRoomsError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.errors.TooManyRoomsError&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.errors.TooManyRoomsError">TooManyRoomsError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the owner holds <code>max_rooms_per_owner</code>.</p>
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -14501,7 +14574,8 @@ missing or not valid.</p>
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomIdentity&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomIdentity">RoomIdentity</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Room&lt;/span&gt;
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">owner</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;Room&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
@@ -14617,6 +14691,24 @@ same account) takes the seat over, as a resume would.</p>
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>owner</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Client key of a guest, charged with a failed
+attempt under <code>max_failed_joins_per_owner</code>; ignored when
+<code>identity</code> is given.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -14670,6 +14762,17 @@ same account) takes the seat over, as a resume would.</p>
             <td>
               <div class="doc-md-description">
                 <p>On a version mismatch.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TooManyAttemptsError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.errors.TooManyAttemptsError&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.errors.TooManyAttemptsError">TooManyAttemptsError</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the owner used up its failed attempts
+in the current window.</p>
               </div>
             </td>
           </tr>
@@ -15588,7 +15691,7 @@ not reading within <code>send_timeout</code>).</p>
 
 
 
-<h2 id="tempest_fastapi_sdk.rooms.registry.RoomPolicy" class="doc doc-heading">
+<h2 id="tempest_fastapi_sdk.rooms.policy.RoomPolicy" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RoomPolicy</span>
 
 
@@ -15596,7 +15699,7 @@ not reading within <code>send_timeout</code>).</p>
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
   </span>
 
-<a href="#tempest_fastapi_sdk.rooms.registry.RoomPolicy" class="headerlink" title="Permanent link">&para;</a></h2>
+<a href="#tempest_fastapi_sdk.rooms.policy.RoomPolicy" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">RoomPolicy</span><span class="p">(</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">max_players</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">4</span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">protocol_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -15608,7 +15711,11 @@ not reading within <code>send_timeout</code>).</p>
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">lock_when_playing</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">allowed_message_types</span><span class="p">:</span> <span class="n"><span title="frozenset">frozenset</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">max_name_length</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">24</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">max_rooms_per_owner</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.rooms.policy.DEFAULT_MAX_ROOMS_PER_OWNER">DEFAULT_MAX_ROOMS_PER_OWNER</span></span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">max_failed_joins</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.rooms.policy.DEFAULT_MAX_FAILED_JOINS">DEFAULT_MAX_FAILED_JOINS</span></span><span class="p">,</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">max_failed_joins_per_owner</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.rooms.policy.DEFAULT_MAX_FAILED_JOINS_PER_OWNER">DEFAULT_MAX_FAILED_JOINS_PER_OWNER</span></span><span class="p">,</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">failed_join_window_seconds</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.rooms.policy.DEFAULT_FAILED_JOIN_WINDOW_SECONDS">DEFAULT_FAILED_JOIN_WINDOW_SECONDS</span></span><span class="p">,</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15616,6 +15723,11 @@ not reading within <code>send_timeout</code>).</p>
 
 
         <p>The rules every room of a registry follows.</p>
+<p>An <em>owner</em> is who a room or a failed join is charged to: the identity's
+<code>player_id</code> when the registry resolves identities, otherwise the key
+the transport passes for the connection (the peer address on the
+WebSocket router and the TCP server). A guest with no key is charged to
+nobody, and only <code>max_rooms</code> and <code>max_failed_joins</code> bound them.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>
@@ -15629,7 +15741,7 @@ not reading within <code>send_timeout</code>).</p>
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.max_players">max_players</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.max_players">max_players</span></code></td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
@@ -15640,7 +15752,7 @@ not reading within <code>send_timeout</code>).</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.protocol_version">protocol_version</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.protocol_version">protocol_version</span></code></td>
             <td>
                   <code><span title="str">str</span> | None</code>
             </td>
@@ -15653,7 +15765,7 @@ not reading within <code>send_timeout</code>).</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.reconnect_grace_seconds">reconnect_grace_seconds</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.reconnect_grace_seconds">reconnect_grace_seconds</span></code></td>
             <td>
                   <code><span title="float">float</span></code>
             </td>
@@ -15665,7 +15777,7 @@ kept for a <code>resume</code>; <code>0</code> removes it at once.</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.messages_per_second">messages_per_second</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.messages_per_second">messages_per_second</span></code></td>
             <td>
                   <code><span title="float">float</span></code>
             </td>
@@ -15677,7 +15789,7 @@ player, JSON and binary together (token bucket).</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.burst">burst</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.burst">burst</span></code></td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
@@ -15688,18 +15800,19 @@ player, JSON and binary together (token bucket).</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.max_rooms">max_rooms</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.max_rooms">max_rooms</span></code></td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Rooms the registry holds at most.</p>
+                <p>Rooms the registry holds at most, shared first come
+first served by every owner.</p>
               </div>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.code_length">code_length</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.code_length">code_length</span></code></td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
@@ -15710,7 +15823,7 @@ player, JSON and binary together (token bucket).</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.lock_when_playing">lock_when_playing</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.lock_when_playing">lock_when_playing</span></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
             </td>
@@ -15722,7 +15835,7 @@ player, JSON and binary together (token bucket).</p>
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.allowed_message_types">allowed_message_types</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.allowed_message_types">allowed_message_types</span></code></td>
             <td>
                   <code><span title="frozenset">frozenset</span>[<span title="str">str</span>] | None</code>
             </td>
@@ -15734,13 +15847,73 @@ JSON <code>data</code> must be an object whose <code>type</code> is listed here.
             </td>
           </tr>
           <tr class="doc-section-item">
-            <td><code><span title="tempest_fastapi_sdk.rooms.registry.RoomPolicy.max_name_length">max_name_length</span></code></td>
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.max_name_length">max_name_length</span></code></td>
             <td>
                   <code><span title="int">int</span></code>
             </td>
             <td>
               <div class="doc-md-description">
                 <p>Characters kept of a player name.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.max_rooms_per_owner">max_rooms_per_owner</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Rooms one owner may hold open at
+once, counting rooms whose creator dropped and that wait out the
+grace window; beyond it <code>create</code> is refused with
+<code>too_many_rooms</code>. Without it one account, or one address,
+filled <code>max_rooms</code> and every other player got
+<code>server_full</code>. <code>None</code> disables the cap.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.max_failed_joins">max_failed_joins</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>join</code> attempts naming no open room
+one connection may make; the next <code>join</code> is refused with
+<code>too_many_attempts</code> and the connection is closed with
+:data:<code>TOO_MANY_ATTEMPTS_CLOSE_CODE</code>. A 4-character code has
+<code>32**4</code> values, so an unthrottled connection found one of
+1000 open rooms in about a thousand guesses. <code>None</code> disables
+the limit.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.max_failed_joins_per_owner">max_failed_joins_per_owner</span></code></td>
+            <td>
+                  <code><span title="int">int</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Failed <code>join</code> attempts
+one owner may make within <code>failed_join_window_seconds</code>, across
+all of its connections; beyond it every <code>join</code> of that owner
+is refused with <code>too_many_attempts</code> until the window ends.
+<code>None</code> disables the limit.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.rooms.policy.RoomPolicy.failed_join_window_seconds">failed_join_window_seconds</span></code></td>
+            <td>
+                  <code><span title="float">float</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Length of the window of
+<code>max_failed_joins_per_owner</code>.</p>
               </div>
             </td>
           </tr>
@@ -15944,7 +16117,8 @@ JSON <code>data</code> must be an object whose <code>type</code> is listed here.
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.snapshots.RoomState&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.snapshots.RoomState">RoomState</a></span> <span class="o">=</span> <span class="s2">"lobby"</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">owner</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -16026,6 +16200,18 @@ JSON <code>data</code> must be an object whose <code>type</code> is listed here.
             <td>
               <div class="doc-md-description">
                 <p><code>lobby</code> or <code>playing</code>.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><span title="tempest_fastapi_sdk.rooms.registry.Room.owner">owner</span></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Who the room is charged to under
+<code>max_rooms_per_owner</code>: the creator's identity or client key.</p>
               </div>
             </td>
           </tr>
@@ -16992,7 +17178,7 @@ dropped player.</p>
 
 
 
-<h2 id="tempest_fastapi_sdk.rooms.registry.BROADCAST_SLOT" class="doc doc-heading">
+<h2 id="tempest_fastapi_sdk.rooms.policy.BROADCAST_SLOT" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">BROADCAST_SLOT</span>
 
 
@@ -17000,13 +17186,40 @@ dropped player.</p>
       <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
   </span>
 
-<a href="#tempest_fastapi_sdk.rooms.registry.BROADCAST_SLOT" class="headerlink" title="Permanent link">&para;</a></h2>
+<a href="#tempest_fastapi_sdk.rooms.policy.BROADCAST_SLOT" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">BROADCAST_SLOT</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">=</span> <span class="mi">255</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
 
         <p>Destination slot of a binary frame meant for every other player.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="tempest_fastapi_sdk.rooms.policy.TOO_MANY_ATTEMPTS_CLOSE_CODE" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">TOO_MANY_ATTEMPTS_CLOSE_CODE</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.rooms.policy.TOO_MANY_ATTEMPTS_CLOSE_CODE" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">TOO_MANY_ATTEMPTS_CLOSE_CODE</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span> <span class="o">=</span> <span class="mi">4429</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Close code sent to a connection that ran out of failed <code>join</code> attempts.</p>
+<p>In the application range of RFC 6455, mirroring HTTP <code>429</code>. The client
+gets <code>{"type": "error", "code": "too_many_attempts"}</code> first, then the
+close (over TCP, the <code>{"type": "close"}</code> frame).</p>
 
     </div>
 
@@ -17071,13 +17284,17 @@ dropped player.</p>
 
 <a href="#tempest_fastapi_sdk.rooms.session.RoomSession" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">RoomSession</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomRegistry">RoomRegistry</a></span><span class="p">,</span> <span class="n">peer</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomPeer&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomPeer&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomPeer">RoomPeer</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">identity</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomIdentity&lt;/span&gt;
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">registry</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomRegistry&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomRegistry&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomRegistry">RoomRegistry</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">peer</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomPeer&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomPeer&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomPeer">RoomPeer</a></span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">identity</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomIdentity&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomIdentity&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomIdentity">RoomIdentity</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.registry.RoomIdentity&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.registry.RoomIdentity">RoomIdentity</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">client_key</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -17218,6 +17435,25 @@ dropped player.</p>
 the handshake (the WebSocket <code>?token=</code>); <code>None</code> resolves
 the <code>token</code> field of <code>create</code> / <code>join</code> when the registry
 requires one.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>client_key</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Who a guest connection is charged to
+under <code>max_rooms_per_owner</code> and
+<code>max_failed_joins_per_owner</code> (the transports pass the peer
+address). <code>None</code> charges a guest to nobody.</p>
               </div>
             </td>
             <td>
@@ -17691,7 +17927,9 @@ one transport saw a different <code>ping</code> on the other.</p>
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.websocket.DEFAULT_GAME_ROOM_PATH&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.websocket.DEFAULT_GAME_ROOM_PATH">DEFAULT_GAME_ROOM_PATH</a></span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">tags</span><span class="p">:</span> <span class="n"><span title="list">list</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">client_key</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="fastapi.WebSocket">WebSocket</span></span><span class="p">],</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;peer_address&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.websocket.peer_address&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.websocket.peer_address">peer_address</a></span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">close_on_token_expiry</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="fastapi.APIRouter">APIRouter</span></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -17699,7 +17937,8 @@ one transport saw a different <code>ping</code> on the other.</p>
         <p>Build the router of a game room server.</p>
 <p>One endpoint. With an identity resolver on the registry, the token comes
 in <code>?token=</code> and a missing or bad one is closed with <code>4401</code> before
-the handshake completes; without one, players are guests.</p>
+the handshake completes; without one, players are guests. When the
+token is a JWT, the socket is also closed with <code>4401</code> at its <code>exp</code>.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -17782,6 +18021,45 @@ the handshake completes; without one, players are guests.</p>
             </td>
             <td>
                   <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>client_key</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Callable">Callable</span>[[<span title="fastapi.WebSocket">WebSocket</span>], <span title="str">str</span> | None]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Who a guest
+connection is charged to under the policy's per-owner limits
+(<code>max_rooms_per_owner</code>, <code>max_failed_joins_per_owner</code>).
+Defaults to :func:<code>peer_address</code>; return <code>None</code> to charge
+guests to nobody.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;peer_address&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.websocket.peer_address&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.websocket.peer_address">peer_address</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>close_on_token_expiry</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>With an identity resolver, close the
+socket with <code>4401</code> when the token's <code>exp</code> passes; a token
+that is not a JWT has none and is not bounded. <code>True</code>
+(default); <code>False</code> keeps the handshake-only lifetime.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
             </td>
           </tr>
       </tbody>
@@ -18320,6 +18598,95 @@ string falls back to the room's <code>"Player &lt;n&gt;"</code>.</p>
 
 
   </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="tempest_fastapi_sdk.rooms.websocket.peer_address" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">peer_address</span>
+
+
+<a href="#tempest_fastapi_sdk.rooms.websocket.peer_address" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">peer_address</span><span class="p">(</span><span class="n">ws</span><span class="p">:</span> <span class="n"><span title="fastapi.WebSocket">WebSocket</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Return the client address of a socket, the default room client key.</p>
+<p>It is the address the ASGI server reports. Behind a reverse proxy that
+is the proxy's unless the server rewrites it from a trusted forwarding
+header (uvicorn <code>--proxy-headers</code> with <code>--forwarded-allow-ips</code>);
+otherwise every guest shares one key and one owner budget. Pass another
+<code>client_key</code> to :func:<code>make_game_room_router</code> in that case.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>ws</code>
+            </td>
+            <td>
+                  <code><span title="fastapi.WebSocket">WebSocket</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The socket.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>str | None: <code>ws.client.host</code>, or <code>None</code> when the server gave no</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>client.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
 
     </div>
 
@@ -19566,6 +19933,104 @@ a graceful close would wait for the buffer to drain.</p>
 
 
         <p>The server already holds its maximum number of rooms.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.rooms.errors.TooManyRoomsError" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">TooManyRoomsError</span>
+
+
+<a href="#tempest_fastapi_sdk.rooms.errors.TooManyRoomsError" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">TooManyRoomsError</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.errors.RoomError&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.errors.RoomError">RoomError</a></code></p>
+
+
+
+        <p>The owner already holds <code>max_rooms_per_owner</code> open rooms.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="tempest_fastapi_sdk.rooms.errors.TooManyAttemptsError" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">TooManyAttemptsError</span>
+
+
+<a href="#tempest_fastapi_sdk.rooms.errors.TooManyAttemptsError" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">TooManyAttemptsError</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RoomError&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.rooms.errors.RoomError&lt;/code&gt;)" href="#tempest_fastapi_sdk.rooms.errors.RoomError">RoomError</a></code></p>
+
+
+
+        <p>Too many <code>join</code> attempts named no open room; wait or reconnect later.</p>
 
 
 

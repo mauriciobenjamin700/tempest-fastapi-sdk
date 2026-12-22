@@ -230,6 +230,9 @@ def wire_dedup(mq: MessageBroker, redis: object) -> None:
 !!! warning "A concurrent delivery is rejected, not acknowledged"
     If another worker holds the claim, this copy raises `ConcurrentDeliveryError` and the broker rejects it. Acknowledging would be dangerous: the in-flight worker may still fail, and the copy that could have retried would be gone.
 
+!!! info "The key is per subscriber, not just the id"
+    Every copy of a fan-out carries the same `message_id`. So the claim key is `<subscriber>|<id>`, where the subscriber is the queue (and exchange) on RabbitMQ, topic + `group_id` on Kafka, subject + queue group on NATS and channel + stream group on Redis. Each queue bound to an exchange and each consumer group runs its copy once; a redelivery to the same subscriber is still skipped, and competing replicas of one queue share the key. Up to 1.6.1 the key was the bare id, and on a fan-out the first subscriber to finish made every other one skip the message silently (`tests/queue/test_dedup_scope.py`). `mq.deduplicate(store, per_consumer=False)` restores the old key, for when no two subscribers are meant to see the same message.
+
 !!! note "`MemoryDedupStore` in tests and on a single replica"
     Message ids are unique by design, so almost no mark is read twice. Every 1000 operations `MemoryDedupStore` drops every expired mark, keeping the table at the marks still inside their TTL. `MemoryDedupStore(max_entries=50_000)` sets a hard ceiling: with the table full, expired marks go first and then the mark written longest ago — a redelivery of that message is treated as new and runs the handler again.
 

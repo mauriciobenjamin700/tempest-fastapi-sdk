@@ -13352,7 +13352,9 @@ path, então provedor desconhecido é rota desconhecida.</p>
 logada na conta do atacante, entregando o que digitar ali. O router faz a
 comparação com <code>hmac.compare_digest</code> e o cookie carrega a chave do provedor
 junto do valor aleatório, então um <code>state</code> sorteado para o Google não vale
-no callback do GitHub.</p>
+no callback do GitHub. <em>(v1.7.0+)</em> O cookie guarda um nonce que nunca
+aparece numa URL e o <code>state</code> é o SHA-256 dele, então a URL do callback
+lida num log não serve para entrar na conta da vítima.</p>
 <p>O cookie é sempre <code>SameSite=Lax</code>, <strong>independente de
 <code>AUTH_COOKIE_SAMESITE</code></strong>: o provedor devolve o usuário numa navegação
 top-level cross-site, e <code>Strict</code> reteria o cookie exatamente ali — todo

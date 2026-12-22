@@ -13143,6 +13143,10 @@ de classe até a v0.209.0. Nomear o parâmetro é o que permite traduzir
 <p class="admonition-title">Entrega concorrente é rejeitada, não ackada</p>
 <p>Se outro worker está com a claim, a cópia levanta <code>ConcurrentDeliveryError</code> e o broker rejeita. Ackar seria perigoso: o worker em voo ainda pode falhar, e a cópia que poderia retentar teria sumido.</p>
 </div>
+<div class="admonition info">
+<p class="admonition-title">A chave é por assinante, não só pelo id</p>
+<p>Toda cópia de um fan-out carrega o mesmo <code>message_id</code>. Por isso a chave da claim é <code>&lt;assinante&gt;|&lt;id&gt;</code>, em que o assinante é a fila (e o exchange) no RabbitMQ, tópico + <code>group_id</code> no Kafka, subject + queue group no NATS e canal + grupo do stream no Redis. Cada fila ligada a um exchange e cada consumer group roda a sua cópia uma vez; a redelivery para o mesmo assinante continua pulada, e réplicas concorrentes da mesma fila compartilham a chave. Até a 1.6.1 a chave era o id puro, e no fan-out o primeiro assinante a terminar fazia todos os outros pularem a mensagem em silêncio (<code>tests/queue/test_dedup_scope.py</code>). <code>mq.deduplicate(store, per_consumer=False)</code> volta à chave antiga, para quando nenhum par de assinantes deve ver a mesma mensagem.</p>
+</div>
 <div class="admonition note">
 <p class="admonition-title"><code>MemoryDedupStore</code> em teste e em réplica única</p>
 <p>Message id é único por construção, então quase nenhuma marca é lida duas vezes. A cada 1000 operações o <code>MemoryDedupStore</code> descarta toda marca expirada, e a tabela fica nas marcas ainda dentro do TTL. <code>MemoryDedupStore(max_entries=50_000)</code> põe teto rígido: com a tabela cheia, sai primeiro o que expirou e depois a marca gravada há mais tempo — uma redelivery dessa mensagem é tratada como nova e roda o handler de novo.</p>
