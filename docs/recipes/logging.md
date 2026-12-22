@@ -1160,31 +1160,20 @@ de path chega ao middleware com o token na URL — recusar o request no handler
 
 As URLs com credencial que o **próprio SDK** emite já saem escondidas por
 padrão, sem configuração: o segmento de token de `/activate/{token}`,
-`/password-reset/{token}`, `/email-change/{token}` e `/email-verify/{token}`
-(o link do e-mail com `AUTH_BACKEND_LINKS=True` só confere o token, sem
-consumi-lo, então ele continua resgatável depois da visita) e o valor de todo
-parâmetro `signature=` ou `*token=` da query, como o `signature` de uma URL
-assinada, e *(v1.7.0+)* o `code` e o `state` do callback OAuth
-(`/auth/oauth/{provider}/callback?code=...&state=...`). A linha sai como
-`GET /auth/password-reset/[REDACTED] 200`. Quem faz isso é
-`redact_request_url` (de `tempest_fastapi_sdk.core`: `redact_capability_url`
-mais `code=` / `state=`), ligado por `redact_capability_urls=True` (o
-default); desligue só se todo mundo que lê o log também pode resgatar esses
-links.
+`/password-reset/{token}`, `/email-change/{token}` e `/email-verify/{token}` (o
+link do e-mail com `AUTH_BACKEND_LINKS=True` segue resgatável após a visita), o
+valor de todo parâmetro `signature=` ou `*token=` da query, como o `signature`
+de uma URL assinada, e *(v1.7.0+)* o `code` e o `state` do callback OAuth. A
+linha sai como `GET /auth/password-reset/[REDACTED] 200`. Quem faz isso é
+`redact_request_url`, ligado por padrão (`redact_capability_urls=True`);
+desligue só se todo mundo que lê o log também pode resgatar esses links.
 
-*(v1.7.0+)* A mesma redação vale para todo outro lugar em que o SDK escreve o
-path de um request, porque o access log não é o único leitor:
-
-| Onde | O que sai | Desligar |
+| Também redigido *(v1.7.0+)* | O que sai | Desligar |
 | --- | --- | --- |
 | `register_exception_handlers` (500, `AppException`, `HTTPException`, validação, falha do `on_server_error`) | `path` do `extra=` e a mensagem, em `error.log` / `500.log` | não desliga |
-| `SlowRequestMiddleware` | `SlowRequestSample.path` e as linhas de falha do `tempest.slow_request` | `redact_capability_urls=False` |
-| `LatencyMiddleware` | `path` do exemplar, que o `RedisLatencyStore` guarda e o `LatencyRollup` copia para a tabela | `redact_capability_urls=False` |
-| `setup_tracing` | atributos `http.target`, `http.url`, `url.path`, `url.query` e `url.full` do span de request | `redact_capability_urls=False` |
-| `init_sentry` | spans (`before_send_span`, sentry-sdk 3.x) e transações (`before_send_transaction`, 2.x), com a mesma política do `before_send` | passe o hook em `**options` |
+| `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; o `path` do exemplar de latência (guardado pelo `RedisLatencyStore`, copiado pelo `LatencyRollup`); os atributos `http.target`, `http.url` e `url.*` do span; spans (`before_send_span`, 3.x) e transações (`before_send_transaction`, 2.x) do Sentry, com a política do `before_send` | `redact_capability_urls=False`; no `init_sentry`, passe o hook em `**options` |
 
-Para segredo seu na URL, `redact` é a costura, aplicada ao path e à query
-separadamente, **depois** da redação acima:
+Segredo seu na URL passa pelo `redact`, no path e na query, **depois** disso:
 
 ```python
 # src/api/app.py
