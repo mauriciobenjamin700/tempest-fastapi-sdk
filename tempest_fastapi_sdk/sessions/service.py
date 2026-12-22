@@ -32,6 +32,7 @@ responsible for sending it as a cookie.
 from __future__ import annotations
 
 import warnings
+from collections.abc import Sequence
 from datetime import timedelta
 from typing import TYPE_CHECKING
 from uuid import UUID
@@ -40,6 +41,7 @@ from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.exceptions import (
     NotFoundException,
     UnauthorizedException,
@@ -257,7 +259,7 @@ class SessionAuth:
             raise UnauthorizedException(message="invalid email or password")
         if not await self.passwords.verify_async(password, user_obj.hashed_password):
             raise UnauthorizedException(message="invalid email or password")
-        if not user_obj.is_active:
+        if not account_is_live(user_obj):
             raise UnauthorizedException(message="invalid email or password")
         user_obj.last_login_at = utcnow()
         await session.flush()
@@ -339,6 +341,7 @@ class SessionAuth:
         ip: str | None = None,
         user_agent: str | None = None,
         previous_session_id: str | None = None,
+        amr: Sequence[str] = (),
     ) -> tuple[Session, str]:
         """Mint a brand-new session for ``user_id``.
 
@@ -357,6 +360,10 @@ class SessionAuth:
                 request already carries a session cookie — typical
                 during step-up login. Ignored when
                 ``SESSION_ROTATE_ON_LOGIN`` is ``False``.
+            amr (Sequence[str]): RFC 8176 methods the login proved, stored
+                in :attr:`Session.amr` with the session's first write —
+                ``("pwd",)`` after a password, ``("pwd", "otp")`` after a
+                second factor. Defaults to none recorded.
 
         Returns:
             tuple[Session, str]: The persisted session row and the
@@ -377,6 +384,7 @@ class SessionAuth:
             ip=ip,
             user_agent=user_agent,
             data={},
+            amr=list(amr),
         )
         await self.store.set(session)
         return session, plaintext

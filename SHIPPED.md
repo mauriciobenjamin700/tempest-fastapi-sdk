@@ -6438,3 +6438,23 @@ extrator é logada em `tempest.slow_request` e nunca vira 500.
 `pool_wait_ms` vem do escopo `track_pool_wait()` (#1122), `None` sem
 `PoolMetrics` anexado. Testes: `tests/api/test_slow_request.py`.
 Receita: `docs/recipes/http/slow-requests.md`.
+
+## Credencial com vida curta: login de sessão, conta apagada e socket aberto
+
+Três brechas de ciclo de vida da auth fechadas juntas. `make_session_router`
+ganhou `login_throttle=`, `login_ip_throttle=` e `is_mfa_enrolled=`: o
+`POST /login` gasta o mesmo orçamento por e-mail dos routers de auth
+(`throttled_password_check` em `auth/_login_flow.py`, que o `throttled_login`
+também usa), recusa com `403 MFA_REQUIRED` a conta com TOTP confirmado e grava
+`amr=["pwd"]` pelo novo `SessionAuth.login(..., amr=...)`. Todo leitor de
+principal do SDK passa por `account_is_live` (`db/_account_state.py`), que
+recusa `is_active = False` **e** `SoftDeleteMixin.deleted_at` preenchido.
+`make_websocket_router` e `make_game_room_router` fecham com `4401` no `exp`
+do JWT (`close_on_token_expiry=True`, `websockets/_token_lifetime.py`);
+`WebSocketHub.disconnect_user` e `SSEBroker.close_channel` /
+`SSEBroker.disconnect_user` são os revokers do `add_session_revoker`, e o
+`UserAuthService.sse_router` registra o do broker sozinho. Testes:
+`tests/sessions/test_router_login_policy.py`,
+`tests/auth/test_soft_deleted_account.py`,
+`tests/websockets/test_token_lifetime.py`, `tests/rooms/test_token_expiry.py`
+e `tests/sse/test_broker_revocation.py`.

@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy import or_, select, update
 
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.db.mixins import MFAMixin
 from tempest_fastapi_sdk.db.user_model import BaseUserModel
 from tempest_fastapi_sdk.utils.datetime import utcnow
@@ -420,7 +421,7 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
             raise AdminAuthError("Invalid credentials")
         if not await asyncio.to_thread(user.check_password, password):
             raise AdminAuthError("Invalid credentials")
-        if not user.is_active:
+        if not account_is_live(user):
             raise AdminAuthError("Account disabled")
         if not self.is_authorized(user):
             raise AdminAuthError("This account is not authorized for /admin")
@@ -457,7 +458,7 @@ class UserModelAuthBackend(AdminAuthBackend[BaseUserModel]):
             select(self.user_model).where(self.user_model.id == uid)
         )
         user = result.scalar_one_or_none()
-        if user is None or not user.is_active or not self.is_authorized(user):
+        if user is None or not account_is_live(user) or not self.is_authorized(user):
             return None
         if self.require_mfa and not self.mfa_enabled(user):
             return None

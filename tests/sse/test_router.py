@@ -865,3 +865,19 @@ class TestOpenStreamOutlivesTheTicket:
 
         assert stack.service.jwt.decode_or_none(ticket) is None
         assert late_seen.is_set()
+
+
+class TestSessionRevokerRegistration:
+    """``sse_router`` hands the broker's ``disconnect_user`` to the service."""
+
+    async def test_default_channel_registers_the_broker(self, stack: _Stack) -> None:
+        """A revocation of the user's sessions ends their streams too."""
+        stack.service.sse_router(stack.broker)
+
+        assert stack.broker.disconnect_user in stack.service.session_revokers
+
+    async def test_custom_channel_registers_nothing(self, stack: _Stack) -> None:
+        """The service cannot tell which custom channel is the user's."""
+        stack.service.sse_router(stack.broker, channel_for=lambda user: "shared")
+
+        assert stack.broker.disconnect_user not in stack.service.session_revokers

@@ -19,6 +19,7 @@ from tempest_fastapi_sdk.auth._service_accounts import (
 from tempest_fastapi_sdk.auth.locale import (
     default_display_name,
 )
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.exceptions import (
     OAuthAccountInactiveException,
     OAuthAccountNotLinkedException,
@@ -318,7 +319,7 @@ class AuthOAuthFlows(AuthAccountFlows):
             select(self.user_model).where(self.user_model.id == user_id)
         )
         user: BaseUserModel | None = result.scalar_one_or_none()
-        if user is None or not user.is_active:
+        if user is None or not account_is_live(user):
             raise OAuthAccountInactiveException(
                 details={"user_id": str(user_id)},
             )
@@ -411,7 +412,7 @@ class AuthOAuthFlows(AuthAccountFlows):
                 raise OAuthEmailTakenException(
                     details={"email": email, "provider": profile.provider},
                 )
-            if not existing.is_active:
+            if not account_is_live(existing):
                 raise OAuthAccountInactiveException(
                     details={"email": email, "provider": profile.provider},
                 )

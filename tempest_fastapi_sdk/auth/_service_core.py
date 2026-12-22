@@ -98,9 +98,10 @@ factor turns on. ``is_admin`` and ``id`` are never something a sign-up form
 decides, and neither are the bookkeeping columns the SDK models keep:
 ``last_login_at`` (written by login), ``created_at`` / ``updated_at`` (the
 database clock), ``deleted_at`` (:class:`~tempest_fastapi_sdk.db.SoftDeleteMixin`
--- a row born deleted hides itself from every query) and ``created_by`` /
-``updated_by`` (:class:`~tempest_fastapi_sdk.db.AuditMixin`, which would let a
-sign-up claim another principal authored it). On top of this set, every
+-- a row born deleted is refused by every SDK login and user dependency)
+and ``created_by`` / ``updated_by``
+(:class:`~tempest_fastapi_sdk.db.AuditMixin`, which would let a sign-up
+claim another principal authored it). On top of this set, every
 column the user model declares in
 ``__secret_columns__`` (:meth:`~tempest_fastapi_sdk.BaseModel.get_secret_columns`)
 is refused too, so a credential column a project adds is covered without

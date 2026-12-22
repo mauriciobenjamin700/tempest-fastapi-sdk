@@ -13,6 +13,7 @@ waits ``reconnect_grace_seconds`` for a ``resume``.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 from collections.abc import Collection
@@ -30,6 +31,7 @@ from tempest_fastapi_sdk.rooms.registry import (
 from tempest_fastapi_sdk.rooms.session import RoomSession, hello_message, ping_message
 from tempest_fastapi_sdk.settings import WebSocketSettings
 from tempest_fastapi_sdk.utils.token_types import ACCESS_TOKEN_TYPE
+from tempest_fastapi_sdk.websockets._token_lifetime import token_deadline
 from tempest_fastapi_sdk.websockets.heartbeat import heartbeat
 from tempest_fastapi_sdk.websockets.router import make_jwt_bearer_resolver
 
@@ -147,12 +149,14 @@ def make_game_room_router(
     settings: WebSocketSettings,
     path: str = DEFAULT_GAME_ROOM_PATH,
     tags: list[str] | None = None,
+    close_on_token_expiry: bool = True,
 ) -> APIRouter:
     """Build the router of a game room server.
 
     One endpoint. With an identity resolver on the registry, the token comes
     in ``?token=`` and a missing or bad one is closed with ``4401`` before
-    the handshake completes; without one, players are guests.
+    the handshake completes; without one, players are guests. When the
+    token is a JWT, the socket is also closed with ``4401`` at its ``exp``.
 
     Args:
         registry (RoomRegistry): The rooms; one per game server.
@@ -161,6 +165,10 @@ def make_game_room_router(
             (a larger frame is closed with ``1009``).
         path (str): Mount path.
         tags (list[str] | None): OpenAPI tags; defaults to ``["rooms"]``.
+        close_on_token_expiry (bool): With an identity resolver, close the
+            socket with ``4401`` when the token's ``exp`` passes; a token
+            that is not a JWT has none and is not bounded. ``True``
+            (default); ``False`` keeps the handshake-only lifetime.
 
     Returns:
         APIRouter: Ready for ``app.include_router``.
@@ -194,23 +202,34 @@ def make_game_room_router(
             max_message_bytes=settings.WS_MAX_MESSAGE_BYTES,
             ping_message=ping_message(),
         ) as live:
+            deadline = (
+                token_deadline(token)
+                if registry.requires_identity and close_on_token_expiry
+                else None
+            )
+            close_code = status.WS_1000_NORMAL_CLOSURE
             try:
-                await peer.send_json(hello_message(registry, live.interval_seconds))
-                while True:
-                    frame = await ws.receive()
-                    if frame["type"] == "websocket.disconnect":
-                        break
-                    if frame.get("bytes") is not None:
-                        await session.handle_binary(frame["bytes"])
-                    elif frame.get("text") is not None:
-                        await session.handle_text(frame["text"])
+                async with asyncio.timeout_at(deadline) as lifetime:
+                    await peer.send_json(hello_message(registry, live.interval_seconds))
+                    while True:
+                        frame = await ws.receive()
+                        if frame["type"] == "websocket.disconnect":
+                            break
+                        if frame.get("bytes") is not None:
+                            await session.handle_binary(frame["bytes"])
+                        elif frame.get("text") is not None:
+                            await session.handle_text(frame["text"])
             except WebSocketDisconnect:
                 pass
+            except TimeoutError:
+                if not lifetime.expired():
+                    raise
+                close_code = UNAUTHORIZED_CLOSE_CODE
             finally:
                 await session.close()
                 if ws.application_state != WebSocketState.DISCONNECTED:
                     with contextlib.suppress(Exception):
-                        await ws.close(code=status.WS_1000_NORMAL_CLOSURE)
+                        await ws.close(code=close_code)
 
     return router
 
