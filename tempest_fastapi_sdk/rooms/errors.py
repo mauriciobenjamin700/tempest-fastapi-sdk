@@ -51,6 +51,18 @@ class ServerFullError(RoomError):
     code = "server_full"
 
 
+class TooManyRoomsError(RoomError):
+    """The owner already holds ``max_rooms_per_owner`` open rooms."""
+
+    code = "too_many_rooms"
+
+
+class TooManyAttemptsError(RoomError):
+    """Too many ``join`` attempts named no open room; wait or reconnect later."""
+
+    code = "too_many_attempts"
+
+
 class ProtocolVersionError(RoomError):
     """The client speaks another protocol version than the server."""
 
@@ -126,5 +138,7 @@ __all__: list[str] = [
     "RoomInMatchError",
     "RoomNotFoundError",
     "ServerFullError",
+    "TooManyAttemptsError",
+    "TooManyRoomsError",
     "UnauthorizedError",
 ]

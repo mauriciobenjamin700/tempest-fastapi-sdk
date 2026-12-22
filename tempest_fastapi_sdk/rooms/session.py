@@ -36,7 +36,10 @@ from tempest_fastapi_sdk.rooms.errors import (
     BadRequestError,
     NotInRoomError,
     RoomError,
+    RoomNotFoundError,
+    TooManyAttemptsError,
 )
+from tempest_fastapi_sdk.rooms.policy import TOO_MANY_ATTEMPTS_CLOSE_CODE
 from tempest_fastapi_sdk.rooms.registry import (
     Room,
     RoomIdentity,
@@ -105,6 +108,7 @@ class RoomSession:
         peer: RoomPeer,
         *,
         identity: RoomIdentity | None = None,
+        client_key: str | None = None,
     ) -> None:
         """Start a session.
 
@@ -115,11 +119,17 @@ class RoomSession:
                 the handshake (the WebSocket ``?token=``); ``None`` resolves
                 the ``token`` field of ``create`` / ``join`` when the registry
                 requires one.
+            client_key (str | None): Who a guest connection is charged to
+                under ``max_rooms_per_owner`` and
+                ``max_failed_joins_per_owner`` (the transports pass the peer
+                address). ``None`` charges a guest to nobody.
         """
         self.registry: RoomRegistry = registry
         self.peer: RoomPeer = peer
         self.room: Room | None = None
         self.member: RoomMember | None = None
+        self.client_key: str | None = client_key
+        self.failed_joins: int = 0
         self._identity: RoomIdentity | None = identity
 
     async def handle_text(self, raw: str) -> None:
@@ -265,30 +275,53 @@ class RoomSession:
             name=_text(message.get("name")),
             version=_text(message.get("version")),
             identity=identity,
+            owner=self.client_key,
         )
         await self._welcome(room, member, resumed=False)
 
     async def _join(self, message: dict[str, Any]) -> None:
         """Handle ``join``.
 
+        A ``join`` naming no open room counts against the policy's
+        ``max_failed_joins``; once the connection used them up, the next
+        ``join`` is refused with ``too_many_attempts`` and the connection
+        is closed with :data:`TOO_MANY_ATTEMPTS_CLOSE_CODE`, so codes cannot
+        be enumerated on one connection.
+
         Args:
             message (dict[str, Any]): The message.
 
         Raises:
             BadRequestError: When ``code`` is missing.
+            RoomNotFoundError: When no open room has the code.
+            TooManyAttemptsError: When the owner is throttled by the
+                registry.
         """
         self._not_seated()
+        limit = self.registry.policy.max_failed_joins
+        if limit is not None and self.failed_joins >= limit:
+            await self.refuse(
+                TooManyAttemptsError("too many join attempts on this connection"),
+                "join",
+            )
+            await self.peer.close(TOO_MANY_ATTEMPTS_CLOSE_CODE, "too many attempts")
+            return
         code = _text(message.get("code"))
         if not code:
             raise BadRequestError("join needs a 'code'")
         identity = await self._identity_for(message)
-        room, member = await self.registry.join(
-            code,
-            self.peer,
-            name=_text(message.get("name")),
-            version=_text(message.get("version")),
-            identity=identity,
-        )
+        try:
+            room, member = await self.registry.join(
+                code,
+                self.peer,
+                name=_text(message.get("name")),
+                version=_text(message.get("version")),
+                identity=identity,
+                owner=self.client_key,
+            )
+        except (RoomNotFoundError, TooManyAttemptsError):
+            self.failed_joins += 1
+            raise
         await self._welcome(room, member, resumed=False)
 
     async def _resume(self, message: dict[str, Any]) -> None:

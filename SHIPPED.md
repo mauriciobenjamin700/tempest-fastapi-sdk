@@ -4967,6 +4967,15 @@ limita cada escrita a um jogador (`_delivery.py`); quem estoura é fechado com
 serializado uma vez (`send_text` nos dois peers). Testes:
 `tests/rooms/test_send_timeout.py`.
 
+**Limites por dono e `join` falho (auditoria run-2, 2026-12-22):**
+`RoomPolicy` (agora em `policy.py`, ainda importável de `registry`) ganha
+`max_rooms_per_owner` (8), `max_failed_joins` (5 por conexão, fecha com
+`TOO_MANY_ATTEMPTS_CLOSE_CODE` `4429`), `max_failed_joins_per_owner` (20) e
+`failed_join_window_seconds` (60); o dono é o `player_id` da identidade ou a
+`client_key` do transporte (`peer_address` no WebSocket, `peername` no TCP;
+`make_game_room_router(client_key=...)`). Recusas `too_many_rooms` e
+`too_many_attempts`. Testes: `tests/rooms/test_abuse_limits.py`.
+
 ### Anexo de e-mail em memória e com tipo certo (#797, 2026-11-20)
 
 `utils/email.py`: `EmailAttachment` (frozen dataclass: `filename`, `content`,
