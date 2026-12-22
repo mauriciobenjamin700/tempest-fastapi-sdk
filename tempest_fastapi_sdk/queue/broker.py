@@ -531,6 +531,7 @@ class MessageBroker(
         store: DedupStore,
         *,
         ttl_seconds: int = DEFAULT_DEDUP_TTL_SECONDS,
+        per_consumer: bool = True,
     ) -> None:
         """Run each message id at most once, across redeliveries.
 
@@ -554,9 +555,20 @@ class MessageBroker(
             ttl_seconds (int): How long an id is remembered. Must outlive
                 the retry topology's total delay, or the last retry runs
                 as if the message were new.
+            per_consumer (bool): Key each claim on the consuming
+                subscriber (queue, topic + ``group_id``, subject + queue
+                group, channel + stream group) as well as the message id,
+                so every queue of a fan-out and every consumer group runs
+                its copy once. ``False`` keys on the bare id: one id runs
+                once across every subscriber sharing ``store``, which
+                silently drops the copies of a fan-out.
         """
         self.broker.add_middleware(
-            make_dedup_middleware(store, ttl_seconds=ttl_seconds),
+            make_dedup_middleware(
+                store,
+                ttl_seconds=ttl_seconds,
+                per_consumer=per_consumer,
+            ),
         )
 
     def enable_tracing(self) -> None:

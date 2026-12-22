@@ -60,13 +60,16 @@ falha se um voltar. O fluxo inteiro roda nesta máquina:
    lugar onde a suíte roda antes de uma tag.**
 2. `git push origin main && git push origin vX.Y.Z` — manual, com
    confirmação do usuário.
-3. `make publish VERSION=X.Y.Z` (num checkout limpo da tag, com
-   `UV_PUBLISH_TOKEN` no ambiente) confere `HEAD` = tag empurrada e na
+3. `make publish VERSION=X.Y.Z` (num checkout limpo da tag; o token do PyPI
+   é digitado no prompt ou chega pelo stdin, e o script recusa
+   `UV_PUBLISH_TOKEN` exportado) confere `HEAD` = tag empurrada e na
    `origin/main`, tag × `pyproject` × `__version__` × `uv.lock`, a seção do
    CHANGELOG, `uv lock --check` e `make audit`; builda em `dist/` limpo,
    `twine check`, confere a wheel e faz o smoke da instalação base; só então
    `uv publish` e `gh release create` (API, não Actions). `DRY_RUN=1` faz tudo
-   menos os dois últimos, sem token. Guard: `tests/test_publish_guard.py`.
+   menos os dois últimos, sem token. Só o `uv publish` recebe o token, e o
+   smoke instala as dependências do `uv.lock` com hash. Guards:
+   `tests/test_publish_guard.py` e `tests/test_publish_token_guard.py`.
 4. `make docs-deploy` (num checkout limpo da `origin/main`) builda o site uma
    vez com `mkdocs build --strict`, confere os dois locales e empurra aquele
    diretório para a `gh-pages` (`ghp-import`). O Pages serve "Deploy from a

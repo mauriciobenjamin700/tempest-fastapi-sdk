@@ -220,7 +220,7 @@ async def serve_game_rooms_tcp(
             with contextlib.suppress(OSError):
                 raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         peer = TCPRoomPeer(writer)
-        session = RoomSession(registry, peer)
+        session = RoomSession(registry, peer, client_key=_peer_host(writer))
         pinger = asyncio.create_task(_ping(peer, heartbeat_seconds))
         try:
             await peer.send_json(hello_message(registry, heartbeat_seconds))
@@ -242,6 +242,22 @@ async def serve_game_rooms_tcp(
                 await writer.wait_closed()
 
     return await asyncio.start_server(handle, host, port)
+
+
+def _peer_host(writer: asyncio.StreamWriter) -> str | None:
+    """Return the client address of a stream, the room client key over TCP.
+
+    Args:
+        writer (asyncio.StreamWriter): Outbound stream.
+
+    Returns:
+        str | None: The host of ``peername``, or ``None`` when the transport
+        has no address (a Unix socket).
+    """
+    peername = writer.get_extra_info("peername")
+    if isinstance(peername, tuple) and peername and isinstance(peername[0], str):
+        return peername[0]
+    return None
 
 
 async def _dispatch(session: RoomSession, kind: int, payload: bytes) -> None:

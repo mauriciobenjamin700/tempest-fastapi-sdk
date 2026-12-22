@@ -4967,6 +4967,15 @@ limita cada escrita a um jogador (`_delivery.py`); quem estoura é fechado com
 serializado uma vez (`send_text` nos dois peers). Testes:
 `tests/rooms/test_send_timeout.py`.
 
+**Limites por dono e `join` falho (auditoria run-2, 2026-12-22):**
+`RoomPolicy` (agora em `policy.py`, ainda importável de `registry`) ganha
+`max_rooms_per_owner` (8), `max_failed_joins` (5 por conexão, fecha com
+`TOO_MANY_ATTEMPTS_CLOSE_CODE` `4429`), `max_failed_joins_per_owner` (20) e
+`failed_join_window_seconds` (60); o dono é o `player_id` da identidade ou a
+`client_key` do transporte (`peer_address` no WebSocket, `peername` no TCP;
+`make_game_room_router(client_key=...)`). Recusas `too_many_rooms` e
+`too_many_attempts`. Testes: `tests/rooms/test_abuse_limits.py`.
+
 ### Anexo de e-mail em memória e com tipo certo (#797, 2026-11-20)
 
 `utils/email.py`: `EmailAttachment` (frozen dataclass: `filename`, `content`,
@@ -6447,3 +6456,17 @@ extrator é logada em `tempest.slow_request` e nunca vira 500.
 `pool_wait_ms` vem do escopo `track_pool_wait()` (#1122), `None` sem
 `PoolMetrics` anexado. Testes: `tests/api/test_slow_request.py`.
 Receita: `docs/recipes/http/slow-requests.md`.
+
+## Endurecimento de mídia e modelos (auditoria de segurança run-2)
+
+`FaceModelPack` ganha `detector_sha256`/`recognizer_sha256` (padrão `None`),
+`LIGHT_PACK`/`LARGE_PACK` fixam os digests, e `ensure_models` confere cada
+modelo ao extrair (antes de gravar no cache) e a cada chamada sobre o cache,
+com `OSError` no desvio. `ShareCardRenderer._clip` acha o corte por busca
+binária (`O(log n)` medições em vez de uma por caractere). A página do
+Mermaid aborta toda requisição que não seja `MERMAID_JS_URL` ou `data:`.
+`make_vision_router(max_concurrent=DEFAULT_MAX_CONCURRENT_IMAGE_DECODES,
+dependencies=None)` limita decodificações simultâneas (2; `None` sem limite)
+e aceita dependências de router. Testes: `tests/faces/test_model_digest.py`,
+`tests/share/test_card.py` (`TestClipCost`),
+`tests/slides/test_mermaid_egress.py`, `tests/vision/test_router.py`.

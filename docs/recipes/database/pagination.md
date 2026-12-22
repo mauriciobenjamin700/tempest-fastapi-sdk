@@ -234,6 +234,13 @@ PAGE_SIZE_TOO_LARGE {'page_size': 51, 'max_page_size': 50}
 - Sem `orderable_columns` no repository, qualquer coluna mapeada ainda ordena
   — mas a recusa de um nome que não é coluna sai com `details` só com
   `{"order_by": ...}`, sem a chave `allowed`.
+- `hashed_password` e as colunas de `__secret_columns__` do model nunca
+  ordenam, com ou sem `orderable_columns`: a recusa é a mesma
+  `OrderByNotAllowedException` (422), e declarar uma delas em
+  `orderable_columns` levanta `ValueError` na construção. O `next_cursor` do
+  `cursor_paginate` carrega o valor de ordenação da última linha em base64
+  sem assinatura, então ordenar por `hashed_password` entregava o hash ao
+  cliente. É o mesmo conjunto que a busca textual recusa.
 - Nome declarado que não é coluna do model levanta `ValueError` na
   construção do repository: um typo na declaração recusaria, em todo
   request, exatamente a coluna que você queria liberar.
