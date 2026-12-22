@@ -591,16 +591,12 @@ your own that starts from either keeps diagrams inside the page.
     PDF without notice.
 
     It is the **only** request the page may make: a Playwright route
-    handler aborts every other URL (only `data:` passes, since it reaches no
-    host). The diagram text is the caller's and may carry
-    `url(http://...)` in the `themeCSS` of a `%%{init}%%` or in a `style`;
-    the handler does not rely on Mermaid's sanitizer to drop it. Without it,
-    a URL that got through would be fetched by Chromium from the server, an
-    internal service or the cloud metadata address included. Measured in
-    `tests/slides/test_mermaid_egress.py`: a stand-in Mermaid that injects
-    `@font-face`, `background:url(...)`, `<img>` and `fetch` pointing at a
-    loopback listener — without the handler the listener gets all four
-    requests; with it, only the script's.
+    handler aborts every other URL (only `data:` passes). Diagram text is the
+    caller's and may carry `url(http://...)` in a `%%{init}%%` `themeCSS` or
+    a `style`, so the handler does not rely on Mermaid's sanitizer. Measured
+    in `tests/slides/test_mermaid_egress.py`: a stand-in Mermaid that injects
+    `@font-face`, `background:url(...)`, `<img>` and `fetch` at a loopback
+    listener gets all four without the handler and only the script with it.
 
 !!! info "Why it is a separate extra, and out of `[all]`"
     Playwright asks for a browser download (`playwright install chromium`)
