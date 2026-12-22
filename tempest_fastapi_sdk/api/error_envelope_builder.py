@@ -19,6 +19,8 @@ from typing import Any
 from fastapi import Request
 from fastapi.encoders import jsonable_encoder
 
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ErrorEnvelopeContext:
@@ -96,7 +98,7 @@ def _render_envelope(
         log.exception(
             "envelope_builder failed for %s %s (%s); answering the SDK envelope",
             context.request.method,
-            context.request.url.path,
+            redact_request_url(context.request.url.path),
             context.code,
         )
         return fallback

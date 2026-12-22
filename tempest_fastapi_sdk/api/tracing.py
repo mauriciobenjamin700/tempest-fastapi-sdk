@@ -38,13 +38,32 @@ Design notes:
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Any
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, Final
+
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
     from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.trace import Span
     from sqlalchemy.engine import Engine
     from sqlalchemy.ext.asyncio import AsyncEngine
+
+_URL_SPAN_ATTRIBUTES: Final[tuple[str, ...]] = (
+    "http.target",
+    "http.url",
+    "url.full",
+    "url.path",
+    "url.query",
+)
+"""Server span attributes that carry the request path or query.
+
+``http.target`` / ``http.url`` are the attributes of the old HTTP semantic
+conventions, ``url.path`` / ``url.query`` / ``url.full`` the ones of the
+stable conventions; the ASGI instrumentation writes one set or both depending
+on ``OTEL_SEMCONV_STABILITY_OPT_IN``.
+"""
 
 
 def _require_otel() -> None:
@@ -72,6 +91,7 @@ def setup_tracing(
     sample_ratio: float = 1.0,
     resource_attributes: dict[str, str] | None = None,
     insecure: bool = True,
+    redact_capability_urls: bool = True,
 ) -> TracerProvider:
     """Install OpenTelemetry tracing and auto-instrument the app.
 
@@ -126,6 +146,17 @@ def setup_tracing(
         insecure (bool): Whether the OTLP gRPC channel is plaintext.
             Defaults to ``True`` (typical for an in-cluster collector).
             Ignored when ``otlp_endpoint`` is ``None``.
+        redact_capability_urls (bool): Rewrite the URL attributes of every
+            request span (``http.target``, ``http.url``, ``url.full``,
+            ``url.path``, ``url.query``) with
+            :func:`~tempest_fastapi_sdk.core.url_redaction.redact_request_url`
+            before export, so the token of ``/password-reset/{token}`` and
+            its siblings, the ``signature`` of a signed URL and the OAuth
+            callback's ``code`` / ``state`` never reach the trace backend.
+            Default ``True``: whoever reads the traces could otherwise
+            redeem those links. ``False`` exports the raw URL. Spans that
+            FastAPI's own telemetry produces when this function is called
+            too late (see the warning below) are not rewritten.
 
     Returns:
         TracerProvider: The installed (or already-installed) global
@@ -169,7 +200,9 @@ def setup_tracing(
 
     existing = trace.get_tracer_provider()
     if isinstance(existing, TracerProvider):
-        _instrument_fastapi(app, existing)
+        _instrument_fastapi(
+            app, existing, redact_capability_urls=redact_capability_urls
+        )
         if sqlalchemy_engine is not None:
             _instrument_sqlalchemy(sqlalchemy_engine)
         return existing
@@ -195,7 +228,7 @@ def setup_tracing(
     provider.add_span_processor(BatchSpanProcessor(exporter))
     trace.set_tracer_provider(provider)
 
-    _instrument_fastapi(app, provider)
+    _instrument_fastapi(app, provider, redact_capability_urls=redact_capability_urls)
     if sqlalchemy_engine is not None:
         _instrument_sqlalchemy(sqlalchemy_engine)
     if instrument_httpx:
@@ -204,12 +237,46 @@ def setup_tracing(
     return provider
 
 
-def _instrument_fastapi(app: FastAPI, provider: TracerProvider) -> None:
+def _redact_span_url_attributes(span: Span, scope: Mapping[str, object]) -> None:
+    """Rewrite the URL attributes of a request span without its credentials.
+
+    The ``server_request_hook`` :func:`setup_tracing` installs. The ASGI
+    instrumentation sets the URL attributes when it starts the span, and the
+    hook runs right after, before any exporter can see the span, so
+    overwriting them here is what keeps the raw value out of every exporter.
+
+    Args:
+        span (Span): The server span the instrumentation just started.
+        scope (Mapping[str, object]): The ASGI scope of the request. Not
+            used: the values are read back from the span.
+    """
+    del scope
+    if not span.is_recording():
+        return
+    attributes = getattr(span, "attributes", None)
+    if not isinstance(attributes, Mapping):
+        return
+    for name in _URL_SPAN_ATTRIBUTES:
+        value = attributes.get(name)
+        if isinstance(value, str):
+            redacted = redact_request_url(value)
+            if redacted != value:
+                span.set_attribute(name, redacted)
+
+
+def _instrument_fastapi(
+    app: FastAPI,
+    provider: TracerProvider,
+    *,
+    redact_capability_urls: bool,
+) -> None:
     """Attach FastAPI request instrumentation to the app.
 
     Args:
         app (FastAPI): The app to instrument.
         provider (TracerProvider): The tracer provider to bind spans to.
+        redact_capability_urls (bool): Install
+            :func:`_redact_span_url_attributes` as the server request hook.
     """
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
@@ -228,7 +295,13 @@ def _instrument_fastapi(app: FastAPI, provider: TracerProvider) -> None:
             RuntimeWarning,
             stacklevel=3,
         )
-    FastAPIInstrumentor.instrument_app(app, tracer_provider=provider)
+    FastAPIInstrumentor.instrument_app(
+        app,
+        tracer_provider=provider,
+        server_request_hook=(
+            _redact_span_url_attributes if redact_capability_urls else None
+        ),
+    )
 
 
 def _instrument_sqlalchemy(engine: Engine | AsyncEngine) -> None:

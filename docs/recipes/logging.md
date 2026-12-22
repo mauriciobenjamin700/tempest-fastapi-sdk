@@ -1160,17 +1160,20 @@ de path chega ao middleware com o token na URL — recusar o request no handler
 
 As URLs com credencial que o **próprio SDK** emite já saem escondidas por
 padrão, sem configuração: o segmento de token de `/activate/{token}`,
-`/password-reset/{token}`, `/email-change/{token}` e `/email-verify/{token}`
-(o link do e-mail com `AUTH_BACKEND_LINKS=True` só confere o token, sem
-consumi-lo, então ele continua resgatável depois da visita) e o valor de todo
-parâmetro `signature=` ou `*token=` da query, como o `signature` de uma URL
-assinada. A linha sai como `GET /auth/password-reset/[REDACTED] 200`. Quem faz
-isso é `redact_capability_url`, ligado por `redact_capability_urls=True` (o
-default); desligue só se todo mundo que lê o log também pode resgatar esses
-links.
+`/password-reset/{token}`, `/email-change/{token}` e `/email-verify/{token}` (o
+link do e-mail com `AUTH_BACKEND_LINKS=True` segue resgatável após a visita), o
+valor de todo parâmetro `signature=` ou `*token=` da query, como o `signature`
+de uma URL assinada, e *(v1.7.0+)* o `code` e o `state` do callback OAuth. A
+linha sai como `GET /auth/password-reset/[REDACTED] 200`. Quem faz isso é
+`redact_request_url`, ligado por padrão (`redact_capability_urls=True`);
+desligue só se todo mundo que lê o log também pode resgatar esses links.
 
-Para segredo seu na URL, `redact` é a costura, aplicada ao path e à query
-separadamente, **depois** da redação acima:
+| Também redigido *(v1.7.0+)* | O que sai | Desligar |
+| --- | --- | --- |
+| `register_exception_handlers` (500, `AppException`, `HTTPException`, validação, falha do `on_server_error`) | `path` do `extra=` e a mensagem, em `error.log` / `500.log` | não desliga |
+| `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; o `path` do exemplar de latência (guardado pelo `RedisLatencyStore`, copiado pelo `LatencyRollup`); os atributos `http.target`, `http.url` e `url.*` do span; spans (`before_send_span`, 3.x) e transações (`before_send_transaction`, 2.x) do Sentry, com a política do `before_send` | `redact_capability_urls=False`; no `init_sentry`, passe o hook em `**options` |
+
+Segredo seu na URL passa pelo `redact`, no path e na query, **depois** disso:
 
 ```python
 # src/api/app.py

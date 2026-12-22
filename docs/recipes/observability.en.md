@@ -174,6 +174,19 @@ setup_tracing(
     without the handlers. With no OpenTelemetry in the process nothing is
     imported and the 500 is unchanged.
 
+!!! info "The span URL ships without credentials *(v1.7.0+)*"
+    The request span records the path and the full URL (`http.target`,
+    `http.url`; `url.path`, `url.query` and `url.full` under the stable
+    conventions). `setup_tracing` installs a `server_request_hook` that
+    rewrites those attributes with `redact_request_url` before any exporter
+    sees them: the token of `/auth/password-reset/{token}` and its siblings, a
+    signed URL's `signature` and the OAuth callback's `code`/`state` read
+    `[REDACTED]`, and the span name keeps the route template. To export the
+    raw URL, `setup_tracing(..., redact_capability_urls=False)`. Spans that
+    FastAPI produces on its own when `setup_tracing` runs too late (the
+    `RuntimeWarning` case) do not go through the hook. Checked with
+    `InMemorySpanExporter` in `tests/api/test_tracing_capability_urls.py`.
+
 ## Slow query logger
 
 `SlowQueryLogger` registers a listener on the SQLAlchemy engine events and

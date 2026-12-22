@@ -195,7 +195,10 @@ O que cada parte faz:
   classificada por `outcome_for_exception` (`error`, `timeout` ou
   `cancelled`).
 * O exemplar de cada request leva `status`, `at` (fim do request, ISO-8601
-  UTC), `path` (a URL real), `request_id` quando a resposta traz
+  UTC), `path` (o path do request; *(v1.7.0+)* com o token de
+  `/auth/password-reset/{token}` e irmãos trocado por `[REDACTED]`, porque o
+  store guarda o exemplar e o `LatencyRollup` o copia para a tabela —
+  `redact_capability_urls=False` desliga), `request_id` quando a resposta traz
   `X-Request-ID`, e o que `attributes` devolver. `attributes` roda depois da
   resposta, então enxerga o `request.state` que a dependência de autenticação
   preencheu.

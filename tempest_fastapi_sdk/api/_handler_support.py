@@ -26,6 +26,7 @@ from starlette.responses import Response
 from tempest_fastapi_sdk.api.redaction import (
     ExceptionRedactor,
 )
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.i18n import (
     VALIDATION_KEY_PREFIX,
@@ -144,7 +145,7 @@ def _notify_after_response(
             log.exception(
                 "on_server_error callback failed while reporting %s %s",
                 request.method,
-                request.url.path,
+                redact_request_url(request.url.path),
             )
 
     return BackgroundTask(_run)

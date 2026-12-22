@@ -6508,3 +6508,30 @@ e `tests/sse/test_broker_revocation.py`.
   `transferred_to`; o `apply_event` da receita filtra ambiente, trata
   `TRANSFER`, ignora `NO_CHANGE`/`UNKNOWN` e ordena por `last_event_at`
   (`tests/integrations/subscriptions/revenuecat/test_recipe.py`).
+## Credencial de URL fora de todo diagnóstico (`redact_request_url`, callback OAuth preso ao navegador)
+
+- `core/url_redaction.py`: `redact_request_url(value, *, replacement=REDACTED)`
+  = `redact_capability_url` (token de `/activate|password-reset|email-change|email-verify/{token}`,
+  `signature=`, `*token=`) mais `OAUTH_CALLBACK_QUERY_PATTERN` (valores de
+  `code=` e `state=`, chaves em `OAUTH_CALLBACK_QUERY_KEYS`), reexportados em
+  `tempest_fastapi_sdk.core`. O padrão serve também como `extra_patterns` de
+  um `RedactionPolicy`.
+- Passam por ela: `AccessLogMiddleware`, os handlers do
+  `register_exception_handlers` (e as linhas de falha do `on_server_error` e do
+  `envelope_builder`), o exemplar do `LatencyMiddleware`,
+  `SlowRequestSample.path` e os atributos de URL do span de request do
+  `setup_tracing`. `LatencyMiddleware`, `SlowRequestMiddleware` e
+  `setup_tracing` têm `redact_capability_urls=True` (keyword-only) para
+  desligar.
+- `init_sentry` instala o callback redator também em `before_send_span`
+  (3.x) / `before_send_transaction` (2.x) e o padrão dele inclui
+  `OAUTH_CALLBACK_QUERY_PATTERN`.
+- O cookie de state do OAuth guarda um nonce; o `state` da URL é o SHA-256
+  dele, então a URL do callback num log não remonta o cookie.
+- Testes: `tests/core/test_url_redaction.py`,
+  `tests/api/test_capability_url_diagnostics.py`,
+  `tests/api/test_tracing_capability_urls.py`,
+  `tests/core/test_sentry_span_redaction.py` e
+  `tests/auth/test_oauth_state_binding.py`. Docs:
+  `docs/recipes/logging.md` (+ `.en.md`, seção do segredo na URL) e
+  `docs/recipes/oauth.md` (+ `.en.md`).
