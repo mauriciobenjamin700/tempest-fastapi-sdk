@@ -124,10 +124,19 @@ ci: check build smoke ## Every local gate plus the packaging smoke (there is no 
 #   wheel pins nothing, so a consumer resolves whatever orjson PyPI serves
 #   either way. Drop these IDs as soon as a fixed orjson is published.
 #   PYSEC-2026-4403, PYSEC-2026-4404, PYSEC-2026-4405, PYSEC-2026-4406
+#
+# pillow 13.0.0 (newest on PyPI on 2026-12-21; no fixed version exists).
+#   INT32_MIN divided by -1 in ImageMath's integer divide/modulo raises SIGFPE.
+#   Neither the SDK, the tempest_* packages nor ort-vision-sdk call ImageMath
+#   (`grep -rln ImageMath` over the package and their installed sources), and
+#   the wheel pins nothing, so a consumer resolves whatever pillow PyPI serves
+#   either way. Drop this ID as soon as a fixed pillow is published.
+#   CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9)
 PIP_AUDIT_VERSION := 2.10.1
 AUDIT_IGNORE := \
 	PYSEC-2026-311 PYSEC-2026-3813 PYSEC-2026-3814 PYSEC-2026-3815 \
-	PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406
+	PYSEC-2026-4403 PYSEC-2026-4404 PYSEC-2026-4405 PYSEC-2026-4406 \
+	CVE-2026-137940
 AUDIT_ARGS ?=
 
 .PHONY: audit
