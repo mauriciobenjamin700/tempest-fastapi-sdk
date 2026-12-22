@@ -38,9 +38,9 @@ dependencies = [
     "pydantic>=2.13.5",
     "pydantic-settings>=2.15.0",
     "sqlalchemy[asyncio]>=2.0.52",
-    "tempest-agents>=0.1.1",
-    "tempest-common>=0.5.0",
-    "tempest-geo>=0.1.0",
+    "tempest-agents>=0.2.0",
+    "tempest-common>=0.6.0",
+    "tempest-geo>=0.2.0",
 ]
 
 [project.optional-dependencies]
@@ -73,7 +73,7 @@ upload = [
     "python-multipart>=0.0.32",
 ]
 cache = [
-    "tempest-common[redis]>=0.5.0",
+    "tempest-common[redis]>=0.6.0",
 ]
 websocket = [
     "websockets>=17.1",
@@ -126,13 +126,13 @@ admin-sql = [
 # `S3TusStore`): the client library is MinIO's `minio`, which speaks the S3
 # API to AWS S3, MinIO, R2, B2 and the others.
 s3 = [
-    "tempest-common[s3]>=0.5.0",
+    "tempest-common[s3]>=0.6.0",
 ]
 # Encryption at rest of the local object store (`encryption_keys` on
 # `LocalObjectStorageClient`): AES-256-GCM from `cryptography`, imported on
 # first use. The store itself needs no extra.
 storage-encryption = [
-    "tempest-common[storage-encryption]>=0.5.0",
+    "tempest-common[storage-encryption]>=0.6.0",
 ]
 http = [
     "httpx>=0.28.1",
@@ -176,17 +176,17 @@ fastmcp = [
     "fastmcp>=4.1.0",
 ]
 pdf = [
-    "tempest-common[pdf]>=0.5.0",
+    "tempest-common[pdf]>=0.6.0",
 ]
 pdf-read = [
-    "tempest-common[pdf-read]>=0.5.0",
+    "tempest-common[pdf-read]>=0.6.0",
 ]
 pdf-layout = [
     # Layout-aware extraction: columns recovered, tables recovered as grids.
     # Separate from [pdf-read] because it is markedly slower and pulls
     # pdfminer.six, and a service that only needs a document's prose should
     # not carry either.
-    "tempest-common[pdf-layout]>=0.5.0",
+    "tempest-common[pdf-layout]>=0.6.0",
 ]
 slides = [
     # Slide decks and answer keys parsed from structured text, rendered to
@@ -216,7 +216,7 @@ sentry = [
     "sentry-sdk>=2.56.0",
 ]
 spreadsheet = [
-    "tempest-common[spreadsheet]>=0.5.0",
+    "tempest-common[spreadsheet]>=0.6.0",
 ]
 image = [
     # Re-encoding a user image without its metadata (strip_image_metadata),
@@ -237,25 +237,25 @@ vision = [
 # the reason for each one (torch in [audio], six in [tts-coqui],
 # sherpa-onnx-core in [diarization]...) are written in its pyproject.toml.
 genai = [
-    "tempest-agents[local]>=0.1.1",
+    "tempest-agents[local]>=0.2.0",
 ]
 genai-quant = [
-    "tempest-agents[quant]>=0.1.1",
+    "tempest-agents[quant]>=0.2.0",
 ]
 genai-rag = [
-    "tempest-agents[rag]>=0.1.1",
+    "tempest-agents[rag]>=0.2.0",
     # pgvector stays here: PgVectorStore and PgChatMemory (SQLAlchemy) are
     # the SDK's edge, so tempest-agents[rag] does not carry it.
     "pgvector>=0.5.0",
 ]
 genai-audio = [
-    "tempest-agents[audio]>=0.1.1",
+    "tempest-agents[audio]>=0.2.0",
 ]
 genai-tts-coqui = [
-    "tempest-agents[tts-coqui]>=0.1.1",
+    "tempest-agents[tts-coqui]>=0.2.0",
 ]
 genai-diarization = [
-    "tempest-agents[diarization]>=0.1.1",
+    "tempest-agents[diarization]>=0.2.0",
 ]
 faces = [
     "onnxruntime>=1.29.0",
@@ -263,31 +263,31 @@ faces = [
     "numpy>=2.4.6",
 ]
 genai-ollama = [
-    "tempest-agents[ollama]>=0.1.1",
+    "tempest-agents[ollama]>=0.2.0",
 ]
 genai-hosted = [
-    "tempest-agents[hosted]>=0.1.1",
+    "tempest-agents[hosted]>=0.2.0",
 ]
 genai-chroma = [
-    "tempest-agents[chroma]>=0.1.1",
+    "tempest-agents[chroma]>=0.2.0",
 ]
 genai-structured = [
-    "tempest-agents[structured]>=0.1.1",
+    "tempest-agents[structured]>=0.2.0",
 ]
 genai-onnx = [
-    "tempest-agents[onnx]>=0.1.1",
+    "tempest-agents[onnx]>=0.2.0",
 ]
 genai-vlm = [
-    "tempest-agents[vlm]>=0.1.1",
+    "tempest-agents[vlm]>=0.2.0",
 ]
 genai-hub = [
-    "tempest-agents[hub]>=0.1.1",
+    "tempest-agents[hub]>=0.2.0",
 ]
 genai-image = [
-    "tempest-agents[image]>=0.1.1",
+    "tempest-agents[image]>=0.2.0",
 ]
 genai-sound = [
-    "tempest-agents[sound]>=0.1.1",
+    "tempest-agents[sound]>=0.2.0",
 ]
 modelops = [
     "psutil>=7.2.2",
@@ -308,7 +308,7 @@ modelops-sklearn = [
 # it). Already in the base, because `tempest_fastapi_sdk.testing` imports the
 # geo fakes; the extra stays so a service can declare the intent.
 geo = [
-    "tempest-geo>=0.1.0",
+    "tempest-geo>=0.2.0",
 ]
 # Google Drive upload backend (`integrations.storage.google_drive`). The
 # service-account token is one RS256 JWT and one form post, so this is pyjwt +
@@ -408,7 +408,7 @@ all = [
     "opentelemetry-instrumentation-httpx>=0.65b0",
     "ort-vision-sdk[compose]>=0.12.0",
     "tempestweb>=0.141.1",
-    "tempest-geo>=0.1.0",
+    "tempest-geo>=0.2.0",
     "chromadb>=1.5.9",
     "pyyaml>=6.0.3",
     "onnx>=1.22.0",
