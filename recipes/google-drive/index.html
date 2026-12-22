@@ -13637,18 +13637,20 @@ aqui), por isso a mensagem fala do caso mais comum: compartilhar.</p>
 <li><code>find_folder(name, parent_id=None)</code> busca uma pasta não enviada para a
   lixeira (<code>trashed = false</code>), escapando aspas e barra invertida via
   <code>escape_query_value</code>.</li>
-<li><code>ensure_folder_path(segments, root_id=None)</code> cria apenas os segmentos que
-  faltam; a segunda chamada com o mesmo caminho é idempotente e não faz nenhum
-  <code>POST</code>.</li>
+<li><code>ensure_folder_path(segments, root_id=None, drive_id=None)</code> cria apenas os
+  segmentos que faltam; a segunda chamada com o mesmo caminho é idempotente e
+  não faz nenhum <code>POST</code>. Sem <code>root_id</code>, o caminho começa na raiz do Shared
+  Drive <code>drive_id</code>, ou na raiz do Meu Drive (o alias <code>root</code> da API) quando não
+  há <code>drive_id</code>: o primeiro segmento é buscado e criado só ali, e uma pasta de
+  mesmo nome aninhada em outro lugar não é reaproveitada.</li>
 <li><code>list_children(folder_id)</code> percorre todas as páginas (<code>nextPageToken</code>) e
   devolve <code>[]</code> quando a pasta está vazia.</li>
 <li><code>upload(..., parent_id=folder.id)</code> envia o arquivo direto para a subpasta
   desejada (sem mutar <code>metadata</code>).</li>
 <li><code>find_folder_path(segments, root_id=None)</code> é a versão que só lê: devolve
   a pasta folha, ou <code>None</code> no primeiro segmento que falta, sem criar nada.
-  Sem <code>root_id</code>, a busca do primeiro segmento não fica restrita à raiz do
-  Meu Drive (é a mesma busca que o <code>ensure_folder_path</code> faz antes de criar
-  ali); passe <code>root_id</code> quando o nome pode se repetir em outra pasta.
+  Sem <code>root_id</code>, começa na mesma raiz que o <code>ensure_folder_path</code>, então acha
+  exatamente o que ele criou.
   Serve para apagar um arquivo por caminho sem criar as pastas só para
   descobrir que ele não existe.</li>
 </ul>

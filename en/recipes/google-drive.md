@@ -479,19 +479,21 @@ When you need to organize files into subfolders (for example,
 - `find_folder(name, parent_id=None)` finds a non-trashed folder
   (`trashed = false`), escaping quotes and backslashes with
   `escape_query_value`.
-- `ensure_folder_path(segments, root_id=None)` creates only missing segments;
-  calling it again with the same path is idempotent and sends no `POST`
-  requests.
+- `ensure_folder_path(segments, root_id=None, drive_id=None)` creates only
+  missing segments; calling it again with the same path is idempotent and
+  sends no `POST` requests. Without `root_id`, the path starts at the root of
+  the Shared Drive `drive_id`, or at the root of My Drive (the API's `root`
+  alias) when there is no `drive_id`: the first segment is looked up and
+  created there only, and a folder of the same name nested elsewhere is not
+  reused.
 - `list_children(folder_id)` follows every page (`nextPageToken`) and returns
   `[]` when the folder is empty.
 - `upload(..., parent_id=folder.id)` uploads directly into the target
   subfolder without mutating `metadata`.
 - `find_folder_path(segments, root_id=None)` is the read-only version: it
   returns the leaf folder, or `None` at the first missing segment, and
-  creates nothing. Without `root_id`, the lookup of the first segment is not
-  restricted to the root of My Drive (it is the same lookup
-  `ensure_folder_path` runs before creating there); pass `root_id` when the
-  name may repeat in another folder. Use it to delete a file by path without creating the
+  creates nothing. Without `root_id`, it starts at the same root as
+  `ensure_folder_path`, so it finds exactly what that one created. Use it to delete a file by path without creating the
   folders just to learn the file is not there.
 
 ### One client, many folders

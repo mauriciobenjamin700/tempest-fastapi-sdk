@@ -474,18 +474,20 @@ Quando você precisa organizar arquivos em subpastas (por exemplo,
 - `find_folder(name, parent_id=None)` busca uma pasta não enviada para a
   lixeira (`trashed = false`), escapando aspas e barra invertida via
   `escape_query_value`.
-- `ensure_folder_path(segments, root_id=None)` cria apenas os segmentos que
-  faltam; a segunda chamada com o mesmo caminho é idempotente e não faz nenhum
-  `POST`.
+- `ensure_folder_path(segments, root_id=None, drive_id=None)` cria apenas os
+  segmentos que faltam; a segunda chamada com o mesmo caminho é idempotente e
+  não faz nenhum `POST`. Sem `root_id`, o caminho começa na raiz do Shared
+  Drive `drive_id`, ou na raiz do Meu Drive (o alias `root` da API) quando não
+  há `drive_id`: o primeiro segmento é buscado e criado só ali, e uma pasta de
+  mesmo nome aninhada em outro lugar não é reaproveitada.
 - `list_children(folder_id)` percorre todas as páginas (`nextPageToken`) e
   devolve `[]` quando a pasta está vazia.
 - `upload(..., parent_id=folder.id)` envia o arquivo direto para a subpasta
   desejada (sem mutar `metadata`).
 - `find_folder_path(segments, root_id=None)` é a versão que só lê: devolve
   a pasta folha, ou `None` no primeiro segmento que falta, sem criar nada.
-  Sem `root_id`, a busca do primeiro segmento não fica restrita à raiz do
-  Meu Drive (é a mesma busca que o `ensure_folder_path` faz antes de criar
-  ali); passe `root_id` quando o nome pode se repetir em outra pasta.
+  Sem `root_id`, começa na mesma raiz que o `ensure_folder_path`, então acha
+  exatamente o que ele criou.
   Serve para apagar um arquivo por caminho sem criar as pastas só para
   descobrir que ele não existe.
 

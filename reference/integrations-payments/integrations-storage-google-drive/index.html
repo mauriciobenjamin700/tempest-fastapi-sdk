@@ -17638,8 +17638,10 @@ example <code>["machine-a", "postgres"]</code>).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Starting parent folder id, or <code>None</code> for
-the root of My Drive.</p>
+                <p>Starting parent folder id. <code>None</code> starts
+at the root of the Shared Drive <code>drive_id</code> when it is given,
+otherwise at the root of My Drive: the first segment is looked
+up and created there only, never reused from another folder.</p>
               </div>
             </td>
             <td>
@@ -17814,8 +17816,9 @@ there without creating the folders on the way.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Starting parent folder id, or <code>None</code> to
-start the lookup with no parent restriction.</p>
+                <p>Starting parent folder id. <code>None</code> starts
+at the same root :meth:<code>ensure_folder_path</code> uses: the Shared
+Drive <code>drive_id</code> when it is given, otherwise My Drive.</p>
               </div>
             </td>
             <td>
