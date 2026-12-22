@@ -64,6 +64,7 @@ def install_oauth_routes(ctx: AuthRouterContext) -> None:
     cookie_enabled = ctx.cookie_enabled
     cookies = ctx.cookies
     current_user_dep = ctx.current_user_dep
+    refuse_impersonated = Depends(ctx.refuse_impersonated_dep)
     mount_bearer = ctx.mount_bearer
     oauth_clients = ctx.oauth_clients
     prefix = ctx.prefix
@@ -361,6 +362,7 @@ def install_oauth_routes(ctx: AuthRouterContext) -> None:
 
         @router.post(
             "/oauth/accounts/unlink",
+            dependencies=[refuse_impersonated],
             responses=authenticated_responses,
             status_code=status.HTTP_204_NO_CONTENT,
             summary=route_docs.summary("auth.oauth_unlink_account"),

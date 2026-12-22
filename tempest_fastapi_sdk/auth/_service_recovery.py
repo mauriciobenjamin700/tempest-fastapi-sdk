@@ -14,6 +14,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
+from tempest_fastapi_sdk.auth._service_mail import (
+    CREDENTIAL_CHANGE_SPENT_PURPOSES,
+    EMAIL_CHANGE_SPENT_PURPOSES,
+)
 from tempest_fastapi_sdk.auth._service_oauth import (
     AuthOAuthFlows,
 )
@@ -193,6 +197,9 @@ class AuthRecoveryFlows(AuthOAuthFlows):
             await self._refuse_email_link(session)
         user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
+        await self._spend_recovery_links(
+            session, user_id=user.id, purposes=CREDENTIAL_CHANGE_SPENT_PURPOSES
+        )
         if revoke_passkeys:
             await self.revoke_user_passkeys(session, user_id=user.id)
         if revoke_sessions:
@@ -259,6 +266,9 @@ class AuthRecoveryFlows(AuthOAuthFlows):
         user = await self._attach(session, user)
         user.hashed_password = await self.passwords.hash_async(new_password)
         await session.flush()
+        await self._spend_recovery_links(
+            session, user_id=user.id, purposes=CREDENTIAL_CHANGE_SPENT_PURPOSES
+        )
         if revoke_sessions:
             await self.revoke_user_sessions(session, user_id=user.id)
         await session.refresh(user)
@@ -430,6 +440,9 @@ class AuthRecoveryFlows(AuthOAuthFlows):
         user.email_verified_at = utcnow() if self._links_prove_mailbox() else None
         flag_modified(user, "email_verified_at")
         await session.flush()
+        await self._spend_recovery_links(
+            session, user_id=user.id, purposes=EMAIL_CHANGE_SPENT_PURPOSES
+        )
         if revoke_sessions:
             await self.revoke_user_sessions(session, user_id=user.id)
         await session.refresh(user)

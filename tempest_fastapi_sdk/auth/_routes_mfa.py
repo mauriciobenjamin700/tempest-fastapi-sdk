@@ -20,11 +20,14 @@ from tempest_fastapi_sdk.auth.schemas import (
     MFAConfirmSchema,
     MFADisableSchema,
     MFAEnrollResponseSchema,
+    MFAEnrollSchema,
     MFAVerifySchema,
 )
 from tempest_fastapi_sdk.auth.token_delivery import (
     apply_auth_cookies,
 )
+from tempest_fastapi_sdk.db.mixins import MFAMixin
+from tempest_fastapi_sdk.exceptions import UnauthorizedException
 from tempest_fastapi_sdk.utils.token_types import (
     MFA_AMR,
 )
@@ -55,6 +58,7 @@ def install_mfa_routes(ctx: AuthRouterContext) -> None:
     cookie_enabled = ctx.cookie_enabled
     cookies = ctx.cookies
     current_user_dep = ctx.current_user_dep
+    refuse_impersonated = Depends(ctx.refuse_impersonated_dep)
     forward_confirm_throttle = ctx.forward_confirm_throttle
     forward_disable_throttle = ctx.forward_disable_throttle
     recovery_code_model = ctx.recovery_code_model
@@ -74,6 +78,7 @@ def install_mfa_routes(ctx: AuthRouterContext) -> None:
 
         @router.post(
             "/mfa/enroll",
+            dependencies=[refuse_impersonated],
             response_model=MFAEnrollResponseSchema,
             summary=route_docs.summary("auth.mfa_enroll"),
             description=route_docs.description("auth.mfa_enroll"),
@@ -85,12 +90,24 @@ def install_mfa_routes(ctx: AuthRouterContext) -> None:
             },
         )
         async def mfa_enroll(
+            payload: MFAEnrollSchema | None = None,
             session: AsyncSession = session_dep,
             user: BaseUserModel = Depends(current_user_dep),
         ) -> MFAEnrollResponseSchema:
             """Start TOTP enrollment and return the secret plus recovery codes.
 
+            The access token is not enough on its own: the factor this
+            stages gates every later login, and ``/mfa/confirm`` revokes
+            the other sessions and hands the confirming device a fresh
+            pair. Whoever holds a leaked token could otherwise lock the
+            owner behind an authenticator of their own. With
+            ``AUTH_MFA_ENROLL_REQUIRES_PASSWORD`` on (default) the caller
+            re-enters the password (:meth:`UserAuthService.reauthenticate`)
+            before any secret is staged, as ``/webauthn/register/begin``
+            does. An account with an active factor gets ``409`` first.
+
             Args:
+                payload (MFAEnrollSchema | None): The current password.
                 session (AsyncSession): The request-scoped DB session.
                 user (BaseUserModel): The authenticated caller.
 
@@ -102,7 +119,22 @@ def install_mfa_routes(ctx: AuthRouterContext) -> None:
             Raises:
                 MFAAlreadyEnrolledException: When MFA is already active
                     for the caller.
+                UnauthorizedException: When the password is required and
+                    missing or wrong.
             """
+            if auth_settings.AUTH_MFA_ENROLL_REQUIRES_PASSWORD:
+                if isinstance(user, MFAMixin) and user.totp_enabled_at is not None:
+                    raise MFAAlreadyEnrolledException()
+                current_password = (
+                    payload.current_password if payload is not None else None
+                )
+                if current_password is None:
+                    raise UnauthorizedException(message="current password is required")
+                user = await service.reauthenticate(
+                    session,
+                    user=user,
+                    current_password=current_password,
+                )
             secret, uri, codes = await service.mfa_enroll(
                 session,
                 user=user,
@@ -129,6 +161,7 @@ def install_mfa_routes(ctx: AuthRouterContext) -> None:
 
         @router.post(
             "/mfa/confirm",
+            dependencies=[refuse_impersonated],
             responses={
                 **authenticated_responses,
                 **error_responses(
@@ -196,6 +229,7 @@ def install_mfa_routes(ctx: AuthRouterContext) -> None:
 
         @router.post(
             "/mfa/disable",
+            dependencies=[refuse_impersonated],
             responses={**authenticated_responses, **mfa_throttle_responses},
             status_code=status.HTTP_204_NO_CONTENT,
             summary=route_docs.summary("auth.mfa_disable"),

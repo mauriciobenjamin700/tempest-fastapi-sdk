@@ -303,6 +303,34 @@ class MFAEnrollResponseSchema(BaseSchema):
     )
 
 
+class MFAEnrollSchema(BaseSchema):
+    """Request body for ``POST /auth/mfa/enroll``.
+
+    Enrolling a factor locks the account behind whatever authenticator
+    reads the secret, so a bearer access token alone is not proof enough:
+    with ``AUTH_MFA_ENROLL_REQUIRES_PASSWORD`` on (default) the route
+    re-verifies the password before it stages a secret, as
+    ``/auth/webauthn/register/begin`` does.
+
+    Attributes:
+        current_password (str | None): The account's password. Required
+            while ``AUTH_MFA_ENROLL_REQUIRES_PASSWORD`` is on; a missing
+            or wrong one answers ``401``.
+    """
+
+    current_password: str | None = Field(
+        default=None,
+        min_length=1,
+        title="Account password",
+        description=(
+            "Plaintext password — re-verified server-side before the "
+            "secret is staged. Required unless "
+            "``AUTH_MFA_ENROLL_REQUIRES_PASSWORD`` is off."
+        ),
+        examples=["strong-pass-12-chars"],
+    )
+
+
 class MFAConfirmSchema(BaseSchema):
     """Request body for ``POST /auth/mfa/confirm``."""
 

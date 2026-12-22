@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -48,6 +48,21 @@ if TYPE_CHECKING:
     from typing import Any
 
     from tempest_fastapi_sdk.db.user_model import BaseUserModel
+
+CREDENTIAL_CHANGE_SPENT_PURPOSES: Final[tuple[UserTokenPurposeEnum, ...]] = (
+    UserTokenPurposeEnum.PASSWORD_RESET,
+    UserTokenPurposeEnum.EMAIL_CHANGE,
+)
+"""Links a password change or an MFA reset spends: the ones that recover
+the account (set the password, move the address)."""
+
+EMAIL_CHANGE_SPENT_PURPOSES: Final[tuple[UserTokenPurposeEnum, ...]] = (
+    UserTokenPurposeEnum.PASSWORD_RESET,
+    UserTokenPurposeEnum.EMAIL_CHANGE,
+    UserTokenPurposeEnum.EMAIL_VERIFICATION,
+)
+"""Links a confirmed address move spends: the recovery links plus the
+verification links that went to the previous address."""
 
 
 class AuthMailFlows(AuthServiceCore):
@@ -274,6 +289,46 @@ class AuthMailFlows(AuthServiceCore):
             .where(
                 self.token_model.user_id == user_id,
                 self.token_model.purpose == purpose.value,
+                self.token_model.used_at.is_(None),
+            )
+            .values(used_at=utcnow())
+        )
+
+    async def _spend_recovery_links(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: UUID,
+        purposes: tuple[UserTokenPurposeEnum, ...],
+    ) -> None:
+        """Spend the user's pending links of ``purposes`` after a recovery.
+
+        :meth:`_burn_pending_tokens` supersedes links of the purpose being
+        issued only, so a transition that ends a compromise — a password
+        reset, a password change, an address move, an MFA reset — left the
+        links of the *other* flows alive. An email change started by
+        whoever once knew the password still moved the account after the
+        owner reset it, and a reset link mailed to the previous address
+        still set the password after the owner moved the account away.
+        The transitions call this in the same transaction as the change,
+        so the change and the spend land together.
+
+        A no-op when ``AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS`` is off.
+
+        Args:
+            session (AsyncSession): Active SQLAlchemy session. Executed,
+                not committed.
+            user_id (UUID): Owner of the links to spend.
+            purposes (tuple[UserTokenPurposeEnum, ...]): The flows whose
+                unused links stop working.
+        """
+        if not self.auth_settings.AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS:
+            return
+        await session.execute(
+            update(self.token_model)
+            .where(
+                self.token_model.user_id == user_id,
+                self.token_model.purpose.in_([purpose.value for purpose in purposes]),
                 self.token_model.used_at.is_(None),
             )
             .values(used_at=utcnow())

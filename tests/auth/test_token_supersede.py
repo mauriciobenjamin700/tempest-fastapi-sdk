@@ -257,10 +257,18 @@ class TestEveryPurposeIsCovered:
 
 
 class TestTheEscapeHatch:
-    """``AUTH_SINGLE_ACTIVE_TOKEN=False`` restores the pre-v0.274.0 behaviour."""
+    """``AUTH_SINGLE_ACTIVE_TOKEN=False`` restores the pre-v0.274.0 behaviour.
+
+    A confirmed reset also spends the other pending reset links unless
+    ``AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS`` is off too
+    (``test_credential_change_spends_links``).
+    """
 
     async def test_both_links_stay_valid(self, session: AsyncSession) -> None:
-        service = _service(AUTH_SINGLE_ACTIVE_TOKEN=False)
+        service = _service(
+            AUTH_SINGLE_ACTIVE_TOKEN=False,
+            AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False,
+        )
         await _account(service, session, "ana@example.com")
 
         first = await service.request_password_reset(session, email="ana@example.com")

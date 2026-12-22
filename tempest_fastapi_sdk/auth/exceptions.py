@@ -85,6 +85,26 @@ class EmailLinkForbiddenException(ForbiddenException):
     code: str = "EMAIL_LINK_FORBIDDEN"
 
 
+class ImpersonatedSessionForbiddenException(ForbiddenException):
+    """Raised when an impersonated session tries to change sign-in factors.
+
+    An admin impersonation token
+    (:func:`~tempest_fastapi_sdk.admin.make_jwt_impersonation_handler`)
+    is an ordinary access token plus ``act = {"sub": <operator>}``: short,
+    attributable, without ``amr``. The routes of ``make_auth_router`` that
+    add, replace or remove a way into the account — ``/mfa/enroll``,
+    ``/mfa/confirm``, ``/mfa/disable``, ``/webauthn/register/*``,
+    ``/webauthn/credentials/delete``, ``/password-change``,
+    ``/email-change/request`` and ``/oauth/accounts/unlink`` — refuse it
+    with this class (``403``). Otherwise the operator could install a
+    factor of their own on the account and, through ``/mfa/confirm``,
+    trade the 15-minute token for a refreshable pair without ``act``.
+    """
+
+    message: str = "An impersonated session cannot change how the account signs in"
+    code: str = "IMPERSONATED_SESSION"
+
+
 class LoginThrottledException(TooManyRequestsException):
     """Raised when ``POST /auth/login`` is over its attempt budget.
 
@@ -167,6 +187,7 @@ __all__: list[str] = [
     "AccountInactiveException",
     "AuthExceptions",
     "EmailLinkForbiddenException",
+    "ImpersonatedSessionForbiddenException",
     "LoginThrottledException",
     "MFAAlreadyEnrolledException",
     "MFANotEnrolledException",

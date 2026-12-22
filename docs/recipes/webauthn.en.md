@@ -256,6 +256,7 @@ const tokens = await fetch("/auth/webauthn/authenticate/complete", {
 | Signature + origin + `rp_id` | `fido2` | The core of the phishing resistance. |
 | Challenge used exactly once | `WebAuthnChallengeStore.pop` | A captured response cannot be replayed. |
 | Signature counter advanced | `authenticate_complete` | The spec's cloned-authenticator signal (§7.2, step 21): refused when the received or the stored counter is non-zero and the received one is not greater. A `0` after a stored value is refused too, so it neither resets the counter nor reopens values already used. Authenticators that always report `0` (most platform passkeys) keep passing: the stored value never leaves `0`, and for them the counter carries no information. |
+| Challenge opened for this account and this ceremony | `register_complete` / `authenticate_complete` | The state stores the purpose (`register` / `authenticate`) and, at registration, the account that passed the password at `begin`. A `challenge_id` opened by another account, or by the other ceremony, answers **401** and is spent. |
 | Credential already registered | `register_complete` | Uniqueness is per table, not per account: the same key on two accounts would be two rows nobody can tell apart. |
 | Account is active | `authenticate_complete` | Deactivating a user must close the passkey path too. |
 | Delete scoped to the owner | `delete_credential` | Another account's ID answers 404 exactly like one that does not exist. |
@@ -353,6 +354,21 @@ enough, whoever read one from a log, a shared machine or a script injected into
 the page could register an authenticator of their own and keep signing in after
 the token expired and after the owner enrolled TOTP. Asking for the factors at
 registration is what keeps a short-lived leak short-lived.
+
+The proof at `begin` is good only for the account that gave it: the challenge
+records who passed the password, and `/register/complete` with **another**
+account's token answers **401** and saves nothing:
+
+```json
+{"detail":"WebAuthn challenge does not belong to this ceremony","code":"UNAUTHORIZED","details":{}}
+```
+
+Up to 1.6.1 the challenge had no owner, so someone with an account of their
+own and another account's leaked token passed the password with their own
+account and completed with the victim's token — the passkey landed on the
+victim's account without the victim's password or second factor. An admin
+impersonation session (token with `act`) gets **403** `IMPERSONATED_SESSION` on
+`begin`, `complete` and delete.
 
 !!! note "Accounts created by social login"
     An account created through the OAuth callback has a generated password

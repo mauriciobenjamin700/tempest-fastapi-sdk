@@ -59,6 +59,21 @@ cannot pop another's state. 128 bits matches the SDK's other opaque
 identifiers.
 """
 
+_REGISTER_PURPOSE: str = "register"
+"""Purpose stored with the state of a registration ceremony."""
+
+_AUTHENTICATE_PURPOSE: str = "authenticate"
+"""Purpose stored with the state of a login ceremony."""
+
+_STATE_KEY: str = "fido2_state"
+"""Key of the ``fido2`` state inside the stored ceremony record."""
+
+_PURPOSE_KEY: str = "purpose"
+"""Key of the ceremony purpose inside the stored ceremony record."""
+
+_USER_ID_KEY: str = "user_id"
+"""Key of the account a registration was opened for, inside the record."""
+
 
 @runtime_checkable
 class WebAuthnChallengeStore(Protocol):
@@ -386,7 +401,9 @@ class WebAuthnService:
                 self.auth_settings.AUTH_WEBAUTHN_USER_VERIFICATION,
             ),
         )
-        challenge_id = await self._store_state(state)
+        challenge_id = await self._store_state(
+            state, purpose=_REGISTER_PURPOSE, user_id=str(user.id)
+        )
         return dict(options), challenge_id
 
     async def register_complete(
@@ -414,12 +431,24 @@ class WebAuthnService:
             BaseWebAuthnCredentialModel: The persisted credential.
 
         Raises:
-            UnauthorizedException: When the challenge is unknown or the
-                attestation does not verify.
+            UnauthorizedException: When the challenge is unknown, was not
+                opened by :meth:`register_begin` for this same ``user``,
+                or the attestation does not verify.
             ValidationException: When the authenticator returned a
                 credential this account already registered.
+
+        Notes:
+            The ceremony state records the account :meth:`register_begin`
+            ran for. The bundled ``/register/begin`` route re-authenticates
+            that account, so a challenge opened by one account and
+            completed with another account's token is refused: otherwise
+            anyone with an account of their own passes the step-up with
+            their own password and binds the passkey to whoever a leaked
+            token names.
         """
-        state = await self._pop_state(challenge_id)
+        state = await self._pop_state(
+            challenge_id, purpose=_REGISTER_PURPOSE, user_id=str(user.id)
+        )
         try:
             auth_data = self._server.register_complete(state, response)
         except Exception as exc:
@@ -500,7 +529,7 @@ class WebAuthnService:
                 self.auth_settings.AUTH_WEBAUTHN_USER_VERIFICATION,
             ),
         )
-        challenge_id = await self._store_state(state)
+        challenge_id = await self._store_state(state, purpose=_AUTHENTICATE_PURPOSE)
         return dict(options), challenge_id
 
     async def authenticate_complete(
@@ -540,7 +569,7 @@ class WebAuthnService:
         """
         from fido2.webauthn import AttestedCredentialData, AuthenticationResponse
 
-        state = await self._pop_state(challenge_id)
+        state = await self._pop_state(challenge_id, purpose=_AUTHENTICATE_PURPOSE)
         try:
             parsed = AuthenticationResponse.from_dict(response)
         except Exception as exc:
@@ -628,11 +657,25 @@ class WebAuthnService:
     # Internals
     # ------------------------------------------------------------------
 
-    async def _store_state(self, state: dict[str, Any]) -> str:
+    async def _store_state(
+        self,
+        state: dict[str, Any],
+        *,
+        purpose: str,
+        user_id: str | None = None,
+    ) -> str:
         """Persist ceremony state under a fresh handle.
+
+        The ``fido2`` state is stored next to the ceremony's ``purpose``
+        and, for a registration, the account it was opened for, so
+        :meth:`_pop_state` can refuse a handle redeemed by another account
+        or by the other ceremony.
 
         Args:
             state (dict[str, Any]): Opaque state from ``fido2``.
+            purpose (str): ``"register"`` or ``"authenticate"``.
+            user_id (str | None): The account a registration is for;
+                ``None`` for a login, whose account is not known yet.
 
         Returns:
             str: The handle to return to the client.
@@ -640,28 +683,54 @@ class WebAuthnService:
         challenge_id = secrets.token_urlsafe(CHALLENGE_ID_BYTES)
         await self.challenge_store.put(
             challenge_id,
-            dict(state),
+            {
+                _STATE_KEY: dict(state),
+                _PURPOSE_KEY: purpose,
+                _USER_ID_KEY: user_id,
+            },
             self.auth_settings.AUTH_WEBAUTHN_CHALLENGE_TTL_SECONDS,
         )
         return challenge_id
 
-    async def _pop_state(self, challenge_id: str) -> dict[str, Any]:
+    async def _pop_state(
+        self,
+        challenge_id: str,
+        *,
+        purpose: str,
+        user_id: str | None = None,
+    ) -> dict[str, Any]:
         """Consume the ceremony state for ``challenge_id``.
+
+        The handle is spent before the checks, so a refused attempt cannot
+        be retried with the same handle.
 
         Args:
             challenge_id (str): Handle handed back by the client.
+            purpose (str): The ceremony being completed.
+            user_id (str | None): The account completing a registration;
+                ``None`` for a login.
 
         Returns:
-            dict[str, Any]: The stored state.
+            dict[str, Any]: The ``fido2`` state.
 
         Raises:
             UnauthorizedException: When the handle is unknown, already
-                used, or expired.
+                used, or expired, or was opened for another ceremony or
+                another account.
         """
-        state = await self.challenge_store.pop(challenge_id)
-        if state is None:
+        stored = await self.challenge_store.pop(challenge_id)
+        if stored is None:
             raise UnauthorizedException(
                 message="WebAuthn challenge is unknown or expired",
+            )
+        state = stored.get(_STATE_KEY)
+        if (
+            not isinstance(state, dict)
+            or stored.get(_PURPOSE_KEY) != purpose
+            or stored.get(_USER_ID_KEY) != user_id
+        ):
+            raise UnauthorizedException(
+                message="WebAuthn challenge does not belong to this ceremony",
             )
         return state
 

@@ -433,9 +433,14 @@ must contain `{token}` (otherwise `ValueError` at construction); prefer
 putting the token in the fragment (`#`), which the browser sends neither to
 the app's server nor in the `Referer`.
 
-Apart from `act`, it is an ordinary access token: **every** route that
-accepts the user's own token accepts this one. For a route that must not run
-under an impersonated session — changing the password, moving money —,
+Apart from `act`, it is an ordinary access token: every route **of yours**
+that accepts the user's own token accepts this one. The `make_auth_router`
+routes that change how the account signs in — MFA, passkeys, password and
+email change, provider unlink — already refuse it with `403`
+`IMPERSONATED_SESSION` (see
+[An impersonated session does not change credentials](../auth-flow/recovery.md#an-impersonated-session-does-not-change-credentials)).
+For a route of yours that must not run under an impersonated session —
+moving money, for example —,
 `token_actor(claims)` returns the operator behind it (`None` on the user's
 own session; a malformed `act` comes back as `"unknown"`, never as `None`):
 

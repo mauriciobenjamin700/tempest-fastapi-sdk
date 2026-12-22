@@ -80,6 +80,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
     cookies = ctx.cookies
     current_claims_dep = ctx.current_claims_dep
     current_user_dep = ctx.current_user_dep
+    refuse_impersonated = Depends(ctx.refuse_impersonated_dep)
     forward_signup_fields = ctx.forward_signup_fields
     login_responses = ctx.login_responses
     me_response_model = ctx.me_response_model
@@ -401,6 +402,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
 
     @router.post(
         "/password-change",
+        dependencies=[refuse_impersonated],
         responses=authenticated_responses,
         response_model=LoginResponseSchema,
         summary=route_docs.summary("auth.password_change"),
@@ -516,6 +518,7 @@ def install_account_routes(ctx: AuthRouterContext) -> None:
 
     @router.post(
         "/email-change/request",
+        dependencies=[refuse_impersonated],
         responses=authenticated_responses,
         response_model=EmailChangeResponseSchema,
         status_code=status.HTTP_202_ACCEPTED,

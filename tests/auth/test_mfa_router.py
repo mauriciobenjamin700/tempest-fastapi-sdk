@@ -120,6 +120,7 @@ class TestMFARouter:
             r = await c.post(
                 "/auth/mfa/enroll",
                 headers={"Authorization": f"Bearer {access}"},
+                json={"current_password": "strong-pass-12-chars"},
             )
             assert r.status_code == 200, r.text
             secret = r.json()["secret"]
@@ -253,7 +254,7 @@ class TestMFARouter:
 class TestMFAEnrollOnActiveAccount:
     """A bearer token alone must never switch off an active second factor.
 
-    ``/mfa/enroll`` only requires the access token. Before the guard, a
+    ``/mfa/enroll`` once required only the access token. Before the guard, a
     second enroll on an account with MFA already active wiped every
     recovery code and reset ``totp_enabled_at`` to ``None``, so whoever
     held a stolen access token could disable MFA without the password or
@@ -290,7 +291,11 @@ class TestMFAEnrollOnActiveAccount:
             assert r.status_code == 200, r.text
             bearer = {"Authorization": f"Bearer {r.json()['access_token']}"}
 
-            r = await c.post("/auth/mfa/enroll", headers=bearer)
+            r = await c.post(
+                "/auth/mfa/enroll",
+                headers=bearer,
+                json={"current_password": credentials["password"]},
+            )
             assert r.status_code == 200, r.text
             secret = r.json()["secret"]
             r = await c.post(
@@ -300,7 +305,11 @@ class TestMFAEnrollOnActiveAccount:
             )
             assert r.status_code == 200, r.text
 
-            r = await c.post("/auth/mfa/enroll", headers=bearer)
+            r = await c.post(
+                "/auth/mfa/enroll",
+                headers=bearer,
+                json={"current_password": credentials["password"]},
+            )
             assert r.status_code == 409, r.text
             assert r.json()["code"] == "MFA_ALREADY_ENROLLED"
 

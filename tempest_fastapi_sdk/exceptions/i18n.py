@@ -125,6 +125,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
             "Esta conta está desativada — reative-a pelo link de ativação"
         ),
         "EMAIL_LINK_FORBIDDEN": "Esta conta não aceita links por e-mail",
+        "IMPERSONATED_SESSION": (
+            "Uma sessão de impersonação não pode mudar como a conta entra"
+        ),
         "PASSWORD_TOO_SHORT": "A senha precisa ter pelo menos {min_length} caracteres",
         "PASSWORD_TOO_LONG": "A senha pode ter no máximo {max_bytes} bytes",
         "PASSWORD_TOO_WEAK": (
@@ -336,6 +339,9 @@ _SDK_TRANSLATIONS: dict[str, dict[str, str]] = {
             "This account is deactivated — reactivate it through the activation link"
         ),
         "EMAIL_LINK_FORBIDDEN": "This account does not accept email links",
+        "IMPERSONATED_SESSION": (
+            "An impersonated session cannot change how the account signs in"
+        ),
         "PASSWORD_TOO_SHORT": "Password must be at least {min_length} characters",
         "PASSWORD_TOO_LONG": "Password must be at most {max_bytes} bytes",
         "PASSWORD_TOO_WEAK": (

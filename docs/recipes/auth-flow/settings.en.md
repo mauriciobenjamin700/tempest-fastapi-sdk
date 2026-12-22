@@ -221,6 +221,7 @@ There's a whole section dedicated to this, explained step by step:
 | Env var | Type | Default | What it does |
 |---------|------|---------|--------------|
 | `AUTH_SINGLE_ACTIVE_TOKEN` | `bool` | `true` | Issuing an account token spends that user's other unused tokens **of the same purpose**, so only the newest activation / reset / email-change link opens the account. `false` restores the pre-v0.274.0 behaviour. See the [migration guide](../../migration/0-27x.md#02740-only-the-newest-link-opens-the-account). |
+| `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS` | `bool` | `true` | Reset, password change, email change and `mfa_reset` spend the pending reset and email-change links **of every flow** (an email change spends the verification links too). `false` keeps those links alive, as up to 1.6.1. See [Recovery spends the pending links](recovery.md#recovery-spends-the-pending-links). |
 
 !!! danger "Without this, the user's correct reaction does not close the window"
     An attacker fires `POST /auth/password-reset/request` at a victim. The
@@ -264,4 +265,4 @@ which negotiates pt-BR here; without a catalog, `detail` is `account is not acti
     login, in all three branches, with the flag on and off.
 
 !!! note "MFA / TOTP has its own vars"
-    When `AUTH_MFA_ENABLED=true`, `AuthSettings` also exposes `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS` and `AUTH_MFA_VERIFY_WINDOW`. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.
+    When `AUTH_MFA_ENABLED=true`, `AuthSettings` also exposes `AUTH_MFA_ISSUER`, `AUTH_MFA_RECOVERY_CODES_COUNT`, `AUTH_MFA_TOKEN_TTL_SECONDS`, `AUTH_MFA_VERIFY_WINDOW` and `AUTH_MFA_ENROLL_REQUIRES_PASSWORD`. They're out of scope for this recipe (signup/activate/login/reset) — covered in the MFA recipe.

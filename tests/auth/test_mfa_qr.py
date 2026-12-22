@@ -112,6 +112,7 @@ async def _enroll(session: AsyncSession, email: str) -> dict[str, Any]:
         response = await client.post(
             "/auth/mfa/enroll",
             headers={"Authorization": f"Bearer {access}"},
+            json={"current_password": "strong-pass-12-chars"},
         )
     assert response.status_code == 200, response.text
     body: dict[str, Any] = response.json()

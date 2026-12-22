@@ -167,7 +167,7 @@ The four are only mounted when `AUTH_MFA_ENABLED=True`:
 
 | Method | Path | Auth | Body / Output | Behavior |
 |--------|------|------|---------------|----------|
-| POST | `/auth/mfa/enroll` | Bearer JWT | — → `MFAEnrollResponseSchema` | Generates secret + QR URI + the drawn QR (`provisioning_qr`) + N recovery codes. **Shown only once.** Does NOT activate MFA yet. With MFA already active, answers `409` (`MFA_ALREADY_ENROLLED`) and changes nothing. |
+| POST | `/auth/mfa/enroll` | Bearer JWT + password | `MFAEnrollSchema` → `MFAEnrollResponseSchema` | Checks the password in `current_password` ([why](#rotating-the-secret-disable-then-enroll)). Generates secret + QR URI + the drawn QR (`provisioning_qr`) + N recovery codes. **Shown only once.** Does NOT activate MFA yet. With MFA already active, answers `409` (`MFA_ALREADY_ENROLLED`) and changes nothing. |
 | POST | `/auth/mfa/confirm` | Bearer JWT | `MFAConfirmSchema` → `LoginResponseSchema` | Confirms enrollment with the first code. From here MFA is active. Revokes the user's refresh tokens and returns a new pair carrying the MFA `amr` ([details](#confirming-mfa-ends-the-other-sessions)). With MFA already active it answers `409` `MFA_ALREADY_ENROLLED`; wrong codes spend the [attempt limit](#attempt-limit). |
 | POST | `/auth/mfa/verify` | — | `MFAVerifySchema` → `LoginResponseSchema` | Login step 2: swaps `mfa_token` + code for the JWT pair. Five wrong codes per account in 15 min give `429` ([attempt limit](#attempt-limit)). |
 | POST | `/auth/mfa/disable` | Bearer JWT | `MFADisableSchema` | Disables MFA. Requires password **and** an active code (TOTP or recovery). Wrong codes spend the [attempt limit](#attempt-limit). |
@@ -181,8 +181,8 @@ BASE = "http://localhost:8000"
 access = "<logged-in user's JWT>"
 headers = {"Authorization": f"Bearer {access}"}
 
-# 1. Enroll — returns secret, QR URI and the recovery codes (once!)
-r = httpx.post(f"{BASE}/auth/mfa/enroll", headers=headers)
+# 1. Enroll — checks the password, returns secret, QR URI and the recovery codes (once!)
+r = httpx.post(f"{BASE}/auth/mfa/enroll", headers=headers, json={"current_password": "<password>"})
 data = r.json()
 print(data["provisioning_qr"])    # SVG data URI: use it in <img src="...">
 print(data["recovery_codes"])     # show the user — save OFFLINE
@@ -317,7 +317,7 @@ Calling `enroll` again **before** `confirm` replaces the pending secret and code
 {"detail":"MFA is already active — disable it before enrolling again","code":"MFA_ALREADY_ENROLLED","details":{}}
 ```
 
-That is the body with `register_exception_handlers` mounted. The refusal exists because `enroll` only asks for the bearer token and wipes the recovery codes: accepting a second `enroll` over active MFA let whoever held just the access token switch the second factor off, without the password and the code `disable` demands. To rotate the secret (new phone, leaked secret), the user goes through `POST /auth/mfa/disable` with password + code and then redoes `enroll` + `confirm`. In the service, the same refusal is the `MFAAlreadyEnrolledException` exception (a `ConflictException` subclass), raised by `mfa_enroll` even with the `AUTH_MFA_ENABLED` kill-switch off.
+That is the body with `register_exception_handlers` mounted. The refusal exists because `enroll` wipes the recovery codes: accepting a second `enroll` over active MFA let whoever held just the access token switch the second factor off, without the password and the code `disable` demands. To rotate the secret (new phone, leaked secret), the user goes through `POST /auth/mfa/disable` with password + code and then redoes `enroll` + `confirm`. In the service, the same refusal is the `MFAAlreadyEnrolledException` exception (a `ConflictException` subclass), raised by `mfa_enroll` even with the `AUTH_MFA_ENABLED` kill-switch off. The 409 comes before the password: apart from it, `enroll` checks `current_password` (`UserAuthService.reauthenticate`) before staging any secret, as `/auth/webauthn/register/begin` does. Up to 1.6.1 the token was enough, and whoever held just a leaked access token enrolled a secret of their own, got a new pair with a refresh token from `/mfa/confirm`, ended the owner's sessions and left the owner's next login waiting for a code only they had. Without a password the answer is `401` `{"detail":"current password is required","code":"UNAUTHORIZED","details":{}}`; with a wrong one, `401` `current password is incorrect`; nothing is staged. An account with no password to re-enter (social login only) and a front end that proves the owner some other way can set `AUTH_MFA_ENROLL_REQUIRES_PASSWORD=False` (default `True`), which restores the 1.6.1 behavior; whoever calls `service.mfa_enroll` directly does the check themselves. An admin impersonation session (token with `act`) gets `403` `IMPERSONATED_SESSION` on `enroll`, `confirm` and `disable` even with the right password ([why](auth-flow/recovery.md#an-impersonated-session-does-not-change-credentials)).
 
 ---
 

@@ -309,7 +309,9 @@ async def _enrolled_account(client: AsyncClient, service: UserAuthService) -> st
     activated = await client.post(f"/auth/activate/{mailed.group(1)}")
     assert activated.status_code == 200, activated.text
     bearer = {"Authorization": f"Bearer {activated.json()['access_token']}"}
-    enrolled = await client.post("/auth/mfa/enroll", headers=bearer)
+    enrolled = await client.post(
+        "/auth/mfa/enroll", headers=bearer, json={"current_password": PASSWORD}
+    )
     assert enrolled.status_code == 200, enrolled.text
     secret: str = enrolled.json()["secret"]
     confirmed = await client.post(

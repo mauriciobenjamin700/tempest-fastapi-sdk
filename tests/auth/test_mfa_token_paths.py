@@ -214,7 +214,9 @@ async def _active_mfa_account(
     activated = await client.post(f"/auth/activate/{token}")
     assert activated.status_code == 200, activated.text
     bearer = {"Authorization": f"Bearer {activated.json()['access_token']}"}
-    enrolled = await client.post("/auth/mfa/enroll", headers=bearer)
+    enrolled = await client.post(
+        "/auth/mfa/enroll", headers=bearer, json={"current_password": PASSWORD}
+    )
     assert enrolled.status_code == 200, enrolled.text
     confirmed = await client.post(
         "/auth/mfa/confirm",

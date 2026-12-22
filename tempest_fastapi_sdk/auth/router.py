@@ -60,7 +60,10 @@ from tempest_fastapi_sdk.api.oauth import (
     OAuthClient,
 )
 from tempest_fastapi_sdk.api.route_docs import RouteDocs
-from tempest_fastapi_sdk.auth._router_context import AuthRouterContext
+from tempest_fastapi_sdk.auth._router_context import (
+    AuthRouterContext,
+    make_impersonation_guard,
+)
 from tempest_fastapi_sdk.auth._router_support import (
     LOGIN_THROTTLE_MAX_ATTEMPTS as LOGIN_THROTTLE_MAX_ATTEMPTS,
 )
@@ -635,6 +638,7 @@ def make_auth_router(
         authenticated_responses=authenticated_responses,
         current_user_dep=current_user_dep,
         current_claims_dep=current_claims_dep,
+        refuse_impersonated_dep=make_impersonation_guard(current_claims_dep),
         webauthn=webauthn,
         oauth_clients=oauth_clients,
     )
