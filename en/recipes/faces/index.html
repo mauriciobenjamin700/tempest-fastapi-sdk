@@ -13144,9 +13144,10 @@ recognition matches. A <code>FaceModelPack</code> of yours without the two field
 (the default is <code>None</code>) is not checked, as before.</p>
 <div class="admonition note">
 <p class="admonition-title">The pinned values</p>
-<p>The four digests come from the models the SDK itself downloaded from
-the insightface <code>v0.7</code> release into the maintainer's cache;
-<code>ensure_models</code> accepts that cache with them. To use another build of
+<p>The four digests are the <code>sha256sum</code> of <code>det_500m.onnx</code>,
+<code>w600k_mbf.onnx</code>, <code>det_10g.onnx</code> and <code>w600k_r50.onnx</code> extracted from a
+fresh download of <code>buffalo_s.zip</code> and <code>buffalo_l.zip</code> from the insightface
+<code>v0.7</code> release (2026-12-22); they match the maintainer's cache too. To use another build of
 the same files, pass a pack with your digests:
 <code>dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")</code>.</p>
 </div>

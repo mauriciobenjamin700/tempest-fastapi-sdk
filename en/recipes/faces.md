@@ -165,9 +165,10 @@ recognition matches. A `FaceModelPack` of yours without the two fields
 (the default is `None`) is not checked, as before.
 
 !!! note "The pinned values"
-    The four digests come from the models the SDK itself downloaded from
-    the insightface `v0.7` release into the maintainer's cache;
-    `ensure_models` accepts that cache with them. To use another build of
+    The four digests are the `sha256sum` of `det_500m.onnx`,
+    `w600k_mbf.onnx`, `det_10g.onnx` and `w600k_r50.onnx` extracted from a
+    fresh download of `buffalo_s.zip` and `buffalo_l.zip` from the insightface
+    `v0.7` release (2026-12-22); they match the maintainer's cache too. To use another build of
     the same files, pass a pack with your digests:
     `dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")`.
 

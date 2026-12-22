@@ -13141,9 +13141,10 @@ reconhecimento casa. Um <code>FaceModelPack</code> seu sem os dois campos (o pad
 <code>None</code>) não é conferido, como antes.</p>
 <div class="admonition note">
 <p class="admonition-title">Os valores fixados</p>
-<p>Os quatro digests saíram dos modelos que o próprio SDK baixou do release
-<code>v0.7</code> do insightface para o cache do mantenedor; o <code>ensure_models</code>
-aceita esse cache com eles. Para usar outro build dos mesmos arquivos,
+<p>Os quatro digests são o <code>sha256sum</code> de <code>det_500m.onnx</code>,
+<code>w600k_mbf.onnx</code>, <code>det_10g.onnx</code> e <code>w600k_r50.onnx</code> extraídos de um
+download novo do <code>buffalo_s.zip</code> e do <code>buffalo_l.zip</code> do release <code>v0.7</code>
+do insightface (2026-12-22); batem também com o cache do mantenedor. Para usar outro build dos mesmos arquivos,
 passe um pack com os seus digests:
 <code>dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")</code>.</p>
 </div>
