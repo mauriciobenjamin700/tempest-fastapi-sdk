@@ -12,12 +12,13 @@ import logging
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from tempest_fastapi_sdk.core.enums import BaseStrEnum
-from tempest_fastapi_sdk.core.sentry import make_sentry_before_send
+from tempest_fastapi_sdk.core.redaction import SECRET_KEY_PATTERN, RedactionPolicy
+from tempest_fastapi_sdk.core.sentry import SENTRY_FILTERED, make_sentry_before_send
+from tempest_fastapi_sdk.core.url_redaction import OAUTH_CALLBACK_QUERY_PATTERN
 
 if TYPE_CHECKING:
     from sentry_sdk.integrations import Integration
 
-    from tempest_fastapi_sdk.core.redaction import RedactionPolicy
     from tempest_fastapi_sdk.settings.sentry import SentrySettings
 
 SENTRY_COMPONENT_TAG: Final[str] = "component"
@@ -127,6 +128,54 @@ def _profiling_options(rate: float) -> dict[str, float | str]:
     return {"profile_session_sample_rate": rate, "profile_lifecycle": "trace"}
 
 
+_TRACING_HOOKS: Final[tuple[str, ...]] = (
+    "before_send_transaction",
+    "before_send_span",
+)
+"""``sentry_sdk.init`` options that see tracing payloads.
+
+``before_send`` runs on error events only. ``sentry-sdk`` 2.x sends a
+transaction through ``before_send_transaction``; 3.x streams every span
+through ``before_send_span``. Both carry the request URL (``url.path``,
+``http.query``, ``request.url``).
+"""
+
+
+def _default_policy() -> RedactionPolicy:
+    """Build the policy :func:`init_sentry` redacts with when none is given.
+
+    The default of :func:`make_sentry_before_send` (keys, the default text
+    patterns, :data:`SECRET_KEY_PATTERN`, written as ``[Filtered]``) plus
+    :data:`~tempest_fastapi_sdk.core.url_redaction.OAUTH_CALLBACK_QUERY_PATTERN`,
+    so the OAuth callback's ``code`` and ``state`` are hidden too.
+
+    Returns:
+        RedactionPolicy: The policy.
+    """
+    return RedactionPolicy(
+        extra_patterns=(SECRET_KEY_PATTERN, OAUTH_CALLBACK_QUERY_PATTERN),
+        replacement=SENTRY_FILTERED,
+    )
+
+
+def _tracing_hook_options(hook: object) -> dict[str, object]:
+    """Install ``hook`` on every tracing payload the installed SDK accepts.
+
+    ``sentry_sdk.init`` raises on an unknown option, so each name is passed
+    only when ``ClientConstructor`` declares it.
+
+    Args:
+        hook (object): The redacting callback.
+
+    Returns:
+        dict[str, object]: The options to merge into ``sentry_sdk.init``.
+    """
+    from sentry_sdk.consts import ClientConstructor
+
+    accepted = inspect.signature(ClientConstructor.__init__).parameters
+    return {name: hook for name in _TRACING_HOOKS if name in accepted}
+
+
 def init_sentry(
     settings: SentrySettings,
     *,
@@ -137,9 +186,13 @@ def init_sentry(
     """Initialize Sentry the same way in the API and in every worker.
 
     Reads the DSN, environment and sample rates from ``settings``, installs
-    the SDK's redacting ``before_send`` (:func:`make_sentry_before_send`),
-    enables the integrations of ``component`` and tags every event with
-    ``component`` (:data:`SENTRY_COMPONENT_TAG`), on the global scope.
+    the SDK's redacting ``before_send`` (:func:`make_sentry_before_send`) and
+    the same callback on the tracing payloads (``before_send_transaction`` on
+    ``sentry-sdk`` 2.x, ``before_send_span`` on 3.x), so a traced request to
+    ``/auth/password-reset/{token}`` or a signed URL does not ship its token
+    or ``signature`` in a span attribute. It also enables the integrations
+    of ``component`` and tags every event with ``component``
+    (:data:`SENTRY_COMPONENT_TAG`), on the global scope.
 
     It is safe to call more than once: when the process already has an
     active Sentry client — from an earlier call or from a direct
@@ -153,11 +206,13 @@ def init_sentry(
         component (SentryComponentEnum | Literal["api", "worker"]): The
             process kind; selects the integrations and becomes the tag.
         policy (RedactionPolicy | None): Redaction policy of the
-            ``before_send``. ``None`` uses the default of
-            :func:`make_sentry_before_send`.
+            ``before_send`` and of the tracing hooks. ``None`` uses the
+            default of :func:`make_sentry_before_send` plus
+            :data:`~tempest_fastapi_sdk.core.url_redaction.OAUTH_CALLBACK_QUERY_PATTERN`.
         **options (Any): Extra keyword arguments forwarded to
             ``sentry_sdk.init`` (``release``, ``send_default_pii``...). They
-            win over the ones computed here, so ``before_send`` or
+            win over the ones computed here, so ``before_send``,
+            ``before_send_span``, ``before_send_transaction`` or
             ``integrations`` in them replace the SDK's.
 
     Returns:
@@ -178,10 +233,12 @@ def init_sentry(
         raise ImportError(SENTRY_INSTALL_HINT) from exc
     if sentry_sdk.get_client().is_active():
         return False
+    redact = make_sentry_before_send(policy or _default_policy())
     init_options: dict[str, Any] = {
         "dsn": settings.SENTRY_DSN,
-        "before_send": make_sentry_before_send(policy),
+        "before_send": redact,
         "integrations": _component_integrations(resolved),
+        **_tracing_hook_options(redact),
     }
     if settings.SENTRY_ENVIRONMENT:
         init_options["environment"] = settings.SENTRY_ENVIRONMENT

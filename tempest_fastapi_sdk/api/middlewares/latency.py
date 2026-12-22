@@ -21,6 +21,7 @@ from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.metrics.sink import (
     SINK_LOGGER_NAME,
     MetricOutcomeEnum,
@@ -58,8 +59,10 @@ class LatencyMiddleware:
     :func:`~tempest_fastapi_sdk.metrics.outcome_for_exception`, so a
     timeout is ``"timeout"`` and a cancelled request ``"cancelled"``), and
     ``"ok"`` otherwise. The exemplar carries ``status``, ``at`` (ISO-8601 UTC
-    end time), ``path`` (the raw path), ``request_id`` when the response sets
-    ``X-Request-ID``, and whatever ``attributes`` returns.
+    end time), ``path`` (the request path, with the SDK's capability URL
+    credentials hidden unless ``redact_capability_urls=False``),
+    ``request_id`` when the response sets ``X-Request-ID``, and whatever
+    ``attributes`` returns.
 
     The duration covers the whole downstream call, streamed body included.
     Lifespan and websocket scopes pass through unmeasured. A sink or an
@@ -81,6 +84,7 @@ class LatencyMiddleware:
         attributes: Callable[[Request], Mapping[str, JsonValue]] | None = None,
         exempt_paths: tuple[str, ...] = (),
         exempt_prefixes: tuple[str, ...] = (),
+        redact_capability_urls: bool = True,
     ) -> None:
         """Configure the middleware.
 
@@ -98,6 +102,16 @@ class LatencyMiddleware:
             exempt_paths (tuple[str, ...]): Exact paths not measured.
             exempt_prefixes (tuple[str, ...]): Path prefixes not measured
                 (a long-lived SSE stream, for one).
+            redact_capability_urls (bool): Hide the credentials the SDK
+                itself puts in URLs (the token segment of
+                ``/password-reset/{token}`` and its siblings) in the
+                exemplar ``path``, with
+                :func:`~tempest_fastapi_sdk.core.url_redaction.redact_request_url`.
+                Default ``True``: ``RedisLatencyStore`` keeps the slowest
+                exemplar of each window and ``LatencyRollup`` copies it into
+                a table, and a low-traffic reset route makes the victim's own
+                click that exemplar. Set ``False`` only when nothing that
+                reads the store may not also redeem those links.
         """
         self.app: ASGIApp = app
         self.sink: MetricSink = sink
@@ -108,6 +122,7 @@ class LatencyMiddleware:
         self._exempt: PathExemption = PathExemption(
             paths=exempt_paths, prefixes=exempt_prefixes
         )
+        self._redact_capability_urls: bool = redact_capability_urls
 
     @staticmethod
     def _route_template(scope: Scope) -> str:
@@ -141,10 +156,13 @@ class LatencyMiddleware:
         Returns:
             dict[str, JsonValue]: The attributes.
         """
+        path = str(scope.get("path", ""))
+        if self._redact_capability_urls:
+            path = redact_request_url(path)
         exemplar: dict[str, JsonValue] = {
             "status": status,
             "at": datetime.now(UTC).isoformat(),
-            "path": str(scope.get("path", "")),
+            "path": path,
         }
         if request_id:
             exemplar["request_id"] = request_id

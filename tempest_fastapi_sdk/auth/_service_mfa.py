@@ -25,6 +25,7 @@ from tempest_fastapi_sdk.auth.exceptions import (
     MFANotEnrolledException,
     MfaThrottledException,
 )
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.db.mixins import MFAMixin
 from tempest_fastapi_sdk.exceptions import (
     UnauthorizedException,
@@ -610,7 +611,7 @@ class AuthMFAFlows(AuthSessionFlows):
         except (KeyError, ValueError) as exc:
             raise UnauthorizedException(message="invalid MFA token") from exc
         user: BaseUserModel | None = await session.get(self.user_model, user_id)
-        if user is None or not user.is_active:
+        if user is None or not account_is_live(user):
             raise UnauthorizedException(message="invalid MFA token")
         if not self.is_mfa_enrolled(user):
             raise UnauthorizedException(message="MFA not enrolled")

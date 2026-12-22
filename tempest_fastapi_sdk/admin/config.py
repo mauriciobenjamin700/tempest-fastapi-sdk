@@ -209,7 +209,9 @@ class AdminModel(_AdminModelChecks[ModelT]):
         validate_edit (EditValidator | None): Called on an edit submission
             with the stored row and the posted form, before any upload is
             written; a non-empty ``{field: message}`` refuses the save with
-            those errors. For a rule that depends on the row's state, such
+            those errors. The parent's editable inline formset calls it
+            too, per existing child row, with that row's posted values.
+            For a rule that depends on the row's state, such
             as a receipt that cannot change once the row is final.
         readonly_fields_for (ReadonlyFieldsFor | None): Called with the
             stored row when its edit form is rendered and when it is

@@ -92,9 +92,18 @@ _INSTAGRAM_USERNAME_RE: re.Pattern[str] = re.compile(
     r"^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$"
 )
 _EMBEDDED_INSTAGRAM_URL_RE: re.Pattern[str] = re.compile(
-    r"(?:https?://)?(?:[a-z0-9-]+\.)*(?:instagram\.com|instagr\.am)/[^\s\"'<>)\]]+",
+    r"(?<![a-z0-9.-])(?:https?://)?(?:[a-z0-9-]+\.)*"
+    r"(?:instagram\.com|instagr\.am)/[^\s\"'<>)\]]+",
     re.IGNORECASE,
 )
+"""An Instagram URL embedded in free text.
+
+The lookbehind lets a match start only where a hostname can start, never in
+the middle of a label: without it the ``label.`` prefix was retried at every
+offset of a long run of label characters, which made the scan quadratic in
+the input (32 000 characters took seconds), and ``xinstagram.com/handle``
+matched as if it were ``instagram.com/handle``.
+"""
 
 
 def _is_instagram_host(host: str) -> bool:

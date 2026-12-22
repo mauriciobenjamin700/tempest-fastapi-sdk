@@ -44,6 +44,7 @@ from tempest_fastapi_sdk.api.redaction import (
 )
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.logging import HTTP_500_MARKER
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.exceptions.i18n import (
     DEFAULT_LOCALE,
     MessageCatalog,
@@ -179,12 +180,12 @@ def make_http_exception_handler(
                 "HTTPException %s during %s %s: %s",
                 exc.status_code,
                 request.method,
-                request.url.path,
+                redact_request_url(request.url.path),
                 exc.detail,
                 exc_info=_logged(exc, redact_exception) if log_traceback else None,
                 extra={
                     "request_id": request_id,
-                    "path": request.url.path,
+                    "path": redact_request_url(request.url.path),
                     "status_code": exc.status_code,
                     HTTP_500_MARKER: True,
                 },
@@ -228,11 +229,11 @@ def make_http_exception_handler(
             "HTTPException %s during %s %s: %s",
             exc.status_code,
             request.method,
-            request.url.path,
+            redact_request_url(request.url.path),
             exc.detail,
             extra={
                 "request_id": request_id,
-                "path": request.url.path,
+                "path": redact_request_url(request.url.path),
                 "status_code": exc.status_code,
                 "code": code,
             },
@@ -392,11 +393,11 @@ def make_validation_exception_handler(
             log_level,
             "Request validation failed during %s %s: %d error(s)",
             request.method,
-            request.url.path,
+            redact_request_url(request.url.path),
             len(errors),
             extra={
                 "request_id": request_id,
-                "path": request.url.path,
+                "path": redact_request_url(request.url.path),
                 "status_code": 422,
                 "code": VALIDATION_ERROR_CODE,
             },

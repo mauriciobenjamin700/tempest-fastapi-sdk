@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from sqlalchemy import select
 
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.db.mixins import NameMixin
 from tempest_fastapi_sdk.exceptions import (
     NotFoundException,
@@ -591,7 +592,7 @@ class WebAuthnService:
                 message="authenticator signature counter did not advance",
             )
         user: BaseUserModel | None = await session.get(self.user_model, record.user_id)
-        if user is None or not user.is_active:
+        if user is None or not account_is_live(user):
             raise UnauthorizedException(message="account is not active")
         record.sign_count = counter
         record.last_used_at = utcnow()

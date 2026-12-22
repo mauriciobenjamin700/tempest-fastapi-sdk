@@ -55,8 +55,10 @@ from tempest_fastapi_sdk.admin.session import (
 )
 from tempest_fastapi_sdk.admin.spreadsheet_io import (
     ADMIN_SPREADSHEET_EXTRA,
+    ADMIN_XLSX_IMPORT_MAX_CELLS,
     ADMIN_XLSX_IMPORT_MAX_ROWS,
     ADMIN_XLSX_IMPORT_MAX_UNCOMPRESSED_BYTES,
+    XLSX_MAX_COLUMNS,
     XlsxUncachedFormulaError,
     is_xlsx_upload,
     spreadsheet_available,
@@ -379,6 +381,8 @@ def install_create_routes(ctx: AdminRouterContext[PrincipalT]) -> None:
                     form_error=_t(
                         "import.error.xlsx_too_large",
                         max_rows=ADMIN_XLSX_IMPORT_MAX_ROWS,
+                        max_cells=ADMIN_XLSX_IMPORT_MAX_CELLS,
+                        max_columns=XLSX_MAX_COLUMNS,
                         max_mib=ADMIN_XLSX_IMPORT_MAX_UNCOMPRESSED_BYTES
                         // (1024 * 1024),
                     ),

@@ -1158,19 +1158,22 @@ A deprecated endpoint that took a bearer-equivalent token as a path parameter
 reaches the middleware with the token in the URL — refusing the request in the
 handler does **not** un-log it.
 
-The credential-bearing URLs the **SDK itself** issues are hidden by default,
-with no configuration: the token segment of `/activate/{token}`,
-`/password-reset/{token}`, `/email-change/{token}` and `/email-verify/{token}`
-(the e-mailed link under `AUTH_BACKEND_LINKS=True` only checks the token
-without consuming it, so it stays redeemable after the visit) and the value of
+The credential-bearing URLs the **SDK itself** issues are hidden by default: the
+token segment of `/activate/{token}`, `/password-reset/{token}`,
+`/email-change/{token}` and `/email-verify/{token}` (the e-mailed
+`AUTH_BACKEND_LINKS=True` link stays redeemable after a visit), the value of
 every `signature=` or `*token=` query parameter, such as a signed URL's
-`signature`. The line reads `GET /auth/password-reset/[REDACTED] 200`. This is
-`redact_capability_url`, switched on by `redact_capability_urls=True` (the
-default); turn it off only if everyone who reads the log may also redeem those
-links.
+`signature`, and *(v1.7.0+)* the OAuth callback's `code` and `state`. The line
+reads `GET /auth/password-reset/[REDACTED] 200`. This is `redact_request_url`,
+on by default (`redact_capability_urls=True`); turn it off only if every log
+reader may also redeem those links.
 
-For a secret of your own in the URL, `redact` is the seam, applied to the path
-and the query separately, **after** the redaction above:
+| Also redacted *(v1.7.0+)* | What is written | Turning it off |
+| --- | --- | --- |
+| `register_exception_handlers` (500, `AppException`, `HTTPException`, validation, a failing `on_server_error`) | the `extra=` `path` and the message, in `error.log` / `500.log` | not configurable |
+| `SlowRequestMiddleware`, `LatencyMiddleware`, `setup_tracing`, `init_sentry` | `SlowRequestSample.path`; the latency exemplar `path` (kept by `RedisLatencyStore`, copied by `LatencyRollup`); the span's `http.target`, `http.url` and `url.*` attributes; Sentry spans (`before_send_span`, 3.x) and transactions (`before_send_transaction`, 2.x), with the `before_send` policy | `redact_capability_urls=False`; for `init_sentry`, pass the hook in `**options` |
+
+Your own URL secrets go through `redact`, on path and query, **after** this:
 
 ```python
 # src/api/app.py

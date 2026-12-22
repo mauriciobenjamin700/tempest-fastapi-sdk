@@ -319,6 +319,14 @@ async def handle(invoice_id: int) -> None:
 - **Redaction on.** The `before_send` is this page's
   `make_sentry_before_send()`. Pass `policy=` to use
   [your own policy](#your-own-policy).
+- **Spans redacted too** *(v1.7.0+)*. `before_send` only runs on error
+  events; with `SENTRY_TRACES_SAMPLE_RATE` set, the spans' `url.path` and
+  `http.query` carried the `/auth/password-reset/{token}` token and a signed
+  URL's `signature` in clear. The same callback is installed on
+  `before_send_span` (3.x) or `before_send_transaction` (2.x), whichever the
+  installed `sentry-sdk` accepts, and the default policy also hides the OAuth
+  callback's `code` and `state`. Checked with a real 3.0.2 span in
+  `tests/core/test_sentry_span_redaction.py`.
 - **`component` becomes a tag.** Every event carries the `component` tag
   (`api` or `worker`, `SENTRY_COMPONENT_TAG`), on the global scope, to filter
   the API apart from the workers in the dashboard. The parameter takes a

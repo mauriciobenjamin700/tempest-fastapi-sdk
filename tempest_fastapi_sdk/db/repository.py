@@ -201,7 +201,8 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
         orderable_columns (ClassVar[frozenset[str] | None]): Class-level
             default for the columns ``order_by`` may name in
             :meth:`paginate`, :meth:`cursor_paginate` and
-            :meth:`changes_since`. ``None`` accepts any mapped column.
+            :meth:`changes_since`. ``None`` accepts any mapped column that
+            is not ``hashed_password`` or in ``__secret_columns__``.
         searchable_columns (ClassVar[frozenset[str] | None]): Class-level
             default for the columns ``fields`` may name in the text-search
             methods. ``None`` accepts any mapped column that is not
@@ -341,8 +342,9 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
             ValueError: When the effective ``orderable_columns`` names
                 something that is not a mapped column of ``model`` — a
                 declaration typo would otherwise refuse the column the
-                listing meant to allow, on every request — or when the
-                effective ``max_page_size`` is below 1, or when the
+                listing meant to allow, on every request — or names
+                ``hashed_password`` or a ``__secret_columns__`` entry, or
+                when the effective ``max_page_size`` is below 1, or when the
                 effective ``searchable_columns`` names an unmapped column,
                 ``hashed_password`` or a ``__secret_columns__`` entry.
         """
@@ -403,6 +405,12 @@ class BaseRepository(_RepositoryGetOrCreate[ModelType, ResponseT, PrimaryKeyT]):
                 raise ValueError(
                     f"orderable_columns names columns {name!r} does not map: "
                     f"{sorted(unknown)}",
+                )
+            secret_order = declared & _secret_search_columns(model)
+            if secret_order:
+                raise ValueError(
+                    f"orderable_columns names secret columns of {name!r}: "
+                    f"{sorted(secret_order)}",
                 )
         self._orderable_columns: frozenset[str] | None = declared
         searchable = (

@@ -284,7 +284,9 @@ company A's operator cannot create a company B ticket, nor "move" one of
 theirs there by changing `company_id`. The same applies to:
 
 - **`create_handler`**: the schema fields named like a foreign-key column
-  go through the foreign-key check below before the handler runs. Then
+  go through the foreign-key check below before the handler runs —
+  including a column listed in `readonly_fields` or `exclude_fields`, which
+  the handler's schema still accepts (up to 1.6.1 it skipped the check). Then
   every row of the model the handler writes through the session —
   inserted **or changed**, as in an upsert that edits an existing row — is
   counted against the scope before the commit; outside it, rollback.

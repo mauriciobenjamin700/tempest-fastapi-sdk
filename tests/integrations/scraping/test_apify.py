@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import UTC, datetime
 
 import httpx
@@ -343,6 +344,37 @@ class TestInstagramPureHelpers:
         self, raw: str
     ) -> None:
         assert extract_instagram_username(raw) is None
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["a" * 32_000 + " x", "a." * 16_000 + " x", "a-" * 16_000 + " x"],
+        ids=["letters", "dotted", "hyphenated"],
+    )
+    def test_extract_instagram_username_scans_long_text_in_linear_time(
+        self, raw: str
+    ) -> None:
+        """A long run of host-label characters is scanned once, not per offset.
+
+        The embedded-URL pattern used to retry its ``label.`` prefix at every
+        start offset, so 32 000 characters took seconds (about four times
+        longer per doubling) on the event loop of whoever called it.
+        """
+        started = time.perf_counter()
+        assert extract_instagram_username(raw) is None
+        assert time.perf_counter() - started < 0.5
+
+    @pytest.mark.parametrize(
+        "raw",
+        ["see xinstagram.com/padaria now", "see evil-instagram.com/padaria now"],
+    )
+    def test_extract_instagram_username_ignores_a_lookalike_host_in_text(
+        self, raw: str
+    ) -> None:
+        assert extract_instagram_username(raw) is None
+
+    def test_extract_instagram_username_finds_a_url_after_long_text(self) -> None:
+        raw = "a" * 20_000 + " (https://instagram.com/padaria)"
+        assert extract_instagram_username(raw) == "padaria"
 
     def test_instagram_profile_url_normalizes_and_validates(self) -> None:
         assert (

@@ -36,6 +36,14 @@ from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
 logger = logging.getLogger(__name__)
 
+_FETCH_SITE_HEADER: bytes = b"sec-fetch-site"
+"""Fetch-metadata header every current browser sends to a secure origin.
+
+Its presence marks the request as issued by a browser, which may be acting
+for a third-party page (``<img src>``, a link in an e-mail) rather than for
+the person whose IP it carries. Automated scanners do not send it.
+"""
+
 _UNRESOLVED_IP: str = "unknown"
 """What :func:`~tempest_fastapi_sdk.utils.client_ip.get_client_ip_from_scope`
 returns when neither a trusted header nor the transport peer names the client.
@@ -63,18 +71,18 @@ _HONEYPOT_SOURCES: tuple[str, ...] = (
     r"(?:^|/)xmlrpc\.php\b",
     r"(?:^|/)wlwmanifest\.xml\b",
     r"(?:^|/)phpmyadmin(?:/|$)",
-    r"(?:^|/)pma(?:/|$)",
-    r"(?:^|/)mysql(?:-?admin)?(?:/|$)",
-    r"(?:^|/)administrator(?:/|$)",
-    r"(?:^|/)joomla(?:/|$)",
-    r"(?:^|/)drupal(?:/|$)",
-    r"(?:^|/)magento(?:/|$)",
-    r"(?:^|/)prestashop(?:/|$)",
+    r"^/pma(?:/|$)",
+    r"^/mysql(?:-?admin)?(?:/|$)",
+    r"^/administrator(?:/|$)",
+    r"^/joomla(?:/|$)",
+    r"^/drupal(?:/|$)",
+    r"^/magento(?:/|$)",
+    r"^/prestashop(?:/|$)",
     r"(?:^|/)cgi-bin(?:/|$)",
     r"^/(?:backups?/)?[^/]+\.(?:bak|backup|old|orig|swp|swo|save|dist|sample"
     r"|sql|sql\.gz|tar(?:\.gz)?|zip|rar|7z)$",
     r"^/[^/]+~$",
-    r"(?:^|/)config(?:\.json|\.yaml|\.yml|\.ini|\.php|\.bak)",
+    r"^/config(?:\.json|\.yaml|\.yml|\.ini|\.php|\.bak)",
     r"^/credentials\b",
     r"^/secrets?(?:\.|/)",
     r"(?:^|/)enhancecp\b",
@@ -104,6 +112,11 @@ narrowed so no honest request matches:
   ``/storage/<bucket>/<uuid>.zip`` that an honest client downloads.
 * ``credentials`` and ``secrets`` match only at the root: the SDK's auth
   router serves ``/auth/webauthn/credentials``.
+* The CMS and database-panel words (``administrator``, ``mysql``, ``pma``,
+  ``joomla``, ``drupal``, ``magento``, ``prestashop``) and the
+  ``config.<ext>`` rule match only at the root too: a REST route such as
+  ``/api/roles/administrator`` or ``/api/settings/config.json`` is an
+  honest request, and up to 1.6.1 it banned the client.
 
 Kept as strings so a test can assert the exact set rather than a compiled
 object whose contents are invisible in a diff.
@@ -357,6 +370,13 @@ class HoneypotBanMiddleware:
     the query patterns against the raw query string, separately, so an
     encoded ``%3F`` in the path cannot move part of it into the "query".
 
+    **A browser request is refused, not banned.** A probe that carries
+    ``Sec-Fetch-Site`` came from a browser, which a third-party page can
+    point at any URL of the API; it gets the same refusal but no ban unless
+    ``ban_browser_requests=True``. Browsers send fetch metadata only to a
+    secure origin (HTTPS or ``localhost``), so on plain HTTP the cross-site
+    case still bans.
+
     The response deliberately says nothing about the ban: a scanner that
     learns it is banned learns to rotate.
 
@@ -381,6 +401,7 @@ class HoneypotBanMiddleware:
         exempt_paths: tuple[str, ...] = (),
         exempt_prefixes: tuple[str, ...] = (),
         status_code: int = 403,
+        ban_browser_requests: bool = False,
     ) -> None:
         """Initialize.
 
@@ -416,6 +437,15 @@ class HoneypotBanMiddleware:
                 ``exempt_prefixes``.
             status_code (int): Status returned to a banned or offending
                 caller.
+            ban_browser_requests (bool): Also ban when the probe carries
+                ``Sec-Fetch-Site``. ``False`` (the default) refuses such a
+                request but writes no ban: a browser sends that header on
+                every request to a secure origin, including the ones a
+                third-party page makes it send (``<img
+                src="https://api.example/.env">``), so banning on it let any
+                page ban its visitors, and everyone behind their NAT, for
+                ``ban_seconds``. A scanner that forges the header is still
+                refused on every probe; it only keeps its other requests.
         """
         self.app: ASGIApp = app
         self.store: BanStore = store
@@ -427,6 +457,7 @@ class HoneypotBanMiddleware:
             paths=exempt_paths, prefixes=exempt_prefixes
         )
         self._status_code: int = status_code
+        self._ban_browser_requests: bool = ban_browser_requests
 
     def matches(self, target: str) -> bool:
         """Report whether a raw request target carries a scanner signature.
@@ -569,24 +600,44 @@ class HoneypotBanMiddleware:
             return
 
         if self.matches_request(path, query):
-            if resolved:
+            browser: bool = _has_header(scope, _FETCH_SITE_HEADER)
+            banning: bool = resolved and (self._ban_browser_requests or not browser)
+            if banning:
                 await self._ban(ip, target)
+            outcome: str = "banned"
+            if not resolved:
+                outcome = "refused unresolved"
+            elif not banning:
+                outcome = "refused browser"
             logger.warning(
                 "honeypot: %s ip=%s target=%s method=%s",
-                "banned" if resolved else "refused unresolved",
+                outcome,
                 ip,
                 target,
                 scope.get("method", ""),
                 extra={
                     "client_ip": ip,
                     "http_target": target,
-                    "ban_seconds": self.ban_seconds if resolved else 0,
+                    "ban_seconds": self.ban_seconds if banning else 0,
                 },
             )
             await self._refuse(send)
             return
 
         await self.app(scope, receive, send)
+
+
+def _has_header(scope: Scope, name: bytes) -> bool:
+    """Report whether the request carries a header, whatever its value.
+
+    Args:
+        scope (Scope): The ASGI HTTP scope.
+        name (bytes): The lower-case header name.
+
+    Returns:
+        bool: ``True`` when any header of that name is present.
+    """
+    return any(key.lower() == name for key, _ in scope.get("headers", ()))
 
 
 __all__: list[str] = [

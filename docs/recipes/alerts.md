@@ -350,8 +350,14 @@ não cem — e a enxurrada de uma origem não cala a outra.
 ### Vários workers: Redis
 
 O contador default fica na memória **do processo**. Com quatro workers do
-uvicorn, cada um manda a sua primeira ocorrência. Para contar junto, passe o
-Redis:
+uvicorn, cada um manda a sua primeira ocorrência. Ele guarda no máximo
+`DEFAULT_ALERT_MAX_TRACKED_KEYS` (10 000) chaves — `max_tracked_keys=` muda
+isso — e descarta as tocadas há mais tempo além disso: a impressão digital do
+erro de app leva o `code` que um cliente público escolhe, e até a 1.6.1 cada
+um distinto deixava chaves por 24 horas que todo alerta depois varria. Uma
+chave descartada custa no máximo um e-mail a mais para uma impressão digital
+antiga; o teto por origem nunca é o descartado enquanto chegam impressões
+novas. Para contar junto, passe o Redis:
 
 ```python
 import redis.asyncio as redis

@@ -9,8 +9,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import httpx2
+from fastapi.routing import APIRoute
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.providers.openapi import MCPType, OpenAPIProvider
+from starlette.responses import JSONResponse
+from starlette.routing import Match
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
@@ -20,6 +23,7 @@ if TYPE_CHECKING:
         OpenAPITool,
     )
     from fastmcp.utilities.openapi import HTTPRoute
+    from starlette.types import ASGIApp, Receive, Scope, Send
 
 _CREDENTIAL_LOCATIONS: frozenset[str] = frozenset({"header", "cookie"})
 
@@ -135,6 +139,61 @@ class _CallerASGITransport(httpx2.ASGITransport):
         self._fallback_client = value
 
 
+def _matched_operation(app: FastAPI, scope: Scope) -> str | None:
+    """Name the operation the app would dispatch a request to.
+
+    Args:
+        app (FastAPI): The app whose router is consulted.
+        scope (Scope): The ASGI scope of the request.
+
+    Returns:
+        str | None: The ``operation_id`` (or the generated ``unique_id``, the
+        value FastAPI writes as ``operationId``) of the first route that
+        fully matches, or ``None`` when no route does or the match is not
+        an API route.
+    """
+    for route in app.router.routes:
+        match, _ = route.matches(scope)
+        if match is Match.FULL:
+            if isinstance(route, APIRoute):
+                return route.operation_id or route.unique_id
+            return None
+    return None
+
+
+def _selected_only(app: FastAPI, chosen: set[str]) -> ASGIApp:
+    """Refuse a route call that would run an operation that was not selected.
+
+    The tool generated for ``GET /files/{name}`` sends ``name="x/secret"``
+    as ``/files/x%2Fsecret``; the in-process transport decodes the path
+    before routing, so without this check the call ran
+    ``GET /files/{name}/secret`` with the caller's forwarded credentials
+    even though that operation was never exposed. The guard resolves the
+    route the app would match and answers ``404`` unless its operation is
+    in ``chosen``. A selected ``{name:path}`` route still receives slashes,
+    because it is the route that matches.
+
+    Args:
+        app (FastAPI): The app the tools call.
+        chosen (set[str]): The exposed ``operation_id`` values.
+
+    Returns:
+        ASGIApp: The app behind the selection check.
+    """
+
+    async def guarded(scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and _matched_operation(app, scope) not in chosen:
+            refusal = JSONResponse(
+                {"detail": "operation not exposed"},
+                status_code=404,
+            )
+            await refusal(scope, receive, send)
+            return
+        await app(scope, receive, send)
+
+    return guarded
+
+
 def _strip_forwarded_parameters(forward_headers: set[str]) -> Any:
     """Build the component hook that hides forwarded headers from the model.
 
@@ -184,7 +243,10 @@ def build_route_provider(
     unhandled exception in a route reaches the tool as the ``500`` the app
     answers over HTTP, never as the exception itself, whose text FastMCP
     would otherwise hand to the MCP client (``Error calling tool 'x':
-    <message>``) — a DSN or a token included.
+    <message>``) — a DSN or a token included. Every call is checked against
+    the selection before it reaches the app (:func:`_selected_only`): a
+    path parameter carrying ``/`` cannot steer it to a route that was not
+    exposed.
 
     Args:
         spec (dict[str, Any]): The app's OpenAPI document (a private copy).
@@ -201,7 +263,10 @@ def build_route_provider(
     selected = _selected_operations(spec, operations, tags)
     chosen = set(selected)
     client = httpx2.AsyncClient(
-        transport=_CallerASGITransport(app=app, raise_app_exceptions=False),
+        transport=_CallerASGITransport(
+            app=_selected_only(app, chosen),
+            raise_app_exceptions=False,
+        ),
         base_url="http://fastapi",
         timeout=timeout,
         event_hooks={"request": [_forwarding_hook(forward_headers)]},

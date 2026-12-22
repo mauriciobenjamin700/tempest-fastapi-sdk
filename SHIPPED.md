@@ -4967,6 +4967,15 @@ limita cada escrita a um jogador (`_delivery.py`); quem estoura é fechado com
 serializado uma vez (`send_text` nos dois peers). Testes:
 `tests/rooms/test_send_timeout.py`.
 
+**Limites por dono e `join` falho (auditoria run-2, 2026-12-22):**
+`RoomPolicy` (agora em `policy.py`, ainda importável de `registry`) ganha
+`max_rooms_per_owner` (8), `max_failed_joins` (5 por conexão, fecha com
+`TOO_MANY_ATTEMPTS_CLOSE_CODE` `4429`), `max_failed_joins_per_owner` (20) e
+`failed_join_window_seconds` (60); o dono é o `player_id` da identidade ou a
+`client_key` do transporte (`peer_address` no WebSocket, `peername` no TCP;
+`make_game_room_router(client_key=...)`). Recusas `too_many_rooms` e
+`too_many_attempts`. Testes: `tests/rooms/test_abuse_limits.py`.
+
 ### Anexo de e-mail em memória e com tipo certo (#797, 2026-11-20)
 
 `utils/email.py`: `EmailAttachment` (frozen dataclass: `filename`, `content`,
@@ -5071,6 +5080,15 @@ Segunda reconferência: `_uncached_formulas` lê o XML da primeira aba uma vez
 `=IF(...;"";...)` do Excel) e só olha colunas com cabeçalho; `_convert` faz
 `read_xlsx` + a varredura numa thread, dentro do `_read_semaphore` do reader;
 o `beyond` do m2m para em `FK_OPTION_CAP` ids.
+Auditoria de segurança run-2 (pós-1.6.1): a varredura roda **antes** do
+`read_xlsx`, confere o tamanho declarado do ZIP e recusa linha com mais de
+`XLSX_MAX_COLUMNS` (16 384) células, célula depois de `XFD`, elemento fora
+de `<row>` em `<sheetData>` e aba acima de `ADMIN_XLSX_IMPORT_MAX_CELLS`
+(`ADMIN_IMPORT_MAX_BYTES`) células, tudo `SpreadsheetTooLargeError`; o
+upload de 178 KB que levava o openpyxl a ~1,36 GB é recusado com o RSS de
+base. `make_admin_router(frame_ancestors="'none'")` manda
+`frame-ancestors`/`X-Frame-Options` em toda resposta do admin
+(`admin/_frame_guard.py`).
 
 ### Admin: impersonar, contagem estimada, restaurar pelo histórico e busca global (#804, 2026-11-22)
 
@@ -6439,6 +6457,84 @@ extrator é logada em `tempest.slow_request` e nunca vira 500.
 `PoolMetrics` anexado. Testes: `tests/api/test_slow_request.py`.
 Receita: `docs/recipes/http/slow-requests.md`.
 
+## Endurecimento de mídia e modelos (auditoria de segurança run-2)
+
+`FaceModelPack` ganha `detector_sha256`/`recognizer_sha256` (padrão `None`),
+`LIGHT_PACK`/`LARGE_PACK` fixam os digests, e `ensure_models` confere cada
+modelo ao extrair (antes de gravar no cache) e a cada chamada sobre o cache,
+com `OSError` no desvio. `ShareCardRenderer._clip` acha o corte por busca
+binária (`O(log n)` medições em vez de uma por caractere). A página do
+Mermaid aborta toda requisição que não seja `MERMAID_JS_URL` ou `data:`.
+`make_vision_router(max_concurrent=DEFAULT_MAX_CONCURRENT_IMAGE_DECODES,
+dependencies=None)` limita decodificações simultâneas (2; `None` sem limite)
+e aceita dependências de router. Testes: `tests/faces/test_model_digest.py`,
+`tests/share/test_card.py` (`TestClipCost`),
+`tests/slides/test_mermaid_egress.py`, `tests/vision/test_router.py`.
+## Credencial com vida curta: login de sessão, conta apagada e socket aberto
+
+Três brechas de ciclo de vida da auth fechadas juntas. `make_session_router`
+ganhou `login_throttle=`, `login_ip_throttle=` e `is_mfa_enrolled=`: o
+`POST /login` gasta o mesmo orçamento por e-mail dos routers de auth
+(`throttled_password_check` em `auth/_login_flow.py`, que o `throttled_login`
+também usa), recusa com `403 MFA_REQUIRED` a conta com TOTP confirmado e grava
+`amr=["pwd"]` pelo novo `SessionAuth.login(..., amr=...)`. Todo leitor de
+principal do SDK passa por `account_is_live` (`db/_account_state.py`), que
+recusa `is_active = False` **e** `SoftDeleteMixin.deleted_at` preenchido.
+`make_websocket_router` e `make_game_room_router` fecham com `4401` no `exp`
+do JWT (`close_on_token_expiry=True`, `websockets/_token_lifetime.py`);
+`WebSocketHub.disconnect_user` e `SSEBroker.close_channel` /
+`SSEBroker.disconnect_user` são os revokers do `add_session_revoker`, e o
+`UserAuthService.sse_router` registra o do broker sozinho. Testes:
+`tests/sessions/test_router_login_policy.py`,
+`tests/auth/test_soft_deleted_account.py`,
+`tests/websockets/test_token_lifetime.py`, `tests/rooms/test_token_expiry.py`
+e `tests/sse/test_broker_revocation.py`.
+## Endurecimento de integrações: MCP, agentes, alertas, OpenPix, Apify e RevenueCat (auditoria run-2)
+
+- `add_fastapi_routes`: cada chamada em processo confere a rota em que a
+  aplicação vai cair e responde `404` fora da seleção — `/` num argumento de
+  caminho não alcança rota não publicada.
+- `MCPToolset.tools(reserved=...)` recusa nome remoto já tomado por
+  ferramenta local (o `Agent` despacha pelo nome, último vence).
+- Download de artefato do `make_agent_router` com
+  `DEFAULT_STATIC_SECURITY_HEADERS` e `attachment` fora de
+  `INLINE_SAFE_MEDIA_TYPES`.
+- `OpenPixPixProvider.refund_pix_charge` manda o `POST` uma vez, por cópia do
+  transporte com `max_attempts=1`.
+- `extract_instagram_username` linear no tamanho do texto.
+- `AlertNotifier(max_tracked_keys=...)` com `DEFAULT_ALERT_MAX_TRACKED_KEYS`:
+  store em memória com teto e expiração por heap.
+- `RevenueCatEvent`/`SubscriptionSnapshot` com `transferred_from` e
+  `transferred_to`; o `apply_event` da receita filtra ambiente, trata
+  `TRANSFER`, ignora `NO_CHANGE`/`UNKNOWN` e ordena por `last_event_at`
+  (`tests/integrations/subscriptions/revenuecat/test_recipe.py`).
+## Credencial de URL fora de todo diagnóstico (`redact_request_url`, callback OAuth preso ao navegador)
+
+- `core/url_redaction.py`: `redact_request_url(value, *, replacement=REDACTED)`
+  = `redact_capability_url` (token de `/activate|password-reset|email-change|email-verify/{token}`,
+  `signature=`, `*token=`) mais `OAUTH_CALLBACK_QUERY_PATTERN` (valores de
+  `code=` e `state=`, chaves em `OAUTH_CALLBACK_QUERY_KEYS`), reexportados em
+  `tempest_fastapi_sdk.core`. O padrão serve também como `extra_patterns` de
+  um `RedactionPolicy`.
+- Passam por ela: `AccessLogMiddleware`, os handlers do
+  `register_exception_handlers` (e as linhas de falha do `on_server_error` e do
+  `envelope_builder`), o exemplar do `LatencyMiddleware`,
+  `SlowRequestSample.path` e os atributos de URL do span de request do
+  `setup_tracing`. `LatencyMiddleware`, `SlowRequestMiddleware` e
+  `setup_tracing` têm `redact_capability_urls=True` (keyword-only) para
+  desligar.
+- `init_sentry` instala o callback redator também em `before_send_span`
+  (3.x) / `before_send_transaction` (2.x) e o padrão dele inclui
+  `OAUTH_CALLBACK_QUERY_PATTERN`.
+- O cookie de state do OAuth guarda um nonce; o `state` da URL é o SHA-256
+  dele, então a URL do callback num log não remonta o cookie.
+- Testes: `tests/core/test_url_redaction.py`,
+  `tests/api/test_capability_url_diagnostics.py`,
+  `tests/api/test_tracing_capability_urls.py`,
+  `tests/core/test_sentry_span_redaction.py` e
+  `tests/auth/test_oauth_state_binding.py`. Docs:
+  `docs/recipes/logging.md` (+ `.en.md`, seção do segredo na URL) e
+  `docs/recipes/oauth.md` (+ `.en.md`).
 ## Auth: credencial só muda com a conta provada (auditoria de segurança, run-2)
 
 Quatro rotas de credencial aceitavam menos prova do que a mudança pedia.

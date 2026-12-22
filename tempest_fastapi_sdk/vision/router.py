@@ -15,8 +15,9 @@ is imported when the router is built, for the pixel-count check.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import warnings
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from fastapi import APIRouter, UploadFile
 
@@ -84,6 +85,20 @@ decompression-bomb warning (88.36 MP sits under its 89.48 MP threshold).
 The dimensions are read from the header, before any pixel is decoded. 50 MP
 covers a 50-megapixel phone photo (8160 x 6120); the models resize to a few
 hundred pixels anyway.
+"""
+
+DEFAULT_MAX_CONCURRENT_IMAGE_DECODES: int = 2
+"""Images one :func:`make_vision_router` decodes and runs at once.
+
+The pixel cap bounds one request, not the process. A blank 1-bit
+7071 x 7071 PNG is 6 144 bytes on the wire and sits just under
+:data:`DEFAULT_MAX_IMAGE_PIXELS`; ``ort_vision_sdk.io.image.load_image``
+turns it into a 149 997 123-byte RGB array, and peak RSS rose by 498 MB
+across that one call (``ort-vision-sdk`` 0.12.0, Pillow 13.0.0, measured
+with ``resource.getrusage`` around the call). Without a bound, every
+thread of the default executor (``min(32, cpu + 4)``) could hold one such
+array at the same time. Requests past the bound wait their turn; they are
+not refused.
 """
 
 
@@ -164,6 +179,8 @@ def make_vision_router(
     max_upload_bytes: int = DEFAULT_MAX_IMAGE_UPLOAD_BYTES,
     max_image_pixels: int | None = DEFAULT_MAX_IMAGE_PIXELS,
     docs_locale: str | None = None,
+    max_concurrent: int | None = DEFAULT_MAX_CONCURRENT_IMAGE_DECODES,
+    dependencies: Sequence[Any] | None = None,
 ) -> APIRouter:
     """Build a router exposing only the injected vision tasks.
 
@@ -176,6 +193,11 @@ def make_vision_router(
     truncated image answer ``422``, and so does an ``ImageLoadError``
     raised by ``ort-vision-sdk`` while decoding, which used to escape as a
     ``500``.
+
+    At most ``max_concurrent`` uploads are decoded and run through a model
+    at a time, across every route of the router; the rest wait. The routes
+    carry no authentication of their own: pass ``dependencies`` (an auth
+    check, a rate limit) or add them on ``app.include_router``.
 
     Args:
         classifier (AsyncVisionTask[ClassificationResults] | None): A loaded
@@ -201,12 +223,18 @@ def make_vision_router(
             ``None`` (default) reads ``API_DOCS_LOCALE`` through
             :class:`~tempest_fastapi_sdk.settings.ServerSettings`,
             whose default is ``"en-US"``.
+        max_concurrent (int | None): Uploads decoded and predicted at
+            once. Defaults to :data:`DEFAULT_MAX_CONCURRENT_IMAGE_DECODES`.
+            ``None`` removes the bound, as before the parameter existed.
+        dependencies (Sequence[Any] | None): Router-level dependencies
+            (``Depends(...)``), such as an auth check or a rate limit.
 
     Returns:
         APIRouter: Ready to mount with ``app.include_router``.
 
     Raises:
-        ValueError: When no task object is injected.
+        ValueError: When no task object is injected, or
+            ``max_concurrent`` is below 1.
         ImportError: When ``max_image_pixels`` is set and Pillow is not
             installed (it comes with the ``[vision]`` extra).
     """
@@ -224,9 +252,20 @@ def make_vision_router(
                 'install it with `pip install "tempest-fastapi-sdk[vision]"` '
                 "or pass max_image_pixels=None.",
             ) from exc
+    if max_concurrent is not None and max_concurrent < 1:
+        raise ValueError("max_concurrent must be >= 1 or None")
     load_errors = _image_load_errors()
     route_docs: RouteDocs = RouteDocs(docs_locale)
-    router = APIRouter(prefix=prefix, tags=list(tags or ["vision"]))
+    router = APIRouter(
+        prefix=prefix,
+        tags=list(tags or ["vision"]),
+        dependencies=list(dependencies) if dependencies is not None else None,
+    )
+    gate: contextlib.AbstractAsyncContextManager[object] = (
+        asyncio.Semaphore(max_concurrent)
+        if max_concurrent is not None
+        else contextlib.nullcontext()
+    )
 
     async def _predict[ResultT](
         task: AsyncVisionTask[ResultT],
@@ -251,14 +290,15 @@ def make_vision_router(
             max_bytes=max_upload_bytes,
             label="image",
         )
-        if max_image_pixels is not None:
-            await asyncio.to_thread(_check_image, data, max_image_pixels)
-        try:
-            return (await task.async_predict(data))[0]
-        except load_errors as exc:
-            raise ValidationException(
-                message="upload is not a decodable image",
-            ) from exc
+        async with gate:
+            if max_image_pixels is not None:
+                await asyncio.to_thread(_check_image, data, max_image_pixels)
+            try:
+                return (await task.async_predict(data))[0]
+            except load_errors as exc:
+                raise ValidationException(
+                    message="upload is not a decodable image",
+                ) from exc
 
     if classifier is not None:
 
@@ -300,6 +340,7 @@ def make_vision_router(
 
 
 __all__: list[str] = [
+    "DEFAULT_MAX_CONCURRENT_IMAGE_DECODES",
     "DEFAULT_MAX_IMAGE_PIXELS",
     "DEFAULT_MAX_IMAGE_UPLOAD_BYTES",
     "AsyncVisionTask",

@@ -6,12 +6,12 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Final
 
+from tempest_fastapi_sdk.alerts._counters import BoundedMemoryCounters
 from tempest_fastapi_sdk.alerts.schemas import AlertSourceEnum
 from tempest_fastapi_sdk.core.alerting import (
     DEFAULT_ALERT_MAX_PER_WINDOW,
     DEFAULT_ALERT_WINDOW_SECONDS,
 )
-from tempest_fastapi_sdk.utils.throttle import InMemoryThrottleBackend
 
 if TYPE_CHECKING:
     from tempest_fastapi_sdk.alerts.protocols import (
@@ -25,6 +25,18 @@ logger = logging.getLogger("tempest_fastapi_sdk.alerts")
 
 SUPPRESSED_COUNT_TTL_SECONDS: Final[int] = 86_400
 """Floor for how long an undelivered count waits for the next delivery."""
+
+DEFAULT_ALERT_MAX_TRACKED_KEYS: Final[int] = 10_000
+"""Keys the notifier's in-memory counters keep, at most, per process.
+
+Every distinct fingerprint costs up to two keys (its window counter and its
+held-back count), and the app-error fingerprint carries a ``code`` the
+public client picks. Past this many keys the least recently touched are
+dropped; see :class:`AlertNotifier`.
+"""
+
+_MIN_TRACKED_KEYS: Final[int] = 16
+"""Smallest ``max_tracked_keys`` accepted: room for the per-source ceilings."""
 
 
 class AlertNotifier:
@@ -46,7 +58,12 @@ class AlertNotifier:
 
     The counters live in ``backend``. The default is an in-memory store,
     which counts **per process**: with several workers each one delivers
-    its own first occurrence. Pass ``redis.asyncio.Redis`` (or any
+    its own first occurrence. It keeps at most ``max_tracked_keys`` keys
+    (least recently touched dropped first) and expires them without
+    scanning, because a public client choosing a new ``code`` per report
+    otherwise grew it for 24 hours and made every alert walk all of it;
+    a dropped key costs at most one extra e-mail for an old fingerprint.
+    Pass ``redis.asyncio.Redis`` (or any
     :class:`~tempest_fastapi_sdk.utils.throttle.ThrottleBackend`) to share
     them. When that backend raises, the notifier falls back to its own
     in-memory counters instead of either dropping the alert or sending one
@@ -75,6 +92,7 @@ class AlertNotifier:
         environment: str | None = None,
         backend: ThrottleBackend | None = None,
         namespace: str = "alerts",
+        max_tracked_keys: int = DEFAULT_ALERT_MAX_TRACKED_KEYS,
     ) -> None:
         """Initialize the notifier.
 
@@ -91,21 +109,30 @@ class AlertNotifier:
             backend (ThrottleBackend | None): Shared counter store;
                 ``None`` counts in this process only.
             namespace (str): Key prefix inside ``backend``.
+            max_tracked_keys (int): Keys the in-memory counters keep (the
+                default store, and the fallback when ``backend`` fails).
+                Must be ``>= 16``. Ignored by ``backend`` itself, whose
+                keys expire on their TTL.
 
         Raises:
-            ValueError: If ``window_seconds <= 0`` or ``max_per_window < 1``.
+            ValueError: If ``window_seconds <= 0``, ``max_per_window < 1``
+                or ``max_tracked_keys < 16``.
         """
         if window_seconds <= 0:
             raise ValueError("window_seconds must be > 0")
         if max_per_window < 1:
             raise ValueError("max_per_window must be >= 1")
+        if max_tracked_keys < _MIN_TRACKED_KEYS:
+            raise ValueError(f"max_tracked_keys must be >= {_MIN_TRACKED_KEYS}")
         self.enabled: bool = enabled
         self.window_seconds: int = window_seconds
         self.max_per_window: int = max_per_window
         self.environment: str | None = environment
         self._channel: AlertChannel = channel
         self._recipients: AlertRecipientsProvider = recipients
-        self._fallback: InMemoryThrottleBackend = InMemoryThrottleBackend()
+        self._fallback: BoundedMemoryCounters = BoundedMemoryCounters(
+            max_keys=max_tracked_keys,
+        )
         self._backend: ThrottleBackend = (
             backend if backend is not None else self._fallback
         )
@@ -236,6 +263,7 @@ class AlertNotifier:
 
 
 __all__: list[str] = [
+    "DEFAULT_ALERT_MAX_TRACKED_KEYS",
     "SUPPRESSED_COUNT_TTL_SECONDS",
     "AlertNotifier",
 ]

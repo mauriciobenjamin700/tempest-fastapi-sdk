@@ -55,6 +55,7 @@ from tempest_fastapi_sdk.core.timing import (
     get_layer_timings,
     start_layer_timings,
 )
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.db.pool_metrics import (
     _any_pool_metrics_attached,
     current_pool_wait_ms,
@@ -85,8 +86,11 @@ class SlowRequestSample(BaseSchema):
         route (str): The matched route template (``/orders/{order_id}``), or
             ``"<unmatched>"`` (``UNMATCHED_ROUTE_LABEL``, shared with
             ``LatencyMiddleware``) when no route matched.
-        path (str): The raw request path. Kept for investigation; group and
-            aggregate by ``route``, which has bounded cardinality.
+        path (str): The request path, with the SDK's capability URL
+            credentials (the token of ``/password-reset/{token}`` and its
+            siblings) hidden unless the middleware was built with
+            ``redact_capability_urls=False``. Kept for investigation; group
+            and aggregate by ``route``, which has bounded cardinality.
         status (int): The status sent, or ``500`` when an exception
             propagated before any response started.
         duration_ms (float): Wall-clock time from the request entering the
@@ -211,6 +215,7 @@ class SlowRequestMiddleware:
         exempt_paths: tuple[str, ...] = (),
         exempt_prefixes: tuple[str, ...] = (),
         request_id_header: str = "X-Request-ID",
+        redact_capability_urls: bool = True,
     ) -> None:
         """Initialize.
 
@@ -241,6 +246,14 @@ class SlowRequestMiddleware:
             request_id_header (str): Response header the correlation id is
                 read from when the context variable is empty. Must match
                 ``RequestIDMiddleware``'s ``header_name``.
+            redact_capability_urls (bool): Hide the credentials the SDK
+                itself puts in URLs in ``SlowRequestSample.path`` and in the
+                failure log lines, with
+                :func:`~tempest_fastapi_sdk.core.url_redaction.redact_request_url`.
+                Default ``True``: a stored sample of a slow
+                ``/password-reset/{token}`` visit would otherwise keep a
+                redeemable token. Set ``False`` only when nothing that reads
+                the samples may not also redeem those links.
 
         Raises:
             ValueError: If ``threshold_ms`` is negative.
@@ -256,7 +269,20 @@ class SlowRequestMiddleware:
             paths=exempt_paths, prefixes=exempt_prefixes
         )
         self._request_id_header: bytes = request_id_header.lower().encode("latin-1")
+        self._redact_capability_urls: bool = redact_capability_urls
         self._background: set[asyncio.Task[None]] = set()
+
+    def _path(self, scope: Scope) -> str:
+        """Return the request path as samples and log lines show it.
+
+        Args:
+            scope (Scope): The ASGI scope of the request.
+
+        Returns:
+            str: The path, redacted unless ``redact_capability_urls=False``.
+        """
+        path = str(scope.get("path", ""))
+        return redact_request_url(path) if self._redact_capability_urls else path
 
     def _extract_attributes(self, scope: Scope) -> dict[str, JsonValue]:
         """Run the ``attributes`` extractor, never letting it raise.
@@ -276,7 +302,7 @@ class SlowRequestMiddleware:
             logger.exception(
                 "SlowRequestMiddleware attributes extractor failed for %s %s",
                 scope.get("method", ""),
-                scope.get("path", ""),
+                self._path(scope),
             )
             return {}
 
@@ -323,7 +349,7 @@ class SlowRequestMiddleware:
         fields: dict[str, object] = {
             "method": scope.get("method", ""),
             "route": _route_template(scope),
-            "path": scope.get("path", ""),
+            "path": self._path(scope),
             "status": status,
             "duration_ms": round(elapsed_ms, 3),
             "threshold_ms": self.threshold_ms,

@@ -67,6 +67,7 @@ from tempest_fastapi_sdk.api.redaction import (
 )
 from tempest_fastapi_sdk.core.context import get_request_id
 from tempest_fastapi_sdk.core.logging import HTTP_500_MARKER
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.exceptions.i18n import (
     DEFAULT_LOCALE,
@@ -196,7 +197,7 @@ def make_app_exception_handler(
         is_server_error = exc.status_code >= 500 and declared_level is None
         extra: dict[str, Any] = {
             "request_id": request_id,
-            "path": request.url.path,
+            "path": redact_request_url(request.url.path),
             "status_code": exc.status_code,
             "code": exc.code,
         }
@@ -214,7 +215,7 @@ def make_app_exception_handler(
             exc.status_code,
             exc.code,
             request.method,
-            request.url.path,
+            redact_request_url(request.url.path),
             exc.detail,
             exc_info=_logged(exc, redact_exception) if is_server_error else None,
             extra=extra,
@@ -395,11 +396,11 @@ def make_unhandled_exception_handler(
             log_level,
             "Unhandled exception during %s %s",
             request.method,
-            request.url.path,
+            redact_request_url(request.url.path),
             exc_info=_logged(exc, redact_exception) if log_traceback else None,
             extra={
                 "request_id": request_id,
-                "path": request.url.path,
+                "path": redact_request_url(request.url.path),
                 HTTP_500_MARKER: True,
             },
         )

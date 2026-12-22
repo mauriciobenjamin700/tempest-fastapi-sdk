@@ -34,6 +34,13 @@ draining, and short enough that a stalled peer is dropped before the caller
 notices a hang.
 """
 
+_REVOKED_CLOSE_CODE: int = 4401
+"""Close code :meth:`WebSocketHub.disconnect_user` sends by default.
+
+The same ``4401`` the router answers a handshake without a valid bearer
+with: the client's credential no longer opens a socket.
+"""
+
 _SLOW_CONSUMER_CLOSE_CODE: int = 1013
 """Close code sent to a peer dropped for exceeding the send timeout.
 
@@ -212,6 +219,48 @@ class WebSocketHub:
             if not self._by_topic.get(topic):
                 self._by_topic.pop(topic, None)
         return connection
+
+    async def disconnect_user(
+        self,
+        user_id: UUID,
+        *,
+        code: int = _REVOKED_CLOSE_CODE,
+    ) -> int:
+        """Close and forget every connection ``user_id`` holds.
+
+        The socket-side half of revoking a user's sessions: the handshake
+        is a socket's only authentication step, so a password reset or a
+        logout-everywhere that ends the tokens leaves an open socket
+        receiving that user's events until something closes it. The
+        signature matches
+        :meth:`~tempest_fastapi_sdk.auth.UserAuthService.add_session_revoker`,
+        so ``auth_service.add_session_revoker(hub.disconnect_user)`` makes
+        every flow that calls ``revoke_user_sessions`` close the sockets
+        too. The indexes change under the hub lock; each close runs after
+        it and is abandoned after 1 s, as in :meth:`register`. In-process
+        only, like every other hub method.
+
+        Args:
+            user_id (UUID): The user whose sockets end.
+            code (int): Close code sent to each socket. Defaults to
+                ``4401``.
+
+        Returns:
+            int: How many connections were closed.
+        """
+        async with self._lock:
+            removed = [
+                connection
+                for connection_id in list(self._by_user.get(user_id, []))
+                if (connection := self._remove_locked(connection_id)) is not None
+            ]
+        for connection in removed:
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(
+                    connection.ws.close(code=code),
+                    timeout=_EVICT_CLOSE_TIMEOUT_SECONDS,
+                )
+        return len(removed)
 
     async def subscribe(self, connection_id: UUID, topic: str) -> None:
         """Add ``topic`` to the connection's subscription set.

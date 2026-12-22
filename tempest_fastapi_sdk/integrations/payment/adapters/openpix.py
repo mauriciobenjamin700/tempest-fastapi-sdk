@@ -8,6 +8,8 @@ answers with two fields instead of a charge.
 
 from __future__ import annotations
 
+import copy
+import dataclasses
 from datetime import datetime
 from typing import Any, Final
 
@@ -220,6 +222,32 @@ def _as_optional_str(value: object) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def _single_attempt(client: OpenPixClient) -> OpenPixClient:
+    """Return a client whose requests are sent once, never retried.
+
+    The copy shares the transport's connection pool, headers and circuit
+    breaker; only :attr:`HTTPClient.retry_policy` differs. A client that
+    already sends once, or one not built over an ``HTTPClient`` (a test
+    double), is returned as it is.
+
+    Args:
+        client (OpenPixClient): The provider's client.
+
+    Returns:
+        OpenPixClient: A client over a single-attempt copy of the transport,
+        or ``client`` itself.
+    """
+    transport: object = getattr(client, "_client", None)
+    if (
+        not isinstance(transport, HTTPClient)
+        or transport.retry_policy.max_attempts == 1
+    ):
+        return client
+    single: HTTPClient = copy.copy(transport)
+    single.retry_policy = dataclasses.replace(transport.retry_policy, max_attempts=1)
+    return OpenPixClient(single)
+
+
 class OpenPixPixProvider:
     """OpenPix as a :class:`~...payment.base.PixProvider`.
 
@@ -239,8 +267,13 @@ class OpenPixPixProvider:
             client (OpenPixClient): The generated client, built over an
                 ``HTTPClient`` that already carries the AppID in
                 ``Authorization`` and points at the right environment.
+
+
+        The refund ``POST`` never goes through the transport's retries: see
+        :meth:`refund_pix_charge`.
         """
         self._client: OpenPixClient = client
+        self._refund_client: OpenPixClient = _single_attempt(client)
 
     async def create_pix_charge(self, request: PixChargeRequest) -> PixCharge:
         """Create a charge at OpenPix.
@@ -372,6 +405,15 @@ class OpenPixPixProvider:
         lost, not the refund. Two calls racing on the same reference can
         still both reach the ``POST``; the recipe serializes per reference.
 
+        The ``POST`` itself is sent exactly once. ``HTTPClient`` retries every
+        method on a read timeout and on 429/5xx, so with the default policy a
+        refund whose answer was lost reached OpenPix three times with the same
+        body before the read-back ran, and the read-back then answered success
+        over the duplicates. The write therefore goes through a copy of the
+        transport with ``max_attempts=1`` (same connection pool, same circuit
+        breaker); the reads keep the transport's retries, and the read after
+        the failed write is what recovers a lost answer.
+
         The charge is read first because the refund route is addressed by
         the charge's ``correlationID`` (the route's ``id`` parameter, per
         the specification) while :attr:`PixCharge.provider_charge_id` is
@@ -418,7 +460,7 @@ class OpenPixPixProvider:
                 refundable_cents=max(refundable, 0),
             )
         try:
-            created = await self._client.refund_charge(
+            created = await self._refund_client.refund_charge(
                 correlation_id,
                 body=ChargeRefundPayload(correlation_id=refund_reference, value=amount),
             )

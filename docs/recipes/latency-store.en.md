@@ -194,7 +194,10 @@ What each part does:
 * A `5xx` response records `outcome="error"`. A propagating exception is
   classified by `outcome_for_exception` (`error`, `timeout` or `cancelled`).
 * Each request's exemplar carries `status`, `at` (request end, ISO-8601 UTC),
-  `path` (the real URL), `request_id` when the response sets `X-Request-ID`,
+  `path` (the request path; *(v1.7.0+)* with the token of
+  `/auth/password-reset/{token}` and its siblings replaced by `[REDACTED]`,
+  because the store keeps the exemplar and `LatencyRollup` copies it into its
+  table — `redact_capability_urls=False` turns that off), `request_id` when the response sets `X-Request-ID`,
   and whatever `attributes` returns. `attributes` runs after the response, so
   it sees the `request.state` your authentication dependency filled.
 * `exempt_paths` (equality) and `exempt_prefixes` (prefix) are not measured.

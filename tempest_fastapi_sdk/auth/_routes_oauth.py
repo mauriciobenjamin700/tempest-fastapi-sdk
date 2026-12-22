@@ -5,6 +5,8 @@ Split out of ``auth/router.py`` (#1064).
 
 from __future__ import annotations
 
+import base64
+import hashlib
 from typing import TYPE_CHECKING
 
 from fastapi import Depends, Request, Response, status
@@ -43,6 +45,25 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from tempest_fastapi_sdk.db.user_model import BaseUserModel
+
+
+def _state_for(nonce: str) -> str:
+    """Derive the ``state`` sent to the provider from the cookie nonce.
+
+    The state cookie keeps ``nonce``, which never appears in a URL; the
+    authorize URL and therefore the callback URL carry only its SHA-256
+    digest. A reader of any log that kept the callback URL learns the
+    digest, which cannot be turned back into the cookie value, so a refused
+    callback cannot be replayed from another browser.
+
+    Args:
+        nonce (str): The random value stored in the state cookie.
+
+    Returns:
+        str: The URL-safe, unpadded base64 of ``sha256(nonce)``.
+    """
+    digest = hashlib.sha256(nonce.encode("utf-8")).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
 def install_oauth_routes(ctx: AuthRouterContext) -> None:
@@ -137,15 +158,15 @@ def install_oauth_routes(ctx: AuthRouterContext) -> None:
                 the state cookie.
             """
             client = _client_for(provider)
-            state = generate_oauth_state()
+            nonce = generate_oauth_state()
             redirect = RedirectResponse(
-                client.build_authorize_url(state=state),
+                client.build_authorize_url(state=_state_for(nonce)),
                 status_code=status.HTTP_302_FOUND,
             )
             set_cookie(
                 redirect,
                 state_cookie,
-                f"{provider}:{state}",
+                f"{provider}:{nonce}",
                 max_age=state_ttl,
                 path=prefix,
                 domain=cookies.domain,
@@ -212,11 +233,13 @@ def install_oauth_routes(ctx: AuthRouterContext) -> None:
                 raise OAuthProviderDeniedException(
                     details={"provider": provider, "error": error},
                 )
-            presented = request.cookies.get(state_cookie)
+            presented = request.cookies.get(state_cookie) or ""
+            bound_to, _, nonce = presented.rpartition(":")
             if (
                 not state
-                or not presented
-                or not constant_time_equal(presented, f"{provider}:{state}")
+                or not nonce
+                or bound_to != provider
+                or not constant_time_equal(_state_for(nonce), state)
             ):
                 raise OAuthStateMismatchException(
                     details={"provider": provider},

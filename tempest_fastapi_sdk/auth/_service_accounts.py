@@ -23,6 +23,7 @@ from tempest_fastapi_sdk.auth.schemas import (
     ActivationToken,
     ActivationWithheld,
 )
+from tempest_fastapi_sdk.db._account_state import account_is_live
 from tempest_fastapi_sdk.db.integrity import (
     IntegrityViolationEnum,
     parse_integrity_error,
@@ -636,7 +637,7 @@ class AuthAccountFlows(AuthDependencyFlows):
             raise self.exceptions.invalid_credentials(
                 message="invalid email or password"
             )
-        if not user.is_active:
+        if not account_is_live(user):
             if self.auth_settings.AUTH_REVEAL_INACTIVE_ACCOUNT:
                 raise self.inactive_account_error()
             raise self.exceptions.invalid_credentials(

@@ -145,6 +145,25 @@ Ele é estrito por padrão: token sem `typ` nenhum também é recusado. Todo tok
 !!! info "Por que aceitar antes de recusar"
     Um `close` enviado antes do `accept` não é fechamento de WebSocket: é recusa do handshake. O uvicorn responde `HTTP 403`, o código `4401` nunca chega ao fio, e o browser vê só `1006`, sem motivo. O `TestClient` do Starlette reporta o `4401` nos dois casos, por isso a forma errada passava na suíte. Até a 0.302.0 o router fechava antes do `accept`; desde então ele aceita (devolvendo o subprotocolo `bearer`, quando oferecido) e fecha com `4401`. Medido com uvicorn de verdade e o cliente `websockets`: `received 4401 (private use)`.
 
+### O socket termina junto com a credencial
+
+O handshake é a única autenticação do socket, então duas coisas o encerram depois:
+
+- **O `exp` do token.** Quando o bearer é um JWT, o router fecha o socket com `4401` no `exp` dele — o instante em que um handshake novo com o mesmo token seria recusado. O cliente reconecta com um access token novo, exatamente como faz depois do `4401` do handshake. O claim é lido do token que o resolver já aceitou; um bearer que não é JWT não tem `exp`, e o socket dele mantém a vida só-handshake. `close_on_token_expiry=False` volta a essa vida para todos os sockets. Coberto por `tests/websockets/test_token_lifetime.py`.
+- **Uma revogação.** `WebSocketHub.disconnect_user(user_id)` fecha todos os sockets do usuário com `4401` e os tira do hub. A assinatura é a que o `UserAuthService.add_session_revoker` recebe, então uma linha faz o reset de senha, a troca de senha ou de e-mail e o logout-everywhere fecharem os sockets também:
+
+```python
+from tempest_fastapi_sdk.auth import UserAuthService
+from tempest_fastapi_sdk.websockets import WebSocketHub
+
+
+def close_sockets_on_revocation(auth_service: UserAuthService, hub: WebSocketHub) -> None:
+    """Fecha os sockets do usuário sempre que as sessões dele são revogadas."""
+    auth_service.add_session_revoker(hub.disconnect_user)
+```
+
+O hub é in-process: com várias réplicas, cada uma só fecha os sockets que segura quando a revogação roda nela.
+
 ---
 
 ## Cliente JavaScript
@@ -348,7 +367,7 @@ Códigos de fechamento que o router emite:
 |---|---|
 | `1000` | Saída normal (handler retornou ou cliente desconectou limpo) |
 | `1009` | Frame de entrada maior que `WS_MAX_MESSAGE_BYTES` |
-| `4401` | Token inválido / expirado / faltando no handshake |
+| `4401` | Token inválido / expirado / faltando no handshake; o `exp` do token passou; `hub.disconnect_user` |
 | `4408` | Nenhum frame de entrada dentro de `WS_HEARTBEAT_TIMEOUT_SECONDS` |
 | `4429` | Limite `WS_MAX_CONNECTIONS_PER_USER` excedido — conexão **mais antiga** do user é evictada |
 

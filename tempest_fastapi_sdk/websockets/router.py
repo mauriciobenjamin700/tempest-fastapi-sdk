@@ -29,6 +29,10 @@ every WebSocket endpoint needs to get right:
   watchdog has to be calibrated from that number; hard-coding it means
   retuning the server turns every client's normal interval into a
   perceived drop.
+* **Lifetime bound to the token** — when the bearer is a JWT, the
+  socket is closed with ``4401`` at its ``exp``, the instant a fresh
+  handshake with it would be refused. Pass ``close_on_token_expiry=False``
+  to keep the handshake-only behaviour.
 * **Hub registration** — every accepted connection is registered
   with the supplied :class:`WebSocketHub` so handlers can fan out
   messages without bookkeeping. The connection is unregistered
@@ -50,6 +54,7 @@ the first line of the handler runs.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable, Collection
 from typing import TYPE_CHECKING
@@ -59,6 +64,7 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect, status
 from starlette.websockets import WebSocketState
 
 from tempest_fastapi_sdk.utils.token_types import ACCESS_TOKEN_TYPE, token_type_allowed
+from tempest_fastapi_sdk.websockets._token_lifetime import token_deadline
 from tempest_fastapi_sdk.websockets.heartbeat import Liveness, heartbeat
 from tempest_fastapi_sdk.websockets.hub import WebSocketConnection, WebSocketHub
 from tempest_fastapi_sdk.websockets.schemas import WSEnvelope
@@ -162,8 +168,17 @@ def make_websocket_router(
     settings: WebSocketSettings,
     path: str = "/ws",
     tags: list[str] | None = None,
+    close_on_token_expiry: bool = True,
 ) -> APIRouter:
     """Build a single-endpoint WebSocket router.
+
+    The bearer is checked once, at the handshake. Two things end an
+    authenticated socket afterwards: the token's ``exp`` (see
+    ``close_on_token_expiry``) and :meth:`WebSocketHub.disconnect_user`,
+    which a revocation path calls — register it with
+    ``auth_service.add_session_revoker(hub.disconnect_user)`` so a password
+    reset, an e-mail change or a logout-everywhere closes the user's
+    sockets too.
 
     Args:
         handler (WSHandler): Coroutine the SDK invokes once per
@@ -181,6 +196,11 @@ def make_websocket_router(
         path (str): Mount path. Defaults to ``"/ws"``.
         tags (list[str] | None): OpenAPI tags. Defaults to
             ``["websocket"]``.
+        close_on_token_expiry (bool): Close the socket with ``4401`` when
+            the bearer's ``exp`` claim passes. The claim is read from the
+            token the resolver already accepted; a bearer that is not a
+            JWT has none, and its socket is not bounded. ``True``
+            (default); ``False`` restores the handshake-only lifetime.
 
     Returns:
         APIRouter: Ready to mount with ``app.include_router``.
@@ -207,15 +227,22 @@ def make_websocket_router(
         ) as live:
             await _send_hello(ws, live=live)
             connection = await hub.register(user_id, ws)
+            deadline = token_deadline(bearer) if close_on_token_expiry else None
+            close_code = status.WS_1000_NORMAL_CLOSURE
             try:
-                await handler(ws, connection, hub)
+                async with asyncio.timeout_at(deadline) as lifetime:
+                    await handler(ws, connection, hub)
             except WebSocketDisconnect:
                 pass
+            except TimeoutError:
+                if not lifetime.expired():
+                    raise
+                close_code = _UNAUTHORIZED_CLOSE_CODE
             finally:
                 await hub.unregister(connection.connection_id)
                 if ws.application_state != WebSocketState.DISCONNECTED:
                     with contextlib.suppress(Exception):
-                        await ws.close(code=status.WS_1000_NORMAL_CLOSURE)
+                        await ws.close(code=close_code)
 
     return router
 

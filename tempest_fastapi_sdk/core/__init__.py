@@ -187,6 +187,15 @@ from tempest_fastapi_sdk.core.typed import (
 from tempest_fastapi_sdk.core.typed import (
     typed as typed,
 )
+from tempest_fastapi_sdk.core.url_redaction import (
+    OAUTH_CALLBACK_QUERY_KEYS as OAUTH_CALLBACK_QUERY_KEYS,
+)
+from tempest_fastapi_sdk.core.url_redaction import (
+    OAUTH_CALLBACK_QUERY_PATTERN as OAUTH_CALLBACK_QUERY_PATTERN,
+)
+from tempest_fastapi_sdk.core.url_redaction import (
+    redact_request_url as redact_request_url,
+)
 
 __all__: list[str] = [
     "BEARER_PATTERN",
@@ -207,6 +216,8 @@ __all__: list[str] = [
     "HTTP_500_MARKER",
     "JWT_PATTERN",
     "LOG_ROTATE_WHEN_CHOICES",
+    "OAUTH_CALLBACK_QUERY_KEYS",
+    "OAUTH_CALLBACK_QUERY_PATTERN",
     "REDACTED",
     "SECRET_KEY_PATTERN",
     "SENTRY_COMPONENT_TAG",
@@ -243,6 +254,7 @@ __all__: list[str] = [
     "normalize_locale_tag",
     "record_layer_timing",
     "redact_capability_url",
+    "redact_request_url",
     "reinitialize_logging",
     "request_id_ctx",
     "require_annotations",

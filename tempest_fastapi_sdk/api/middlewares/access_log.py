@@ -24,8 +24,9 @@ This module is those three details, solved once:
    bearer-equivalent token as a path parameter still reaches this middleware
    with the token in the URL, and refusing the request downstream does not
    un-log it. The SDK's own capability URLs (``/auth/password-reset/{token}``
-   and its siblings, the ``signature`` of a signed URL) are hidden by
-   default with :func:`~tempest_fastapi_sdk.core.redaction.redact_capability_url`;
+   and its siblings, the ``signature`` of a signed URL, the ``code`` and
+   ``state`` of the OAuth callback) are hidden by default with
+   :func:`~tempest_fastapi_sdk.core.url_redaction.redact_request_url`;
    ``redact`` is the seam that rewrites anything else in path and query
    before the record is built.
 4. **The correlation id has two homes, and which one is populated depends on
@@ -56,12 +57,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from tempest_fastapi_sdk.api.middlewares._exempt import PathExemption
 from tempest_fastapi_sdk.api.middlewares.request_id import _REQUEST_ID_SCOPE_KEY
 from tempest_fastapi_sdk.core.context import get_request_id
-from tempest_fastapi_sdk.core.redaction import redact_capability_url
 from tempest_fastapi_sdk.core.timing import (
     clear_layer_timings,
     get_layer_timings,
     start_layer_timings,
 )
+from tempest_fastapi_sdk.core.url_redaction import redact_request_url
 from tempest_fastapi_sdk.db.query_counter import current_query_stats, track_queries
 from tempest_fastapi_sdk.utils.client_ip import get_client_ip_from_scope
 
@@ -168,8 +169,9 @@ class AccessLogMiddleware:
                 itself puts in URLs — the token segment of
                 ``/activate/{token}``, ``/password-reset/{token}``,
                 ``/email-change/{token}`` and ``/email-verify/{token}``,
-                and every ``signature=`` / ``*token=`` query value — with
-                :func:`~tempest_fastapi_sdk.core.redaction.redact_capability_url`.
+                every ``signature=`` / ``*token=`` query value and the
+                OAuth callback's ``code=`` / ``state=`` values — with
+                :func:`~tempest_fastapi_sdk.core.url_redaction.redact_request_url`.
                 Default ``True``: a reset token in the access log is a
                 takeover for anyone who can read the log. Set ``False``
                 only when nothing that reads the log may not also redeem
@@ -221,7 +223,7 @@ class AccessLogMiddleware:
             through ``redact`` when one was configured.
         """
         if self._redact_capability_urls:
-            value = redact_capability_url(value)
+            value = redact_request_url(value)
         return self._redact(value) if self._redact is not None else value
 
     def _emit(
