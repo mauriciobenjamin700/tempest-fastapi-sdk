@@ -313,7 +313,11 @@ class AuthMailFlows(AuthServiceCore):
         The transitions call this in the same transaction as the change,
         so the change and the spend land together.
 
-        A no-op when ``AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS`` is off.
+        A no-op when ``AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS`` is off, and
+        when ``token_model`` is the abstract
+        :class:`~tempest_fastapi_sdk.db.BaseUserTokenModel` with no table —
+        the service the ``tempest user`` CLI builds for ``set-password`` and
+        ``mfa-reset`` has no link table to spend.
 
         Args:
             session (AsyncSession): Active SQLAlchemy session. Executed,
@@ -323,6 +327,8 @@ class AuthMailFlows(AuthServiceCore):
                 unused links stop working.
         """
         if not self.auth_settings.AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS:
+            return
+        if getattr(self.token_model, "__table__", None) is None:
             return
         await session.execute(
             update(self.token_model)

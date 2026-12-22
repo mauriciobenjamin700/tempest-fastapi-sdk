@@ -253,6 +253,8 @@ pendentes que recuperam a conta:
 | `confirm_email_change` | reset de senha, troca de e-mail e verificação de e-mail |
 
 O link gasto responde como qualquer link usado (`InvalidTokenException`).
+O `tempest user set-password` e o `tempest user mfa-reset` da CLI montam o
+serviço sem a tabela de links, então não gastam nada.
 `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False` mantém os links dos outros
 fluxos vivos, como até a 1.6.1.
 

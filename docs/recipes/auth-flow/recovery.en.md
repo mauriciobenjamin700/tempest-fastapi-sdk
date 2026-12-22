@@ -254,6 +254,8 @@ transaction, the pending links that recover the account:
 | `confirm_email_change` | password reset, email change and email verification |
 
 A spent link answers like any used link (`InvalidTokenException`).
+The CLI's `tempest user set-password` and `tempest user mfa-reset` build the
+service without the link table, so they spend nothing.
 `AUTH_CREDENTIAL_CHANGE_SPENDS_LINKS=False` keeps the links of the other
 flows alive, as up to 1.6.1.
 
