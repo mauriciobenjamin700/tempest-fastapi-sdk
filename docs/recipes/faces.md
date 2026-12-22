@@ -168,9 +168,10 @@ reconhecimento casa. Um `FaceModelPack` seu sem os dois campos (o padrão é
 `None`) não é conferido, como antes.
 
 !!! note "Os valores fixados"
-    Os quatro digests saíram dos modelos que o próprio SDK baixou do release
-    `v0.7` do insightface para o cache do mantenedor; o `ensure_models`
-    aceita esse cache com eles. Para usar outro build dos mesmos arquivos,
+    Os quatro digests são o `sha256sum` de `det_500m.onnx`,
+    `w600k_mbf.onnx`, `det_10g.onnx` e `w600k_r50.onnx` extraídos de um
+    download novo do `buffalo_s.zip` e do `buffalo_l.zip` do release `v0.7`
+    do insightface (2026-12-22); batem também com o cache do mantenedor. Para usar outro build dos mesmos arquivos,
     passe um pack com os seus digests:
     `dataclasses.replace(LIGHT_PACK, detector_sha256="...", recognizer_sha256="...")`.
 
