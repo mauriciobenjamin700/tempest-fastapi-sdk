@@ -286,9 +286,12 @@ release: ## Bump versions, run every gate, commit and tag. Usage: make release V
 # Run it from a clean checkout of the pushed tag; every check (HEAD == tag,
 # tag x pyproject x __version__ x uv.lock, `uv lock --check`, `make audit`)
 # runs before the build, and the upload and the GitHub Release run last.
-# `UV_PUBLISH_TOKEN` must hold a PyPI token scoped to this project; the
-# script refuses without it and never prints it. DRY_RUN=1 runs everything
-# except the upload and the GitHub Release, and needs no token.
+# The PyPI token (scoped to this project) is typed at the prompt or piped on
+# stdin, never exported: the checks run third-party code the lock does not
+# bind (pip-audit, the build backend, twine), so the script refuses to start
+# with `UV_PUBLISH_TOKEN` in its environment and hands the token to the
+# `uv publish` child alone. DRY_RUN=1 runs everything except the upload and
+# the GitHub Release, and asks for no token.
 publish: ## Check, build, upload to PyPI and create the GitHub Release. Usage: make publish VERSION=0.2.0 [DRY_RUN=1]
 	@test -n "$(VERSION)" || (echo 'Usage: make publish VERSION=0.2.0 [DRY_RUN=1]'; exit 1)
 	uv run --no-project python scripts/publish.py --version $(VERSION) $(if $(DRY_RUN),--dry-run)
