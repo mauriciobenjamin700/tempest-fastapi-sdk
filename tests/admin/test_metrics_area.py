@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 from collections.abc import AsyncIterator
 
@@ -377,3 +378,68 @@ class TestMetricsAreaPage:
             await db.disconnect()
         assert page.status_code == 403
         assert "/admin/metrics/rides" not in index.text
+
+
+class TestMetricsAreaSlug:
+    @pytest.mark.parametrize(
+        ("title", "slug"),
+        [
+            ("Histórico da API", "historico-da-api"),
+            ("Ação", "acao"),
+            ("Memória e CPU", "memoria-e-cpu"),
+            ("Rides Today", "rides-today"),
+        ],
+    )
+    def test_accents_are_folded_not_cut(self, title: str, slug: str) -> None:
+        """Cenário: título com acento (#1165).
+
+        Esperado: a letra acentuada vira a letra sem acento no slug.
+        """
+        area = MetricsArea(
+            title, RideMetricsSchema, provider=RideMetricsService, method="collect"
+        )
+        assert area.slug == slug
+
+    def test_an_explicit_slug_pins_the_url(self) -> None:
+        """Cenário: ``slug=`` explícito para manter a URL antiga.
+
+        Esperado: o slug passado é o da área, sem derivar do título.
+        """
+        area = MetricsArea(
+            "Histórico",
+            RideMetricsSchema,
+            provider=RideMetricsService,
+            method="collect",
+            slug="hist-rico",
+        )
+        assert area.slug == "hist-rico"
+
+    @pytest.mark.parametrize("slug", ["Upper", "a b", "a/b", "-a", "á"])
+    def test_an_explicit_slug_that_is_not_a_url_segment_is_refused(
+        self, slug: str
+    ) -> None:
+        """Cenário: ``slug=`` que não serve de segmento de URL.
+
+        Esperado: ``ValueError``.
+        """
+        with pytest.raises(ValueError, match="slug"):
+            MetricsArea(
+                "Rides",
+                RideMetricsSchema,
+                provider=RideMetricsService,
+                method="collect",
+                slug=slug,
+            )
+
+    def test_replacing_the_title_derives_the_slug_again(self) -> None:
+        """Cenário: ``dataclasses.replace`` de uma área sem ``slug=``.
+
+        Esperado: o slug acompanha o título novo, como antes.
+        """
+        area = MetricsArea(
+            "Rides",
+            RideMetricsSchema,
+            provider=RideMetricsService,
+            method="collect",
+        )
+        assert dataclasses.replace(area, title="Drivers").slug == "drivers"
