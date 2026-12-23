@@ -115,6 +115,15 @@ from tempest_fastapi_sdk.api.middlewares import (
     CSRF_HEADER_NAME as CSRF_HEADER_NAME,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    DEFAULT_EDGE_QUEUE_HEADER as DEFAULT_EDGE_QUEUE_HEADER,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    DEFAULT_EDGE_QUEUE_KEY as DEFAULT_EDGE_QUEUE_KEY,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    DEFAULT_EDGE_QUEUE_MAX_MS as DEFAULT_EDGE_QUEUE_MAX_MS,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     DEFAULT_HONEYPOT_PATTERNS as DEFAULT_HONEYPOT_PATTERNS,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -122,6 +131,9 @@ from tempest_fastapi_sdk.api.middlewares import (
 )
 from tempest_fastapi_sdk.api.middlewares import (
     IDEMPOTENCY_HEADER as IDEMPOTENCY_HEADER,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    PRINCIPAL_ATTRIBUTE_KEY as PRINCIPAL_ATTRIBUTE_KEY,
 )
 from tempest_fastapi_sdk.api.middlewares import (
     AccessLogMiddleware as AccessLogMiddleware,
@@ -140,6 +152,9 @@ from tempest_fastapi_sdk.api.middlewares import (
 )
 from tempest_fastapi_sdk.api.middlewares import (
     DependencyHeadersMiddleware as DependencyHeadersMiddleware,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    EdgeQueueMiddleware as EdgeQueueMiddleware,
 )
 from tempest_fastapi_sdk.api.middlewares import (
     ErrorEnvelopeMiddleware as ErrorEnvelopeMiddleware,
@@ -250,6 +265,9 @@ from tempest_fastapi_sdk.api.middlewares import (
     carry_dependency_headers as carry_dependency_headers,
 )
 from tempest_fastapi_sdk.api.middlewares import (
+    edge_queue_ms as edge_queue_ms,
+)
+from tempest_fastapi_sdk.api.middlewares import (
     generate_csrf_token as generate_csrf_token,
 )
 from tempest_fastapi_sdk.api.middlewares import (
@@ -275,6 +293,9 @@ from tempest_fastapi_sdk.api.middlewares import (
 )
 from tempest_fastapi_sdk.api.middlewares import (
     plan_by_jwt_claim as plan_by_jwt_claim,
+)
+from tempest_fastapi_sdk.api.middlewares import (
+    principal_attributes as principal_attributes,
 )
 from tempest_fastapi_sdk.api.oauth import (
     GitHubOAuthClient as GitHubOAuthClient,
@@ -328,13 +349,28 @@ from tempest_fastapi_sdk.api.routers import (
     DEFAULT_LATENCY_BUCKETS as DEFAULT_LATENCY_BUCKETS,
 )
 from tempest_fastapi_sdk.api.routers import (
+    DEFAULT_LATENCY_REPORT_MINUTES as DEFAULT_LATENCY_REPORT_MINUTES,
+)
+from tempest_fastapi_sdk.api.routers import (
     DEFAULT_MAX_RECORDS_PER_FILE as DEFAULT_MAX_RECORDS_PER_FILE,
+)
+from tempest_fastapi_sdk.api.routers import (
+    LOOP_LAG_REPORT_KEY as LOOP_LAG_REPORT_KEY,
 )
 from tempest_fastapi_sdk.api.routers import (
     BusinessMetrics as BusinessMetrics,
 )
 from tempest_fastapi_sdk.api.routers import (
+    DependencyLatencySchema as DependencyLatencySchema,
+)
+from tempest_fastapi_sdk.api.routers import (
     HealthCheck as HealthCheck,
+)
+from tempest_fastapi_sdk.api.routers import (
+    LatencyReportSchema as LatencyReportSchema,
+)
+from tempest_fastapi_sdk.api.routers import (
+    LatencySeriesSchema as LatencySeriesSchema,
 )
 from tempest_fastapi_sdk.api.routers import (
     LogReadResult as LogReadResult,
@@ -346,6 +382,9 @@ from tempest_fastapi_sdk.api.routers import (
     PrometheusMiddleware as PrometheusMiddleware,
 )
 from tempest_fastapi_sdk.api.routers import (
+    RouteLatencySchema as RouteLatencySchema,
+)
+from tempest_fastapi_sdk.api.routers import (
     clear_log_files as clear_log_files,
 )
 from tempest_fastapi_sdk.api.routers import (
@@ -353,6 +392,9 @@ from tempest_fastapi_sdk.api.routers import (
 )
 from tempest_fastapi_sdk.api.routers import (
     make_health_router as make_health_router,
+)
+from tempest_fastapi_sdk.api.routers import (
+    make_latency_router as make_latency_router,
 )
 from tempest_fastapi_sdk.api.routers import (
     make_logs_router as make_logs_router,
@@ -377,6 +419,12 @@ from tempest_fastapi_sdk.api.routers import (
 )
 from tempest_fastapi_sdk.api.routers import (
     rotated_log_files as rotated_log_files,
+)
+from tempest_fastapi_sdk.api.routing import (
+    effective_route as effective_route,
+)
+from tempest_fastapi_sdk.api.routing import (
+    route_template as route_template,
 )
 from tempest_fastapi_sdk.api.server import run_server as run_server
 from tempest_fastapi_sdk.api.spa import (
@@ -425,15 +473,21 @@ __all__: list[str] = [
     "CSRF_HEADER_NAME",
     "DEFAULT_ASSET_CACHE_CONTROL",
     "DEFAULT_DOCUMENT_CACHE_CONTROL",
+    "DEFAULT_EDGE_QUEUE_HEADER",
+    "DEFAULT_EDGE_QUEUE_KEY",
+    "DEFAULT_EDGE_QUEUE_MAX_MS",
     "DEFAULT_EXCLUDED_PREFIXES",
     "DEFAULT_HONEYPOT_PATTERNS",
     "DEFAULT_HONEYPOT_QUERY_PATTERNS",
     "DEFAULT_LATENCY_BUCKETS",
+    "DEFAULT_LATENCY_REPORT_MINUTES",
     "DEFAULT_MAX_RECORDS_PER_FILE",
     "DEFAULT_SPA_CONTENT_SECURITY_POLICY",
     "DEFAULT_SPA_SECURITY_HEADERS",
     "DEFAULT_STATIC_SECURITY_HEADERS",
     "IDEMPOTENCY_HEADER",
+    "LOOP_LAG_REPORT_KEY",
+    "PRINCIPAL_ATTRIBUTE_KEY",
     "RAISES_ATTRIBUTE",
     "VALIDATION_ERROR_CODE",
     "AccessLogMiddleware",
@@ -443,6 +497,8 @@ __all__: list[str] = [
     "CSRFMiddleware",
     "CachedResponse",
     "DependencyHeadersMiddleware",
+    "DependencyLatencySchema",
+    "EdgeQueueMiddleware",
     "EndpointDoc",
     "ErrorEnvelopeBuilder",
     "ErrorEnvelopeContext",
@@ -458,6 +514,8 @@ __all__: list[str] = [
     "IdempotencyMiddleware",
     "IdempotencyStore",
     "LatencyMiddleware",
+    "LatencyReportSchema",
+    "LatencySeriesSchema",
     "LocaleResolver",
     "LogReadResult",
     "LogSource",
@@ -497,6 +555,7 @@ __all__: list[str] = [
     "RequestIDMiddleware",
     "ResponseCacheMiddleware",
     "ResponseCacheStore",
+    "RouteLatencySchema",
     "SameSite",
     "ServerErrorCallback",
     "SlowRequestAttributes",
@@ -517,6 +576,8 @@ __all__: list[str] = [
     "declared_raises",
     "describe_validation_envelope",
     "drop_orphan_enum_schemas",
+    "edge_queue_ms",
+    "effective_route",
     "error_responses",
     "generate_csrf_token",
     "generate_oauth_state",
@@ -534,6 +595,7 @@ __all__: list[str] = [
     "make_health_router",
     "make_http_exception_handler",
     "make_jwt_user_dependency",
+    "make_latency_router",
     "make_locale_resolver",
     "make_logs_router",
     "make_mfa_required_dependency",
@@ -550,6 +612,7 @@ __all__: list[str] = [
     "make_validation_exception_handler",
     "plan_by_header",
     "plan_by_jwt_claim",
+    "principal_attributes",
     "prune_orphan_enum_schemas",
     "raises",
     "read_log_entries",
@@ -559,6 +622,7 @@ __all__: list[str] = [
     "render_entries_markdown",
     "require_x_token",
     "rotated_log_files",
+    "route_template",
     "run_server",
     "set_cookie",
     "setup_tracing",

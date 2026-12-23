@@ -26,6 +26,9 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.dependency.DependencyMetrics
 ::: tempest_fastapi_sdk.metrics.dependency.DEPENDENCY_KEY_FAMILY
 ::: tempest_fastapi_sdk.metrics.dependency.NO_STATUS_CLASS
+::: tempest_fastapi_sdk.metrics.performance.PerformanceMetrics
+::: tempest_fastapi_sdk.metrics.performance.AttachableCollector
+::: tempest_fastapi_sdk.metrics.performance.BackgroundCollector
 ::: tempest_fastapi_sdk.metrics.redis_latency.RedisLatencyStore
 ::: tempest_fastapi_sdk.metrics.redis_latency.LatencyRedisClient
 ::: tempest_fastapi_sdk.metrics.latency.LatencySummary

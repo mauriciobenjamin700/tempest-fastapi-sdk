@@ -34,6 +34,7 @@ def _record_exchange(
     elapsed_ms: float,
     response: httpx.Response | None,
     error: BaseException | None,
+    name_layer: str | None,
 ) -> None:
     """Record one request/response exchange.
 
@@ -50,8 +51,12 @@ def _record_exchange(
         response (httpx.Response | None): The response, ``None`` when the
             transport raised.
         error (BaseException | None): What the transport raised, if anything.
+        name_layer (str | None): A second layer the duration is added to
+            (``"dep.<name>"``), or ``None``.
     """
     record_layer_timing(DEPENDENCY_KEY_FAMILY, elapsed_ms)
+    if name_layer is not None:
+        record_layer_timing(name_layer, elapsed_ms)
     if response is None:
         outcome = outcome_for_exception(error)
         status_class = NO_STATUS_CLASS
@@ -84,6 +89,7 @@ class MeasuredAsyncTransport(httpx.AsyncBaseTransport):
         inner (httpx.AsyncBaseTransport): The transport doing the work.
         sink (MetricSink): Where each exchange is recorded.
         key (str): The sink key, ``"dep.<name>"``.
+        name_layer (str | None): The extra request layer, or ``None``.
     """
 
     def __init__(
@@ -92,6 +98,7 @@ class MeasuredAsyncTransport(httpx.AsyncBaseTransport):
         *,
         sink: MetricSink,
         key: str,
+        name_layer: str | None = None,
     ) -> None:
         """Bind the wrapped transport and the destination.
 
@@ -99,10 +106,13 @@ class MeasuredAsyncTransport(httpx.AsyncBaseTransport):
             inner (httpx.AsyncBaseTransport): The transport doing the work.
             sink (MetricSink): Where each exchange is recorded.
             key (str): The sink key.
+            name_layer (str | None): A second request layer each duration
+                is added to, or ``None`` for the ``"dep"`` layer only.
         """
         self.inner: httpx.AsyncBaseTransport = inner
         self.sink: MetricSink = sink
         self.key: str = key
+        self.name_layer: str | None = name_layer
 
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         """Send ``request`` through ``inner`` and record how it went.
@@ -132,6 +142,7 @@ class MeasuredAsyncTransport(httpx.AsyncBaseTransport):
                 (time.perf_counter() - started) * 1000.0,
                 response,
                 error,
+                self.name_layer,
             )
         return response
 
@@ -147,6 +158,7 @@ class MeasuredSyncTransport(httpx.BaseTransport):
         inner (httpx.BaseTransport): The transport doing the work.
         sink (MetricSink): Where each exchange is recorded.
         key (str): The sink key, ``"dep.<name>"``.
+        name_layer (str | None): The extra request layer, or ``None``.
     """
 
     def __init__(
@@ -155,6 +167,7 @@ class MeasuredSyncTransport(httpx.BaseTransport):
         *,
         sink: MetricSink,
         key: str,
+        name_layer: str | None = None,
     ) -> None:
         """Bind the wrapped transport and the destination.
 
@@ -162,10 +175,13 @@ class MeasuredSyncTransport(httpx.BaseTransport):
             inner (httpx.BaseTransport): The transport doing the work.
             sink (MetricSink): Where each exchange is recorded.
             key (str): The sink key.
+            name_layer (str | None): A second request layer each duration
+                is added to, or ``None`` for the ``"dep"`` layer only.
         """
         self.inner: httpx.BaseTransport = inner
         self.sink: MetricSink = sink
         self.key: str = key
+        self.name_layer: str | None = name_layer
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         """Send ``request`` through ``inner`` and record how it went.
@@ -195,6 +211,7 @@ class MeasuredSyncTransport(httpx.BaseTransport):
                 (time.perf_counter() - started) * 1000.0,
                 response,
                 error,
+                self.name_layer,
             )
         return response
 
