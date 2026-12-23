@@ -7,7 +7,9 @@ of their own: a :class:`LatencyWindowSource` is anything that lists
 :class:`~tempest_fastapi_sdk.metrics.RedisLatencyStore` and
 :class:`~tempest_fastapi_sdk.metrics.LatencyRollup` do),
 :func:`series_from_windows` draws them per hour or per day in the panel's
-timezone, and :func:`ranking_from_windows` lists the largest series.
+timezone, and :func:`ranking_from_windows` lists the largest series. A
+:class:`KeyedLatencyWindowSource` also lists its keys by prefix, for a page
+over series whose names it does not know.
 
 ```python
 from datetime import UTC, datetime, timedelta, tzinfo
@@ -71,6 +73,27 @@ class LatencyWindowSource(Protocol):
 
         Returns:
             list[LatencyWindow]: The windows; empty when nothing matches.
+        """
+        ...
+
+
+@runtime_checkable
+class KeyedLatencyWindowSource(LatencyWindowSource, Protocol):
+    """A :class:`LatencyWindowSource` that also lists its keys by prefix.
+
+    What a page needs to show series it does not know the names of, such as
+    every ``tasks.<name>`` job. :class:`~tempest_fastapi_sdk.metrics.RedisLatencyStore`
+    and :class:`~tempest_fastapi_sdk.metrics.LatencyRollup` both implement it.
+    """
+
+    async def keys(self, prefix: str = "") -> list[str]:
+        """List the keys that hold windows and start with ``prefix``.
+
+        Args:
+            prefix (str): Plain-text prefix (``"tasks."``); ``""`` lists all.
+
+        Returns:
+            list[str]: The keys, sorted; empty when none matches.
         """
         ...
 
@@ -239,6 +262,7 @@ def ranking_from_windows(
 
 
 __all__: list[str] = [
+    "KeyedLatencyWindowSource",
     "LatencyWindowSource",
     "day_steps",
     "hour_steps",

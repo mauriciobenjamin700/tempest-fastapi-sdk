@@ -6607,8 +6607,8 @@ nova).
 `LatencyRollup` às `MetricsArea`: título `en`/`pt-BR` pelo `locale` do site
 (`MetricsArea.bind`), dias e horas no `display_timezone`, "Sem dados" sem
 medição. `LatencySummary.count_above` conta acima de uma borda de faixa. O
-slug de `MetricsArea` remove acento e aceita `slug=`. Fora do escopo: ranking
-de tasks (não implementado nas páginas) e gauges. Testes:
+slug de `MetricsArea` remove acento e aceita `slug=`. Fora do escopo: gauges
+(o ranking de tasks entrou no #1184, seção abaixo). Testes:
 `tests/admin/test_observability.py` e `tests/admin/test_metrics_area.py`.
 Receita: `docs/recipes/admin/observability.md`.
 
@@ -6657,3 +6657,20 @@ No RabbitMQ o canal é a fila que o subscriber declarou, nunca a routing key
 e `before_send_log` redige esses registros. Testes:
 `tests/core/test_br_redaction.py`, `tests/alerts/test_personal_data.py`,
 `tests/queue/test_redis_channel.py`, `tests/core/test_sentry_init.py`.
+
+## Ranking de tasks no admin e dependências descobertas no relatório de latência (#1184)
+
+`admin/observability_tasks.py` (`task_performance_area`,
+`TASK_WAIT_KEY_NAME`, `TASK_SCHEDULE_DELAY_KEY_NAME`) monta a página
+`/admin/metrics/task-performance` sobre as chaves do `TaskMetrics`
+(`tasks.<task>` e `tasks.wait_ms`), achando as tasks por `keys("tasks.")` do
+`RedisLatencyStore` ou do `LatencyRollup` (protocolo
+`KeyedLatencyWindowSource` em `admin/observability.py`): execuções, taxa de
+erro, execuções por hora e rankings das mais lentas, mais executadas, com mais
+falhas e com maior espera na fila. `make_latency_router` sem
+`dependency_names` lista cada `dep.<nome>` do store por `keys("dep.")`; a lista
+explícita continua dando o mesmo relatório. O catálogo de títulos das páginas
+de observabilidade mora em `admin/_observability_texts.py`. Fora do escopo:
+histórico de tasks por dia. Testes: `tests/admin/test_observability_tasks.py`,
+`tests/api/test_latency_router.py` (`TestDiscoveredDependencies`). Receitas:
+`docs/recipes/admin/observability.md`, `docs/recipes/latency-store.md`.

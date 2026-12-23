@@ -1,12 +1,12 @@
 ---
-description: "Use to get ready-made latency, database, event loop and dependency pages in the admin, with no schema and no service to write."
+description: "Use to get ready-made latency, database, event loop, dependency and task ranking pages in the admin, with no schema and no service to write."
 ---
 
 # Observability pages
 
 The SDK already measures per-route latency, the connection pool, the event
 loop and external dependencies, and the admin already draws indicator pages
-([`MetricsArea`](dashboard.md)). This recipe joins them: four ready-made
+([`MetricsArea`](dashboard.md)). This recipe joins them: five ready-made
 pages, with no schema and no service to write.
 
 ## What has to be measuring
@@ -21,6 +21,7 @@ says "No data".
 | `pool.wait`, `pool.hold`, `pool.timeouts` | `PoolMetrics` |
 | `loop.lag` | `LoopLagMonitor(sink=store)` |
 | `dep.<name>` | `DependencyMetrics` |
+| `tasks.<task>`, `tasks.wait_ms` | `TaskMetrics(sink=store)` |
 
 ## Mounting the panel
 
@@ -125,6 +126,61 @@ def build_history_site(rollup: LatencyRollup) -> AdminSite:
     (1 hour) that matches the local day in whole-hour zones; a granularity of
     1 day only matches a panel in UTC.
 
+## Task ranking
+
+When you want to know which background task is slow, failing or waiting in
+the queue, `task_performance_area` reads what
+[`TaskMetrics`](../metric-sinks.md) records into the store: one
+`tasks.<task>` key per task and `tasks.wait_ms` (label `task`) for the queue
+wait. The names come from `source.keys("tasks.")` each time the page opens,
+so a new task shows up without touching a list. Both the store and the
+rollup work as the source, since both have `keys` (the protocol is
+`KeyedLatencyWindowSource`).
+
+```python
+from tempest_fastapi_sdk.admin import AdminSite, task_performance_area
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+from tempest_fastapi_sdk.tasks import TaskMetrics
+
+
+def build_task_site(store: RedisLatencyStore) -> tuple[TaskMetrics, AdminSite]:
+    """Wire task metrics into the store and build the ranking page.
+
+    Args:
+        store (RedisLatencyStore): The store the API and the worker use.
+
+    Returns:
+        tuple[TaskMetrics, AdminSite]: The metrics, for
+        `TaskQueue.enable_metrics`, and the panel.
+    """
+    metrics: TaskMetrics = TaskMetrics(
+        sink=store, prometheus=False, measure_wait=True
+    )
+    site: AdminSite = AdminSite(
+        locale="en",
+        display_timezone="America/Sao_Paulo",
+        metrics_areas=[task_performance_area(store)],
+    )
+    return metrics, site
+```
+
+The page lives at `/admin/metrics/task-performance`. With three runs
+recorded through that `TaskMetrics` (`send_email` at 20 ms and, failing, at
+30 ms; `build_report` at 800 ms) and one 400 ms wait, the cards read 3 runs,
+a 33.3 % error rate, `build_report` (800 ms) ahead of `send_email`
+(29.5 ms) among the slowest, `send_email` with 1 failure and a 400 ms wait
+(`tests/admin/test_observability_tasks.py` pins the same path, from
+`TaskMetrics` to the card).
+
+* `tasks.wait_ms` and `tasks.schedule_delay_ms` hold the queue wait and the
+  scheduler delay, not tasks: they stay out of the run rankings. The
+  "Longest queue waits" card needs `TaskMetrics(measure_wait=True)`.
+* With no failure in the period, the failures card says "No failures"
+  instead of "No data".
+* Each page load reads one key per task: the cost grows with the number of
+  names.
+* `namespace=` follows `TaskMetrics(namespace=)`, if you changed it.
+
 ## What each page shows
 
 | Factory | URL | Cards |
@@ -133,6 +189,7 @@ def build_history_site(rollup: LatencyRollup) -> AdminSite:
 | `runtime_area` | `/metrics/runtime` | pool wait and hold, timeouts, event loop lag, latency and errors per dependency |
 | `api_history_area` | `/metrics/api-history` | requests, errors, p95/p99, three series per day, slowest routes |
 | `resource_history_area` | `/metrics/resource-history` | pool, timeouts, event loop and dependencies per day |
+| `task_performance_area` | `/metrics/task-performance` | runs, error rate, runs per hour, slowest, busiest, most failing and longest-waiting tasks |
 
 Titles follow the site's `locale` (`"en"` or `"pt-BR"`); the URL is the same
 in both. `title=` and `locale=` override them.
@@ -168,7 +225,7 @@ def strict_api_page(source: LatencyWindowSource) -> MetricsArea:
 
 | Field | Default (green / yellow) |
 | --- | --- |
-| `error_rate`, `dep_<name>_error_rate` | 1 / 5 % |
+| `error_rate` (API and tasks), `dep_<name>_error_rate` | 1 / 5 % |
 | `p95_ms` | 500 / 1000 ms |
 | `p99_ms` | 1000 / 2500 ms |
 | `pool_wait_p95_ms` | 10 / 100 ms |
@@ -241,15 +298,15 @@ It prints:
 
 ## What is not here
 
-* **Task rankings**: the ready-made pages do not build this ranking. You can
-  build it with the store's (or the rollup's) `keys("tasks.")` and
-  `ranking_from_windows`.
+* **Task history per day**: the task ranking covers the last `hours`; a
+  per-day page with a period filter you build with the rollup's
+  `keys("tasks.")`, `day_steps` and `series_from_windows`.
 * **Gauges** (`pool.in_use`, `queue.backlog`): the store keeps only the last
   value, with no history, and the pages do not read them.
 
 ## Recap
 
-* Four factories return a `MetricsArea`: pass them in `metrics_areas=`.
+* Five factories return a `MetricsArea`: pass them in `metrics_areas=`.
 * The source is the store (TTL covering the period) or the rollup.
 * Titles follow `locale`, days and hours follow `display_timezone`.
 * With no measurement, the card says "No data".

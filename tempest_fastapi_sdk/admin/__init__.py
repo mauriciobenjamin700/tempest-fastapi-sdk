@@ -143,6 +143,9 @@ from tempest_fastapi_sdk.admin.metrics import MetricsAreaBinder as MetricsAreaBi
 from tempest_fastapi_sdk.admin.metrics import MetricsProvider as MetricsProvider
 from tempest_fastapi_sdk.admin.metrics import Threshold as Threshold
 from tempest_fastapi_sdk.admin.observability import (
+    KeyedLatencyWindowSource as KeyedLatencyWindowSource,
+)
+from tempest_fastapi_sdk.admin.observability import (
     LatencyWindowSource as LatencyWindowSource,
 )
 from tempest_fastapi_sdk.admin.observability import day_steps as day_steps
@@ -163,6 +166,15 @@ from tempest_fastapi_sdk.admin.observability_areas import (
     resource_history_area as resource_history_area,
 )
 from tempest_fastapi_sdk.admin.observability_areas import runtime_area as runtime_area
+from tempest_fastapi_sdk.admin.observability_tasks import (
+    TASK_SCHEDULE_DELAY_KEY_NAME as TASK_SCHEDULE_DELAY_KEY_NAME,
+)
+from tempest_fastapi_sdk.admin.observability_tasks import (
+    TASK_WAIT_KEY_NAME as TASK_WAIT_KEY_NAME,
+)
+from tempest_fastapi_sdk.admin.observability_tasks import (
+    task_performance_area as task_performance_area,
+)
 from tempest_fastapi_sdk.admin.permissions import (
     AdminAccessPolicy as AdminAccessPolicy,
 )
@@ -285,6 +297,8 @@ __all__: list[str] = [
     "STORAGE_KEY_MAX_BYTES",
     "STORAGE_SPOOL_BYTES",
     "STORAGE_STAT_CONCURRENCY",
+    "TASK_SCHEDULE_DELAY_KEY_NAME",
+    "TASK_WAIT_KEY_NAME",
     "TEXT_MEDIA_TYPES",
     "ActionHandler",
     "AdminAccessPolicy",
@@ -325,6 +339,7 @@ __all__: list[str] = [
     "EditValidator",
     "FieldRef",
     "Inline",
+    "KeyedLatencyWindowSource",
     "LatencyWindowSource",
     "Lens",
     "MetricCard",
@@ -390,4 +405,5 @@ __all__: list[str] = [
     "runtime_area",
     "series_from_windows",
     "storage_preview_for",
+    "task_performance_area",
 ]
