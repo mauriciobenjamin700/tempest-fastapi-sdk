@@ -385,7 +385,7 @@ from tempest_fastapi_sdk.metrics import (
     LatencySummaryMixin,
     RedisLatencyStore,
 )
-from tempest_fastapi_sdk.tasks import CronEnum, TaskQueue
+from tempest_fastapi_sdk.tasks import TaskQueue
 
 
 class RouteLatencyModel(BaseModel, LatencySummaryMixin):
@@ -416,16 +416,7 @@ rollup: LatencyRollup = LatencyRollup(
 tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1", resources=[db])
 
 
-@tq.cron(CronEnum.EVERY_5_MINUTES)
-async def consolidate_latency() -> int:
-    """Copy the closed windows from Redis into the table."""
-    return await rollup.flush()
-
-
-@tq.cron(CronEnum.DAILY_MIDNIGHT)
-async def purge_latency() -> int:
-    """Delete summaries older than a year and samples older than 30 days."""
-    return await rollup.purge()
+tq.schedule_rollup(rollup)
 
 
 async def task_queue() -> AsyncIterator[TaskQueue]:
@@ -516,9 +507,12 @@ site: AdminSite = AdminSite(
 )
 ```
 
-* `@tq.cron(CronEnum.EVERY_5_MINUTES)` registers the `flush`;
-  `tq.lifespan(scheduler=True)` runs the scheduler in the web process behind a
-  Redis lease, so only one replica consolidates.
+* `tq.schedule_rollup(rollup)` registers the tasks `latency_rollup:flush`
+  (every 5 min) and `latency_rollup:purge` (at midnight UTC); tune with
+  `flush_cron=`, `purge_cron=` (`None` registers no purge),
+  `cron_offset=` and `name=`, one per rollup on the same queue.
+  `tq.lifespan(scheduler=True)` runs the scheduler in the web process
+  behind a Redis lease, so only one replica schedules.
 * `purge()` deletes the `route_latency` rows whose `window_start` is older
   than `retention_days` (the period the row describes, so consolidating an old
   period late does not extend its life) and the `slow_requests` rows whose
@@ -600,7 +594,7 @@ Prints:
 * `purge()` applies `retention_days` to the summaries and
   `sample_retention_days` to the samples; `purge_older_than` does the same for
   any table.
-* Schedule `flush` and `purge` with `@tq.cron` and the scheduler lease.
+* Schedule `flush` and `purge` with `tq.schedule_rollup` and the scheduler lease.
 
 See also: [Latency per route in Redis](latency-store.md),
 [Queues and tasks](queue-tasks.md) and

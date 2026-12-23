@@ -213,3 +213,15 @@ class TestRabbitMQ:
         probe = QueueBacklogProbe(TaskQueue(broker), sink=RecordingSink())
         with pytest.raises(RuntimeError, match="connect"):
             await probe.probe()
+
+
+async def test_probe_accepts_a_raw_taskiq_broker() -> None:
+    from taskiq_redis import RedisStreamBroker
+
+    broker = RedisStreamBroker("redis://127.0.0.1:1/0", queue_name="raw")
+    middlewares = list(broker.middlewares)
+
+    probe = QueueBacklogProbe(broker, sink=RecordingSink())
+
+    assert probe.is_running is False
+    assert list(broker.middlewares) == middlewares

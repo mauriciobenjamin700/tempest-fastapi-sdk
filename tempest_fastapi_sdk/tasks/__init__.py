@@ -10,6 +10,7 @@ the older lifecycle-only wrappers, kept for backward compatibility. The
 functions) have no third-party dependency and import without the extra.
 """
 
+from tempest_fastapi_sdk.tasks._queue_scheduling import RollupLike as RollupLike
 from tempest_fastapi_sdk.tasks.backlog import BACKLOG_KEY as BACKLOG_KEY
 from tempest_fastapi_sdk.tasks.backlog import (
     DEFAULT_BACKLOG_INTERVAL_SECONDS as DEFAULT_BACKLOG_INTERVAL_SECONDS,
@@ -22,6 +23,7 @@ from tempest_fastapi_sdk.tasks.backlog import (
 from tempest_fastapi_sdk.tasks.backlog import (
     QueueBacklogSample as QueueBacklogSample,
 )
+from tempest_fastapi_sdk.tasks.by_name import enqueue_by_name as enqueue_by_name
 from tempest_fastapi_sdk.tasks.cancellation import (
     DEFAULT_POLL_SECONDS as DEFAULT_POLL_SECONDS,
 )
@@ -30,6 +32,12 @@ from tempest_fastapi_sdk.tasks.cancellation import (
 )
 from tempest_fastapi_sdk.tasks.cancellation import (
     run_cancellable as run_cancellable,
+)
+from tempest_fastapi_sdk.tasks.consumer_cleanup import (
+    DEFAULT_CONSUMER_CLEANUP_INTERVAL as DEFAULT_CONSUMER_CLEANUP_INTERVAL,
+)
+from tempest_fastapi_sdk.tasks.consumer_cleanup import (
+    DEFAULT_STALE_CONSUMER_IDLE as DEFAULT_STALE_CONSUMER_IDLE,
 )
 from tempest_fastapi_sdk.tasks.cron import (
     CronEnum as CronEnum,
@@ -255,6 +263,7 @@ __all__: list[str] = [
     "BACKLOG_KEY",
     "CANCELLABLE_JOB_STATUSES",
     "DEFAULT_BACKLOG_INTERVAL_SECONDS",
+    "DEFAULT_CONSUMER_CLEANUP_INTERVAL",
     "DEFAULT_DEAD_LETTER_POLICY",
     "DEFAULT_HEARTBEAT_EVERY",
     "DEFAULT_LOCK_NAME",
@@ -263,6 +272,7 @@ __all__: list[str] = [
     "DEFAULT_RESULT_PREFIX",
     "DEFAULT_RESULT_SERIALIZER",
     "DEFAULT_RESULT_TTL_SECONDS",
+    "DEFAULT_STALE_CONSUMER_IDLE",
     "ENQUEUED_AT_LABEL",
     "HEARTBEAT_FILE_MODE",
     "HEARTBEAT_FUTURE_TOLERANCE_SECONDS",
@@ -309,6 +319,7 @@ __all__: list[str] = [
     "ResultSerializer",
     "RetryLabelsDict",
     "RetryPolicy",
+    "RollupLike",
     "SchedulerLock",
     "StageColumns",
     "StageInterruptedError",
@@ -324,6 +335,7 @@ __all__: list[str] = [
     "UnknownTaskError",
     "WeekdayEnum",
     "daily",
+    "enqueue_by_name",
     "every_minute",
     "every_n_minutes",
     "heartbeat_age",

@@ -51,6 +51,7 @@ from tempest_fastapi_sdk.tasks._queue_support import (
     ResultSerializer as ResultSerializer,
 )
 from tempest_fastapi_sdk.tasks._queue_support import _require_taskiq
+from tempest_fastapi_sdk.tasks.by_name import enqueue_by_name
 from tempest_fastapi_sdk.tasks.cron import normalize_schedule
 from tempest_fastapi_sdk.tasks.heartbeat import HeartbeatLoop
 from tempest_fastapi_sdk.tasks.lock import (
@@ -456,12 +457,9 @@ class TaskQueue(
                 message — with the in-memory broker, for a name no task is
                 registered under.
         """
-        from taskiq.kicker import AsyncKicker
-
-        kicker: AsyncKicker[Any, Any] = AsyncKicker(
-            task_name=name, broker=self.broker, labels={}
+        handle: AsyncTaskiqTask[Any] = await enqueue_by_name(
+            self.broker, name, *args, **kwargs
         )
-        handle: AsyncTaskiqTask[Any] = await kicker.kiq(*args, **kwargs)
         return handle
 
     def register[TaskReturnT](

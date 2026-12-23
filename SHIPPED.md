@@ -2421,6 +2421,11 @@ The SDK currently covers (Sep 2025+, post-v0.31.x):
   `DummyResultBackend` in place, so reading a result through the facade was
   impossible) and needs the new **`[tasks-redis]`** extra — `taskiq-redis`
   was declared in no extra at all.
+  **Worker wiring (#1163, #1171, #1159, #1142):** `TaskQueue.redis` removes
+  dead stream consumers (`stale_consumer_idle`), `enable_metrics` starts and
+  stops the sink with the worker (`resources=`, `manage_sink=`),
+  `schedule_rollup` registers the latency rollup crons, `enqueue_by_name` is
+  also a free function over a raw broker and `QueueBacklogProbe` takes one.
   **`enqueue_by_name` (v0.328.0):** send by registered name without
   importing the task; the worker-side `make_registered_labels_middleware`
   (installed first by every `TaskQueue`) restores the task's labels, so a

@@ -149,6 +149,30 @@ primeira tentativa roda **2** vezes; com o middleware removido, roda **1**.
     `SendTaskError` na hora. Guarde o nome numa constante ao lado da tarefa
     (`*_TASK_NAME`) e use a mesma string na API.
 
+### Com um broker TaskIQ cru
+
+Serviço que monta o próprio broker, sem `TaskQueue`, usa a função livre
+`enqueue_by_name(broker, nome, ...)`. O método do `TaskQueue` delega para ela.
+
+```python
+from taskiq import AsyncBroker
+from taskiq_redis import RedisStreamBroker
+
+from tempest_fastapi_sdk.tasks import enqueue_by_name
+
+broker: AsyncBroker = RedisStreamBroker("redis://localhost:6379/0")
+
+
+async def publish_welcome(email: str) -> None:
+    """Manda o e-mail de boas-vindas pelo nome, com o broker já iniciado."""
+    await enqueue_by_name(broker, "users:send_welcome", to=email, name="Ana")
+```
+
+`broker` e o nome são posicionais, então a task pode ter argumentos com esses
+nomes. A mensagem vai sem labels: num worker de `TaskQueue` eles são repostos
+como descrito acima; num worker de broker cru, instale
+`make_registered_labels_middleware()` se as tasks usam retry ou `timeout`.
+
 ## Recursos do worker — `on_startup` / `on_shutdown`
 
 O `lifespan` do FastAPI **não roda no worker**. Sem ele, o processo do
