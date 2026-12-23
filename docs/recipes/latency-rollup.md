@@ -308,12 +308,10 @@ async def main() -> None:
     clock.now += 3600
     print(await rollup.flush(), await rollup.flush())
 
-    hour: dict[str, datetime] = {
-        "start": datetime(2026, 1, 1, 12, tzinfo=UTC),
-        "end": datetime(2026, 1, 1, 13, tzinfo=UTC),
-    }
-    recent: LatencySummary = await store.summarize("http.request", **hour)
-    history: LatencySummary = await rollup.summarize("http.request", **hour)
+    start: datetime = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    end: datetime = datetime(2026, 1, 1, 13, tzinfo=UTC)
+    recent: LatencySummary = await store.summarize("http.request", start=start, end=end)
+    history: LatencySummary = await rollup.summarize("http.request", start=start, end=end)
     print(recent.count, history.count)
     print(await rollup.keys("tasks."))
     await engine.dispose()
