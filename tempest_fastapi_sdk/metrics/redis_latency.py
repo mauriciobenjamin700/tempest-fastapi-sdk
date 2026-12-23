@@ -18,6 +18,13 @@ Redis layout, under ``prefix``:
 - ``<prefix>:keys`` — the set of keys that have windows.
 - ``<prefix>:gauge:<key>`` — a hash of ``labels_json`` to the last gauge
   value.
+- ``<prefix>:gauge_at:<key>`` — a hash of ``labels_json`` to the epoch at
+  which that value was set.
+- ``<prefix>:gauge_keys`` — the set of gauge keys.
+
+A window a :class:`~tempest_fastapi_sdk.metrics.LatencyRollup` consolidated
+with ``keep_windows=True`` also carries ``rolled:*`` fields: how much of it
+was already rolled up (see :meth:`RedisLatencyStore.mark_rolled`).
 
 Every key carries the TTL, refreshed on each flush. The scripts touch only
 the keys they declare, but a read spans several of them, so the store
@@ -28,7 +35,6 @@ targets a standalone Redis (or one cluster slot via a ``{hash tag}`` in
 from __future__ import annotations
 
 import asyncio
-import bisect
 import contextlib
 import itertools
 import json
@@ -38,25 +44,43 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Final, Protocol, runtime_checkable
 
 from pydantic import JsonValue
 
+from tempest_fastapi_sdk.metrics._redis_latency_gauges import GaugeReadsMixin
+from tempest_fastapi_sdk.metrics._redis_latency_scripts import (
+    DELETE_LUA,
+    FLUSH_LUA,
+    GAUGE_LUA,
+    HGETALL_LUA,
+    MARK_LUA,
+    MEMBER_SEPARATOR,
+    RANGE_LUA,
+    SMEMBERS_LUA,
+    Accumulator,
+    SeriesKey,
+    as_fields,
+    as_list,
+    band_pairs,
+    epoch,
+    labels_json,
+    member_of,
+    parse_window,
+    text,
+)
 from tempest_fastapi_sdk.metrics.latency import (
     DEFAULT_LATENCY_BUCKETS_MS,
     LatencyPoint,
     LatencySummary,
     LatencyWindow,
-    bucket_label,
+    UnrolledWindow,
     labels_match,
     summarize_windows,
 )
 from tempest_fastapi_sdk.metrics.sink import SINK_LOGGER_NAME, MetricOutcomeEnum
 
-_BUCKET_FIELD_PREFIX: Final[str] = "le:"
-_MEMBER_SEPARATOR: Final[str] = "|"
 _READ_CHUNK: Final[int] = 200
 
 _logger: logging.Logger = logging.getLogger(SINK_LOGGER_NAME)
@@ -92,254 +116,7 @@ class LatencyRedisClient(Protocol):
         ...
 
 
-_FLUSH_LUA: Final[str] = """
-local h = KEYS[1]
-redis.call('HINCRBY', h, 'count', ARGV[5])
-redis.call('HINCRBY', h, 'errors', ARGV[6])
-redis.call('HINCRBYFLOAT', h, 'sum_ms', ARGV[7])
-local cur_min = redis.call('HGET', h, 'min_ms')
-if (not cur_min) or tonumber(ARGV[8]) < tonumber(cur_min) then
-  redis.call('HSET', h, 'min_ms', ARGV[8])
-end
-local cur_max = redis.call('HGET', h, 'max_ms')
-if (not cur_max) or tonumber(ARGV[9]) > tonumber(cur_max) then
-  redis.call('HSET', h, 'max_ms', ARGV[9], 'max_exemplar', ARGV[10])
-end
-redis.call('HSETNX', h, 'window_seconds', ARGV[11])
-for i = 12, #ARGV, 2 do
-  redis.call('HINCRBY', h, ARGV[i], ARGV[i + 1])
-end
-local ttl = tonumber(ARGV[4])
-redis.call('EXPIRE', h, ttl)
-redis.call('ZADD', KEYS[2], ARGV[3], ARGV[2])
-redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf',
-  '(' .. (tonumber(ARGV[3]) - ttl - tonumber(ARGV[11])))
-redis.call('EXPIRE', KEYS[2], ttl)
-redis.call('SADD', KEYS[3], ARGV[1])
-redis.call('EXPIRE', KEYS[3], ttl)
-return 1
-"""
-"""Merge one buffered window into its hash, atomically.
-
-``KEYS`` is the window hash, the key's index and the key set. ``ARGV`` is
-the key, the index member, the window start, the TTL, count, errors, sum,
-min, max, the max exemplar JSON (``""`` for none), the window length, then
-``field, count`` pairs for the bands. Counts add (``HINCRBY``), the sum adds
-(``HINCRBYFLOAT``), min and max are compare-and-set, and the exemplar moves
-with the max. Index members older than the TTL are pruned.
-"""
-
-_GAUGE_LUA: Final[str] = """
-redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
-redis.call('EXPIRE', KEYS[1], ARGV[3])
-return 1
-"""
-"""Set one gauge value: ``KEYS[1]`` hash, ``ARGV`` labels JSON, value, TTL."""
-
-_RANGE_LUA: Final[str] = """
-return redis.call('ZRANGEBYSCORE', KEYS[1], ARGV[1], ARGV[2], 'LIMIT', 0, ARGV[3])
-"""
-"""Index members of one key between two window starts (inclusive)."""
-
-_HGETALL_LUA: Final[str] = """
-local out = {}
-for i = 1, #KEYS do
-  out[i] = redis.call('HGETALL', KEYS[i])
-end
-return out
-"""
-"""Every field of each declared hash, in ``KEYS`` order."""
-
-_SMEMBERS_LUA: Final[str] = """
-return redis.call('SMEMBERS', KEYS[1])
-"""
-"""The members of one set."""
-
-_HGET_LUA: Final[str] = """
-return redis.call('HGET', KEYS[1], ARGV[1])
-"""
-"""One field of one hash."""
-
-_DELETE_LUA: Final[str] = """
-local h = KEYS[1]
-local read = tonumber(ARGV[3])
-local current = tonumber(redis.call('HGET', h, 'count') or '0')
-if current <= read then
-  redis.call('DEL', h)
-  redis.call('ZREM', KEYS[2], ARGV[2])
-  if redis.call('ZCARD', KEYS[2]) == 0 then
-    redis.call('SREM', KEYS[3], ARGV[1])
-  end
-  return 1
-end
-redis.call('HINCRBY', h, 'count', -read)
-redis.call('HINCRBY', h, 'errors', -tonumber(ARGV[4]))
-redis.call('HINCRBYFLOAT', h, 'sum_ms', -tonumber(ARGV[5]))
-for i = 6, #ARGV, 2 do
-  redis.call('HINCRBY', h, ARGV[i], -tonumber(ARGV[i + 1]))
-end
-return 0
-"""
-"""Remove exactly what was read from one window, atomically.
-
-``ARGV`` is the key, the index member, then the count, errors and sum that
-were read, then ``field, count`` band pairs. When the hash holds no more
-than was read it is deleted (with its index member, and the key from the key
-set once its index is empty) and the script returns ``1``. When a late flush
-added observations after the read, only the read amounts are subtracted, the
-remainder stays for the next read, and the script returns ``0``. ``min_ms``,
-``max_ms`` and the exemplar stay as they were: they still bound the
-remainder, and merging them again with what was already consolidated changes
-nothing.
-"""
-
-
-@dataclass
-class _Accumulator:
-    """In-memory aggregate of one ``(key, labels, window)`` before a flush.
-
-    Attributes:
-        bounds (tuple[float, ...]): Band upper bounds, without ``+Inf``.
-        count (int): Observations.
-        errors (int): Observations whose outcome was not ``"ok"``.
-        sum_ms (float): Sum of the durations.
-        min_ms (float): Smallest duration.
-        max_ms (float): Largest duration.
-        max_exemplar (dict[str, JsonValue] | None): Exemplar of the max.
-        buckets (list[int]): Per-band counts; the last entry is ``+Inf``.
-    """
-
-    bounds: tuple[float, ...]
-    count: int = 0
-    errors: int = 0
-    sum_ms: float = 0.0
-    min_ms: float = math.inf
-    max_ms: float = -math.inf
-    max_exemplar: dict[str, JsonValue] | None = None
-    buckets: list[int] = field(default_factory=list)
-
-    def add(
-        self,
-        duration_ms: float,
-        *,
-        is_error: bool,
-        exemplar: Mapping[str, JsonValue] | None,
-    ) -> None:
-        """Fold one observation in.
-
-        Args:
-            duration_ms (float): The duration.
-            is_error (bool): Whether it counts as an error.
-            exemplar (Mapping[str, JsonValue] | None): Its attributes.
-        """
-        if not self.buckets:
-            self.buckets = [0] * (len(self.bounds) + 1)
-        self.count += 1
-        self.errors += int(is_error)
-        self.sum_ms += duration_ms
-        self.min_ms = min(self.min_ms, duration_ms)
-        if duration_ms > self.max_ms:
-            self.max_ms = duration_ms
-            self.max_exemplar = dict(exemplar) if exemplar else None
-        self.buckets[bisect.bisect_left(self.bounds, duration_ms)] += 1
-
-    def merge(self, other: _Accumulator) -> None:
-        """Fold another aggregate of the same series and window in.
-
-        Args:
-            other (_Accumulator): The aggregate to absorb.
-        """
-        if not self.buckets:
-            self.buckets = [0] * (len(self.bounds) + 1)
-        self.count += other.count
-        self.errors += other.errors
-        self.sum_ms += other.sum_ms
-        self.min_ms = min(self.min_ms, other.min_ms)
-        if other.max_ms > self.max_ms:
-            self.max_ms = other.max_ms
-            self.max_exemplar = other.max_exemplar
-        for index, value in enumerate(other.buckets):
-            self.buckets[index] += value
-
-    def band_fields(self) -> list[str]:
-        """Return the ``le:<bound>`` field and count of each non-empty band.
-
-        Returns:
-            list[str]: Flat ``field, count`` pairs, as the scripts take them.
-        """
-        pairs: list[str] = []
-        bounds = (*self.bounds, math.inf)
-        for bound, value in zip(bounds, self.buckets, strict=True):
-            if value:
-                pairs.extend((_BUCKET_FIELD_PREFIX + bucket_label(bound), str(value)))
-        return pairs
-
-
-_SeriesKey = tuple[str, str, int]
-
-
-def _labels_json(labels: Mapping[str, str] | None) -> str:
-    """Render labels canonically (sorted keys, compact) for a Redis member.
-
-    Args:
-        labels (Mapping[str, str] | None): The labels.
-
-    Returns:
-        str: The JSON object, ``"{}"`` when there is none.
-    """
-    return json.dumps(
-        {str(name): str(value) for name, value in sorted((labels or {}).items())},
-        separators=(",", ":"),
-        ensure_ascii=False,
-    )
-
-
-def _text(value: object) -> str:
-    """Decode a Redis reply element to ``str``.
-
-    Args:
-        value (object): ``bytes``, ``str`` or a number.
-
-    Returns:
-        str: The text.
-    """
-    if isinstance(value, bytes):
-        return value.decode("utf-8")
-    return str(value)
-
-
-def _as_list(reply: object) -> list[object]:
-    """Read a Redis array reply.
-
-    Args:
-        reply (object): The reply.
-
-    Returns:
-        list[object]: The elements; empty for a nil reply.
-    """
-    if isinstance(reply, list | tuple):
-        return list(reply)
-    return []
-
-
-def _epoch(moment: datetime) -> float:
-    """Convert an aware datetime to epoch seconds.
-
-    Args:
-        moment (datetime): A timezone-aware datetime.
-
-    Returns:
-        float: Seconds since the epoch.
-
-    Raises:
-        ValueError: When ``moment`` is naive.
-    """
-    if moment.tzinfo is None:
-        raise ValueError("start/end/before must be timezone-aware datetimes")
-    return moment.timestamp()
-
-
-class RedisLatencyStore:
+class RedisLatencyStore(GaugeReadsMixin):
     """Latency histograms per window, shared by every worker through Redis.
 
     Implements :class:`~tempest_fastapi_sdk.metrics.MetricSink`.
@@ -367,6 +144,8 @@ class RedisLatencyStore:
         flush_interval_s (float): Seconds between background flushes.
         ttl_seconds (int): TTL of every Redis key, refreshed on each flush.
         dropped_series (int): Windows dropped because the buffer was full.
+        gauge_stale_after_s (float | None): Age after which a gauge series
+            counts as stale.
     """
 
     def __init__(
@@ -381,6 +160,7 @@ class RedisLatencyStore:
         ttl_seconds: int = 3600,
         max_buffered_series: int = 10_000,
         clock: Callable[[], float] = time.time,
+        gauge_stale_after_s: float | None = None,
     ) -> None:
         """Configure the store.
 
@@ -403,6 +183,12 @@ class RedisLatencyStore:
             max_buffered_series (int): Most windows the in-memory buffer
                 holds between flushes.
             clock (Callable[[], float]): Epoch seconds; tests inject one.
+            gauge_stale_after_s (float | None): Seconds after which a gauge
+                series without a new value counts as stale: :meth:`gauge` and
+                :meth:`gauges` leave it out, and every gauge flush removes the
+                stale series of the gauges it writes. Set it when a label
+                turns over (a ``pid`` changes on every restart); ``None``
+                keeps every series until the hash's TTL.
 
         Raises:
             ValueError: When a duration or size is not positive, or a set of
@@ -414,6 +200,8 @@ class RedisLatencyStore:
             )
         if max_buffered_series <= 0:
             raise ValueError("max_buffered_series must be > 0")
+        if gauge_stale_after_s is not None and gauge_stale_after_s <= 0:
+            raise ValueError("gauge_stale_after_s must be > 0")
         self._redis: LatencyRedisClient = redis
         self.prefix: str = prefix
         self.window_seconds: int = int(window_seconds)
@@ -429,8 +217,11 @@ class RedisLatencyStore:
             for name, bounds in (buckets_ms or {}).items()
         }
         self._lock: threading.Lock = threading.Lock()
-        self._buffer: OrderedDict[_SeriesKey, _Accumulator] = OrderedDict()
-        self._gauges: dict[tuple[str, str], float] = {}
+        self._buffer: OrderedDict[SeriesKey, Accumulator] = OrderedDict()
+        self._gauges: dict[tuple[str, str], tuple[float, float]] = {}
+        self.gauge_stale_after_s: float | None = (
+            None if gauge_stale_after_s is None else float(gauge_stale_after_s)
+        )
         self._task: asyncio.Task[None] | None = None
         self._flush_lock: asyncio.Lock = asyncio.Lock()
         self.dropped_series: int = 0
@@ -494,13 +285,13 @@ class RedisLatencyStore:
                 this observation is the window's maximum.
         """
         start = int(self._clock() // self.window_seconds) * self.window_seconds
-        series: _SeriesKey = (key, _labels_json(labels), start)
+        series: SeriesKey = (key, labels_json(labels), start)
         is_error = str(outcome) != MetricOutcomeEnum.OK.value
         with self._lock:
             accumulator = self._buffer.get(series)
             if accumulator is None:
                 self._make_room()
-                accumulator = _Accumulator(bounds=self.bounds_for(key))
+                accumulator = Accumulator(bounds=self.bounds_for(key))
                 self._buffer[series] = accumulator
             accumulator.add(float(duration_ms), is_error=is_error, exemplar=exemplar)
 
@@ -517,11 +308,11 @@ class RedisLatencyStore:
         Args:
             key (str): The gauge name.
             value (float): Its current value; the last one set before a
-                flush wins.
+                flush wins, with the moment it was set.
             labels (Mapping[str, str] | None): Low-cardinality dimensions.
         """
         with self._lock:
-            self._gauges[(key, _labels_json(labels))] = float(value)
+            self._gauges[(key, labels_json(labels))] = (float(value), self._clock())
 
     def _make_room(self) -> None:
         """Drop the oldest buffered windows until one more fits. Hold the lock."""
@@ -575,8 +366,8 @@ class RedisLatencyStore:
                 self._gauges = {}
             written = 0
             items = list(pending.items())
-            for index, ((key, labels_json, start), accumulator) in enumerate(items):
-                member = f"{start}{_MEMBER_SEPARATOR}{labels_json}"
+            for index, ((key, labels_text, start), accumulator) in enumerate(items):
+                member = f"{start}{MEMBER_SEPARATOR}{labels_text}"
                 exemplar = (
                     json.dumps(accumulator.max_exemplar, default=str)
                     if accumulator.max_exemplar
@@ -584,7 +375,7 @@ class RedisLatencyStore:
                 )
                 try:
                     await self._redis.eval(
-                        _FLUSH_LUA,
+                        FLUSH_LUA,
                         3,
                         self._window_key(key, member),
                         self._index_key(key),
@@ -613,15 +404,22 @@ class RedisLatencyStore:
                     return written
                 written += 1
             gauge_items = list(gauges.items())
-            for position, ((key, labels_json), value) in enumerate(gauge_items):
+            cutoff = self._stale_cutoff(None)
+            for position, ((key, labels_text), (value, set_at)) in enumerate(
+                gauge_items
+            ):
                 try:
                     await self._redis.eval(
-                        _GAUGE_LUA,
-                        1,
-                        f"{self.prefix}:gauge:{key}",
-                        labels_json,
+                        GAUGE_LUA,
+                        3,
+                        *self._gauge_keys(key),
+                        f"{self.prefix}:gauge_keys",
+                        labels_text,
                         repr(value),
                         self.ttl_seconds,
+                        repr(set_at),
+                        key,
+                        "" if cutoff is None else repr(cutoff),
                     )
                 except Exception:
                     _logger.warning(
@@ -633,15 +431,16 @@ class RedisLatencyStore:
 
     def _requeue(
         self,
-        items: list[tuple[_SeriesKey, _Accumulator]],
-        gauges: dict[tuple[str, str], float],
+        items: list[tuple[SeriesKey, Accumulator]],
+        gauges: dict[tuple[str, str], tuple[float, float]],
     ) -> None:
         """Put unsent windows and gauges back in front of newer data.
 
         Args:
-            items (list[tuple[_SeriesKey, _Accumulator]]): Unsent windows,
+            items (list[tuple[SeriesKey, Accumulator]]): Unsent windows,
                 oldest first.
-            gauges (dict[tuple[str, str], float]): Unsent gauge values.
+            gauges (dict[tuple[str, str], tuple[float, float]]): Unsent gauge
+                values with the moment each was set.
         """
         with self._lock:
             newer = self._buffer
@@ -678,7 +477,9 @@ class RedisLatencyStore:
                 await task
         await self.flush()
 
-    async def _members(self, key: str, low: str, high: str, limit: int) -> list[str]:
+    async def _members(
+        self, key: str, low: str, high: str, limit: int, offset: int = 0
+    ) -> list[str]:
         """List index members of a key between two scores.
 
         Args:
@@ -686,79 +487,47 @@ class RedisLatencyStore:
             low (str): Lowest window start (``ZRANGEBYSCORE`` syntax).
             high (str): Highest window start.
             limit (int): Most members returned.
+            offset (int): Members skipped first.
 
         Returns:
             list[str]: ``<window_start>|<labels_json>`` members, oldest first.
         """
         reply = await self._redis.eval(
-            _RANGE_LUA, 1, self._index_key(key), low, high, limit
+            RANGE_LUA, 1, self._index_key(key), low, high, limit, offset
         )
-        return [_text(item) for item in _as_list(reply)]
+        return [text(item) for item in as_list(reply)]
 
     async def _read_windows(
-        self, key: str, members: Sequence[str]
-    ) -> list[LatencyWindow | None]:
+        self, key: str, members: Sequence[str], *, net_of_rolled: bool = False
+    ) -> list[tuple[LatencyWindow | None, int]]:
         """Read the hashes of the given windows.
 
         Args:
             key (str): The metric key.
             members (Sequence[str]): Index members.
+            net_of_rolled (bool): Leave out what a rollup marked as rolled up.
 
         Returns:
-            list[LatencyWindow | None]: One entry per member; ``None`` when
-            the hash expired or is empty.
+            list[tuple[LatencyWindow | None, int]]: One entry per member: the
+            window (``None`` when the hash expired or holds nothing) and its
+            ``rolled:count`` mark.
         """
-        out: list[LatencyWindow | None] = []
+        out: list[tuple[LatencyWindow | None, int]] = []
         for offset in range(0, len(members), _READ_CHUNK):
             chunk = members[offset : offset + _READ_CHUNK]
             keys = [self._window_key(key, member) for member in chunk]
-            reply = await self._redis.eval(_HGETALL_LUA, len(keys), *keys)
-            for member, flat in zip(chunk, _as_list(reply), strict=False):
-                out.append(self._parse_window(key, member, _as_list(flat)))
+            reply = await self._redis.eval(HGETALL_LUA, len(keys), *keys)
+            for member, flat in zip(chunk, as_list(reply), strict=False):
+                out.append(
+                    parse_window(
+                        key,
+                        member,
+                        as_fields(flat),
+                        default_window_seconds=self.window_seconds,
+                        net_of_rolled=net_of_rolled,
+                    )
+                )
         return out
-
-    def _parse_window(
-        self, key: str, member: str, flat: list[object]
-    ) -> LatencyWindow | None:
-        """Build a :class:`LatencyWindow` from an ``HGETALL`` reply.
-
-        Args:
-            key (str): The metric key.
-            member (str): The index member.
-            flat (list[object]): Alternating field names and values.
-
-        Returns:
-            LatencyWindow | None: The window, or ``None`` when empty.
-        """
-        fields = {
-            _text(flat[i]): _text(flat[i + 1]) for i in range(0, len(flat) - 1, 2)
-        }
-        count = int(fields.get("count", "0"))
-        if count <= 0:
-            return None
-        start_text, _, labels_json = member.partition(_MEMBER_SEPARATOR)
-        raw_exemplar = fields.get("max_exemplar", "")
-        exemplar: dict[str, JsonValue] | None = (
-            json.loads(raw_exemplar) if raw_exemplar else None
-        )
-        buckets = {
-            name[len(_BUCKET_FIELD_PREFIX) :]: int(value)
-            for name, value in fields.items()
-            if name.startswith(_BUCKET_FIELD_PREFIX) and int(value) > 0
-        }
-        return LatencyWindow(
-            key=key,
-            labels=json.loads(labels_json or "{}"),
-            start=datetime.fromtimestamp(int(start_text), tz=UTC),
-            window_seconds=int(fields.get("window_seconds", self.window_seconds)),
-            count=count,
-            errors=int(fields.get("errors", "0")),
-            sum_ms=float(fields.get("sum_ms", "0")),
-            min_ms=float(fields.get("min_ms", "0")),
-            max_ms=float(fields.get("max_ms", "0")),
-            max_exemplar=exemplar,
-            buckets=buckets,
-        )
 
     async def windows(
         self,
@@ -786,13 +555,13 @@ class RedisLatencyStore:
         Raises:
             ValueError: When ``start`` or ``end`` is naive.
         """
-        low = math.floor(_epoch(start) / self.window_seconds) * self.window_seconds
-        high = _epoch(end)
+        low = math.floor(epoch(start) / self.window_seconds) * self.window_seconds
+        high = epoch(end)
         members = await self._members(key, str(low), f"({high!r}", 1_000_000)
         found = await self._read_windows(key, members)
         return [
             window
-            for window in found
+            for window, _ in found
             if window is not None and labels_match(window.labels, labels)
         ]
 
@@ -869,25 +638,67 @@ class RedisLatencyStore:
             for bucket in sorted(grouped)
         ]
 
-    async def gauge(
-        self, key: str, *, labels: Mapping[str, str] | None = None
-    ) -> float | None:
-        """Read the last flushed value of a gauge.
+    async def keys(self, prefix: str = "") -> list[str]:
+        """List the keys that have flushed windows, by prefix.
+
+        For a page that lists what exists (every ``dep.*`` dependency, every
+        ``tasks.<name>`` job) without knowing the names. A key leaves the
+        list when :meth:`delete_windows` removes its last window, or once
+        its windows expire.
 
         Args:
-            key (str): The gauge name.
-            labels (Mapping[str, str] | None): Its exact labels.
+            prefix (str): Plain-text prefix every key must start with
+                (``"tasks."``); ``""`` lists all.
 
         Returns:
-            float | None: The value, or ``None`` when never flushed (or
-            expired).
+            list[str]: The keys, sorted; empty when none matches.
         """
-        reply = await self._redis.eval(
-            _HGET_LUA, 1, f"{self.prefix}:gauge:{key}", _labels_json(labels)
+        live = await self._live_keys(self._keys_key, self._index_key)
+        return [key for key in live if key.startswith(prefix)]
+
+    async def _closed(
+        self, before: datetime | None, limit: int
+    ) -> list[UnrolledWindow]:
+        """Read the closed windows of every key, net of what was rolled up.
+
+        Args:
+            before (datetime | None): Cut-off, see :meth:`closed_windows`.
+            limit (int): Most windows returned.
+
+        Returns:
+            list[UnrolledWindow]: Windows with something not rolled up yet.
+
+        Raises:
+            ValueError: When ``before`` is naive or ``limit`` not positive.
+        """
+        if limit <= 0:
+            raise ValueError("limit must be > 0")
+        cutoff = (
+            self._clock() - 2 * self.flush_interval_s
+            if before is None
+            else epoch(before)
         )
-        if reply is None or reply is False:
-            return None
-        return float(_text(reply))
+        highest = repr(cutoff - self.window_seconds)
+        keys_reply = await self._redis.eval(SMEMBERS_LUA, 1, self._keys_key)
+        out: list[UnrolledWindow] = []
+        for key in sorted(text(item) for item in as_list(keys_reply)):
+            offset = 0
+            while len(out) < limit:
+                page = max(limit - len(out), _READ_CHUNK)
+                members = await self._members(key, "-inf", highest, page, offset)
+                if not members:
+                    break
+                offset += len(members)
+                for window, rolled in await self._read_windows(
+                    key, members, net_of_rolled=True
+                ):
+                    if window is not None and len(out) < limit:
+                        out.append(UnrolledWindow(window=window, rolled_count=rolled))
+                if len(members) < page:
+                    break
+            if len(out) >= limit:
+                break
+        return out
 
     async def closed_windows(
         self,
@@ -900,7 +711,9 @@ class RedisLatencyStore:
         Meant for a job that consolidates windows elsewhere (a database
         table) and then calls :meth:`delete_windows` with the same objects
         once its write committed. Call it again until it returns an empty
-        list to drain more than ``limit``.
+        list to drain more than ``limit``. What :meth:`mark_rolled` marked as
+        rolled up is left out of each window, and a window rolled up entirely
+        is skipped.
 
         Args:
             before (datetime | None): Cut-off, timezone-aware. ``None`` uses
@@ -915,25 +728,69 @@ class RedisLatencyStore:
         Raises:
             ValueError: When ``before`` is naive or ``limit`` not positive.
         """
-        if limit <= 0:
-            raise ValueError("limit must be > 0")
-        cutoff = (
-            self._clock() - 2 * self.flush_interval_s
-            if before is None
-            else _epoch(before)
-        )
-        highest_start = cutoff - self.window_seconds
-        keys_reply = await self._redis.eval(_SMEMBERS_LUA, 1, self._keys_key)
-        out: list[LatencyWindow] = []
-        for key in sorted(_text(item) for item in _as_list(keys_reply)):
-            remaining = limit - len(out)
-            if remaining <= 0:
-                break
-            members = await self._members(key, "-inf", repr(highest_start), remaining)
-            for window in await self._read_windows(key, members):
-                if window is not None:
-                    out.append(window)
-        return out
+        return [item.window for item in await self._closed(before, limit)]
+
+    async def unrolled_windows(
+        self,
+        *,
+        before: datetime | None = None,
+        limit: int = 1000,
+    ) -> list[UnrolledWindow]:
+        """List closed windows to roll up while keeping them readable here.
+
+        Same selection as :meth:`closed_windows`, for a consolidation that
+        leaves the windows in Redis (pages over the recent hours still read
+        them) and calls :meth:`mark_rolled` instead of :meth:`delete_windows`
+        once its write committed. Observations flushed into a window after
+        it was marked come back on the next call, net of the mark. Each call
+        reads every closed window still in Redis, marked or not, so it costs
+        in proportion to the store's TTL.
+
+        Args:
+            before (datetime | None): Cut-off, as in :meth:`closed_windows`.
+            limit (int): Most windows returned.
+
+        Returns:
+            list[UnrolledWindow]: The part of each window not rolled up yet,
+            with the mark it was read against; empty when nothing is left.
+
+        Raises:
+            ValueError: When ``before`` is naive or ``limit`` not positive.
+        """
+        return await self._closed(before, limit)
+
+    async def mark_rolled(self, items: Iterable[UnrolledWindow]) -> int:
+        """Mark windows from :meth:`unrolled_windows` as rolled up.
+
+        Adds each window's amounts to its ``rolled:*`` fields, only while
+        the window still carries the ``rolled_count`` it was read with: a
+        replay after a crash (the mark landed, the caller did not record it)
+        changes nothing. The windows stay readable through :meth:`windows`
+        and leave Redis by the TTL.
+
+        Args:
+            items (Iterable[UnrolledWindow]): Windows as read.
+
+        Returns:
+            int: Windows marked now (a replayed or expired one is not
+            counted).
+        """
+        marked = 0
+        for item in items:
+            window = item.window
+            reply = await self._redis.eval(
+                MARK_LUA,
+                1,
+                self._window_key(window.key, member_of(window)),
+                item.rolled_count,
+                window.count,
+                window.errors,
+                repr(window.sum_ms),
+                *band_pairs(window.buckets),
+            )
+            if isinstance(reply, int) and reply == 1:
+                marked += 1
+        return marked
 
     async def delete_windows(self, windows: Iterable[LatencyWindow]) -> int:
         """Remove windows returned by :meth:`closed_windows` (or :meth:`windows`).
@@ -954,13 +811,9 @@ class RedisLatencyStore:
         """
         removed = 0
         for window in windows:
-            start = int(window.start.timestamp())
-            member = f"{start}{_MEMBER_SEPARATOR}{_labels_json(window.labels)}"
-            bands: list[str] = []
-            for label, value in window.buckets.items():
-                bands.extend((_BUCKET_FIELD_PREFIX + label, str(value)))
+            member = member_of(window)
             reply = await self._redis.eval(
-                _DELETE_LUA,
+                DELETE_LUA,
                 3,
                 self._window_key(window.key, member),
                 self._index_key(window.key),
@@ -970,7 +823,7 @@ class RedisLatencyStore:
                 window.count,
                 window.errors,
                 repr(window.sum_ms),
-                *bands,
+                *band_pairs(window.buckets),
             )
             if isinstance(reply, int) and reply == 1:
                 removed += 1

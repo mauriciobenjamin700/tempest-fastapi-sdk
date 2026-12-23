@@ -8,11 +8,12 @@ holds one long lock on the table nor one huge transaction.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Column, ColumnElement, delete, inspect, select, tuple_
+from sqlalchemy import Column, ColumnElement, DateTime, delete, inspect, select, tuple_
 from sqlalchemy.exc import NoInspectionAvailable
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapper
 
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
@@ -40,8 +41,49 @@ def _mapper_of(model: type[object]) -> Mapper[object]:
     return mapper
 
 
+def _as_manager(
+    db: AsyncDatabaseManager | async_sessionmaker[AsyncSession],
+) -> AsyncDatabaseManager:
+    """Return ``db`` as a manager, adopting a service's session factory.
+
+    Args:
+        db (AsyncDatabaseManager | async_sessionmaker[AsyncSession]): The
+            manager, or the service's ``async_sessionmaker``.
+
+    Returns:
+        AsyncDatabaseManager: ``db`` itself, or a manager over the factory
+        (:meth:`AsyncDatabaseManager.from_session_maker`).
+
+    Raises:
+        ValueError: When the factory is not bound to an ``AsyncEngine``.
+    """
+    if isinstance(db, AsyncDatabaseManager):
+        return db
+    return AsyncDatabaseManager.from_session_maker(db)
+
+
+def _cutoff_for(column: Column[datetime], cutoff: datetime) -> datetime:
+    """Match the cut-off to the column: naive UTC for a naive ``DateTime``.
+
+    A plain ``DateTime`` column without ``timezone=True`` is
+    ``TIMESTAMP WITHOUT TIME ZONE``, and asyncpg refuses to bind an aware
+    value to it. The SDK's ``UtcDateTime`` / ``NaiveUtcDateTime`` are type
+    decorators that convert an aware value themselves, so they get it as is.
+
+    Args:
+        column (Column[datetime]): The timestamp column.
+        cutoff (datetime): The aware UTC cut-off.
+
+    Returns:
+        datetime: ``cutoff``, or its naive UTC form for a naive column.
+    """
+    if isinstance(column.type, DateTime) and not column.type.timezone:
+        return cutoff.astimezone(UTC).replace(tzinfo=None)
+    return cutoff
+
+
 async def purge_older_than(
-    db: AsyncDatabaseManager,
+    db: AsyncDatabaseManager | async_sessionmaker[AsyncSession],
     model: type[object],
     column: str,
     *,
@@ -57,14 +99,21 @@ async def purge_older_than(
     leaves the batches already committed deleted and the rest in place, so
     running it again finishes the job.
 
-    The cut-off is a timezone-aware UTC ``datetime``: ``column`` should be a
+    The cut-off is a timezone-aware UTC ``datetime`` for a
     :class:`~tempest_fastapi_sdk.db.UtcDateTime` or
     :class:`~tempest_fastapi_sdk.db.NaiveUtcDateTime` column (the
-    ``created_at`` of :class:`~tempest_fastapi_sdk.BaseModel` is one), which
-    bind an aware value on both PostgreSQL and SQLite.
+    ``created_at`` of :class:`~tempest_fastapi_sdk.BaseModel` is one), and
+    for a ``DateTime(timezone=True)`` one. A plain ``DateTime`` column
+    (``TIMESTAMP WITHOUT TIME ZONE``) gets the same instant as naive UTC, so
+    it must hold UTC wall-clock values.
 
     Args:
-        db (AsyncDatabaseManager): Where the table lives.
+        db (AsyncDatabaseManager | async_sessionmaker[AsyncSession]): Where
+            the table lives: the SDK's manager, or the service's own
+            ``async_sessionmaker``, adopted with
+            :meth:`~tempest_fastapi_sdk.db.AsyncDatabaseManager.from_session_maker`
+            (each batch opens a session from it, commits on exit and rolls
+            back on error).
         model (type[object]): The mapped class (``SlowRequestModel``).
         column (str): Name of the timestamp column (``"created_at"``).
         days (float): Retention in days; rows older than this go.
@@ -78,7 +127,8 @@ async def purge_older_than(
     Raises:
         TypeError: When ``model`` is not a mapped class.
         ValueError: When ``column`` is not a column of ``model``, ``days``
-            is negative, ``batch_size`` is not positive, or ``now`` is naive.
+            is negative, ``batch_size`` is not positive, ``now`` is naive, or
+            a session factory is not bound to an ``AsyncEngine``.
     """
     if days < 0:
         raise ValueError("days must be >= 0")
@@ -91,10 +141,13 @@ async def purge_older_than(
         raise ValueError(f"{mapper.class_.__name__} has no column {column!r}")
     moment: Column[datetime] = mapper.columns[column]
     keys: tuple[ColumnElement[Any], ...] = tuple(mapper.primary_key)
-    cutoff = (utcnow() if now is None else now) - timedelta(days=days)
+    cutoff = _cutoff_for(
+        moment, (utcnow() if now is None else now) - timedelta(days=days)
+    )
+    manager = _as_manager(db)
     deleted = 0
     while True:
-        async with db.transaction() as session:
+        async with manager.transaction() as session:
             found = (
                 await session.execute(
                     select(*keys).where(moment < cutoff).limit(batch_size)

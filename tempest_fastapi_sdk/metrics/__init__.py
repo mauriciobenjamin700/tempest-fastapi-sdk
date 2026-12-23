@@ -41,6 +41,9 @@ from tempest_fastapi_sdk.metrics.latency import (
     INF_BUCKET_LABEL as INF_BUCKET_LABEL,
 )
 from tempest_fastapi_sdk.metrics.latency import (
+    GaugeReading as GaugeReading,
+)
+from tempest_fastapi_sdk.metrics.latency import (
     LatencyPoint as LatencyPoint,
 )
 from tempest_fastapi_sdk.metrics.latency import (
@@ -48,6 +51,9 @@ from tempest_fastapi_sdk.metrics.latency import (
 )
 from tempest_fastapi_sdk.metrics.latency import (
     LatencyWindow as LatencyWindow,
+)
+from tempest_fastapi_sdk.metrics.latency import (
+    UnrolledWindow as UnrolledWindow,
 )
 from tempest_fastapi_sdk.metrics.latency import (
     bucket_label as bucket_label,
@@ -115,6 +121,12 @@ if TYPE_CHECKING:
         LATENCY_KEY_MAX_LENGTH as LATENCY_KEY_MAX_LENGTH,
     )
     from tempest_fastapi_sdk.metrics.rollup import (
+        READ_PARTITION_ROWS as READ_PARTITION_ROWS,
+    )
+    from tempest_fastapi_sdk.metrics.rollup import (
+        THREAD_MERGE_MIN_WINDOWS as THREAD_MERGE_MIN_WINDOWS,
+    )
+    from tempest_fastapi_sdk.metrics.rollup import (
         LatencyRollup as LatencyRollup,
     )
     from tempest_fastapi_sdk.metrics.rollup import (
@@ -126,6 +138,8 @@ if TYPE_CHECKING:
 
 _LAZY_ATTRIBUTES: dict[str, str] = {
     "LATENCY_KEY_MAX_LENGTH": "tempest_fastapi_sdk.metrics.rollup",
+    "READ_PARTITION_ROWS": "tempest_fastapi_sdk.metrics.rollup",
+    "THREAD_MERGE_MIN_WINDOWS": "tempest_fastapi_sdk.metrics.rollup",
     "LatencyRollup": "tempest_fastapi_sdk.metrics.rollup",
     "LatencySummaryMixin": "tempest_fastapi_sdk.metrics.rollup",
     "canonical_labels_hash": "tempest_fastapi_sdk.metrics.rollup",
@@ -155,9 +169,12 @@ __all__: list[str] = [
     "LATENCY_KEY_MAX_LENGTH",
     "NO_STATUS_CLASS",
     "OUTCOME_LABEL",
+    "READ_PARTITION_ROWS",
     "SINK_LOGGER_NAME",
+    "THREAD_MERGE_MIN_WINDOWS",
     "DependencyMetrics",
     "FanOutSink",
+    "GaugeReading",
     "GaugeRecord",
     "LatencyPoint",
     "LatencyRedisClient",
@@ -171,6 +188,7 @@ __all__: list[str] = [
     "PrometheusSink",
     "RecordingSink",
     "RedisLatencyStore",
+    "UnrolledWindow",
     "bucket_label",
     "canonical_labels_hash",
     "estimate_percentile",

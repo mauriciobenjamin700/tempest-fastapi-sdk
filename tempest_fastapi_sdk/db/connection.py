@@ -462,6 +462,69 @@ class AsyncDatabaseManager(LifespanDependencyMixin["AsyncDatabaseManager"]):
         self._engine_kwargs: dict[str, Any] = engine_kwargs
         self._engine: AsyncEngine | None = None
         self._session_maker: async_sessionmaker[AsyncSession] | None = None
+        self._owns_engine: bool = True
+
+    @classmethod
+    def from_engine(
+        cls,
+        engine: AsyncEngine,
+        *,
+        session_maker: async_sessionmaker[AsyncSession] | None = None,
+    ) -> "AsyncDatabaseManager":
+        """Adopt an engine the service already built, instead of a URL.
+
+        The manager is connected from the start and uses ``engine`` as is:
+        :meth:`connect` creates nothing, the SQLite tuning of the URL
+        constructor (WAL, busy timeout, foreign keys, Unicode case) is not
+        applied, and :meth:`disconnect` leaves the engine open, because its
+        owner disposes of it. Sessions share the engine's pool, so an
+        in-memory SQLite database the service already holds is the one the
+        manager sees.
+
+        Args:
+            engine (AsyncEngine): The service's engine.
+            session_maker (async_sessionmaker[AsyncSession] | None): The
+                service's session factory, used by :meth:`transaction` and
+                the other session helpers; ``None`` builds one on ``engine``
+                with ``expire_on_commit=False``.
+
+        Returns:
+            AsyncDatabaseManager: A connected manager over ``engine``.
+        """
+        manager = cls(engine.url.render_as_string(hide_password=False))
+        manager._engine = engine
+        manager._session_maker = session_maker or async_sessionmaker(
+            engine, expire_on_commit=False, class_=AsyncSession
+        )
+        manager._owns_engine = False
+        return manager
+
+    @classmethod
+    def from_session_maker(
+        cls, session_maker: async_sessionmaker[AsyncSession]
+    ) -> "AsyncDatabaseManager":
+        """Adopt the service's ``async_sessionmaker`` and the engine it binds.
+
+        Same as :meth:`from_engine` with the engine read from the factory's
+        ``bind``.
+
+        Args:
+            session_maker (async_sessionmaker[AsyncSession]): A factory built
+                with ``async_sessionmaker(engine, ...)``.
+
+        Returns:
+            AsyncDatabaseManager: A connected manager over that engine.
+
+        Raises:
+            ValueError: When the factory is not bound to an ``AsyncEngine``.
+        """
+        bind = session_maker.kw.get("bind")
+        if not isinstance(bind, AsyncEngine):
+            raise ValueError(
+                "session_maker must be bound to an AsyncEngine "
+                "(async_sessionmaker(engine, ...))"
+            )
+        return cls.from_engine(bind, session_maker=session_maker)
 
     @property
     def db_url_safe(self) -> str:
@@ -561,8 +624,12 @@ class AsyncDatabaseManager(LifespanDependencyMixin["AsyncDatabaseManager"]):
     async def disconnect(self) -> None:
         """Dispose the engine and clear the session factory.
 
-        Safe to call multiple times.
+        Safe to call multiple times. A manager built by :meth:`from_engine`
+        or :meth:`from_session_maker` does nothing here: the engine belongs
+        to the service, which disposes of it.
         """
+        if not self._owns_engine:
+            return
         if self._memory_keepalive is not None:
             await self._memory_keepalive.close()
             self._memory_keepalive = None

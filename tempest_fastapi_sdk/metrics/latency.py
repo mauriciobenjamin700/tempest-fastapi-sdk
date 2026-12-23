@@ -275,6 +275,49 @@ class LatencyPoint:
     summary: LatencySummary
 
 
+@dataclass(frozen=True)
+class UnrolledWindow:
+    """The part of a Redis window a rollup has not consolidated yet.
+
+    Returned by
+    :meth:`~tempest_fastapi_sdk.metrics.RedisLatencyStore.unrolled_windows`
+    and handed back to
+    :meth:`~tempest_fastapi_sdk.metrics.RedisLatencyStore.mark_rolled` once
+    the consolidation committed.
+
+    Attributes:
+        window (LatencyWindow): Count, errors, sum and bands not yet rolled
+            up; ``min_ms``, ``max_ms`` and the exemplar are the whole
+            window's.
+        rolled_count (int): Observations of the window already marked as
+            rolled up when it was read. ``mark_rolled`` applies only
+            while the mark still holds this value, so replaying it is
+            harmless.
+    """
+
+    window: LatencyWindow
+    rolled_count: int
+
+
+@dataclass(frozen=True)
+class GaugeReading:
+    """The last flushed value of one gauge series.
+
+    Attributes:
+        key (str): The gauge name.
+        labels (dict[str, str]): The series' labels; empty when none.
+        value (float): The value.
+        updated_at (datetime | None): When the worker set it (its clock at
+            ``set_gauge``), timezone-aware UTC; ``None`` for a value
+            flushed by an SDK version that did not record it yet.
+    """
+
+    key: str
+    labels: dict[str, str]
+    value: float
+    updated_at: datetime | None
+
+
 def summarize_windows(windows: Iterable[LatencyWindow]) -> LatencySummary:
     """Merge windows into one summary.
 
@@ -347,9 +390,11 @@ def labels_match(labels: Mapping[str, str], wanted: Mapping[str, str] | None) ->
 __all__: list[str] = [
     "DEFAULT_LATENCY_BUCKETS_MS",
     "INF_BUCKET_LABEL",
+    "GaugeReading",
     "LatencyPoint",
     "LatencySummary",
     "LatencyWindow",
+    "UnrolledWindow",
     "bucket_label",
     "estimate_percentile",
     "labels_match",

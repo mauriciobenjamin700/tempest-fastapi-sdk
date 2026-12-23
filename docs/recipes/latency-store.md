@@ -290,6 +290,93 @@ print(estimate_percentile(buckets, 0.99, min_ms=1.0, max_ms=20.0))
 
 Imprime `10.0` e `19.8`.
 
+## Listar chaves e séries de gauge
+
+Use `keys(prefix)` e `gauges(key)` quando a página não sabe de antemão o que
+existe: toda dependência `dep.*`, toda task `tasks.<nome>`, todo `pid` que
+grava `process.rss_bytes`.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import GaugeReading, RedisLatencyStore
+
+
+class Clock:
+    """Um relógio que o exemplo avança à mão."""
+
+    def __init__(self) -> None:
+        """Começa em 2026-01-01T12:00:00Z."""
+        self.now: float = 1_767_268_800.0
+
+    def __call__(self) -> float:
+        """Devolve o instante atual em segundos da época."""
+        return self.now
+
+
+async def main() -> None:
+    """Lista chaves por prefixo e lê um gauge sem conhecer os rótulos."""
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(
+        FakeAsyncRedis(), clock=clock, gauge_stale_after_s=60
+    )
+    store.record("dep.redis", 2.0)
+    store.record("dep.openai", 900.0)
+    store.record("tasks.send_email", 120.0)
+    store.set_gauge("process.rss_bytes", 150e6, labels={"pid": "101"})
+    await store.flush()
+
+    clock.now += 120
+    store.set_gauge("process.rss_bytes", 90e6, labels={"pid": "202"})
+    await store.flush()
+
+    print(await store.keys("dep."))
+    print(await store.keys("tasks."))
+    print(await store.gauge_keys())
+    readings: list[GaugeReading] = await store.gauges("process.rss_bytes")
+    for reading in readings:
+        print(reading.labels, reading.value, reading.updated_at)
+
+
+asyncio.run(main())
+```
+
+Imprime:
+
+```text
+['dep.openai', 'dep.redis']
+['tasks.send_email']
+['process.rss_bytes']
+{'pid': '202'} 90000000.0 2026-01-01 12:02:00+00:00
+```
+
+* `keys(prefix="")` devolve, em ordem, as chaves com janela descarregada que
+  começam com `prefix` (texto puro, sem curinga). A chave sai da lista quando
+  o `delete_windows` remove a última janela dela, ou quando as janelas
+  expiram pelo TTL.
+* `gauges(key)` lê todas as séries do gauge e devolve `GaugeReading` com
+  `labels`, `value` e `updated_at`, o horário em que o worker chamou
+  `set_gauge`. `gauge_keys(prefix)` lista os gauges, como `keys` lista as
+  chaves de janela.
+* `gauge_stale_after_s=60` diz que série sem valor novo há mais de 60 s está
+  parada: `gauge` e `gauges` a deixam de fora, e todo `flush` de gauge apaga
+  as séries paradas dos gauges que escreve. Foi o que aconteceu com o
+  `pid` 101 acima.
+* `gauges(key, stale_after_s=...)` aplica outro limite só na leitura, sem
+  apagar nada. `purge_stale_gauges(stale_after_s=...)` varre os gauges que
+  nenhum worker escreve mais e devolve quantas séries removeu.
+
+!!! warning "Rótulo de alta rotação"
+    O `EXPIRE` vale para o hash inteiro do gauge, e os workers vivos o
+    renovam a cada envio. Sem `gauge_stale_after_s`, cada reinício deixa o
+    `pid` antigo no hash para sempre. Rótulo que muda a cada processo (`pid`,
+    hostname de pod) pede o `gauge_stale_after_s`.
+
+Série gravada por uma versão do SDK que ainda não guardava o horário volta
+com `updated_at=None` e nunca conta como parada.
+
 ## Como o Redis guarda as janelas
 
 Esta seção explica o que acontece no `flush`, para você dimensionar o Redis e
@@ -392,6 +479,16 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
 * `summarize_windows(windows)` faz a mesma fusão que o `summarize` sobre
   janelas que você guardou noutro lugar.
 
+Para consolidar **sem** esvaziar o store que as páginas recentes leem, use
+`unrolled_windows` e `mark_rolled` no lugar de `closed_windows` e
+`delete_windows`. A janela consolidada ganha campos `rolled:*` (o quanto
+dela já foi consolidado), continua legível por `windows`/`summarize` e sai
+pelo TTL. A próxima leitura devolve só o que chegou depois da marca. A marca
+vale só se a janela ainda tem o `rolled_count` com que foi lida, então
+repetir `mark_rolled` com a mesma leitura não muda nada. O `LatencyRollup`
+faz isso com `keep_windows=True`
+([Latência histórica no banco](latency-rollup.md)).
+
 ## Recap
 
 * `RedisLatencyStore` é um `MetricSink`: `record` acumula em memória e
@@ -405,7 +502,10 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
   máximo; `series` faz o mesmo passo a passo.
 * `buckets_ms` dá faixas por família; o erro de um percentil é no máximo a
   largura da faixa onde ele cai.
-* `closed_windows` + `delete_windows` são a porta para consolidar o histórico.
+* `closed_windows` + `delete_windows` são a porta para consolidar o histórico;
+  `unrolled_windows` + `mark_rolled` consolidam mantendo as janelas no Redis.
+* `keys(prefix)` lista as chaves; `gauges(key)` lista as séries de um gauge
+  com o horário do envio, e `gauge_stale_after_s` expira a série parada.
 
 Veja também: [Métricas: destinos plugáveis](metric-sinks.md),
 [Métricas](metrics.md) e

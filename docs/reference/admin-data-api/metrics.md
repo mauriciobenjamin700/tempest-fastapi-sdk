@@ -31,6 +31,8 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.latency.LatencySummary
 ::: tempest_fastapi_sdk.metrics.latency.LatencyWindow
 ::: tempest_fastapi_sdk.metrics.latency.LatencyPoint
+::: tempest_fastapi_sdk.metrics.latency.UnrolledWindow
+::: tempest_fastapi_sdk.metrics.latency.GaugeReading
 ::: tempest_fastapi_sdk.metrics.latency.summarize_windows
 ::: tempest_fastapi_sdk.metrics.latency.estimate_percentile
 ::: tempest_fastapi_sdk.metrics.latency.labels_match
@@ -42,3 +44,5 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.rollup.LatencySummaryMixin
 ::: tempest_fastapi_sdk.metrics.rollup.canonical_labels_hash
 ::: tempest_fastapi_sdk.metrics.rollup.LATENCY_KEY_MAX_LENGTH
+::: tempest_fastapi_sdk.metrics.rollup.READ_PARTITION_ROWS
+::: tempest_fastapi_sdk.metrics.rollup.THREAD_MERGE_MIN_WINDOWS
