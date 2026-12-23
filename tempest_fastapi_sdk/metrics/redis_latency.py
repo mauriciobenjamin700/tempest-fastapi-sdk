@@ -21,6 +21,9 @@ Redis layout, under ``prefix``:
 - ``<prefix>:gauge_at:<key>`` — a hash of ``labels_json`` to the epoch at
   which that value was set.
 - ``<prefix>:gauge_keys`` — the set of gauge keys.
+- ``<prefix>:gauge_hist:<key>:<labels_json>`` — with ``gauge_history_s``,
+  a sorted set of ``<set_at>|<value>`` members scored by the set time: the
+  short history of one gauge series.
 
 A window a :class:`~tempest_fastapi_sdk.metrics.LatencyRollup` consolidated
 with ``keep_windows=True`` also carries ``rolled:*`` fields: how much of it
@@ -82,6 +85,9 @@ from tempest_fastapi_sdk.metrics.latency import (
 from tempest_fastapi_sdk.metrics.sink import SINK_LOGGER_NAME, MetricOutcomeEnum
 
 _READ_CHUNK: Final[int] = 200
+
+DEFAULT_GAUGE_HISTORY_MAX_SAMPLES: Final[int] = 720
+"""Most history samples per gauge series: an hour at the 5 s flush interval."""
 
 _logger: logging.Logger = logging.getLogger(SINK_LOGGER_NAME)
 
@@ -146,6 +152,9 @@ class RedisLatencyStore(GaugeReadsMixin):
         dropped_series (int): Windows dropped because the buffer was full.
         gauge_stale_after_s (float | None): Age after which a gauge series
             counts as stale.
+        gauge_history_s (float | None): Seconds of history kept per gauge
+            series; ``None`` keeps none.
+        gauge_history_max_samples (int): Most history samples per series.
     """
 
     def __init__(
@@ -161,6 +170,8 @@ class RedisLatencyStore(GaugeReadsMixin):
         max_buffered_series: int = 10_000,
         clock: Callable[[], float] = time.time,
         gauge_stale_after_s: float | None = None,
+        gauge_history_s: float | None = None,
+        gauge_history_max_samples: int = DEFAULT_GAUGE_HISTORY_MAX_SAMPLES,
     ) -> None:
         """Configure the store.
 
@@ -189,6 +200,14 @@ class RedisLatencyStore(GaugeReadsMixin):
                 stale series of the gauges it writes. Set it when a label
                 turns over (a ``pid`` changes on every restart); ``None``
                 keeps every series until the hash's TTL.
+            gauge_history_s (float | None): Seconds of history kept per
+                gauge series, read with :meth:`gauge_history`: every flush
+                also stores the flushed value with its set time, in the same
+                Lua call, and drops the samples older than this. A series
+                gets at most one sample per flush (the last value set before
+                it). ``None`` keeps only the current value, as before.
+            gauge_history_max_samples (int): Most samples kept per series,
+                newest first, whatever their age.
 
         Raises:
             ValueError: When a duration or size is not positive, or a set of
@@ -202,6 +221,10 @@ class RedisLatencyStore(GaugeReadsMixin):
             raise ValueError("max_buffered_series must be > 0")
         if gauge_stale_after_s is not None and gauge_stale_after_s <= 0:
             raise ValueError("gauge_stale_after_s must be > 0")
+        if gauge_history_s is not None and gauge_history_s <= 0:
+            raise ValueError("gauge_history_s must be > 0")
+        if gauge_history_max_samples <= 0:
+            raise ValueError("gauge_history_max_samples must be > 0")
         self._redis: LatencyRedisClient = redis
         self.prefix: str = prefix
         self.window_seconds: int = int(window_seconds)
@@ -222,6 +245,10 @@ class RedisLatencyStore(GaugeReadsMixin):
         self.gauge_stale_after_s: float | None = (
             None if gauge_stale_after_s is None else float(gauge_stale_after_s)
         )
+        self.gauge_history_s: float | None = (
+            None if gauge_history_s is None else float(gauge_history_s)
+        )
+        self.gauge_history_max_samples: int = int(gauge_history_max_samples)
         self._task: asyncio.Task[None] | None = None
         self._flush_lock: asyncio.Lock = asyncio.Lock()
         self.dropped_series: int = 0
@@ -405,22 +432,32 @@ class RedisLatencyStore(GaugeReadsMixin):
                 written += 1
             gauge_items = list(gauges.items())
             cutoff = self._stale_cutoff(None)
+            history_s = self.gauge_history_s
             for position, ((key, labels_text), (value, set_at)) in enumerate(
                 gauge_items
             ):
-                try:
-                    await self._redis.eval(
-                        GAUGE_LUA,
-                        3,
-                        *self._gauge_keys(key),
-                        f"{self.prefix}:gauge_keys",
-                        labels_text,
-                        repr(value),
-                        self.ttl_seconds,
-                        repr(set_at),
-                        key,
-                        "" if cutoff is None else repr(cutoff),
+                keys: list[str] = [
+                    *self._gauge_keys(key),
+                    f"{self.prefix}:gauge_keys",
+                ]
+                args: list[str | int] = [
+                    labels_text,
+                    repr(value),
+                    self.ttl_seconds,
+                    repr(set_at),
+                    key,
+                    "" if cutoff is None else repr(cutoff),
+                ]
+                if history_s is not None:
+                    keys.append(self._gauge_history_key(key, labels_text))
+                    args.extend(
+                        (
+                            repr(self._clock() - history_s),
+                            self.gauge_history_max_samples,
+                        )
                     )
+                try:
+                    await self._redis.eval(GAUGE_LUA, len(keys), *keys, *args)
                 except Exception:
                     _logger.warning(
                         "RedisLatencyStore gauge flush failed.", exc_info=True
@@ -830,4 +867,8 @@ class RedisLatencyStore(GaugeReadsMixin):
         return removed
 
 
-__all__: list[str] = ["LatencyRedisClient", "RedisLatencyStore"]
+__all__: list[str] = [
+    "DEFAULT_GAUGE_HISTORY_MAX_SAMPLES",
+    "LatencyRedisClient",
+    "RedisLatencyStore",
+]

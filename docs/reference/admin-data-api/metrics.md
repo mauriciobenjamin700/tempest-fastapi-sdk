@@ -31,11 +31,13 @@ Os destinos de métrica plugáveis: o protocolo `MetricSink`, `PrometheusSink`, 
 ::: tempest_fastapi_sdk.metrics.performance.BackgroundCollector
 ::: tempest_fastapi_sdk.metrics.redis_latency.RedisLatencyStore
 ::: tempest_fastapi_sdk.metrics.redis_latency.LatencyRedisClient
+::: tempest_fastapi_sdk.metrics.redis_latency.DEFAULT_GAUGE_HISTORY_MAX_SAMPLES
 ::: tempest_fastapi_sdk.metrics.latency.LatencySummary
 ::: tempest_fastapi_sdk.metrics.latency.LatencyWindow
 ::: tempest_fastapi_sdk.metrics.latency.LatencyPoint
 ::: tempest_fastapi_sdk.metrics.latency.UnrolledWindow
 ::: tempest_fastapi_sdk.metrics.latency.GaugeReading
+::: tempest_fastapi_sdk.metrics.latency.GaugeSample
 ::: tempest_fastapi_sdk.metrics.latency.summarize_windows
 ::: tempest_fastapi_sdk.metrics.latency.estimate_percentile
 ::: tempest_fastapi_sdk.metrics.latency.labels_match

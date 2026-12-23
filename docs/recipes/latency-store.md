@@ -377,6 +377,92 @@ Imprime:
 Série gravada por uma versão do SDK que ainda não guardava o horário volta
 com `updated_at=None` e nunca conta como parada.
 
+## Histórico curto de um gauge
+
+Use `gauge_history_s` quando a página precisa ver um gauge **mudando**, não só
+o valor de agora: a fila de tasks crescendo nos últimos 30 minutos, o RSS de
+um processo subindo. O gauge continua guardando só o último valor; o
+histórico é uma série à parte, com o horário de cada envio.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import GaugeSample, RedisLatencyStore
+
+
+class Clock:
+    """Um relógio que o exemplo avança à mão."""
+
+    def __init__(self) -> None:
+        """Começa em 2026-01-01T12:00:00Z."""
+        self.now: float = 1_767_268_800.0
+
+    def __call__(self) -> float:
+        """Devolve o instante atual em segundos da época."""
+        return self.now
+
+
+async def main() -> None:
+    """Guarda 30 minutos do backlog e lê a fila crescendo."""
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(
+        FakeAsyncRedis(), clock=clock, gauge_history_s=1800
+    )
+    for backlog in [0.0, 3.0, 12.0, 40.0]:
+        store.set_gauge("queue.backlog", backlog, labels={"queue": "taskiq"})
+        await store.flush()
+        clock.now += 15
+
+    history: list[GaugeSample] = await store.gauge_history(
+        "queue.backlog", labels={"queue": "taskiq"}
+    )
+    for sample in history:
+        print(sample.at.time(), sample.value)
+
+
+asyncio.run(main())
+```
+
+Imprime:
+
+```text
+12:00:00 0.0
+12:00:15 3.0
+12:00:30 12.0
+12:00:45 40.0
+```
+
+* `gauge_history_s=1800` liga o histórico: cada `flush` grava, além do
+  valor atual, uma amostra `(horário do set_gauge, valor)` por série, e apaga
+  as amostras com mais de 1800 s. Sem o parâmetro (o padrão), nada muda: só o
+  último valor fica no Redis.
+* `gauge_history_max_samples` (padrão `DEFAULT_GAUGE_HISTORY_MAX_SAMPLES`,
+  720) limita as amostras por série, as mais novas ficam. A chave tem o mesmo
+  `ttl_seconds` das outras, renovado a cada envio.
+* `gauge_history(key, labels=..., since=...)` devolve `GaugeSample` (`at`,
+  `value`) da mais antiga para a mais nova; lista vazia quando não há nada.
+  Os rótulos são exatos, como em `gauge`; descubra-os com `gauges(key)`.
+  Quem só lê (a página do admin) pode construir o store sem
+  `gauge_history_s`: as amostras gravadas pelo worker aparecem igual.
+* Uma série ganha no máximo **uma amostra por `flush`**, o último valor
+  setado antes dele. Com o `QueueBacklogProbe` a cada 15 s e o flush padrão de
+  5 s, cada leitura do broker vira uma amostra.
+
+!!! info "Por que não `sink.record()`"
+    Gravar o backlog como latência (o `history=True` das sondas de recurso)
+    entrega média e máximo por janela de `window_seconds`, não cada leitura,
+    e paga o hash da janela com as faixas. Rodando 120 leituras de três
+    séries (30 min a 15 s) contra um Redis 7.4, o caminho de latência fez
+    cerca de 14 comandos Redis por amostra e ocupou 24 512 bytes; o histórico
+    de gauge fez 4 (`ZADD`, `ZREMRANGEBYSCORE`, `ZREMRANGEBYRANK`, `EXPIRE`)
+    dentro do mesmo script Lua do gauge, sem ida e volta a mais, e ocupou
+    9 528 bytes (`MEMORY USAGE`), cerca de 80 bytes por amostra. O
+    `LatencyRollup` continua sendo o caminho para o histórico de dias.
+
+O comportamento acima é o de `tests/metrics/test_redis_latency_gauge_history.py`.
+
 ## Como o Redis guarda as janelas
 
 Esta seção explica o que acontece no `flush`, para você dimensionar o Redis e
@@ -638,6 +724,8 @@ e com ele, `?minutes=15` respondeu (números arredondados aqui):
   `unrolled_windows` + `mark_rolled` consolidam mantendo as janelas no Redis.
 * `keys(prefix)` lista as chaves; `gauges(key)` lista as séries de um gauge
   com o horário do envio, e `gauge_stale_after_s` expira a série parada.
+* `gauge_history_s` guarda o histórico curto de cada gauge, lido por
+  `gauge_history(key, labels=...)`.
 * `PerformanceMetrics` liga e desliga a coleta na ordem certa;
   `EdgeQueueMiddleware` mede a fila do proxy; `make_latency_router` serve o
   relatório em JSON, atrás de `dependencies=`.

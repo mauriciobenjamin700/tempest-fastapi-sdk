@@ -84,14 +84,24 @@ if ARGV[6] ~= '' then
     end
   end
 end
+if #KEYS >= 4 then
+  redis.call('ZADD', KEYS[4], ARGV[4], ARGV[4] .. '|' .. ARGV[2])
+  redis.call('ZREMRANGEBYSCORE', KEYS[4], '-inf', '(' .. ARGV[7])
+  redis.call('ZREMRANGEBYRANK', KEYS[4], 0, -(tonumber(ARGV[8]) + 1))
+  redis.call('EXPIRE', KEYS[4], ttl)
+end
 return removed
 """
 """Set one gauge value and its set time, and drop stale fields of the gauge.
 
-``KEYS`` is the value hash, the set-time hash and the gauge key set. ``ARGV``
-is the labels JSON, the value, the TTL, the set time (epoch), the gauge key
-and the stale cut-off (epoch, ``""`` for none). Every field whose set time
-is older than the cut-off leaves both hashes; the script returns how many.
+``KEYS`` is the value hash, the set-time hash, the gauge key set and,
+optionally, the series' history sorted set. ``ARGV`` is the labels JSON, the
+value, the TTL, the set time (epoch), the gauge key, the stale cut-off
+(epoch, ``""`` for none) and, with the history key, the history cut-off
+(epoch) and the most samples kept. Every field whose set time is older than
+the stale cut-off leaves both hashes; the script returns how many. The
+history gets ``<set_at>|<value>`` scored by the set time, then loses what is
+older than its cut-off and all but the newest samples.
 """
 
 PURGE_GAUGE_LUA: Final[str] = """
@@ -112,6 +122,11 @@ return removed
 ``KEYS`` is the value hash and the set-time hash. A field without a set time
 (flushed by an SDK version that did not record one) is kept.
 """
+
+GAUGE_HISTORY_READ_LUA: Final[str] = """
+return redis.call('ZRANGEBYSCORE', KEYS[1], ARGV[1], '+inf')
+"""
+"""History samples of one series set at or after ``ARGV[1]`` (epoch), oldest first."""
 
 GAUGE_READ_LUA: Final[str] = """
 return {redis.call('HGET', KEYS[1], ARGV[1]), redis.call('HGET', KEYS[2], ARGV[1])}

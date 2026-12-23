@@ -318,6 +318,24 @@ class GaugeReading:
     updated_at: datetime | None
 
 
+@dataclass(frozen=True)
+class GaugeSample:
+    """One flushed value of a gauge series, kept in its short history.
+
+    Returned by
+    :meth:`~tempest_fastapi_sdk.metrics.RedisLatencyStore.gauge_history`
+    when the writing store has ``gauge_history_s`` set.
+
+    Attributes:
+        at (datetime): When the worker set the value (its clock at
+            ``set_gauge``), timezone-aware UTC.
+        value (float): The value.
+    """
+
+    at: datetime
+    value: float
+
+
 def summarize_windows(windows: Iterable[LatencyWindow]) -> LatencySummary:
     """Merge windows into one summary.
 
@@ -391,6 +409,7 @@ __all__: list[str] = [
     "DEFAULT_LATENCY_BUCKETS_MS",
     "INF_BUCKET_LABEL",
     "GaugeReading",
+    "GaugeSample",
     "LatencyPoint",
     "LatencySummary",
     "LatencyWindow",

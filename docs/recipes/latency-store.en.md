@@ -374,6 +374,92 @@ Prints:
 A series written by an SDK version that did not store the time yet comes back
 with `updated_at=None` and never counts as stale.
 
+## Short history of a gauge
+
+Use `gauge_history_s` when the page needs to see a gauge **change**, not just
+its value now: the task queue growing over the last 30 minutes, a process's
+RSS climbing. The gauge still keeps only its last value; the history is a
+separate series, with the time of each write.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import GaugeSample, RedisLatencyStore
+
+
+class Clock:
+    """A clock the example moves by hand."""
+
+    def __init__(self) -> None:
+        """Start at 2026-01-01T12:00:00Z."""
+        self.now: float = 1_767_268_800.0
+
+    def __call__(self) -> float:
+        """Return the current time in epoch seconds."""
+        return self.now
+
+
+async def main() -> None:
+    """Keep 30 minutes of backlog and read the queue growing."""
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(
+        FakeAsyncRedis(), clock=clock, gauge_history_s=1800
+    )
+    for backlog in [0.0, 3.0, 12.0, 40.0]:
+        store.set_gauge("queue.backlog", backlog, labels={"queue": "taskiq"})
+        await store.flush()
+        clock.now += 15
+
+    history: list[GaugeSample] = await store.gauge_history(
+        "queue.backlog", labels={"queue": "taskiq"}
+    )
+    for sample in history:
+        print(sample.at.time(), sample.value)
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+12:00:00 0.0
+12:00:15 3.0
+12:00:30 12.0
+12:00:45 40.0
+```
+
+* `gauge_history_s=1800` turns the history on: besides the current value,
+  every `flush` writes one `(set_gauge time, value)` sample per series and
+  drops the samples older than 1800 s. Without it (the default) nothing
+  changes: only the last value stays in Redis.
+* `gauge_history_max_samples` (default `DEFAULT_GAUGE_HISTORY_MAX_SAMPLES`,
+  720) caps the samples per series, keeping the newest. The key has the same
+  `ttl_seconds` as the others, refreshed on every write.
+* `gauge_history(key, labels=..., since=...)` returns `GaugeSample` (`at`,
+  `value`) oldest first; an empty list when there is nothing. The labels are
+  exact, as in `gauge`; find them with `gauges(key)`. A reader (the admin
+  page) can build the store without `gauge_history_s`: the samples the
+  worker wrote come back the same.
+* A series gets at most **one sample per `flush`**, the last value set before
+  it. With `QueueBacklogProbe` every 15 s and the default 5 s flush, every
+  broker read becomes a sample.
+
+!!! info "Why not `sink.record()`"
+    Recording the backlog as latency (the resource probes' `history=True`)
+    gives mean and maximum per `window_seconds` window, not each reading,
+    and pays for the window hash with its bands. Running 120 readings of
+    three series (30 min at 15 s) against Redis 7.4, the latency path ran
+    about 14 Redis commands per sample and took 24 512 bytes; the gauge
+    history ran 4 (`ZADD`, `ZREMRANGEBYSCORE`, `ZREMRANGEBYRANK`, `EXPIRE`)
+    inside the gauge's own Lua script, with no extra round trip, and took
+    9 528 bytes (`MEMORY USAGE`), about 80 bytes per sample.
+    `LatencyRollup` is still the path for days of history.
+
+The behaviour above is the one in `tests/metrics/test_redis_latency_gauge_history.py`.
+
 ## How Redis keeps the windows
 
 This section explains what happens on `flush`, so you can size Redis and know
@@ -638,6 +724,8 @@ header, and with it `?minutes=15` answered (numbers rounded here):
   Redis.
 * `keys(prefix)` lists the keys; `gauges(key)` lists a gauge's series with the
   time each was set, and `gauge_stale_after_s` expires a stale series.
+* `gauge_history_s` keeps each gauge's short history, read with
+  `gauge_history(key, labels=...)`.
 * `PerformanceMetrics` starts and stops the collection in the right order;
   `EdgeQueueMiddleware` measures the proxy queue; `make_latency_router` serves
   the JSON report, behind `dependencies=`.

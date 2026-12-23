@@ -169,6 +169,9 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 - **`measure_schedule_delay=True`** — o scheduler do SDK grava `tempest_scheduled_for` (`SCHEDULED_FOR_LABEL`) com o horário em que o schedule vencia; depois que o envio chega ao broker, o middleware registra o atraso em `tasks_schedule_delay_seconds{task}` e `tasks.schedule_delay_ms`. Fica no processo que roda o scheduler, uma vez por disparo (retry não conta). Para `cron`, o vencimento é o início do minuto casado (o TaskIQ pula um minuto que o loop perdeu inteiro, em vez de enviá-lo atrasado); para `time`, o datetime configurado; para `interval`, o disparo anterior mais o intervalo, então o primeiro disparo depois do start sai sem carimbo.
 - **`QueueBacklogProbe`** — lê o broker a cada `interval_s` e publica gauges no sink: `queue.backlog{queue}` (ainda não entregue a nenhum worker), `queue.pending{queue,group}` (entregue, sem ack) e `queue.oldest_age_s{queue}`. Chame `probe.start()` com a fila conectada e `await probe.stop()` antes de desconectar; os dois são idempotentes, e leitura que falha é logada sem derrubar o loop.
 
+!!! tip "A fila crescendo nos últimos 30 minutos"
+    O gauge guarda só o tamanho de agora. Para ver a curva, use como sink um `RedisLatencyStore(redis, gauge_history_s=1800)`: cada flush guarda também a leitura com o horário, e `await store.gauge_history("queue.backlog", labels={"queue": "taskiq"})` devolve as amostras da mais antiga para a mais nova. Veja [Histórico curto de um gauge](../latency-store.md#historico-curto-de-um-gauge).
+
 !!! warning "Os dois lados precisam do `enable_metrics`"
     O carimbo é gravado por quem envia. Se a API enfileira sem o mesmo `enable_metrics(TaskMetrics(measure_wait=True))` do worker, a mensagem chega sem label e o worker não registra espera para ela. Faça a chamada no módulo que a API, o worker e o scheduler importam.
 

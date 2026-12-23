@@ -13,16 +13,18 @@ from typing import TYPE_CHECKING, Final
 
 from tempest_fastapi_sdk.metrics._redis_latency_scripts import (
     EXISTS_LUA,
+    GAUGE_HISTORY_READ_LUA,
     GAUGE_READ_LUA,
     HGETALL_LUA,
     PURGE_GAUGE_LUA,
     SMEMBERS_LUA,
     as_fields,
     as_list,
+    epoch,
     labels_json,
     text,
 )
-from tempest_fastapi_sdk.metrics.latency import GaugeReading
+from tempest_fastapi_sdk.metrics.latency import GaugeReading, GaugeSample
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -40,12 +42,15 @@ class GaugeReadsMixin:
         prefix (str): Prefix of every Redis key.
         gauge_stale_after_s (float | None): Age after which a gauge series
             counts as stale.
+        gauge_history_s (float | None): Seconds of history kept per gauge
+            series; ``None`` keeps none.
     """
 
     _redis: LatencyRedisClient
     _clock: Callable[[], float]
     prefix: str
     gauge_stale_after_s: float | None
+    gauge_history_s: float | None
 
     def _gauge_keys(self, key: str) -> tuple[str, str]:
         """Return the value hash and the set-time hash of one gauge.
@@ -57,6 +62,18 @@ class GaugeReadsMixin:
             tuple[str, str]: ``<prefix>:gauge:<key>``, ``<prefix>:gauge_at:<key>``.
         """
         return f"{self.prefix}:gauge:{key}", f"{self.prefix}:gauge_at:{key}"
+
+    def _gauge_history_key(self, key: str, labels_text: str) -> str:
+        """Return the history sorted set of one gauge series.
+
+        Args:
+            key (str): The gauge name.
+            labels_text (str): The series' canonical labels JSON.
+
+        Returns:
+            str: ``<prefix>:gauge_hist:<key>:<labels_json>``.
+        """
+        return f"{self.prefix}:gauge_hist:{key}:{labels_text}"
 
     def _stale_cutoff(self, stale_after_s: float | None) -> float | None:
         """Return the epoch before which a gauge series is stale.
@@ -146,6 +163,54 @@ class GaugeReadsMixin:
                     updated_at=(
                         None if set_at is None else datetime.fromtimestamp(set_at, UTC)
                     ),
+                )
+            )
+        return out
+
+    async def gauge_history(
+        self,
+        key: str,
+        *,
+        labels: Mapping[str, str] | None = None,
+        since: datetime | None = None,
+    ) -> list[GaugeSample]:
+        """Read the short history of one gauge series, oldest first.
+
+        Samples exist only when the store that flushed the gauge has
+        ``gauge_history_s`` set; a reader built without it still reads
+        them. Use :meth:`gauges` first to find the label sets.
+
+        Args:
+            key (str): The gauge name.
+            labels (Mapping[str, str] | None): The series' exact labels.
+            since (datetime | None): Keep samples set at or after this
+                timezone-aware moment. When this store has
+                ``gauge_history_s``, samples older than that window are left
+                out as well, even before the next flush trims them.
+
+        Returns:
+            list[GaugeSample]: One sample per flush that carried the series;
+            empty when there is none.
+
+        Raises:
+            ValueError: When ``since`` is naive.
+        """
+        floor = float("-inf") if since is None else epoch(since)
+        if self.gauge_history_s is not None:
+            floor = max(floor, self._clock() - self.gauge_history_s)
+        reply = await self._redis.eval(
+            GAUGE_HISTORY_READ_LUA,
+            1,
+            self._gauge_history_key(key, labels_json(labels)),
+            "-inf" if floor == float("-inf") else repr(floor),
+        )
+        out: list[GaugeSample] = []
+        for member in as_list(reply):
+            set_at, _, value = text(member).partition("|")
+            out.append(
+                GaugeSample(
+                    at=datetime.fromtimestamp(float(set_at), UTC),
+                    value=float(value),
                 )
             )
         return out
