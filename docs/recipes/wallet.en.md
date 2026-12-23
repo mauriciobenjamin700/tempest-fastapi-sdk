@@ -299,7 +299,14 @@ payout: OpenPixPayoutProvider = OpenPixPayoutProvider(http)
 
 - The adapter sends `autoApprove: true`: it creates and approves the payment
   in one call, with no "created, not yet approved" window.
-- HTTP 4xx, or a `DENIED`/`FAILED` payment, become `PayoutRejectedException`.
+- A `DENIED`/`FAILED` payment, or an HTTP status that proves the refusal
+  (`PAYOUT_REJECTED_HTTP_STATUSES`: `400`–`406`, `411`, `413`–`415`, `422`,
+  `431`), become `PayoutRejectedException`, and the wallet gives the balance
+  back. Every other `4xx` (`408`, `409`, `425`, `429`...) and a `400` whose
+  message mentions a repeated `correlationID` or a duplicate payment surface
+  as `httpx.HTTPStatusError`, which `withdraw` answers as
+  `PayoutUncertainException`: the Pix may have left, and the debit is kept
+  for reconciliation.
   `CONFIRMED` becomes `PayoutStatusEnum.CONFIRMED`. `CREATED`, `APPROVED` or a
   state the adapter does not know become `PayoutStatusEnum.PENDING`, with the
   original value in `provider_status` — settlement arrives later through the
