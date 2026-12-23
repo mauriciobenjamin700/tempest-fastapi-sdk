@@ -1366,6 +1366,8 @@
       
         
       
+        
+      
     
     
     
@@ -1655,6 +1657,34 @@
     
   
     Mount the admin site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability pages
   
 
     
@@ -13285,7 +13315,14 @@ it that way.</p>
 <ul>
 <li>The adapter sends <code>autoApprove: true</code>: it creates and approves the payment
   in one call, with no "created, not yet approved" window.</li>
-<li>HTTP 4xx, or a <code>DENIED</code>/<code>FAILED</code> payment, become <code>PayoutRejectedException</code>.
+<li>A <code>DENIED</code>/<code>FAILED</code> payment, or an HTTP status that proves the refusal
+  (<code>PAYOUT_REJECTED_HTTP_STATUSES</code>: <code>400</code>–<code>406</code>, <code>411</code>, <code>413</code>–<code>415</code>, <code>422</code>,
+  <code>431</code>), become <code>PayoutRejectedException</code>, and the wallet gives the balance
+  back. Every other <code>4xx</code> (<code>408</code>, <code>409</code>, <code>425</code>, <code>429</code>...) and a <code>400</code> whose
+  message mentions a repeated <code>correlationID</code> or a duplicate payment surface
+  as <code>httpx.HTTPStatusError</code>, which <code>withdraw</code> answers as
+  <code>PayoutUncertainException</code>: the Pix may have left, and the debit is kept
+  for reconciliation.
   <code>CONFIRMED</code> becomes <code>PayoutStatusEnum.CONFIRMED</code>. <code>CREATED</code>, <code>APPROVED</code> or a
   state the adapter does not know become <code>PayoutStatusEnum.PENDING</code>, with the
   original value in <code>provider_status</code> — settlement arrives later through the

@@ -6802,6 +6802,8 @@
       
         
       
+        
+      
     
     
     
@@ -7147,6 +7149,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -7860,6 +7890,17 @@
     <span class="md-ellipsis">
       
         O que ele faz
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#logs-estruturados-structured_logstrue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Logs estruturados: structured_logs=True
       
     </span>
   </a>
@@ -13274,6 +13315,35 @@ importa o mesmo <code>broker</code> para enfileirar tasks, não se marca como wo
   <code>send_default_pii=</code>...) vão para o <code>sentry_sdk.init</code> e vencem os calculados:
   um <code>before_send</code> ou <code>integrations</code> passado ali substitui o do SDK.</li>
 </ul>
+<h3 id="logs-estruturados-structured_logstrue">Logs estruturados: <code>structured_logs=True</code><a class="headerlink" href="#logs-estruturados-structured_logstrue" title="Permanent link">&para;</a></h3>
+<p>Use quando o código escreve de propósito no produto Sentry Logs, com
+<code>sentry_sdk.logger</code> — um registro de auditoria, por exemplo — e você não quer
+que o resto do <code>logging</code> vá junto:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sentry_sdk</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">init_sentry</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.settings</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseAppSettings</span><span class="p">,</span> <span class="n">SentrySettings</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="k">class</span><span class="w"> </span><span class="nc">Settings</span><span class="p">(</span><span class="n">SentrySettings</span><span class="p">,</span> <span class="n">BaseAppSettings</span><span class="p">):</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="w">    </span><span class="sd">"""Settings do serviço."""</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="n">settings</span><span class="p">:</span> <span class="n">Settings</span> <span class="o">=</span> <span class="n">Settings</span><span class="p">()</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="n">init_sentry</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="n">component</span><span class="o">=</span><span class="s2">"api"</span><span class="p">,</span> <span class="n">structured_logs</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="n">sentry_sdk</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="s2">"AUDIT order updated by </span><span class="si">{actor}</span><span class="s2">"</span><span class="p">,</span> <span class="n">actor</span><span class="o">=</span><span class="s2">"admin"</span><span class="p">)</span>
+</span></code></pre></div>
+<ul>
+<li><strong>No 2.x</strong> liga <code>enable_logs=True</code> e mantém fora do Sentry Logs o <code>logging</code>
+  da stdlib (<code>sentry_logs_level=None</code>) e o loguru, se instalado.</li>
+<li><strong>No 3.x não há o que ligar:</strong> o <code>sentry_sdk.logger</code> envia sempre que há
+  cliente ativo, com <code>structured_logs</code> <code>True</code> ou <code>False</code>.</li>
+<li><strong>Nas duas versões</strong>, esses registros passam pelo mesmo redator, em
+  <code>before_send_log</code>.</li>
+</ul>
+<p>As integrações do componente não mudam. Medido por
+<code>tests/core/test_sentry_init.py</code> no 2.56.0 e no 3.0.2.</p>
 <div class="admonition warning">
 <p class="admonition-title">No <code>sentry-sdk</code> 3.x, o <code>init</code> puro perde a falha do worker</p>
 <p>O 3.x parou de transformar log <code>ERROR</code> em evento: o <code>LoggingIntegration</code>
@@ -13285,9 +13355,9 @@ evento, nas duas versões. Medido por <code>tests/core/test_sentry_init.py</code
 (<code>TestEndToEnd</code>), no lock (3.0.2) e no piso com
 <code>uv run --no-sync --with sentry-sdk==2.56.0 python -m pytest tests/core/test_sentry_init.py</code>.</p>
 <p>A integração de logging é montada para se comportar igual nas duas
-majors: <code>ERROR</code> vira evento, <code>INFO</code> vira breadcrumb, e nenhum log vai para
-o produto Sentry Logs — log não passa pelo <code>before_send</code>, então sairia
-sem redação.</p>
+majors: <code>ERROR</code> vira evento, <code>INFO</code> vira breadcrumb, e nenhum log da
+stdlib vai para o produto Sentry Logs — log não passa pelo <code>before_send</code>,
+então sairia sem redação.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Profiling no 2.x e no 3.x</p>
@@ -13309,8 +13379,8 @@ toma o <code>markupsafe</code> como sinal de que o <code>jinja2</code> existe e 
 <code>sentry_sdk.init</code> inteiro falha, inclusive o puro, sem integração
 explícita. O 2.56.0 é a primeira versão que sobe. Reproduza numa venv
 limpa:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>uv<span class="w"> </span>venv<span class="w"> </span>/tmp/s<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">VIRTUAL_ENV</span><span class="o">=</span>/tmp/s<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"tempest-fastapi-sdk==1.5.0"</span><span class="w"> </span><span class="s2">"sentry-sdk==2.55.0"</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>/tmp/s/bin/python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import sentry_sdk; sentry_sdk.init(dsn="https://p@127.0.0.1:9/1")'</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>uv<span class="w"> </span>venv<span class="w"> </span>/tmp/s<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nv">VIRTUAL_ENV</span><span class="o">=</span>/tmp/s<span class="w"> </span>uv<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"tempest-fastapi-sdk==1.5.0"</span><span class="w"> </span><span class="s2">"sentry-sdk==2.55.0"</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>/tmp/s/bin/python<span class="w"> </span>-c<span class="w"> </span><span class="s1">'import sentry_sdk; sentry_sdk.init(dsn="https://p@127.0.0.1:9/1")'</span>
 </span></code></pre></div>
 </details>
 <div class="admonition note">
@@ -13336,6 +13406,8 @@ do consumidor FastStream. Por isso o worker fica só com a de logging.</p>
   em todo processo a partir do <code>SentrySettings</code>: sem DSN não faz nada, a
   redação vem ligada, <code>component</code> vira tag e a segunda chamada não
   reinicializa.</li>
+<li><code>structured_logs=True</code> leva o <code>sentry_sdk.logger</code> ao Sentry Logs, redigido,
+  sem levar o <code>logging</code> da stdlib.</li>
 <li>No worker, chame-o no startup (<code>WORKER_STARTUP</code> do TaskIQ, <code>on_startup</code> do
   FastStream); a falha da task chega pelo log <code>ERROR</code>, inclusive no
   <code>sentry-sdk</code> 3.x, onde o <code>init</code> puro a perde.</li>

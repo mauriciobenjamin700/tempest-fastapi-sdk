@@ -334,6 +334,39 @@ async def handle(invoice_id: int) -> None:
   `send_default_pii=`...) vão para o `sentry_sdk.init` e vencem os calculados:
   um `before_send` ou `integrations` passado ali substitui o do SDK.
 
+### Logs estruturados: `structured_logs=True`
+
+Use quando o código escreve de propósito no produto Sentry Logs, com
+`sentry_sdk.logger` — um registro de auditoria, por exemplo — e você não quer
+que o resto do `logging` vá junto:
+
+```python
+import sentry_sdk
+
+from tempest_fastapi_sdk.core import init_sentry
+from tempest_fastapi_sdk.settings import BaseAppSettings, SentrySettings
+
+
+class Settings(SentrySettings, BaseAppSettings):
+    """Settings do serviço."""
+
+
+settings: Settings = Settings()
+init_sentry(settings, component="api", structured_logs=True)
+
+sentry_sdk.logger.info("AUDIT order updated by {actor}", actor="admin")
+```
+
+- **No 2.x** liga `enable_logs=True` e mantém fora do Sentry Logs o `logging`
+  da stdlib (`sentry_logs_level=None`) e o loguru, se instalado.
+- **No 3.x não há o que ligar:** o `sentry_sdk.logger` envia sempre que há
+  cliente ativo, com `structured_logs` `True` ou `False`.
+- **Nas duas versões**, esses registros passam pelo mesmo redator, em
+  `before_send_log`.
+
+As integrações do componente não mudam. Medido por
+`tests/core/test_sentry_init.py` no 2.56.0 e no 3.0.2.
+
 !!! warning "No `sentry-sdk` 3.x, o `init` puro perde a falha do worker"
     O 3.x parou de transformar log `ERROR` em evento: o `LoggingIntegration`
     tem `event_level=None` por default e saiu das integrações default. Com
@@ -345,9 +378,9 @@ async def handle(invoice_id: int) -> None:
     `uv run --no-sync --with sentry-sdk==2.56.0 python -m pytest tests/core/test_sentry_init.py`.
 
     A integração de logging é montada para se comportar igual nas duas
-    majors: `ERROR` vira evento, `INFO` vira breadcrumb, e nenhum log vai para
-    o produto Sentry Logs — log não passa pelo `before_send`, então sairia
-    sem redação.
+    majors: `ERROR` vira evento, `INFO` vira breadcrumb, e nenhum log da
+    stdlib vai para o produto Sentry Logs — log não passa pelo `before_send`,
+    então sairia sem redação.
 
 !!! note "Profiling no 2.x e no 3.x"
     O 3.x removeu o `profiles_sample_rate`: passá-lo levanta
@@ -395,6 +428,8 @@ async def handle(invoice_id: int) -> None:
   em todo processo a partir do `SentrySettings`: sem DSN não faz nada, a
   redação vem ligada, `component` vira tag e a segunda chamada não
   reinicializa.
+- `structured_logs=True` leva o `sentry_sdk.logger` ao Sentry Logs, redigido,
+  sem levar o `logging` da stdlib.
 - No worker, chame-o no startup (`WORKER_STARTUP` do TaskIQ, `on_startup` do
   FastStream); a falha da task chega pelo log `ERROR`, inclusive no
   `sentry-sdk` 3.x, onde o `init` puro a perde.

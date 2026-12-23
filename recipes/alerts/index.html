@@ -1767,6 +1767,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="O que o e-mail nunca leva">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sem-a-mensagem-da-excecao" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sem a mensagem da exceção
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cpf-cnpj-e-telefone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CPF, CNPJ e telefone
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -6993,6 +7021,8 @@
       
         
       
+        
+      
     
     
     
@@ -7338,6 +7368,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13376,11 +13434,77 @@ request falha.</p>
 nem <code>device_id</code>, nem argumento de task, nem corpo de mensagem da fila, nem
 linha de código, nem variável local do traceback. A
 mensagem da exceção passa por <code>redact_database_errors</code> e pela
-<code>RedactionPolicy</code> padrão (e-mail, <code>Bearer</code>, JWT, <code>token=</code>/<code>password=</code>…), e a
-rota é o template, não o caminho com o id.</p>
+<a href="#cpf-cnpj-e-telefone"><code>BrazilianRedactionPolicy</code></a> (e-mail,
+<code>Bearer</code>, JWT, <code>token=</code>/<code>password=</code>…, CPF, CNPJ e telefone), e a rota é o
+template, não o caminho com o id.</p>
 <p>A suíte prova isso por requisição real: <code>tests/alerts/test_server_errors.py</code>
 manda <code>Authorization: Bearer headersecret</code>, <code>?api_key=querysecret</code> e uma
 mensagem com e-mail, <code>token=</code> e JWT, e confere que nenhum chega ao e-mail.</p>
+<h3 id="sem-a-mensagem-da-excecao">Sem a mensagem da exceção<a class="headerlink" href="#sem-a-mensagem-da-excecao" title="Permanent link">&para;</a></h3>
+<p>Use quando a mensagem pode citar dado que nenhum padrão reconhece, como o
+nome de uma pessoa. Com <code>include_message=False</code>, o e-mail leva tipo, rota ou
+task, <code>request_id</code> e frames, e o resumo diz para ler a mensagem no log:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_exception_handlers</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.alerts</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="n">AlertingDeadLetterSink</span><span class="p">,</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="n">AlertNotifier</span><span class="p">,</span>
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>    <span class="n">make_server_error_alert</span><span class="p">,</span>
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="p">)</span>
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="k">def</span><span class="w"> </span><span class="nf">wire_alerts</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">notifier</span><span class="p">:</span> <span class="n">AlertNotifier</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AlertingDeadLetterSink</span><span class="p">:</span>
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="w">    </span><span class="sd">"""Alerta sem a mensagem da exceção, na API e no worker.</span>
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a><span class="sd">    Args:</span>
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a><span class="sd">        app (FastAPI): A aplicação.</span>
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a><span class="sd">        notifier (AlertNotifier): Deduplica e entrega.</span>
+</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>
+</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a><span class="sd">    Returns:</span>
+</span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a><span class="sd">        AlertingDeadLetterSink: O sink das tasks.</span>
+</span><span id="__span-13-20"><a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a><span class="sd">    """</span>
+</span><span id="__span-13-21"><a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>    <span class="n">register_exception_handlers</span><span class="p">(</span>
+</span><span id="__span-13-22"><a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>        <span class="n">app</span><span class="p">,</span>
+</span><span id="__span-13-23"><a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a>        <span class="n">on_server_error</span><span class="o">=</span><span class="n">make_server_error_alert</span><span class="p">(</span><span class="n">notifier</span><span class="p">,</span> <span class="n">include_message</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+</span><span id="__span-13-24"><a id="__codelineno-13-24" name="__codelineno-13-24" href="#__codelineno-13-24"></a>    <span class="p">)</span>
+</span><span id="__span-13-25"><a id="__codelineno-13-25" name="__codelineno-13-25" href="#__codelineno-13-25"></a>    <span class="k">return</span> <span class="n">AlertingDeadLetterSink</span><span class="p">(</span><span class="n">notifier</span><span class="p">,</span> <span class="n">include_message</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></code></pre></div>
+<p>A mesma opção existe nos builders (<code>server_error_alert</code>,
+<code>dead_letter_alert</code>, <code>app_error_alert</code>) e, para o crash do app, em
+<code>AppErrorService(..., alert_include_message=False)</code>. O default é <code>True</code>.</p>
+<p>Passar <code>policy=</code> <strong>substitui</strong> a política padrão. Para somar um padrão seu sem
+perder CPF, CNPJ e telefone, construa outra <code>BrazilianRedactionPolicy</code> com
+<code>extra_patterns=</code>.</p>
+<h3 id="cpf-cnpj-e-telefone">CPF, CNPJ e telefone<a class="headerlink" href="#cpf-cnpj-e-telefone" title="Permanent link">&para;</a></h3>
+<p>A política padrão não reconhece documento nem telefone. Use
+<code>BrazilianRedactionPolicy</code> quando o serviço trata dado de pessoa: ela aceita
+os mesmos argumentos e aplica a passada brasileira depois dos padrões da
+política.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">BrazilianRedactionPolicy</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">policy</span><span class="p">:</span> <span class="n">BrazilianRedactionPolicy</span> <span class="o">=</span> <span class="n">BrazilianRedactionPolicy</span><span class="p">()</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">redact_text</span><span class="p">(</span><span class="s2">"estorno de 529.982.247-25 para +5586999998888"</span><span class="p">))</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">policy</span><span class="o">.</span><span class="n">redact_text</span><span class="p">(</span><span class="s2">"pedido 12345678901 não encontrado"</span><span class="p">))</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>estorno de [REDACTED] para [REDACTED]
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>pedido 12345678901 não encontrado
+</span></code></pre></div>
+<p>A mesma política serve ao log: <code>configure_logging(redact=BrazilianRedactionPolicy())</code>.</p>
+<ul>
+<li>CPF e CNPJ <strong>com</strong> pontuação saem sempre, com dígito verificador certo ou
+  não.</li>
+<li>Sem pontuação, só quando o dígito verificador confere, então um número de
+  pedido de 11 dígitos fica. O CNPJ alfanumérico entra na conta.</li>
+<li>Telefone com ou sem <code>+55</code>, DDD, parênteses, espaço ou hífen. Sem DDD, precisa
+  do hífen (<code>99999-8888</code>).</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">O que ela não distingue</p>
+<p>Um número de 10 ou 11 dígitos com forma de DDD mais telefone também é
+escondido, mesmo que seja outra coisa. E nome de pessoa nenhum padrão
+reconhece.</p>
+</div>
 <h2 id="nada-aqui-derruba-a-resposta">Nada aqui derruba a resposta<a class="headerlink" href="#nada-aqui-derruba-a-resposta" title="Permanent link">&para;</a></h2>
 <p>Falha de SMTP, de Redis ou da consulta de destinatários é logada em
 <code>tempest_fastapi_sdk.alerts</code> e engolida. O cliente continua recebendo o mesmo

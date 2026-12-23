@@ -44,6 +44,8 @@ O que cada um garante, em todo provedor:
 | valor acima do que sobrou | `PixRefundExceedsBalanceException` (409) |
 | `amount_cents=None` | estorna o que sobrou; se nada sobrou, `PixRefundExceedsBalanceException` |
 | `amount_cents` zero ou negativo | `ValueError`, antes de falar com o provedor |
+| `refund_reference` com espaço nas pontas | os espaços saem antes de tudo: `" ticket-7 "` e `"ticket-7"` são o mesmo estorno |
+| `refund_reference` em branco | `ValueError`, antes de falar com o provedor |
 
 `get_refunded_cents` soma os estornos que o provedor lista para a cobrança,
 menos os que falharam. Estorno ainda em processamento **conta**: tratá-lo como

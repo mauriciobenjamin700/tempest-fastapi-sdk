@@ -6775,6 +6775,8 @@
       
         
       
+        
+      
     
     
     
@@ -7117,6 +7119,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -11356,6 +11386,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.DEFAULT_CONSUMER_CLEANUP_INTERVAL" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_CONSUMER_CLEANUP_INTERVAL
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.DEFAULT_STALE_CONSUMER_IDLE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;DEFAULT_STALE_CONSUMER_IDLE
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11605,6 +11657,45 @@
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.RollupLike" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;RollupLike
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" RollupLike">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.RollupLike.flush" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;flush
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.RollupLike.purge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;purge
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -13429,6 +13520,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;UnknownTaskError
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.tasks.enqueue_by_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;enqueue_by_name
       
     </span>
   </a>
@@ -15758,6 +15860,54 @@ is noise next to work measured in tens of seconds.</p>
 
 
 
+<h3 id="tempest_fastapi_sdk.tasks.DEFAULT_CONSUMER_CLEANUP_INTERVAL" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_CONSUMER_CLEANUP_INTERVAL</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.tasks.DEFAULT_CONSUMER_CLEANUP_INTERVAL" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_CONSUMER_CLEANUP_INTERVAL</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="datetime.timedelta">timedelta</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span><span class="p">(</span><span class="n"><span title="datetime.timedelta(minutes)">minutes</span></span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Time between two cleanup rounds in a running worker.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="tempest_fastapi_sdk.tasks.DEFAULT_STALE_CONSUMER_IDLE" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_STALE_CONSUMER_IDLE</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.tasks.DEFAULT_STALE_CONSUMER_IDLE" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">DEFAULT_STALE_CONSUMER_IDLE</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="datetime.timedelta">timedelta</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span><span class="p">(</span><span class="n"><span title="datetime.timedelta(hours)">hours</span></span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Idle time after which a consumer with nothing pending is removed.</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="tempest_fastapi_sdk.tasks.DEFAULT_DEAD_LETTER_POLICY" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">DEFAULT_DEAD_LETTER_POLICY</span>
 
@@ -16428,13 +16578,102 @@ up, so there is something to stop even though nothing is running yet.</p>
 
 
 
+<h3 id="tempest_fastapi_sdk.tasks.RollupLike" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">RollupLike</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.RollupLike" class="headerlink" title="Permanent link">&para;</a></h3>
+
+
+    <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><span title="typing.Protocol">Protocol</span></code></p>
+
+
+
+        <p>What :meth:<code>TaskQueue.schedule_rollup</code> calls on a rollup.</p>
+<p>:class:<code>~tempest_fastapi_sdk.metrics.LatencyRollup</code> satisfies it.</p>
+
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.tasks.RollupLike.flush" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">flush</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.RollupLike.flush" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">flush</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Consolidate the closed windows.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h4 id="tempest_fastapi_sdk.tasks.RollupLike.purge" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">purge</span>
+
+
+<a href="#tempest_fastapi_sdk.tasks.RollupLike.purge" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">purge</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.Awaitable">Awaitable</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Apply the retention.</p>
+
+
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
 <h3 id="tempest_fastapi_sdk.tasks.QueueBacklogProbe" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">QueueBacklogProbe</span>
 
 
 <a href="#tempest_fastapi_sdk.tasks.QueueBacklogProbe" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">QueueBacklogProbe</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">queue</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskQueue&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.TaskQueue&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskQueue">TaskQueue</a></span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">queue</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskQueue&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.TaskQueue&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskQueue">TaskQueue</a></span> <span class="o">|</span> <span class="n"><span title="taskiq.AsyncBroker">AsyncBroker</span></span><span class="p">,</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">sink</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;MetricSink&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.metrics.sink.MetricSink&lt;/code&gt;)" href="../../admin-data-api/metrics/#tempest_fastapi_sdk.metrics.sink.MetricSink">MetricSink</a></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">interval_s</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_BACKLOG_INTERVAL_SECONDS&lt;/span&gt;
@@ -16519,11 +16758,13 @@ planned; a failing sink is reported by
                 <code>queue</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskQueue&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.TaskQueue&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskQueue">TaskQueue</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskQueue&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.TaskQueue&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskQueue">TaskQueue</a> | <span title="taskiq.AsyncBroker">AsyncBroker</span></code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The queue whose broker is read.</p>
+                <p>The queue whose broker is read,
+or a TaskIQ broker itself. A broker is only read: nothing is
+added to it.</p>
               </div>
             </td>
             <td>
@@ -26625,13 +26866,29 @@ sets no <code>max_retries</code> of its own.</p>
 
 
 <a href="#tempest_fastapi_sdk.tasks.TaskQueue.enable_metrics" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">enable_metrics</span><span class="p">(</span><span class="n">metrics</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskMetrics&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.TaskMetrics&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskMetrics">TaskMetrics</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">enable_metrics</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">metrics</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskMetrics&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.observability.TaskMetrics&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskMetrics">TaskMetrics</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">resources</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LifecycleResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.LifecycleResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.queue.LifecycleResource">LifecycleResource</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">manage_sink</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Record Prometheus run count + duration for every task.</p>
+        <p>Record every task run, and open what the recording needs.</p>
 <p>Call it <strong>before</strong> :meth:<code>connect</code>.</p>
+<p>With <code>manage_sink=True</code>, when the sink of <code>metrics</code> has <code>start</code>
+and <code>stop</code> methods, as
+:class:<code>~tempest_fastapi_sdk.metrics.RedisLatencyStore</code> does, the
+worker calls <code>start</code> on startup and <code>stop</code> on shutdown; members
+of a :class:<code>~tempest_fastapi_sdk.metrics.FanOutSink</code> are handled
+one by one. <code>stop</code> runs before every other worker shutdown hook
+registered so far, so the last flush happens while the resources,
+however they were registered, are still connected.</p>
+<p>With the in-memory broker the worker is the process that enqueues,
+typically the web application, which owns its resources and sink:
+neither <code>resources</code> nor the sink is touched there.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -26659,6 +26916,43 @@ sets no <code>max_retries</code> of its own.</p>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>resources</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LifecycleResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.LifecycleResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.queue.LifecycleResource">LifecycleResource</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Resources the sink
+depends on, connected on worker startup and disconnected on
+shutdown, after the sink stopped. Do not also pass them to
+<code>resources=</code> or :meth:<code>use</code>, or they are connected twice.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>manage_sink</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>True</code> has the worker start and stop the
+sink. The default leaves both to the caller, since a sink
+already wired by hand may not tolerate a second call.</p>
+              </div>
+            </td>
+            <td>
+                  <code>False</code>
             </td>
           </tr>
       </tbody>
@@ -27207,8 +27501,14 @@ worker opens on startup and closes on shutdown — see
       &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks._queue_support.DEFAULT_RESULT_SERIALIZER&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DEFAULT_RESULT_SERIALIZER">DEFAULT_RESULT_SERIALIZER</a></span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">resources</span><span class="p">:</span> <span class="n"><span title="collections.abc.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;LifecycleResource&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.LifecycleResource&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.queue.LifecycleResource">LifecycleResource</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="o">**</span><span class="n">options</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskQueue&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.TaskQueue&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskQueue">TaskQueue</a></span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">stale_consumer_idle</span><span class="p">:</span> <span class="n"><span title="datetime.timedelta">timedelta</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_STALE_CONSUMER_IDLE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.consumer_cleanup.DEFAULT_STALE_CONSUMER_IDLE&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DEFAULT_STALE_CONSUMER_IDLE">DEFAULT_STALE_CONSUMER_IDLE</a></span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="o">**</span><span class="n">options</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;TaskQueue&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.queue.TaskQueue&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.TaskQueue">TaskQueue</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -27360,6 +27660,34 @@ worker opens on startup and closes on shutdown — see
             </td>
             <td>
                   <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>stale_consumer_idle</code>
+            </td>
+            <td>
+                  <code><span title="datetime.timedelta">timedelta</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The worker removes, on
+startup and every
+:data:<code>~tempest_fastapi_sdk.tasks.DEFAULT_CONSUMER_CLEANUP_INTERVAL</code>,
+each consumer of the group that has nothing pending and has
+been idle for longer than this. Without it the group keeps
+one consumer per worker process ever started. A consumer
+with pending messages is never removed. <code>None</code> turns the
+cleanup off.</p>
+              </div>
+            </td>
+            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;DEFAULT_STALE_CONSUMER_IDLE&lt;/span&gt;
+
+
+  &lt;span class=&quot;doc doc-labels&quot;&gt;
+      &lt;small class=&quot;doc doc-label doc-label-module-attribute&quot;&gt;&lt;code&gt;module-attribute&lt;/code&gt;&lt;/small&gt;
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.tasks.consumer_cleanup.DEFAULT_STALE_CONSUMER_IDLE&lt;/code&gt;)" href="#tempest_fastapi_sdk.tasks.DEFAULT_STALE_CONSUMER_IDLE">DEFAULT_STALE_CONSUMER_IDLE</a></code>
             </td>
           </tr>
           <tr class="doc-section-item">
@@ -31591,6 +31919,192 @@ still queued, or a producer on a newer version than the worker.</p>
 
 </div>
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.tasks.enqueue_by_name" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">enqueue_by_name</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-async"><code>async</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.tasks.enqueue_by_name" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">enqueue_by_name</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">broker</span><span class="p">:</span> <span class="n"><span title="taskiq.AsyncBroker">AsyncBroker</span></span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">/</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="taskiq.AsyncTaskiqTask">AsyncTaskiqTask</span></span><span class="p">[</span><span class="n"><span title="typing.Any">Any</span></span><span class="p">]</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Send a call to the task registered under <code>name</code>, without importing it.</p>
+<p>The free-function form of
+:meth:<code>~tempest_fastapi_sdk.tasks.TaskQueue.enqueue_by_name</code>, for a
+service that builds its own TaskIQ broker instead of a
+:class:<code>~tempest_fastapi_sdk.tasks.TaskQueue</code>. <code>broker</code> and <code>name</code>
+are positional-only, so a task may have arguments with those names.</p>
+<p>The message carries no labels. A worker whose broker belongs to a
+:class:<code>~tempest_fastapi_sdk.tasks.TaskQueue</code> restores the ones the
+task was registered with; a worker on a raw broker needs
+:func:<code>~tempest_fastapi_sdk.tasks.make_registered_labels_middleware</code>
+for that, or a retry policy and a <code>timeout</code> label do not apply to
+calls sent this way. Nothing checks <code>name</code> on the sending side: over
+Redis or RabbitMQ an unknown name is logged by the worker as
+<code>task "..." is not found</code>, while the in-memory broker raises.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>broker</code>
+            </td>
+            <td>
+                  <code><span title="taskiq.AsyncBroker">AsyncBroker</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The broker to send through, already started.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>name</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The registered task name.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>*args</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Positional arguments for the task.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>**kwargs</code>
+            </td>
+            <td>
+                  <code><span title="typing.Any">Any</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Keyword arguments for the task.</p>
+              </div>
+            </td>
+            <td>
+                  <code>{}</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="taskiq.AsyncTaskiqTask">AsyncTaskiqTask</span>[<span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>AsyncTaskiqTask[Any]: The TaskIQ task handle; untyped, since the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="taskiq.AsyncTaskiqTask">AsyncTaskiqTask</span>[<span title="typing.Any">Any</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>sender never sees the task's signature.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ImportError">ImportError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the <code>[tasks]</code> extra is not installed.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="taskiq.exceptions.SendTaskError">SendTaskError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the broker refuses the
+message — with the in-memory broker, for a name no task is
+registered under.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 

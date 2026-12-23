@@ -5869,6 +5869,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#listar-chaves-e-series-de-gauge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Listar chaves e séries de gauge
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#como-o-redis-guarda-as-janelas" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5884,6 +5895,17 @@
     <span class="md-ellipsis">
       
         Consolidar janelas fechadas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#coleta-pronta-lifespan-borda-e-relatorio-json" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coleta pronta: lifespan, borda e relatório JSON
       
     </span>
   </a>
@@ -6926,6 +6948,8 @@
       
         
       
+        
+      
     
     
     
@@ -7271,6 +7295,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13178,6 +13230,87 @@ respostas boas; um percentil na faixa <code>+Inf</code> só é limitado pelo má
 </span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">estimate_percentile</span><span class="p">(</span><span class="n">buckets</span><span class="p">,</span> <span class="mf">0.99</span><span class="p">,</span> <span class="n">min_ms</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">max_ms</span><span class="o">=</span><span class="mf">20.0</span><span class="p">))</span>
 </span></code></pre></div>
 <p>Imprime <code>10.0</code> e <code>19.8</code>.</p>
+<h2 id="listar-chaves-e-series-de-gauge">Listar chaves e séries de gauge<a class="headerlink" href="#listar-chaves-e-series-de-gauge" title="Permanent link">&para;</a></h2>
+<p>Use <code>keys(prefix)</code> e <code>gauges(key)</code> quando a página não sabe de antemão o que
+existe: toda dependência <code>dep.*</code>, toda task <code>tasks.&lt;nome&gt;</code>, todo <code>pid</code> que
+grava <code>process.rss_bytes</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fakeredis</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeAsyncRedis</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">GaugeReading</span><span class="p">,</span> <span class="n">RedisLatencyStore</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">Clock</span><span class="p">:</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="sd">"""Um relógio que o exemplo avança à mão."""</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="w">        </span><span class="sd">"""Começa em 2026-01-01T12:00:00Z."""</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">now</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1_767_268_800.0</span>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__call__</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="w">        </span><span class="sd">"""Devolve o instante atual em segundos da época."""</span>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">now</span>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>
+</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="w">    </span><span class="sd">"""Lista chaves por prefixo e lê um gauge sem conhecer os rótulos."""</span>
+</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    <span class="n">clock</span><span class="p">:</span> <span class="n">Clock</span> <span class="o">=</span> <span class="n">Clock</span><span class="p">()</span>
+</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>    <span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span> <span class="o">=</span> <span class="n">RedisLatencyStore</span><span class="p">(</span>
+</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>        <span class="n">FakeAsyncRedis</span><span class="p">(),</span> <span class="n">clock</span><span class="o">=</span><span class="n">clock</span><span class="p">,</span> <span class="n">gauge_stale_after_s</span><span class="o">=</span><span class="mi">60</span>
+</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="p">)</span>
+</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>    <span class="n">store</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"dep.redis"</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">)</span>
+</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>    <span class="n">store</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"dep.openai"</span><span class="p">,</span> <span class="mf">900.0</span><span class="p">)</span>
+</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>    <span class="n">store</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"tasks.send_email"</span><span class="p">,</span> <span class="mf">120.0</span><span class="p">)</span>
+</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>    <span class="n">store</span><span class="o">.</span><span class="n">set_gauge</span><span class="p">(</span><span class="s2">"process.rss_bytes"</span><span class="p">,</span> <span class="mf">150e6</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"pid"</span><span class="p">:</span> <span class="s2">"101"</span><span class="p">})</span>
+</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>    <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>
+</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>    <span class="n">clock</span><span class="o">.</span><span class="n">now</span> <span class="o">+=</span> <span class="mi">120</span>
+</span><span id="__span-6-33"><a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a>    <span class="n">store</span><span class="o">.</span><span class="n">set_gauge</span><span class="p">(</span><span class="s2">"process.rss_bytes"</span><span class="p">,</span> <span class="mf">90e6</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"pid"</span><span class="p">:</span> <span class="s2">"202"</span><span class="p">})</span>
+</span><span id="__span-6-34"><a id="__codelineno-6-34" name="__codelineno-6-34" href="#__codelineno-6-34"></a>    <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+</span><span id="__span-6-35"><a id="__codelineno-6-35" name="__codelineno-6-35" href="#__codelineno-6-35"></a>
+</span><span id="__span-6-36"><a id="__codelineno-6-36" name="__codelineno-6-36" href="#__codelineno-6-36"></a>    <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">keys</span><span class="p">(</span><span class="s2">"dep."</span><span class="p">))</span>
+</span><span id="__span-6-37"><a id="__codelineno-6-37" name="__codelineno-6-37" href="#__codelineno-6-37"></a>    <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">keys</span><span class="p">(</span><span class="s2">"tasks."</span><span class="p">))</span>
+</span><span id="__span-6-38"><a id="__codelineno-6-38" name="__codelineno-6-38" href="#__codelineno-6-38"></a>    <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">gauge_keys</span><span class="p">())</span>
+</span><span id="__span-6-39"><a id="__codelineno-6-39" name="__codelineno-6-39" href="#__codelineno-6-39"></a>    <span class="n">readings</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">GaugeReading</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">gauges</span><span class="p">(</span><span class="s2">"process.rss_bytes"</span><span class="p">)</span>
+</span><span id="__span-6-40"><a id="__codelineno-6-40" name="__codelineno-6-40" href="#__codelineno-6-40"></a>    <span class="k">for</span> <span class="n">reading</span> <span class="ow">in</span> <span class="n">readings</span><span class="p">:</span>
+</span><span id="__span-6-41"><a id="__codelineno-6-41" name="__codelineno-6-41" href="#__codelineno-6-41"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">reading</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="n">reading</span><span class="o">.</span><span class="n">value</span><span class="p">,</span> <span class="n">reading</span><span class="o">.</span><span class="n">updated_at</span><span class="p">)</span>
+</span><span id="__span-6-42"><a id="__codelineno-6-42" name="__codelineno-6-42" href="#__codelineno-6-42"></a>
+</span><span id="__span-6-43"><a id="__codelineno-6-43" name="__codelineno-6-43" href="#__codelineno-6-43"></a>
+</span><span id="__span-6-44"><a id="__codelineno-6-44" name="__codelineno-6-44" href="#__codelineno-6-44"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span></code></pre></div>
+<p>Imprime:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>['dep.openai', 'dep.redis']
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>['tasks.send_email']
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>['process.rss_bytes']
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>{'pid': '202'} 90000000.0 2026-01-01 12:02:00+00:00
+</span></code></pre></div>
+<ul>
+<li><code>keys(prefix="")</code> devolve, em ordem, as chaves com janela descarregada que
+  começam com <code>prefix</code> (texto puro, sem curinga). A chave sai da lista quando
+  o <code>delete_windows</code> remove a última janela dela, ou quando as janelas
+  expiram pelo TTL.</li>
+<li><code>gauges(key)</code> lê todas as séries do gauge e devolve <code>GaugeReading</code> com
+  <code>labels</code>, <code>value</code> e <code>updated_at</code>, o horário em que o worker chamou
+  <code>set_gauge</code>. <code>gauge_keys(prefix)</code> lista os gauges, como <code>keys</code> lista as
+  chaves de janela.</li>
+<li><code>gauge_stale_after_s=60</code> diz que série sem valor novo há mais de 60 s está
+  parada: <code>gauge</code> e <code>gauges</code> a deixam de fora, e todo <code>flush</code> de gauge apaga
+  as séries paradas dos gauges que escreve. Foi o que aconteceu com o
+  <code>pid</code> 101 acima.</li>
+<li><code>gauges(key, stale_after_s=...)</code> aplica outro limite só na leitura, sem
+  apagar nada. <code>purge_stale_gauges(stale_after_s=...)</code> varre os gauges que
+  nenhum worker escreve mais e devolve quantas séries removeu.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Rótulo de alta rotação</p>
+<p>O <code>EXPIRE</code> vale para o hash inteiro do gauge, e os workers vivos o
+renovam a cada envio. Sem <code>gauge_stale_after_s</code>, cada reinício deixa o
+<code>pid</code> antigo no hash para sempre. Rótulo que muda a cada processo (<code>pid</code>,
+hostname de pod) pede o <code>gauge_stale_after_s</code>.</p>
+</div>
+<p>Série gravada por uma versão do SDK que ainda não guardava o horário volta
+com <code>updated_at=None</code> e nunca conta como parada.</p>
 <h2 id="como-o-redis-guarda-as-janelas">Como o Redis guarda as janelas<a class="headerlink" href="#como-o-redis-guarda-as-janelas" title="Permanent link">&para;</a></h2>
 <p>Esta seção explica o que acontece no <code>flush</code>, para você dimensionar o Redis e
 entender o que sobrevive a uma falha.</p>
@@ -13214,45 +13347,45 @@ um slot só de cluster, com uma <code>{hash tag}</code> no <code>prefix</code>).
 <h2 id="consolidar-janelas-fechadas">Consolidar janelas fechadas<a class="headerlink" href="#consolidar-janelas-fechadas" title="Permanent link">&para;</a></h2>
 <p>Use <code>closed_windows</code> e <code>delete_windows</code> quando um job copia as janelas para
 outro lugar (uma tabela de histórico) e depois as remove do Redis.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">datetime</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fakeredis</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeAsyncRedis</span>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">LatencyWindow</span><span class="p">,</span> <span class="n">RedisLatencyStore</span><span class="p">,</span> <span class="n">summarize_windows</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">consolidate</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">    </span><span class="sd">"""Copia as janelas fechadas para outro lugar e só então as apaga."""</span>
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="n">moved</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>    <span class="k">while</span> <span class="n">windows</span> <span class="o">:=</span> <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">closed_windows</span><span class="p">(</span><span class="n">before</span><span class="o">=</span><span class="n">before</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">500</span><span class="p">):</span>
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>        <span class="k">for</span> <span class="n">window</span> <span class="ow">in</span> <span class="n">windows</span><span class="p">:</span>
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>            <span class="nb">print</span><span class="p">(</span><span class="n">window</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">window</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="n">window</span><span class="o">.</span><span class="n">start</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span> <span class="n">window</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>        <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">delete_windows</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span>
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>        <span class="n">moved</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span>
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>    <span class="k">return</span> <span class="n">moved</span>
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a><span class="w">    </span><span class="sd">"""Grava numa janela antiga e consolida."""</span>
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>    <span class="n">clock_now</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">UTC</span><span class="p">)</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span>
-</span><span id="__span-6-23"><a id="__codelineno-6-23" name="__codelineno-6-23" href="#__codelineno-6-23"></a>    <span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span> <span class="o">=</span> <span class="n">RedisLatencyStore</span><span class="p">(</span><span class="n">FakeAsyncRedis</span><span class="p">(),</span> <span class="n">clock</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">clock_now</span><span class="p">)</span>
-</span><span id="__span-6-24"><a id="__codelineno-6-24" name="__codelineno-6-24" href="#__codelineno-6-24"></a>    <span class="n">store</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"http.request"</span><span class="p">,</span> <span class="mf">12.0</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"/items"</span><span class="p">})</span>
-</span><span id="__span-6-25"><a id="__codelineno-6-25" name="__codelineno-6-25" href="#__codelineno-6-25"></a>    <span class="n">store</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"task.send_email"</span><span class="p">,</span> <span class="mf">850.0</span><span class="p">)</span>
-</span><span id="__span-6-26"><a id="__codelineno-6-26" name="__codelineno-6-26" href="#__codelineno-6-26"></a>    <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
-</span><span id="__span-6-27"><a id="__codelineno-6-27" name="__codelineno-6-27" href="#__codelineno-6-27"></a>    <span class="n">before</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">UTC</span><span class="p">)</span>
-</span><span id="__span-6-28"><a id="__codelineno-6-28" name="__codelineno-6-28" href="#__codelineno-6-28"></a>    <span class="n">windows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">LatencyWindow</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">closed_windows</span><span class="p">(</span><span class="n">before</span><span class="o">=</span><span class="n">before</span><span class="p">)</span>
-</span><span id="__span-6-29"><a id="__codelineno-6-29" name="__codelineno-6-29" href="#__codelineno-6-29"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">summarize_windows</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
-</span><span id="__span-6-30"><a id="__codelineno-6-30" name="__codelineno-6-30" href="#__codelineno-6-30"></a>    <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">consolidate</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">before</span><span class="p">))</span>
-</span><span id="__span-6-31"><a id="__codelineno-6-31" name="__codelineno-6-31" href="#__codelineno-6-31"></a>
-</span><span id="__span-6-32"><a id="__codelineno-6-32" name="__codelineno-6-32" href="#__codelineno-6-32"></a>
-</span><span id="__span-6-33"><a id="__codelineno-6-33" name="__codelineno-6-33" href="#__codelineno-6-33"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">UTC</span><span class="p">,</span> <span class="n">datetime</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fakeredis</span><span class="w"> </span><span class="kn">import</span> <span class="n">FakeAsyncRedis</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">LatencyWindow</span><span class="p">,</span> <span class="n">RedisLatencyStore</span><span class="p">,</span> <span class="n">summarize_windows</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">consolidate</span><span class="p">(</span><span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span><span class="p">,</span> <span class="n">before</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span><span class="sd">"""Copia as janelas fechadas para outro lugar e só então as apaga."""</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>    <span class="n">moved</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>    <span class="k">while</span> <span class="n">windows</span> <span class="o">:=</span> <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">closed_windows</span><span class="p">(</span><span class="n">before</span><span class="o">=</span><span class="n">before</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">500</span><span class="p">):</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>        <span class="k">for</span> <span class="n">window</span> <span class="ow">in</span> <span class="n">windows</span><span class="p">:</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>            <span class="nb">print</span><span class="p">(</span><span class="n">window</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">window</span><span class="o">.</span><span class="n">labels</span><span class="p">,</span> <span class="n">window</span><span class="o">.</span><span class="n">start</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span> <span class="n">window</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>        <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">delete_windows</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>        <span class="n">moved</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>    <span class="k">return</span> <span class="n">moved</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="w">    </span><span class="sd">"""Grava numa janela antiga e consolida."""</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>    <span class="n">clock_now</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">UTC</span><span class="p">)</span><span class="o">.</span><span class="n">timestamp</span><span class="p">()</span>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a>    <span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span> <span class="o">=</span> <span class="n">RedisLatencyStore</span><span class="p">(</span><span class="n">FakeAsyncRedis</span><span class="p">(),</span> <span class="n">clock</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">clock_now</span><span class="p">)</span>
+</span><span id="__span-8-24"><a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a>    <span class="n">store</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"http.request"</span><span class="p">,</span> <span class="mf">12.0</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"route"</span><span class="p">:</span> <span class="s2">"/items"</span><span class="p">})</span>
+</span><span id="__span-8-25"><a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a>    <span class="n">store</span><span class="o">.</span><span class="n">record</span><span class="p">(</span><span class="s2">"task.send_email"</span><span class="p">,</span> <span class="mf">850.0</span><span class="p">)</span>
+</span><span id="__span-8-26"><a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a>    <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+</span><span id="__span-8-27"><a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a>    <span class="n">before</span><span class="p">:</span> <span class="n">datetime</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">UTC</span><span class="p">)</span>
+</span><span id="__span-8-28"><a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a>    <span class="n">windows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">LatencyWindow</span><span class="p">]</span> <span class="o">=</span> <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">closed_windows</span><span class="p">(</span><span class="n">before</span><span class="o">=</span><span class="n">before</span><span class="p">)</span>
+</span><span id="__span-8-29"><a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">summarize_windows</span><span class="p">(</span><span class="n">windows</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">)</span>
+</span><span id="__span-8-30"><a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a>    <span class="nb">print</span><span class="p">(</span><span class="k">await</span> <span class="n">consolidate</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">before</span><span class="p">))</span>
+</span><span id="__span-8-31"><a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a>
+</span><span id="__span-8-32"><a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a>
+</span><span id="__span-8-33"><a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></code></pre></div>
 <p>Imprime:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>2
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>http.request {'route': '/items'} 2026-01-01T12:00:00+00:00 1
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>task.send_email {} 2026-01-01T12:00:00+00:00 1
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>2
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>2
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>http.request {'route': '/items'} 2026-01-01T12:00:00+00:00 1
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>task.send_email {} 2026-01-01T12:00:00+00:00 1
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>2
 </span></code></pre></div>
 <ul>
 <li><code>closed_windows(before=None, limit=1000)</code> lista as janelas de <strong>todas</strong> as
@@ -13270,6 +13403,140 @@ outro lugar (uma tabela de histórico) e depois as remove do Redis.</p>
 <li><code>summarize_windows(windows)</code> faz a mesma fusão que o <code>summarize</code> sobre
   janelas que você guardou noutro lugar.</li>
 </ul>
+<p>Para consolidar <strong>sem</strong> esvaziar o store que as páginas recentes leem, use
+<code>unrolled_windows</code> e <code>mark_rolled</code> no lugar de <code>closed_windows</code> e
+<code>delete_windows</code>. A janela consolidada ganha campos <code>rolled:*</code> (o quanto
+dela já foi consolidado), continua legível por <code>windows</code>/<code>summarize</code> e sai
+pelo TTL. A próxima leitura devolve só o que chegou depois da marca. A marca
+vale só se a janela ainda tem o <code>rolled_count</code> com que foi lida, então
+repetir <code>mark_rolled</code> com a mesma leitura não muda nada. O <code>LatencyRollup</code>
+faz isso com <code>keep_windows=True</code>
+(<a href="../latency-rollup/">Latência histórica no banco</a>).</p>
+<h2 id="coleta-pronta-lifespan-borda-e-relatorio-json">Coleta pronta: lifespan, borda e relatório JSON<a class="headerlink" href="#coleta-pronta-lifespan-borda-e-relatorio-json" title="Permanent link">&para;</a></h2>
+<p>Use esta seção quando quiser ligar tudo de uma vez — store, monitor do event
+loop, espera na fila do proxy — e ler o resultado por uma rota JSON, sem
+escrever service nem schema.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">Header</span><span class="p">,</span> <span class="n">HTTPException</span><span class="p">,</span> <span class="n">Request</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="n">EdgeQueueMiddleware</span><span class="p">,</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>    <span class="n">LatencyMiddleware</span><span class="p">,</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>    <span class="n">RequestIDMiddleware</span><span class="p">,</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>    <span class="n">make_latency_router</span><span class="p">,</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>    <span class="n">principal_attributes</span><span class="p">,</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="p">)</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.core</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoopLagMonitor</span>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">PerformanceMetrics</span><span class="p">,</span> <span class="n">RedisLatencyStore</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">)</span>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span> <span class="o">=</span> <span class="n">RedisLatencyStore</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">ttl_seconds</span><span class="o">=</span><span class="mi">3600</span><span class="p">)</span>
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="n">performance</span><span class="p">:</span> <span class="n">PerformanceMetrics</span> <span class="o">=</span> <span class="n">PerformanceMetrics</span><span class="p">(</span>
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a>    <span class="n">store</span><span class="o">=</span><span class="n">store</span><span class="p">,</span>
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a>    <span class="n">monitors</span><span class="o">=</span><span class="p">[</span><span class="n">LoopLagMonitor</span><span class="p">(</span><span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">block_threshold_ms</span><span class="o">=</span><span class="kc">None</span><span class="p">)],</span>
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a>    <span class="n">enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="p">)</span>
+</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a>
+</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a>
+</span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">require_admin</span><span class="p">(</span><span class="n">x_admin_token</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Header</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">))</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a><span class="w">    </span><span class="sd">"""Deixa passar só quem manda o token de admin."""</span>
+</span><span id="__span-10-28"><a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a>    <span class="k">if</span> <span class="n">x_admin_token</span> <span class="o">!=</span> <span class="s2">"troque-me"</span><span class="p">:</span>
+</span><span id="__span-10-29"><a id="__codelineno-10-29" name="__codelineno-10-29" href="#__codelineno-10-29"></a>        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">403</span><span class="p">)</span>
+</span><span id="__span-10-30"><a id="__codelineno-10-30" name="__codelineno-10-30" href="#__codelineno-10-30"></a>
+</span><span id="__span-10-31"><a id="__codelineno-10-31" name="__codelineno-10-31" href="#__codelineno-10-31"></a>
+</span><span id="__span-10-32"><a id="__codelineno-10-32" name="__codelineno-10-32" href="#__codelineno-10-32"></a><span class="nd">@asynccontextmanager</span>
+</span><span id="__span-10-33"><a id="__codelineno-10-33" name="__codelineno-10-33" href="#__codelineno-10-33"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+</span><span id="__span-10-34"><a id="__codelineno-10-34" name="__codelineno-10-34" href="#__codelineno-10-34"></a><span class="w">    </span><span class="sd">"""Liga a coleta inteira e a desliga na ordem certa."""</span>
+</span><span id="__span-10-35"><a id="__codelineno-10-35" name="__codelineno-10-35" href="#__codelineno-10-35"></a>    <span class="k">async</span> <span class="k">with</span> <span class="n">performance</span><span class="o">.</span><span class="n">lifespan</span><span class="p">():</span>
+</span><span id="__span-10-36"><a id="__codelineno-10-36" name="__codelineno-10-36" href="#__codelineno-10-36"></a>        <span class="k">yield</span>
+</span><span id="__span-10-37"><a id="__codelineno-10-37" name="__codelineno-10-37" href="#__codelineno-10-37"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+</span><span id="__span-10-38"><a id="__codelineno-10-38" name="__codelineno-10-38" href="#__codelineno-10-38"></a>
+</span><span id="__span-10-39"><a id="__codelineno-10-39" name="__codelineno-10-39" href="#__codelineno-10-39"></a>
+</span><span id="__span-10-40"><a id="__codelineno-10-40" name="__codelineno-10-40" href="#__codelineno-10-40"></a><span class="n">orders</span><span class="p">:</span> <span class="n">APIRouter</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">()</span>
+</span><span id="__span-10-41"><a id="__codelineno-10-41" name="__codelineno-10-41" href="#__codelineno-10-41"></a>
+</span><span id="__span-10-42"><a id="__codelineno-10-42" name="__codelineno-10-42" href="#__codelineno-10-42"></a>
+</span><span id="__span-10-43"><a id="__codelineno-10-43" name="__codelineno-10-43" href="#__codelineno-10-43"></a><span class="nd">@orders</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/</span><span class="si">{order_id}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-10-44"><a id="__codelineno-10-44" name="__codelineno-10-44" href="#__codelineno-10-44"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_order</span><span class="p">(</span><span class="n">order_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+</span><span id="__span-10-45"><a id="__codelineno-10-45" name="__codelineno-10-45" href="#__codelineno-10-45"></a><span class="w">    </span><span class="sd">"""Uma rota qualquer, montada sob ``/api/orders``."""</span>
+</span><span id="__span-10-46"><a id="__codelineno-10-46" name="__codelineno-10-46" href="#__codelineno-10-46"></a>    <span class="n">request</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">auth_user</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">42</span><span class="p">}</span>
+</span><span id="__span-10-47"><a id="__codelineno-10-47" name="__codelineno-10-47" href="#__codelineno-10-47"></a>    <span class="k">return</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">order_id</span><span class="p">}</span>
+</span><span id="__span-10-48"><a id="__codelineno-10-48" name="__codelineno-10-48" href="#__codelineno-10-48"></a>
+</span><span id="__span-10-49"><a id="__codelineno-10-49" name="__codelineno-10-49" href="#__codelineno-10-49"></a>
+</span><span id="__span-10-50"><a id="__codelineno-10-50" name="__codelineno-10-50" href="#__codelineno-10-50"></a><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+</span><span id="__span-10-51"><a id="__codelineno-10-51" name="__codelineno-10-51" href="#__codelineno-10-51"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span><span class="n">orders</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/orders"</span><span class="p">)</span>
+</span><span id="__span-10-52"><a id="__codelineno-10-52" name="__codelineno-10-52" href="#__codelineno-10-52"></a><span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span>
+</span><span id="__span-10-53"><a id="__codelineno-10-53" name="__codelineno-10-53" href="#__codelineno-10-53"></a>    <span class="n">make_latency_router</span><span class="p">(</span><span class="n">store</span><span class="p">,</span> <span class="n">dependencies</span><span class="o">=</span><span class="p">[</span><span class="n">Depends</span><span class="p">(</span><span class="n">require_admin</span><span class="p">)]),</span>
+</span><span id="__span-10-54"><a id="__codelineno-10-54" name="__codelineno-10-54" href="#__codelineno-10-54"></a>    <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/metrics"</span><span class="p">,</span>
+</span><span id="__span-10-55"><a id="__codelineno-10-55" name="__codelineno-10-55" href="#__codelineno-10-55"></a><span class="p">)</span>
+</span><span id="__span-10-56"><a id="__codelineno-10-56" name="__codelineno-10-56" href="#__codelineno-10-56"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">RequestIDMiddleware</span><span class="p">)</span>
+</span><span id="__span-10-57"><a id="__codelineno-10-57" name="__codelineno-10-57" href="#__codelineno-10-57"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span>
+</span><span id="__span-10-58"><a id="__codelineno-10-58" name="__codelineno-10-58" href="#__codelineno-10-58"></a>    <span class="n">LatencyMiddleware</span><span class="p">,</span>
+</span><span id="__span-10-59"><a id="__codelineno-10-59" name="__codelineno-10-59" href="#__codelineno-10-59"></a>    <span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">,</span>
+</span><span id="__span-10-60"><a id="__codelineno-10-60" name="__codelineno-10-60" href="#__codelineno-10-60"></a>    <span class="n">attributes</span><span class="o">=</span><span class="n">principal_attributes</span><span class="p">(</span><span class="s2">"auth_user"</span><span class="p">),</span>
+</span><span id="__span-10-61"><a id="__codelineno-10-61" name="__codelineno-10-61" href="#__codelineno-10-61"></a>    <span class="n">exempt_prefixes</span><span class="o">=</span><span class="p">(</span><span class="s2">"/api/metrics"</span><span class="p">,),</span>
+</span><span id="__span-10-62"><a id="__codelineno-10-62" name="__codelineno-10-62" href="#__codelineno-10-62"></a><span class="p">)</span>
+</span><span id="__span-10-63"><a id="__codelineno-10-63" name="__codelineno-10-63" href="#__codelineno-10-63"></a><span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">EdgeQueueMiddleware</span><span class="p">,</span> <span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">)</span>
+</span></code></pre></div>
+<p>O que cada peça faz:</p>
+<ul>
+<li><code>PerformanceMetrics</code> agrupa a coleta. <code>start()</code> anexa os <code>counters</code>
+  (<code>QueryCounter</code>, <code>PoolMetrics</code>), liga o flush do <code>store</code> e os <code>monitors</code>
+  (<code>LoopLagMonitor</code>); <code>stop()</code> desliga na ordem inversa — monitores, depois o
+  <code>store.stop()</code> (que descarrega o buffer no Redis), e os counters por último.
+  As duas chamadas são idempotentes, <code>lifespan()</code> (ou <code>async with
+  performance:</code>) as compõe no lifespan do FastAPI ou do worker, e
+  <code>enabled=False</code> transforma as duas em no-op, para medir o custo da própria
+  instrumentação num teste de carga.</li>
+<li><code>EdgeQueueMiddleware</code> lê <code>X-Request-Start</code> (o <code>$msec</code> do nginx, com ou sem
+  <code>t=</code>) e grava a espera entre o proxy e o processo em <code>http.edge_queue</code>.
+  Header ausente, malformado, no futuro ou acima de <code>max_ms</code> (60 s por
+  padrão) não é medida e fica de fora. No nginx:
+  <code>proxy_set_header X-Request-Start "t=${msec}";</code>. Adicione-o por último,
+  para ser o mais externo. O parser puro é <code>edge_queue_ms(header, now)</code>.</li>
+<li><code>principal_attributes("auth_user")</code> é o extrator <code>attributes</code> pronto: lê
+  <code>request.state.auth_user.id</code> (ou <code>["id"]</code>, se for um dict) depois da
+  resposta e devolve <code>{"user_id": &lt;id ou None&gt;}</code>, sem quebrar em rota
+  pública. <code>id_field=</code> e <code>key=</code> trocam os nomes. O SDK não grava o principal
+  em <code>request.state</code> sozinho, então <code>state_attr</code> é o nome que a sua
+  dependência de auth usa.</li>
+<li><code>make_latency_router(store, dependencies=[...])</code> monta
+  <code>GET /latency?minutes=N</code>: as rotas do maior p95 para o menor, as
+  dependências que você nomear em <code>dependency_names=</code> (lidas de
+  <code>dep.&lt;nome&gt;</code>), <code>pool_wait</code>, <code>pool_hold</code> e <code>loop_lag</code>. Cada série traz
+  <code>count</code>, <code>errors</code>, média, p50, p95, p99, máximo e o <code>worst_request_id</code>
+  (o <code>request_id</code> do pior caso, que leva às linhas dele no log). Série sem
+  medição vem <code>null</code>. <code>minutes</code> tem teto em <code>store.ttl_seconds // 60</code>
+  (<code>max_minutes=</code> baixa o teto; acima do TTL a fábrica recusa).</li>
+</ul>
+<p>Rodando o exemplo com <code>fakeredis</code> no lugar do Redis, três <code>GET
+/api/orders/{id}</code> e um flush, a rota sem o header de admin respondeu <code>403</code>,
+e com ele, <code>?minutes=15</code> respondeu (números arredondados aqui):</p>
+<div class="language-json highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="p">{</span><span class="nt">"minutes"</span><span class="p">:</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="nt">"start"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-23T15:55:44.830221Z"</span><span class="p">,</span><span class="w"> </span><span class="nt">"end"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-23T16:10:44.830221Z"</span><span class="p">,</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w"> </span><span class="nt">"routes"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"count"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"errors"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"mean_ms"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.774</span><span class="p">,</span><span class="w"> </span><span class="nt">"p50_ms"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.044</span><span class="p">,</span><span class="w"> </span><span class="nt">"p95_ms"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.809</span><span class="p">,</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">             </span><span class="nt">"p99_ms"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.877</span><span class="p">,</span><span class="w"> </span><span class="nt">"max_ms"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.894</span><span class="p">,</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">             </span><span class="nt">"worst_request_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"201ea2ff-1544-440f-987b-1e37c8e92e3d"</span><span class="p">,</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">             </span><span class="nt">"method"</span><span class="p">:</span><span class="w"> </span><span class="s2">"GET"</span><span class="p">,</span><span class="w"> </span><span class="nt">"route"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/api/orders/{order_id}"</span><span class="p">}],</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w"> </span><span class="nt">"dependencies"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="nt">"pool_wait"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"pool_hold"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nt">"loop_lag"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">}</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">A rota expõe o mapa de rotas</p>
+<p>Sem <code>dependencies=</code>, <code>make_latency_router</code> levanta <code>ValueError</code> na
+construção. <code>allow_unauthenticated=True</code> é a saída nomeada para um
+ambiente local que mais ninguém alcança.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">O template da rota leva o prefixo do <code>include_router</code></p>
+<p>O <code>route</code> gravado é o template completo (<code>/api/orders/{order_id}</code>), com
+os prefixos de <code>APIRouter(prefix=...)</code> e de <code>include_router(prefix=...)</code>.
+No FastAPI que o SDK exige, <code>scope["route"].path</code> não traz esses
+prefixos; o SDK lê o contexto efetivo da rota com
+<code>tempest_fastapi_sdk.api.route_template(scope)</code>, que você também pode usar
+no seu código. Séries gravadas antes da correção ficam com o nome sem o
+prefixo.</p>
+</div>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>RedisLatencyStore</code> é um <code>MetricSink</code>: <code>record</code> acumula em memória e
@@ -13283,7 +13550,13 @@ outro lugar (uma tabela de histórico) e depois as remove do Redis.</p>
   máximo; <code>series</code> faz o mesmo passo a passo.</li>
 <li><code>buckets_ms</code> dá faixas por família; o erro de um percentil é no máximo a
   largura da faixa onde ele cai.</li>
-<li><code>closed_windows</code> + <code>delete_windows</code> são a porta para consolidar o histórico.</li>
+<li><code>closed_windows</code> + <code>delete_windows</code> são a porta para consolidar o histórico;
+  <code>unrolled_windows</code> + <code>mark_rolled</code> consolidam mantendo as janelas no Redis.</li>
+<li><code>keys(prefix)</code> lista as chaves; <code>gauges(key)</code> lista as séries de um gauge
+  com o horário do envio, e <code>gauge_stale_after_s</code> expira a série parada.</li>
+<li><code>PerformanceMetrics</code> liga e desliga a coleta na ordem certa;
+  <code>EdgeQueueMiddleware</code> mede a fila do proxy; <code>make_latency_router</code> serve o
+  relatório em JSON, atrás de <code>dependencies=</code>.</li>
 </ul>
 <p>Veja também: <a href="../metric-sinks/">Métricas: destinos plugáveis</a>,
 <a href="../metrics/">Métricas</a> e

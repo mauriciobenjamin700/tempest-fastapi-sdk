@@ -6775,6 +6775,8 @@
       
         
       
+        
+      
     
     
     
@@ -7117,6 +7119,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -15191,8 +15221,9 @@ the charge.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>When <code>amount_cents</code> is not positive, or the charge
-was never paid.</p>
+                <p>When <code>refund_reference</code> is blank (it is stripped
+first, as the adapters do), <code>amount_cents</code> is not positive,
+or the charge was never paid.</p>
               </div>
             </td>
           </tr>
@@ -16616,7 +16647,9 @@ reaches.</p>
 
 
 <a href="#tempest_fastapi_sdk.testing.fakes.storage.FakeObjectStorageClient" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FakeObjectStorageClient</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">default_bucket</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.testing.fakes.storage.DEFAULT_FAKE_BUCKET">DEFAULT_FAKE_BUCKET</span></span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">FakeObjectStorageClient</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">default_bucket</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="n"><span title="tempest_fastapi_sdk.testing.fakes.storage.DEFAULT_FAKE_BUCKET">DEFAULT_FAKE_BUCKET</span></span><span class="p">,</span> <span class="n">public_buckets</span><span class="p">:</span> <span class="n"><span title="collections.abc.Collection">Collection</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -16717,6 +16750,23 @@ SubjectErasureError: 1 object(s) of subject '42' were not deleted: ...
             </td>
             <td>
                   <code><span title="tempest_fastapi_sdk.testing.fakes.storage.DEFAULT_FAKE_BUCKET">DEFAULT_FAKE_BUCKET</span></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>public_buckets</code>
+            </td>
+            <td>
+                  <code><span title="collections.abc.Collection">Collection</span>[<span title="str">str</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Buckets a download response
+serves with <code>Cross-Origin-Resource-Policy: cross-origin</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>()</code>
             </td>
           </tr>
       </tbody>

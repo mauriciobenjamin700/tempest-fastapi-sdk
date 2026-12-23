@@ -1366,6 +1366,8 @@
       
         
       
+        
+      
     
     
     
@@ -1655,6 +1657,34 @@
     
   
     Mount the admin site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability pages
   
 
     
@@ -12978,6 +13008,14 @@ hand.</p>
 </tr>
 <tr>
 <td><code>amount_cents</code> zero or negative</td>
+<td><code>ValueError</code>, before talking to the provider</td>
+</tr>
+<tr>
+<td><code>refund_reference</code> with surrounding whitespace</td>
+<td>stripped before anything else: <code>" ticket-7 "</code> and <code>"ticket-7"</code> are the same refund</td>
+</tr>
+<tr>
+<td>blank <code>refund_reference</code></td>
 <td><code>ValueError</code>, before talking to the provider</td>
 </tr>
 </tbody>

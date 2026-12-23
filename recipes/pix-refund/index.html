@@ -6926,6 +6926,8 @@
       
         
       
+        
+      
     
     
     
@@ -7271,6 +7273,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -12975,6 +13005,14 @@ construção</strong> — sem lease, sem reler a order e comparar totais à mão
 </tr>
 <tr>
 <td><code>amount_cents</code> zero ou negativo</td>
+<td><code>ValueError</code>, antes de falar com o provedor</td>
+</tr>
+<tr>
+<td><code>refund_reference</code> com espaço nas pontas</td>
+<td>os espaços saem antes de tudo: <code>" ticket-7 "</code> e <code>"ticket-7"</code> são o mesmo estorno</td>
+</tr>
+<tr>
+<td><code>refund_reference</code> em branco</td>
 <td><code>ValueError</code>, antes de falar com o provedor</td>
 </tr>
 </tbody>

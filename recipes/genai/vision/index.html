@@ -5626,6 +5626,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visão multimodal (VLM local)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -5642,6 +5660,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#onde-esta-visionlocator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Onde está? VisionLocator
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -6812,6 +6860,8 @@
       
         
       
+        
+      
     
     
     
@@ -7157,6 +7207,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -12897,6 +12975,50 @@ com erro claro derruba o teste.</p>
 de LLaVA e Qwen2-VL. Outras famílias podem exigir um adaptador fino
 (token de placeholder de imagem, formato do chat template). Valide o
 modelo alvo antes de produção.</p>
+</div>
+<h2 id="onde-esta-visionlocator">Onde está? <code>VisionLocator</code><a class="headerlink" href="#onde-esta-visionlocator" title="Permanent link">&para;</a></h2>
+<p>Um modelo de <em>grounding</em> responde com caixas. O <code>VisionLocator</code> faz a pergunta
+no formato em que o modelo foi treinado e devolve as caixas em pixels:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.genai</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="n">QWEN2_VL_BOXES</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">GroundingResult</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">VisionLocator</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">VisionTextGenerator</span><span class="p">,</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="p">)</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="n">model</span><span class="p">:</span> <span class="n">VisionTextGenerator</span> <span class="o">=</span> <span class="n">VisionTextGenerator</span><span class="p">(</span><span class="s2">"Qwen/Qwen2-VL-2B-Instruct"</span><span class="p">)</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">locator</span><span class="p">:</span> <span class="n">VisionLocator</span> <span class="o">=</span> <span class="n">VisionLocator</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">QWEN2_VL_BOXES</span><span class="p">)</span>
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">    </span><span class="sd">"""Localiza um objeto na foto."""</span>
+</span><span id="__span-2-16"><a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>    <span class="n">result</span><span class="p">:</span> <span class="n">GroundingResult</span> <span class="o">=</span> <span class="k">await</span> <span class="n">locator</span><span class="o">.</span><span class="n">locate</span><span class="p">(</span><span class="s2">"foto.jpg"</span><span class="p">,</span> <span class="s2">"o círculo vermelho"</span><span class="p">)</span>
+</span><span id="__span-2-17"><a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>    <span class="k">for</span> <span class="n">box</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">boxes</span><span class="p">:</span>
+</span><span id="__span-2-18"><a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">box</span><span class="o">.</span><span class="n">x1</span><span class="p">,</span> <span class="n">box</span><span class="o">.</span><span class="n">y1</span><span class="p">,</span> <span class="n">box</span><span class="o">.</span><span class="n">x2</span><span class="p">,</span> <span class="n">box</span><span class="o">.</span><span class="n">y2</span><span class="p">)</span>
+</span><span id="__span-2-19"><a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a>
+</span><span id="__span-2-20"><a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>
+</span><span id="__span-2-21"><a id="__codelineno-2-21" name="__codelineno-2-21" href="#__codelineno-2-21"></a><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</span></code></pre></div>
+<p>Lista vazia quer dizer que o modelo não escreveu caixa; <code>result.answer</code> mostra o
+que ele respondeu. Caixa cortada ou ilegível levanta <code>GroundingFormatError</code>. O
+formato precisa ser o do modelo: com o errado, não há erro, só nenhuma caixa.
+<code>parse_boxes</code> lê a resposta crua, sem carregar modelo:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.genai</span><span class="w"> </span><span class="kn">import</span> <span class="n">QWEN2_VL_BOXES</span><span class="p">,</span> <span class="n">BoundingBox</span><span class="p">,</span> <span class="n">parse_boxes</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">answer</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"&lt;|box_start|&gt;(100,200),(500,600)&lt;|box_end|&gt;"</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">boxes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">BoundingBox</span><span class="p">]</span> <span class="o">=</span> <span class="n">parse_boxes</span><span class="p">(</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">answer</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">box_format</span><span class="o">=</span><span class="n">QWEN2_VL_BOXES</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">)</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">boxes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">x1</span><span class="p">,</span> <span class="n">boxes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">y1</span><span class="p">,</span> <span class="n">boxes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">x2</span><span class="p">,</span> <span class="n">boxes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">y2</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Saída: <code>100.0 100.0 500.0 300.0</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title"><code>LOCATE_ANYTHING_BOXES</code></p>
+<p>É o formato do <code>nvidia/LocateAnything-3B</code>, cujos pesos são só para
+pesquisa. Segundo o <code>tempest-agents</code>, carregar esse modelo pelo
+<code>VisionTextGenerator</code> não foi verificado.</p>
 </div>
 
 

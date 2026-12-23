@@ -102,6 +102,13 @@ uvx --from "optimum[onnxruntime]" optimum-cli export onnx \
 
 Depois aponte `model_path` para o `.onnx` gerado.
 
+!!! warning "Provider pedido que não carrega é erro"
+    Com `providers=["CUDAExecutionProvider"]`, se o ONNX Runtime não atribuir
+    esse provider à sessão, o `load` levanta `RuntimeError`, em vez de rodar
+    calado na CPU. Para aceitar a troca, passe
+    `allow_provider_fallback=True` (vira um aviso no log) e confira
+    `emb.active_providers`.
+
 ## Batch de inferência concorrente
 
 Numa GPU, rodar um item por vez desperdiça o device. `BatchScheduler`

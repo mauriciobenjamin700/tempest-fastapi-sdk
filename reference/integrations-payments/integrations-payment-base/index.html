@@ -6775,6 +6775,8 @@
       
         
       
+        
+      
     
     
     
@@ -7117,6 +7119,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -14585,7 +14615,9 @@ service's own:</p>
   service can reconcile what it recorded against what really happened.</li>
 </ul>
 <p>Use one reference per refund, unique across the account: OpenPix keys
-the refund by it as a <code>correlationID</code>.</p>
+the refund by it as a <code>correlationID</code>. Surrounding whitespace is not
+part of it — <code>" ticket-7 "</code> and <code>"ticket-7"</code> name the same refund —
+and a blank reference raises <code>ValueError</code> before any request.</p>
 
 
 <p><span class="doc-section-title">Attributes:</span></p>

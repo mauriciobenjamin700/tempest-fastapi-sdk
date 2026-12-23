@@ -1078,7 +1078,7 @@ You branch on `PaymentStatusEnum`, never on the provider's string:
 | `CHARGED_BACK` | reversed by the payer's institution |
 | `IN_ANALYSIS` | held for review |
 | `FAILED` | refused |
-| `UNKNOWN` | a state this SDK version does not classify |
+| `UNKNOWN` | a state this SDK version does not classify, or a settled charge whose paid amount is below what was due (or unreadable) |
 
 The original string is not lost: it lives in `provider_status`, which is
 what you put in the log and show to support.

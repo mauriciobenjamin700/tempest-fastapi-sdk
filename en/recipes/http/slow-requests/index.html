@@ -1366,6 +1366,8 @@
       
         
       
+        
+      
     
     
     
@@ -1655,6 +1657,34 @@
     
   
     Mount the admin site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability pages
   
 
     
@@ -13095,7 +13125,7 @@
 </tr>
 <tr>
 <td><code>layers</code></td>
-<td>Milliseconds accumulated per layer by <code>@timed</code> / <code>instrument_layer</code>, keyed <code>"&lt;layer&gt;_ms"</code> like the access log's <code>layers</code> field. Empty when nothing instrumented ran.</td>
+<td>Milliseconds accumulated per layer by <code>@timed</code> / <code>instrument_layer</code>, keyed <code>"&lt;layer&gt;_ms"</code> like the access log's <code>layers</code> field. Empty when nothing instrumented ran. With <code>DependencyMetrics(per_name_layer=True)</code>, a <code>dep.&lt;name&gt;_ms</code> per dependency called comes along with <code>dep_ms</code> (<a href="../../metric-sinks/">Metric sinks</a>).</td>
 </tr>
 <tr>
 <td><code>query_count</code>, <code>query_ms</code></td>
@@ -13132,6 +13162,7 @@
 </div>
 <h3 id="attributes-reads-the-finished-request"><code>attributes</code> reads the finished request<a class="headerlink" href="#attributes-reads-the-finished-request" title="Permanent link">&para;</a></h3>
 <p>The extractor receives the <code>Request</code> <strong>after</strong> the app answered, so it sees what the auth dependency stored on <code>request.state</code>. It is only called for slow requests, must be synchronous and cheap, and returns JSON values (<code>dict[str, JsonValue]</code>).</p>
+<p>The extractor nearly every service writes — the authenticated principal's id — ships ready: <code>attributes=principal_attributes("auth_user")</code> reads <code>request.state.auth_user.id</code> (or <code>["id"]</code> for a dict) and returns <code>{"user_id": &lt;id or None&gt;}</code>, with <code>None</code> on a public route. <code>id_field=</code> and <code>key=</code> change the names; it works on <code>LatencyMiddleware</code> too.</p>
 <h3 id="streaming-responses">Streaming responses<a class="headerlink" href="#streaming-responses" title="Permanent link">&para;</a></h3>
 <p>The duration runs until the <strong>last chunk</strong> handed to the server, not until the headers. A three-chunk <code>StreamingResponse</code> with 50 ms between chunks measures at least 150 ms (<code>tests/api/test_slow_request.py::TestStreaming</code>). That is why a stream held open on purpose (SSE) is always "slow": exempt its prefix with <code>exempt_prefixes=("/api/sse",)</code>.</p>
 <h3 id="queries-and-layers-alongside-the-access-log">Queries and layers, alongside the access log<a class="headerlink" href="#queries-and-layers-alongside-the-access-log" title="Permanent link">&para;</a></h3>

@@ -6775,6 +6775,8 @@
       
         
       
+        
+      
     
     
     
@@ -7117,6 +7119,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -14051,7 +14081,9 @@ what is left.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The refund's <code>correlationID</code>.</p>
+                <p>The refund's <code>correlationID</code>. Stripped
+before anything else, so <code>" ticket-7 "</code> and <code>"ticket-7"</code>
+find the same refund.</p>
               </div>
             </td>
             <td>
@@ -14142,7 +14174,8 @@ existing refund of another amount.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>amount_cents</code> is not positive, or the charge
+                <p>If <code>refund_reference</code> is blank or <code>amount_cents</code>
+is not positive (both before any request), or the charge
 cannot be read.</p>
               </div>
             </td>
@@ -14352,7 +14385,57 @@ type.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>is always kept.</p>
+                <p>is always kept. A settlement whose <code>pix.value</code> is below what</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="../integrations-payment-base/#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>the charge asked for (<code>valueWithDiscount</code>, else <code>value</code>), or</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="../integrations-payment-base/#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>cannot be read, is :attr:<code>PixEventTypeEnum.UNKNOWN</code> with the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td><code>charge</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="../integrations-payment-base/#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>attr:<code>PaymentStatusEnum.UNKNOWN</code>: <code>amount_cents</code> is the</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="../integrations-payment-base/#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>charge's, which a settlement check would accept (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1162" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1162">#1162</a>; up to</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+<td></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;PixPaymentEvent&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent&lt;/code&gt;)" href="../integrations-payment-base/#tempest_fastapi_sdk.integrations.payment.base.PixPaymentEvent">PixPaymentEvent</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>1.7.1 it was <code>CHARGE_PAID</code>).</p>
               </div>
             </td>
           </tr>
@@ -14423,11 +14506,15 @@ depends on v0.304.0's overlay fix, which lets <code>Payment.status</code> carry
 the <code>"APPROVED"</code> that the <code>autoApproved</code> response documents.</p>
 <p>Error mapping (the contract the wallet relies on):</p>
 <ul>
-<li>HTTP 4xx, or a payment answered <code>DENIED</code>/<code>FAILED</code> -&gt;
-  :class:<code>~tempest_fastapi_sdk.exceptions.PayoutRejectedException</code>;</li>
-<li>anything else that goes wrong — HTTP 5xx, timeout, connection error,
-  a body that does not validate — propagates unchanged, because the
-  payment may have been made.</li>
+<li>a status in :data:<code>PAYOUT_REJECTED_HTTP_STATUSES</code> whose message does
+  not say the payment exists, or a payment answered <code>DENIED</code>/<code>FAILED</code>
+  -&gt; :class:<code>~tempest_fastapi_sdk.exceptions.PayoutRejectedException</code>;</li>
+<li>anything else that goes wrong — any other <code>4xx</code> (<code>408</code>, <code>409</code>,
+  <code>425</code>, <code>429</code>...), a <code>400</code> naming a repeated <code>correlationID</code>,
+  HTTP 5xx, timeout, connection error, a body that does not validate —
+  propagates unchanged, because the payment may have been made. Up to
+  1.7.1 every <code>4xx</code> was a refusal, and the wallet gave back the
+  balance of a payout that may have left (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1160" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1160">#1160</a>).</li>
 </ul>
 
 
@@ -14652,8 +14739,20 @@ right environment, built with
             </td>
             <td>
               <div class="doc-md-description">
-                <p>On HTTP 4xx, or a <code>DENIED</code> /
-<code>FAILED</code> payment.</p>
+                <p>On a status in
+:data:<code>PAYOUT_REJECTED_HTTP_STATUSES</code> that does not say the
+payment exists, or a <code>DENIED</code> / <code>FAILED</code> payment.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="httpx.HTTPStatusError">HTTPStatusError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>On any other non-2xx answer: the payment
+may exist, and the wallet keeps the debit.</p>
               </div>
             </td>
           </tr>
@@ -15149,7 +15248,13 @@ what is left.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>The refund's idempotency key.</p>
+                <p>The refund's idempotency key.
+Stripped before anything else: the key is derived from the
+stripped text, which is also what :class:<code>PixRefund</code> hands
+back, so a retry with either spelling replays the refund.
+Up to 1.7.1 the key came from the padded text, and a refund
+sent with surrounding whitespace before the update gets a
+new key when retried after it (<a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1161" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1161">#1161</a>).</p>
               </div>
             </td>
             <td>
@@ -15283,7 +15388,8 @@ not refunded.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If <code>amount_cents</code> is not positive, or a partial
+                <p>If <code>refund_reference</code> is blank or <code>amount_cents</code>
+is not positive (both before any request), or a partial
 refund is asked of an order with no payment to address.</p>
               </div>
             </td>

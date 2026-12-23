@@ -6775,6 +6775,8 @@
       
         
       
+        
+      
     
     
     
@@ -7117,6 +7119,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -10802,6 +10832,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;is_connected
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager.from_engine" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_engine
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager.from_session_maker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;from_session_maker
       
     </span>
   </a>
@@ -21075,7 +21127,9 @@ part in :meth:<code>savepoint</code>.</p>
 
 
 <a href="#tempest_fastapi_sdk.db.repository.BaseRepository.transaction" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">transaction</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="contextlib.AbstractAsyncContextManager">AbstractAsyncContextManager</span></span><span class="p">[</span><span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">transaction</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">*</span><span class="p">,</span> <span class="n">isolation_level</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.engine.interfaces.IsolationLevel">IsolationLevel</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="contextlib.AbstractAsyncContextManager">AbstractAsyncContextManager</span></span><span class="p">[</span><span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents ">
@@ -21090,6 +21144,39 @@ session join the same block:</p>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="k">await</span> <span class="n">orders</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="k">await</span> <span class="n">items</span><span class="o">.</span><span class="n">add_all</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>   <span class="c1"># different repository, same block</span>
 </span></code></pre></div>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>isolation_level</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.engine.interfaces.IsolationLevel">IsolationLevel</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Level of the
+transaction, as in
+:func:<code>~tempest_fastapi_sdk.db.transaction.transaction</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
     <p><span class="doc-section-title">Returns:</span></p>
@@ -28516,7 +28603,7 @@ SQLite.</p>
 
 <a href="#tempest_fastapi_sdk.db.retention.purge_older_than" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">purge_older_than</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">db</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span><span class="p">,</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">db</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span> <span class="o">|</span> <span class="n"><span title="sqlalchemy.ext.asyncio.async_sessionmaker">async_sessionmaker</span></span><span class="p">[</span><span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">],</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">model</span><span class="p">:</span> <span class="n"><span title="type">type</span></span><span class="p">[</span><span class="n"><span title="object">object</span></span><span class="p">],</span>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">column</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 </span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="o">*</span><span class="p">,</span>
@@ -28534,11 +28621,13 @@ SQLite.</p>
 stops at the first batch smaller than <code>batch_size</code>. A crash halfway
 leaves the batches already committed deleted and the rest in place, so
 running it again finishes the job.</p>
-<p>The cut-off is a timezone-aware UTC <code>datetime</code>: <code>column</code> should be a
+<p>The cut-off is a timezone-aware UTC <code>datetime</code> for a
 :class:<code>~tempest_fastapi_sdk.db.UtcDateTime</code> or
 :class:<code>~tempest_fastapi_sdk.db.NaiveUtcDateTime</code> column (the
-<code>created_at</code> of :class:<code>~tempest_fastapi_sdk.BaseModel</code> is one), which
-bind an aware value on both PostgreSQL and SQLite.</p>
+<code>created_at</code> of :class:<code>~tempest_fastapi_sdk.BaseModel</code> is one), and
+for a <code>DateTime(timezone=True)</code> one. A plain <code>DateTime</code> column
+(<code>TIMESTAMP WITHOUT TIME ZONE</code>) gets the same instant as naive UTC, so
+it must hold UTC wall-clock values.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -28557,11 +28646,16 @@ bind an aware value on both PostgreSQL and SQLite.</p>
                 <code>db</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></code>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a> | <span title="sqlalchemy.ext.asyncio.async_sessionmaker">async_sessionmaker</span>[<span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Where the table lives.</p>
+                <p>Where
+the table lives: the SDK's manager, or the service's own
+<code>async_sessionmaker</code>, adopted with
+:meth:<code>~tempest_fastapi_sdk.db.AsyncDatabaseManager.from_session_maker</code>
+(each batch opens a session from it, commits on exit and rolls
+back on error).</p>
               </div>
             </td>
             <td>
@@ -28702,7 +28796,8 @@ uses the current UTC time.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>column</code> is not a column of <code>model</code>, <code>days</code>
-is negative, <code>batch_size</code> is not positive, or <code>now</code> is naive.</p>
+is negative, <code>batch_size</code> is not positive, <code>now</code> is naive, or
+a session factory is not bound to an <code>AsyncEngine</code>.</p>
               </div>
             </td>
           </tr>
@@ -34893,6 +34988,220 @@ or OpenTelemetry's SQLAlchemy instrumentor.</p>
 <div class="doc doc-object doc-function">
 
 
+<h3 id="tempest_fastapi_sdk.db.connection.AsyncDatabaseManager.from_engine" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">from_engine</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager.from_engine" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_engine</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">engine</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.AsyncEngine">AsyncEngine</span></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">session_maker</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.async_sessionmaker">async_sessionmaker</span></span><span class="p">[</span><span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Adopt an engine the service already built, instead of a URL.</p>
+<p>The manager is connected from the start and uses <code>engine</code> as is:
+:meth:<code>connect</code> creates nothing, the SQLite tuning of the URL
+constructor (WAL, busy timeout, foreign keys, Unicode case) is not
+applied, and :meth:<code>disconnect</code> leaves the engine open, because its
+owner disposes of it. Sessions share the engine's pool, so an
+in-memory SQLite database the service already holds is the one the
+manager sees.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>engine</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.ext.asyncio.AsyncEngine">AsyncEngine</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The service's engine.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>session_maker</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.ext.asyncio.async_sessionmaker">async_sessionmaker</span>[<span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span>] | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The
+service's session factory, used by :meth:<code>transaction</code> and
+the other session helpers; <code>None</code> builds one on <code>engine</code>
+with <code>expire_on_commit=False</code>.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>AsyncDatabaseManager</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A connected manager over <code>engine</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="tempest_fastapi_sdk.db.connection.AsyncDatabaseManager.from_session_maker" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">from_session_maker</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-classmethod"><code>classmethod</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager.from_session_maker" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">from_session_maker</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">session_maker</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.async_sessionmaker">async_sessionmaker</span></span><span class="p">[</span><span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">],</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Adopt the service's <code>async_sessionmaker</code> and the engine it binds.</p>
+<p>Same as :meth:<code>from_engine</code> with the engine read from the factory's
+<code>bind</code>.</p>
+
+
+<p><span class="doc-section-title">Parameters:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+          <th>Default</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                <code>session_maker</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.ext.asyncio.async_sessionmaker">async_sessionmaker</span>[<span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A factory built
+with <code>async_sessionmaker(engine, ...)</code>.</p>
+              </div>
+            </td>
+            <td>
+                <em>required</em>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    <p><span class="doc-section-title">Returns:</span></p>
+    <table>
+      <thead>
+        <tr>
+<th>Name</th>          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+<td><code>AsyncDatabaseManager</code></td>            <td>
+                  <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AsyncDatabaseManager&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.db.connection.AsyncDatabaseManager&lt;/code&gt;)" href="#tempest_fastapi_sdk.db.connection.AsyncDatabaseManager">AsyncDatabaseManager</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>A connected manager over that engine.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+<p><span class="doc-section-title">Raises:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the factory is not bound to an <code>AsyncEngine</code>.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="tempest_fastapi_sdk.db.connection.AsyncDatabaseManager.connect" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">connect</span>
 
@@ -34933,7 +35242,9 @@ or OpenTelemetry's SQLAlchemy instrumentor.</p>
     <div class="doc doc-contents ">
 
         <p>Dispose the engine and clear the session factory.</p>
-<p>Safe to call multiple times.</p>
+<p>Safe to call multiple times. A manager built by :meth:<code>from_engine</code>
+or :meth:<code>from_session_maker</code> does nothing here: the engine belongs
+to the service, which disposes of it.</p>
 
 
     </div>
@@ -46815,7 +47126,9 @@ not end up talking to the same in-memory database.</p>
   </span>
 
 <a href="#tempest_fastapi_sdk.db.transaction.transaction" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">transaction</span><span class="p">(</span><span class="n">session</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncGenerator">AsyncGenerator</span></span><span class="p">[</span><span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">transaction</span><span class="p">(</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">session</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">isolation_level</span><span class="p">:</span> <span class="n"><span title="sqlalchemy.engine.interfaces.IsolationLevel">IsolationLevel</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="collections.abc.AsyncGenerator">AsyncGenerator</span></span><span class="p">[</span><span class="n"><span title="sqlalchemy.ext.asyncio.AsyncSession">AsyncSession</span></span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -46856,6 +47169,27 @@ repository sharing this session joins the same block.</p>
             </td>
             <td>
                 <em>required</em>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>isolation_level</code>
+            </td>
+            <td>
+                  <code><span title="sqlalchemy.engine.interfaces.IsolationLevel">IsolationLevel</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Level of the transaction
+the outermost block opens, e.g. <code>"REPEATABLE READ"</code>. <code>None</code>
+keeps the engine's default. The block must then be the first
+thing the transaction does, and a nested block may only repeat
+the level of the outermost one. <code>"AUTOCOMMIT"</code> is refused. On
+SQLite every level is accepted and nothing changes.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
             </td>
           </tr>
       </tbody>
@@ -46904,6 +47238,27 @@ repository sharing this session joins the same block.</p>
         </tr>
       </thead>
       <tbody>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="ValueError">ValueError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When <code>isolation_level</code> is not an accepted level.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="RuntimeError">RuntimeError</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>When the level cannot be honoured: the session is
+already in a transaction, or an open block has another level.</p>
+              </div>
+            </td>
+          </tr>
           <tr class="doc-section-item">
             <td>
                   <code><span title="BaseException">BaseException</span></code>

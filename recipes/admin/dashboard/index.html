@@ -6804,6 +6804,8 @@
       
         
       
+        
+      
     
     
     
@@ -7288,6 +7290,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13033,6 +13063,11 @@ zera a página — e a falha vai para o log com traceback
 (<code>logger.exception</code> no logger <code>tempest_fastapi_sdk.admin.router</code>, nomeando
 o <code>label</code> do card), então o card que sumiu da tela aparece no log.</p>
 <h2 id="areas-de-indicadores-schema-service-metrics_areas">Áreas de indicadores: schema + service (<code>metrics_areas=</code>)<a class="headerlink" href="#areas-de-indicadores-schema-service-metrics_areas" title="Permanent link">&para;</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">Latência, pool e event loop</p>
+<p>Para os números que o SDK já mede há <a href="../observability/">páginas prontas</a>,
+sem schema nem service.</p>
+</div>
 <p>O <code>MetricCard</code> recebe a sessão e consulta o banco direto, card por card.
 Quando o seu service <strong>já sabe</strong> coletar os indicadores, repetir a
 consulta no admin é trabalho dobrado — e pula a camada de service. A

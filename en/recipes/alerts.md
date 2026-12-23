@@ -385,14 +385,88 @@ when every request fails.
 No headers, no query string, no request body, no IP, no `user_id`, no
 `device_id`, no task argument, no queue message body, no source line, no
 traceback local. The exception message goes
-through `redact_database_errors` and the default `RedactionPolicy` (e-mail,
-`Bearer`, JWT, `token=`/`password=`…), and the route is the template, not the
-path with the id.
+through `redact_database_errors` and
+[`BrazilianRedactionPolicy`](#cpf-cnpj-and-phone) (e-mail,
+`Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ and phone), and the route is
+the template, not the path with the id.
 
 The suite proves it with a real request: `tests/alerts/test_server_errors.py`
 sends `Authorization: Bearer headersecret`, `?api_key=querysecret` and a
 message holding an e-mail, a `token=` and a JWT, and checks that none reaches
 the e-mail.
+
+### Without the exception message
+
+Use this when the message may quote data no pattern recognizes, such as a
+person's name. With `include_message=False`, the e-mail carries the type,
+route or task, `request_id` and frames, and the summary says to read the
+message in the log:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.alerts import (
+    AlertingDeadLetterSink,
+    AlertNotifier,
+    make_server_error_alert,
+)
+
+
+def wire_alerts(app: FastAPI, notifier: AlertNotifier) -> AlertingDeadLetterSink:
+    """Alert without the exception message, in the API and the worker.
+
+    Args:
+        app (FastAPI): The application.
+        notifier (AlertNotifier): Deduplicates and delivers.
+
+    Returns:
+        AlertingDeadLetterSink: The sink for tasks.
+    """
+    register_exception_handlers(
+        app,
+        on_server_error=make_server_error_alert(notifier, include_message=False),
+    )
+    return AlertingDeadLetterSink(notifier, include_message=False)
+```
+
+The same option exists on the builders (`server_error_alert`,
+`dead_letter_alert`, `app_error_alert`) and, for app crashes, on
+`AppErrorService(..., alert_include_message=False)`. The default is `True`.
+
+Passing `policy=` **replaces** the default policy. To add a pattern of your
+own without losing CPF, CNPJ and phone, build another
+`BrazilianRedactionPolicy` with `extra_patterns=`.
+
+### CPF, CNPJ and phone
+
+The default policy recognizes no document and no phone. Use
+`BrazilianRedactionPolicy` when the service handles personal data: it takes the
+same arguments and applies the Brazilian pass after the policy's patterns.
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+print(policy.redact_text("refund of 529.982.247-25 to +5586999998888"))
+print(policy.redact_text("order 12345678901 not found"))
+```
+
+```text
+refund of [REDACTED] to [REDACTED]
+order 12345678901 not found
+```
+
+- A CPF or CNPJ **with** punctuation is always hidden, whether its check digits
+  are right or not.
+- Without punctuation, only when the check digits match, so an 11-digit order
+  number stays. The alphanumeric CNPJ is included.
+- A phone with or without `+55`, area code, parentheses, spaces or hyphen.
+  Without an area code it needs the hyphen (`99999-8888`).
+
+!!! warning "What it cannot tell apart"
+    A 10- or 11-digit number shaped like an area code plus a phone is hidden
+    too, whatever it is. And no pattern recognizes a person's name.
 
 ## Nothing here breaks the response
 

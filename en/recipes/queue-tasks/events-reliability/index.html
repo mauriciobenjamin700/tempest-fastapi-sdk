@@ -1366,6 +1366,8 @@
       
         
       
+        
+      
     
     
     
@@ -1655,6 +1657,34 @@
     
   
     Mount the admin site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability pages
   
 
     
@@ -13044,7 +13074,7 @@
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="sd">    """</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span><span class="n">QueueMetrics</span><span class="p">())</span>
 </span></code></pre></div>
-<p>Produces <code>queue_messages_total{channel,status}</code> and <code>queue_message_duration_seconds{channel}</code>. Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.</p>
+<p>Produces <code>queue_messages_total{channel,status}</code> and <code>queue_message_duration_seconds{channel}</code>. On the Redis transport the channel is <code>raw_message["channel"]</code> (pub/sub, list or stream); on a pattern subscription it is the subscribed pattern (<code>orders.*</code>), not the concrete channel, so all of them share one series. Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.</p>
 <p><code>status</code> is <code>ok</code>, <code>error</code> or <code>duplicate</code>. The last is a delivery <code>deduplicate()</code> rejected because a sibling worker held the claim: its own label, precisely so that deduplication doing its job does not inflate the error rate an alert is built on.</p>
 <h3 id="time-between-publish-and-consume">Time between publish and consume<a class="headerlink" href="#time-between-publish-and-consume" title="Permanent link">&para;</a></h3>
 <p>Use this to know how long a message waited before its handler started. Every <code>MessageBroker.publish</code> (and every <code>Publisher</code>) on a transport whose publish takes headers writes the <code>x-published-at</code> header (<code>PUBLISHED_AT_HEADER</code>) with the epoch second of the send, replacing a value you passed. With <code>measure_lag=True</code>, the consumer records the difference into <code>queue_message_lag_seconds{channel}</code>:</p>

@@ -81,3 +81,54 @@ refuses with a clear error fails the test.
     used by LLaVA and Qwen2-VL. Other families may need a thin adapter (image
     placeholder token, chat-template shape). Validate your target model before
     production.
+
+## Where is it? `VisionLocator`
+
+A *grounding* model answers with boxes. `VisionLocator` asks the question the
+way the model was trained and returns the boxes in pixels:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.genai import (
+    QWEN2_VL_BOXES,
+    GroundingResult,
+    VisionLocator,
+    VisionTextGenerator,
+)
+
+model: VisionTextGenerator = VisionTextGenerator("Qwen/Qwen2-VL-2B-Instruct")
+locator: VisionLocator = VisionLocator(model, QWEN2_VL_BOXES)
+
+
+async def main() -> None:
+    """Locate an object in the photo."""
+    result: GroundingResult = await locator.locate("photo.jpg", "the red circle")
+    for box in result.boxes:
+        print(box.x1, box.y1, box.x2, box.y2)
+
+
+asyncio.run(main())
+```
+
+An empty list means the model wrote no box; `result.answer` shows what it said.
+A cut-off or unreadable box raises `GroundingFormatError`. The format has to be
+the model's: with the wrong one there is no error, just no box. `parse_boxes`
+reads a raw answer without loading a model:
+
+```python
+from tempest_fastapi_sdk.genai import QWEN2_VL_BOXES, BoundingBox, parse_boxes
+
+answer: str = "<|box_start|>(100,200),(500,600)<|box_end|>"
+boxes: list[BoundingBox] = parse_boxes(
+    answer, width=1000, height=500, box_format=QWEN2_VL_BOXES
+)
+print(boxes[0].x1, boxes[0].y1, boxes[0].x2, boxes[0].y2)
+```
+
+Output: `100.0 100.0 500.0 300.0`.
+
+!!! warning "`LOCATE_ANYTHING_BOXES`"
+    It is the format of `nvidia/LocateAnything-3B`, whose weights are for
+    research only. According to `tempest-agents`, loading that model through
+    `VisionTextGenerator` was not checked.

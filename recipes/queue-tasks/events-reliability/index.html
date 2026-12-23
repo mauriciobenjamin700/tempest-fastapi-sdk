@@ -6932,6 +6932,8 @@
       
         
       
+        
+      
     
     
     
@@ -7277,6 +7279,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13042,7 +13072,7 @@
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="sd">    """</span>
 </span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">mq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span><span class="n">QueueMetrics</span><span class="p">())</span>
 </span></code></pre></div>
-<p>Gera <code>queue_messages_total{channel,status}</code> e <code>queue_message_duration_seconds{channel}</code>. Sem isso a taxa de falha do consumidor é invisível — a mensagem é rejeitada, o broker descarta, e nada conta.</p>
+<p>Gera <code>queue_messages_total{channel,status}</code> e <code>queue_message_duration_seconds{channel}</code>. No transporte Redis o canal é o <code>raw_message["channel"]</code> (pub/sub, list ou stream); numa assinatura por padrão é o padrão assinado (<code>orders.*</code>), não o canal concreto, então todos os canais caem numa série só. Sem isso a taxa de falha do consumidor é invisível — a mensagem é rejeitada, o broker descarta, e nada conta.</p>
 <p>O <code>status</code> é <code>ok</code>, <code>error</code> ou <code>duplicate</code>. O último é a entrega que o <code>deduplicate()</code> rejeitou porque outro worker segurava a claim: rótulo próprio justamente para que a deduplicação funcionando não engorde a taxa de erro em que o alerta se apoia.</p>
 <h3 id="tempo-entre-o-publish-e-o-consumo">Tempo entre o publish e o consumo<a class="headerlink" href="#tempo-entre-o-publish-e-o-consumo" title="Permanent link">&para;</a></h3>
 <p>Use quando quer saber quanto uma mensagem esperou antes do handler começar. Todo <code>MessageBroker.publish</code> (e todo <code>Publisher</code>) num transporte cujo publish aceita headers grava o header <code>x-published-at</code> (<code>PUBLISHED_AT_HEADER</code>) com o segundo epoch do envio, substituindo um valor que você tenha passado. Com <code>measure_lag=True</code>, o consumidor registra a diferença em <code>queue_message_lag_seconds{channel}</code>:</p>

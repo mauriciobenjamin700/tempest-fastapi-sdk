@@ -6965,6 +6965,8 @@
       
         
       
+        
+      
     
     
     
@@ -7310,6 +7312,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13093,7 +13123,7 @@
 </tr>
 <tr>
 <td><code>layers</code></td>
-<td>Milissegundos acumulados por camada pelo <code>@timed</code> / <code>instrument_layer</code>, com a chave <code>"&lt;camada&gt;_ms"</code> como no campo <code>layers</code> do access log. Vazio quando nada instrumentado rodou.</td>
+<td>Milissegundos acumulados por camada pelo <code>@timed</code> / <code>instrument_layer</code>, com a chave <code>"&lt;camada&gt;_ms"</code> como no campo <code>layers</code> do access log. Vazio quando nada instrumentado rodou. Com <code>DependencyMetrics(per_name_layer=True)</code>, além de <code>dep_ms</code> vem um <code>dep.&lt;nome&gt;_ms</code> por dependência chamada (<a href="../../metric-sinks/">Métricas: destinos plugáveis</a>).</td>
 </tr>
 <tr>
 <td><code>query_count</code>, <code>query_ms</code></td>
@@ -13130,6 +13160,7 @@
 </div>
 <h3 id="attributes-le-o-request-terminado"><code>attributes</code> lê o request terminado<a class="headerlink" href="#attributes-le-o-request-terminado" title="Permanent link">&para;</a></h3>
 <p>O extrator recebe o <code>Request</code> <strong>depois</strong> que o app respondeu, então enxerga o que a dependência de auth guardou em <code>request.state</code>. Ele só é chamado para request lento, deve ser síncrono e barato, e devolve valores JSON (<code>dict[str, JsonValue]</code>).</p>
+<p>O extrator que quase todo serviço escreve — o id do principal autenticado — já vem pronto: <code>attributes=principal_attributes("auth_user")</code> lê <code>request.state.auth_user.id</code> (ou <code>["id"]</code>, se for um dict) e devolve <code>{"user_id": &lt;id ou None&gt;}</code>, com <code>None</code> em rota pública. <code>id_field=</code> e <code>key=</code> trocam os nomes; serve também no <code>LatencyMiddleware</code>.</p>
 <h3 id="resposta-em-streaming">Resposta em streaming<a class="headerlink" href="#resposta-em-streaming" title="Permanent link">&para;</a></h3>
 <p>A duração vai até o <strong>último chunk</strong> entregue ao servidor, não até os headers. Um <code>StreamingResponse</code> de três chunks com 50 ms entre eles mede pelo menos 150 ms (<code>tests/api/test_slow_request.py::TestStreaming</code>). Por isso um stream que fica aberto de propósito (SSE) é sempre "lento": isente o prefixo dele com <code>exempt_prefixes=("/api/sse",)</code>.</p>
 <h3 id="queries-e-camadas-junto-com-o-access-log">Queries e camadas, junto com o access log<a class="headerlink" href="#queries-e-camadas-junto-com-o-access-log" title="Permanent link">&para;</a></h3>

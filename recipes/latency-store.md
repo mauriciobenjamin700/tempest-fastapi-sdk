@@ -286,6 +286,93 @@ print(estimate_percentile(buckets, 0.99, min_ms=1.0, max_ms=20.0))
 
 Imprime `10.0` e `19.8`.
 
+## Listar chaves e séries de gauge
+
+Use `keys(prefix)` e `gauges(key)` quando a página não sabe de antemão o que
+existe: toda dependência `dep.*`, toda task `tasks.<nome>`, todo `pid` que
+grava `process.rss_bytes`.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import GaugeReading, RedisLatencyStore
+
+
+class Clock:
+    """Um relógio que o exemplo avança à mão."""
+
+    def __init__(self) -> None:
+        """Começa em 2026-01-01T12:00:00Z."""
+        self.now: float = 1_767_268_800.0
+
+    def __call__(self) -> float:
+        """Devolve o instante atual em segundos da época."""
+        return self.now
+
+
+async def main() -> None:
+    """Lista chaves por prefixo e lê um gauge sem conhecer os rótulos."""
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(
+        FakeAsyncRedis(), clock=clock, gauge_stale_after_s=60
+    )
+    store.record("dep.redis", 2.0)
+    store.record("dep.openai", 900.0)
+    store.record("tasks.send_email", 120.0)
+    store.set_gauge("process.rss_bytes", 150e6, labels={"pid": "101"})
+    await store.flush()
+
+    clock.now += 120
+    store.set_gauge("process.rss_bytes", 90e6, labels={"pid": "202"})
+    await store.flush()
+
+    print(await store.keys("dep."))
+    print(await store.keys("tasks."))
+    print(await store.gauge_keys())
+    readings: list[GaugeReading] = await store.gauges("process.rss_bytes")
+    for reading in readings:
+        print(reading.labels, reading.value, reading.updated_at)
+
+
+asyncio.run(main())
+```
+
+Imprime:
+
+```text
+['dep.openai', 'dep.redis']
+['tasks.send_email']
+['process.rss_bytes']
+{'pid': '202'} 90000000.0 2026-01-01 12:02:00+00:00
+```
+
+* `keys(prefix="")` devolve, em ordem, as chaves com janela descarregada que
+  começam com `prefix` (texto puro, sem curinga). A chave sai da lista quando
+  o `delete_windows` remove a última janela dela, ou quando as janelas
+  expiram pelo TTL.
+* `gauges(key)` lê todas as séries do gauge e devolve `GaugeReading` com
+  `labels`, `value` e `updated_at`, o horário em que o worker chamou
+  `set_gauge`. `gauge_keys(prefix)` lista os gauges, como `keys` lista as
+  chaves de janela.
+* `gauge_stale_after_s=60` diz que série sem valor novo há mais de 60 s está
+  parada: `gauge` e `gauges` a deixam de fora, e todo `flush` de gauge apaga
+  as séries paradas dos gauges que escreve. Foi o que aconteceu com o
+  `pid` 101 acima.
+* `gauges(key, stale_after_s=...)` aplica outro limite só na leitura, sem
+  apagar nada. `purge_stale_gauges(stale_after_s=...)` varre os gauges que
+  nenhum worker escreve mais e devolve quantas séries removeu.
+
+!!! warning "Rótulo de alta rotação"
+    O `EXPIRE` vale para o hash inteiro do gauge, e os workers vivos o
+    renovam a cada envio. Sem `gauge_stale_after_s`, cada reinício deixa o
+    `pid` antigo no hash para sempre. Rótulo que muda a cada processo (`pid`,
+    hostname de pod) pede o `gauge_stale_after_s`.
+
+Série gravada por uma versão do SDK que ainda não guardava o horário volta
+com `updated_at=None` e nunca conta como parada.
+
 ## Como o Redis guarda as janelas
 
 Esta seção explica o que acontece no `flush`, para você dimensionar o Redis e
@@ -388,6 +475,146 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
 * `summarize_windows(windows)` faz a mesma fusão que o `summarize` sobre
   janelas que você guardou noutro lugar.
 
+Para consolidar **sem** esvaziar o store que as páginas recentes leem, use
+`unrolled_windows` e `mark_rolled` no lugar de `closed_windows` e
+`delete_windows`. A janela consolidada ganha campos `rolled:*` (o quanto
+dela já foi consolidado), continua legível por `windows`/`summarize` e sai
+pelo TTL. A próxima leitura devolve só o que chegou depois da marca. A marca
+vale só se a janela ainda tem o `rolled_count` com que foi lida, então
+repetir `mark_rolled` com a mesma leitura não muda nada. O `LatencyRollup`
+faz isso com `keep_windows=True`
+([Latência histórica no banco](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/latency-rollup.md)).
+
+## Coleta pronta: lifespan, borda e relatório JSON
+
+Use esta seção quando quiser ligar tudo de uma vez — store, monitor do event
+loop, espera na fila do proxy — e ler o resultado por uma rota JSON, sem
+escrever service nem schema.
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.api import (
+    EdgeQueueMiddleware,
+    LatencyMiddleware,
+    RequestIDMiddleware,
+    make_latency_router,
+    principal_attributes,
+)
+from tempest_fastapi_sdk.core import LoopLagMonitor
+from tempest_fastapi_sdk.metrics import PerformanceMetrics, RedisLatencyStore
+
+redis: Redis = Redis.from_url("redis://localhost:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(redis, ttl_seconds=3600)
+performance: PerformanceMetrics = PerformanceMetrics(
+    store=store,
+    monitors=[LoopLagMonitor(sink=store, block_threshold_ms=None)],
+    enabled=True,
+)
+
+
+async def require_admin(x_admin_token: str = Header(default="")) -> None:
+    """Deixa passar só quem manda o token de admin."""
+    if x_admin_token != "troque-me":
+        raise HTTPException(status_code=403)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Liga a coleta inteira e a desliga na ordem certa."""
+    async with performance.lifespan():
+        yield
+    await redis.aclose()
+
+
+orders: APIRouter = APIRouter()
+
+
+@orders.get("/{order_id}")
+async def get_order(order_id: int, request: Request) -> dict[str, int]:
+    """Uma rota qualquer, montada sob ``/api/orders``."""
+    request.state.auth_user = {"id": 42}
+    return {"id": order_id}
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+app.include_router(orders, prefix="/api/orders")
+app.include_router(
+    make_latency_router(store, dependencies=[Depends(require_admin)]),
+    prefix="/api/metrics",
+)
+app.add_middleware(RequestIDMiddleware)
+app.add_middleware(
+    LatencyMiddleware,
+    sink=store,
+    attributes=principal_attributes("auth_user"),
+    exempt_prefixes=("/api/metrics",),
+)
+app.add_middleware(EdgeQueueMiddleware, sink=store)
+```
+
+O que cada peça faz:
+
+* `PerformanceMetrics` agrupa a coleta. `start()` anexa os `counters`
+  (`QueryCounter`, `PoolMetrics`), liga o flush do `store` e os `monitors`
+  (`LoopLagMonitor`); `stop()` desliga na ordem inversa — monitores, depois o
+  `store.stop()` (que descarrega o buffer no Redis), e os counters por último.
+  As duas chamadas são idempotentes, `lifespan()` (ou `async with
+  performance:`) as compõe no lifespan do FastAPI ou do worker, e
+  `enabled=False` transforma as duas em no-op, para medir o custo da própria
+  instrumentação num teste de carga.
+* `EdgeQueueMiddleware` lê `X-Request-Start` (o `$msec` do nginx, com ou sem
+  `t=`) e grava a espera entre o proxy e o processo em `http.edge_queue`.
+  Header ausente, malformado, no futuro ou acima de `max_ms` (60 s por
+  padrão) não é medida e fica de fora. No nginx:
+  `proxy_set_header X-Request-Start "t=${msec}";`. Adicione-o por último,
+  para ser o mais externo. O parser puro é `edge_queue_ms(header, now)`.
+* `principal_attributes("auth_user")` é o extrator `attributes` pronto: lê
+  `request.state.auth_user.id` (ou `["id"]`, se for um dict) depois da
+  resposta e devolve `{"user_id": <id ou None>}`, sem quebrar em rota
+  pública. `id_field=` e `key=` trocam os nomes. O SDK não grava o principal
+  em `request.state` sozinho, então `state_attr` é o nome que a sua
+  dependência de auth usa.
+* `make_latency_router(store, dependencies=[...])` monta
+  `GET /latency?minutes=N`: as rotas do maior p95 para o menor, as
+  dependências que você nomear em `dependency_names=` (lidas de
+  `dep.<nome>`), `pool_wait`, `pool_hold` e `loop_lag`. Cada série traz
+  `count`, `errors`, média, p50, p95, p99, máximo e o `worst_request_id`
+  (o `request_id` do pior caso, que leva às linhas dele no log). Série sem
+  medição vem `null`. `minutes` tem teto em `store.ttl_seconds // 60`
+  (`max_minutes=` baixa o teto; acima do TTL a fábrica recusa).
+
+Rodando o exemplo com `fakeredis` no lugar do Redis, três `GET
+/api/orders/{id}` e um flush, a rota sem o header de admin respondeu `403`,
+e com ele, `?minutes=15` respondeu (números arredondados aqui):
+
+```json
+{"minutes": 15, "start": "2026-12-23T15:55:44.830221Z", "end": "2026-12-23T16:10:44.830221Z",
+ "routes": [{"count": 3, "errors": 0, "mean_ms": 0.774, "p50_ms": 1.044, "p95_ms": 1.809,
+             "p99_ms": 1.877, "max_ms": 1.894,
+             "worst_request_id": "201ea2ff-1544-440f-987b-1e37c8e92e3d",
+             "method": "GET", "route": "/api/orders/{order_id}"}],
+ "dependencies": [], "pool_wait": null, "pool_hold": null, "loop_lag": null}
+```
+
+!!! warning "A rota expõe o mapa de rotas"
+    Sem `dependencies=`, `make_latency_router` levanta `ValueError` na
+    construção. `allow_unauthenticated=True` é a saída nomeada para um
+    ambiente local que mais ninguém alcança.
+
+!!! note "O template da rota leva o prefixo do `include_router`"
+    O `route` gravado é o template completo (`/api/orders/{order_id}`), com
+    os prefixos de `APIRouter(prefix=...)` e de `include_router(prefix=...)`.
+    No FastAPI que o SDK exige, `scope["route"].path` não traz esses
+    prefixos; o SDK lê o contexto efetivo da rota com
+    `tempest_fastapi_sdk.api.route_template(scope)`, que você também pode usar
+    no seu código. Séries gravadas antes da correção ficam com o nome sem o
+    prefixo.
+
 ## Recap
 
 * `RedisLatencyStore` é um `MetricSink`: `record` acumula em memória e
@@ -401,7 +628,13 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
   máximo; `series` faz o mesmo passo a passo.
 * `buckets_ms` dá faixas por família; o erro de um percentil é no máximo a
   largura da faixa onde ele cai.
-* `closed_windows` + `delete_windows` são a porta para consolidar o histórico.
+* `closed_windows` + `delete_windows` são a porta para consolidar o histórico;
+  `unrolled_windows` + `mark_rolled` consolidam mantendo as janelas no Redis.
+* `keys(prefix)` lista as chaves; `gauges(key)` lista as séries de um gauge
+  com o horário do envio, e `gauge_stale_after_s` expira a série parada.
+* `PerformanceMetrics` liga e desliga a coleta na ordem certa;
+  `EdgeQueueMiddleware` mede a fila do proxy; `make_latency_router` serve o
+  relatório em JSON, atrás de `dependencies=`.
 
 Veja também: [Métricas: destinos plugáveis](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/metric-sinks.md),
 [Métricas](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/metrics.md) e

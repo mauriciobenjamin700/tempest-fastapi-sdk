@@ -45,6 +45,8 @@ What each one guarantees, with every provider:
 | amount above what is left | `PixRefundExceedsBalanceException` (409) |
 | `amount_cents=None` | refunds what is left; if nothing is left, `PixRefundExceedsBalanceException` |
 | `amount_cents` zero or negative | `ValueError`, before talking to the provider |
+| `refund_reference` with surrounding whitespace | stripped before anything else: `" ticket-7 "` and `"ticket-7"` are the same refund |
+| blank `refund_reference` | `ValueError`, before talking to the provider |
 
 `get_refunded_cents` sums the refunds the provider lists for the charge,
 except the failed ones. A refund still processing **counts**: treating it as

@@ -5799,6 +5799,7 @@ Use this table to open only the subpage for the task at hand; they are listed in
 | [Audit history](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/audit.md) | Use to show who changed what on the detail page, recent activity on the dashboard and undo from the history. |
 | [List view: counts, import and bulk edits](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/list.md) | Use to power up the list view: related counts, CSV/XLSX import, duplicate, bulk edit, lenses and counting large tables. |
 | [Dashboard: cards, indicators and map](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/dashboard.md) | Use to put business metrics on the dashboard: cards, indicator areas with thresholds and the geographic distribution map. |
+| [Observability pages](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/observability.md) | Use to get ready-made latency, pool, event loop and dependency pages over `RedisLatencyStore` or `LatencyRollup`. |
 | [Permissions: RBAC, row scope and impersonation](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/permissions.md) | Use to control who sees and does what: RBAC per model and action, row scope on reads and writes, and logging in as another user. |
 | [Timezone, concurrent edits and language](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/operator.md) | Use to show dates in the operator's timezone, stop two edits from overwriting each other and switch the interface to Portuguese. |
 | [Global search](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/search.md) | Use to search a term across every model with `search_fields` from the search box at the top of the panel. |
@@ -6506,6 +6507,10 @@ naming the card's `label`), so the card missing from the page shows up in
 the log.
 
 ## Indicator areas: schema + service (`metrics_areas=`)
+
+!!! tip "Latency, pool and event loop"
+    For the numbers the SDK already measures there are
+    [ready-made pages](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/observability.md), with no schema and no service.
 
 `MetricCard` receives the session and queries the database directly, card
 by card. When your service **already knows** how to collect the
@@ -8472,6 +8477,263 @@ Pass `auth_backend` to `make_admin_router(...)` as usual. What changes:
     routes of `make_auth_router` (see [MFA](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/mfa.md)), or when the account is
     created from the CLI, with `tempest user create --require-mfa`. Once
     enrolled, the next admin login asks for the TOTP code at `/admin/mfa`.
+
+
+---
+
+Source: https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/observability.md
+
+# Observability pages
+
+The SDK already measures per-route latency, the connection pool, the event
+loop and external dependencies, and the admin already draws indicator pages
+([`MetricsArea`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/admin/dashboard.md)). This recipe joins them: four ready-made
+pages, with no schema and no service to write.
+
+## What has to be measuring
+
+Every page reads **latency windows** recorded in a
+[`RedisLatencyStore`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md). A card whose key nothing records
+says "No data".
+
+| Key | Recorded by |
+| --- | --- |
+| `http.request` | `LatencyMiddleware(sink=store)` |
+| `pool.wait`, `pool.hold`, `pool.timeouts` | `PoolMetrics` |
+| `loop.lag` | `LoopLagMonitor(sink=store)` |
+| `dep.<name>` | `DependencyMetrics` |
+
+## Mounting the panel
+
+```python
+from fastapi import FastAPI
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk import AsyncDatabaseManager
+from tempest_fastapi_sdk.admin import (
+    AdminSite,
+    UserModelAuthBackend,
+    api_performance_area,
+    make_admin_router,
+    runtime_area,
+)
+from tempest_fastapi_sdk.api import LatencyMiddleware
+from tempest_fastapi_sdk.db import BaseUserModel
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+
+
+class OperatorModel(BaseUserModel):
+    """Who signs in to the panel."""
+
+    __tablename__ = "operators"
+
+
+db: AsyncDatabaseManager = AsyncDatabaseManager("sqlite+aiosqlite:///./app.db")
+redis: Redis = Redis.from_url("redis://127.0.0.1:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(redis, ttl_seconds=25 * 3600)
+
+site: AdminSite = AdminSite(
+    title="Operations",
+    display_timezone="America/Sao_Paulo",
+    metrics_areas=[
+        api_performance_area(store),
+        runtime_area(store, dependencies=["gateway_a"]),
+    ],
+)
+
+app: FastAPI = FastAPI()
+app.add_middleware(LatencyMiddleware, sink=store)
+app.include_router(
+    make_admin_router(
+        site,
+        db=db,
+        auth_backend=UserModelAuthBackend(OperatorModel),
+        secret_key="replace-with-a-secret-of-32-bytes-or-more",
+    )
+)
+```
+
+Start the store's flush loop in the lifespan (`store.start()` /
+`await store.stop()`), as in the [store recipe](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md). The
+pages live at `/admin/metrics/api-performance` and `/admin/metrics/runtime`,
+in the **Metrics** section of the sidebar.
+
+!!! warning "The store keeps 1 hour by default"
+    `RedisLatencyStore` windows expire after `ttl_seconds` (3600 by default),
+    so a 24 h page needs a larger `ttl_seconds`, as above. And
+    `LatencyRollup.flush()` **deletes from Redis** what it consolidated, by
+    default: in a service with a rollup, pass the rollup to every page
+    (`api_performance_area(rollup)`). With `keep_windows=True` the store
+    keeps serving the recent-hours pages, as long as `ttl_seconds` covers
+    the period.
+
+## History per day
+
+The other two pages have the from/to filter and one bar per day, in the
+site's `display_timezone`. Their natural source is the
+[`LatencyRollup`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-rollup.md), which keeps the windows in the
+database:
+
+```python
+from tempest_fastapi_sdk.admin import (
+    AdminSite,
+    api_history_area,
+    resource_history_area,
+)
+from tempest_fastapi_sdk.metrics import LatencyRollup
+
+
+def build_history_site(rollup: LatencyRollup) -> AdminSite:
+    """Build the panel with the two history pages.
+
+    Args:
+        rollup (LatencyRollup): The service's rollup.
+
+    Returns:
+        AdminSite: The panel.
+    """
+    return AdminSite(
+        display_timezone="America/Sao_Paulo",
+        metrics_areas=[
+            api_history_area(rollup, max_days=90),
+            resource_history_area(rollup, dependencies=["gateway_a"]),
+        ],
+    )
+```
+
+!!! note "Rollup granularity"
+    A window counts on the day it **starts**. With the default granularity
+    (1 hour) that matches the local day in whole-hour zones; a granularity of
+    1 day only matches a panel in UTC.
+
+## What each page shows
+
+| Factory | URL | Cards |
+| --- | --- | --- |
+| `api_performance_area` | `/metrics/api-performance` | requests, error rate, p50/p95/p99, requests and p95 per hour, slowest and busiest routes |
+| `runtime_area` | `/metrics/runtime` | pool wait and hold, timeouts, event loop lag, latency and errors per dependency |
+| `api_history_area` | `/metrics/api-history` | requests, errors, p95/p99, three series per day, slowest routes |
+| `resource_history_area` | `/metrics/resource-history` | pool, timeouts, event loop and dependencies per day |
+
+Titles follow the site's `locale` (`"en"` or `"pt-BR"`); the URL is the same
+in both. `title=` and `locale=` override them.
+
+## Color limits
+
+`thresholds=` replaces the limit of one field and keeps the others; a name the
+page does not have raises `ValueError`.
+
+```python
+from tempest_fastapi_sdk.admin import (
+    LatencyWindowSource,
+    MetricsArea,
+    Threshold,
+    api_performance_area,
+)
+
+
+def strict_api_page(source: LatencyWindowSource) -> MetricsArea:
+    """API page with a stricter p95.
+
+    Args:
+        source (LatencyWindowSource): A store or a rollup.
+
+    Returns:
+        MetricsArea: The page.
+    """
+    return api_performance_area(
+        source,
+        thresholds={"p95_ms": Threshold(200, 400, lower_is_better=True)},
+    )
+```
+
+| Field | Default (green / yellow) |
+| --- | --- |
+| `error_rate`, `dep_<name>_error_rate` | 1 / 5 % |
+| `p95_ms` | 500 / 1000 ms |
+| `p99_ms` | 1000 / 2500 ms |
+| `pool_wait_p95_ms` | 10 / 100 ms |
+| `pool_timeouts` | 0 / 0 |
+| `loop_lag_p95_ms` | 50 / 100 ms |
+| `dep_<name>_p95_ms` | 500 / 2000 ms |
+
+## Building your own page
+
+The pieces are public and work with any `LatencyWindowSource`:
+
+```python
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
+
+from tempest_fastapi_sdk.admin import (
+    MetricPartition,
+    MetricSeries,
+    day_steps,
+    ranking_from_windows,
+    series_from_windows,
+)
+from tempest_fastapi_sdk.metrics import LatencyWindow, summarize_windows
+
+zone: ZoneInfo = ZoneInfo("America/Sao_Paulo")
+window: LatencyWindow = LatencyWindow(
+    key="http.request",
+    labels={"route": "/orders"},
+    start=datetime(2026, 6, 10, 1, tzinfo=UTC),
+    window_seconds=60,
+    count=3,
+    errors=0,
+    sum_ms=1200.0,
+    min_ms=400.0,
+    max_ms=400.0,
+    buckets={"500.0": 3},
+)
+
+series: MetricSeries = series_from_windows(
+    [window],
+    day_steps(date(2026, 6, 9), date(2026, 6, 10)),
+    lambda summary: float(summary.count),
+    zone,
+)
+ranking: MetricPartition = ranking_from_windows(
+    [window], lambda s: s.p95_ms, lambda w: w.labels["route"]
+)
+
+print(series.points)
+print(ranking.segments)
+print(summarize_windows([window]).count_above(250))
+```
+
+It prints:
+
+```text
+[(datetime.date(2026, 6, 9), 3.0), (datetime.date(2026, 6, 10), 0.0)]
+[('/orders', 400.0)]
+3
+```
+
+* `series_from_windows` draws **every** step, zero where nothing ran,
+  in the zone you pass: 01:00 UTC on June 10 is June 9 in São
+  Paulo. `LatencyRollup.series` aligns in UTC and leaves empty steps out.
+* `hour_steps(now, 24, zone)` gives the hourly steps.
+* `LatencySummary.count_above(ms)` only accepts a band bound (`bounds=`,
+  `DEFAULT_LATENCY_BUCKETS_MS` by default; pass `store.bounds_for(key)` if you
+  changed them). A value inside a band raises `ValueError`, because the count
+  would be approximate.
+
+## What is not here
+
+* **Task rankings**: the ready-made pages do not build this ranking. You can
+  build it with the store's (or the rollup's) `keys("tasks.")` and
+  `ranking_from_windows`.
+* **Gauges** (`pool.in_use`, `queue.backlog`): the store keeps only the last
+  value, with no history, and the pages do not read them.
+
+## Recap
+
+* Four factories return a `MetricsArea`: pass them in `metrics_areas=`.
+* The source is the store (TTL covering the period) or the rollup.
+* Titles follow `locale`, days and hours follow `display_timezone`.
+* With no measurement, the card says "No data".
 
 
 ---
@@ -29646,14 +29908,88 @@ when every request fails.
 No headers, no query string, no request body, no IP, no `user_id`, no
 `device_id`, no task argument, no queue message body, no source line, no
 traceback local. The exception message goes
-through `redact_database_errors` and the default `RedactionPolicy` (e-mail,
-`Bearer`, JWT, `token=`/`password=`…), and the route is the template, not the
-path with the id.
+through `redact_database_errors` and
+[`BrazilianRedactionPolicy`](#cpf-cnpj-and-phone) (e-mail,
+`Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ and phone), and the route is
+the template, not the path with the id.
 
 The suite proves it with a real request: `tests/alerts/test_server_errors.py`
 sends `Authorization: Bearer headersecret`, `?api_key=querysecret` and a
 message holding an e-mail, a `token=` and a JWT, and checks that none reaches
 the e-mail.
+
+### Without the exception message
+
+Use this when the message may quote data no pattern recognizes, such as a
+person's name. With `include_message=False`, the e-mail carries the type,
+route or task, `request_id` and frames, and the summary says to read the
+message in the log:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.alerts import (
+    AlertingDeadLetterSink,
+    AlertNotifier,
+    make_server_error_alert,
+)
+
+
+def wire_alerts(app: FastAPI, notifier: AlertNotifier) -> AlertingDeadLetterSink:
+    """Alert without the exception message, in the API and the worker.
+
+    Args:
+        app (FastAPI): The application.
+        notifier (AlertNotifier): Deduplicates and delivers.
+
+    Returns:
+        AlertingDeadLetterSink: The sink for tasks.
+    """
+    register_exception_handlers(
+        app,
+        on_server_error=make_server_error_alert(notifier, include_message=False),
+    )
+    return AlertingDeadLetterSink(notifier, include_message=False)
+```
+
+The same option exists on the builders (`server_error_alert`,
+`dead_letter_alert`, `app_error_alert`) and, for app crashes, on
+`AppErrorService(..., alert_include_message=False)`. The default is `True`.
+
+Passing `policy=` **replaces** the default policy. To add a pattern of your
+own without losing CPF, CNPJ and phone, build another
+`BrazilianRedactionPolicy` with `extra_patterns=`.
+
+### CPF, CNPJ and phone
+
+The default policy recognizes no document and no phone. Use
+`BrazilianRedactionPolicy` when the service handles personal data: it takes the
+same arguments and applies the Brazilian pass after the policy's patterns.
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+print(policy.redact_text("refund of 529.982.247-25 to +5586999998888"))
+print(policy.redact_text("order 12345678901 not found"))
+```
+
+```text
+refund of [REDACTED] to [REDACTED]
+order 12345678901 not found
+```
+
+- A CPF or CNPJ **with** punctuation is always hidden, whether its check digits
+  are right or not.
+- Without punctuation, only when the check digits match, so an 11-digit order
+  number stays. The alphanumeric CNPJ is included.
+- A phone with or without `+55`, area code, parentheses, spaces or hyphen.
+  Without an area code it needs the hyphen (`99999-8888`).
+
+!!! warning "What it cannot tell apart"
+    A 10- or 11-digit number shaped like an area code plus a phone is hidden
+    too, whatever it is. And no pattern recognizes a person's name.
 
 ## Nothing here breaks the response
 
@@ -47675,7 +48011,7 @@ In production, `on_slow` enqueues instead of printing — `await queue.enqueue("
 | `route` | The route **template** (`/orders/{order_id}`). A request that matched no route (every scanner 404) gets `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), the same value as `PrometheusMiddleware`'s label — group by `route`, not by `path`. |
 | `status` | The status sent, or `500` when an exception escaped before any response. |
 | `duration_ms`, `threshold_ms`, `started_at` | The request duration, the configured limit and the request start in UTC. |
-| `layers` | Milliseconds accumulated per layer by `@timed` / `instrument_layer`, keyed `"<layer>_ms"` like the access log's `layers` field. Empty when nothing instrumented ran. |
+| `layers` | Milliseconds accumulated per layer by `@timed` / `instrument_layer`, keyed `"<layer>_ms"` like the access log's `layers` field. Empty when nothing instrumented ran. With `DependencyMetrics(per_name_layer=True)`, a `dep.<name>_ms` per dependency called comes along with `dep_ms` ([Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md)). |
 | `query_count`, `query_ms` | The request's SQL statements and their time in the driver — `null` when no `QueryCounter` is attached to any engine. |
 | `pool_wait_ms` | How long the request waited for a free connection from the SQLAlchemy pool — `null` when no `PoolMetrics` is attached (see [Pool metrics](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/pool-metrics.md)). |
 | `request_id` | The correlation id from `RequestIDMiddleware`, in either registration order. |
@@ -47696,6 +48032,8 @@ Request and response bodies never enter the sample.
 ### `attributes` reads the finished request
 
 The extractor receives the `Request` **after** the app answered, so it sees what the auth dependency stored on `request.state`. It is only called for slow requests, must be synchronous and cheap, and returns JSON values (`dict[str, JsonValue]`).
+
+The extractor nearly every service writes — the authenticated principal's id — ships ready: `attributes=principal_attributes("auth_user")` reads `request.state.auth_user.id` (or `["id"]` for a dict) and returns `{"user_id": <id or None>}`, with `None` on a public route. `id_field=` and `key=` change the names; it works on `LatencyMiddleware` too.
 
 ### Streaming responses
 
@@ -51601,6 +51939,18 @@ Piece by piece:
     `flush` well within that (every 5 minutes, for instance): a window that
     expires before the `flush` never reaches the table.
 
+!!! tip "A long period does not stall the loop"
+    `windows` selects only the columns `LatencyWindow` uses and reads in
+    batches of 500 rows (`READ_PARTITION_ROWS`), yielding to the event loop
+    between batches; `summarize` and `series` merge the windows in
+    `asyncio.to_thread` from 2000 on (`THREAD_MERGE_MIN_WINDOWS`). With 43 200
+    rows (20 routes, 90 days, hourly) in an in-memory SQLite, the longest gap
+    without the loop running went from 0.65–0.73 s to about 0.04 s, on the
+    same machine, three reads of each; what is left is Python's
+    oldest-generation garbage collection. `TestLongReads` in
+    `tests/metrics/test_rollup_keep.py` reads that volume and fails if the loop
+    spends more than 0.5 s of CPU without yielding.
+
 ## What happens if the process dies halfway
 
 `flush` has three steps per batch: the commit to the table, the
@@ -51636,6 +51986,125 @@ added to a window after the read stay for the next `flush`
     (`tq.lifespan(scheduler=True)`), which fires each schedule once even with
     several replicas.
 
+## Keep the windows in Redis
+
+Use `keep_windows=True` when the same store serves the page over the last
+hours (read from Redis) and the months of history (read from the table).
+Without it, `flush` deletes from Redis every window it consolidates, and the
+recent page goes empty.
+
+The example also uses the engine and the `async_sessionmaker` the service
+already has, and lists the table's keys:
+
+```python
+import asyncio
+from datetime import UTC, datetime
+
+from fakeredis import FakeAsyncRedis
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.metrics import (
+    LatencyRollup,
+    LatencySummary,
+    LatencySummaryMixin,
+    RedisLatencyStore,
+)
+
+
+class RouteLatencyModel(BaseModel, LatencySummaryMixin):
+    """One row per route and per hour."""
+
+    __tablename__ = "route_latency"
+
+
+class Clock:
+    """A clock the example moves by hand."""
+
+    def __init__(self) -> None:
+        """Start at 2026-01-01T12:00:05Z."""
+        self.now: float = 1_767_268_805.0
+
+    def __call__(self) -> float:
+        """Return the current epoch seconds."""
+        return self.now
+
+
+async def main() -> None:
+    """Consolidate while keeping the windows in Redis, on the service engine."""
+    engine: AsyncEngine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(BaseModel.metadata.create_all)
+    session_maker: async_sessionmaker[AsyncSession] = async_sessionmaker(
+        engine, expire_on_commit=False
+    )
+
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(FakeAsyncRedis(), clock=clock)
+    rollup: LatencyRollup = LatencyRollup(
+        store=store, model=RouteLatencyModel, db=session_maker, keep_windows=True
+    )
+    for ms in (10.0, 20.0, 30.0):
+        store.record("http.request", ms, labels={"route": "/items"})
+    store.record("tasks.send_email", 850.0)
+    await store.flush()
+
+    clock.now += 3600
+    print(await rollup.flush(), await rollup.flush())
+
+    start: datetime = datetime(2026, 1, 1, 12, tzinfo=UTC)
+    end: datetime = datetime(2026, 1, 1, 13, tzinfo=UTC)
+    recent: LatencySummary = await store.summarize("http.request", start=start, end=end)
+    history: LatencySummary = await rollup.summarize("http.request", start=start, end=end)
+    print(recent.count, history.count)
+    print(await rollup.keys("tasks."))
+    await engine.dispose()
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+2 0
+3 3
+['tasks.send_email']
+```
+
+* With `keep_windows=True`, `flush` reads `unrolled_windows` and calls
+  `mark_rolled` instead of `delete_windows`: the consolidated window stays
+  marked in Redis, readable through the store, and leaves by the TTL. The
+  second `flush` returns `0`, and the store and the table answer the same 3
+  observations.
+* An observation that reaches an already marked window is consolidated by the
+  next `flush`, into the same table row, once
+  (`test_late_observation_lands_in_the_same_row`).
+* The mark is written to the journal with the commit. A crash between the
+  commit and the mark: the next `flush` replays the mark and does not add
+  again (`test_crash_between_commit_and_mark_does_not_duplicate`). A crash
+  after the mark: replaying it changes nothing, because it applies only while
+  the window still has the `rolled_count` it was read with
+  (`test_crash_after_mark_replays_harmlessly`). Both live in
+  `tests/metrics/test_rollup_keep.py`.
+* Every `flush` reads each closed window still in Redis, marked or not, so
+  its cost follows the store's `ttl_seconds`.
+* `db=` takes the SDK's `AsyncDatabaseManager` or the service's
+  `async_sessionmaker`, adopted through
+  `AsyncDatabaseManager.from_session_maker`: same engine, same pool, and the
+  tests' in-memory SQLite is the same database. To adopt just the engine, use
+  `AsyncDatabaseManager.from_engine(engine)`. The adopted manager creates no
+  engine on `connect()` and does not close it on `disconnect()`, because it
+  belongs to the service.
+* `keys(prefix, start=..., end=...)` runs a `SELECT DISTINCT key` on the
+  table, filtered by the prefix (plain text: `%` and `_` match themselves)
+  and the period.
+
 ## The complete application
 
 Use `TaskQueue` to schedule `flush` every 5 minutes and `purge` once a day,
@@ -51665,7 +52134,7 @@ from tempest_fastapi_sdk.metrics import (
     LatencySummaryMixin,
     RedisLatencyStore,
 )
-from tempest_fastapi_sdk.tasks import CronEnum, TaskQueue
+from tempest_fastapi_sdk.tasks import TaskQueue
 
 
 class RouteLatencyModel(BaseModel, LatencySummaryMixin):
@@ -51696,16 +52165,7 @@ rollup: LatencyRollup = LatencyRollup(
 tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1", resources=[db])
 
 
-@tq.cron(CronEnum.EVERY_5_MINUTES)
-async def consolidate_latency() -> int:
-    """Copy the closed windows from Redis into the table."""
-    return await rollup.flush()
-
-
-@tq.cron(CronEnum.DAILY_MIDNIGHT)
-async def purge_latency() -> int:
-    """Delete summaries older than a year and samples older than 30 days."""
-    return await rollup.purge()
+tq.schedule_rollup(rollup)
 
 
 async def task_queue() -> AsyncIterator[TaskQueue]:
@@ -51796,9 +52256,12 @@ site: AdminSite = AdminSite(
 )
 ```
 
-* `@tq.cron(CronEnum.EVERY_5_MINUTES)` registers the `flush`;
-  `tq.lifespan(scheduler=True)` runs the scheduler in the web process behind a
-  Redis lease, so only one replica consolidates.
+* `tq.schedule_rollup(rollup)` registers the tasks `latency_rollup:flush`
+  (every 5 min) and `latency_rollup:purge` (at midnight UTC); tune with
+  `flush_cron=`, `purge_cron=` (`None` registers no purge),
+  `cron_offset=` and `name=`, one per rollup on the same queue.
+  `tq.lifespan(scheduler=True)` runs the scheduler in the web process
+  behind a Redis lease, so only one replica schedules.
 * `purge()` deletes the `route_latency` rows whose `window_start` is older
   than `retention_days` (the period the row describes, so consolidating an old
   period late does not extend its life) and the `slow_requests` rows whose
@@ -51857,9 +52320,13 @@ Prints:
   transaction; no batch holds the table for long.
 * If it dies halfway, the committed batches stay deleted and the rest stays
   in place; running it again finishes the job.
-* The column should be `UtcDateTime` or `NaiveUtcDateTime` (the `BaseModel`
-  `created_at` is one), which accept the UTC cut-off on SQLite and
-  PostgreSQL.
+* The column can be `UtcDateTime` or `NaiveUtcDateTime` (the `BaseModel`
+  `created_at` is one) or `DateTime(timezone=True)`, which get the UTC
+  cut-off with its offset. A `DateTime` column without time zone
+  (`TIMESTAMP WITHOUT TIME ZONE`) gets the same instant without offset, in
+  UTC, because asyncpg refuses an aware value there; its values must be UTC
+  (`test_naive_column_gets_a_naive_cutoff` in `tests/db/test_retention.py`).
+* `db=` also takes the service's `async_sessionmaker`.
 
 ## Recap
 
@@ -51868,11 +52335,15 @@ Prints:
 * `LatencyRollup.flush()` consolidates at the chosen granularity, writes the
   journal in the same commit and only then deletes from Redis; a crash
   between the commit and the delete counts nothing twice.
-* `summarize()` and `series()` read from the table with the store's math.
+* `summarize()` and `series()` read from the table with the store's math, in
+  batches, without stalling the loop over a long period.
+* `keep_windows=True` marks instead of deleting, so recent pages keep reading
+  the store; `keys()` lists the table's keys; `db=` takes the service's
+  `async_sessionmaker`.
 * `purge()` applies `retention_days` to the summaries and
   `sample_retention_days` to the samples; `purge_older_than` does the same for
   any table.
-* Schedule `flush` and `purge` with `@tq.cron` and the scheduler lease.
+* Schedule `flush` and `purge` with `tq.schedule_rollup` and the scheduler lease.
 
 See also: [Latency per route in Redis](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md),
 [Queues and tasks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/queue-tasks.md) and
@@ -52168,6 +52639,93 @@ print(estimate_percentile(buckets, 0.99, min_ms=1.0, max_ms=20.0))
 
 Prints `10.0` and `19.8`.
 
+## List keys and gauge series
+
+Use `keys(prefix)` and `gauges(key)` when the page does not know in advance
+what exists: every `dep.*` dependency, every `tasks.<name>` job, every `pid`
+writing `process.rss_bytes`.
+
+```python
+import asyncio
+
+from fakeredis import FakeAsyncRedis
+
+from tempest_fastapi_sdk.metrics import GaugeReading, RedisLatencyStore
+
+
+class Clock:
+    """A clock the example moves by hand."""
+
+    def __init__(self) -> None:
+        """Start at 2026-01-01T12:00:00Z."""
+        self.now: float = 1_767_268_800.0
+
+    def __call__(self) -> float:
+        """Return the current epoch seconds."""
+        return self.now
+
+
+async def main() -> None:
+    """List keys by prefix and read a gauge without knowing its labels."""
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(
+        FakeAsyncRedis(), clock=clock, gauge_stale_after_s=60
+    )
+    store.record("dep.redis", 2.0)
+    store.record("dep.openai", 900.0)
+    store.record("tasks.send_email", 120.0)
+    store.set_gauge("process.rss_bytes", 150e6, labels={"pid": "101"})
+    await store.flush()
+
+    clock.now += 120
+    store.set_gauge("process.rss_bytes", 90e6, labels={"pid": "202"})
+    await store.flush()
+
+    print(await store.keys("dep."))
+    print(await store.keys("tasks."))
+    print(await store.gauge_keys())
+    readings: list[GaugeReading] = await store.gauges("process.rss_bytes")
+    for reading in readings:
+        print(reading.labels, reading.value, reading.updated_at)
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+['dep.openai', 'dep.redis']
+['tasks.send_email']
+['process.rss_bytes']
+{'pid': '202'} 90000000.0 2026-01-01 12:02:00+00:00
+```
+
+* `keys(prefix="")` returns, sorted, the keys with flushed windows that start
+  with `prefix` (plain text, no wildcard). A key leaves the list when
+  `delete_windows` removes its last window, or when its windows expire by the
+  TTL.
+* `gauges(key)` reads every series of the gauge and returns `GaugeReading`
+  with `labels`, `value` and `updated_at`, the moment the worker called
+  `set_gauge`. `gauge_keys(prefix)` lists the gauges, as `keys` lists window
+  keys.
+* `gauge_stale_after_s=60` says a series without a new value for more than
+  60 s is stale: `gauge` and `gauges` leave it out, and every gauge flush
+  deletes the stale series of the gauges it writes. That is what happened to
+  `pid` 101 above.
+* `gauges(key, stale_after_s=...)` applies another limit on read only,
+  deleting nothing. `purge_stale_gauges(stale_after_s=...)` sweeps the gauges
+  no worker writes any more and returns how many series it removed.
+
+!!! warning "High-turnover labels"
+    The `EXPIRE` covers the gauge's whole hash, and live workers renew it on
+    every write. Without `gauge_stale_after_s`, every restart leaves the old
+    `pid` in the hash forever. A label that changes per process (`pid`, pod
+    hostname) calls for `gauge_stale_after_s`.
+
+A series written by an SDK version that did not store the time yet comes back
+with `updated_at=None` and never counts as stale.
+
 ## How Redis keeps the windows
 
 This section explains what happens on `flush`, so you can size Redis and know
@@ -52269,6 +52827,147 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
 * `summarize_windows(windows)` does the same merge as `summarize`, over
   windows you kept elsewhere.
 
+To consolidate **without** emptying the store the recent pages read, use
+`unrolled_windows` and `mark_rolled` instead of `closed_windows` and
+`delete_windows`. The consolidated window gets `rolled:*` fields (how much of
+it was consolidated), stays readable through `windows`/`summarize` and leaves
+by the TTL. The next read returns only what arrived after the mark. The mark
+applies only while the window still has the `rolled_count` it was read with,
+so repeating `mark_rolled` with the same read changes nothing.
+`LatencyRollup` does this with `keep_windows=True`
+([Latency history in the database](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-rollup.md)).
+
+## Ready-made collection: lifespan, edge and JSON report
+
+Use this section to turn everything on at once — store, event loop monitor,
+the wait in the proxy's queue — and read the result through a JSON route,
+without writing a service or a schema.
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.api import (
+    EdgeQueueMiddleware,
+    LatencyMiddleware,
+    RequestIDMiddleware,
+    make_latency_router,
+    principal_attributes,
+)
+from tempest_fastapi_sdk.core import LoopLagMonitor
+from tempest_fastapi_sdk.metrics import PerformanceMetrics, RedisLatencyStore
+
+redis: Redis = Redis.from_url("redis://localhost:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(redis, ttl_seconds=3600)
+performance: PerformanceMetrics = PerformanceMetrics(
+    store=store,
+    monitors=[LoopLagMonitor(sink=store, block_threshold_ms=None)],
+    enabled=True,
+)
+
+
+async def require_admin(x_admin_token: str = Header(default="")) -> None:
+    """Let through only callers with the admin token."""
+    if x_admin_token != "change-me":
+        raise HTTPException(status_code=403)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Turn the whole collection on, and off in the right order."""
+    async with performance.lifespan():
+        yield
+    await redis.aclose()
+
+
+orders: APIRouter = APIRouter()
+
+
+@orders.get("/{order_id}")
+async def get_order(order_id: int, request: Request) -> dict[str, int]:
+    """Any route, mounted under ``/api/orders``."""
+    request.state.auth_user = {"id": 42}
+    return {"id": order_id}
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+app.include_router(orders, prefix="/api/orders")
+app.include_router(
+    make_latency_router(store, dependencies=[Depends(require_admin)]),
+    prefix="/api/metrics",
+)
+app.add_middleware(RequestIDMiddleware)
+app.add_middleware(
+    LatencyMiddleware,
+    sink=store,
+    attributes=principal_attributes("auth_user"),
+    exempt_prefixes=("/api/metrics",),
+)
+app.add_middleware(EdgeQueueMiddleware, sink=store)
+```
+
+What each piece does:
+
+* `PerformanceMetrics` groups the collection. `start()` attaches the
+  `counters` (`QueryCounter`, `PoolMetrics`), starts the `store` flush and
+  the `monitors` (`LoopLagMonitor`); `stop()` shuts down in reverse — the
+  monitors, then `store.stop()` (which drains the buffer into Redis), and the
+  counters last. Both are idempotent, `lifespan()` (or `async with
+  performance:`) composes them into the FastAPI or worker lifespan, and
+  `enabled=False` turns both into no-ops, to measure what the instrumentation
+  itself costs in a load test.
+* `EdgeQueueMiddleware` reads `X-Request-Start` (nginx's `$msec`, with or
+  without `t=`) and records the wait between the proxy and the process under
+  `http.edge_queue`. A missing or malformed header, one in the future, or a
+  wait above `max_ms` (60 s by default) is not a measurement and is left
+  out. In nginx: `proxy_set_header X-Request-Start "t=${msec}";`. Add it
+  last, so it is the outermost. The pure parser is `edge_queue_ms(header,
+  now)`.
+* `principal_attributes("auth_user")` is the ready `attributes` extractor:
+  it reads `request.state.auth_user.id` (or `["id"]` for a dict) after the
+  response and returns `{"user_id": <id or None>}`, without breaking on a
+  public route. `id_field=` and `key=` change the names. The SDK does not
+  store the principal on `request.state` by itself, so `state_attr` is the
+  name your auth dependency uses.
+* `make_latency_router(store, dependencies=[...])` mounts
+  `GET /latency?minutes=N`: routes from the highest p95 down, the
+  dependencies you name in `dependency_names=` (read from `dep.<name>`),
+  `pool_wait`, `pool_hold` and `loop_lag`. Each series carries `count`,
+  `errors`, mean, p50, p95, p99, max and `worst_request_id` (the worst
+  case's `request_id`, which leads to its log lines). A series without
+  measurements is `null`. `minutes` is capped at `store.ttl_seconds // 60`
+  (`max_minutes=` lowers the cap; above the TTL the factory refuses).
+
+Running the example with `fakeredis` in place of Redis, three `GET
+/api/orders/{id}` and a flush, the route answered `403` without the admin
+header, and with it `?minutes=15` answered (numbers rounded here):
+
+```json
+{"minutes": 15, "start": "2026-12-23T15:55:44.830221Z", "end": "2026-12-23T16:10:44.830221Z",
+ "routes": [{"count": 3, "errors": 0, "mean_ms": 0.774, "p50_ms": 1.044, "p95_ms": 1.809,
+             "p99_ms": 1.877, "max_ms": 1.894,
+             "worst_request_id": "201ea2ff-1544-440f-987b-1e37c8e92e3d",
+             "method": "GET", "route": "/api/orders/{order_id}"}],
+ "dependencies": [], "pool_wait": null, "pool_hold": null, "loop_lag": null}
+```
+
+!!! warning "The route exposes the route map"
+    Without `dependencies=`, `make_latency_router` raises `ValueError` at
+    construction. `allow_unauthenticated=True` is the named way out for a
+    local environment nothing else reaches.
+
+!!! note "The route template carries the `include_router` prefix"
+    The recorded `route` is the full template (`/api/orders/{order_id}`),
+    with the prefixes of `APIRouter(prefix=...)` and
+    `include_router(prefix=...)`. On the FastAPI the SDK requires,
+    `scope["route"].path` lacks those prefixes; the SDK reads the route's
+    effective context with `tempest_fastapi_sdk.api.route_template(scope)`,
+    which your code can use too. Series recorded before the fix keep the
+    name without the prefix.
+
 ## Recap
 
 * `RedisLatencyStore` is a `MetricSink`: `record` accumulates in memory and
@@ -52283,7 +52982,14 @@ task.send_email {} 2026-01-01T12:00:00+00:00 1
   exemplar; `series` does the same step by step.
 * `buckets_ms` gives bands per family; a percentile's error is at most the
   width of the band it falls in.
-* `closed_windows` + `delete_windows` are the door to consolidating history.
+* `closed_windows` + `delete_windows` are the door to consolidating history;
+  `unrolled_windows` + `mark_rolled` consolidate while keeping the windows in
+  Redis.
+* `keys(prefix)` lists the keys; `gauges(key)` lists a gauge's series with the
+  time each was set, and `gauge_stale_after_s` expires a stale series.
+* `PerformanceMetrics` starts and stops the collection in the right order;
+  `EdgeQueueMiddleware` measures the proxy queue; `make_latency_router` serves
+  the JSON report, behind `dependencies=`.
 
 See also: [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md), [Metrics](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metrics.md) and
 [Layer observability](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/layer-observability.md).
@@ -58580,6 +59286,78 @@ In production, without `inner`, the transport builds an
 `deps.sync_transport("geocoder")`, with the same key, labels and outcomes.
 The tests are in `tests/metrics/test_dependency.py`.
 
+### Which dependency held the request: `per_name_layer`
+
+Use `per_name_layer=True` when the slow sample has to say **which**
+dependency spent the time, not only the sum. Without it, every dependency
+adds up into one layer, and a route that calls a gateway and an LLM shows a
+`dep_ms` that does not tell them apart. With it, each duration also lands in
+`dep.<name>`.
+
+```python
+import asyncio
+
+import httpx
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import SlowRequestMiddleware, SlowRequestSample
+from tempest_fastapi_sdk.metrics import DependencyMetrics, RecordingSink
+
+deps: DependencyMetrics = DependencyMetrics(RecordingSink(), per_name_layer=True)
+
+
+def fake_gateway(request: httpx.Request) -> httpx.Response:
+    """Simulate the gateway answering 200."""
+    return httpx.Response(200, json={"id": "ch_1"}, request=request)
+
+
+app: FastAPI = FastAPI()
+
+
+@app.post("/checkout")
+async def checkout() -> dict[str, str]:
+    """Call the gateway and the LLM, both measured."""
+    transport: httpx.AsyncBaseTransport = deps.transport(
+        "payments", inner=httpx.MockTransport(fake_gateway)
+    )
+    async with httpx.AsyncClient(transport=transport) as client:
+        await client.post("https://api.gateway.test/charges")
+    async with deps.track("llm", op="chat"):
+        await asyncio.sleep(0.2)
+    return {"status": "ok"}
+
+
+def report(sample: SlowRequestSample) -> None:
+    """Print the slow sample's layers."""
+    print(sorted(sample.layers))
+
+
+app.add_middleware(SlowRequestMiddleware, threshold_ms=100, on_slow=report)
+
+
+async def main() -> None:
+    """Run one slow checkout."""
+    transport: httpx.ASGITransport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://t") as client:
+        await client.post("/checkout")
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+['dep.llm_ms', 'dep.payments_ms', 'dep_ms']
+```
+
+`dep_ms` is still the total, and each `dep.<name>_ms` is that dependency's
+share — in the `SlowRequestSample`'s `layers` and in the access log's. The
+sink series do not change (`dep.payments`, `dep.llm`). It is off by default
+because it adds one key per dependency to every sample and log line; the
+cardinality stays bounded by the number of names, which are already logical
+identifiers. The tests are in `tests/metrics/test_dependency_per_name_layer.py`.
+
 ## Write your own sink
 
 Use your own sink when the destination is not Prometheus: a Redis
@@ -58978,10 +59756,122 @@ Individual collectors are also available: `MetricsUtils.cpu(interval=...)`, `Met
     or a mount that vanished. Callers passing several paths **and** wanting to
     fail ask for `disks(paths, strict=True)` (or `disks_async(paths, strict=True)`).
 
+## #3 Periodic probes — CPU, memory, disk and Redis over time
+
+`MetricsUtils` answers with the value of this instant. For a dashboard with
+the series, three probes read on an interval and publish gauges to a
+[`MetricSink`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md), with the same idempotent `start()`/`stop()`
+as `QueueBacklogProbe`:
+
+| Probe | Gauges | Default interval | Extra |
+| --- | --- | --- | --- |
+| `HostResourceProbe` | `host.cpu_percent`, `host.memory_percent`, `host.disk_percent` | 60 s | `[metrics]` |
+| `ProcessResourceProbe` | `process.cpu_percent`, `process.rss_bytes` (label `pid`) | 30 s | `[metrics]` |
+| `RedisInfoProbe` | `redis.used_memory_bytes`, `redis.connected_clients` | 30 s | Redis client (`[cache]`) |
+
+```python
+# src/api/app.py
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.metrics import (
+    HostResourceProbe,
+    ProcessResourceProbe,
+    RedisInfoProbe,
+    RedisLatencyStore,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Run the probes with the application."""
+    redis = Redis.from_url("redis://localhost:6379/0")
+    store = RedisLatencyStore(redis)
+    probes = [
+        HostResourceProbe(sink=store, disk_path="/", history=True),
+        ProcessResourceProbe(sink=store, labels={"role": "api"}, history=True),
+        RedisInfoProbe(redis, sink=store, history=True),
+    ]
+    store.start()
+    for probe in probes:
+        probe.start()
+    yield
+    for probe in probes:
+        await probe.stop()
+    await store.stop()
+    await redis.aclose()
+
+
+app = FastAPI(lifespan=lifespan)
+```
+
+`RedisInfoProbe` takes other fields with
+`fields=(RedisInfoFieldEnum.MAXMEMORY, ...)`: `MAXMEMORY` (`0` means no
+limit), `BLOCKED_CLIENTS` and `EVICTED_KEYS` (total since the server started).
+It reads only the `INFO` sections those fields need. A cluster client is not
+supported.
+
+### History: `history=True`
+
+A gauge keeps only the current value. With `history=True` the probe also
+passes every reading to `sink.record()`, so `RedisLatencyStore` aggregates it
+per window and [`LatencyRollup`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-rollup.md) keeps the hourly mean and
+maximum in the table.
+
+The value goes in unconverted: in `summarize("host.cpu_percent", ...)`, the
+`mean_ms` and `max_ms` fields are in the unit of the gauge (percent, bytes,
+clients), despite the suffix. Percentiles come from the store's bands; set
+`buckets_ms` for one of these keys before using its p95.
+
+!!! warning "Do not use `history=True` with `PrometheusSink`"
+    `PrometheusSink` divides what `record` receives by 1000, because it reads
+    the value as milliseconds. The gauge history already lives in the
+    Prometheus server.
+
+### One process or the machine
+
+`MetricsUtils.process(pid=None)` reads one process (this one by default)
+without blocking and returns `ProcessMetrics` (`cpu_percent`, `rss_bytes`,
+`vms_bytes`, `num_threads`, `num_fds`, `pid`):
+
+```python
+from tempest_fastapi_sdk.utils import MetricsUtils, ProcessMetrics
+
+MetricsUtils.process()
+later: ProcessMetrics = MetricsUtils.process()
+print(later.pid, later.cpu_percent, later.rss_bytes)
+```
+
+- `cpu_percent` is the use since the previous reading of the same PID, so the
+  first call returns `0.0`. It is per core, as in `top`: four busy threads
+  pass 100.
+- For the same reason `HostResourceProbe` and `ProcessResourceProbe` wait one
+  interval before their first reading. `RedisInfoProbe` reads as it starts.
+- `num_fds` is `None` where the system does not report it (Windows).
+
+!!! warning "In a container, `host.*` is the whole machine"
+    `psutil` reads `/proc`, which knows nothing about the cgroup limit: in a
+    container run with `--memory 256m --cpus 1` on a 24-CPU machine, it
+    reported the 24 CPUs and the machine's total memory. For what your service
+    uses, run `ProcessResourceProbe`.
+
+!!! info "Several workers"
+    Start `ProcessResourceProbe` in every worker: the `pid` label keeps the
+    series apart. `HostResourceProbe` and `RedisInfoProbe` measure the same
+    thing in all of them; in the gauge the last one wins, with no sum, and in
+    the history the sample count grows with the number of workers.
+
+A failed reading becomes one log line and the next round runs. `RedisInfoProbe`
+logs only the class name of the error, without the URL or the password.
+
 ## Recap
 
 - **Path #1 (`[prometheus]`)** — `PrometheusMiddleware` + `make_prometheus_router` expose RED/USE series (`http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`) on a scrape-ready `GET /metrics`. This is what you turn on in production — with `dependencies=[make_token_dependency(token)]`, because without it the endpoint is public.
 - **Path #2 (`[metrics]`)** — `MetricsUtils` gives an instant CPU / memory / disk / GPU snapshot on a custom endpoint. No Prometheus exporter — it's the on-demand photo of the host.
+- **Path #3** — `HostResourceProbe`, `ProcessResourceProbe` and `RedisInfoProbe` publish gauges to a `MetricSink`; with `history=True` the value also goes into the history.
 
 ## Next steps
 
@@ -69644,7 +70534,7 @@ You branch on `PaymentStatusEnum`, never on the provider's string:
 | `CHARGED_BACK` | reversed by the payer's institution |
 | `IN_ANALYSIS` | held for review |
 | `FAILED` | refused |
-| `UNKNOWN` | a state this SDK version does not classify |
+| `UNKNOWN` | a state this SDK version does not classify, or a settled charge whose paid amount is below what was due (or unreadable) |
 
 The original string is not lost: it lives in `provider_status`, which is
 what you put in the log and show to support.
@@ -70036,6 +70926,8 @@ What each one guarantees, with every provider:
 | amount above what is left | `PixRefundExceedsBalanceException` (409) |
 | `amount_cents=None` | refunds what is left; if nothing is left, `PixRefundExceedsBalanceException` |
 | `amount_cents` zero or negative | `ValueError`, before talking to the provider |
+| `refund_reference` with surrounding whitespace | stripped before anything else: `" ticket-7 "` and `"ticket-7"` are the same refund |
+| blank `refund_reference` | `ValueError`, before talking to the provider |
 
 `get_refunded_cents` sums the refunds the provider lists for the charge,
 except the failed ones. A refund still processing **counts**: treating it as
@@ -71879,6 +72771,31 @@ with the middleware removed, **1**.
     `SendTaskError` right away. Keep the name in a constant next to the task
     (`*_TASK_NAME`) and use the same string in the API.
 
+### With a raw TaskIQ broker
+
+A service that builds its own broker, without a `TaskQueue`, uses the free
+function `enqueue_by_name(broker, name, ...)`. The `TaskQueue` method
+delegates to it.
+
+```python
+from taskiq import AsyncBroker
+from taskiq_redis import RedisStreamBroker
+
+from tempest_fastapi_sdk.tasks import enqueue_by_name
+
+broker: AsyncBroker = RedisStreamBroker("redis://localhost:6379/0")
+
+
+async def publish_welcome(email: str) -> None:
+    """Send the welcome e-mail by name, with the broker already started."""
+    await enqueue_by_name(broker, "users:send_welcome", to=email, name="Ana")
+```
+
+`broker` and the name are positional-only, so a task may have arguments with
+those names. The message carries no labels: a `TaskQueue` worker restores
+them as described above; on a raw-broker worker, install
+`make_registered_labels_middleware()` if the tasks use retry or `timeout`.
+
 ## Worker resources — `on_startup` / `on_shutdown`
 
 FastAPI's `lifespan` **does not run in the worker**. Without it the
@@ -72114,7 +73031,7 @@ def wire_metrics(mq: MessageBroker) -> None:
     mq.enable_metrics(QueueMetrics())
 ```
 
-Produces `queue_messages_total{channel,status}` and `queue_message_duration_seconds{channel}`. Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.
+Produces `queue_messages_total{channel,status}` and `queue_message_duration_seconds{channel}`. On the Redis transport the channel is `raw_message["channel"]` (pub/sub, list or stream); on a pattern subscription it is the subscribed pattern (`orders.*`), not the concrete channel, so all of them share one series. Without it the consumer failure rate is invisible — the message is rejected, the broker discards it, and nothing counts.
 
 `status` is `ok`, `error` or `duplicate`. The last is a delivery `deduplicate()` rejected because a sibling worker held the claim: its own label, precisely so that deduplication doing its job does not inflate the error rate an alert is built on.
 
@@ -73189,6 +74106,46 @@ tq.enable_metrics(TaskMetrics(registry=registry))   # tasks_runs_total{task,stat
 
 To also send task durations to the other measurers' destination (a `MetricSink`), pass `sink=`; with `prometheus=False` they go to the sink only. See [Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md).
 
+## Worker measurements that survive a restart
+
+Use this when the sink has to be started and stopped with the worker, like
+[`RedisLatencyStore`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/latency-store.md). The worker does not run FastAPI's
+lifespan; with `manage_sink=True`, `enable_metrics` does it instead:
+
+```python
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.cache import AsyncRedisManager
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+from tempest_fastapi_sdk.tasks import TaskMetrics, TaskQueue
+
+redis: Redis = Redis.from_url("redis://localhost:6379/0")
+cache: AsyncRedisManager = AsyncRedisManager("redis://localhost:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(redis)
+
+tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1")
+tq.enable_metrics(
+    TaskMetrics(sink=store, prometheus=False),
+    resources=[cache],
+    manage_sink=True,
+)
+```
+
+- A sink with `start` and `stop` (also inside a `FanOutSink`): the worker
+  calls `start` on startup and `stop` on shutdown. `stop` runs **before** the
+  other shutdown hooks registered so far, so the last flush happens with the
+  resources still connected, whether they came from the constructor's
+  `resources=`, from `use()` or from `enable_metrics` itself. Verified with a
+  real Redis and a `taskiq` worker stopped with `SIGTERM` right after the task
+  (`tests/tasks/test_worker_lifecycle_live.py`).
+- `resources=` are connected on startup and disconnected on shutdown. Do not
+  repeat them in `use()`, or they connect twice.
+- With the in-memory broker the "worker" is the enqueuing process, usually
+  the web application, which owns its resources: neither `resources` nor the
+  sink is touched.
+- Without `manage_sink=True` (the default), `start`/`stop` stay with you.
+  A service that already wires the sink by hand changes nothing.
+
 ## Queue wait, scheduler delay and backlog
 
 Use this when the question is "are we short of workers?" or "is the scheduler running late?". Duration alone cannot answer it: a 200 ms task that waited four minutes in the queue looks healthy on the dashboard.
@@ -73223,6 +74180,10 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 
 !!! note "Wall clock and skew"
     Sending and running happen in different processes (and usually different machines), so both sides read the wall clock (`time.time()`). Clock skew between the machines goes straight into the number; a negative difference is recorded as `0`. The same holds for `queue.oldest_age_s`, which compares the stream id's time (the Redis clock) with this process's clock.
+
+The probe also takes a raw TaskIQ broker
+(`QueueBacklogProbe(broker, sink=sink)`), for a service that does not use
+`TaskQueue`. It only reads the broker: no middleware is installed.
 
 What each broker answers:
 
@@ -73564,6 +74525,34 @@ taskiq scheduler src.tasks:scheduler
     the process never starts. The same holds for any dotted path
     (`tq.scheduler`, `scheduler.scheduler`). Hence the `broker = tq.broker`
     above.
+
+## Dead consumers on Redis Streams
+
+Each worker process joins the consumer group under a new UUID, and Redis only
+drops a consumer on `XGROUP DELCONSUMER`. Without cleanup the group grows with
+every restart. `TaskQueue.redis` cleans it up: on worker startup and every
+`DEFAULT_CONSUMER_CLEANUP_INTERVAL` (10 min), it removes from each stream the
+consumers with **nothing pending** that have been idle for longer than
+`stale_consumer_idle` (1 h).
+
+```python
+from datetime import timedelta
+
+from tempest_fastapi_sdk.tasks import TaskQueue
+
+tq: TaskQueue = TaskQueue.redis(
+    "redis://localhost:6379/0",
+    stale_consumer_idle=timedelta(hours=6),
+)
+```
+
+- A consumer with pending messages is never removed: `DELCONSUMER` would
+  discard them. A live worker's `XAUTOCLAIM` is what recovers them.
+- The check and the removal run in a single Lua script.
+- A cleanup error is logged and the worker carries on.
+  `stale_consumer_idle=None` turns it off.
+- Right after a deploy the old consumers are still listed: they go once they
+  pass the idle time.
 
 ## Worker and scheduler healthcheck
 
@@ -79695,6 +80684,13 @@ uvx --from "optimum[onnxruntime]" optimum-cli export onnx \
 
 Then point `model_path` at the generated `.onnx`.
 
+!!! warning "A requested provider that does not load is an error"
+    With `providers=["CUDAExecutionProvider"]`, when ONNX Runtime does not
+    assign that provider to the session, `load` raises `RuntimeError` instead
+    of running on the CPU in silence. To accept the swap, pass
+    `allow_provider_fallback=True` (it becomes a log warning) and check
+    `emb.active_providers`.
+
 ## Batch concurrent inference
 
 On a GPU, one item at a time wastes the device. `BatchScheduler` coalesces
@@ -80726,6 +81722,25 @@ own, 660 tokens later.
     `window_tokens` on your own data. `window_tokens=None` uses the model's
     whole context, and any value is capped there (512 for BERT).
 
+### Picking the `threshold` from your examples
+
+`ModerationResult.scores` holds the score of every label the backend rated,
+flagged or not. With the scores of examples you labelled, `choose_threshold`
+returns the highest cut that still flags the fraction of positives you ask for:
+
+```python
+from tempest_fastapi_sdk.genai import ThresholdChoice, choose_threshold
+
+scores: list[float] = [0.91, 0.62, 0.40, 0.35, 0.08]
+labels: list[bool] = [True, True, True, False, False]
+
+choice: ThresholdChoice = choose_threshold(scores, labels, target_sensitivity=1.0)
+print(choice.threshold, choice.sensitivity, choice.specificity)
+```
+
+Output: `0.4 1.0 1.0`. The rates describe **these** examples: with few
+positives the cut is a rough estimate.
+
 ## Per-user usage accounting (a table)
 
 `GenAIMetrics` above answers "how is the fleet doing right now". It does
@@ -81117,6 +82132,57 @@ refuses with a clear error fails the test.
     used by LLaVA and Qwen2-VL. Other families may need a thin adapter (image
     placeholder token, chat-template shape). Validate your target model before
     production.
+
+## Where is it? `VisionLocator`
+
+A *grounding* model answers with boxes. `VisionLocator` asks the question the
+way the model was trained and returns the boxes in pixels:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.genai import (
+    QWEN2_VL_BOXES,
+    GroundingResult,
+    VisionLocator,
+    VisionTextGenerator,
+)
+
+model: VisionTextGenerator = VisionTextGenerator("Qwen/Qwen2-VL-2B-Instruct")
+locator: VisionLocator = VisionLocator(model, QWEN2_VL_BOXES)
+
+
+async def main() -> None:
+    """Locate an object in the photo."""
+    result: GroundingResult = await locator.locate("photo.jpg", "the red circle")
+    for box in result.boxes:
+        print(box.x1, box.y1, box.x2, box.y2)
+
+
+asyncio.run(main())
+```
+
+An empty list means the model wrote no box; `result.answer` shows what it said.
+A cut-off or unreadable box raises `GroundingFormatError`. The format has to be
+the model's: with the wrong one there is no error, just no box. `parse_boxes`
+reads a raw answer without loading a model:
+
+```python
+from tempest_fastapi_sdk.genai import QWEN2_VL_BOXES, BoundingBox, parse_boxes
+
+answer: str = "<|box_start|>(100,200),(500,600)<|box_end|>"
+boxes: list[BoundingBox] = parse_boxes(
+    answer, width=1000, height=500, box_format=QWEN2_VL_BOXES
+)
+print(boxes[0].x1, boxes[0].y1, boxes[0].x2, boxes[0].y2)
+```
+
+Output: `100.0 100.0 500.0 300.0`.
+
+!!! warning "`LOCATE_ANYTHING_BOXES`"
+    It is the format of `nvidia/LocateAnything-3B`, whose weights are for
+    research only. According to `tempest-agents`, loading that model through
+    `VisionTextGenerator` was not checked.
 
 
 ---
@@ -83573,6 +84639,39 @@ async def handle(invoice_id: int) -> None:
   `send_default_pii=`...) go to `sentry_sdk.init` and win over the computed
   ones: a `before_send` or `integrations` passed there replaces the SDK's.
 
+### Structured logs: `structured_logs=True`
+
+Use this when the code writes to the Sentry Logs product on purpose, with
+`sentry_sdk.logger` — an audit record, for instance — and you do not want the
+rest of `logging` to follow:
+
+```python
+import sentry_sdk
+
+from tempest_fastapi_sdk.core import init_sentry
+from tempest_fastapi_sdk.settings import BaseAppSettings, SentrySettings
+
+
+class Settings(SentrySettings, BaseAppSettings):
+    """Service settings."""
+
+
+settings: Settings = Settings()
+init_sentry(settings, component="api", structured_logs=True)
+
+sentry_sdk.logger.info("AUDIT order updated by {actor}", actor="admin")
+```
+
+- **On 2.x** it turns `enable_logs=True` on and keeps the stdlib `logging`
+  (`sentry_logs_level=None`) and loguru, when installed, out of Sentry Logs.
+- **On 3.x there is nothing to turn on:** `sentry_sdk.logger` ships whenever a
+  client is active, with `structured_logs` `True` or `False`.
+- **On both**, those records go through the same redactor, on
+  `before_send_log`.
+
+The component's integrations do not change. Measured by
+`tests/core/test_sentry_init.py` on 2.56.0 and 3.0.2.
+
 !!! warning "On `sentry-sdk` 3.x, a bare `init` loses the worker failure"
     3.x stopped turning an `ERROR` log into an event: `LoggingIntegration`
     defaults to `event_level=None` and left the default integrations. With a
@@ -83584,9 +84683,9 @@ async def handle(invoice_id: int) -> None:
     `uv run --no-sync --with sentry-sdk==2.56.0 python -m pytest tests/core/test_sentry_init.py`.
 
     The logging integration is built to behave the same on both majors:
-    `ERROR` becomes an event, `INFO` becomes a breadcrumb, and no log goes to
-    the Sentry Logs product — logs do not pass through `before_send`, so they
-    would leave unredacted.
+    `ERROR` becomes an event, `INFO` becomes a breadcrumb, and no stdlib log
+    goes to the Sentry Logs product — logs do not pass through `before_send`,
+    so they would leave unredacted.
 
 !!! note "Profiling on 2.x and 3.x"
     3.x removed `profiles_sample_rate`: passing it raises
@@ -83635,6 +84734,8 @@ async def handle(invoice_id: int) -> None:
   same way in every process from `SentrySettings`: without a DSN it does
   nothing, redaction is on, `component` becomes a tag and a second call does
   not re-initialize.
+- `structured_logs=True` sends `sentry_sdk.logger` to Sentry Logs, redacted,
+  without the stdlib `logging`.
 - In a worker, call it at startup (TaskIQ's `WORKER_STARTUP`, FastStream's
   `on_startup`); the task failure arrives through the `ERROR` log, on
   `sentry-sdk` 3.x too, where a bare `init` loses it.
@@ -92272,6 +93373,69 @@ checked, because nothing reads them.
     putting the `JWT_SECRET` value in `STORAGE_LOCAL_SIGNING_SECRET` is safe:
     a link never works as a token, and the other way round.
 
+## Public × private bucket
+
+A file served by the API goes out with `Cross-Origin-Resource-Policy:
+same-site`: a page of **another site** cannot show it (a front end on
+`http://localhost:5173` does not show the photo of `https://api.example.com`).
+That is right for a private upload. A public-read S3 bucket does not send the
+header, so the same bucket would behave differently on the two backends.
+
+Declare which buckets are public:
+
+```env
+STORAGE_PUBLIC_BUCKETS=["images"]
+```
+
+`build_storage_client()`, `local_storage_kwargs()` and `storage_kwargs()` hand
+the list to the client. Building it yourself:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.storage import LocalObjectStorageClient
+
+client: LocalObjectStorageClient = LocalObjectStorageClient(
+    "var/storage",
+    public_url="http://127.0.0.1:8000",
+    signing_secret="a-long-random-secret",
+    public_buckets=["images"],
+)
+
+
+async def main() -> None:
+    """Compare the header of a public and of a private bucket."""
+    for bucket in ("images", "documents"):
+        await client.put_object("a.txt", b"hi", bucket=bucket)
+        response = await client.download_response("a.txt", bucket=bucket)
+        print(bucket, response.headers["cross-origin-resource-policy"])
+
+
+asyncio.run(main())
+```
+
+Output:
+
+```text
+images cross-origin
+documents same-site
+```
+
+| | bucket not listed | bucket in `STORAGE_PUBLIC_BUCKETS` |
+| --- | --- | --- |
+| `Cross-Origin-Resource-Policy` | `same-site` | `cross-origin` |
+| `X-Content-Type-Options` | `nosniff` | `nosniff` |
+| `Content-Security-Policy` | `default-src 'none'; sandbox` | `default-src 'none'; sandbox` |
+
+It holds for `download_response`, `object_download_response`, the signed `GET`
+of `make_local_storage_router`, and `AsyncS3Client` when the API streams the
+file. A `headers={"Cross-Origin-Resource-Policy": ...}` of yours wins over the
+list.
+
+!!! info "The list grants nobody access"
+    It changes a response header. Who may read the file is still decided by your
+    route (or the signed link) and, on S3, by the bucket policy.
+
 ## With `SubjectObjectStorage`
 
 The local client satisfies `SubjectStorageClient`, so per-subject export and
@@ -96212,6 +97376,70 @@ session unusable — SQLAlchemy requires a rollback after a failed flush.
 `transaction()` blocks are re-entrant: an inner block joins the outer one
 and does not commit on its own. Only the outermost exit commits. That lets
 one service call another without either knowing who opened the block.
+
+## Isolation level
+
+On PostgreSQL the default is `READ COMMITTED`: each `SELECT` of a transaction
+takes a new snapshot. A `COUNT` followed by the page of rows can then answer a
+`total` that does not match the `items`, when another request writes in
+between. Ask for `REPEATABLE READ` and both queries read the same snapshot:
+
+```python
+import asyncio
+
+from sqlalchemy import String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+
+
+class VehicleModel(BaseModel):
+    """A vehicle."""
+
+    __tablename__ = "isolation_doc_vehicles"
+
+    plate: Mapped[str] = mapped_column(String(8), nullable=False)
+
+
+db = AsyncDatabaseManager("sqlite+aiosqlite:///./isolation.db")
+
+
+async def main() -> None:
+    """Count and list in one snapshot."""
+    await db.connect()
+    await db.create_tables()
+    async with db.get_session_context() as session:
+        vehicles: BaseRepository[VehicleModel] = BaseRepository(
+            session, model=VehicleModel
+        )
+        async with vehicles.transaction(isolation_level="REPEATABLE READ"):
+            total: int = await vehicles.count()
+            items: list[VehicleModel] = await vehicles.list()
+        print(total, len(items))
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+`transaction(session, isolation_level=...)` takes the same parameter. Without
+it (`None`, the default) nothing changes.
+
+Three requests that cannot be honoured raise instead of being ignored:
+
+- **The session is already in a transaction** (`RuntimeError`): any earlier
+  query on the session opens one, including the query of an authentication
+  dependency. Open the block before the first query, or `commit()` first.
+- **An inner block asking for another level** (`RuntimeError`): repeating the
+  outer block's level, or asking for none, works.
+- **`"AUTOCOMMIT"`, or a name that is not a level** (`ValueError`): with
+  `AUTOCOMMIT` every write would be committed on its own.
+
+| Database | What happens |
+| --- | --- |
+| PostgreSQL | the level holds for that transaction only; the next one on the session is back to the default. Under `REPEATABLE READ` and `SERIALIZABLE` the server may abort the transaction on a write conflict: handle it and run the whole block again |
+| SQLite | nothing is sent: every level is accepted, because a SQLite transaction is serializable already. On a file engine built by `AsyncDatabaseManager` (WAL), a block that has read keeps seeing the same snapshot |
+| Others | the level is handed to the driver; the SDK does not test it |
 
 ## Recap
 
@@ -100444,7 +101672,14 @@ payout: OpenPixPayoutProvider = OpenPixPayoutProvider(http)
 
 - The adapter sends `autoApprove: true`: it creates and approves the payment
   in one call, with no "created, not yet approved" window.
-- HTTP 4xx, or a `DENIED`/`FAILED` payment, become `PayoutRejectedException`.
+- A `DENIED`/`FAILED` payment, or an HTTP status that proves the refusal
+  (`PAYOUT_REJECTED_HTTP_STATUSES`: `400`–`406`, `411`, `413`–`415`, `422`,
+  `431`), become `PayoutRejectedException`, and the wallet gives the balance
+  back. Every other `4xx` (`408`, `409`, `425`, `429`...) and a `400` whose
+  message mentions a repeated `correlationID` or a duplicate payment surface
+  as `httpx.HTTPStatusError`, which `withdraw` answers as
+  `PayoutUncertainException`: the Pix may have left, and the debit is kept
+  for reconciliation.
   `CONFIRMED` becomes `PayoutStatusEnum.CONFIRMED`. `CREATED`, `APPROVED` or a
   state the adapter does not know become `PayoutStatusEnum.PENDING`, with the
   original value in `provider_status` — settlement arrives later through the
@@ -109593,6 +110828,59 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.8.0] — 2026-12-23
+
+### Added
+
+- **`transaction(..., isolation_level=)` e `BaseRepository.transaction(isolation_level=)`** (#1135). Keyword-only, padrão `None` (nada muda). No PostgreSQL o nível vale para a transação do bloco mais externo (medido no `postgres:16-alpine`: em `REPEATABLE READ`, a segunda leitura não vê o commit concorrente, e a transação seguinte volta a `read committed`; `tests/db/test_transaction_isolation.py`, classe `TestPostgres`). No SQLite todo nível é aceito e nada é enviado. Sessão que já está em transação ou bloco interno pedindo outro nível levantam `RuntimeError`; `AUTOCOMMIT` e nome que não é nível levantam `ValueError`.
+- **Bucket público no storage** (#1154): `STORAGE_PUBLIC_BUCKETS` em `StorageSettings` (lista vazia por padrão) e `public_buckets=` em `AsyncS3Client`, `BucketRoutedS3Client`, `LocalObjectStorageClient` e `FakeObjectStorageClient`. A resposta de download de um arquivo desses buckets sai com `Cross-Origin-Resource-Policy: cross-origin` em vez de `same-site`; `nosniff` e o CSP `sandbox` continuam, e um CORP passado em `headers=` vence (`tests/storage/test_public_buckets.py`). A lista muda só headers, não quem pode ler.
+- **`tempest_fastapi_sdk.genai` re-exporta os nomes novos do `tempest-agents`** (#1155): `VisionLocator`, `BoxFormat`, `BoundingBox`, `GroundingResult`, `GroundingFormatError`, `SupportsVisionChat`, `parse_boxes`, `QWEN2_VL_BOXES` e `LOCATE_ANYTHING_BOXES` (módulo `genai.grounding`); `choose_threshold` e `ThresholdChoice` (módulo `genai.calibration`). O piso `tempest-agents>=0.3.0` já os traz.
+
+  O mesmo piso mudou o `OnnxEmbedder` sem que este changelog avisasse: provider pedido em `providers=` que o ONNX Runtime não atribui à sessão faz o `load` levantar `RuntimeError`, em vez de rodar na CPU. Para aceitar o fallback, passe `allow_provider_fallback=True`.
+- **Páginas prontas de observabilidade no admin** (#1168): `api_performance_area`, `runtime_area`, `api_history_area` e `resource_history_area` devolvem `MetricsArea` prontas sobre as janelas do `RedisLatencyStore` ou do `LatencyRollup`, com título em `en`/`pt-BR` pelo `locale` do site, dias e horas no `display_timezone` e "Sem dados" no lugar de `0`. Peças soltas: `LatencyWindowSource`, `series_from_windows`, `ranking_from_windows`, `hour_steps`, `day_steps`, `LatencySummary.count_above` e `DEFAULT_LOOP_LAG_KEY`.
+- `MetricsArea(slug=)` fixa a URL da página, e `MetricsArea(bind=)` deixa o `AdminSite` reconstruir a área no seu `locale` e fuso.
+- **`LatencyRollup(keep_windows=True)` consolida sem esvaziar o store que as páginas recentes leem** (#1169). Em vez de `delete_windows`, o `flush` lê `RedisLatencyStore.unrolled_windows()` e chama `RedisLatencyStore.mark_rolled()`: a janela consolidada ganha campos `rolled:*` no hash, continua legível por `windows`/`summarize`/`series` do store e sai pelo TTL. Observação que chega numa janela marcada volta na próxima leitura, só o que veio depois da marca, e é somada na mesma linha da tabela. A marca entra no diário (`pending_windows`, com `rolled_count`) no mesmo commit e só se aplica enquanto a janela tem o `rolled_count` com que foi lida, então refazê-la depois de uma queda (antes ou depois da marca) não soma em dobro. `closed_windows` passa a descontar o que foi marcado e a pular janela marcada por inteiro; sem marca, devolve o mesmo de antes. Tipo novo `UnrolledWindow` em `tempest_fastapi_sdk.metrics`. Com `keep_windows=True`, cada `flush` lê toda janela fechada que ainda está no Redis, então o custo acompanha o `ttl_seconds`. Testes: `tests/metrics/test_rollup_keep.py` (`TestKeepWindows`), `tests/metrics/test_redis_latency_listing.py` (`TestRolledMarks`). Receitas: `docs/recipes/latency-rollup.md`, `docs/recipes/latency-store.md`.
+- **`RedisLatencyStore.keys(prefix)` e `LatencyRollup.keys(prefix, start=, end=)` listam as chaves** (#1144). No store, as chaves com janela descarregada que começam com o prefixo (texto puro), em ordem, deixando de fora a chave cujo índice já expirou; a chave sai quando o `delete_windows` remove a última janela. No rollup, um `SELECT DISTINCT key` na tabela com o prefixo escapado (`%` e `_` valem eles mesmos) e o período opcional. Testes: `tests/metrics/test_redis_latency_listing.py` (`TestKeys`), `tests/metrics/test_rollup_keep.py` (`TestKeys`).
+- **`RedisLatencyStore.gauges(key)` lista as séries de um gauge com o horário do envio, e série parada expira** (#1143). `set_gauge` guarda o instante da chamada num segundo hash (`<prefix>:gauge_at:<key>`) e o nome do gauge em `<prefix>:gauge_keys`; o hash de valores não muda de formato. `gauges(key, stale_after_s=None)` devolve `GaugeReading` (`key`, `labels`, `value`, `updated_at`; tipo novo em `tempest_fastapi_sdk.metrics`), `gauge_keys(prefix)` lista os gauges, e `purge_stale_gauges(stale_after_s=None)` apaga as séries sem envio há mais que o limite. O parâmetro novo `gauge_stale_after_s` do construtor faz `gauge`/`gauges` ignorarem a série parada e cada `flush` de gauge apagar as séries paradas dos gauges que escreve — rótulo de alta rotação (`pid`) precisa dele. Série gravada por versão anterior volta com `updated_at=None` e nunca conta como parada. Testes: `tests/metrics/test_redis_latency_listing.py` (`TestGauges`). Receita: `docs/recipes/latency-store.md`.
+- **`LatencyRollup` e `purge_older_than` aceitam o `async_sessionmaker` do serviço; `AsyncDatabaseManager.from_engine` / `from_session_maker` adotam engine existente** (#1137). `db=` aceita `AsyncDatabaseManager | async_sessionmaker[AsyncSession]`; a fábrica é adotada por `AsyncDatabaseManager.from_session_maker`, que usa o mesmo engine e pool (factory sem `bind` de `AsyncEngine` levanta `ValueError`). O manager adotado nasce conectado, não cria engine no `connect()`, não aplica o ajuste de SQLite do construtor por URL e não fecha o engine no `disconnect()`. O atributo `LatencyRollup.db` continua `AsyncDatabaseManager`. Testes: `tests/db/test_connection.py` (`TestAdoptedEngine`), `tests/db/test_retention.py`, `tests/metrics/test_rollup_keep.py` (`TestServiceSessionMaker`).
+- **`make_latency_router`: o relatório de latência do `RedisLatencyStore` em JSON** (#1172). `make_latency_router(store, *, dependencies=None, allow_unauthenticated=False, path="/latency", tag="metrics", dependency_names=(), request_key="http.request", loop_lag_key="loop.lag", max_minutes=None, default_minutes=60)` (em `tempest_fastapi_sdk.api`) monta `GET <path>?minutes=N` com `LatencyReportSchema`: as rotas (`RouteLatencySchema`, por `method` e `route`) do maior p95 para o menor, as dependências nomeadas em `dependency_names` (`DependencyLatencySchema`, lidas de `dep.<nome>`), `pool_wait`, `pool_hold` e `loop_lag`; cada série (`LatencySeriesSchema`) traz `count`, `errors`, média, p50, p95, p99, máximo e `worst_request_id` (o `request_id` do exemplar do máximo). Série de pool ou de loop sem medição vem `null`; dependência nomeada sem medição vem com `count=0` e durações `null`. `minutes` tem teto em `store.ttl_seconds // 60` (`max_minutes` acima do TTL levanta `ValueError`). Sem `dependencies` (ou com a lista vazia) a fábrica levanta `ValueError`, como o `make_logs_router`; `allow_unauthenticated=True` é a saída nomeada. Lê só janelas já descarregadas no Redis. Testes: `tests/api/test_latency_router.py`. Receita: `docs/recipes/latency-store.md`, seção "Coleta pronta".
+- **`PerformanceMetrics`: start/stop da coleta no lifespan, na ordem certa** (#1157). `PerformanceMetrics(*, store=None, counters=(), monitors=(), enabled=True)` (em `tempest_fastapi_sdk.metrics`): `start()` anexa os `counters` (`QueryCounter`, `PoolMetrics` — protocolo `AttachableCollector`) e liga o `store` e os `monitors` (`RedisLatencyStore`, `LoopLagMonitor` — protocolo `BackgroundCollector`); `await stop()` para os monitores, depois o store (cujo `stop` descarrega o buffer) e desanexa os counters por último. Os dois são idempotentes; um `stop` que falha não impede os passos seguintes, e o primeiro erro sobe no fim. `enabled=False` faz dos dois um no-op. `lifespan()` (context manager async) e `async with` compõem no lifespan do FastAPI ou do worker. `PoolMetrics` entra só como counter: o loop de amostragem dos gauges continua no `start()` dele. Testes: `tests/metrics/test_performance.py` (com `QueryCounter`, `RedisLatencyStore` sobre `fakeredis` e `LoopLagMonitor` reais).
+- **`EdgeQueueMiddleware` e `edge_queue_ms`: a espera entre o proxy e a API** (#1156). Em `tempest_fastapi_sdk.api`, `EdgeQueueMiddleware(app, *, sink, key="http.edge_queue", header="X-Request-Start", max_ms=60000.0, clock=time.time)` (ASGI puro) lê o instante em que o proxy recebeu o request (`t=<epoch em segundos>` do `$msec` do nginx, com ou sem `t=`) e chama `sink.record(key, ms)` antes de passar o request adiante; header ausente, malformado, não finito, no futuro ou acima de `max_ms` não é gravado, e sink que levanta é logado sem afetar a resposta. O parser puro é `edge_queue_ms(header, now, *, max_ms=...)`. Constantes `DEFAULT_EDGE_QUEUE_HEADER`, `DEFAULT_EDGE_QUEUE_KEY` e `DEFAULT_EDGE_QUEUE_MAX_MS`. Testes: `tests/api/test_edge_queue.py`. Receita: `docs/recipes/latency-store.md`.
+- **`principal_attributes`: extrator `attributes` pronto com o id do principal** (#1158). `principal_attributes(state_attr, *, id_field="id", key="user_id")` (em `tempest_fastapi_sdk.api`) devolve o extrator para `LatencyMiddleware` e `SlowRequestMiddleware`: lê `request.state.<state_attr>.<id_field>` (ou `[id_field]` quando o principal é um mapping) depois da resposta e devolve `{key: <id ou None>}` — `None` em rota pública ou sem o campo, `str(...)` para o que não é `str`/`int`/`float` (um `UUID`). As dependências de auth do SDK não gravam o principal em `request.state`, então `state_attr` não tem default. Testes: `tests/api/test_principal_attributes.py`. Receita: `docs/recipes/http/slow-requests.md`.
+- **`DependencyMetrics(per_name_layer=True)`: `dep_ms` por dependência na amostra lenta** (#1145). Com a opção, cada duração medida pelo `transport`/`sync_transport` ou pelo `track` também soma na camada `dep.<nome>` de `layer_timings_ctx`, além de `dep`; o `layers` do `SlowRequestSample` e do access log passa a trazer `dep_ms` (o total) e um `dep.<nome>_ms` por dependência chamada. As séries do sink não mudam. O padrão `False` mantém o comportamento anterior. Testes: `tests/metrics/test_dependency_per_name_layer.py`. Receita: `docs/recipes/metric-sinks.md`.
+- **`route_template(scope)` e `effective_route(scope)`** (em `tempest_fastapi_sdk.api`): o template completo da rota que o request casou, com os prefixos de `APIRouter(prefix=...)` e `include_router(prefix=...)`, e a rota efetiva (tags e dependências do `include_router` incluídas). Ver a correção da #1164 abaixo.
+- **`HostResourceProbe`** (`tempest_fastapi_sdk.metrics`, extra `[metrics]`, #1167): publica `host.cpu_percent`, `host.memory_percent` e `host.disk_percent` num `MetricSink` a cada `interval_s` (60 s), com o mesmo `start()`/`stop()` idempotente da `QueueBacklogProbe`. `disk_path` ilegível é logado e CPU e memória seguem. Em container os valores são os da máquina: com `--memory 256m --cpus 1` o `psutil` 7.2.2 reportou as 24 CPUs e a memória total do host. Com `history=True` a leitura também vai para `sink.record()` e a média e o máximo saem do `LatencyRollup`, na unidade do gauge (`tests/metrics/test_probes.py::TestHistoryReachesTheRollup`).
+- **`RedisInfoProbe`** e `RedisInfoFieldEnum` (`tempest_fastapi_sdk.metrics`, #1140): publica `redis.used_memory_bytes` e `redis.connected_clients` (e, por `fields=`, `redis.maxmemory_bytes`, `redis.blocked_clients`, `redis.evicted_keys`), lendo só as seções do `INFO` necessárias. Falha de leitura loga apenas a classe do erro.
+- **`MetricsUtils.process()` / `process_async()`**, `ProcessMetrics` (`tempest_fastapi_sdk.utils`) e **`ProcessResourceProbe`** (`tempest_fastapi_sdk.metrics`, #1139): CPU, RSS, VMS, threads e descritores de um processo; a sonda publica `process.cpu_percent` e `process.rss_bytes` com o rótulo `pid`. `cpu_percent` é por núcleo e passa de 100 (quatro threads fazendo SHA-256 mediram 222,9). `MetricsUtils.cpu()` passa a aceitar `interval=None`.
+- **`structured_logs=True` no `init_sentry`** (#1138). No `sentry-sdk` 2.x liga `enable_logs` para o `sentry_sdk.logger` sem encaminhar o `logging` da stdlib nem o loguru ao Sentry Logs. No 3.x não há opção a ligar: o `sentry_sdk.logger` já envia.
+- **`include_message=False` nos alertas** (#1170), em `make_server_error_alert`, `AlertingDeadLetterSink`, `server_error_alert`, `dead_letter_alert` e `app_error_alert`; `AppErrorService(alert_include_message=False)` para o crash do app. O alerta sai sem a mensagem da exceção e manda ler no log. Default `True`.
+- **`BrazilianRedactionPolicy`** em `tempest_fastapi_sdk.core` (#1170): `RedactionPolicy` que também esconde CPF, CNPJ (inclusive o alfanumérico) e telefone brasileiro. Sem pontuação, CPF e CNPJ só saem quando o dígito verificador confere.
+- **`enqueue_by_name(broker, name, *args, **kwargs)`** em `tempest_fastapi_sdk.tasks`: envio por nome sobre um broker TaskIQ cru, sem `TaskQueue`; `TaskQueue.enqueue_by_name` delega para ela (#1159).
+- **`QueueBacklogProbe` aceita `TaskQueue | AsyncBroker`.** Com o broker cru ele só lê, sem instalar middleware (#1142).
+- **`TaskQueue.enable_metrics` pode ligar o sink ao worker e `TaskQueue.schedule_rollup` agenda o rollup.** Com `manage_sink=True`, o sink com `start`/`stop` (inclusive dentro de um `FanOutSink`) é iniciado na subida do worker e parado na saída, antes dos hooks de saída já registrados; o padrão não toca no sink, então quem já o liga à mão não muda nada. `resources=` abre o que o sink usa; com o broker em memória nada disso é tocado. `schedule_rollup(rollup, flush_cron=..., purge_cron=...)` registra as tasks `<name>:flush` e `<name>:purge` (#1171).
+
+### Changed
+
+- O card de partição (`MetricPartition`) mostra rótulo e valor numa linha e a barra na de baixo; rótulo longo quebra em vez de ser cortado com reticências.
+- **`LatencyRollup.windows`/`summarize`/`series` não travam o event loop num período longo** (#1166). A leitura seleciona só as colunas da `LatencyWindow`, sem instanciar o model, e vem em lotes de 500 linhas (`READ_PARTITION_ROWS`) com `session.stream`, devolvendo o controle ao loop entre eles; `summarize` e `series` fundem em `asyncio.to_thread` a partir de 2000 janelas (`THREAD_MERGE_MIN_WINDOWS`). Assinatura pública igual. Com 43 200 linhas (20 rotas, 90 dias, por hora) num SQLite em memória, na mesma máquina, três leituras de cada método: o maior intervalo sem o loop rodar caiu de 0,65–0,73 s para 0,038–0,043 s, e o tempo total de 0,78–0,87 s para 0,45–0,51 s; o que sobra do intervalo é a coleta de lixo da geração mais velha do Python. `TestLongReads` em `tests/metrics/test_rollup_keep.py` lê esse volume num SQLite em arquivo e falha se o loop passar mais de 0,5 s de CPU sem ceder; com a máquina em load average ~330, a leitura nova deu 0,10 a 0,13 s e a da 1.7.1, 1,7 a 1,8 s.
+- **A política padrão dos alertas é a `BrazilianRedactionPolicy`** (#1170): CPF, CNPJ e telefone deixam de chegar ao e-mail. Quem passa `policy=` não muda. Para o texto de antes, passe `policy=RedactionPolicy()`.
+
+### Fixed
+
+- **Slug de `MetricsArea` com acento** (#1165): `"Histórico da API"` gera `historico-da-api` (antes `hist-rico-da-api`). Muda a URL das páginas cujo título tem acento.
+  **Migração:** para manter a URL antiga, passe `slug="hist-rico-da-api"`.
+- **O template da rota perdia o prefixo do `include_router`** (#1164). Nas versões do FastAPI conferidas (0.165.2, 0.166.0 — o piso que o SDK declara — e 0.168.4), `scope["route"].path` é o caminho declarado no router, sem os prefixos de quem o inclui; o caminho completo fica no contexto efetivo que o FastAPI guarda em `scope["fastapi"]["effective_route_context"]`. O `LatencyMiddleware`, o `SlowRequestMiddleware`, o `PrometheusMiddleware`, o `route_of` dos alertas de 5xx e o `make_rate_limit_dependency` liam o caminho curto: o mesmo router incluído em `/api/v1` e `/api/v2` virava uma série só, e duas rotas `/{id}` em routers diferentes dividiam a mesma cota de rate limit (a segunda respondia `429` na primeira chamada). Todos passam a ler `route_template(scope)`, com fallback para `scope["route"]` quando a chave interna não existe; um teste quebra se o FastAPI renomeá-la. O mesmo contexto efetivo corrige outros dois leitores: o gate de feature flag declarado em `include_router(dependencies=[...])` não era achado pelo `failed_flag_gate` (um JSON malformado respondia `422` em vez do erro do gate), e o `ssr/errors.py` passa a ler as tags da rota pela mesma rota efetiva, que inclui as do `include_router` (`TestRouteTemplate::test_effective_route_carries_include_tags`). Os rótulos de rota mudam (de `/events/{i}` para `/api/events/{i}`); séries já gravadas ficam com o nome antigo. Testes: `tests/api/test_routing.py` e `tests/flags/test_flag_gate_errors.py`.
+- **`QueueMetrics`, dead-letter e tracing nomeiam o canal no transporte Redis** (#1141). Todo consumo saía como `channel="unknown"`; o canal agora vem de `raw_message["channel"]`, e numa assinatura por padrão é o padrão assinado (`orders.*`), não o canal concreto.
+- **`TaskQueue.redis` não deixa mais um consumidor morto no grupo a cada restart do worker.** O worker remove, na subida e a cada 10 min, os consumidores sem pendência parados há mais de `stale_consumer_idle` (padrão 1 h; `None` desliga), num script Lua; consumidor com pendência nunca é removido. Teste com Redis real e três restarts: o grupo tinha 1, 2 e 3 consumidores com a limpeza desligada e 1, 1 e 1 com ela (ocioso de 1 s no teste) (#1163).
+- **`OpenPixPayoutProvider` só recusa o saque quando a resposta prova que nada foi pago** (#1160). Todo `4xx` virava `PayoutRejectedException`, e o `WalletService.withdraw` devolvia o saldo de um Pix que podia ter saído: `408` (pedido cortado, talvez depois de encaminhado), `409` (conflito, que pode ser o próprio pagamento), `425`, `429` e um `400` de `correlationID` repetido. Agora só `DENIED`/`FAILED` e os status de `PAYOUT_REJECTED_HTTP_STATUSES` (`400`–`406`, `411`, `413`–`415`, `422`, `431`; constante nova em `tempest_fastapi_sdk.integrations.payment.adapters.openpix`) são recusa, e mesmo eles não são quando a mensagem de erro cita uma das palavras de `PAYOUT_ALREADY_SENT_WORDS` (`correlation`, `already`, `duplicat`, `duplicad`, `já `). O resto sobe como `httpx.HTTPStatusError`, e o `withdraw` responde `PayoutUncertainException` com o débito mantido para conciliação. A OpenPix não documenta o que responde a um `correlationID` repetido, então a lista de palavras é conservadora: um `400` legítimo que cite uma delas mantém o débito em vez de devolvê-lo. Mesma tabela do `tempest-rust-sdk` 0.3.0. Testes: `tests/integrations/payment/adapters/test_openpix_payout_wire.py`, `tests/wallet/test_service.py` (`test_an_openpix_4xx_that_proves_nothing_keeps_the_debit`). Receita: `docs/recipes/wallet.md`.
+- **`refund_pix_charge` tira os espaços das pontas do `refund_reference` antes de tudo, e recusa referência em branco** (#1161), na OpenPix, no Mercado Pago e no `FakePixProvider`. A OpenPix gravava o estorno como `ticket-7` e procurava `" ticket-7 "`, então repetir a mesma chamada estornava de novo; o Mercado Pago derivava a `X-Idempotency-Key` do texto com espaço e devolvia `ticket-7` no `PixRefund`, então repetir com a referência devolvida mandava outra chave. Agora a referência limpa é a usada na busca, na chave e no resultado, e `""`/`"   "` levantam `ValueError` antes de qualquer pedido. Atenção no Mercado Pago: um estorno enviado antes desta versão com espaço nas pontas da referência, repetido depois dela, sai com outra chave e o provedor o trata como estorno novo — antes de atualizar, confira que não há estorno com referência assim pendente de retry. Testes: `tests/integrations/payment/test_refund_contract.py` (`test_a_padded_reference_does_not_refund_twice`, `test_a_blank_reference_is_refused_before_the_provider`). Receita: `docs/recipes/pix-refund.md`.
+- **Pix pago com valor menor que a cobrança chega como `UNKNOWN`, não `PAID`** (#1162). O `OpenPixPixProvider.parse_webhook` lia `charge.value` e ignorava `pix.value`; o `MercadoPagoPixProvider` lia `total_amount` e ignorava o `paid_amount` do pagamento. Os dois informavam `PAID` com o valor cheio, e um serviço que confere `amount_cents` antes de liberar o pedido passava na conferência. Agora, na OpenPix, uma entrega cujo `pix.value` é menor que `valueWithDiscount` (ou `value`, sem desconto) ou ilegível vira `PixEventTypeEnum.UNKNOWN` com a cobrança `PaymentStatusEnum.UNKNOWN`; no Mercado Pago, uma ordem Pix paga cujo `paid_amount` é menor que `total_amount` ou ilegível vira `UNKNOWN` (em `get_pix_charge`, `parse_webhook` e nas outras leituras de Pix; cartão não muda). Sem o valor pago no corpo, a leitura é a de antes. Nenhum provedor foi visto mandando liquidação a menor: é defesa, não incidente. Testes: `tests/integrations/payment/adapters/test_pix_paid_short.py`. Receita: `docs/recipes/pix-protocol.md`, seção "Estados".
+- **`purge_older_than` compara coluna `DateTime` sem fuso com o corte em UTC sem fuso** (#1137). O asyncpg recusa valor com fuso em `TIMESTAMP WITHOUT TIME ZONE`, então a tabela precisava redeclarar a coluna como `NaiveUtcDateTime`. Agora o corte vai sem fuso, convertido para UTC, quando a coluna é `DateTime()` puro; `UtcDateTime`, `NaiveUtcDateTime` e `DateTime(timezone=True)` recebem o corte com fuso, como antes. Os valores dessa coluna precisam estar em UTC. Teste: `test_naive_column_gets_a_naive_cutoff` em `tests/db/test_retention.py` (confere o parâmetro ligado, não só as linhas apagadas).
+
+### Security
+
+- **`init_sentry` redige os registros do `sentry_sdk.logger`** (#1138). No `sentry-sdk` 3.x eles eram enviados sem passar por redação nenhuma: agora o mesmo callback está em `before_send_log`.
 
 ## [1.7.1] — 2026-12-22
 

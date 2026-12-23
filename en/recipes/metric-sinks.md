@@ -433,6 +433,78 @@ In production, without `inner`, the transport builds an
 `deps.sync_transport("geocoder")`, with the same key, labels and outcomes.
 The tests are in `tests/metrics/test_dependency.py`.
 
+### Which dependency held the request: `per_name_layer`
+
+Use `per_name_layer=True` when the slow sample has to say **which**
+dependency spent the time, not only the sum. Without it, every dependency
+adds up into one layer, and a route that calls a gateway and an LLM shows a
+`dep_ms` that does not tell them apart. With it, each duration also lands in
+`dep.<name>`.
+
+```python
+import asyncio
+
+import httpx
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import SlowRequestMiddleware, SlowRequestSample
+from tempest_fastapi_sdk.metrics import DependencyMetrics, RecordingSink
+
+deps: DependencyMetrics = DependencyMetrics(RecordingSink(), per_name_layer=True)
+
+
+def fake_gateway(request: httpx.Request) -> httpx.Response:
+    """Simulate the gateway answering 200."""
+    return httpx.Response(200, json={"id": "ch_1"}, request=request)
+
+
+app: FastAPI = FastAPI()
+
+
+@app.post("/checkout")
+async def checkout() -> dict[str, str]:
+    """Call the gateway and the LLM, both measured."""
+    transport: httpx.AsyncBaseTransport = deps.transport(
+        "payments", inner=httpx.MockTransport(fake_gateway)
+    )
+    async with httpx.AsyncClient(transport=transport) as client:
+        await client.post("https://api.gateway.test/charges")
+    async with deps.track("llm", op="chat"):
+        await asyncio.sleep(0.2)
+    return {"status": "ok"}
+
+
+def report(sample: SlowRequestSample) -> None:
+    """Print the slow sample's layers."""
+    print(sorted(sample.layers))
+
+
+app.add_middleware(SlowRequestMiddleware, threshold_ms=100, on_slow=report)
+
+
+async def main() -> None:
+    """Run one slow checkout."""
+    transport: httpx.ASGITransport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://t") as client:
+        await client.post("/checkout")
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+['dep.llm_ms', 'dep.payments_ms', 'dep_ms']
+```
+
+`dep_ms` is still the total, and each `dep.<name>_ms` is that dependency's
+share — in the `SlowRequestSample`'s `layers` and in the access log's. The
+sink series do not change (`dep.payments`, `dep.llm`). It is off by default
+because it adds one key per dependency to every sample and log line; the
+cardinality stays bounded by the number of names, which are already logical
+identifiers. The tests are in `tests/metrics/test_dependency_per_name_layer.py`.
+
 ## Write your own sink
 
 Use your own sink when the destination is not Prometheus: a Redis

@@ -36,5 +36,6 @@ Alertas por e-mail de falha crítica: 5xx da API, crash do app e task ou consumi
 - [`tempest_fastapi_sdk.alerts.builders.ALERT_TRACEBACK_MAX_FRAMES`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts/#tempest_fastapi_sdk.alerts.builders.ALERT_TRACEBACK_MAX_FRAMES)
 - [`tempest_fastapi_sdk.alerts.builders.UNMATCHED_ROUTE`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts/#tempest_fastapi_sdk.alerts.builders.UNMATCHED_ROUTE)
 - [`tempest_fastapi_sdk.alerts.builders.UNNAMED_DEAD_LETTER`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts/#tempest_fastapi_sdk.alerts.builders.UNNAMED_DEAD_LETTER)
+- [`tempest_fastapi_sdk.alerts.builders.OMITTED_MESSAGE`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts/#tempest_fastapi_sdk.alerts.builders.OMITTED_MESSAGE)
 - [`tempest_fastapi_sdk.alerts.schemas.AlertSchema`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts/#tempest_fastapi_sdk.alerts.schemas.AlertSchema)
 - [`tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/reference/integrations-payments/alerts/#tempest_fastapi_sdk.alerts.schemas.AlertSourceEnum)

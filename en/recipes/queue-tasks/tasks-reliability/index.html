@@ -1366,6 +1366,8 @@
       
         
       
+        
+      
     
     
     
@@ -1655,6 +1657,34 @@
     
   
     Mount the admin site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability pages
   
 
     
@@ -6682,6 +6712,17 @@
     <span class="md-ellipsis">
       
         Per-task Prometheus metrics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#worker-measurements-that-survive-a-restart" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Worker measurements that survive a restart
       
     </span>
   </a>
@@ -13015,26 +13056,63 @@ enqueue it again later.</p>
 </span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">tq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span><span class="n">TaskMetrics</span><span class="p">(</span><span class="n">registry</span><span class="o">=</span><span class="n">registry</span><span class="p">))</span>   <span class="c1"># tasks_runs_total{task,status} + tasks_duration_seconds{task}</span>
 </span></code></pre></div>
 <p>To also send task durations to the other measurers' destination (a <code>MetricSink</code>), pass <code>sink=</code>; with <code>prometheus=False</code> they go to the sink only. See <a href="../../metric-sinks/">Metric sinks</a>.</p>
+<h2 id="worker-measurements-that-survive-a-restart">Worker measurements that survive a restart<a class="headerlink" href="#worker-measurements-that-survive-a-restart" title="Permanent link">&para;</a></h2>
+<p>Use this when the sink has to be started and stopped with the worker, like
+<a href="../../latency-store/"><code>RedisLatencyStore</code></a>. The worker does not run FastAPI's
+lifespan; with <code>manage_sink=True</code>, <code>enable_metrics</code> does it instead:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncRedisManager</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">RedisLatencyStore</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">TaskMetrics</span><span class="p">,</span> <span class="n">TaskQueue</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">redis</span><span class="p">:</span> <span class="n">Redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">)</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">cache</span><span class="p">:</span> <span class="n">AsyncRedisManager</span> <span class="o">=</span> <span class="n">AsyncRedisManager</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">)</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">store</span><span class="p">:</span> <span class="n">RedisLatencyStore</span> <span class="o">=</span> <span class="n">RedisLatencyStore</span><span class="p">(</span><span class="n">redis</span><span class="p">)</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span> <span class="o">=</span> <span class="n">TaskQueue</span><span class="o">.</span><span class="n">redis</span><span class="p">(</span><span class="s2">"redis://localhost:6379/1"</span><span class="p">)</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">tq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="n">TaskMetrics</span><span class="p">(</span><span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">prometheus</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="n">resources</span><span class="o">=</span><span class="p">[</span><span class="n">cache</span><span class="p">],</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="n">manage_sink</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="p">)</span>
+</span></code></pre></div>
+<ul>
+<li>A sink with <code>start</code> and <code>stop</code> (also inside a <code>FanOutSink</code>): the worker
+  calls <code>start</code> on startup and <code>stop</code> on shutdown. <code>stop</code> runs <strong>before</strong> the
+  other shutdown hooks registered so far, so the last flush happens with the
+  resources still connected, whether they came from the constructor's
+  <code>resources=</code>, from <code>use()</code> or from <code>enable_metrics</code> itself. Verified with a
+  real Redis and a <code>taskiq</code> worker stopped with <code>SIGTERM</code> right after the task
+  (<code>tests/tasks/test_worker_lifecycle_live.py</code>).</li>
+<li><code>resources=</code> are connected on startup and disconnected on shutdown. Do not
+  repeat them in <code>use()</code>, or they connect twice.</li>
+<li>With the in-memory broker the "worker" is the enqueuing process, usually
+  the web application, which owns its resources: neither <code>resources</code> nor the
+  sink is touched.</li>
+<li>Without <code>manage_sink=True</code> (the default), <code>start</code>/<code>stop</code> stay with you.
+  A service that already wires the sink by hand changes nothing.</li>
+</ul>
 <h2 id="queue-wait-scheduler-delay-and-backlog">Queue wait, scheduler delay and backlog<a class="headerlink" href="#queue-wait-scheduler-delay-and-backlog" title="Permanent link">&para;</a></h2>
 <p>Use this when the question is "are we short of workers?" or "is the scheduler running late?". Duration alone cannot answer it: a 200 ms task that waited four minutes in the queue looks healthy on the dashboard.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">CollectorRegistry</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_prometheus_registry</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordingSink</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueueBacklogProbe</span><span class="p">,</span> <span class="n">TaskMetrics</span><span class="p">,</span> <span class="n">TaskQueue</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">registry</span><span class="p">:</span> <span class="n">CollectorRegistry</span> <span class="o">=</span> <span class="n">make_prometheus_registry</span><span class="p">()</span>
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">sink</span><span class="p">:</span> <span class="n">RecordingSink</span> <span class="o">=</span> <span class="n">RecordingSink</span><span class="p">()</span>
-</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span> <span class="o">=</span> <span class="n">TaskQueue</span><span class="o">.</span><span class="n">redis</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">)</span>
-</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">tq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span>
-</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">TaskMetrics</span><span class="p">(</span>
-</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="n">registry</span><span class="o">=</span><span class="n">registry</span><span class="p">,</span>
-</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="n">sink</span><span class="o">=</span><span class="n">sink</span><span class="p">,</span>
-</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="n">measure_wait</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>        <span class="n">measure_schedule_delay</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="p">)</span>
-</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="p">)</span>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="n">probe</span><span class="p">:</span> <span class="n">QueueBacklogProbe</span> <span class="o">=</span> <span class="n">QueueBacklogProbe</span><span class="p">(</span><span class="n">tq</span><span class="p">,</span> <span class="n">sink</span><span class="o">=</span><span class="n">sink</span><span class="p">,</span> <span class="n">interval_s</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">prometheus_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">CollectorRegistry</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.api</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_prometheus_registry</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecordingSink</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">QueueBacklogProbe</span><span class="p">,</span> <span class="n">TaskMetrics</span><span class="p">,</span> <span class="n">TaskQueue</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">registry</span><span class="p">:</span> <span class="n">CollectorRegistry</span> <span class="o">=</span> <span class="n">make_prometheus_registry</span><span class="p">()</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">sink</span><span class="p">:</span> <span class="n">RecordingSink</span> <span class="o">=</span> <span class="n">RecordingSink</span><span class="p">()</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span> <span class="o">=</span> <span class="n">TaskQueue</span><span class="o">.</span><span class="n">redis</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">)</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">tq</span><span class="o">.</span><span class="n">enable_metrics</span><span class="p">(</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">TaskMetrics</span><span class="p">(</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>        <span class="n">registry</span><span class="o">=</span><span class="n">registry</span><span class="p">,</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>        <span class="n">sink</span><span class="o">=</span><span class="n">sink</span><span class="p">,</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>        <span class="n">measure_wait</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>        <span class="n">measure_schedule_delay</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="p">)</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="p">)</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="n">probe</span><span class="p">:</span> <span class="n">QueueBacklogProbe</span> <span class="o">=</span> <span class="n">QueueBacklogProbe</span><span class="p">(</span><span class="n">tq</span><span class="p">,</span> <span class="n">sink</span><span class="o">=</span><span class="n">sink</span><span class="p">,</span> <span class="n">interval_s</span><span class="o">=</span><span class="mi">15</span><span class="p">)</span>
 </span></code></pre></div>
 <ul>
 <li><strong><code>measure_wait=True</code></strong> — the middleware writes the <code>tempest_enqueued_at</code> label (<code>ENQUEUED_AT_LABEL</code>) on every send: <code>Task.enqueue</code>, <code>enqueue_by_name</code>, a raw <code>.kiq</code>, a retry and a scheduler send. The worker records <code>now - enqueued_at</code> before running the task, into <code>tasks_wait_seconds{task}</code> and the sink key <code>tasks.wait_ms</code> with label <code>task</code>. A retry is stamped again: its wait counts from the retry.</li>
@@ -13049,6 +13127,9 @@ enqueue it again later.</p>
 <p class="admonition-title">Wall clock and skew</p>
 <p>Sending and running happen in different processes (and usually different machines), so both sides read the wall clock (<code>time.time()</code>). Clock skew between the machines goes straight into the number; a negative difference is recorded as <code>0</code>. The same holds for <code>queue.oldest_age_s</code>, which compares the stream id's time (the Redis clock) with this process's clock.</p>
 </div>
+<p>The probe also takes a raw TaskIQ broker
+(<code>QueueBacklogProbe(broker, sink=sink)</code>), for a service that does not use
+<code>TaskQueue</code>. It only reads the broker: no middleware is installed.</p>
 <p>What each broker answers:</p>
 <table>
 <thead>
@@ -13084,24 +13165,24 @@ enqueue it again later.</p>
 <p><strong>Recap:</strong> <code>measure_wait</code> shows whether workers are short, <code>measure_schedule_delay</code> shows whether the scheduler is late, and <code>QueueBacklogProbe</code> shows what is sitting there right now, before anyone picks it up.</p>
 <h2 id="dead-letter-panel-in-the-admin">Dead-letter panel in the admin<a class="headerlink" href="#dead-letter-panel-in-the-admin" title="Permanent link">&para;</a></h2>
 <p>The <code>DeadLetterSink</code> says <em>what</em> to do with a failure; to <strong>see and re-run</strong> failures, persist them to a table and surface them in the admin. <code>DbDeadLetterSink</code> writes each terminal failure; <code>make_dead_letter_admin_model</code> builds a read-mostly <code>AdminModel</code> (filter by task, search the error, export) with an optional <strong>requeue</strong> bulk action.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminSite</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">DbDeadLetterSink</span><span class="p">,</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">TaskQueue</span><span class="p">,</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">make_dead_letter_admin_model</span><span class="p">,</span>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">make_dead_letter_model</span><span class="p">,</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p">)</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>   <span class="c1"># AsyncDatabaseManager</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">DeadLetterModel</span> <span class="o">=</span> <span class="n">make_dead_letter_model</span><span class="p">()</span>   <span class="c1"># or subclass BaseDeadLetterModel by hand</span>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span> <span class="o">=</span> <span class="n">TaskQueue</span><span class="o">.</span><span class="n">rabbitmq</span><span class="p">(</span><span class="s2">"amqp://guest:guest@localhost:5672/"</span><span class="p">)</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="n">tq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span><span class="n">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">DeadLetterModel</span><span class="p">))</span>   <span class="c1"># persist terminal failures</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="n">site</span><span class="p">:</span> <span class="n">AdminSite</span> <span class="o">=</span> <span class="n">AdminSite</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops"</span><span class="p">)</span>
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="n">site</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">make_dead_letter_admin_model</span><span class="p">(</span><span class="n">DeadLetterModel</span><span class="p">,</span> <span class="n">tq</span><span class="o">=</span><span class="n">tq</span><span class="p">))</span>   <span class="c1"># panel + requeue</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminSite</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">DbDeadLetterSink</span><span class="p">,</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">TaskQueue</span><span class="p">,</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">make_dead_letter_admin_model</span><span class="p">,</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">make_dead_letter_model</span><span class="p">,</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">)</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.core.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>   <span class="c1"># AsyncDatabaseManager</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="n">DeadLetterModel</span> <span class="o">=</span> <span class="n">make_dead_letter_model</span><span class="p">()</span>   <span class="c1"># or subclass BaseDeadLetterModel by hand</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span> <span class="o">=</span> <span class="n">TaskQueue</span><span class="o">.</span><span class="n">rabbitmq</span><span class="p">(</span><span class="s2">"amqp://guest:guest@localhost:5672/"</span><span class="p">)</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="n">tq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span><span class="n">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">DeadLetterModel</span><span class="p">))</span>   <span class="c1"># persist terminal failures</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="n">site</span><span class="p">:</span> <span class="n">AdminSite</span> <span class="o">=</span> <span class="n">AdminSite</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Ops"</span><span class="p">)</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="n">site</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">make_dead_letter_admin_model</span><span class="p">(</span><span class="n">DeadLetterModel</span><span class="p">,</span> <span class="n">tq</span><span class="o">=</span><span class="n">tq</span><span class="p">))</span>   <span class="c1"># panel + requeue</span>
 </span></code></pre></div>
 <p>Passing <code>tq=</code> wires the <strong>requeue</strong> action: the operator selects rows, each call is re-enqueued with its stored <code>args</code> / <code>kwargs</code>, and the requeued rows are deleted.</p>
 <h3 id="what-a-row-keeps-and-the-service-under-data-protection-law">What a row keeps — and the service under data-protection law<a class="headerlink" href="#what-a-row-keeps-and-the-service-under-data-protection-law" title="Permanent link">&para;</a></h3>
@@ -13136,25 +13217,25 @@ enqueue it again later.</p>
 the admin screen. <code>store_arguments</code> decides what stays: <code>False</code> writes
 <code>[]</code>/<code>{}</code>, and a function receives the <code>DeadLetter</code> and returns the
 <code>(args, kwargs)</code> to keep — only the ids, for instance:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDatabaseManager</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">DbDeadLetterSink</span><span class="p">,</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">DeadLetter</span><span class="p">,</span>
-</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">TaskQueue</span><span class="p">,</span>
-</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">make_dead_letter_model</span><span class="p">,</span>
-</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">)</span>
-</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>
-</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">DeadLetterModel</span> <span class="o">=</span> <span class="n">make_dead_letter_model</span><span class="p">()</span>
-</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
-</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>
-</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">only_ids</span><span class="p">(</span><span class="n">dead_letter</span><span class="p">:</span> <span class="n">DeadLetter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
-</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>    <span class="k">return</span> <span class="p">[],</span> <span class="p">{</span><span class="s2">"essay_id"</span><span class="p">:</span> <span class="n">dead_letter</span><span class="o">.</span><span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"essay_id"</span><span class="p">)}</span>
-</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>
-</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>
-</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="k">def</span><span class="w"> </span><span class="nf">wire_dead_letters</span><span class="p">(</span><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span><span class="p">,</span> <span class="n">db</span><span class="p">:</span> <span class="n">AsyncDatabaseManager</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a>    <span class="n">tq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span><span class="n">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">DeadLetterModel</span><span class="p">,</span> <span class="n">store_arguments</span><span class="o">=</span><span class="n">only_ids</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncDatabaseManager</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">DbDeadLetterSink</span><span class="p">,</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="n">DeadLetter</span><span class="p">,</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">TaskQueue</span><span class="p">,</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="n">make_dead_letter_model</span><span class="p">,</span>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">)</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="n">DeadLetterModel</span> <span class="o">=</span> <span class="n">make_dead_letter_model</span><span class="p">()</span>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>
+</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">only_ids</span><span class="p">(</span><span class="n">dead_letter</span><span class="p">:</span> <span class="n">DeadLetter</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Any</span><span class="p">],</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="k">return</span> <span class="p">[],</span> <span class="p">{</span><span class="s2">"essay_id"</span><span class="p">:</span> <span class="n">dead_letter</span><span class="o">.</span><span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"essay_id"</span><span class="p">)}</span>
+</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>
+</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
+</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="k">def</span><span class="w"> </span><span class="nf">wire_dead_letters</span><span class="p">(</span><span class="n">tq</span><span class="p">:</span> <span class="n">TaskQueue</span><span class="p">,</span> <span class="n">db</span><span class="p">:</span> <span class="n">AsyncDatabaseManager</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>    <span class="n">tq</span><span class="o">.</span><span class="n">dead_letter</span><span class="p">(</span><span class="n">DbDeadLetterSink</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">DeadLetterModel</span><span class="p">,</span> <span class="n">store_arguments</span><span class="o">=</span><span class="n">only_ids</span><span class="p">))</span>
 </span></code></pre></div>
 <p>An <code>essays:grade(essay_id="e-42", text="my essay")</code> that raises
 <code>RuntimeError("falhou para ana@example.com token=abc")</code> becomes the row
@@ -13181,13 +13262,13 @@ the migration with Alembic; existing rows get a null <code>traceback</code> and
 <p>TaskIQ exposes no live queue state (Flower is Celery-specific), so this panel does <strong>not</strong> try to show pending/in-flight jobs. It shows what is real and persisted: the terminal failures.</p>
 </div>
 <p>For a "what tasks exist" inventory, <code>task_inventory(tq)</code> returns <code>list[TaskInfo]</code> (name / schedule / retry) read straight off the broker — serve it as JSON, a log, or your own page:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">task_inventory</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">tq</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">task_inventory</span><span class="p">(</span><span class="n">tq</span><span class="p">):</span>
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">schedule</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">retry_on_error</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">max_retries</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">task_inventory</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">src.tasks</span><span class="w"> </span><span class="kn">import</span> <span class="n">tq</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">task_inventory</span><span class="p">(</span><span class="n">tq</span><span class="p">):</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">schedule</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">retry_on_error</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">max_retries</span><span class="p">)</span>
 </span></code></pre></div>
 
 

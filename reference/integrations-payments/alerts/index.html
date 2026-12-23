@@ -6775,6 +6775,8 @@
       
         
       
+        
+      
     
     
     
@@ -7117,6 +7119,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../recipes/admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -10731,6 +10761,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;UNNAMED_DEAD_LETTER
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tempest_fastapi_sdk.alerts.builders.OMITTED_MESSAGE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;OMITTED_MESSAGE
       
     </span>
   </a>
@@ -14780,7 +14821,8 @@ model.</p>
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">redact_exception</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="n"><span title="BaseException">BaseException</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;ServerErrorCallback&lt;/span&gt;
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">include_message</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-attribute&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-attribute-name&quot;&gt;ServerErrorCallback&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
@@ -14879,6 +14921,23 @@ already on the wire.</p>
                   <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>include_message</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>False</code> leaves the exception message out
+of the alert, which then says to read it in the log.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -14934,7 +14993,8 @@ already on the wire.</p>
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">redact_exception</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="n"><span title="BaseException">BaseException</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">include_message</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15003,7 +15063,8 @@ different route is a different alert.</p>
             <td>
               <div class="doc-md-description">
                 <p>Scrubs the message; <code>None</code> uses
-the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
+:class:<code>~tempest_fastapi_sdk.core.BrazilianRedactionPolicy</code>
+(e-mail, bearer, JWT, <code>key=value</code> secrets, CPF, CNPJ, phone).</p>
               </div>
             </td>
             <td>
@@ -15025,6 +15086,23 @@ the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
             </td>
             <td>
                   <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>include_message</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>False</code> leaves the exception message out
+of the alert, which then says to read it in the log.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
             </td>
           </tr>
       </tbody>
@@ -15067,13 +15145,16 @@ the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
 
 <a href="#tempest_fastapi_sdk.alerts.builders.app_error_alert" class="headerlink" title="Permanent link">&para;</a></h2>
 <div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">app_error_alert</span><span class="p">(</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">report</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppErrorResponseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.app_errors.schemas.AppErrorResponseSchema&lt;/code&gt;)" href="../app-errors/#tempest_fastapi_sdk.app_errors.schemas.AppErrorResponseSchema">AppErrorResponseSchema</a></span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">policy</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">report</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AppErrorResponseSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.app_errors.schemas.AppErrorResponseSchema&lt;/code&gt;)" href="../app-errors/#tempest_fastapi_sdk.app_errors.schemas.AppErrorResponseSchema">AppErrorResponseSchema</a></span><span class="p">,</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">policy</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;RedactionPolicy&lt;/span&gt;
 
 
   &lt;span class=&quot;doc doc-labels&quot;&gt;
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
-  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
+  &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">include_message</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15132,6 +15213,23 @@ the alert, and the admin listing has the rest behind its own gate.</p>
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>include_message</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>False</code> leaves the report's message out
+of the alert, which then says to read it in the log.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -15187,7 +15285,8 @@ the alert, and the admin listing has the rest behind its own gate.</p>
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">redact_exception</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="n"><span title="BaseException">BaseException</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></span><span class="p">,</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">include_message</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-class&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-class-name&quot;&gt;AlertSchema&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.alerts.schemas.AlertSchema&lt;/code&gt;)" href="#tempest_fastapi_sdk.alerts.schemas.AlertSchema">AlertSchema</a></span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15271,7 +15370,8 @@ its own ceiling in the :class:<code>AlertNotifier</code>.</p>
             <td>
               <div class="doc-md-description">
                 <p>Scrubs the message; <code>None</code> uses
-the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
+:class:<code>~tempest_fastapi_sdk.core.BrazilianRedactionPolicy</code>
+(e-mail, bearer, JWT, <code>key=value</code> secrets, CPF, CNPJ, phone).</p>
               </div>
             </td>
             <td>
@@ -15293,6 +15393,23 @@ the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
             </td>
             <td>
                   <code><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>include_message</code>
+            </td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>False</code> leaves the exception message out
+of the alert, which then says to read it in the log.</p>
+              </div>
+            </td>
+            <td>
+                  <code>True</code>
             </td>
           </tr>
       </tbody>
@@ -15370,7 +15487,8 @@ the SDK defaults (e-mail, bearer, JWT, <code>key=value</code> secrets).</p>
       &lt;small class=&quot;doc doc-label doc-label-dataclass&quot;&gt;&lt;code&gt;dataclass&lt;/code&gt;&lt;/small&gt;
   &lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.core.redaction.RedactionPolicy&lt;/code&gt;)" href="../../admin-data-api/core/#tempest_fastapi_sdk.core.redaction.RedactionPolicy">RedactionPolicy</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">redact_exception</span><span class="p">:</span> <span class="n"><span title="collections.abc.Callable">Callable</span></span><span class="p">[[</span><span class="n"><span title="BaseException">BaseException</span></span><span class="p">],</span> <span class="n"><span title="BaseException">BaseException</span></span><span class="p">]</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="&lt;code class=&quot;doc-symbol doc-symbol-heading doc-symbol-function&quot;&gt;&lt;/code&gt;            &lt;span class=&quot;doc doc-object-name doc-function-name&quot;&gt;redact_database_errors&lt;/span&gt; (&lt;code&gt;tempest_fastapi_sdk.api.redaction.redact_database_errors&lt;/code&gt;)" href="../../admin-data-api/api/#tempest_fastapi_sdk.api.redaction.redact_database_errors">redact_database_errors</a></span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">include_message</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
 </span></code></pre></div>
 
     <div class="doc doc-contents first">
@@ -15526,6 +15644,17 @@ uses the SDK defaults.</p>
             <td>
               <div class="doc-md-description">
                 <p>When <code>source</code> is not one of the two worker sources.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                  <code><span title="tempest_fastapi_sdk.alerts.dead_letter.AlertingDeadLetterSink(include_message)">include_message</span>(<span title="bool">bool</span>)</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p><code>False</code> leaves the exception message
+out of the alert, which then says to read it in the log.</p>
               </div>
             </td>
           </tr>
@@ -15987,6 +16116,30 @@ into one fingerprint per id.</p>
     <div class="doc doc-contents first">
 
         <p>Name label when a dead letter carries no task name (an undecodable message).</p>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h2 id="tempest_fastapi_sdk.alerts.builders.OMITTED_MESSAGE" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">OMITTED_MESSAGE</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#tempest_fastapi_sdk.alerts.builders.OMITTED_MESSAGE" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">OMITTED_MESSAGE</span><span class="p">:</span> <span class="n"><span title="typing.Final">Final</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="s1">'Message omitted from this alert; read it in the log.'</span>
+</span></code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Summary of an alert built with <code>include_message=False</code>.</p>
 
     </div>
 

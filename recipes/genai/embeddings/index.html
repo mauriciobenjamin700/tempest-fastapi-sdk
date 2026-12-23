@@ -6915,6 +6915,8 @@
       
         
       
+        
+      
     
     
     
@@ -7260,6 +7262,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13010,6 +13040,14 @@ deste pacote, porque ela prende <code>transformers&lt;4.58</code> no lock de que
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span>--task<span class="w"> </span>feature-extraction<span class="w"> </span>exports/minilm
 </span></code></pre></div>
 <p>Depois aponte <code>model_path</code> para o <code>.onnx</code> gerado.</p>
+<div class="admonition warning">
+<p class="admonition-title">Provider pedido que não carrega é erro</p>
+<p>Com <code>providers=["CUDAExecutionProvider"]</code>, se o ONNX Runtime não atribuir
+esse provider à sessão, o <code>load</code> levanta <code>RuntimeError</code>, em vez de rodar
+calado na CPU. Para aceitar a troca, passe
+<code>allow_provider_fallback=True</code> (vira um aviso no log) e confira
+<code>emb.active_providers</code>.</p>
+</div>
 <h2 id="batch-de-inferencia-concorrente">Batch de inferência concorrente<a class="headerlink" href="#batch-de-inferencia-concorrente" title="Permanent link">&para;</a></h2>
 <p>Numa GPU, rodar um item por vez desperdiça o device. <code>BatchScheduler</code>
 coalesce chamadas concorrentes num lote só — cada chamador ainda dá

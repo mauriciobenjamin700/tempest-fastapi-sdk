@@ -112,7 +112,7 @@ Em produção, o `on_slow` enfileira em vez de imprimir — `await queue.enqueue
 | `route` | O **template** da rota (`/orders/{order_id}`). Request que não casou rota nenhuma (todo 404 de scanner) vem como `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), o mesmo valor do label do `PrometheusMiddleware` — agrupe por `route`, não por `path`. |
 | `status` | O status enviado, ou `500` quando uma exceção escapou antes de qualquer resposta. |
 | `duration_ms`, `threshold_ms`, `started_at` | A duração do request, o limite configurado e o início do request em UTC. |
-| `layers` | Milissegundos acumulados por camada pelo `@timed` / `instrument_layer`, com a chave `"<camada>_ms"` como no campo `layers` do access log. Vazio quando nada instrumentado rodou. |
+| `layers` | Milissegundos acumulados por camada pelo `@timed` / `instrument_layer`, com a chave `"<camada>_ms"` como no campo `layers` do access log. Vazio quando nada instrumentado rodou. Com `DependencyMetrics(per_name_layer=True)`, além de `dep_ms` vem um `dep.<nome>_ms` por dependência chamada ([Métricas: destinos plugáveis](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/metric-sinks.md)). |
 | `query_count`, `query_ms` | As instruções SQL do request e o tempo delas no driver — `null` quando nenhum `QueryCounter` está anexado a engine nenhuma. |
 | `pool_wait_ms` | Quanto o request esperou por uma conexão livre do pool do SQLAlchemy — `null` quando nenhum `PoolMetrics` está anexado (veja [Métricas do pool](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/database/pool-metrics.md)). |
 | `request_id` | O id de correlação do `RequestIDMiddleware`, em qualquer ordem de registro. |
@@ -133,6 +133,8 @@ Corpo de request e de resposta nunca entram na amostra.
 ### `attributes` lê o request terminado
 
 O extrator recebe o `Request` **depois** que o app respondeu, então enxerga o que a dependência de auth guardou em `request.state`. Ele só é chamado para request lento, deve ser síncrono e barato, e devolve valores JSON (`dict[str, JsonValue]`).
+
+O extrator que quase todo serviço escreve — o id do principal autenticado — já vem pronto: `attributes=principal_attributes("auth_user")` lê `request.state.auth_user.id` (ou `["id"]`, se for um dict) e devolve `{"user_id": <id ou None>}`, com `None` em rota pública. `id_field=` e `key=` trocam os nomes; serve também no `LatencyMiddleware`.
 
 ### Resposta em streaming
 

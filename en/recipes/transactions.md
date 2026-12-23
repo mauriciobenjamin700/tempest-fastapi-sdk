@@ -232,6 +232,70 @@ session unusable — SQLAlchemy requires a rollback after a failed flush.
 and does not commit on its own. Only the outermost exit commits. That lets
 one service call another without either knowing who opened the block.
 
+## Isolation level
+
+On PostgreSQL the default is `READ COMMITTED`: each `SELECT` of a transaction
+takes a new snapshot. A `COUNT` followed by the page of rows can then answer a
+`total` that does not match the `items`, when another request writes in
+between. Ask for `REPEATABLE READ` and both queries read the same snapshot:
+
+```python
+import asyncio
+
+from sqlalchemy import String
+from sqlalchemy.orm import Mapped, mapped_column
+
+from tempest_fastapi_sdk import AsyncDatabaseManager, BaseModel, BaseRepository
+
+
+class VehicleModel(BaseModel):
+    """A vehicle."""
+
+    __tablename__ = "isolation_doc_vehicles"
+
+    plate: Mapped[str] = mapped_column(String(8), nullable=False)
+
+
+db = AsyncDatabaseManager("sqlite+aiosqlite:///./isolation.db")
+
+
+async def main() -> None:
+    """Count and list in one snapshot."""
+    await db.connect()
+    await db.create_tables()
+    async with db.get_session_context() as session:
+        vehicles: BaseRepository[VehicleModel] = BaseRepository(
+            session, model=VehicleModel
+        )
+        async with vehicles.transaction(isolation_level="REPEATABLE READ"):
+            total: int = await vehicles.count()
+            items: list[VehicleModel] = await vehicles.list()
+        print(total, len(items))
+    await db.disconnect()
+
+
+asyncio.run(main())
+```
+
+`transaction(session, isolation_level=...)` takes the same parameter. Without
+it (`None`, the default) nothing changes.
+
+Three requests that cannot be honoured raise instead of being ignored:
+
+- **The session is already in a transaction** (`RuntimeError`): any earlier
+  query on the session opens one, including the query of an authentication
+  dependency. Open the block before the first query, or `commit()` first.
+- **An inner block asking for another level** (`RuntimeError`): repeating the
+  outer block's level, or asking for none, works.
+- **`"AUTOCOMMIT"`, or a name that is not a level** (`ValueError`): with
+  `AUTOCOMMIT` every write would be committed on its own.
+
+| Database | What happens |
+| --- | --- |
+| PostgreSQL | the level holds for that transaction only; the next one on the session is back to the default. Under `REPEATABLE READ` and `SERIALIZABLE` the server may abort the transaction on a write conflict: handle it and run the whole block again |
+| SQLite | nothing is sent: every level is accepted, because a SQLite transaction is serializable already. On a file engine built by `AsyncDatabaseManager` (WAL), a block that has read keeps seeing the same snapshot |
+| Others | the level is handed to the driver; the SDK does not test it |
+
 ## Recap
 
 - `transaction(session)` groups everything into one `COMMIT`; the counter

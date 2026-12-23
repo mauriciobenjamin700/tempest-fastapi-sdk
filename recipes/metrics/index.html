@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Use para expor métricas Prometheus de HTTP e de negócio ou ver CPU, RAM, disco e GPU do host; contém `PrometheusMiddleware`, `BusinessMetrics` e `MetricsUtils`.">
+        <meta name="description" content="Use para métricas Prometheus, snapshot do host e sondas periódicas; contém `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils`, `HostResourceProbe` e `RedisInfoProbe`.">
       
       
       
@@ -6256,6 +6256,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#3-sondas-periodicas-cpu-memoria-disco-e-redis-ao-longo-do-tempo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        #3 Sondas periódicas — CPU, memória, disco e Redis ao longo do tempo
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="#3 Sondas periódicas — CPU, memória, disco e Redis ao longo do tempo">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#historico-historytrue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Histórico: history=True
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#um-processo-ou-a-maquina" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Um processo ou a máquina
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recap" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6938,6 +6977,8 @@
       
         
       
+        
+      
     
     
     
@@ -7283,6 +7324,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13186,10 +13255,135 @@ silenciosa: o dashboard mostra "sem disco" onde havia falha de permissão ou
 mount que sumiu. Quem passa vários caminhos <strong>e</strong> quer falhar pede
 <code>disks(paths, strict=True)</code> (ou <code>disks_async(paths, strict=True)</code>).</p>
 </div>
+<h2 id="3-sondas-periodicas-cpu-memoria-disco-e-redis-ao-longo-do-tempo"><a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/3" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #3">#3</a> Sondas periódicas — CPU, memória, disco e Redis ao longo do tempo<a class="headerlink" href="#3-sondas-periodicas-cpu-memoria-disco-e-redis-ao-longo-do-tempo" title="Permanent link">&para;</a></h2>
+<p>O <code>MetricsUtils</code> responde o valor de agora. Para um painel com a série, três
+sondas leem num intervalo e publicam gauges num
+<a href="../metric-sinks/"><code>MetricSink</code></a>, com o mesmo <code>start()</code>/<code>stop()</code> idempotente
+da <code>QueueBacklogProbe</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Sonda</th>
+<th>Gauges</th>
+<th>Intervalo padrão</th>
+<th>Extra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HostResourceProbe</code></td>
+<td><code>host.cpu_percent</code>, <code>host.memory_percent</code>, <code>host.disk_percent</code></td>
+<td>60 s</td>
+<td><code>[metrics]</code></td>
+</tr>
+<tr>
+<td><code>ProcessResourceProbe</code></td>
+<td><code>process.cpu_percent</code>, <code>process.rss_bytes</code> (rótulo <code>pid</code>)</td>
+<td>30 s</td>
+<td><code>[metrics]</code></td>
+</tr>
+<tr>
+<td><code>RedisInfoProbe</code></td>
+<td><code>redis.used_memory_bytes</code>, <code>redis.connected_clients</code></td>
+<td>30 s</td>
+<td>cliente Redis (<code>[cache]</code>)</td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># src/api/app.py</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">redis.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">Redis</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.metrics</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="n">HostResourceProbe</span><span class="p">,</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    <span class="n">ProcessResourceProbe</span><span class="p">,</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>    <span class="n">RedisInfoProbe</span><span class="p">,</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>    <span class="n">RedisLatencyStore</span><span class="p">,</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="p">)</span>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>
+</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>
+</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a><span class="nd">@asynccontextmanager</span>
+</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="kc">None</span><span class="p">]:</span>
+</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="w">    </span><span class="sd">"""Liga as sondas com a aplicação."""</span>
+</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>    <span class="n">redis</span> <span class="o">=</span> <span class="n">Redis</span><span class="o">.</span><span class="n">from_url</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">)</span>
+</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>    <span class="n">store</span> <span class="o">=</span> <span class="n">RedisLatencyStore</span><span class="p">(</span><span class="n">redis</span><span class="p">)</span>
+</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>    <span class="n">probes</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>        <span class="n">HostResourceProbe</span><span class="p">(</span><span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">disk_path</span><span class="o">=</span><span class="s2">"/"</span><span class="p">,</span> <span class="n">history</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a>        <span class="n">ProcessResourceProbe</span><span class="p">(</span><span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">{</span><span class="s2">"role"</span><span class="p">:</span> <span class="s2">"api"</span><span class="p">},</span> <span class="n">history</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a>        <span class="n">RedisInfoProbe</span><span class="p">(</span><span class="n">redis</span><span class="p">,</span> <span class="n">sink</span><span class="o">=</span><span class="n">store</span><span class="p">,</span> <span class="n">history</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>    <span class="p">]</span>
+</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>    <span class="n">store</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>    <span class="k">for</span> <span class="n">probe</span> <span class="ow">in</span> <span class="n">probes</span><span class="p">:</span>
+</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a>        <span class="n">probe</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
+</span><span id="__span-11-29"><a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>    <span class="k">yield</span>
+</span><span id="__span-11-30"><a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a>    <span class="k">for</span> <span class="n">probe</span> <span class="ow">in</span> <span class="n">probes</span><span class="p">:</span>
+</span><span id="__span-11-31"><a id="__codelineno-11-31" name="__codelineno-11-31" href="#__codelineno-11-31"></a>        <span class="k">await</span> <span class="n">probe</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+</span><span id="__span-11-32"><a id="__codelineno-11-32" name="__codelineno-11-32" href="#__codelineno-11-32"></a>    <span class="k">await</span> <span class="n">store</span><span class="o">.</span><span class="n">stop</span><span class="p">()</span>
+</span><span id="__span-11-33"><a id="__codelineno-11-33" name="__codelineno-11-33" href="#__codelineno-11-33"></a>    <span class="k">await</span> <span class="n">redis</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+</span><span id="__span-11-34"><a id="__codelineno-11-34" name="__codelineno-11-34" href="#__codelineno-11-34"></a>
+</span><span id="__span-11-35"><a id="__codelineno-11-35" name="__codelineno-11-35" href="#__codelineno-11-35"></a>
+</span><span id="__span-11-36"><a id="__codelineno-11-36" name="__codelineno-11-36" href="#__codelineno-11-36"></a><span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+</span></code></pre></div>
+<p>A <code>RedisInfoProbe</code> aceita outros campos por
+<code>fields=(RedisInfoFieldEnum.MAXMEMORY, ...)</code>: <code>MAXMEMORY</code> (<code>0</code> é sem limite),
+<code>BLOCKED_CLIENTS</code> e <code>EVICTED_KEYS</code> (total desde o boot do servidor). Ela lê só
+as seções do <code>INFO</code> que os campos pedem. Cliente de cluster não é suportado.</p>
+<h3 id="historico-historytrue">Histórico: <code>history=True</code><a class="headerlink" href="#historico-historytrue" title="Permanent link">&para;</a></h3>
+<p>Gauge guarda só o valor atual. Com <code>history=True</code> a sonda também passa cada
+leitura para <code>sink.record()</code>, então o <code>RedisLatencyStore</code> agrega por janela e
+o <a href="../latency-rollup/"><code>LatencyRollup</code></a> guarda média e máximo por hora na tabela.</p>
+<p>O valor entra sem conversão: em <code>summarize("host.cpu_percent", ...)</code>, os
+campos <code>mean_ms</code> e <code>max_ms</code> estão na unidade do gauge (percentual, bytes,
+clientes), apesar do sufixo. Os percentis saem das faixas do store; antes de
+usar p95 de uma dessas chaves, defina <code>buckets_ms</code> para ela.</p>
+<div class="admonition warning">
+<p class="admonition-title">Não use <code>history=True</code> com <code>PrometheusSink</code></p>
+<p>O <code>PrometheusSink</code> divide por 1000 o que o <code>record</code> recebe, porque trata o
+valor como milissegundos. O histórico do gauge já fica no servidor
+Prometheus.</p>
+</div>
+<h3 id="um-processo-ou-a-maquina">Um processo ou a máquina<a class="headerlink" href="#um-processo-ou-a-maquina" title="Permanent link">&para;</a></h3>
+<p><code>MetricsUtils.process(pid=None)</code> lê um processo (o próprio, por padrão) sem
+bloquear e devolve <code>ProcessMetrics</code> (<code>cpu_percent</code>, <code>rss_bytes</code>, <code>vms_bytes</code>,
+<code>num_threads</code>, <code>num_fds</code>, <code>pid</code>):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">tempest_fastapi_sdk.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">MetricsUtils</span><span class="p">,</span> <span class="n">ProcessMetrics</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">MetricsUtils</span><span class="o">.</span><span class="n">process</span><span class="p">()</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">later</span><span class="p">:</span> <span class="n">ProcessMetrics</span> <span class="o">=</span> <span class="n">MetricsUtils</span><span class="o">.</span><span class="n">process</span><span class="p">()</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">later</span><span class="o">.</span><span class="n">pid</span><span class="p">,</span> <span class="n">later</span><span class="o">.</span><span class="n">cpu_percent</span><span class="p">,</span> <span class="n">later</span><span class="o">.</span><span class="n">rss_bytes</span><span class="p">)</span>
+</span></code></pre></div>
+<ul>
+<li><code>cpu_percent</code> é o uso desde a leitura anterior do mesmo PID, então a
+  primeira chamada devolve <code>0.0</code>. É por núcleo, como no <code>top</code>: quatro threads
+  ocupadas passam de 100.</li>
+<li>Pelo mesmo motivo, a <code>HostResourceProbe</code> e a <code>ProcessResourceProbe</code> esperam
+  um intervalo antes da primeira leitura. A <code>RedisInfoProbe</code> lê ao ligar.</li>
+<li><code>num_fds</code> é <code>None</code> onde o sistema não informa (Windows).</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Em container, <code>host.*</code> é a máquina inteira</p>
+<p>O <code>psutil</code> lê o <code>/proc</code>, que não conhece o limite do cgroup: num container
+com <code>--memory 256m --cpus 1</code> numa máquina de 24 CPUs, ele reportou as 24
+CPUs e a memória total da máquina. Para o consumo do seu serviço, use a
+<code>ProcessResourceProbe</code>.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">Vários workers</p>
+<p>Ligue a <code>ProcessResourceProbe</code> em cada worker: o rótulo <code>pid</code> separa as
+séries. <code>HostResourceProbe</code> e <code>RedisInfoProbe</code> medem a mesma coisa em todos
+eles; no gauge o último vence, sem soma, e no histórico a contagem de
+amostras cresce com o número de workers.</p>
+</div>
+<p>Uma leitura que falha vira uma linha de log e a próxima rodada segue. A
+<code>RedisInfoProbe</code> registra só o nome da classe do erro, sem a URL nem a senha.</p>
 <h2 id="recap">Recap<a class="headerlink" href="#recap" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Caminho <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/1" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #1">#1</a> (<code>[prometheus]</code>)</strong> — <code>PrometheusMiddleware</code> + <code>make_prometheus_router</code> expõem séries RED/USE (<code>http_requests_total</code>, <code>http_request_duration_seconds</code>, <code>http_requests_in_progress</code>) num <code>GET /metrics</code> pronto pra scrape. É o que você liga em produção — com <code>dependencies=[make_token_dependency(token)]</code>, porque sem isso o endpoint é público.</li>
 <li><strong>Caminho <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/2" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #2">#2</a> (<code>[metrics]</code>)</strong> — <code>MetricsUtils</code> entrega um snapshot instantâneo de CPU / memória / disco / GPU num endpoint custom. Sem exporter Prometheus — é a foto sob demanda do host.</li>
+<li><strong>Caminho <a class="magiclink magiclink-github magiclink-issue" href="https://github.com/mauriciobenjamin700/tempest-fastapi-sdk/issues/3" title="GitHub Issue: mauriciobenjamin700/tempest-fastapi-sdk #3">#3</a></strong> — <code>HostResourceProbe</code>, <code>ProcessResourceProbe</code> e <code>RedisInfoProbe</code> publicam gauges num <code>MetricSink</code>; com <code>history=True</code>, o valor também vai para o histórico.</li>
 </ul>
 <h2 id="proximos-passos">Próximos passos<a class="headerlink" href="#proximos-passos" title="Permanent link">&para;</a></h2>
 <ul>

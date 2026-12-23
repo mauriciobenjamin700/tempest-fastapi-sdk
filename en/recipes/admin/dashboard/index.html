@@ -1368,6 +1368,8 @@
       
         
       
+        
+      
     
     
     
@@ -1796,6 +1798,34 @@
     
   
     Mount the admin site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability pages
   
 
     
@@ -13036,6 +13066,11 @@ blanks the page — and the failure is logged with its traceback
 naming the card's <code>label</code>), so the card missing from the page shows up in
 the log.</p>
 <h2 id="indicator-areas-schema-service-metrics_areas">Indicator areas: schema + service (<code>metrics_areas=</code>)<a class="headerlink" href="#indicator-areas-schema-service-metrics_areas" title="Permanent link">&para;</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">Latency, pool and event loop</p>
+<p>For the numbers the SDK already measures there are
+<a href="../observability/">ready-made pages</a>, with no schema and no service.</p>
+</div>
 <p><code>MetricCard</code> receives the session and queries the database directly, card
 by card. When your service <strong>already knows</strong> how to collect the
 indicators, repeating the query in the admin is double work — and skips

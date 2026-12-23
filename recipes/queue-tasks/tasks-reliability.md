@@ -96,6 +96,46 @@ tq.enable_metrics(TaskMetrics(registry=registry))   # tasks_runs_total{task,stat
 
 Para a duração das tasks ir também para o destino dos outros medidores (um `MetricSink`), passe `sink=`; com `prometheus=False` vai só para o sink. Veja [Métricas: destinos plugáveis](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/metric-sinks.md).
 
+## Medidas do worker que sobrevivem ao restart
+
+Use quando o sink precisa ser ligado e desligado junto com o worker, como o
+[`RedisLatencyStore`](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/latency-store.md). O worker não roda o lifespan do
+FastAPI; com `manage_sink=True` o `enable_metrics` faz isso por ele:
+
+```python
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.cache import AsyncRedisManager
+from tempest_fastapi_sdk.metrics import RedisLatencyStore
+from tempest_fastapi_sdk.tasks import TaskMetrics, TaskQueue
+
+redis: Redis = Redis.from_url("redis://localhost:6379/0")
+cache: AsyncRedisManager = AsyncRedisManager("redis://localhost:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(redis)
+
+tq: TaskQueue = TaskQueue.redis("redis://localhost:6379/1")
+tq.enable_metrics(
+    TaskMetrics(sink=store, prometheus=False),
+    resources=[cache],
+    manage_sink=True,
+)
+```
+
+- Sink com `start` e `stop` (inclusive dentro de um `FanOutSink`): o worker
+  chama `start` ao subir e `stop` ao sair. O `stop` roda **antes** dos outros
+  hooks de saída já registrados, então o último envio acontece com os recursos
+  ainda conectados, venham eles de `resources=` do construtor, de `use()` ou do
+  próprio `enable_metrics`. Verificado com Redis real e um worker `taskiq`
+  derrubado com `SIGTERM` logo depois da task
+  (`tests/tasks/test_worker_lifecycle_live.py`).
+- `resources=` são conectados na subida e desconectados na saída. Não repita
+  em `use()`, senão conectam duas vezes.
+- Com o broker em memória, o "worker" é o processo que enfileira, normalmente
+  a aplicação web, que já é dona dos recursos dela: nem `resources` nem o sink
+  são tocados.
+- Sem `manage_sink=True` (padrão), o `start`/`stop` continua por sua conta.
+  Quem já liga o sink à mão não precisa mudar nada.
+
 ## Espera na fila, atraso do scheduler e backlog
 
 Use quando a pergunta é "faltam workers?" ou "o scheduler está atrasando?". A duração sozinha não responde: uma task de 200 ms que esperou quatro minutos na fila parece saudável no painel.
@@ -130,6 +170,10 @@ probe: QueueBacklogProbe = QueueBacklogProbe(tq, sink=sink, interval_s=15)
 
 !!! note "Relógio de parede e skew"
     Envio e execução rodam em processos (e normalmente máquinas) diferentes, então os dois lados leem o relógio de parede (`time.time()`). O skew entre as máquinas entra direto no número; diferença negativa é registrada como `0`. O mesmo vale para `queue.oldest_age_s`, que compara o horário do id do stream (relógio do Redis) com o relógio deste processo.
+
+O probe aceita também um broker TaskIQ cru
+(`QueueBacklogProbe(broker, sink=sink)`), para o serviço que não usa
+`TaskQueue`. Ele só lê o broker: nenhum middleware é instalado.
 
 O que cada broker responde:
 

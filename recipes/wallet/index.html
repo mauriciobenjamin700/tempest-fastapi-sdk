@@ -6987,6 +6987,8 @@
       
         
       
+        
+      
     
     
     
@@ -7332,6 +7334,34 @@
     
   
     Navegador de storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observabilidade: páginas prontas
   
 
     
@@ -13278,8 +13308,14 @@ chave a partir da carteira de outra pessoa. O router abaixo já faz assim.</p>
 <ul>
 <li>O adapter manda <code>autoApprove: true</code>: cria e aprova o pagamento numa
   chamada só, sem a janela "criado, ainda não aprovado".</li>
-<li>HTTP 4xx, ou pagamento <code>DENIED</code>/<code>FAILED</code>, viram
-  <code>PayoutRejectedException</code>. <code>CONFIRMED</code> vira <code>PayoutStatusEnum.CONFIRMED</code>.
+<li>Pagamento <code>DENIED</code>/<code>FAILED</code>, ou um status HTTP que prova a recusa
+  (<code>PAYOUT_REJECTED_HTTP_STATUSES</code>: <code>400</code>–<code>406</code>, <code>411</code>, <code>413</code>–<code>415</code>, <code>422</code>,
+  <code>431</code>), viram <code>PayoutRejectedException</code>, e a carteira devolve o saldo. O
+  resto dos <code>4xx</code> (<code>408</code>, <code>409</code>, <code>425</code>, <code>429</code>...) e um <code>400</code> cuja mensagem
+  fala de <code>correlationID</code> repetido ou pagamento duplicado sobem como
+  <code>httpx.HTTPStatusError</code>, que o <code>withdraw</code> responde como
+  <code>PayoutUncertainException</code>: o Pix pode ter saído, e o débito fica para
+  conciliação. <code>CONFIRMED</code> vira <code>PayoutStatusEnum.CONFIRMED</code>.
   <code>CREATED</code>, <code>APPROVED</code> ou um estado que o adapter não conhece viram
   <code>PayoutStatusEnum.PENDING</code>, com o valor original em <code>provider_status</code> — a
   liquidação chega depois pelos webhooks <code>OPENPIX:MOVEMENT_*</code>.</li>

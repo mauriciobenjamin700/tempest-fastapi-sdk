@@ -1366,6 +1366,8 @@
       
         
       
+        
+      
     
     
     
@@ -1655,6 +1657,34 @@
     
   
     Mount the admin site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../admin/observability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability pages
   
 
     
@@ -13013,6 +13043,14 @@ whoever installs it:</p>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span>--task<span class="w"> </span>feature-extraction<span class="w"> </span>exports/minilm
 </span></code></pre></div>
 <p>Then point <code>model_path</code> at the generated <code>.onnx</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">A requested provider that does not load is an error</p>
+<p>With <code>providers=["CUDAExecutionProvider"]</code>, when ONNX Runtime does not
+assign that provider to the session, <code>load</code> raises <code>RuntimeError</code> instead
+of running on the CPU in silence. To accept the swap, pass
+<code>allow_provider_fallback=True</code> (it becomes a log warning) and check
+<code>emb.active_providers</code>.</p>
+</div>
 <h2 id="batch-concurrent-inference">Batch concurrent inference<a class="headerlink" href="#batch-concurrent-inference" title="Permanent link">&para;</a></h2>
 <p>On a GPU, one item at a time wastes the device. <code>BatchScheduler</code> coalesces
 concurrent calls into a single batch — each caller still <code>await</code>s its own

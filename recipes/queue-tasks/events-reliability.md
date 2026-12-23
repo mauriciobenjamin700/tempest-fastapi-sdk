@@ -114,7 +114,7 @@ def wire_metrics(mq: MessageBroker) -> None:
     mq.enable_metrics(QueueMetrics())
 ```
 
-Gera `queue_messages_total{channel,status}` e `queue_message_duration_seconds{channel}`. Sem isso a taxa de falha do consumidor é invisível — a mensagem é rejeitada, o broker descarta, e nada conta.
+Gera `queue_messages_total{channel,status}` e `queue_message_duration_seconds{channel}`. No transporte Redis o canal é o `raw_message["channel"]` (pub/sub, list ou stream); numa assinatura por padrão é o padrão assinado (`orders.*`), não o canal concreto, então todos os canais caem numa série só. Sem isso a taxa de falha do consumidor é invisível — a mensagem é rejeitada, o broker descarta, e nada conta.
 
 O `status` é `ok`, `error` ou `duplicate`. O último é a entrega que o `deduplicate()` rejeitou porque outro worker segurava a claim: rótulo próprio justamente para que a deduplicação funcionando não engorde a taxa de erro em que o alerta se apoia.
 

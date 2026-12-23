@@ -86,6 +86,10 @@ o `label` do card), então o card que sumiu da tela aparece no log.
 
 ## Áreas de indicadores: schema + service (`metrics_areas=`)
 
+!!! tip "Latência, pool e event loop"
+    Para os números que o SDK já mede há [páginas prontas](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/recipes/admin/observability.md),
+    sem schema nem service.
+
 O `MetricCard` recebe a sessão e consulta o banco direto, card por card.
 Quando o seu service **já sabe** coletar os indicadores, repetir a
 consulta no admin é trabalho dobrado — e pula a camada de service. A

@@ -112,7 +112,7 @@ In production, `on_slow` enqueues instead of printing — `await queue.enqueue("
 | `route` | The route **template** (`/orders/{order_id}`). A request that matched no route (every scanner 404) gets `"<unmatched>"` (`UNMATCHED_ROUTE_LABEL`), the same value as `PrometheusMiddleware`'s label — group by `route`, not by `path`. |
 | `status` | The status sent, or `500` when an exception escaped before any response. |
 | `duration_ms`, `threshold_ms`, `started_at` | The request duration, the configured limit and the request start in UTC. |
-| `layers` | Milliseconds accumulated per layer by `@timed` / `instrument_layer`, keyed `"<layer>_ms"` like the access log's `layers` field. Empty when nothing instrumented ran. |
+| `layers` | Milliseconds accumulated per layer by `@timed` / `instrument_layer`, keyed `"<layer>_ms"` like the access log's `layers` field. Empty when nothing instrumented ran. With `DependencyMetrics(per_name_layer=True)`, a `dep.<name>_ms` per dependency called comes along with `dep_ms` ([Metric sinks](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/metric-sinks.md)). |
 | `query_count`, `query_ms` | The request's SQL statements and their time in the driver — `null` when no `QueryCounter` is attached to any engine. |
 | `pool_wait_ms` | How long the request waited for a free connection from the SQLAlchemy pool — `null` when no `PoolMetrics` is attached (see [Pool metrics](https://mauriciobenjamin700.github.io/tempest-fastapi-sdk/en/recipes/database/pool-metrics.md)). |
 | `request_id` | The correlation id from `RequestIDMiddleware`, in either registration order. |
@@ -133,6 +133,8 @@ Request and response bodies never enter the sample.
 ### `attributes` reads the finished request
 
 The extractor receives the `Request` **after** the app answered, so it sees what the auth dependency stored on `request.state`. It is only called for slow requests, must be synchronous and cheap, and returns JSON values (`dict[str, JsonValue]`).
+
+The extractor nearly every service writes — the authenticated principal's id — ships ready: `attributes=principal_attributes("auth_user")` reads `request.state.auth_user.id` (or `["id"]` for a dict) and returns `{"user_id": <id or None>}`, with `None` on a public route. `id_field=` and `key=` change the names; it works on `LatencyMiddleware` too.
 
 ### Streaming responses
 

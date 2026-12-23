@@ -280,6 +280,69 @@ porque nada as lê.
     mesmo valor do `JWT_SECRET` em `STORAGE_LOCAL_SIGNING_SECRET` é seguro:
     um link nunca vale como token, e o contrário também.
 
+## Bucket público × privado
+
+Um arquivo servido pela API sai com `Cross-Origin-Resource-Policy: same-site`:
+uma página de **outro site** não consegue exibi-lo (um front em
+`http://localhost:5173` não mostra a foto de `https://api.example.com`). Para
+upload privado é o certo. Um bucket S3 de leitura pública não manda esse header,
+então o mesmo bucket se comportaria diferente nos dois backends.
+
+Declare quais buckets são públicos:
+
+```env
+STORAGE_PUBLIC_BUCKETS=["images"]
+```
+
+`build_storage_client()`, `local_storage_kwargs()` e `storage_kwargs()`
+repassam a lista ao cliente. Construindo na mão:
+
+```python
+import asyncio
+
+from tempest_fastapi_sdk.storage import LocalObjectStorageClient
+
+client: LocalObjectStorageClient = LocalObjectStorageClient(
+    "var/storage",
+    public_url="http://127.0.0.1:8000",
+    signing_secret="um-segredo-longo-e-aleatorio",
+    public_buckets=["images"],
+)
+
+
+async def main() -> None:
+    """Compara o header de um bucket público e de um privado."""
+    for bucket in ("images", "documents"):
+        await client.put_object("a.txt", b"oi", bucket=bucket)
+        response = await client.download_response("a.txt", bucket=bucket)
+        print(bucket, response.headers["cross-origin-resource-policy"])
+
+
+asyncio.run(main())
+```
+
+Saída:
+
+```text
+images cross-origin
+documents same-site
+```
+
+| | bucket fora da lista | bucket em `STORAGE_PUBLIC_BUCKETS` |
+| --- | --- | --- |
+| `Cross-Origin-Resource-Policy` | `same-site` | `cross-origin` |
+| `X-Content-Type-Options` | `nosniff` | `nosniff` |
+| `Content-Security-Policy` | `default-src 'none'; sandbox` | `default-src 'none'; sandbox` |
+
+Vale para `download_response`, `object_download_response`, o `GET` assinado de
+`make_local_storage_router` e o `AsyncS3Client` quando a API transmite o
+arquivo. Um `headers={"Cross-Origin-Resource-Policy": ...}` seu vence a lista.
+
+!!! info "A lista não dá acesso a ninguém"
+    Ela muda um header de resposta. Quem pode ler o arquivo continua sendo
+    decidido pela sua rota (ou pelo link assinado) e, no S3, pela policy do
+    bucket.
+
 ## Com o `SubjectObjectStorage`
 
 O cliente local satisfaz o `SubjectStorageClient`, então a exportação e a

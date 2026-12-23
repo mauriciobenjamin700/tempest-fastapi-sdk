@@ -380,12 +380,89 @@ Nem headers, nem query string, nem corpo do request, nem IP, nem `user_id`,
 nem `device_id`, nem argumento de task, nem corpo de mensagem da fila, nem
 linha de código, nem variável local do traceback. A
 mensagem da exceção passa por `redact_database_errors` e pela
-`RedactionPolicy` padrão (e-mail, `Bearer`, JWT, `token=`/`password=`…), e a
-rota é o template, não o caminho com o id.
+[`BrazilianRedactionPolicy`](#cpf-cnpj-e-telefone) (e-mail,
+`Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ e telefone), e a rota é o
+template, não o caminho com o id.
 
 A suíte prova isso por requisição real: `tests/alerts/test_server_errors.py`
 manda `Authorization: Bearer headersecret`, `?api_key=querysecret` e uma
 mensagem com e-mail, `token=` e JWT, e confere que nenhum chega ao e-mail.
+
+### Sem a mensagem da exceção
+
+Use quando a mensagem pode citar dado que nenhum padrão reconhece, como o
+nome de uma pessoa. Com `include_message=False`, o e-mail leva tipo, rota ou
+task, `request_id` e frames, e o resumo diz para ler a mensagem no log:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.alerts import (
+    AlertingDeadLetterSink,
+    AlertNotifier,
+    make_server_error_alert,
+)
+
+
+def wire_alerts(app: FastAPI, notifier: AlertNotifier) -> AlertingDeadLetterSink:
+    """Alerta sem a mensagem da exceção, na API e no worker.
+
+    Args:
+        app (FastAPI): A aplicação.
+        notifier (AlertNotifier): Deduplica e entrega.
+
+    Returns:
+        AlertingDeadLetterSink: O sink das tasks.
+    """
+    register_exception_handlers(
+        app,
+        on_server_error=make_server_error_alert(notifier, include_message=False),
+    )
+    return AlertingDeadLetterSink(notifier, include_message=False)
+```
+
+A mesma opção existe nos builders (`server_error_alert`,
+`dead_letter_alert`, `app_error_alert`) e, para o crash do app, em
+`AppErrorService(..., alert_include_message=False)`. O default é `True`.
+
+Passar `policy=` **substitui** a política padrão. Para somar um padrão seu sem
+perder CPF, CNPJ e telefone, construa outra `BrazilianRedactionPolicy` com
+`extra_patterns=`.
+
+### CPF, CNPJ e telefone
+
+A política padrão não reconhece documento nem telefone. Use
+`BrazilianRedactionPolicy` quando o serviço trata dado de pessoa: ela aceita
+os mesmos argumentos e aplica a passada brasileira depois dos padrões da
+política.
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+print(policy.redact_text("estorno de 529.982.247-25 para +5586999998888"))
+print(policy.redact_text("pedido 12345678901 não encontrado"))
+```
+
+```text
+estorno de [REDACTED] para [REDACTED]
+pedido 12345678901 não encontrado
+```
+
+A mesma política serve ao log: `configure_logging(redact=BrazilianRedactionPolicy())`.
+
+- CPF e CNPJ **com** pontuação saem sempre, com dígito verificador certo ou
+  não.
+- Sem pontuação, só quando o dígito verificador confere, então um número de
+  pedido de 11 dígitos fica. O CNPJ alfanumérico entra na conta.
+- Telefone com ou sem `+55`, DDD, parênteses, espaço ou hífen. Sem DDD, precisa
+  do hífen (`99999-8888`).
+
+!!! warning "O que ela não distingue"
+    Um número de 10 ou 11 dígitos com forma de DDD mais telefone também é
+    escondido, mesmo que seja outra coisa. E nome de pessoa nenhum padrão
+    reconhece.
 
 ## Nada aqui derruba a resposta
 
