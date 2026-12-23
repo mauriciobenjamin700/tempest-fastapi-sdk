@@ -1,5 +1,5 @@
 ---
-description: "Use para expor métricas Prometheus de HTTP e de negócio ou ver CPU, RAM, disco e GPU do host; contém `PrometheusMiddleware`, `BusinessMetrics` e `MetricsUtils`."
+description: "Use para expor métricas Prometheus de HTTP e de negócio ou ver CPU, RAM, disco e GPU do host; contém `PrometheusMiddleware`, `BusinessMetrics`, `MetricsUtils` e as sondas `HostResourceProbe`, `ProcessResourceProbe` e `RedisInfoProbe`."
 ---
 
 # Métricas
@@ -295,10 +295,120 @@ Os coletores individuais também estão disponíveis: `MetricsUtils.cpu(interval
     mount que sumiu. Quem passa vários caminhos **e** quer falhar pede
     `disks(paths, strict=True)` (ou `disks_async(paths, strict=True)`).
 
+## #3 Sondas periódicas — CPU, memória, disco e Redis ao longo do tempo
+
+O `MetricsUtils` responde o valor de agora. Para um painel com a série, três
+sondas leem num intervalo e publicam gauges num
+[`MetricSink`](observability.md), com o mesmo `start()`/`stop()` idempotente
+da `QueueBacklogProbe`:
+
+| Sonda | Gauges | Intervalo padrão | Extra |
+| --- | --- | --- | --- |
+| `HostResourceProbe` | `host.cpu_percent`, `host.memory_percent`, `host.disk_percent` | 60 s | `[metrics]` |
+| `ProcessResourceProbe` | `process.cpu_percent`, `process.rss_bytes` (rótulo `pid`) | 30 s | `[metrics]` |
+| `RedisInfoProbe` | `redis.used_memory_bytes`, `redis.connected_clients` | 30 s | cliente Redis (`[cache]`) |
+
+```python
+# src/api/app.py
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.metrics import (
+    HostResourceProbe,
+    ProcessResourceProbe,
+    RedisInfoProbe,
+    RedisLatencyStore,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Liga as sondas com a aplicação."""
+    redis = Redis.from_url("redis://localhost:6379/0")
+    store = RedisLatencyStore(redis)
+    probes = [
+        HostResourceProbe(sink=store, disk_path="/", history=True),
+        ProcessResourceProbe(sink=store, labels={"role": "api"}, history=True),
+        RedisInfoProbe(redis, sink=store, history=True),
+    ]
+    store.start()
+    for probe in probes:
+        probe.start()
+    yield
+    for probe in probes:
+        await probe.stop()
+    await store.stop()
+    await redis.aclose()
+
+
+app = FastAPI(lifespan=lifespan)
+```
+
+A `RedisInfoProbe` aceita outros campos por
+`fields=(RedisInfoFieldEnum.MAXMEMORY, ...)`: `MAXMEMORY` (`0` é sem limite),
+`BLOCKED_CLIENTS` e `EVICTED_KEYS` (total desde o boot do servidor). Ela lê só
+as seções do `INFO` que os campos pedem. Cliente de cluster não é suportado.
+
+### Histórico: `history=True`
+
+Gauge guarda só o valor atual. Com `history=True` a sonda também passa cada
+leitura para `sink.record()`, então o `RedisLatencyStore` agrega por janela e
+o [`LatencyRollup`](latency-store.md) guarda média e máximo por hora na tabela.
+
+O valor entra sem conversão: em `summarize("host.cpu_percent", ...)`, os
+campos `mean_ms` e `max_ms` estão na unidade do gauge (percentual, bytes,
+clientes), apesar do sufixo. Os percentis saem das faixas do store; antes de
+usar p95 de uma dessas chaves, defina `buckets_ms` para ela.
+
+!!! warning "Não use `history=True` com `PrometheusSink`"
+    O `PrometheusSink` divide por 1000 o que o `record` recebe, porque trata o
+    valor como milissegundos. O histórico do gauge já fica no servidor
+    Prometheus.
+
+### Um processo ou a máquina
+
+`MetricsUtils.process(pid=None)` lê um processo (o próprio, por padrão) sem
+bloquear e devolve `ProcessMetrics` (`cpu_percent`, `rss_bytes`, `vms_bytes`,
+`num_threads`, `num_fds`, `pid`):
+
+```python
+from tempest_fastapi_sdk.utils import MetricsUtils, ProcessMetrics
+
+MetricsUtils.process()
+later: ProcessMetrics = MetricsUtils.process()
+print(later.pid, later.cpu_percent, later.rss_bytes)
+```
+
+- `cpu_percent` é o uso desde a leitura anterior do mesmo PID, então a
+  primeira chamada devolve `0.0`. É por núcleo, como no `top`: quatro threads
+  ocupadas passam de 100.
+- Pelo mesmo motivo, a `HostResourceProbe` e a `ProcessResourceProbe` esperam
+  um intervalo antes da primeira leitura. A `RedisInfoProbe` lê ao ligar.
+- `num_fds` é `None` onde o sistema não informa (Windows).
+
+!!! warning "Em container, `host.*` é a máquina inteira"
+    O `psutil` lê o `/proc`, que não conhece o limite do cgroup: num container
+    com `--memory 256m --cpus 1` numa máquina de 24 CPUs, ele reportou as 24
+    CPUs e a memória total da máquina. Para o consumo do seu serviço, use a
+    `ProcessResourceProbe`.
+
+!!! info "Vários workers"
+    Ligue a `ProcessResourceProbe` em cada worker: o rótulo `pid` separa as
+    séries. `HostResourceProbe` e `RedisInfoProbe` medem a mesma coisa em todos
+    eles; no gauge o último vence, sem soma, e no histórico a contagem de
+    amostras cresce com o número de workers.
+
+Uma leitura que falha vira uma linha de log e a próxima rodada segue. A
+`RedisInfoProbe` registra só o nome da classe do erro, sem a URL nem a senha.
+
 ## Recap
 
 - **Caminho #1 (`[prometheus]`)** — `PrometheusMiddleware` + `make_prometheus_router` expõem séries RED/USE (`http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress`) num `GET /metrics` pronto pra scrape. É o que você liga em produção — com `dependencies=[make_token_dependency(token)]`, porque sem isso o endpoint é público.
 - **Caminho #2 (`[metrics]`)** — `MetricsUtils` entrega um snapshot instantâneo de CPU / memória / disco / GPU num endpoint custom. Sem exporter Prometheus — é a foto sob demanda do host.
+- **Caminho #3** — `HostResourceProbe`, `ProcessResourceProbe` e `RedisInfoProbe` publicam gauges num `MetricSink`; com `history=True`, o valor também vai para o histórico.
 
 ## Próximos passos
 
