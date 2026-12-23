@@ -15,7 +15,9 @@ never under the URL, so a path or a query string never becomes a series:
 Every measurement goes to the sink under ``"dep.<name>"`` and is added to the
 ``"dep"`` entry of the current request's
 :data:`~tempest_fastapi_sdk.core.timing.layer_timings_ctx`, so a slow request
-sample shows how much of it was spent outside the service.
+sample shows how much of it was spent outside the service. With
+``per_name_layer=True`` it is also added to a ``"dep.<name>"`` entry, so the
+sample says which dependency held the time.
 
 ``httpx`` (a base dependency) is imported only when a transport is built,
 and :mod:`tempest_fastapi_sdk.core.timing` only when :meth:`track` runs.
@@ -110,9 +112,11 @@ class DependencyMetrics:
 
     Attributes:
         sink (MetricSink): Where every measurement is recorded.
+        per_name_layer (bool): Whether each duration is also added to the
+            request's ``"dep.<name>"`` layer.
     """
 
-    def __init__(self, sink: MetricSink) -> None:
+    def __init__(self, sink: MetricSink, *, per_name_layer: bool = False) -> None:
         """Bind the destination.
 
         Args:
@@ -120,8 +124,15 @@ class DependencyMetrics:
                 that raises is logged by
                 :func:`~tempest_fastapi_sdk.metrics.report_sink_failure` and
                 never reaches the measured call.
+            per_name_layer (bool): Also add each duration to the request's
+                ``"dep.<name>"`` layer, besides ``"dep"``. The slow request
+                sample and the access log then carry ``dep_ms`` (the total)
+                and one ``dep.<name>_ms`` per dependency the request
+                called. Off by default: it adds one key per dependency to
+                every sample and access log line.
         """
         self.sink: MetricSink = sink
+        self.per_name_layer: bool = per_name_layer
         self._kinds: dict[str, _DependencyKind] = {}
 
     def _claim(self, name: str, kind: _DependencyKind) -> str:
@@ -192,6 +203,7 @@ class DependencyMetrics:
             inner if inner is not None else httpx.AsyncHTTPTransport(),
             sink=self.sink,
             key=key,
+            name_layer=key if self.per_name_layer else None,
         )
 
     def sync_transport(
@@ -227,6 +239,7 @@ class DependencyMetrics:
             inner if inner is not None else httpx.HTTPTransport(),
             sink=self.sink,
             key=key,
+            name_layer=key if self.per_name_layer else None,
         )
 
     def track(self, name: str, *, op: str) -> TimedOperation:
@@ -253,15 +266,27 @@ class DependencyMetrics:
             ValueError: When ``name`` or ``op`` is not a logical name, or
                 ``name`` is already used by :meth:`transport`.
         """
-        self._claim(name, "track")
+        key = self._claim(name, "track")
         _validate_identifier(op, "dependency op")
         from tempest_fastapi_sdk.core.timing import timed
 
-        return timed(
+        if not self.per_name_layer:
+            return timed(
+                DEPENDENCY_KEY_FAMILY,
+                op=name,
+                level=logging.DEBUG,
+                error_level=logging.WARNING,
+                sink=self.sink,
+                labels={"op": op},
+            )
+        from tempest_fastapi_sdk.metrics._dependency_timing import (
+            NamedLayerTimedOperation,
+        )
+
+        return NamedLayerTimedOperation(
             DEPENDENCY_KEY_FAMILY,
-            op=name,
-            level=logging.DEBUG,
-            error_level=logging.WARNING,
+            name,
+            name_layer=key,
             sink=self.sink,
             labels={"op": op},
         )

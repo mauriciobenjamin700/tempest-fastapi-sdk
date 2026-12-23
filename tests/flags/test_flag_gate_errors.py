@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, Form, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
@@ -183,3 +183,28 @@ def test_app_exception_keeps_an_empty_message() -> None:
     """Only ``None`` falls back to the class message."""
     assert AppException("").message == ""
     assert AppException(None).message == AppException.message
+
+
+def test_gate_declared_on_include_router_wins_over_malformed_json() -> None:
+    """A gate given to ``include_router(dependencies=...)`` is still found (#1164).
+
+    FastAPI keeps the include-level dependencies only in the effective
+    route context; ``scope["route"].dependant`` does not list them.
+    """
+    flags = FeatureFlags(MemoryFeatureFlagBackend({"beta": False}))
+    router = APIRouter()
+
+    @router.post("/gated")
+    async def gated(payload: _Payload) -> dict[str, int]:
+        return {"value": payload.value}
+
+    app = FastAPI()
+    register_exception_handlers(app)
+    app.include_router(
+        router,
+        prefix="/api",
+        dependencies=[Depends(make_flag_dependency(flags, "beta"))],
+    )
+    response = TestClient(app).post("/api/gated", content=b"{", headers=JSON)
+    assert response.status_code == 404
+    assert response.json()["code"] == "FEATURE_DISABLED"

@@ -70,6 +70,15 @@ from tempest_fastapi_sdk.metrics.latency import (
 from tempest_fastapi_sdk.metrics.latency import (
     summarize_windows as summarize_windows,
 )
+from tempest_fastapi_sdk.metrics.performance import (
+    AttachableCollector as AttachableCollector,
+)
+from tempest_fastapi_sdk.metrics.performance import (
+    BackgroundCollector as BackgroundCollector,
+)
+from tempest_fastapi_sdk.metrics.performance import (
+    PerformanceMetrics as PerformanceMetrics,
+)
 from tempest_fastapi_sdk.metrics.prometheus import (
     EXEMPLAR_MAX_CHARS as EXEMPLAR_MAX_CHARS,
 )
@@ -172,6 +181,8 @@ __all__: list[str] = [
     "READ_PARTITION_ROWS",
     "SINK_LOGGER_NAME",
     "THREAD_MERGE_MIN_WINDOWS",
+    "AttachableCollector",
+    "BackgroundCollector",
     "DependencyMetrics",
     "FanOutSink",
     "GaugeReading",
@@ -185,6 +196,7 @@ __all__: list[str] = [
     "MetricOutcomeEnum",
     "MetricRecord",
     "MetricSink",
+    "PerformanceMetrics",
     "PrometheusSink",
     "RecordingSink",
     "RedisLatencyStore",

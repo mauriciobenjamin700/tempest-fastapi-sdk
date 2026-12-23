@@ -484,6 +484,136 @@ applies only while the window still has the `rolled_count` it was read with,
 so repeating `mark_rolled` with the same read changes nothing.
 `LatencyRollup` does this with `keep_windows=True`
 ([Latency history in the database](latency-rollup.md)).
+## Ready-made collection: lifespan, edge and JSON report
+
+Use this section to turn everything on at once — store, event loop monitor,
+the wait in the proxy's queue — and read the result through a JSON route,
+without writing a service or a schema.
+
+```python
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from redis.asyncio import Redis
+
+from tempest_fastapi_sdk.api import (
+    EdgeQueueMiddleware,
+    LatencyMiddleware,
+    RequestIDMiddleware,
+    make_latency_router,
+    principal_attributes,
+)
+from tempest_fastapi_sdk.core import LoopLagMonitor
+from tempest_fastapi_sdk.metrics import PerformanceMetrics, RedisLatencyStore
+
+redis: Redis = Redis.from_url("redis://localhost:6379/0")
+store: RedisLatencyStore = RedisLatencyStore(redis, ttl_seconds=3600)
+performance: PerformanceMetrics = PerformanceMetrics(
+    store=store,
+    monitors=[LoopLagMonitor(sink=store, block_threshold_ms=None)],
+    enabled=True,
+)
+
+
+async def require_admin(x_admin_token: str = Header(default="")) -> None:
+    """Let through only callers with the admin token."""
+    if x_admin_token != "change-me":
+        raise HTTPException(status_code=403)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Turn the whole collection on, and off in the right order."""
+    async with performance.lifespan():
+        yield
+    await redis.aclose()
+
+
+orders: APIRouter = APIRouter()
+
+
+@orders.get("/{order_id}")
+async def get_order(order_id: int, request: Request) -> dict[str, int]:
+    """Any route, mounted under ``/api/orders``."""
+    request.state.auth_user = {"id": 42}
+    return {"id": order_id}
+
+
+app: FastAPI = FastAPI(lifespan=lifespan)
+app.include_router(orders, prefix="/api/orders")
+app.include_router(
+    make_latency_router(store, dependencies=[Depends(require_admin)]),
+    prefix="/api/metrics",
+)
+app.add_middleware(RequestIDMiddleware)
+app.add_middleware(
+    LatencyMiddleware,
+    sink=store,
+    attributes=principal_attributes("auth_user"),
+    exempt_prefixes=("/api/metrics",),
+)
+app.add_middleware(EdgeQueueMiddleware, sink=store)
+```
+
+What each piece does:
+
+* `PerformanceMetrics` groups the collection. `start()` attaches the
+  `counters` (`QueryCounter`, `PoolMetrics`), starts the `store` flush and
+  the `monitors` (`LoopLagMonitor`); `stop()` shuts down in reverse — the
+  monitors, then `store.stop()` (which drains the buffer into Redis), and the
+  counters last. Both are idempotent, `lifespan()` (or `async with
+  performance:`) composes them into the FastAPI or worker lifespan, and
+  `enabled=False` turns both into no-ops, to measure what the instrumentation
+  itself costs in a load test.
+* `EdgeQueueMiddleware` reads `X-Request-Start` (nginx's `$msec`, with or
+  without `t=`) and records the wait between the proxy and the process under
+  `http.edge_queue`. A missing or malformed header, one in the future, or a
+  wait above `max_ms` (60 s by default) is not a measurement and is left
+  out. In nginx: `proxy_set_header X-Request-Start "t=${msec}";`. Add it
+  last, so it is the outermost. The pure parser is `edge_queue_ms(header,
+  now)`.
+* `principal_attributes("auth_user")` is the ready `attributes` extractor:
+  it reads `request.state.auth_user.id` (or `["id"]` for a dict) after the
+  response and returns `{"user_id": <id or None>}`, without breaking on a
+  public route. `id_field=` and `key=` change the names. The SDK does not
+  store the principal on `request.state` by itself, so `state_attr` is the
+  name your auth dependency uses.
+* `make_latency_router(store, dependencies=[...])` mounts
+  `GET /latency?minutes=N`: routes from the highest p95 down, the
+  dependencies you name in `dependency_names=` (read from `dep.<name>`),
+  `pool_wait`, `pool_hold` and `loop_lag`. Each series carries `count`,
+  `errors`, mean, p50, p95, p99, max and `worst_request_id` (the worst
+  case's `request_id`, which leads to its log lines). A series without
+  measurements is `null`. `minutes` is capped at `store.ttl_seconds // 60`
+  (`max_minutes=` lowers the cap; above the TTL the factory refuses).
+
+Running the example with `fakeredis` in place of Redis, three `GET
+/api/orders/{id}` and a flush, the route answered `403` without the admin
+header, and with it `?minutes=15` answered (numbers rounded here):
+
+```json
+{"minutes": 15, "start": "2026-12-23T15:55:44.830221Z", "end": "2026-12-23T16:10:44.830221Z",
+ "routes": [{"count": 3, "errors": 0, "mean_ms": 0.774, "p50_ms": 1.044, "p95_ms": 1.809,
+             "p99_ms": 1.877, "max_ms": 1.894,
+             "worst_request_id": "201ea2ff-1544-440f-987b-1e37c8e92e3d",
+             "method": "GET", "route": "/api/orders/{order_id}"}],
+ "dependencies": [], "pool_wait": null, "pool_hold": null, "loop_lag": null}
+```
+
+!!! warning "The route exposes the route map"
+    Without `dependencies=`, `make_latency_router` raises `ValueError` at
+    construction. `allow_unauthenticated=True` is the named way out for a
+    local environment nothing else reaches.
+
+!!! note "The route template carries the `include_router` prefix"
+    The recorded `route` is the full template (`/api/orders/{order_id}`),
+    with the prefixes of `APIRouter(prefix=...)` and
+    `include_router(prefix=...)`. On the FastAPI the SDK requires,
+    `scope["route"].path` lacks those prefixes; the SDK reads the route's
+    effective context with `tempest_fastapi_sdk.api.route_template(scope)`,
+    which your code can use too. Series recorded before the fix keep the
+    name without the prefix.
 
 ## Recap
 
@@ -504,6 +634,9 @@ so repeating `mark_rolled` with the same read changes nothing.
   Redis.
 * `keys(prefix)` lists the keys; `gauges(key)` lists a gauge's series with the
   time each was set, and `gauge_stale_after_s` expires a stale series.
+* `PerformanceMetrics` starts and stops the collection in the right order;
+  `EdgeQueueMiddleware` measures the proxy queue; `make_latency_router` serves
+  the JSON report, behind `dependencies=`.
 
 See also: [Metric sinks](metric-sinks.md), [Metrics](metrics.md) and
 [Layer observability](layer-observability.md).

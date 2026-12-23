@@ -433,6 +433,77 @@ Para `httpx.Client` síncrono, use `deps.sync_transport("geocoder")`, com a
 mesma chave, rótulos e outcomes. Os testes estão em
 `tests/metrics/test_dependency.py`.
 
+### Qual dependência segurou o request: `per_name_layer`
+
+Use `per_name_layer=True` quando a amostra lenta precisa dizer **qual**
+dependência gastou o tempo, e não só a soma. Sem ele, toda dependência soma
+numa camada só, e uma rota que chama gateway e LLM mostra um `dep_ms` que não
+separa um do outro. Com ele, cada duração também entra em `dep.<nome>`.
+
+```python
+import asyncio
+
+import httpx
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk.api import SlowRequestMiddleware, SlowRequestSample
+from tempest_fastapi_sdk.metrics import DependencyMetrics, RecordingSink
+
+deps: DependencyMetrics = DependencyMetrics(RecordingSink(), per_name_layer=True)
+
+
+def fake_gateway(request: httpx.Request) -> httpx.Response:
+    """Simula o gateway respondendo 200."""
+    return httpx.Response(200, json={"id": "ch_1"}, request=request)
+
+
+app: FastAPI = FastAPI()
+
+
+@app.post("/checkout")
+async def checkout() -> dict[str, str]:
+    """Chama o gateway e o LLM, os dois medidos."""
+    transport: httpx.AsyncBaseTransport = deps.transport(
+        "payments", inner=httpx.MockTransport(fake_gateway)
+    )
+    async with httpx.AsyncClient(transport=transport) as client:
+        await client.post("https://api.gateway.test/charges")
+    async with deps.track("llm", op="chat"):
+        await asyncio.sleep(0.2)
+    return {"status": "ok"}
+
+
+def report(sample: SlowRequestSample) -> None:
+    """Imprime as camadas da amostra lenta."""
+    print(sorted(sample.layers))
+
+
+app.add_middleware(SlowRequestMiddleware, threshold_ms=100, on_slow=report)
+
+
+async def main() -> None:
+    """Faz um checkout lento."""
+    transport: httpx.ASGITransport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://t") as client:
+        await client.post("/checkout")
+
+
+asyncio.run(main())
+```
+
+Imprime:
+
+```text
+['dep.llm_ms', 'dep.payments_ms', 'dep_ms']
+```
+
+`dep_ms` continua sendo o total, e cada `dep.<nome>_ms` é a parte daquela
+dependência — no `layers` do `SlowRequestSample` e no do access log. As séries
+no sink não mudam (`dep.payments`, `dep.llm`). O padrão é desligado porque
+acrescenta uma chave por dependência a cada amostra e linha de log; a
+cardinalidade fica limitada ao número de nomes, que já são identificadores
+lógicos. Os testes estão em `tests/metrics/test_dependency_per_name_layer.py`.
+
 ## Escrever o seu sink
 
 Use um sink próprio quando o destino não é o Prometheus: um agregador em

@@ -27,6 +27,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
 from tempest_fastapi_sdk.api.handlers import make_app_exception_handler
+from tempest_fastapi_sdk.api.routing import effective_route
 from tempest_fastapi_sdk.exceptions.base import AppException
 from tempest_fastapi_sdk.ssr.flashes import flash, flash_enabled
 from tempest_fastapi_sdk.ssr.redirects import redirect_back
@@ -141,7 +142,7 @@ def register_html_error_handlers(
         for prefix in normalized:
             if prefix == "/" or path == prefix or path.startswith(prefix + "/"):
                 return prefix
-        route = request.scope.get("route")
+        route = effective_route(request.scope)
         route_tags = getattr(route, "tags", None) or ()
         if tag_set and any(tag in tag_set for tag in route_tags):
             return "/"

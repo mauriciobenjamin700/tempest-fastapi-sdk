@@ -6602,3 +6602,23 @@ slug de `MetricsArea` remove acento e aceita `slug=`. Fora do escopo: ranking
 de tasks (pede listar chaves por prefixo, #1144) e gauges. Testes:
 `tests/admin/test_observability.py` e `tests/admin/test_metrics_area.py`.
 Receita: `docs/recipes/admin/observability.md`.
+## Performance da API: relatório, lifespan, borda e rota completa (#1145, #1156, #1157, #1158, #1164, #1172)
+
+O template de rota que o SDK grava passa a ter os prefixos do
+`include_router` (`tempest_fastapi_sdk.api.route_template`, lido pelo
+`LatencyMiddleware`, `SlowRequestMiddleware`, `PrometheusMiddleware`,
+`route_of` e `make_rate_limit_dependency`; o `effective_route` serve o gate de
+flag e as tags do `ssr/errors.py`). Peças novas da coleta de performance:
+`make_latency_router` (o `RedisLatencyStore` em JSON, rotas por p95,
+dependências, pool e loop lag, atrás de `dependencies=`),
+`PerformanceMetrics` (start/stop de `QueryCounter`, `PoolMetrics`,
+`RedisLatencyStore` e `LoopLagMonitor` no lifespan, com `enabled=False`),
+`EdgeQueueMiddleware`/`edge_queue_ms` (espera do `X-Request-Start`),
+`principal_attributes` (extrator `attributes` com o id do principal) e
+`DependencyMetrics(per_name_layer=True)` (`dep.<nome>_ms` na amostra lenta).
+Testes: `tests/api/test_routing.py`, `tests/api/test_latency_router.py`,
+`tests/api/test_edge_queue.py`, `tests/api/test_principal_attributes.py`,
+`tests/metrics/test_performance.py` e
+`tests/metrics/test_dependency_per_name_layer.py`. Receitas:
+`docs/recipes/latency-store.md`, `docs/recipes/http/slow-requests.md` e
+`docs/recipes/metric-sinks.md`.
