@@ -302,7 +302,7 @@ Individual collectors are also available: `MetricsUtils.cpu(interval=...)`, `Met
 
 `MetricsUtils` answers with the value of this instant. For a dashboard with
 the series, three probes read on an interval and publish gauges to a
-[`MetricSink`](observability.md), with the same idempotent `start()`/`stop()`
+[`MetricSink`](metric-sinks.md), with the same idempotent `start()`/`stop()`
 as `QueueBacklogProbe`:
 
 | Probe | Gauges | Default interval | Extra |
@@ -360,7 +360,7 @@ supported.
 
 A gauge keeps only the current value. With `history=True` the probe also
 passes every reading to `sink.record()`, so `RedisLatencyStore` aggregates it
-per window and [`LatencyRollup`](latency-store.md) keeps the hourly mean and
+per window and [`LatencyRollup`](latency-rollup.md) keeps the hourly mean and
 maximum in the table.
 
 The value goes in unconverted: in `summarize("host.cpu_percent", ...)`, the

@@ -80,9 +80,11 @@ in the **Metrics** section of the sidebar.
 !!! warning "The store keeps 1 hour by default"
     `RedisLatencyStore` windows expire after `ttl_seconds` (3600 by default),
     so a 24 h page needs a larger `ttl_seconds`, as above. And
-    `LatencyRollup.flush()` **deletes from Redis** what it consolidated: in a
-    service with a rollup, pass the rollup to every page
-    (`api_performance_area(rollup)`), not the store.
+    `LatencyRollup.flush()` **deletes from Redis** what it consolidated, by
+    default: in a service with a rollup, pass the rollup to every page
+    (`api_performance_area(rollup)`). With `keep_windows=True` the store
+    keeps serving the recent-hours pages, as long as `ttl_seconds` covers
+    the period.
 
 ## History per day
 
@@ -239,8 +241,9 @@ It prints:
 
 ## What is not here
 
-* **Task rankings**: each task is its own key, and the store's current API
-  does not list keys by prefix.
+* **Task rankings**: the ready-made pages do not build this ranking. You can
+  build it with the store's (or the rollup's) `keys("tasks.")` and
+  `ranking_from_windows`.
 * **Gauges** (`pool.in_use`, `queue.backlog`): the store keeps only the last
   value, with no history, and the pages do not read them.
 

@@ -21,8 +21,9 @@ A card with no measurement says "No data" instead of ``0``. Titles follow the
 A :class:`~tempest_fastapi_sdk.metrics.RedisLatencyStore` keeps windows for
 ``ttl_seconds`` (1 h by default), and a
 :class:`~tempest_fastapi_sdk.metrics.LatencyRollup` deletes from Redis what it
-consolidates: a service that runs a rollup passes the rollup to every page,
-one without it passes a store whose ``ttl_seconds`` covers the period.
+consolidates by default: a service that runs a rollup passes the rollup to
+every page, one without it (or one whose rollup runs with
+``keep_windows=True``) passes a store whose ``ttl_seconds`` covers the period.
 
 ```python
 from tempest_fastapi_sdk.admin import (

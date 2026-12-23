@@ -81,9 +81,11 @@ como na [receita do store](../latency-store.md). As páginas ficam em
 !!! warning "O store guarda 1 hora por padrão"
     As janelas do `RedisLatencyStore` expiram em `ttl_seconds` (3600 por
     padrão), então uma página de 24 h precisa de `ttl_seconds` maior, como
-    acima. E o `LatencyRollup.flush()` **apaga do Redis** o que consolidou:
-    num serviço com rollup, passe o rollup a todas as páginas
-    (`api_performance_area(rollup)`), não o store.
+    acima. E o `LatencyRollup.flush()` **apaga do Redis** o que consolidou,
+    por padrão: num serviço com rollup, passe o rollup a todas as páginas
+    (`api_performance_area(rollup)`). Com `keep_windows=True` o store
+    continua servindo as páginas das últimas horas, desde que o
+    `ttl_seconds` cubra o período.
 
 ## Histórico por dia
 
@@ -240,8 +242,9 @@ Imprime:
 
 ## O que não está aqui
 
-* **Ranking de tasks**: cada task é uma chave própria, e a API atual do store
-  não lista chaves por prefixo.
+* **Ranking de tasks**: as páginas prontas não montam esse ranking. Dá para
+  montá-lo com `keys("tasks.")` do store (ou do rollup) e
+  `ranking_from_windows`.
 * **Gauges** (`pool.in_use`, `queue.backlog`): o store guarda só o último
   valor, sem histórico, e as páginas não os leem.
 

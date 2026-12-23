@@ -488,6 +488,7 @@ vale só se a janela ainda tem o `rolled_count` com que foi lida, então
 repetir `mark_rolled` com a mesma leitura não muda nada. O `LatencyRollup`
 faz isso com `keep_windows=True`
 ([Latência histórica no banco](latency-rollup.md)).
+
 ## Coleta pronta: lifespan, borda e relatório JSON
 
 Use esta seção quando quiser ligar tudo de uma vez — store, monitor do event

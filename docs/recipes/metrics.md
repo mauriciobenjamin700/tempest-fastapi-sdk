@@ -299,7 +299,7 @@ Os coletores individuais também estão disponíveis: `MetricsUtils.cpu(interval
 
 O `MetricsUtils` responde o valor de agora. Para um painel com a série, três
 sondas leem num intervalo e publicam gauges num
-[`MetricSink`](observability.md), com o mesmo `start()`/`stop()` idempotente
+[`MetricSink`](metric-sinks.md), com o mesmo `start()`/`stop()` idempotente
 da `QueueBacklogProbe`:
 
 | Sonda | Gauges | Intervalo padrão | Extra |
@@ -356,7 +356,7 @@ as seções do `INFO` que os campos pedem. Cliente de cluster não é suportado.
 
 Gauge guarda só o valor atual. Com `history=True` a sonda também passa cada
 leitura para `sink.record()`, então o `RedisLatencyStore` agrega por janela e
-o [`LatencyRollup`](latency-store.md) guarda média e máximo por hora na tabela.
+o [`LatencyRollup`](latency-rollup.md) guarda média e máximo por hora na tabela.
 
 O valor entra sem conversão: em `summarize("host.cpu_percent", ...)`, os
 campos `mean_ms` e `max_ms` estão na unidade do gauge (percentual, bytes,

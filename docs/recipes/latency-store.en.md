@@ -484,6 +484,7 @@ applies only while the window still has the `rolled_count` it was read with,
 so repeating `mark_rolled` with the same read changes nothing.
 `LatencyRollup` does this with `keep_windows=True`
 ([Latency history in the database](latency-rollup.md)).
+
 ## Ready-made collection: lifespan, edge and JSON report
 
 Use this section to turn everything on at once — store, event loop monitor,

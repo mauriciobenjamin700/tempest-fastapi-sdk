@@ -6495,6 +6495,7 @@ dependencies=None)` limita decodificações simultâneas (2; `None` sem limite)
 e aceita dependências de router. Testes: `tests/faces/test_model_digest.py`,
 `tests/share/test_card.py` (`TestClipCost`),
 `tests/slides/test_mermaid_egress.py`, `tests/vision/test_router.py`.
+
 ## Credencial com vida curta: login de sessão, conta apagada e socket aberto
 
 Três brechas de ciclo de vida da auth fechadas juntas. `make_session_router`
@@ -6514,6 +6515,7 @@ do JWT (`close_on_token_expiry=True`, `websockets/_token_lifetime.py`);
 `tests/auth/test_soft_deleted_account.py`,
 `tests/websockets/test_token_lifetime.py`, `tests/rooms/test_token_expiry.py`
 e `tests/sse/test_broker_revocation.py`.
+
 ## Endurecimento de integrações: MCP, agentes, alertas, OpenPix, Apify e RevenueCat (auditoria run-2)
 
 - `add_fastapi_routes`: cada chamada em processo confere a rota em que a
@@ -6533,6 +6535,7 @@ e `tests/sse/test_broker_revocation.py`.
   `transferred_to`; o `apply_event` da receita filtra ambiente, trata
   `TRANSFER`, ignora `NO_CHANGE`/`UNKNOWN` e ordena por `last_event_at`
   (`tests/integrations/subscriptions/revenuecat/test_recipe.py`).
+
 ## Credencial de URL fora de todo diagnóstico (`redact_request_url`, callback OAuth preso ao navegador)
 
 - `core/url_redaction.py`: `redact_request_url(value, *, replacement=REDACTED)`
@@ -6560,6 +6563,7 @@ e `tests/sse/test_broker_revocation.py`.
   `tests/auth/test_oauth_state_binding.py`. Docs:
   `docs/recipes/logging.md` (+ `.en.md`, seção do segredo na URL) e
   `docs/recipes/oauth.md` (+ `.en.md`).
+
 ## Auth: credencial só muda com a conta provada (auditoria de segurança, run-2)
 
 Quatro rotas de credencial aceitavam menos prova do que a mudança pedia.
@@ -6604,9 +6608,10 @@ nova).
 (`MetricsArea.bind`), dias e horas no `display_timezone`, "Sem dados" sem
 medição. `LatencySummary.count_above` conta acima de uma borda de faixa. O
 slug de `MetricsArea` remove acento e aceita `slug=`. Fora do escopo: ranking
-de tasks (pede listar chaves por prefixo, #1144) e gauges. Testes:
+de tasks (não implementado nas páginas) e gauges. Testes:
 `tests/admin/test_observability.py` e `tests/admin/test_metrics_area.py`.
 Receita: `docs/recipes/admin/observability.md`.
+
 ## Performance da API: relatório, lifespan, borda e rota completa (#1145, #1156, #1157, #1158, #1164, #1172)
 
 O template de rota que o SDK grava passa a ter os prefixos do
@@ -6627,6 +6632,7 @@ Testes: `tests/api/test_routing.py`, `tests/api/test_latency_router.py`,
 `tests/metrics/test_dependency_per_name_layer.py`. Receitas:
 `docs/recipes/latency-store.md`, `docs/recipes/http/slow-requests.md` e
 `docs/recipes/metric-sinks.md`.
+
 ## Sondas de recurso no `MetricSink` (#1167, #1140, #1139)
 
 `tempest_fastapi_sdk.metrics` tem `HostResourceProbe` (CPU, memória e disco
@@ -6638,6 +6644,7 @@ da máquina), `ProcessResourceProbe` (CPU e RSS de um PID, rótulo `pid`) e
 extra `[metrics]`; nenhuma dependência nova. A `QueueBacklogProbe` não ganhou
 `history`. Testes: `tests/metrics/test_probes.py`. Receita:
 `docs/recipes/metrics.md` (#3).
+
 ## Alertas sem dado pessoal, canal do Redis e Sentry Logs (#1170, #1141, #1138)
 
 `BrazilianRedactionPolicy` (`core/br_redaction.py`) esconde CPF, CNPJ e
