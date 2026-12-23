@@ -671,6 +671,41 @@ Antes, um filtro de handler que redigia o traceback era sobrescrito pelo
 texto original. Em `LogSettings`, `LOG_REDACT=true` liga a política default
 pelo `logging_kwargs()`.
 
+### CPF, CNPJ e telefone
+
+A política padrão não reconhece documento nem telefone. Use
+`BrazilianRedactionPolicy` quando o serviço trata dado de pessoa: ela aceita
+os mesmos argumentos e aplica a passada brasileira depois dos padrões da
+política.
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+from tempest_fastapi_sdk.core import configure_logging
+
+configure_logging(redact=BrazilianRedactionPolicy())
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+print(policy.redact_text("estorno de 529.982.247-25 para +5586999998888"))
+print(policy.redact_text("pedido 12345678901 não encontrado"))
+```
+
+```text
+estorno de [REDACTED] para [REDACTED]
+pedido 12345678901 não encontrado
+```
+
+- CPF e CNPJ **com** pontuação saem sempre, com dígito verificador certo ou
+  não.
+- Sem pontuação, só quando o dígito verificador confere, então um número de
+  pedido de 11 dígitos fica. O CNPJ alfanumérico entra na conta.
+- Telefone com ou sem `+55`, DDD, parênteses, espaço ou hífen. Sem DDD, precisa
+  do hífen (`99999-8888`).
+
+!!! warning "O que ela não distingue"
+    Um número de 10 ou 11 dígitos com forma de DDD mais telefone também é
+    escondido, mesmo que seja outra coisa. E nome de pessoa nenhum padrão
+    reconhece.
+
 ## `exc_info` em todos os níveis, e o nome que o `LogRecord` não cede
 
 `debug`, `info`, `warning`, `error` e `critical` aceitam `exc_info` como

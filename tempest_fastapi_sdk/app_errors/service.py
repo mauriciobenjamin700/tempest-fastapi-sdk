@@ -45,6 +45,8 @@ class AppErrorService:
             at or above :attr:`alert_min_severity`; ``None`` alerts nobody.
         alert_min_severity (AppErrorSeverityEnum): The lowest severity that
             alerts.
+        alert_include_message (bool): Whether the alert carries the report's
+            message.
     """
 
     def __init__(
@@ -53,6 +55,7 @@ class AppErrorService:
         *,
         notifier: AlertNotifier | None = None,
         alert_min_severity: AppErrorSeverityEnum = AppErrorSeverityEnum.FATAL,
+        alert_include_message: bool = True,
     ) -> None:
         """Initialize the service.
 
@@ -66,10 +69,13 @@ class AppErrorService:
             alert_min_severity (AppErrorSeverityEnum): The lowest severity
                 that alerts (``ALERT_APP_MIN_SEVERITY``). Defaults to
                 ``FATAL``.
+            alert_include_message (bool): ``False`` leaves the report's
+                message out of the alert.
         """
         self.repository: BaseRepository[Any] = repository
         self.notifier: AlertNotifier | None = notifier
         self.alert_min_severity: AppErrorSeverityEnum = alert_min_severity
+        self.alert_include_message: bool = alert_include_message
 
     @staticmethod
     def truncate(value: str | None, limit: int) -> str | None:
@@ -133,7 +139,9 @@ class AppErrorService:
         if self.notifier is not None and AppErrorSeverityEnum(data.severity).at_least(
             AppErrorSeverityEnum(self.alert_min_severity)
         ):
-            self.notifier.dispatch(app_error_alert(response))
+            self.notifier.dispatch(
+                app_error_alert(response, include_message=self.alert_include_message)
+            )
         return response
 
     async def list_errors(

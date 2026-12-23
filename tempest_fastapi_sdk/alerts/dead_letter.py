@@ -54,6 +54,7 @@ class AlertingDeadLetterSink:
         redact_exception: Callable[[BaseException], BaseException] = (
             redact_database_errors
         ),
+        include_message: bool = True,
     ) -> None:
         """Configure the sink.
 
@@ -74,6 +75,8 @@ class AlertingDeadLetterSink:
 
         Raises:
             ValueError: When ``source`` is not one of the two worker sources.
+            include_message (bool): ``False`` leaves the exception message
+                out of the alert, which then says to read it in the log.
         """
         dead_letter_alert_sources = (
             AlertSourceEnum.TASK_FAILURE,
@@ -90,6 +93,7 @@ class AlertingDeadLetterSink:
         self._redact_exception: Callable[[BaseException], BaseException] = (
             redact_exception
         )
+        self._include_message: bool = include_message
 
     async def _alert(self, dead_letter: DeadLetter) -> None:
         """Build and deliver the alert, logging instead of raising.
@@ -103,6 +107,7 @@ class AlertingDeadLetterSink:
                 source=self._source,
                 policy=self._policy,
                 redact_exception=self._redact_exception,
+                include_message=self._include_message,
             )
             await self._notifier.notify(alert)
         except Exception:

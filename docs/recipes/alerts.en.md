@@ -389,14 +389,58 @@ when every request fails.
 No headers, no query string, no request body, no IP, no `user_id`, no
 `device_id`, no task argument, no queue message body, no source line, no
 traceback local. The exception message goes
-through `redact_database_errors` and the default `RedactionPolicy` (e-mail,
-`Bearer`, JWT, `token=`/`password=`…), and the route is the template, not the
-path with the id.
+through `redact_database_errors` and
+[`BrazilianRedactionPolicy`](logging.md#cpf-cnpj-and-phone) (e-mail,
+`Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ and phone), and the route is
+the template, not the path with the id.
 
 The suite proves it with a real request: `tests/alerts/test_server_errors.py`
 sends `Authorization: Bearer headersecret`, `?api_key=querysecret` and a
 message holding an e-mail, a `token=` and a JWT, and checks that none reaches
 the e-mail.
+
+### Without the exception message
+
+Use this when the message may quote data no pattern recognizes, such as a
+person's name. With `include_message=False`, the e-mail carries the type,
+route or task, `request_id` and frames, and the summary says to read the
+message in the log:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.alerts import (
+    AlertingDeadLetterSink,
+    AlertNotifier,
+    make_server_error_alert,
+)
+
+
+def wire_alerts(app: FastAPI, notifier: AlertNotifier) -> AlertingDeadLetterSink:
+    """Alert without the exception message, in the API and the worker.
+
+    Args:
+        app (FastAPI): The application.
+        notifier (AlertNotifier): Deduplicates and delivers.
+
+    Returns:
+        AlertingDeadLetterSink: The sink for tasks.
+    """
+    register_exception_handlers(
+        app,
+        on_server_error=make_server_error_alert(notifier, include_message=False),
+    )
+    return AlertingDeadLetterSink(notifier, include_message=False)
+```
+
+The same option exists on the builders (`server_error_alert`,
+`dead_letter_alert`, `app_error_alert`) and, for app crashes, on
+`AppErrorService(..., alert_include_message=False)`. The default is `True`.
+
+Passing `policy=` **replaces** the default policy. To add a pattern of your
+own without losing CPF, CNPJ and phone, build another
+`BrazilianRedactionPolicy` with `extra_patterns=`.
 
 ## Nothing here breaks the response
 

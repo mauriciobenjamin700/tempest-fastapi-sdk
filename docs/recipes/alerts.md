@@ -384,12 +384,55 @@ Nem headers, nem query string, nem corpo do request, nem IP, nem `user_id`,
 nem `device_id`, nem argumento de task, nem corpo de mensagem da fila, nem
 linha de código, nem variável local do traceback. A
 mensagem da exceção passa por `redact_database_errors` e pela
-`RedactionPolicy` padrão (e-mail, `Bearer`, JWT, `token=`/`password=`…), e a
-rota é o template, não o caminho com o id.
+[`BrazilianRedactionPolicy`](logging.md#cpf-cnpj-e-telefone) (e-mail,
+`Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ e telefone), e a rota é o
+template, não o caminho com o id.
 
 A suíte prova isso por requisição real: `tests/alerts/test_server_errors.py`
 manda `Authorization: Bearer headersecret`, `?api_key=querysecret` e uma
 mensagem com e-mail, `token=` e JWT, e confere que nenhum chega ao e-mail.
+
+### Sem a mensagem da exceção
+
+Use quando a mensagem pode citar dado que nenhum padrão reconhece, como o
+nome de uma pessoa. Com `include_message=False`, o e-mail leva tipo, rota ou
+task, `request_id` e frames, e o resumo diz para ler a mensagem no log:
+
+```python
+from fastapi import FastAPI
+
+from tempest_fastapi_sdk import register_exception_handlers
+from tempest_fastapi_sdk.alerts import (
+    AlertingDeadLetterSink,
+    AlertNotifier,
+    make_server_error_alert,
+)
+
+
+def wire_alerts(app: FastAPI, notifier: AlertNotifier) -> AlertingDeadLetterSink:
+    """Alerta sem a mensagem da exceção, na API e no worker.
+
+    Args:
+        app (FastAPI): A aplicação.
+        notifier (AlertNotifier): Deduplica e entrega.
+
+    Returns:
+        AlertingDeadLetterSink: O sink das tasks.
+    """
+    register_exception_handlers(
+        app,
+        on_server_error=make_server_error_alert(notifier, include_message=False),
+    )
+    return AlertingDeadLetterSink(notifier, include_message=False)
+```
+
+A mesma opção existe nos builders (`server_error_alert`,
+`dead_letter_alert`, `app_error_alert`) e, para o crash do app, em
+`AppErrorService(..., alert_include_message=False)`. O default é `True`.
+
+Passar `policy=` **substitui** a política padrão. Para somar um padrão seu sem
+perder CPF, CNPJ e telefone, construa outra `BrazilianRedactionPolicy` com
+`extra_patterns=`.
 
 ## Nada aqui derruba a resposta
 
