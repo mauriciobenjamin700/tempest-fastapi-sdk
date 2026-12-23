@@ -390,7 +390,7 @@ No headers, no query string, no request body, no IP, no `user_id`, no
 `device_id`, no task argument, no queue message body, no source line, no
 traceback local. The exception message goes
 through `redact_database_errors` and
-[`BrazilianRedactionPolicy`](logging.md#cpf-cnpj-and-phone) (e-mail,
+[`BrazilianRedactionPolicy`](#cpf-cnpj-and-phone) (e-mail,
 `Bearer`, JWT, `token=`/`password=`…, CPF, CNPJ and phone), and the route is
 the template, not the path with the id.
 
@@ -441,6 +441,36 @@ The same option exists on the builders (`server_error_alert`,
 Passing `policy=` **replaces** the default policy. To add a pattern of your
 own without losing CPF, CNPJ and phone, build another
 `BrazilianRedactionPolicy` with `extra_patterns=`.
+
+### CPF, CNPJ and phone
+
+The default policy recognizes no document and no phone. Use
+`BrazilianRedactionPolicy` when the service handles personal data: it takes the
+same arguments and applies the Brazilian pass after the policy's patterns.
+
+```python
+from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
+
+policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
+print(policy.redact_text("refund of 529.982.247-25 to +5586999998888"))
+print(policy.redact_text("order 12345678901 not found"))
+```
+
+```text
+refund of [REDACTED] to [REDACTED]
+order 12345678901 not found
+```
+
+- A CPF or CNPJ **with** punctuation is always hidden, whether its check digits
+  are right or not.
+- Without punctuation, only when the check digits match, so an 11-digit order
+  number stays. The alphanumeric CNPJ is included.
+- A phone with or without `+55`, area code, parentheses, spaces or hyphen.
+  Without an area code it needs the hyphen (`99999-8888`).
+
+!!! warning "What it cannot tell apart"
+    A 10- or 11-digit number shaped like an area code plus a phone is hidden
+    too, whatever it is. And no pattern recognizes a person's name.
 
 ## Nothing here breaks the response
 

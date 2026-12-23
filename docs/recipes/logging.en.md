@@ -674,39 +674,6 @@ again. Before, a handler filter that redacted the traceback was overwritten
 with the original text. In `LogSettings`, `LOG_REDACT=true` turns the default
 policy on through `logging_kwargs()`.
 
-### CPF, CNPJ and phone
-
-The default policy recognizes no document and no phone. Use
-`BrazilianRedactionPolicy` when the service handles personal data: it takes the
-same arguments and applies the Brazilian pass after the policy's patterns.
-
-```python
-from tempest_fastapi_sdk.core import BrazilianRedactionPolicy
-from tempest_fastapi_sdk.core import configure_logging
-
-configure_logging(redact=BrazilianRedactionPolicy())
-
-policy: BrazilianRedactionPolicy = BrazilianRedactionPolicy()
-print(policy.redact_text("refund of 529.982.247-25 to +5586999998888"))
-print(policy.redact_text("order 12345678901 not found"))
-```
-
-```text
-refund of [REDACTED] to [REDACTED]
-order 12345678901 not found
-```
-
-- A CPF or CNPJ **with** punctuation is always hidden, whether its check digits
-  are right or not.
-- Without punctuation, only when the check digits match, so an 11-digit order
-  number stays. The alphanumeric CNPJ is included.
-- A phone with or without `+55`, area code, parentheses, spaces or hyphen.
-  Without an area code it needs the hyphen (`99999-8888`).
-
-!!! warning "What it cannot tell apart"
-    A 10- or 11-digit number shaped like an area code plus a phone is hidden
-    too, whatever it is. And no pattern recognizes a person's name.
-
 ## `exc_info` on every level, and the name `LogRecord` will not give up
 
 `debug`, `info`, `warning`, `error` and `critical` all take `exc_info` as a
