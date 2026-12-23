@@ -26,7 +26,7 @@ tasks:
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -48,7 +48,7 @@ from tempest_fastapi_sdk.tasks.observability import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Mapping
+    from collections.abc import Awaitable
 
     from faststream import BaseMiddleware
     from faststream.message import StreamMessage
@@ -327,6 +327,10 @@ def replay_headers(headers: Mapping[str, Any] | None) -> dict[str, Any]:
 def _message_channel(message: object) -> str:
     """Return the channel a message arrived on, for reporting.
 
+    Redis has none of the message attributes: its ``raw_message`` is a
+    mapping holding ``channel`` (the pub/sub channel, the list or the
+    stream). A pattern subscription reports the concrete channel.
+
     Args:
         message (object): The FastStream message.
 
@@ -339,7 +343,11 @@ def _message_channel(message: object) -> str:
         if isinstance(value, str) and value:
             return value
     raw = getattr(message, "raw_message", None)
-    routing_key = getattr(raw, "routing_key", None)
+    routing_key = (
+        raw.get("channel")
+        if isinstance(raw, Mapping)
+        else getattr(raw, "routing_key", None)
+    )
     return routing_key if isinstance(routing_key, str) and routing_key else "unknown"
 
 
