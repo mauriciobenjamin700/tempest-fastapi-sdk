@@ -1,5 +1,5 @@
 ---
-description: "Use to keep Redis latency for weeks or months in a table of your own; covers LatencySummaryMixin, LatencyRollup (flush, purge, summarize, series) and purge_older_than."
+description: "Use to keep Redis latency for weeks or months in a table of your own; covers LatencySummaryMixin, LatencyRollup (flush, keep_windows, keys, purge, summarize, series) and purge_older_than."
 ---
 
 # Latency history in the database (rollup)
@@ -190,6 +190,18 @@ Piece by piece:
     `flush` well within that (every 5 minutes, for instance): a window that
     expires before the `flush` never reaches the table.
 
+!!! tip "A long period does not stall the loop"
+    `windows` selects only the columns `LatencyWindow` uses and reads in
+    batches of 500 rows (`READ_PARTITION_ROWS`), yielding to the event loop
+    between batches; `summarize` and `series` merge the windows in
+    `asyncio.to_thread` from 2000 on (`THREAD_MERGE_MIN_WINDOWS`). With 43 200
+    rows (20 routes, 90 days, hourly) in an in-memory SQLite, the longest gap
+    without the loop running went from 0.65–0.73 s to about 0.04 s, on the
+    same machine, three reads of each; what is left is Python's
+    oldest-generation garbage collection. `TestLongReads` in
+    `tests/metrics/test_rollup_keep.py` reads that volume and fails if the loop
+    spends more than 0.5 s of CPU without yielding.
+
 ## What happens if the process dies halfway
 
 `flush` has three steps per batch: the commit to the table, the
@@ -224,6 +236,127 @@ added to a window after the read stay for the next `flush`
     across processes, schedule it through the SDK scheduler with a lease
     (`tq.lifespan(scheduler=True)`), which fires each schedule once even with
     several replicas.
+
+## Keep the windows in Redis
+
+Use `keep_windows=True` when the same store serves the page over the last
+hours (read from Redis) and the months of history (read from the table).
+Without it, `flush` deletes from Redis every window it consolidates, and the
+recent page goes empty.
+
+The example also uses the engine and the `async_sessionmaker` the service
+already has, and lists the table's keys:
+
+```python
+import asyncio
+from datetime import UTC, datetime
+
+from fakeredis import FakeAsyncRedis
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from tempest_fastapi_sdk import BaseModel
+from tempest_fastapi_sdk.metrics import (
+    LatencyRollup,
+    LatencySummary,
+    LatencySummaryMixin,
+    RedisLatencyStore,
+)
+
+
+class RouteLatencyModel(BaseModel, LatencySummaryMixin):
+    """One row per route and per hour."""
+
+    __tablename__ = "route_latency"
+
+
+class Clock:
+    """A clock the example moves by hand."""
+
+    def __init__(self) -> None:
+        """Start at 2026-01-01T12:00:05Z."""
+        self.now: float = 1_767_268_805.0
+
+    def __call__(self) -> float:
+        """Return the current epoch seconds."""
+        return self.now
+
+
+async def main() -> None:
+    """Consolidate while keeping the windows in Redis, on the service engine."""
+    engine: AsyncEngine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(BaseModel.metadata.create_all)
+    session_maker: async_sessionmaker[AsyncSession] = async_sessionmaker(
+        engine, expire_on_commit=False
+    )
+
+    clock: Clock = Clock()
+    store: RedisLatencyStore = RedisLatencyStore(FakeAsyncRedis(), clock=clock)
+    rollup: LatencyRollup = LatencyRollup(
+        store=store, model=RouteLatencyModel, db=session_maker, keep_windows=True
+    )
+    for ms in (10.0, 20.0, 30.0):
+        store.record("http.request", ms, labels={"route": "/items"})
+    store.record("tasks.send_email", 850.0)
+    await store.flush()
+
+    clock.now += 3600
+    print(await rollup.flush(), await rollup.flush())
+
+    hour: dict[str, datetime] = {
+        "start": datetime(2026, 1, 1, 12, tzinfo=UTC),
+        "end": datetime(2026, 1, 1, 13, tzinfo=UTC),
+    }
+    recent: LatencySummary = await store.summarize("http.request", **hour)
+    history: LatencySummary = await rollup.summarize("http.request", **hour)
+    print(recent.count, history.count)
+    print(await rollup.keys("tasks."))
+    await engine.dispose()
+
+
+asyncio.run(main())
+```
+
+Prints:
+
+```text
+2 0
+3 3
+['tasks.send_email']
+```
+
+* With `keep_windows=True`, `flush` reads `unrolled_windows` and calls
+  `mark_rolled` instead of `delete_windows`: the consolidated window stays
+  marked in Redis, readable through the store, and leaves by the TTL. The
+  second `flush` returns `0`, and the store and the table answer the same 3
+  observations.
+* An observation that reaches an already marked window is consolidated by the
+  next `flush`, into the same table row, once
+  (`test_late_observation_lands_in_the_same_row`).
+* The mark is written to the journal with the commit. A crash between the
+  commit and the mark: the next `flush` replays the mark and does not add
+  again (`test_crash_between_commit_and_mark_does_not_duplicate`). A crash
+  after the mark: replaying it changes nothing, because it applies only while
+  the window still has the `rolled_count` it was read with
+  (`test_crash_after_mark_replays_harmlessly`). Both live in
+  `tests/metrics/test_rollup_keep.py`.
+* Every `flush` reads each closed window still in Redis, marked or not, so
+  its cost follows the store's `ttl_seconds`.
+* `db=` takes the SDK's `AsyncDatabaseManager` or the service's
+  `async_sessionmaker`, adopted through
+  `AsyncDatabaseManager.from_session_maker`: same engine, same pool, and the
+  tests' in-memory SQLite is the same database. To adopt just the engine, use
+  `AsyncDatabaseManager.from_engine(engine)`. The adopted manager creates no
+  engine on `connect()` and does not close it on `disconnect()`, because it
+  belongs to the service.
+* `keys(prefix, start=..., end=...)` runs a `SELECT DISTINCT key` on the
+  table, filtered by the prefix (plain text: `%` and `_` match themselves)
+  and the period.
 
 ## The complete application
 
@@ -446,9 +579,13 @@ Prints:
   transaction; no batch holds the table for long.
 * If it dies halfway, the committed batches stay deleted and the rest stays
   in place; running it again finishes the job.
-* The column should be `UtcDateTime` or `NaiveUtcDateTime` (the `BaseModel`
-  `created_at` is one), which accept the UTC cut-off on SQLite and
-  PostgreSQL.
+* The column can be `UtcDateTime` or `NaiveUtcDateTime` (the `BaseModel`
+  `created_at` is one) or `DateTime(timezone=True)`, which get the UTC
+  cut-off with its offset. A `DateTime` column without time zone
+  (`TIMESTAMP WITHOUT TIME ZONE`) gets the same instant without offset, in
+  UTC, because asyncpg refuses an aware value there; its values must be UTC
+  (`test_naive_column_gets_a_naive_cutoff` in `tests/db/test_retention.py`).
+* `db=` also takes the service's `async_sessionmaker`.
 
 ## Recap
 
@@ -457,7 +594,11 @@ Prints:
 * `LatencyRollup.flush()` consolidates at the chosen granularity, writes the
   journal in the same commit and only then deletes from Redis; a crash
   between the commit and the delete counts nothing twice.
-* `summarize()` and `series()` read from the table with the store's math.
+* `summarize()` and `series()` read from the table with the store's math, in
+  batches, without stalling the loop over a long period.
+* `keep_windows=True` marks instead of deleting, so recent pages keep reading
+  the store; `keys()` lists the table's keys; `db=` takes the service's
+  `async_sessionmaker`.
 * `purge()` applies `retention_days` to the summaries and
   `sample_retention_days` to the samples; `purge_older_than` does the same for
   any table.

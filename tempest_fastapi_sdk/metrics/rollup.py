@@ -38,15 +38,18 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.engine import Row
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import Mapped, declared_attr, mapped_column
 
 from tempest_fastapi_sdk.db.connection import AsyncDatabaseManager
 from tempest_fastapi_sdk.db.datetime_type import UtcDateTime
-from tempest_fastapi_sdk.db.retention import _mapper_of, purge_older_than
+from tempest_fastapi_sdk.db.retention import _as_manager, _mapper_of, purge_older_than
 from tempest_fastapi_sdk.metrics.latency import (
     LatencyPoint,
     LatencySummary,
     LatencyWindow,
+    UnrolledWindow,
     labels_match,
     summarize_windows,
 )
@@ -54,6 +57,28 @@ from tempest_fastapi_sdk.metrics.redis_latency import RedisLatencyStore
 
 LATENCY_KEY_MAX_LENGTH: Final[int] = 200
 """Length of the ``key`` column of :class:`LatencySummaryMixin`."""
+
+READ_PARTITION_ROWS: Final[int] = 500
+"""Rows :meth:`LatencyRollup.windows` converts between two yields to the loop."""
+
+THREAD_MERGE_MIN_WINDOWS: Final[int] = 2000
+"""From this many windows on, :meth:`LatencyRollup.summarize` and
+:meth:`LatencyRollup.series` merge them in :func:`asyncio.to_thread`."""
+
+_WINDOW_COLUMNS: Final[tuple[str, ...]] = (
+    "key",
+    "labels",
+    "window_start",
+    "window_seconds",
+    "count",
+    "errors",
+    "sum_ms",
+    "min_ms",
+    "max_ms",
+    "max_exemplar",
+    "buckets",
+)
+"""Columns a read selects: only what :class:`LatencyWindow` needs."""
 
 _GroupKey = tuple[str, str, int]
 """``(key, labels_hash, window_start epoch)``: one summary row."""
@@ -196,16 +221,26 @@ class LatencySummaryMixin:
         )
 
 
-def _window_to_json(window: LatencyWindow) -> dict[str, JsonValue]:
+def _window_to_json(
+    window: LatencyWindow, rolled_count: int | None = None
+) -> dict[str, JsonValue]:
     """Serialize a window for :attr:`LatencySummaryMixin.pending_windows`.
 
     Args:
         window (LatencyWindow): The window as read from Redis.
+        rolled_count (int | None): The mark it was read against, for a
+            window kept in Redis (``keep_windows=True``); ``None`` for one
+            that is deleted after the commit.
 
     Returns:
-        dict[str, JsonValue]: Every field; ``start`` as epoch seconds.
+        dict[str, JsonValue]: Every field; ``start`` as epoch seconds, and
+        ``rolled_count`` when given.
     """
+    extra: dict[str, JsonValue] = (
+        {} if rolled_count is None else {"rolled_count": rolled_count}
+    )
     return {
+        **extra,
         "key": window.key,
         "labels": dict(window.labels),
         "start": int(window.start.timestamp()),
@@ -245,31 +280,63 @@ def _window_from_json(data: Mapping[str, Any]) -> LatencyWindow:
     )
 
 
-def _row_to_window(row: LatencySummaryMixin) -> LatencyWindow:
+def _row_to_window(row: LatencySummaryMixin | Row[Any]) -> LatencyWindow:
     """Read a summary row as a window, for :func:`summarize_windows`.
 
     Args:
-        row (LatencySummaryMixin): The row.
+        row (LatencySummaryMixin | Row[Any]): The mapped row, or a result row
+            selected with :data:`_WINDOW_COLUMNS`, in that order.
 
     Returns:
         LatencyWindow: Its numbers, with ``start`` in UTC.
     """
-    start = row.window_start
+    if isinstance(row, LatencySummaryMixin):
+        values = tuple(getattr(row, name) for name in _WINDOW_COLUMNS)
+    else:
+        values = tuple(row)
+    (key, labels, start, seconds, count, errors, sum_ms, min_ms, max_ms) = values[:9]
+    exemplar, buckets = values[9:]
     if start.tzinfo is None:
         start = start.replace(tzinfo=UTC)
     return LatencyWindow(
-        key=row.key,
-        labels=dict(row.labels or {}),
+        key=key,
+        labels=dict(labels or {}),
         start=start.astimezone(UTC),
-        window_seconds=row.window_seconds,
-        count=row.count,
-        errors=row.errors,
-        sum_ms=row.sum_ms,
-        min_ms=row.min_ms,
-        max_ms=row.max_ms,
-        max_exemplar=row.max_exemplar,
-        buckets=dict(row.buckets or {}),
+        window_seconds=seconds,
+        count=count,
+        errors=errors,
+        sum_ms=sum_ms,
+        min_ms=min_ms,
+        max_ms=max_ms,
+        max_exemplar=exemplar,
+        buckets=dict(buckets or {}),
     )
+
+
+def _merge_steps(windows: Sequence[LatencyWindow], step: int) -> list[LatencyPoint]:
+    """Group windows by epoch-aligned step and summarize each step.
+
+    Pure CPU work, so :meth:`LatencyRollup.series` runs it in a thread when
+    there are many windows.
+
+    Args:
+        windows (Sequence[LatencyWindow]): The windows, any order.
+        step (int): Step length in seconds.
+
+    Returns:
+        list[LatencyPoint]: One point per step that has data, oldest first.
+    """
+    grouped: dict[int, list[LatencyWindow]] = {}
+    for window in windows:
+        bucket = int(window.start.timestamp() // step) * step
+        grouped.setdefault(bucket, []).append(window)
+    return [
+        LatencyPoint(
+            start=datetime.fromtimestamp(bucket, UTC),
+            summary=summarize_windows(grouped[bucket]),
+        )
+        for bucket in sorted(grouped)
+    ]
 
 
 def _as_seconds(value: int | timedelta, name: str) -> int:
@@ -323,6 +390,13 @@ class LatencyRollup:
     serialized by an :class:`asyncio.Lock`; across processes, schedule it
     with the task scheduler's lease (``tq.lifespan(scheduler=True)``), which
     fires each schedule once.
+
+    By default :meth:`flush` deletes from Redis each window it consolidated,
+    so the store it reads cannot also serve a page over the recent hours.
+    With ``keep_windows=True`` it marks them instead
+    (:meth:`RedisLatencyStore.mark_rolled`): they stay readable until the
+    store's TTL, and observations that reach a marked window later are
+    consolidated by the next flush into the same row.
     """
 
     def __init__(
@@ -330,20 +404,25 @@ class LatencyRollup:
         *,
         store: RedisLatencyStore,
         model: type[LatencySummaryMixin],
-        db: AsyncDatabaseManager,
+        db: AsyncDatabaseManager | async_sessionmaker[AsyncSession],
         granularity: int | timedelta = timedelta(hours=1),
         retention_days: float = 365,
         sample_model: type[object] | None = None,
         sample_retention_days: float | None = None,
         sample_column: str = "created_at",
         batch_size: int = 1000,
+        keep_windows: bool = False,
     ) -> None:
         """Configure the rollup.
 
         Args:
             store (RedisLatencyStore): Where the windows come from.
             model (type[LatencySummaryMixin]): The mapped summary model.
-            db (AsyncDatabaseManager): The database of ``model``.
+            db (AsyncDatabaseManager | async_sessionmaker[AsyncSession]): The
+                database of ``model``: the SDK's manager, or the service's own
+                ``async_sessionmaker``, adopted with
+                :meth:`~tempest_fastapi_sdk.db.AsyncDatabaseManager.from_session_maker`
+                (same engine and pool, no second connection pool).
             granularity (int | timedelta): Period of one summary row, in
                 seconds or as a ``timedelta``; a multiple of the store's
                 ``window_seconds``, so no window straddles two rows. Rows
@@ -357,13 +436,18 @@ class LatencyRollup:
             sample_column (str): Timestamp column of ``sample_model``.
             batch_size (int): Windows read from Redis per transaction, and
                 rows deleted per transaction by :meth:`purge`.
+            keep_windows (bool): Mark the consolidated windows in Redis
+                instead of deleting them, so pages that read the store keep
+                seeing them until its TTL. Each flush then reads every closed
+                window still in Redis, so its cost follows the store's TTL.
 
         Raises:
             TypeError: When ``model`` or ``sample_model`` is not mapped.
             ValueError: When ``granularity`` is not a positive multiple of the
                 store's window, a retention is negative, ``batch_size`` is not
-                positive, or ``sample_column`` is not a column of
-                ``sample_model``.
+                positive, ``sample_column`` is not a column of
+                ``sample_model``, or a session factory is not bound to an
+                ``AsyncEngine``.
         """
         seconds = _as_seconds(granularity, "granularity")
         if seconds % store.window_seconds != 0:
@@ -384,7 +468,7 @@ class LatencyRollup:
             raise ValueError(f"{sample_model.__name__} has no column {sample_column!r}")
         self.store: RedisLatencyStore = store
         self.model: type[LatencySummaryMixin] = model
-        self.db: AsyncDatabaseManager = db
+        self.db: AsyncDatabaseManager = _as_manager(db)
         self.granularity_seconds: int = seconds
         self.retention_days: float = float(retention_days)
         self.sample_model: type[object] | None = sample_model
@@ -393,6 +477,7 @@ class LatencyRollup:
         )
         self.sample_column: str = sample_column
         self.batch_size: int = batch_size
+        self.keep_windows: bool = keep_windows
         self._lock: asyncio.Lock = asyncio.Lock()
 
     def _period_start(self, start: datetime) -> int:
@@ -408,10 +493,14 @@ class LatencyRollup:
         return int(start.timestamp() // step) * step
 
     async def _ack_pending(self) -> int:
-        """Delete from Redis what a previous flush committed but did not ack.
+        """Replay in Redis what a previous flush committed but did not ack.
+
+        A journal entry with a ``rolled_count`` was kept in Redis
+        (``keep_windows=True``) and its mark is replayed, which applies at
+        most once; any other entry's deletion is replayed.
 
         Returns:
-            int: Windows whose deletion was replayed.
+            int: Windows whose deletion or mark was replayed.
         """
         async with self.db.transaction() as session:
             rows = (
@@ -423,15 +512,24 @@ class LatencyRollup:
                 .scalars()
                 .all()
             )
-            pending = [
-                _window_from_json(item)
-                for row in rows
-                for item in (row.pending_windows or [])
-            ]
-        if pending:
-            await self.store.delete_windows(pending)
+            entries = [item for row in rows for item in (row.pending_windows or [])]
+        deleted = [
+            _window_from_json(item) for item in entries if "rolled_count" not in item
+        ]
+        marked = [
+            UnrolledWindow(
+                window=_window_from_json(item),
+                rolled_count=int(str(item["rolled_count"])),
+            )
+            for item in entries
+            if "rolled_count" in item
+        ]
+        if deleted:
+            await self.store.delete_windows(deleted)
+        if marked:
+            await self.store.mark_rolled(marked)
         await self._clear_pending()
-        return len(pending)
+        return len(entries)
 
     async def _clear_pending(self) -> None:
         """Mark every row's pending windows as acknowledged."""
@@ -442,12 +540,24 @@ class LatencyRollup:
                 .values(pending_windows=None, ack_pending=False)
             )
 
-    async def _consolidate(self, windows: Sequence[LatencyWindow]) -> None:
+    async def _consolidate(
+        self,
+        windows: Sequence[LatencyWindow],
+        rolled_counts: Sequence[int] | None = None,
+    ) -> None:
         """Add windows to their summary rows in one transaction.
 
         Args:
             windows (Sequence[LatencyWindow]): Windows read from Redis.
+            rolled_counts (Sequence[int] | None): The mark each window was
+                read against, kept in the journal when the windows stay in
+                Redis; ``None`` when they are deleted.
         """
+        marks: dict[int, int] = (
+            {}
+            if rolled_counts is None
+            else {id(w): c for w, c in zip(windows, rolled_counts, strict=True)}
+        )
         groups: dict[_GroupKey, list[LatencyWindow]] = {}
         for window in windows:
             group = (
@@ -505,7 +615,9 @@ class LatencyRollup:
                     row.max_ms = float(merged.max_ms or 0.0)
                     row.max_exemplar = merged.max_exemplar
                     row.buckets = dict(merged.buckets)
-                row.pending_windows = [_window_to_json(w) for w in members]
+                row.pending_windows = [
+                    _window_to_json(w, marks.get(id(w))) for w in members
+                ]
                 row.ack_pending = True
 
     async def flush(self) -> int:
@@ -536,6 +648,13 @@ class LatencyRollup:
           needs a crash in that gap and a write to an already closed window,
           which ``closed_windows`` makes rare.
 
+        With ``keep_windows=True`` the same steps read
+        :meth:`RedisLatencyStore.unrolled_windows` and mark
+        (:meth:`RedisLatencyStore.mark_rolled`) instead of deleting. A mark
+        applies only while the window still carries the mark it was read
+        against, so a replay after a crash anywhere after the commit
+        changes nothing, and the third case above does not exist.
+
         Returns:
             int: Redis windows consolidated (not counting replayed acks).
         """
@@ -543,11 +662,21 @@ class LatencyRollup:
             await self._ack_pending()
             consolidated = 0
             while True:
-                windows = await self.store.closed_windows(limit=self.batch_size)
-                if not windows:
-                    break
-                await self._consolidate(windows)
-                await self.store.delete_windows(windows)
+                if self.keep_windows:
+                    items = await self.store.unrolled_windows(limit=self.batch_size)
+                    windows = [item.window for item in items]
+                    if not windows:
+                        break
+                    await self._consolidate(
+                        windows, [item.rolled_count for item in items]
+                    )
+                    await self.store.mark_rolled(items)
+                else:
+                    windows = await self.store.closed_windows(limit=self.batch_size)
+                    if not windows:
+                        break
+                    await self._consolidate(windows)
+                    await self.store.delete_windows(windows)
                 await self._clear_pending()
                 consolidated += len(windows)
                 if len(windows) < self.batch_size:
@@ -598,7 +727,10 @@ class LatencyRollup:
     ) -> list[LatencyWindow]:
         """List the summary rows of a key that start in ``[start, end)``, as windows.
 
-        The period containing ``start`` is included, as the store does.
+        The period containing ``start`` is included, as the store does. Only
+        the columns a window needs are selected, without loading the model,
+        in batches of :data:`READ_PARTITION_ROWS` rows with a yield to the
+        event loop between batches, so weeks of rows do not stall it.
 
         Args:
             key (str): The metric key.
@@ -616,24 +748,68 @@ class LatencyRollup:
         step = self.granularity_seconds
         low = math.floor(_epoch(start, "start") / step) * step
         high = _epoch(end, "end")
-        async with self.db.transaction() as session:
-            rows = (
-                (
-                    await session.execute(
-                        select(self.model)
-                        .where(
-                            self.model.key == key,
-                            self.model.window_start >= datetime.fromtimestamp(low, UTC),
-                            self.model.window_start < datetime.fromtimestamp(high, UTC),
-                        )
-                        .order_by(self.model.window_start)
-                    )
-                )
-                .scalars()
-                .all()
+        columns = [getattr(self.model, name) for name in _WINDOW_COLUMNS]
+        statement = (
+            select(*columns)
+            .where(
+                self.model.key == key,
+                self.model.window_start >= datetime.fromtimestamp(low, UTC),
+                self.model.window_start < datetime.fromtimestamp(high, UTC),
             )
-            found = [_row_to_window(row) for row in rows]
-        return [window for window in found if labels_match(window.labels, labels)]
+            .order_by(self.model.window_start)
+            .execution_options(yield_per=READ_PARTITION_ROWS)
+        )
+        found: list[LatencyWindow] = []
+        async with self.db.transaction() as session:
+            result = await session.stream(statement)
+            async for partition in result.partitions():
+                for row in partition:
+                    window = _row_to_window(row)
+                    if labels_match(window.labels, labels):
+                        found.append(window)
+                await asyncio.sleep(0)
+        return found
+
+    async def keys(
+        self,
+        prefix: str = "",
+        *,
+        start: datetime | None = None,
+        end: datetime | None = None,
+    ) -> list[str]:
+        """List the keys that have summary rows, by prefix.
+
+        One ``SELECT DISTINCT key`` on the table, served by the
+        ``(key, window_start)`` index.
+
+        Args:
+            prefix (str): Plain-text prefix every key must start with
+                (``"tasks."``; ``%`` and ``_`` match themselves); ``""``
+                lists all.
+            start (datetime | None): Only keys with a row whose period starts
+                at or after this, timezone-aware; ``None`` for no lower bound.
+            end (datetime | None): Only keys with a row whose period starts
+                before this, timezone-aware; ``None`` for no upper bound.
+
+        Returns:
+            list[str]: The keys, sorted; empty when none matches.
+
+        Raises:
+            ValueError: When ``start`` or ``end`` is naive.
+        """
+        statement = select(self.model.key).distinct().order_by(self.model.key)
+        if prefix:
+            statement = statement.where(
+                self.model.key.startswith(prefix, autoescape=True)
+            )
+        if start is not None:
+            low = datetime.fromtimestamp(_epoch(start, "start"), UTC)
+            statement = statement.where(self.model.window_start >= low)
+        if end is not None:
+            high = datetime.fromtimestamp(_epoch(end, "end"), UTC)
+            statement = statement.where(self.model.window_start < high)
+        async with self.db.transaction() as session:
+            return list((await session.execute(statement)).scalars().all())
 
     async def summarize(
         self,
@@ -646,7 +822,9 @@ class LatencyRollup:
         """Merge every matching summary row in a time range.
 
         Same shape as :meth:`RedisLatencyStore.summarize`; percentiles come
-        from the merged histogram (:func:`summarize_windows`).
+        from the merged histogram (:func:`summarize_windows`), merged in
+        :func:`asyncio.to_thread` from :data:`THREAD_MERGE_MIN_WINDOWS`
+        windows on.
 
         Args:
             key (str): The metric key.
@@ -661,9 +839,10 @@ class LatencyRollup:
         Raises:
             ValueError: When ``start`` or ``end`` is naive.
         """
-        return summarize_windows(
-            await self.windows(key, start=start, end=end, labels=labels)
-        )
+        windows = await self.windows(key, start=start, end=end, labels=labels)
+        if len(windows) >= THREAD_MERGE_MIN_WINDOWS:
+            return await asyncio.to_thread(summarize_windows, windows)
+        return summarize_windows(windows)
 
     async def series(
         self,
@@ -697,21 +876,16 @@ class LatencyRollup:
         step = self.granularity_seconds if step_seconds is None else int(step_seconds)
         if step <= 0:
             raise ValueError("step_seconds must be > 0")
-        grouped: dict[int, list[LatencyWindow]] = {}
-        for window in await self.windows(key, start=start, end=end, labels=labels):
-            bucket = int(window.start.timestamp() // step) * step
-            grouped.setdefault(bucket, []).append(window)
-        return [
-            LatencyPoint(
-                start=datetime.fromtimestamp(bucket, UTC),
-                summary=summarize_windows(grouped[bucket]),
-            )
-            for bucket in sorted(grouped)
-        ]
+        windows = await self.windows(key, start=start, end=end, labels=labels)
+        if len(windows) >= THREAD_MERGE_MIN_WINDOWS:
+            return await asyncio.to_thread(_merge_steps, windows, step)
+        return _merge_steps(windows, step)
 
 
 __all__: list[str] = [
     "LATENCY_KEY_MAX_LENGTH",
+    "READ_PARTITION_ROWS",
+    "THREAD_MERGE_MIN_WINDOWS",
     "LatencyRollup",
     "LatencySummaryMixin",
     "canonical_labels_hash",

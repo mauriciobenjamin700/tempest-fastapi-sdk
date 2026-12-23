@@ -6435,6 +6435,26 @@ chave primária em lotes. Testes: `tests/metrics/test_rollup.py` (SQLite +
 `fakeredis`), `tests/db/test_retention.py`. Receita:
 `docs/recipes/latency-rollup.md`.
 
+## Latência: rollup sem esvaziar o store, listagem e gauges com horário (#1137, #1143, #1144, #1166, #1169)
+
+`LatencyRollup(keep_windows=True)` marca as janelas consolidadas no Redis em
+vez de apagá-las (`RedisLatencyStore.unrolled_windows` + `mark_rolled`,
+campos `rolled:*`, marca idempotente por `rolled_count`), então o mesmo store
+serve a página recente e o histórico; `closed_windows` desconta o marcado.
+`RedisLatencyStore.keys(prefix)` e `LatencyRollup.keys(prefix, start, end)`
+listam as chaves; `RedisLatencyStore.gauges(key)` devolve `GaugeReading` com
+`updated_at`, `gauge_keys(prefix)` lista os gauges, `gauge_stale_after_s`
+expira série parada a cada flush e `purge_stale_gauges` varre o resto.
+`LatencyRollup`/`purge_older_than` aceitam o `async_sessionmaker` do serviço,
+e `AsyncDatabaseManager.from_engine`/`from_session_maker` adotam engine
+existente sem criar nem fechar pool. `purge_older_than` liga corte sem fuso
+em coluna `DateTime()` sem fuso. `LatencyRollup.windows` lê só as colunas em
+lotes de 500 com `session.stream` e `summarize`/`series` fundem em thread
+acima de 2000 janelas. Testes: `tests/metrics/test_rollup_keep.py`,
+`tests/metrics/test_redis_latency_listing.py`, `tests/db/test_retention.py`,
+`tests/db/test_connection.py`. Receitas: `docs/recipes/latency-rollup.md`,
+`docs/recipes/latency-store.md`.
+
 ## Request lento com callback: `SlowRequestMiddleware` (#1116)
 
 Nenhum middleware HTTP guardava o request individual que passou de um limite

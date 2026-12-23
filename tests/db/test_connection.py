@@ -2,7 +2,7 @@
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from tempest_fastapi_sdk.db import AsyncDatabaseManager
@@ -290,3 +290,46 @@ class TestInMemoryOverlappingSessions:
         )
         assert is_memory_sqlite_url("sqlite+aiosqlite:///./file.db") is False
         assert is_memory_sqlite_url("postgresql+asyncpg://h/db") is False
+
+
+class TestAdoptedEngine:
+    """``from_engine`` / ``from_session_maker`` reuse the service's engine (#1137)."""
+
+    async def test_shares_the_in_memory_database(self) -> None:
+        """A table the service created is the one the manager sees."""
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        try:
+            async with engine.begin() as conn:
+                await conn.execute(text("CREATE TABLE t (x INTEGER)"))
+                await conn.execute(text("INSERT INTO t VALUES (7)"))
+            manager = AsyncDatabaseManager.from_engine(engine)
+            assert manager.is_connected is True
+            assert manager.is_sqlite is True
+            await manager.connect()
+            assert manager.engine is engine
+            async with manager.transaction() as session:
+                await session.execute(text("INSERT INTO t VALUES (8)"))
+            await manager.disconnect()
+            assert manager.engine is engine
+            async with engine.connect() as conn:
+                rows = (await conn.execute(text("SELECT x FROM t ORDER BY x"))).all()
+            assert [row[0] for row in rows] == [7, 8]
+        finally:
+            await engine.dispose()
+
+    async def test_uses_the_service_session_maker(self) -> None:
+        """Sessions come from the factory the service configured."""
+        engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+        try:
+            factory = async_sessionmaker(engine, expire_on_commit=False)
+            manager = AsyncDatabaseManager.from_session_maker(factory)
+            assert manager.engine is engine
+            assert manager._require_session_maker() is factory
+            assert await manager.health_check() is True
+        finally:
+            await engine.dispose()
+
+    def test_unbound_session_maker_is_refused(self) -> None:
+        """A factory without an ``AsyncEngine`` bind cannot be adopted."""
+        with pytest.raises(ValueError, match="AsyncEngine"):
+            AsyncDatabaseManager.from_session_maker(async_sessionmaker())
