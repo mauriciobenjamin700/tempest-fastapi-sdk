@@ -6651,6 +6651,8 @@ extra `[metrics]`; nenhuma dependência nova. A `QueueBacklogProbe` não ganhou
 telefone por cima da `RedactionPolicy` e é o padrão dos alertas;
 `include_message=False` tira a mensagem da exceção do alerta. `QueueMetrics`,
 o dead-letter e o tracing leem o canal do Redis em `raw_message["channel"]`.
+No RabbitMQ o canal é a fila que o subscriber declarou, nunca a routing key
+(#1182, `tests/queue/test_rabbit_channel.py`).
 `init_sentry(structured_logs=True)` envia o `sentry_sdk.logger` sem a stdlib,
 e `before_send_log` redige esses registros. Testes:
 `tests/core/test_br_redaction.py`, `tests/alerts/test_personal_data.py`,

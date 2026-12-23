@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`QueueMetrics`, dead-letter e tracing nomeiam a fila no transporte RabbitMQ, não a routing key** (#1182). O canal caía em `raw_message.routing_key`, a chave que o publicador escolheu: atrás de um exchange `topic` ou `headers`, `orders.created.0`, `.1` e `.2` viravam três séries no Prometheus (cardinalidade sem limite). Agora o canal é o nome da fila que o subscriber declarou, como o Redis já fazia com o padrão assinado: as três chaves pelo binding `orders.created.*` caem numa série só, no `TestRabbitBroker` e num RabbitMQ real (`tests/queue/test_rabbit_channel.py`, `uv run pytest tests/queue/test_rabbit_channel_live.py -m docker`). O rótulo muda também onde já era estável: exchange `direct` com binding diferente do nome da fila passa da chave (`k1`) para a fila (`q1`), e `fanout` publicado sem chave passa de `unknown` para a fila; no exchange padrão (chave = fila) nada muda. Painel ou alerta filtrando pelo `channel` antigo precisa trocar para o nome da fila.
+
 ## [1.8.0] — 2026-12-23
 
 ### Added

@@ -253,7 +253,7 @@ def make_tracing_middleware() -> type[BaseMiddleware]:
                     it, so nothing about error handling changes.
             """
             headers = dict(getattr(msg, "headers", None) or {})
-            with consume_span(_message_channel(msg), headers):
+            with consume_span(_message_channel(msg, self.context), headers):
                 return await call_next(msg)
 
     return _TracingMiddleware
